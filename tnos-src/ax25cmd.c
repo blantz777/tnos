@@ -129,8 +129,57 @@ int AXSmartRoute = 0;
 extern int lapbtimertype;
 
 
+#ifdef CATALOG
+#include "catalog.h"
+
+#define CAT ax25cmd_catalog
+
+#define smartroute	__STR(0)
+#define badalias	__STR(1)
+#define noiface		__STR(2)
+#define notax25		__STR(3)
+#define bcaststr	__STR(4)
+#define bcasttimer	__STR(5)
+#define maxheard	__STR(6)
+#define alsonotax25	__STR(7)
+#define notactive	__STR(8)
+#define heardheader	__STR(9)
+#define heardheader2	__STR(10)
+#define destheader	__STR(11)
+#define heardfilter	__STR(12)
+#define filterusage	__STR(13)
+#define filtersrc	__STR(14)
+#define filterdest	__STR(15)
+#define stopstr		__STR(16)
+#define lumsstr		__STR(17)
+#define srttmdev	__STR(18)
+#define T1_4str		__STR(19)
+#define blimitstr	__STR(20)
+#define maxwaitstr	__STR(21)
+#define axversionstr	__STR(22)
+#define irttstr		__STR(23)
+#define polltimerstr	__STR(24)
+#define redundancystr	__STR(25)
+#define retrylimitstr	__STR(26)
+#define maxframestr	__STR(27)
+#define paclenstr	__STR(28)
+#define pthreshstr	__STR(29)
+#define windowstr	__STR(30)
+#define badcallsign	__STR(31)
+#define toomany		__STR(32)
+#define baddigi		__STR(33)
+#define addfailed	__STR(34)
+#define routeheader	__STR(35)
+#define routeusage	__STR(36)
+#define badtarget	__STR(37)
+#define notintable	__STR(38)
+#define timertypestr	__STR(39)
+#define timertypeusage	__STR(40)
+#define bctext_str	__STR(41)
+
+#else /* CATALOG */
+
 static const char DFAR smartroute[] = "AX25 Smart Routing";
-static const char DFAR strCR[] = "%s\n";
 static const char DFAR badalias[] = "can't set alias\n";
 static const char DFAR noiface[] = "you need to specify an interface\n";
 static const char DFAR notax25[] = "not an AX.25 interface\n";
@@ -140,14 +189,43 @@ static const char DFAR maxheard[] = "Max ax-heard";
 static const char DFAR alsonotax25[] = "Interface %s not AX.25 type interface\n";
 static const char DFAR notactive[] = "not active\n";
 static const char DFAR heardheader[] = "Interface  Station   Time since send  Pkts sent\n";
-static const char DFAR heardfmt[] = "%-9s  %-9s   %12s    %7lu\n";
 static const char DFAR heardheader2[] = "Station   Time since heard Pkts rcvd : Station   Time since heard Pkts rcvd\n";
 static const char DFAR destheader[] = "Station   Last ref         Last heard           Pkts\n";
-static const char DFAR str17[] = "%-17s";
 static const char DFAR heardfilter[] = "ax25 heard filter";
 static const char DFAR filterusage[] = "Usage: ax25 filter <0|1|2|3>\n";
 static const char DFAR filtersrc[] = "Callsign logging by source %sabled, ";
 static const char DFAR filterdest[] = "by destination %sabled\n";
+static const char DFAR stopstr[] = "stop";
+static const char DFAR lumsstr[] = "/%lu ms; ";
+static const char DFAR srttmdev[] = "srtt = %lu mdev = %lu ";
+static const char DFAR T1_4str[] = "T%c: ";
+static const char DFAR blimitstr[] = "blimit";
+static const char DFAR maxwaitstr[] = "retry maxwait";
+static const char DFAR axversionstr[] = "AX25 version";
+static const char DFAR irttstr[] = "Initial RTT (ms)";
+static const char DFAR polltimerstr[] = "Idle poll timer (ms)";
+static const char DFAR redundancystr[] = "Link redundancy timer (sec)";
+static const char DFAR retrylimitstr[] = "Retry limit";
+static const char DFAR maxframestr[] = "Window size (frames)";
+static const char DFAR paclenstr[] = "Max frame length (bytes)";
+static const char DFAR pthreshstr[] = "Poll threshold (bytes)";
+static const char DFAR windowstr[] = "AX25 receive window (bytes)";
+static const char DFAR badcallsign[] = "Bad callsign %s\n";
+static const char DFAR toomany[] = "Too many digipeaters\n";
+static const char DFAR baddigi[] = "Bad digipeater %s\n";
+static const char DFAR addfailed[] = "Route add failed\n";
+static const char DFAR routeheader[] = "Target    Iface  Type  Mode Digipeaters\n";
+static const char DFAR routeusage[] = "Usage: ax25 route add <target> <iface> [digis...]\n       ax25 route drop <target> <iface>\n       ax25 route mode <target> <iface> [mode]\n";
+static const char DFAR badtarget[] = "Bad target %s\n";
+static const char DFAR notintable[] = "Not in table\n";
+static const char DFAR timertypestr[] = "AX25 timer type is ";
+static const char DFAR timertypeusage[] = "use: ax25 timertype [original|linear|exponential]\n";
+static const char DFAR bctext_str[] = "Bctext : %s\n";
+#endif /* CATALOG */
+
+static const char DFAR strCR[] = "%s\n";
+static const char DFAR heardfmt[] = "%-9s  %-9s   %12s    %7lu\n";
+static const char DFAR str17[] = "%-17s";
 static const char DFAR axstatheader[] = 
 #if defined(UNIX) || defined(TNOS_68K)
 	"&AXB     Snd-Q   Rcv-Q   Remote    Local     Iface  State\n";
@@ -173,37 +251,11 @@ static const char DFAR axcbfmt[] =
 	"%4.4x %-9s %-9s %-6s %c%c";
 #endif
 static const char DFAR lustr[] = "%lu";
-static const char DFAR stopstr[] = "stop";
-static const char DFAR lumsstr[] = "/%lu ms; ";
-static const char DFAR srttmdev[] = "srtt = %lu mdev = %lu ";
-static const char DFAR T1_4str[] = "T%c: ";
-static const char DFAR blimitstr[] = "blimit";
-static const char DFAR maxwaitstr[] = "retry maxwait";
-static const char DFAR axversionstr[] = "AX25 version";
-static const char DFAR irttstr[] = "Initial RTT (ms)";
-static const char DFAR polltimerstr[] = "Idle poll timer (ms)";
-static const char DFAR redundancystr[] = "Link redundancy timer (sec)";
-static const char DFAR retrylimitstr[] = "Retry limit";
-static const char DFAR maxframestr[] = "Window size (frames)";
-static const char DFAR paclenstr[] = "Max frame length (bytes)";
-static const char DFAR pthreshstr[] = "Poll threshold (bytes)";
-static const char DFAR windowstr[] = "AX25 receive window (bytes)";
-static const char DFAR badcallsign[] = "Bad callsign %s\n";
-static const char DFAR toomany[] = "Too many digipeaters\n";
-static const char DFAR baddigi[] = "Bad digipeater %s\n";
-static const char DFAR addfailed[] = "Route add failed\n";
-static const char DFAR routeheader[] = "Target    Iface  Type  Mode Digipeaters\n";
-static const char DFAR routeusage[] = "Usage: ax25 route add <target> <iface> [digis...]\n       ax25 route drop <target> <iface>\n       ax25 route mode <target> <iface> [mode]\n";
-static const char DFAR badtarget[] = "Bad target %s\n";
-static const char DFAR notintable[] = "Not in table\n";
 static const char DFAR unknownmode[] = "Unknown mode %s\n";
 static const char DFAR unknowncmd[] = "Unknown command %s\n";
-static const char DFAR timertypestr[] = "AX25 timer type is ";
 static const char DFAR originalstr[] = "original\n";
 static const char DFAR linearstr[] = "linear\n";
 static const char DFAR exponentialstr[] = "exponential\n";
-static const char DFAR timertypeusage[] = "use: ax25 timertype [original|linear|exponential]\n";
-static const char DFAR bctext_str[] = "Bctext : %s\n";
 
 
 const char * DFAR Ax25states[] = {
@@ -291,7 +343,7 @@ int
 dosmartroute(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     return setbool(&AXSmartRoute,smartroute,argc,argv);
 }
@@ -305,7 +357,7 @@ int
 donralias(argc,argv,p)
 int argc ;
 char *argv[] ;
-void *p;
+void *p OPTIONAL;
 {
     char tmp[AXBUF];
 
@@ -339,7 +391,7 @@ void *p;
 static int dobc(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	struct iface *ifa;
 
@@ -377,7 +429,7 @@ void *p;
 static int dobctext(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 struct iface *ifp;
 
@@ -404,7 +456,7 @@ struct iface *ifp;
 static int dobcint(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if(argc < 2)	{
 		tprintf(bcasttimer,
@@ -463,7 +515,7 @@ dobroadtick()
 	while (ifa != NULL)	{
 	        if (ifa->flags & AX25_BEACON)
 #ifdef AXBCSTR
-			ax_bc(ifa, axbctext);
+			ax_bc(ifa, ifa->ax25->bctext);
 #else
 			ax_bc(ifa);
 #endif
@@ -517,7 +569,7 @@ int
 doaxheard(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	struct iface *ifp;
 
@@ -586,7 +638,7 @@ int
 doaxdest(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	struct iface *ifp;
 
@@ -647,7 +699,7 @@ static int
 doaxfilter(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if(argc >= 2){
 		setint(&axheard_filter_flag,heardfilter,argc,argv);
@@ -668,9 +720,9 @@ extern struct mempool ld_pool;
 
 static int
 doaxflush(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 struct iface *ifp;
 #ifndef POOLED
@@ -706,9 +758,9 @@ struct ld *ld,*ld1;
 
 static int
 doaxreset(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	struct ax25_cb *axp;
 
@@ -730,7 +782,7 @@ int
 doaxstat(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 register struct ax25_cb *axp;
 char tmp[AXBUF];
@@ -819,7 +871,7 @@ static int
 doblimit(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return doax25blimit(argc,argv,(void *)&Blimit);
 }
@@ -838,7 +890,7 @@ static int
 doaxmaxwait(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     return doax25maxwait(argc,argv,(void *)&Axmaxwait);
 }
@@ -848,7 +900,7 @@ static int
 domycall(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 char tmp[AXBUF];
 
@@ -873,7 +925,7 @@ static int
 dottycall(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     char tmp[AXBUF];
 
@@ -893,7 +945,7 @@ static int
 doaxuser(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     char tmp[AXBUF];
 
@@ -930,7 +982,7 @@ static int
 doaxversion(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return doax25version(argc,argv,(void *)&Axversion);
 }
@@ -948,7 +1000,7 @@ static int
 doaxirtt(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return doax25irtt(argc,argv,(void *)&Axirtt);
 }
@@ -968,7 +1020,7 @@ static int
 dot3(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return doax25t3(argc,argv,&T3init);
 }
@@ -988,7 +1040,7 @@ static int
 dot4(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return doax25t4(argc,argv,(long *)&T4init);
 }
@@ -1008,7 +1060,7 @@ static int
 don2(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return doax25n2(argc,argv,(void *)&N2);
 }
@@ -1016,9 +1068,9 @@ void *p;
 /* Force a retransmission */
 static int
 doaxkick(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	struct ax25_cb *axp;
 
@@ -1050,7 +1102,7 @@ static int
 domaxframe(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return doax25maxframe(argc,argv,(void *)&Maxframe);
 }
@@ -1070,7 +1122,7 @@ static int
 dopaclen(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return doax25paclen(argc,argv,(void *)&Paclen);
 }
@@ -1090,7 +1142,7 @@ static int
 dopthresh(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return doax25pthresh(argc,argv,(void *)&Pthresh);
 }
@@ -1110,7 +1162,7 @@ static int
 doaxwindow(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return doax25window(argc,argv,(void *)&Axwindow);
 }
@@ -1122,7 +1174,7 @@ int
 doconnect(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	struct sockaddr_ax fsocket;
 	struct session *sp;
@@ -1196,7 +1248,7 @@ void *p;
 	memcpy(fsocket.ax25_addr, AXuser, AXALEN);
         bind(sp->s,(char *)&fsocket,sizeof(struct sockaddr_ax));
 	setcall(fsocket.ax25_addr,argv[2]);
-	strncpy(fsocket.iface,argv[1],ILEN);
+	strncpy(fsocket.iface,argv[1],ILEN-1);
 	return tel_connect(sp, (char *)&fsocket, sizeof(struct sockaddr_ax));
 }
 
@@ -1205,7 +1257,7 @@ static int
 doaxroute(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	char tmp[AXBUF];
 	int i,ndigis;
@@ -1354,7 +1406,7 @@ static int
 doaxtype(argc,argv,p)
 int argc ;
 char *argv[] ;
-void *p ;
+void *p OPTIONAL;
 {
     return doax25timertype(argc,argv,(void *)&lapbtimertype);
 }
@@ -1365,7 +1417,7 @@ static int
 docall(argc,argv,p, call)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 char call[];
 {
 char tmp[AXBUF];

@@ -319,7 +319,7 @@ static void
 rip_rx(iface,sock,cnt)
 struct iface *iface;
 struct udp_cb *sock;
-int cnt;
+int cnt OPTIONAL;
 {
 	struct mbuf *bp;
 	struct socket fsock;

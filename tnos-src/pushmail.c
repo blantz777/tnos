@@ -7,6 +7,9 @@
 #include <dir.h>
 #include <dos.h>
 #endif
+#ifdef __bsdi__
+#include <stdlib.h>
+#endif
 #include <fcntl.h>
 #include <string.h>
 #define MAXLINE 256

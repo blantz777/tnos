@@ -74,7 +74,7 @@ static
 int dopoplzw(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     return setbool(&poplzw,"pop lzw",argc,argv);
 }
@@ -94,7 +94,7 @@ static int
 domsquiet(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool(&Mailquiet,"mail quiet",argc,argv);
 }
@@ -105,7 +105,7 @@ static int
 domstrace(argc, argv, p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setshort(&Mailtrace,"mail tracing",argc,argv);
 }
@@ -117,7 +117,7 @@ static int
 doadds(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	struct mailservers *np;
 	char *fullname;
@@ -210,9 +210,9 @@ quit:
 
 static int
 dodrops(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	struct mailservers *np, *npprev = NULLMAIL;
 	char *fullname;
@@ -241,9 +241,9 @@ void *p;
 
 static int
 dolists(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	struct mailservers *np;
 
@@ -271,9 +271,9 @@ void *p;
 
 static int
 dokicks(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	struct mailservers *np;
 	char *fullname;

@@ -9,6 +9,9 @@
 #include "iface.h"
 #endif
 
+#include "socket.h"
+
+
 /* Definitions for packet dumping */
 
 /* Table of trace subcommands */

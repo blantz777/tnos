@@ -130,6 +130,7 @@ extern char *MBXMaintStr;
 extern int MbHoldall;
 extern char *Callserver;
 extern struct timer Smtpcli_t;
+extern int MBnoSubjBell;
 
 struct mbx *Mbox[NUMMBX];
 int BbsUsers = 0;
@@ -185,6 +186,10 @@ static char DFAR Mbmenu2[] = "?,A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,
 extern char *Mbprompt;
 extern char Mbnrid[];
 
+#ifdef STRICT_CALL
+int iscall __ARGS((char *call));
+#endif
+void sendbell __ARGS((void));
 extern int BBSlookup __ARGS((char *bbs));
 extern int isgroup __ARGS((char *group));
 extern char *mblookname __ARGS((struct mbx *m,char *str));
@@ -214,7 +219,8 @@ extern char *cmd_line __ARGS((int argc,char *argv[],char stype));
 extern char *nntp_name_expansion __ARGS((char *name));
 
 #ifdef WPAGES
-void wpageAdd __ARGS((char *entry, int bbs, int updateit));
+void wpageAdd __ARGS((char *entry, int bbs, int updateit, char which));
+void add_WPUpdate __ARGS((char *call, char *home, char *name, char which));
 #endif
 extern char *host_or_wpage_exp __ARGS((char *to,int hier,int exphome, int *dns));
 extern FILE *subdir_fopen __ARGS((char *name, const char *mode));
@@ -245,6 +251,7 @@ extern void notifynewmail __ARGS((struct mbx *m));
 #ifdef MAILCMDS
 static int allareas __ARGS((struct mbx *m, char *cp));
 #endif
+extern int doencode __ARGS((int argc,char *argv[],void *p));
 
 static const char DFAR conhelp[] = 
 #ifdef NETROM
@@ -252,41 +259,78 @@ static const char DFAR conhelp[] =
 #else
 	"Syntax: 'C <port> <call>' for AX.25 connects\n\n";
 #endif
+
+
+#ifdef CATALOG
+#include "catalog.h"
+
+#define CAT mailbox_catalog
+
+#define Availableports	__STR(0)
+#define pwordprompt	__STR(1)
+#define loganonystr	__STR(2)
+#define loguserstr	__STR(3)
+#define loginincorrect	__STR(4)
+#define logfailedstr	__STR(5)
+#define toomanymbx	__STR(6)
+#define chainingstr	__STR(7)
+#define UseLZW		__STR(8)
+#define laston		__STR(9)
+#define quotehdr	__STR(10)
+#define delegationquery	__STR(11)
+#define maxsession	__STR(12)
+#define logmaxsession	__STR(13)
+#define Pleasehangup	__STR(14)
+#define callsvrnot	__STR(15)
+#define callusage	__STR(16)
+#define checkcallbook	__STR(17)
+#define callsvcnotconfig __STR(18)
+#define lookcall	__STR(19)
+#define sendinvalid	__STR(20)
+#define sendset		__STR(21)
+#define syntaxerror	__STR(22)
+#define syntaxerror2	__STR(23)
+#define syntaxerror3	__STR(24)
+#define permissionerror	__STR(25)
+#define permissionerror2 __STR(26)
+#define permissionerror3 __STR(27)
+#define nobid		__STR(28)
+#define nobid2		__STR(29)
+#define Alreadyhave	__STR(30)
+#define Alreadyhave2	__STR(31)
+#define permissionerror4 __STR(32)
+#define permissionerror5 __STR(33)
+#define refused1	__STR(34)
+#define refused3	__STR(35)
+#define refused5	__STR(36)
+#define refused3rd	__STR(37)
+#define badaddr1	__STR(38)
+#define badaddr2	__STR(39)
+#define notemp1		__STR(40)
+#define notemp2		__STR(41)
+#define tocheck1	__STR(42)
+#define Insertingoriginal __STR(43)
+#define Forwardedmessage __STR(44)
+#define Endforwardedmessage __STR(45)
+#define refused2	__STR(46)
+#define forcalling	__STR(47)
+#define Timethissession	__STR(48)
+
+#else /* CATALOG */
 static const char DFAR Availableports[] = "Available ports:\n";
-static const char DFAR porthook[] = "port.sys";
-static const char DFAR portparam[] = "port %s";
 static const char DFAR pwordprompt[] = "Password: %c%c%c";
 static const char DFAR loganonystr[] = "MBOX login: %s Password: %s";
 static const char DFAR loguserstr[] = "MBOX login: %s";
 static const char DFAR loginincorrect[] = "Login incorrect\n";
 static const char DFAR logfailedstr[] = "MBOX login FAILED - login: %s Password: %s";
-static const char DFAR areaprompt[] = "Area: ";
 static const char DFAR toomanymbx[] = "Sorry, too many mailbox sessions at %s\n";
-static const char DFAR conferencestr[] = "conference";
-static const char DFAR openCONF[] = "open CONF";
-static const char DFAR ttylinkstr[] = "ttylink";
 static const char DFAR chainingstr[] = "Chaining to BBS...\n";
-static const char DFAR tutorialstr[] = "tutorial";
-static const char DFAR openTUTORIAL[] = "open TUTORIAL";
-static const char DFAR openMBOX[] = "open MBOX for '%s'";
-static const char DFAR logMBOXstr[] = "MBOX from %s %s on %s";
 static const char DFAR UseLZW[] = "Use LZW Compression (*y/n) ?\n";
 static const char DFAR laston[] = "Last on the BBS: %s";
-static const char DFAR newuserhook[] = "newuser.sys";
-static const char DFAR newuserparam[] = "newuser %s";
 static const char DFAR quotehdr[] = "\nQuote of the Day:";
-static const char DFAR delegationquery[] = "You have delegation enabled, do you wish to disable it (*y/n) ?\007\n";
-static const char DFAR loginhook[] = "login.sys";
-static const char DFAR loginparam[] = "login %s";
-static const char DFAR Badsyntax[] = "Bad syntax.\n";
-static const char DFAR maxsession[] = "Maximum allowed time per session exceeded!\007\n\n";
+static const char DFAR delegationquery[] = "You have delegation enabled, do you wish to disable it (*y/n) ?\n";
+static const char DFAR maxsession[] = "Maximum allowed time per session exceeded!\n\n";
 static const char DFAR logmaxsession[] = "Mailbox MaxTimer expired for '%s'";
-static const char DFAR logouthook[] = "logout.sys";
-static const char DFAR logoutparam[] = "logout %s";
-static const char DFAR forcalling[] = ", for calling the %s TNOS TCP/IP BBS.\n";
-static const char DFAR Loggedoff[] = "Logged off: ";
-static const char DFAR Timethissession[] = " --- Time this session: ";
-static const char DFAR strCR[] = "%s\n";
 static const char DFAR Pleasehangup[] = "Please hang up now.\n";
 static const char DFAR callsvrnot[] = "Internet callserver not configured\n";
 static const char DFAR callusage[] = "Usage: %s callsign [callsign] [...]\n";
@@ -303,25 +347,49 @@ static const char DFAR permissionerror2[] = "Sorry, only mail to 'sysop' allowed
 static const char DFAR permissionerror3[] = "%s: no mail permission - %s\n";
 static const char DFAR nobid[] = "NO - No BID!\n";
 static const char DFAR nobid2[] = "MBOX %s: SB without BID - %s";
-static const char DFAR nobid3[] = "MBOX %s: SB without BID - %s";
 static const char DFAR Alreadyhave[] = "Already have %s\n";
-static const char DFAR amprorg[] = ".ampr.org";
+static const char DFAR Alreadyhave2[] = "import/fbbfwd: Already have %s\n";
 static const char DFAR permissionerror4[] = "Permission denied\n";
 static const char DFAR permissionerror5[] = "%s: no mail permission - %s\n";
 static const char DFAR refused1[] = "NO - refused\n";
-static const char DFAR refused2[] = "Sending to yourself with DELEGATION enabled causes mailing loops\nSend cancelled,  please mail 'sysop' for help\007\n\n";
 static const char DFAR refused3[] = "MBOX DELEGATE mail loop attempted: %s";
-static const char DFAR refused4[] = "MBOX DELEGATE mail loop attempted: %s";
 static const char DFAR refused5[] = "Bad user or hostname,  please mail 'sysop' for help\n";
 static const char DFAR refused3rd[] = "%s: 3rd party mail refused - %s\n";
 static const char DFAR badaddr1[] = "NO - bad address\n";
 static const char DFAR badaddr2[] = "Bad user or hostname,  please mail 'sysop' for help\n";
 static const char DFAR notemp1[] = "NO - no temp file\n";
 static const char DFAR notemp2[] = "Can't create temp file for mail\n";
-static const char DFAR tocheck1[] = "\007The system doesn't know where to route this message..\nSuggest you abort this message and re-enter!\n";
+static const char DFAR tocheck1[] = "The system doesn't know where to route this message..\nSuggest you abort this message and re-enter!\n";
 static const char DFAR Insertingoriginal[] = "Inserting original message...\n";
 static const char DFAR Forwardedmessage[] = "----- Forwarded message -----\n\n";
 static const char DFAR Endforwardedmessage[] = "----- End of forwarded message -----\n";
+static const char DFAR refused2[] = "Sending to yourself with DELEGATION enabled causes mailing loops\nSend cancelled,  please mail 'sysop' for help\n\n";
+static const char DFAR forcalling[] = ", for calling the %s TNOS TCP/IP BBS.\n";
+static const char DFAR Timethissession[] = " --- Time this session: ";
+#endif /* CATALOG */
+
+static const char DFAR porthook[] = "port.sys";
+static const char DFAR portparam[] = "port %s";
+static const char DFAR areaprompt[] = "Area: ";
+static const char DFAR conferencestr[] = "conference";
+static const char DFAR openCONF[] = "open CONF";
+static const char DFAR ttylinkstr[] = "ttylink";
+static const char DFAR tutorialstr[] = "tutorial";
+static const char DFAR openTUTORIAL[] = "open TUTORIAL";
+static const char DFAR openMBOX[] = "open MBOX for '%s'";
+static const char DFAR logMBOXstr[] = "MBOX from %s %s on %s";
+static const char DFAR newuserhook[] = "newuser.sys";
+static const char DFAR newuserparam[] = "newuser %s";
+static const char DFAR loginhook[] = "login.sys";
+static const char DFAR loginparam[] = "login %s";
+static const char DFAR Badsyntax[] = "Bad syntax.\n";
+static const char DFAR logouthook[] = "logout.sys";
+static const char DFAR logoutparam[] = "logout %s";
+static const char DFAR Loggedoff[] = "Logged off: ";
+static const char DFAR strCR[] = "%s\n";
+
+static const char DFAR amprorg[] = ".ampr.org";
+static const char DFAR vaguehook[] = "vague.sys";
 
 
 #ifdef GATECMDS
@@ -333,6 +401,14 @@ dombconnecthelp()
 	tputs(conhelp);
 }
 #endif
+
+
+void
+sendbell(void)
+{
+	tputc ('\007');
+}
+
 
 void
 bbscolorcls(m)
@@ -355,8 +431,8 @@ const unsigned char *str;
 #ifdef GATECMDS
 int
 dombports(argc,argv,p)
-int argc;
-char *argv[];
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
 void *p;
 {
 struct iface *ifp;
@@ -440,6 +516,7 @@ struct mbx *m;
 		if(Mbox[i] == NULLMBX){
 			m = Mbox[i] = (struct mbx *)callocw(1,sizeof(struct mbx));
 			m->mbnum = i;
+			m->subchannel = NOSUBCHANNEL;
 			BbsUsers++;
 			return m;
 		}
@@ -509,7 +586,9 @@ struct usock *up;
 		}
 	        if(m->privs & EXCLUDED_CMD)
 			return -1;
+#if 0
 		if(ax_25)
+#endif
 			if(((flags & USERS_ONLY) && (m->privs & IS_BBS)) ||
 			   ((flags & BBS_ONLY) && !(m->privs & IS_BBS)) ||
 			   ((flags & SYSOP_ONLY) && !(m->privs & SYSOP_CMD)))
@@ -550,7 +629,16 @@ struct usock *up;
 				return -1;
 			if(*m->line == '\0')
 				continue;
+			if (strchr (m->line, ' '))	{
+				tputs ("\nSpaces are not permitted in login names - try again\n\n");
+				continue;
+			}
 
+#ifdef STRICT_CALL
+			if (!iscall(m->line))
+				continue;
+#endif
+			strlwr(m->line);
 			/* add a little test to avoid 'Mailfile busy' syndrome - WG7J */
 			/* changed "if"s to "while"s - ko4ks */
 			while((cp=strchr(m->line,'.')) != NULLCHAR)
@@ -600,12 +688,18 @@ struct usock *up;
 				if ((strlen(m->name) > 8) && (m->privs & WAS_ANONY))
 					return -1;
 #endif
-				if(anony)
-					log(m->user,loganonystr,m->name,m->line);
-				else
-					log(m->user,loguserstr,m->name);
 				if(m->privs & EXCLUDED_CMD)
 					return -1;
+				if(anony)	{
+					if (issysarea (m->name))	{
+						tprintf ("Permission denied!\n\n");
+						log(m->user,logfailedstr,m->name,m->line);
+						mail_error(logfailedstr,m->name,m->line);
+						return -1;
+					}
+					log(m->user,loganonystr,m->name,m->line);
+				} else
+					log(m->user,loguserstr,m->name);
 #ifdef TIPMAIL
 				if (m->type == TIP)	{
 					if (anony && Mbtipperms)
@@ -614,10 +708,12 @@ struct usock *up;
 #endif
 				if (anony)	{
 					struct sockaddr fsocket;
-					int i;
+					int i, trans;
 					char *cptr, *cptr2;
 
 						i = SOCKSIZE;
+						trans = DTranslate; /* Save IP address translation state */
+						DTranslate = 0;     /* Force output to be numeric IP addr*/
 						getpeername(m->user,(char *)&fsocket,&i);
 						cptr = psocket(&fsocket);
 						if ((cptr2 = strchr(cptr, ':')) != NULLCHAR)
@@ -627,6 +723,7 @@ struct usock *up;
 								m->privs = MbAmprPerms;
 						} else if (MbNonAmprPerms)
 								m->privs = MbNonAmprPerms;
+						DTranslate = trans;             /* Restore original state */
 				}
 #ifdef AX25
 		                /*try to set the name as the user-call.
@@ -894,6 +991,8 @@ time_t newuser;
 	/* get the name of the remote station */
 	if(mbx_getname(m) == -1)	{
 		exitbbs(m);
+		usflush(s);
+		mspause(5000);
 		return;
 		}
 	Totallogins++;
@@ -1105,6 +1204,7 @@ time_t newuser;
 #ifdef MAILCMDS
 #ifdef DELEGATE
 	if (m->sid & MBX_DELEGATE)	{
+		sendbell();
 		tputs (delegationquery);
 		if (mbxrecvline(m) != -1)	{
 			if (tolower (*m->line) != 'n')	{
@@ -1191,6 +1291,7 @@ sane:
 #endif
 		if (mbxMaxTimer && (m->logontime + mbxMaxTimer) < time((time_t *)0))	{
 			if (!(m->sid & MBX_SID))	{
+				sendbell();
 				tputs (maxsession);
 				domboxbye(0, (char **)0, m);
 			}
@@ -1221,6 +1322,9 @@ struct mbx *m;
 	stop_timer(&m->tdisc);
 #endif
 #ifdef MAILCMDS
+	if (m->change & CHG_WP)
+		if (!m->home || m->home[0] != '-')	/* should ALWAYS do this */
+			add_WPUpdate (m->name, m->home, m->realname, 'U');
 	closenotes(m);
 	free(m->to);
 	free(m->tofrom);
@@ -1571,7 +1675,7 @@ struct customcmd *cus;
 		*cp++ = ' ';
 	}
 	if(*cp != '\0' && *(cp+1) != '\0')
-		for(i=0; i<strlen(twocmds); ++i)	{
+		for(i=0; i < (int)strlen(twocmds); ++i)	{
 			if(*cp == twocmds[i] && (isspace(*(cp+2)) || *(cp+2) == '\0'
 			 || *cp == '['))	{
 				if(islower(*(++cp)))
@@ -1759,7 +1863,7 @@ char *buf = m->line;
 
 /* New forwarding option, simply ignore all data - WG7J */
 int
-dombsemicolon(int argc,char *argv[],void *p) {
+dombsemicolon(int argc OPTIONAL,char *argv[] OPTIONAL,void *p OPTIONAL) {
 
     return 0;
 }
@@ -1767,8 +1871,8 @@ dombsemicolon(int argc,char *argv[],void *p) {
 #ifdef USERLOG
 int
 doquickscan(argc,argv,p)
-int argc;
-char *argv[];
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
 void *p;
 {
 struct mbx *m;
@@ -1825,7 +1929,7 @@ char *cptr;
 	bbscolorchange (m, "0C");
 	tputs (m->name);
 	bbscolorchange (m, "09");
-	tprintf (forcalling,	Hostname);
+	tprintf (forcalling, Hostname);
         time((time_t *)&elapsedtime);
         cptr = ctime((time_t *) &elapsedtime);
         rip (cptr);
@@ -2073,15 +2177,19 @@ char Me[15];
         (m->stype == 'B') && (m->tomsgid == NULLCHAR)) {
 	    tputs(nobid);
         log(m->user,nobid2,m->name,m->to);
-        mail_error(nobid3,m->name,m->to);
+        mail_error(nobid2,m->name,m->to);
 	    return 0;
     }
 
 	pwait (NULL);		/* just to be nice to others */
 	if(m->stype != 'R' && msgidcheck(m->tomsgid)) {
-		if(m->sid & MBX_SID)
-			tputs("NO - ");
-		tprintf(Alreadyhave,m->tomsgid);
+		if (m->quickfile && (m->sid & MBX_FBBFWD))
+			log (m->user, Alreadyhave2, m->tomsgid);
+		else	{
+			if(m->sid & MBX_SID)
+				tputs("NO - ");
+			tprintf(Alreadyhave, m->tomsgid);
+		}
 		return 0;
 	}
 
@@ -2116,21 +2224,21 @@ char Me[15];
 #ifdef RLINE
 	check_r2 = 1;
 #endif
-#ifdef TUTOR
-	if (!(m->sid & MBX_SID))	{
-		char tmp[MBXLINE+1];
-		memcpy (tmp, m->line, MBXLINE+1);
-		sprintf (m->line, "%s - %s", m->origto, m->to);
-		mbscripthook (m, "dosend.sys");
-		memcpy (m->line, tmp, MBXLINE+1);
-	}
-#endif
 	if(m->stype == 'R' && !(m->sid & MBX_SID))
 		if (mbx_reply(argc,argv,m,&cclist,&rhdr) == -1)
 			return 0;
 #ifdef RLINE
 		else
 			check_r2 = 0;
+#endif
+#ifdef TUTOR
+	if (!(m->sid & MBX_SID))	{
+		char tmp[MBXLINE+1];
+		memcpy (tmp, m->line, MBXLINE+1);
+		strcpy (m->line, m->to);
+		mbscripthook (m, "dosend.sys");
+		memcpy (m->line, tmp, MBXLINE+1);
+	}
 #endif
 	if((cp = rewrite_address(m->to, 0)) != NULLCHAR)
 		if(stricmp(m->to,cp) != 0)	{
@@ -2141,9 +2249,11 @@ char Me[15];
 
 #ifdef DELEGATE
 	if ((m->sid & MBX_DELEGATE) && !stricmp(m->name, m->to))	{
+		if (!(m->sid & MBX_SID))
+			sendbell();
 		tputs((m->sid & MBX_SID) ? refused1 : refused2);
 		log(m->user,refused3,m->name);
-		mail_error(refused4,m->name);
+		mail_error(refused3,m->name);
 		free (rhdr);
 		return 0;
 	}
@@ -2305,6 +2415,18 @@ char Me[15];
 	}
 #endif
 
+	if (MBnoSubjBell)	{
+		char *tcp, *tcp2;
+		for (tcp = m->subject; *tcp; tcp++)	{
+			if (*tcp == 0x07)	{
+				tcp2 = tcp;
+				while (*tcp2 == 0x07)
+					tcp2++;
+				strcpy (tcp, tcp2);
+			}
+		}
+	}
+
 #ifdef RLINE
 	if(!check_r) {
 #endif
@@ -2349,8 +2471,19 @@ char Me[15];
 #endif
 
 	if(!(m->sid & MBX_SID))		{
-		if((m->privs&SYSOP_CMD) && (m->origto != NULLCHAR || m->stype == 'R') && !strcmp(m->to, "check"))
-			tputs(tocheck1);
+		if(m->privs&SYSOP_CMD) 	{
+#ifdef TUTOR
+			char tmp[MBXLINE+1];
+			memcpy (tmp, m->line, MBXLINE+1);
+			strcpy (m->line, (m->origto) ? m->origto : m->to);
+			mbscripthook (m, vaguehook);
+			memcpy (m->line, tmp, MBXLINE+1);
+#endif
+			if ((m->origto != NULLCHAR || m->stype == 'R') && !strcmp(m->to, "check"))	{
+				sendbell();
+				tputs(tocheck1);
+			}
+		}
 		tprintf("Enter %smessage%s%s",(m->stype == 'F') ? "a personal " : "",
 			(m->stype == 'F') ? " to precede the forwarded message.\n" : ".  ", Howtoend);
 		bbscolorchange (m, "07");
@@ -2409,10 +2542,39 @@ char Me[15];
 								break;
 							if ((fp = tmpfile ()) != NULLFILE)	{
 								tprintf ("%sOriginal message #%-d\n", stars, m->current);
-								msgtofile(m, m->current, fp, i);
+								msgtofile(m, m->current, fp, i, i);
 								rewind (fp);
 								sendfile(fp, m->user, ASCII_TYPE,0);
 								tprintf ("%s\n", stars);
+								fclose (fp);
+							}
+							break;
+					case 'i':	if (m->stype != 'R')
+								break;
+							if ((fp = tmpfile ()) != NULLFILE)	{
+								int startat = 0, endat = 32767, lineno = 0;
+								char linebuf[LINELEN + 1];
+								startat = atoi (cp);
+								if (startat)
+									startat--;
+								if (*cp)	{
+									cp = skipnonwhite (cp);
+									cp = skipwhite (cp);
+									endat = atoi (cp);
+									if (endat)
+										endat--;
+									else
+										endat = 32767;
+								}
+								msgtofile(m, m->current, fp, 1, 0);
+								rewind (fp);
+								while(fgets(linebuf,LINELEN,fp) != NULLCHAR)	{
+									if (endat >= lineno && startat <= lineno)	{
+										fputs("> ", m->tfile);
+										fputs(linebuf,m->tfile);
+									}
+									lineno++;
+								}
 								fclose (fp);
 							}
 							break;
@@ -2461,7 +2623,7 @@ char Me[15];
 							break;
 					case 'm':	i = atoi (cp);
 							if (i && i <= m->nmsgs)	{
-								msgtofile(m,i,m->tfile,0);
+								msgtofile(m,i,m->tfile,0, 0);
 								tprintf ("%sAdded Message: %d\n", stars, i);
 							}
 							break;
@@ -2496,7 +2658,7 @@ char Me[15];
 							cp++;
 #ifdef nope	/* was WPAGES, now done in smtpserv */
 						if(MbWpages)
-							wpageAdd (cp, 1, 1);
+							wpageAdd (cp, 1, 1, 'U');
 #endif
 						pwait (NULL);		/* just to be nice to others */
 						/* if we use 'return addres' copy whole 'domain' name */
@@ -2651,7 +2813,7 @@ char Me[15];
 		tputs (Insertingoriginal);
 		usflush(m->user);
 		fprintf(m->tfile,Forwardedmessage);
-		msgtofile(m,m->current,m->tfile,0);
+		msgtofile(m,m->current,m->tfile,0, 0);
 		fprintf(m->tfile,Endforwardedmessage);
 	}
 
@@ -2873,7 +3035,7 @@ struct usock *up;
 		m->sid |= MBX_MID;
 #ifdef FBBFWD
 	if(Mfbb && flags != NULLCHAR && (cp=strchr (flags+1, 'f')) != NULLCHAR)	{
-		m->sid |= MBX_FBBFWD;
+		m->sid |= (MBX_FBBFWD | MBX_MID);
 #ifdef FBBCMP
 		/* according to FBB spec, the 'b' is ignored, unless the 'f'
 		   is found. So we use the same criteria.... */
@@ -3241,6 +3403,7 @@ int setit;
     if (setit)
          setlastread(m);
 #endif
+    if (stricmp (area, m->area))	{	/* only if a different area */
 #ifdef STATS_AREA
 	STATS_addarea (3, 1, area);
 #endif
@@ -3261,6 +3424,7 @@ int setit;
 			getlastread(m);
 #endif
 	scanmail(m);
+    }
 }
 #endif
 
@@ -3535,7 +3699,7 @@ char response[4];
  */
 static void
 gw_superv(null,proc,p)
-int null;
+int null OPTIONAL;
 void *proc;
 void *p;
 {
@@ -3929,7 +4093,7 @@ char stype, *cp = NULLCHAR;
 	char *cptr;
 	cptr = strdup (buf);
 	rip (cptr);
-    	wpageAdd (buf, 0, 1);	/* update users file */
+    	wpageAdd (cptr, 0, 1, 'G');	/* update users file */
 	free (cptr);
     }
 #endif
@@ -3942,7 +4106,13 @@ char stype, *cp = NULLCHAR;
     fputs (buf, m->tfile);
     if ((m->origto != NULLCHAR) && ((cp = strchr (m->origto, '(')) != 0))
     	*(cp-1) = 0;
-    fprintf(m->tfile,"%s%s\n",Hdrs[TO],m->origto != NULLCHAR ? m->origto : m->to);
+    fprintf(m->tfile,"%s%s\n",Hdrs[TO],(m->origto != NULLCHAR) ? m->origto : m->to);
+#if 0
+#ifdef WPAGES
+    wpageAdd ((m->origto != NULLCHAR) ? m->origto : m->to, 0, 1, 'G');	/* update users file */
+#endif
+#endif
+
     if (cp)
     	*(cp-1) = ' ';
 
@@ -4298,7 +4468,7 @@ int didrose = 0;
         setcall(afsocket.ax25_addr,argv[2]);
 
         /*the outgoing interface*/
-        strncpy(afsocket.iface,argv[1],ILEN);
+        strncpy(afsocket.iface,argv[1],ILEN-1);
 
         /*now set local user call, invert ssid*/
         memcpy(local_call,m->call,AXALEN);
@@ -4356,13 +4526,17 @@ struct perms *pm;
 char const *isit;
 
 	m = (struct mbx *) p;
-	tputs ("Your current security level profile:\n");
-	for (pm = permlevels; pm->label; pm++)	{
-		if (pm->sense)
-			isit = (m->privs & pm->maskvalue) ? "is" : "NOT";
-		else
-			isit = (!(m->privs & pm->maskvalue)) ? "is" : "NOT";
-		tprintf("     %-26.26s %3.3s enabled\n", pm->label, isit);
+	if (argc > 1 && argv[1][0] == 'e' && (m->privs & SYSOP_CMD))
+		doencode (0, (char **) 0, (void *)0);
+	else	{
+		tputs ("Your current security level profile:\n");
+		for (pm = permlevels; pm->label; pm++)	{
+			if (pm->sense)
+				isit = (m->privs & pm->maskvalue) ? "is" : "NOT";
+			else
+				isit = (!(m->privs & pm->maskvalue)) ? "is" : "NOT";
+			tprintf("     %-26.26s %3.3s enabled\n", pm->label, isit);
+		}
 	}
 	return 0;
 }
@@ -4439,7 +4613,7 @@ extern int Usehold, Usescan, Usearea;
 #ifdef USERLOG
 static int
 dombedituser(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
 void *p;
 {
@@ -4498,6 +4672,7 @@ char *cp;
 						*cp = 0;
 					}
 					m2->home = strdup (m->line);
+					m2->change |= CHG_WP;
 					break;
 			case 'e':	tputs ("\nEnter new realname:\n");
 					if (mbxrecvline(m) == -1)
@@ -4534,6 +4709,8 @@ char *cp;
 
 	if (didsome)
 		updatedefaults (m2, 0);
+	if (m2->change & CHG_WP)
+		add_WPUpdate (m2->name, m2->home, m2->realname, 'U');
 	tprintf ("\nUser '%s' %sUpdated!\n", m2->name, (!didsome) ? "NOT " : "");
 	if (m2->realname)
 		free (m2->realname);
@@ -4543,6 +4720,52 @@ char *cp;
 	return (0);
 }
 #endif
+
+
+#ifdef STRICT_CALL
+
+int iscall(call)    /* stolen from Wampes */
+char *call;
+{
+int l,d;
+char *cp;
+
+	l = strlen(call);
+
+	/* is the name of an acceptable length ? */
+	if (l < 3 || l > 6)
+		return 0;	/* nope */
+
+	/* does it start with 2 digits ? */
+	if (isdigit(call[0] & 0xff) && isdigit(call[1] & 0xff))
+		return 0;	/* yep! invalid */
+
+	/* are the 2nd and 3rd characters both digits ? */
+	if (!(isdigit(call[1] & 0xff) || isdigit(call[2] & 0xff)))
+		return 0;	/* yep, also invalid */
+
+	/* is the last character alpha (non-numeric) ? */
+	if (!(isalpha(call[l-1] & 0xff)))
+		return 0;	/* nope, invalid also! */
+
+	/* check entire name for alphanumeric characters */
+	for(cp = call; *cp != '\0'; cp++)
+		if (!(isalnum(*cp & 0xff)))
+			return 0;
+
+	/* now count how many digits in the string */
+	for(d = 0,cp = call; *cp != '\0'; cp++)
+		if(isdigit((int)*cp) & 0xff)
+			d++;
+
+	/* are there either 1 or 2 digits? */
+	if (d < 1 || d > 2)
+		return 0;	/* nope, invalid */
+
+	return 1;
+}
+ 
+#endif /* STRICT_CALL */
 
 #endif /* MAILBOX */
 

@@ -369,6 +369,20 @@ statlog (char *buf)
 }
 
 
+void
+my_strtime (char *str)
+{
+char *cp;
+time_t tm;
+
+	time (&tm);
+	cp = ctime (&tm);
+	strncpy (str, cp, 11);
+	strncpy (&str[11], &cp[10], 6);
+	str[17] = 0;
+}
+
+
 void displayStatLine (int offset, int phase)
 {
 struct session *sp, *tochk;
@@ -407,10 +421,10 @@ static short lastbeep = 0;
 		clrscr ();
 	if (offset != 1)		{
 		cprintf (statversion, Nsessions);
-		stop = 20;
+		stop = 10;
 		if (Nsessions < stop)
 			stop = Nsessions;
-		for(sp=Sessions; sp < &Sessions[stop];sp++)	{
+		for(sp=Sessions; sp < &Sessions[stop + 1];sp++)	{
 		        if(sp->type == FREE || sp->type == COMMAND || sp->type == TRACESESSION)	{
 				cprintf ("   ");
 				continue;
@@ -425,11 +439,10 @@ static short lastbeep = 0;
 			lowvideo ();
 			}
 		clreol ();
-		gotoxy (75, 1);
-		_strtime (timebf);
-		timebf[5] = 0;		// clip off the seconds
+		gotoxy (63, 1);
+		my_strtime (timebf);
 		if (!phase)
-			timebf[2] = ' ';
+			timebf[14] = ' ';
 		textattr (attr);
 		cprintf (timebf);
 		if (iscmd)	{
@@ -503,4 +516,5 @@ statLineToggle ()
 
 
 }	// end of extern "C" stuff
+
 

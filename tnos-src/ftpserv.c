@@ -72,7 +72,7 @@ extern unsigned long filelength __ARGS((int));
 #endif
 
 /* Command table */
-static const char DFAR *commands[] = {
+static const char * DFAR commands[] = {
 	"user",
 	"acct",
 	"pass",
@@ -168,7 +168,7 @@ int
 doftptdisc(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     return setlong(&Ftptdiscinit,"Ftp redundancy timer (sec)",argc,argv);
 }
@@ -198,7 +198,7 @@ int
 doftpmaxclients(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     return setint(&FtpMaxUsers,"Maximum Ftp incoming clients",argc,argv);
 }
@@ -208,7 +208,7 @@ int
 ftpstart(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return (installserver (argc, argv, &Sftp, "FTP listener", IPPORT_FTP,
 		"ftpserv", ftpserv, 2048, NULL));
@@ -277,8 +277,8 @@ char buf[128], *cp;
 static void
 ftpserv(s,unused,p)
 int s;	/* Socket with user connection */
-void *unused;
-void *p;
+void *unused OPTIONAL;
+void *p OPTIONAL;
 {
 	struct ftpserv ftp;
 	char const **cmdp, *cp, *mode = NULLCHAR;
@@ -618,7 +618,7 @@ store2:		file = addroot(ftp.curdirs->dir,arg);
 	                fclose(fpm);
         	    }
 
-			usprintf(ftp.control,pwdmsg,(strlen(ftp.path) == strlen(ftp.curdirs->dir)) ? "/" : &ftp.curdirs->dir[strlen(ftp.path)]);
+			usprintf(ftp.control,pwdmsg,(strlen(ftp.root) == strlen(ftp.curdirs->dir)) ? "/" : &ftp.curdirs->dir[strlen(ftp.root)]);
 		} else
 			/* Failed, nothing changed */
 			usprintf(ftp.control,nodir,arg,sys_errlist[errno]);
@@ -626,7 +626,7 @@ store2:		file = addroot(ftp.curdirs->dir,arg);
 		break;
 	case XPWD_CMD:
 	case PWD_CMD:
-		usprintf(ftp.control,pwdmsg,ftp.curdirs->dir);
+ 		usprintf(ftp.control,pwdmsg,(strlen(ftp.root) == strlen(ftp.curdirs->dir)) ? "/" : &ftp.curdirs->dir[strlen(ftp.root)]);
 		break;
 #else
 	case LIST_CMD:
@@ -799,9 +799,9 @@ finish:
 /* Shut down FTP server */
 int
 ftp0(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	return (deleteserver (&Sftp));
 }
@@ -840,7 +840,7 @@ struct ftpserv *ftp;
 char *pass;
 {
 	char *path, buf[128], *cp;
-	char *p;
+	char *p, *cp1;
 	long t;
 	FILE *fp;
 	int anony = 0;
@@ -859,6 +859,12 @@ char *pass;
 	free(path);
 #else
 	ftp->path = strdup(path);
+	cp = strdup(path);
+	if ((cp1 = strchr(cp,';')) != NULLCHAR) 
+		*cp1 = '\0';
+	if ((cp1 = strchr(cp,'=')) != NULLCHAR)
+		*cp1 = '\0';
+	ftp->root = strdup(cp);
 #endif
 
 	{
@@ -924,12 +930,14 @@ static char badchars[] = "\"[]|<>+=;,";
 int
 permcheck(path,perms,op,file)
 char *path;
-int perms;
+long perms;
 int op;
 char *file;
 {
 	char *cp, *cp1;
 	int newperms;
+ 	int match = FALSE;
+ 	int notabove = FALSE;
 
 	if(file == NULLCHAR || path == NULLCHAR)
 		return 0;	/* Probably hasn't logged in yet */
@@ -963,24 +971,37 @@ char *file;
 #ifndef MAC
 	/* The target file must be under the user's allowed search path */
 	/* We let them specify multiple paths using path;path... -russ */
-	for(cp = path;;cp = cp1+1){
+	/* Allow /nos/public;/nos/public/incoming=3 style path statements -bruce */
+	for(cp = path; *cp != '\0'; cp = cp1+1){
 		char *cp2;
 		newperms = perms;
-		if((cp1 = strchr(cp,';')) == NULLCHAR)	cp1 = strchr(cp,'\0');
+		if ((cp1 = strchr(cp,';')) == NULLCHAR)	
+			cp1 = strchr(cp,'\0');
 		if (((cp2 = strchr(cp, '=')) == NULLCHAR) || (cp2 > cp1))
 			cp2 = cp1;
 		else
 			newperms = atoi (cp2+1);
+	/* Take care of the case when we have a path statement in ftpusers
+	   like:  /nos/public;/nos/public/incoming=3 and the user cwd's to
+           /nos.  Make sure the user is not above the smallest length path
+	   so that we can have path statements like: /nos/public;/nos=1;/nos...
+	*/
+		if((int)strlen(file) >= (cp2-cp))
+			notabove = TRUE; 
 		if(!strnicmp(file,cp,(unsigned)(cp2 - cp))
-#ifdef MSDOS	/* start past the X: drive letter */
-			|| !strnicmp(file+2,cp,cp2 - cp)
+#ifdef MSDOS
+		|| !strnicmp(file+2,cp,cp2 - cp)
 #endif
-			)	{
-			perms = newperms;
-			break;
+			)
+		{	
+			match = TRUE;
+	  		perms = newperms;
 		}
-		if(*cp1 == '\0')	return 0;
 	}
+	/* We must have both a match and not be above the smallest level to
+	   continue */
+	if (!match || !notabove)
+		return 0;
 #endif
 
 #ifdef	MSDOS
@@ -992,8 +1013,6 @@ char *file;
 #endif
 
 	switch(op){
-	case RNFR_CMD:
-	case RNTO_CMD:
 	case RETR_CMD:
 		/* User must have permission to read files */
 		if(perms & FTP_READ)
@@ -1007,6 +1026,8 @@ char *file;
 		if(perms & FTP_WRITE)
 			return 1;
 		return 0;
+	case RNFR_CMD:
+	case RNTO_CMD:
 	case STOR_CMD:
 	case MKD_CMD:
 		/* User must have permission to (over)write files, or permission

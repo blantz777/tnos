@@ -320,14 +320,14 @@ found:
 		goto uncompressed;
 	case NEW_S|NEW_A:
 		if(deltaS == deltaA &&
-		    deltaS == cs->cs_ip.length - hlen){
+		    deltaS == (unsigned long)cs->cs_ip.length - hlen){
 			/* special case for echoed terminal traffic */
 			changes = SPECIAL_I;
 			cp = new_seq;
 		}
 		break;
 	case NEW_S:
-		if(deltaS == cs->cs_ip.length - hlen){
+		if(deltaS == (unsigned long)cs->cs_ip.length - hlen){
 			/* special case for data xfer */
 			changes = SPECIAL_D;
 			cp = new_seq;

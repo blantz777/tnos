@@ -132,6 +132,11 @@
 #endif
 
 
+#ifdef MSDOS
+# undef TCPGATE
+#endif
+
+
 #if defined(QRZCALLB)
 # define CALLCLI   1
 # undef CALLSERVER 1

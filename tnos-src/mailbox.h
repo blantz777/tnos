@@ -18,6 +18,10 @@
 #include "mailfor.h"
 #include "fwdparse.h"
 
+#ifdef FBBFWD	/* forward reference */
+struct fbbpacket;
+#endif
+
 
 /* a mailbox entry */
 struct let {
@@ -38,18 +42,19 @@ struct mbx {
 #define MBX_REVFWD      4               /* reverse forwarding in progress */
 #define MBX_TRYING      5               /* pending forwarding connection */
 #define MBX_FORWARD     6               /* established forwarding connection */
-#define MBX_GATEWAY 7       /* gatewaying somewhere */
-#define MBX_READ    8       /* reading a message */
-#define MBX_UPLOAD  9       /* uploading a file */
-#define MBX_DOWNLOAD 10     /* downloading a file */
-#define MBX_CONVERS 11      /* Using convers mode */
-#define MBX_CHAT    12      /* Chatting with sysop */
-#define MBX_WHAT    13      /* Listing files */
-#define MBX_SYSOPTRY 14     /* Trying sysop */
-#define MBX_SYSOP   15      /* Is sysop */
-#define MBX_XMODEM_RX 16    /* receiving xmodem */
-#define MBX_XMODEM_TX 17    /* sending xmodem */
-#define MBX_TUTOR   18      /* using Tutorial server */
+#define MBX_GATEWAY	7		/* gatewaying somewhere */
+#define MBX_READ	8		/* reading a message */
+#define MBX_UPLOAD	9		/* uploading a file */
+#define MBX_DOWNLOAD	10		/* downloading a file */
+#define MBX_CONVERS	11		/* Using convers mode */
+#define MBX_CHAT	12		/* Chatting with sysop */
+#define MBX_WHAT	13		/* Listing files */
+#define MBX_SYSOPTRY	14		/* Trying sysop */
+#define MBX_SYSOP	15		/* Is sysop */
+#define MBX_XMODEM_RX	16		/* receiving xmodem */
+#define MBX_XMODEM_TX	17		/* sending xmodem */
+#define MBX_TUTOR	18		/* using Tutorial server */
+#define MBX_MAXSTATE	18
     int family;             /* Type of incoming connection */
     char name[20] ;         /* Name of remote station */
     char call[AXALEN];      /* User call in shifted form, if applicable*/
@@ -118,6 +123,7 @@ struct mbx {
 #define NO_CONVERS   0x00008000 /*Disallow convers command */
 #define NO_ESCAPE    0x00010000 /* Default is no escape */
 #define AMPR_CMD     0x00020000 /* Ampr Telnet gateway operation allowed */
+#define NO_LINKEDTO  0x00040000	/* No '*** LINKED TO' allowed */
 #define NO_SLIP      0x00100000 /* This user can't exit tipmail to do IP */
 #define NO_PBBSMAIL  0x00200000 /* Disallow PBBS mail addresses */
 #define NO_INETMAIL  0x00400000 /* Disallow non-ampr mail addresses */
@@ -135,6 +141,10 @@ struct mbx {
         int change;             /* mail file changed */
 #define CHG_READ        0x01
 #define CHG_DELETE      0x02
+#define CHG_WP		0x4000
+#define CHG_NORMAL	0x00ff
+#define CHG_SPECIAL	0x7f00
+
         int anyread;            /* true if any message has been read */
         FILE *mfile;            /* mail data file pointer */
         char area[64];          /* name of current mail area */
@@ -161,6 +171,10 @@ struct mbx {
         struct proc *ps;        /* process pointer for this mbox user */
 	FILE *quickfile;	/* used by reqsvr for Internet Callbook lookup */
 	struct fwdbbs *fwdbbs;	/* structure used for forwarding w/info on the BBS */
+#if FBBFWD
+	struct fbbpacket *msglst; /* fbb message list structure */
+#endif
+	int subchannel;		/* allocated subchannel slot (for forwarding) */
 } ;
 #define         NULLMBX         (struct mbx *)0
 
@@ -219,6 +233,7 @@ void putprompt __ARGS((struct mbx *m));
 int doxmodem __ARGS((char mode,char *filename,void *p));
 int dombtelnet __ARGS((int argc,char *argv[],void *p));
 int dombports __ARGS((int argc,char *argv[],void *p));
+int iscall __ARGS((char *call));
 
 /* In mailbox2.c */
 int dombupload __ARGS((int argc,char *argv[],void *p));

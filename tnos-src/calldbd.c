@@ -32,7 +32,7 @@ int
 cdbstart(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return (installserver (argc, argv, &Scallbook, "Callbook listener", IPPORT_CALLDB,
 		"calldbd", calldbd, 1024, NULL));
@@ -40,8 +40,8 @@ void *p;
 static void
 calldbd(s,unused,p)
 int s;
-void *unused;
-void *p;
+void *unused OPTIONAL;
+void *p OPTIONAL;
 {
 char user[80];
 #if defined(SAMCALLB) || defined(QRZCALLB)
@@ -70,9 +70,9 @@ int err;
 
 int
 cdb0(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	return (deleteserver (&Scallbook));
 }
@@ -90,7 +90,7 @@ int
 docallserver(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if(argc < 2)
 	{

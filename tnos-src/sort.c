@@ -239,7 +239,7 @@ int newnum = 0;
 	printf ("Using Conventional memory storage....\n");
 #endif
 	e = (struct entries *) malloc ((unsigned)(size * sizeof(struct entries)));
-	for (current = 0; current < size; current++)	{
+	for (current = 0; current < (size_t) size; current++)	{
 		e[current].name = (char *)malloc ((unsigned)(searchsize + 1));
 		e[current].name[0] = 0;
 		e[current].nextindex = ENDING;
@@ -254,7 +254,7 @@ int newnum = 0;
 	while (!feof (fp))	{
 		pwait (NULL);
 		currentindex = ftell(fp);
-		if (current == size)
+		if ((long)current == size)
 			break;
 		fgets (buf, entrysize, fp);
 #ifdef DEMO
@@ -267,7 +267,7 @@ int newnum = 0;
 			continue;
 		}
 		pwait (NULL);
-		if (*buf > ' ' && (strlen(buf) > (entrysize - 2)) && (*buf != '#'))	{
+		if (*buf > ' ' && ((int) strlen(buf) > (entrysize - 2)) && (*buf != '#'))	{
 			strncpy (name, buf, (unsigned)searchsize);
 			name[searchsize] = 0;
 			if ((cp = strpbrk (name, ".@ \t")) != 0)
@@ -309,7 +309,7 @@ int newnum = 0;
 #endif
 	fflush (stdout);
 	if (expired || wassorted || sortdups)		{
-		for (theindex = sorthead,k=0; k < count && theindex != ENDING; k++,theindex = temp->nextindex)	{
+		for (theindex = sorthead,k=0; k < (unsigned)count && theindex != ENDING; k++,theindex = temp->nextindex)	{
 #if defined(MSDOS) && defined(USEXMS)
 			VMSsortFetch((char far *)temp, theindex);
 #else
@@ -366,7 +366,7 @@ int newnum = 0;
 	farfree(temp);
 	farfree(temp2);
 #else
-	for (current = 0; current < size; current++)
+	for (current = 0; (long)current < size; current++)
 		free(e[current].name);
 	free (e);
 #endif

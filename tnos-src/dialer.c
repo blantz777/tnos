@@ -100,7 +100,7 @@ static struct cmds DFAR dial_cmds[] = {
  */
 int
 #ifdef PROTOTYPES
-dodialer(int argc,char **argv,void *p)
+dodialer(int argc,char **argv,void *p OPTIONAL)
 #else
 dodialer(argc,argv,p)
 int argc;
@@ -339,7 +339,7 @@ tprintf("rlsd: 0x%02x, dtr: 0x%02x\n",
 
 static int
 dodial_control(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
 void *p;
 {
@@ -421,7 +421,7 @@ void *p;
 
 static int
 dodial_status(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
 void *p;
 {
@@ -514,7 +514,7 @@ static int
 dodial_failmode(argc, argv, p)
     int argc;
     char **argv;
-    void *p;
+    void *p OPTIONAL;
 {
     if (Skip[(int)Depth])
 	return 0;
@@ -524,7 +524,7 @@ dodial_failmode(argc, argv, p)
 
 static int
 dodial_iffail(argc, argv, p)
-    int argc;
+    int argc OPTIONAL;
     char **argv;
     void *p;
 {
@@ -542,7 +542,7 @@ dodial_iffail(argc, argv, p)
 
 static int
 dodial_ifok(argc, argv, p)
-    int argc;
+    int argc OPTIONAL;
     char **argv;
     void *p;
 {
@@ -560,9 +560,9 @@ dodial_ifok(argc, argv, p)
 
 static int
 dodial_begin(argc, argv, p)
-    int argc;
-    char **argv;
-    void *p;
+    int argc OPTIONAL;
+    char **argv OPTIONAL;
+    void *p OPTIONAL;
 {
     if (Depth == MAXDEPTH)
     {
@@ -579,9 +579,9 @@ dodial_begin(argc, argv, p)
 
 static int
 dodial_end(argc, argv, p)
-    int argc;
-    char **argv;
-    void *p;
+    int argc OPTIONAL;
+    char **argv OPTIONAL;
+    void *p OPTIONAL;
 {
     if (!Skip[(int)Depth])
 	tputs("end\n");
@@ -597,7 +597,7 @@ static int
 dodial_exit(argc, argv, p)
     int argc;
     char **argv;
-    void *p;
+    void *p OPTIONAL;
 {
     if (Skip[(int)Depth])
 	return 0;
@@ -615,9 +615,9 @@ dodial_exit(argc, argv, p)
 
 static int
 dodial_nothing(argc, argv, p)
-    int argc;
-    char **argv;
-    void *p;
+    int argc OPTIONAL;
+    char **argv OPTIONAL;
+    void *p OPTIONAL;
 {
     return 0;
 }

@@ -83,6 +83,9 @@
 #define MBDEBUG
 */
 
+#ifdef MSDOS
+extern void mbmemory __ARGS((void));
+#endif
 extern void Expiretick __ARGS((void *));
 extern char *mblookname __ARGS((struct mbx *m,char *str));
 extern int dombmovemail __ARGS((int argc,char *argv[],void *p));
@@ -111,6 +114,7 @@ char *Mtmsg;
 char *MAttendedAt;
 int MOTDalways = 0;
 int MAttended = 0;
+int MBnoSubjBell = 0;
 /* unsigned Maxlet = BM_NLET; */
 char Mbpasswd[MAXPWDLEN+1] = "";
 struct no_js *Exclude = (struct no_js *)NULL;
@@ -157,6 +161,7 @@ static char Telnet[] =     "Telnet  (%s @ %s)";
 static char Telnetdown[] = "Telnet  (%s)";
 static char Local[] =      "Local   (%s @ %s)";
 
+const char *displayMBstatus __ARGS((int state, int issysop));
 int isaPBBShost __ARGS((char *str));
 struct pu *pu_lookup __ARGS((char *name));
 #ifdef USERLOG
@@ -210,9 +215,6 @@ extern int dombstatus __ARGS((int argc,char *argv[],void *p));
 int dombmailstats __ARGS((int argc,char *argv[],void *p));
 static int dombtmsg __ARGS((int argc,char *argv[],void *p));
 static int dombremote __ARGS((int argc,char *argv[],void *p));
-#ifdef WPAGES
-static int dombwpages __ARGS((int argc,char *argv[],void *p));
-#endif
 static int dobump __ARGS((int argc,char *argv[],void *p));
 static int dozap __ARGS((int argc,char *argv[],void *p));
 static int dombhideport __ARGS((int argc,char *argv[],void *p));
@@ -231,9 +233,6 @@ extern void bbsbump __ARGS((char *user, int zap));
 static int dombtdisc __ARGS((int argc,char *argv[],void *p));
 static int dombtdiscsysop __ARGS((int argc,char *argv[],void *p));
 #endif
-#ifdef WPAGES
-static int dombwpages __ARGS((int argc,char *argv[],void *p));
-#endif
 #ifdef ASKHOME
 static int dombhome __ARGS((int argc,char *argv[],void *p));
 #endif
@@ -248,6 +247,131 @@ static int dombconvers __ARGS((int argc,char *argv[],void *p));
 static int dotimeout __ARGS((int argc,char *argv[],void *p));
 #endif
 #endif
+static int dombnosubjbell __ARGS((int argc,char *argv[],void *p));
+
+
+#ifdef CATALOG
+#include "catalog.h"
+
+#define CAT mboxcmd_catalog
+
+#define bumpusage	__STR(0)
+#define zapusage	__STR(1)
+#define logging_str	__STR(2)
+#define holdall_str	__STR(3)
+#define maint_str	__STR(4)
+#define maintmode_str	__STR(5)
+#define maintclear_str	__STR(6)
+#define invalidcall	__STR(7)
+#define jumpstart_str	__STR(8)
+#define nrid_str	__STR(9)
+#define mbarea_str	__STR(10)
+#define scan_str	__STR(11)
+#define hold_str	__STR(12)
+#define fullsvc_str	__STR(13)
+#define delegate_str	__STR(14)
+#define nobid_str	__STR(15)
+#define query_str	__STR(16)
+#define convers_str	__STR(17)
+#define dumperr_str	__STR(18)
+#define attend_str	__STR(19)
+#define maxmsg_str	__STR(20)
+#define tdisc_str	__STR(21)
+#define tdiscsysop_str	__STR(22)
+#define maxtimer_str	__STR(23)
+#define maxusers_str	__STR(24)
+#define passwdusage	__STR(25)
+#define strusage	__STR(26)
+#define motdalways_str	__STR(27)
+#define allview_str	__STR(28)
+#define homeusage	__STR(29)
+#define promptusage	__STR(30)
+#define changehome_str	__STR(31)
+#define homeset_str	__STR(32)
+#define homesyntax	__STR(33)
+#define realname_as	__STR(34)
+#define realname_str	__STR(35)
+#define realname_change	__STR(36)
+#define realname_set	__STR(37)
+#define realname_syntax	__STR(38)
+#define past_header	__STR(39)
+#define queued_str	__STR(40)
+#define ms_logins	__STR(41)
+#define users_count	__STR(42)
+#define info_on		__STR(43)
+#define ipaddress_str	__STR(44)
+#define nolocal_str	__STR(45)
+#define message_oor	__STR(46)
+#define mr_syntax	__STR(47)
+#define fwd_daemon	__STR(48)
+#define tiptimeout_str	__STR(49)
+#define callusage	__STR(50)
+#define usernoton	__STR(51)
+#define sysopchat	__STR(52)
+#define nosubj_str	__STR(53)
+
+
+#else /* CATALOG */
+static const char DFAR bumpusage[] = "Syntax: mbox bump username\n";
+static const char DFAR zapusage[] = "Syntax: mbox zap username\n";
+static const char DFAR logging_str[] = "Keep log of each MBOX login";
+static const char DFAR holdall_str[] = "Hold all local messages for SYSOP review";
+static const char DFAR maint_str[] = "BBS Maintenance";
+static const char DFAR maintmode_str[] = "Use BBS Maintenance mode";
+static const char DFAR maintclear_str[] = "Clear BBS (bump users) for BBS Maintenance mode";
+static const char DFAR invalidcall[] = "Invalid call: %s\n";
+static const char DFAR jumpstart_str[] = "Jump start on connect";
+static const char DFAR nrid_str[] = "Netrom id prompt";
+static const char DFAR mbarea_str[] = "New users get area indication in prompt";
+static const char DFAR scan_str[] = "New users get 'new mail scan' permission";
+static const char DFAR hold_str[] = "New users have mail entered held for review";
+static const char DFAR fullsvc_str[] = "Full Service BBS";
+static const char DFAR delegate_str[] = "Allow user delegation forwarding";
+static const char DFAR nobid_str[] = "Accept Buls without BID";
+static const char DFAR query_str[] = "Query after send";
+static const char DFAR convers_str[] = "Mbox convers";
+static const char DFAR dumperr_str[] = "BBS - Dump on error";
+static const char DFAR attend_str[] = "Mailbox Attended flag";
+static const char DFAR maxmsg_str[] = "Maximum messages per area";
+static const char DFAR tdisc_str[] = "Mbox redundancy timer (sec)";
+static const char DFAR tdiscsysop_str[] = "Mbox redundancy timer used for Sysops";
+static const char DFAR maxtimer_str[] = "Mbox Maximum session time allowed (sec)";
+static const char DFAR maxusers_str[] = "Maximum mbox incoming users (%d max)";
+static const char DFAR passwdusage[] = "Usage: mbox password \"<sysop password>\"\n";
+static const char DFAR strusage[] = "Usage: mbox %s \"<your message>\"\n";
+static const char DFAR motdalways_str[] = "Always display MOTD file";
+static const char DFAR allview_str[] = "All users will view the 'motd' file on their next login!\n";
+static const char DFAR homeusage[] = "Usage: mbox home <your prompt string>\n";
+static const char DFAR promptusage[] = "Usage: mbox prompt \"prompt string\"\n";
+static const char DFAR changehome_str[] = "\nChanging HOME BBS from '%s'! Enter name of new HOME...\n";
+static const char DFAR homeset_str[] = "\nHOME BBS set to '%s'\n";
+static const char DFAR homesyntax[] = "Syntax: HOME user @bbs\n";
+static const char DFAR realname_as[] = "\nThe on-line callbook shows your real name as '%s'\n";
+static const char DFAR realname_str[] = "Your real name is used along with your callsign when sending a message\n"
+	"If you wish to %s this, use the NAME command\n";
+static const char DFAR realname_change[] = "\nChanging REAL NAME from '%s'!\nEnter the name you wish to be known by...\n";
+static const char DFAR realname_set[] = "\nREAL NAME set to '%s'\n";
+static const char DFAR realname_syntax[] = "Syntax: NAME user \"realname\"\n";
+static const char DFAR past_header[] = "Past users:\nUser       Logins  Time since last   User       Logins  Time since last\n";
+static const char DFAR queued_str[] = "SMTP queued messages: %d\n";
+static const char DFAR ms_logins[] = "Total Logins: %d   (BBS: %d";
+static const char DFAR users_count[] = "Users: %d\nCount: %d\n";
+static const char DFAR info_on[] = "Information on %s %s\n";
+static const char DFAR ipaddress_str[] = "%s's TCP/IP ADDRESS: %s\n";
+static const char DFAR nolocal_str[] = "No local data found for '%s'\n";
+static const char DFAR message_oor[] = "Message number out of range\n";
+static const char DFAR mr_syntax[] = "Syntax: MR type filename toname [fromname]\n";
+static const char DFAR fwd_daemon[] = "Forwarding Daemon: %s";
+static const char DFAR tiptimeout_str[] = "Tip connection timeout";
+static const char DFAR callusage[] = "Usage: callserver <host> <port>\n";
+static const char DFAR usernoton[] = "User '%s' not on BBS!\n";
+static const char DFAR sysopchat[] = "\nSYSOP requests a chat.....\n\n";
+static const char DFAR nosubj_str[] = "Strip bell characters from subject lines";
+#endif /* CATALOG */
+
+
+
+
 
 void smtpqueuecheck __ARGS((void));
 
@@ -262,9 +386,6 @@ int MBXMaint = 0;
 int MBXMaintMode = 1;
 int MBXMaintClear = 0;
 char *MBXMaintStr;
-#ifdef WPAGES
-int MbWpages = 1;
-#endif
 int Mbsendquery = 1;
 #ifdef MBXTDISC
 int32 Mbtdiscinit = 0;
@@ -337,6 +458,7 @@ static struct cmds DFAR Mbtab[] = {
 #ifdef MAILCMDS
 	{ "nobid",	dombnobid,	0, 0, NULLCHAR },
 #endif
+	{ "nosubjbell",	dombnosubjbell,	0, 0, NULLCHAR },
 	{ "past",	dombpast,	0, 0, NULLCHAR },
 	{ "password",	dombpasswd,	0, 0, NULLCHAR },
 	{ "prompt",	dombprompt,	0, 0, NULLCHAR },
@@ -358,9 +480,6 @@ static struct cmds DFAR Mbtab[] = {
 	{ "tmsg",	dombtmsg,	0, 0, NULLCHAR },
 #ifdef AX25
 	{ "usersonly",	dombuonly,	0, 0, NULLCHAR },
-#endif
-#if defined(MAILCMDS) && defined(MBFWD) && defined(WPAGES)
-	{ "wpages",	dombwpages,	0, 0, NULLCHAR },
 #endif
 	{ "zap",	dozap,		0, 0, NULLCHAR },
 	{ NULLCHAR,	NULL,		0, 0, NULLCHAR }
@@ -420,9 +539,9 @@ setmbnrid() {
  */
 int
 dombstatus(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
     struct mbx m;
 
@@ -435,10 +554,10 @@ static int
 dobump(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if (argc == 1)
-		tputs ("Syntax: mbox bump username\n");
+		tputs (bumpusage);
 	else
 		bbsbump (argv[1], 0);
 	return 0;
@@ -448,10 +567,10 @@ static int
 dozap(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if (argc == 1)
-		tputs ("Syntax: mbox zap username\n");
+		tputs (zapusage);
 	else
 		bbsbump (argv[1], 1);
 	return 0;
@@ -461,9 +580,9 @@ int
 domblogging(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
-    return setbool(&MbLogging,"Keep log of each MBOX login",argc,argv);
+    return setbool(&MbLogging,logging_str,argc,argv);
 }
 
 
@@ -472,9 +591,9 @@ int
 dombholdall(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
-    return setbool(&MbHoldall,"Hold all local messages for SYSOP review",argc,argv);
+    return setbool(&MbHoldall,holdall_str,argc,argv);
 }
 #endif
 
@@ -483,9 +602,9 @@ int
 dombmaint(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
-    return setbool(&MBXMaint,"BBS Maintenance",argc,argv);
+    return setbool(&MBXMaint,maint_str,argc,argv);
 }
 
 
@@ -493,9 +612,9 @@ int
 dombmaintmode(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
-    return setbool(&MBXMaintMode,"Use BBS Maintenance mode",argc,argv);
+    return setbool(&MBXMaintMode,maintmode_str,argc,argv);
 }
 
 
@@ -503,9 +622,9 @@ int
 dombmaintclear(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
-    return setbool(&MBXMaintClear,"Clear BBS (bump users) for BBS Maintenance mode",argc,argv);
+    return setbool(&MBXMaintClear,maintclear_str,argc,argv);
 }
 
 
@@ -544,7 +663,7 @@ static int
 dojumpstart(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	register int i;
 	char tmp[AXBUF];
@@ -560,7 +679,7 @@ void *p;
 			for(i=0;i<argc-2;i++) {
 				ep = callocw(1,sizeof(struct no_js));
 				if(setcall(ep->call,argv[i+2]) == -1){
-					tprintf("Invalid call: %s\n",argv[i+2]);
+					tprintf(invalidcall,argv[i+2]);
 					free(ep);
 				} else { /* add to list */
 					ep->next = Exclude;
@@ -570,16 +689,16 @@ void *p;
 		}
 		return 0;
 	}
-	return setbool(&Mbjumpstart,"Jump start on connect",argc,argv);
+	return setbool(&Mbjumpstart,jumpstart_str,argc,argv);
 }
 
 static int
 dombnrid(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
-    return setbool(&Usenrid,"Netrom id prompt",argc,argv);
+    return setbool(&Usenrid,nrid_str,argc,argv);
 }
 
 
@@ -609,9 +728,9 @@ static int
 dombarea(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
-    return setbool(&Usearea,"New users get area indication in prompt",argc,argv);
+    return setbool(&Usearea,mbarea_str,argc,argv);
 }
 
 
@@ -619,19 +738,28 @@ static int
 dombscan(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
-    return setbool(&Usescan,"New users get 'new mail scan' permission",argc,argv);
+    return setbool(&Usescan,scan_str,argc,argv);
 }
 
+
+static int
+dombnosubjbell(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+    return setbool(&MBnoSubjBell,nosubj_str,argc,argv);
+}
 
 static int
 dombhold(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
-    return setbool(&Usehold,"New users have mail entered held for review",argc,argv);
+    return setbool(&Usehold,hold_str,argc,argv);
 }
 
 
@@ -640,9 +768,9 @@ static int
 dombfullsvc(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
-    return setbool(&Mbfullsvc,"Full Service BBS",argc,argv);
+    return setbool(&Mbfullsvc,fullsvc_str,argc,argv);
 }
 #endif
 
@@ -651,20 +779,9 @@ static int
 dombdelegate(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
-    return setbool(&Mbdelegate,"Allow user delegation forwarding",argc,argv);
-}
-#endif
-
-#if defined(WPAGES) && defined(MAILCMDS)
-static int
-dombwpages(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
-{
-    return setbool(&MbWpages,"Use White Pages dbase",argc,argv);
+    return setbool(&Mbdelegate,delegate_str,argc,argv);
 }
 #endif
 
@@ -673,18 +790,18 @@ static int
 dombnobid(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
-    return setbool(&NoBid,"Accept Buls without BID",argc,argv);
+    return setbool(&NoBid,nobid_str,argc,argv);
 }
 
 static int
 dombsendquery(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
-    return setbool(&Mbsendquery,"query after send",argc,argv);
+    return setbool(&Mbsendquery,query_str,argc,argv);
 }
 #endif
 
@@ -696,9 +813,9 @@ static int
 dombconvers(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
-    return setbool(&Mbconverse,"Mbox convers",argc,argv);
+    return setbool(&Mbconverse,convers_str,argc,argv);
 }
 #endif
 
@@ -709,9 +826,9 @@ static int
 dobbsdumperr(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
-    return setbool(&BBSdump,"BBS - Dump on error",argc,argv);
+    return setbool(&BBSdump,dumperr_str,argc,argv);
 }
 
 
@@ -722,9 +839,9 @@ static int
 doattend(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
-	return setbool(&MAttended,"Mailbox Attended flag",argc,argv);
+	return setbool(&MAttended,attend_str,argc,argv);
 }
 
 #ifdef notagain
@@ -734,7 +851,7 @@ int argc;
 char *argv[];
 void *p;
 {
-	return setuns(&Maxlet,"Maximum messages per area",argc,argv);
+	return setuns(&Maxlet,maxmsg_str,argc,argv);
 }
 #endif
 
@@ -744,9 +861,9 @@ static int
 dombtdisc(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
-    return setlong(&Mbtdiscinit,"Mbox redundancy timer (sec)",argc,argv);
+    return setlong(&Mbtdiscinit,tdisc_str,argc,argv);
 }
 
 
@@ -755,9 +872,9 @@ static int
 dombtdiscsysop(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
-    return setbool(&MbtdiscSysop,"Mbox redundancy timer used for Sysops",argc,argv);
+    return setbool(&MbtdiscSysop,tdiscsysop_str,argc,argv);
 }
 #endif
 
@@ -766,9 +883,9 @@ static int
 dombmaxtimer(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
-    return setlong(&mbxMaxTimer,"Mbox Maximum session time allowed (sec)",argc,argv);
+    return setlong(&mbxMaxTimer,maxtimer_str,argc,argv);
 }
 
 /* Set mailbox maximum user count */
@@ -776,11 +893,11 @@ static int
 dombmaxusers(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 char buf[50];
 
-	sprintf(buf,"Maximum mbox incoming users (%d max)",NUMMBX);
+	sprintf(buf,maxusers_str,NUMMBX);
 	return setint(&mbxMaxUsers,buf,argc,argv);
 }
 
@@ -788,7 +905,7 @@ static int
 dombpasswd(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     int len;
 
@@ -798,7 +915,7 @@ void *p;
 		return 0;
 	}
     if(argc != 2) {
-        tputs("Usage: mbox password \"<sysop password>\"\n");
+        tputs(passwdusage);
 		return 0;
 	}
     if((len=strlen(argv[1])) == 0)
@@ -817,7 +934,7 @@ static int
 doalias(argc,argv,p)
 int argc ;
 char *argv[] ;
-void *p;
+void *p OPTIONAL;
 {
 char tmp[AXBUF];
 
@@ -840,7 +957,7 @@ const char *label;
 char **str;
 {
 	if(argc > 2) {
-	        tprintf ("Usage: mbox %s \"<your message>\"\n", label);
+	        tprintf (strusage, label);
 		return 0;
 	}
 
@@ -869,7 +986,7 @@ static int
 dombmaintstr(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return dostr (argc,argv,"maintstr",&MBXMaintStr);
 }
@@ -878,7 +995,7 @@ static int
 dombmotd(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return dostr (argc,argv,"motd",&MMotd);
 }
@@ -887,16 +1004,16 @@ static int
 dombmotdalways(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
-	return setint(&MOTDalways,"Always display MOTD file",argc,argv);
+	return setbool(&MOTDalways,motdalways_str,argc,argv);
 }
 
 static int
 dombremote(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return dostr (argc,argv,"remote",&MAttendedAt);
 }
@@ -904,9 +1021,9 @@ void *p;
 
 static int
 donewmotdfile(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 FILE *Ufile, *tfile;
 char buf[256], *cp;
@@ -930,7 +1047,7 @@ char buf[256], *cp;
                	}
                	fclose(tfile);
                	fclose(Ufile);
-	        tputs ("All users will view the 'motd' file on their next login!\n");
+	        tputs (allview_str);
         } else
 	        rename(UDefbak,UDefaults);
 	return 0;
@@ -940,7 +1057,7 @@ static int
 domexit(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return dostr (argc,argv,"mexit",&MExit);
 }
@@ -949,7 +1066,7 @@ static int
 dombtmsg(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return dostr (argc,argv,"tmsgs",&Mtmsg);
 }
@@ -960,10 +1077,10 @@ static int
 dombhome(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if(argc > 2) {
-	        tputs("Usage: mbox home <your prompt string>\n");
+	        tputs(homeusage);
 		return 0;
 	}
 
@@ -991,10 +1108,10 @@ static int
 dombprompt(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if(argc > 2)
-		tputs("Usage: mbox prompt \"prompt string\"\n");
+		tputs(promptusage);
 	else if(argc < 2) {
 		if(Mbprompt != NULLCHAR)
 			tprintf("%s\n",Mbprompt);
@@ -1230,8 +1347,7 @@ char name[80], here[AXBUF];
 			*cp = '\0';
 		m->home = strdup (name);
 	} else
-		tprintf ("\nChanging HOME BBS from '%s'! Enter name of new HOME...\n",
-			(m->home) ? m->home : here);
+		tprintf (changehome_str, (m->home) ? m->home : here);
 	tputs ("\nHOME BBS>\n");
 	if (mbxrecvline(m) == -1)
 		return;
@@ -1243,9 +1359,9 @@ char name[80], here[AXBUF];
 		m->home = strdup (cp);
 		if((cp=strchr(m->home,'.')) != NULLCHAR)
 			*cp = '\0';
-
+		m->change |= CHG_WP;
 	}
-	tprintf ("\nHOME BBS set to '%s'\n", (m->home) ? m->home: here);
+	tprintf (homeset_str, (m->home) ? m->home: here);
 /*	if (!initial)	*/
 		m->update = 1;
 #endif
@@ -1267,7 +1383,7 @@ char *orgname, *orghome;
 		if (argc == 2)
 			return (dombuserinfo (argc, argv, p));
 		if (argc > 3 || argv[2][0] != '@')	{
-			tputs ("Syntax: HOME user @bbs\n");
+			tputs (homesyntax);
 			return (0);
 		}
 		orgname = strdup (m->name);
@@ -1305,17 +1421,15 @@ char *callnm;
 			m->realname = strdup (&callnm[1]);
 			free (callnm);
 			m->update = 1;
-			tprintf ("\nThe on-line callbook shows your real name as '%s'\n", callnm);
+			tprintf (realname_as, callnm);
 		} else	{
 			m->realname = strdup ("()");
 /*			tputs ("\nThe on-line callbook could not find your real name\n");	*/
 		}
-		tputs ("Your real name is used along with your callsign when sending a message\n");
-		tprintf ("If you wish to %s this, use the NAME command\n", (callnm) ? "change" : "set");
+		tprintf (realname_str, (callnm) ? "change" : "set");
 		return;
 	}
-	tprintf ("\nChanging REAL NAME from '%s'!\nEnter the name you wish to be known by...\n",
-		(!m->realname || !strcmp (m->realname, "()")) ? "unknown" : m->realname);
+	tprintf (realname_change, (!m->realname || !strcmp (m->realname, "()")) ? "unknown" : m->realname);
 	tputs ("\nREAL NAME>\n");
 	if (mbxrecvline(m) == -1)
 		return;
@@ -1324,8 +1438,9 @@ char *callnm;
 		free (m->realname);
 		sprintf (name, "(%s)", cp);
 		m->realname = strdup (name);
+		m->change |= CHG_WP;
 	}
-	tprintf ("\nREAL NAME set to '%s'\n", (m->realname && strcmp(m->realname, "()")) ? m->realname: "unknown");
+	tprintf (realname_set, (m->realname && strcmp(m->realname, "()")) ? m->realname: "unknown");
 	m->update = 1;
 }
 
@@ -1345,7 +1460,7 @@ char *orgname, *orgreal;
 		if (argc == 2)
 			return (dombuserinfo (argc, argv, p));
 		if (argc > 3)	{
-			tputs ("Syntax: NAME user \"realname\"\n");
+			tputs (realname_syntax);
 			return (0);
 		}
 		orgname = strdup (m->name);
@@ -1566,7 +1681,7 @@ int
 dombpast(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 
     register struct pu *pu;
@@ -1577,7 +1692,7 @@ void *p;
     if(argc>1)
         maxcount = atoi(argv[1])-1;
 
-	tputs("Past users:\nUser       Logins  Time since last   User       Logins  Time since last\n");
+	tputs(past_header);
     for (pu=Pu;pu!=NULLPU;pu=pu->next) {
         if(col)
 			tputs(" : ");
@@ -1612,15 +1727,15 @@ char buffer[1024];
 		done = findnext(&block);
 	}
 	if (i)
-		tprintf ("SMTP queued messages: %d\n", i);
+		tprintf (queued_str, i);
 }
 
 
 int
 douptime(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 
 	tprintf("Up: %s\n",tformat(secclock()));
@@ -1630,16 +1745,16 @@ void *p;
 
 int
 dombmailstats(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 #ifndef UNIX
 	tputs ("Mem: ");
 	mbmemory ();
 #endif
 
-	tprintf("Total Logins: %d   (BBS: %d", Totallogins, BBSlogins);
+	tprintf(ms_logins, Totallogins, BBSlogins);
 #ifdef CONVERS
 	tprintf(" - CONF: %d", Conflogins);
 #endif
@@ -1648,7 +1763,7 @@ void *p;
 #endif
 	tputs(")\n");
 	(void) douptime(0, (char **)0, (void *)0);
-	tprintf("Users: %d\nCount: %d\n",BbsUsers,DiffUsers);
+	tprintf(users_count,BbsUsers,DiffUsers);
 
 #ifdef MBFWD
 	tprintf("Users sent: %d\nUsers read: %d\nReceived  : %d\nForwarded : %d\n",
@@ -1678,7 +1793,7 @@ extern int DTranslate;                 /* do IP address to domain name translati
 /* Search for info on a certain user in the users.dat file */
 int
 dombuserinfo(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
 void *p;
 {
@@ -1742,7 +1857,7 @@ int trans;
                 }
             }
 
-	    tprintf ("Information on %s %s\n", argv[1], (realname) ? realname : "");
+	    tprintf (info_on, argv[1], (realname) ? realname : "");
             if (m == NULLMBX || m->stype == 'L')
 		tprintf("%s last connected via %s on %s",argv[1],cp2,asctime(lt));
 #ifdef ASKHOME
@@ -1784,16 +1899,42 @@ int trans;
     if((addr = resolve(argv[1])) != 0){
 	trans = DTranslate;             /* Save IP address translation state */
 	DTranslate = 0;                 /* Force output to be numeric IP addr */
-	tprintf("%s's TCP/IP ADDRESS: %s\n",argv[1], inet_ntoa(addr));
+	tprintf(ipaddress_str,argv[1], inet_ntoa(addr));
 	DTranslate = trans;             /* Restore original state */
     }
 
     if(!found)
-        tprintf("No local data found for '%s'\n",argv[1]);
+        tprintf(nolocal_str,argv[1]);
     return 0;
 }
 
 #endif
+
+static const char DFAR *MBstates[] = {
+	"Logging in", "Idle", "Sending message", "Sending message",
+	"Reverse Forwarding", "Attempting Forward", "Forwarding",
+	"Using gateway", "Reading message", "Uploading file",
+	"Downloading file", "Convers mode", "Chatting with sysop",
+	"Listing files", "Attempting Sysop mode", "Sysop mode",
+	"Xmodem Receiving", "Xmodem Sending", "Being Tutored",
+	"Unknown state"
+};
+
+const char *
+displayMBstatus (state, issysop)
+int state, issysop;
+{
+	/* Only show callers with sysop-privs who is sysop-mode!
+         * This prevents users from easily learning who's
+         * got SYSOP privs
+         */
+	if (!issysop && (state == MBX_SYSOPTRY || state == MBX_SYSOP))
+		state = MBX_CMD;
+	if (state < 0 || state > MBX_MAXSTATE)
+		state = MBX_MAXSTATE + 1;
+	return MBstates[state];
+}
+
 
 int
 dombusers(argc,argv,p)
@@ -1806,7 +1947,7 @@ void *p;
 	char *cp, *cp1, fsocket[MAXSOCKSIZE];
 	char upl[40], down[40];
 
-	struct usock *up, *up1;
+	struct usock *up, *up1, *up2;
 	int s;
 	time_t elapsedtime;
 
@@ -1835,7 +1976,7 @@ void *p;
     	}
 	s = atoi (argv[1]);
     	if (!s || (caller->nmsgs < s))
-    		tputs ("Message number out of range\n");
+    		tputs (message_oor);
     	else
 	    	updateFwd (argv[2], caller->area, caller->mbox[s].bid, caller->mbox[s].size);
     	return 0;
@@ -1864,7 +2005,7 @@ void *p;
     		return 0;
     	}
     	if (argc < 4 || argc > 5)	{
-    		tputs ("Syntax: MR type filename toname [fromname]\n");
+    		tputs (mr_syntax);
     		return 0;
     	}
 	if (!(file = permtest(caller->path, caller->privs,argv[2],RETR_CMD, NULLCHAR, 0)))
@@ -1912,7 +2053,10 @@ void *p;
 #if 0
 			switch(m->family) {		/* UPLINK */
 #else
-			switch((itop(m->user))->type) {		/* UPLINK */
+			up2 = itop(m->user);
+			if (up2 == NULLUSOCK)
+				continue;
+			switch(up2->type) {		/* UPLINK */
 #endif
 #ifdef AX25
 #if 0
@@ -1993,7 +2137,7 @@ void *p;
 			}
 			free(cp);
 			if (m->state == MBX_TRYING)	/* forwarding session */
-				sprintf (upl, "Forwarding Daemon: %s", m->name);
+				sprintf (upl, fwd_daemon, m->name);
 			tprintf("%-38s",upl);
 
 	    /* Show their elapsed time on system - KO4KS */
@@ -2071,78 +2215,9 @@ void *p;
                     }
                 }
                 break;
-            case MBX_LOGIN:
-                tputs("Logging in\n");
-                break;
-            case MBX_CMD:
-                tputs("Idle\n");
-                break;
-            case MBX_SUBJ:
-            case MBX_DATA:
-                tputs("Sending message\n");
-                break;
-            case MBX_REVFWD:
-                tputs("Reverse Forwarding\n");
-                break;
-            case MBX_TRYING:
-                tputs("Attempting Forward\n");
-                break;
-            case MBX_FORWARD:
-                tputs("Forwarding\n");
-                break;
-            case MBX_READ:
-                tputs("Reading message\n");
-                break;
-            case MBX_UPLOAD:
-                tputs("Uploading file\n");
-                break;
-            case MBX_DOWNLOAD:
-                tputs("Downloading file\n");
-                break;
-#ifdef CONVERS
-            case MBX_CONVERS:
-                tputs("Convers mode\n");
-                break;
-#endif
-            case MBX_TUTOR:
-                tputs("Being Tutored\n");
-                break;
-            case MBX_CHAT:
-                tputs("Chatting with sysop\n");
-                break;
-            case MBX_WHAT:
-                tputs("Listing files\n");
-                break;
-	    case MBX_XMODEM_RX:
-		tputs("Xmodem Receiving\n");
-		break;
-	    case MBX_XMODEM_TX:
-		tputs("Xmodem Sending\n");
-		break;
-	    case MBX_SYSOPTRY:
-            /* Only show callers with sysop-privs who is sysop-mode!
-             * This prevents users from easily learning who's
-             * got SYSOP privs
-             */
-                if(caller->privs & SYSOP_CMD)
-                    tputs("Attempting Sysop mode\n");
-                else
-                    tputs("Idle\n");
-		break;
-	    case MBX_SYSOP:
-            /* Only show callers with sysop-privs who is sysop-mode!
-             * This prevents users from easily learning who's
-             * got SYSOP privs
-             */
-                if(caller->privs & SYSOP_CMD)
-                    tputs("Sysop mode\n");
-                else
-                    tputs("Idle\n");
-		break;
 	    default:
-		tputs("Unknown state\n");
-		break;
-            }
+		tprintf ("%s\n", displayMBstatus (m->state, (caller->privs & SYSOP_CMD)));
+	  }
         }
     }
     tputc('\n');
@@ -2155,9 +2230,9 @@ static int
 dotimeout(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
-	return setuns(&Tiptimeout,"Tip connection timeout",argc,argv);
+	return setuns(&Tiptimeout,tiptimeout_str,argc,argv);
 }
 #endif
 #endif
@@ -2180,7 +2255,7 @@ void *p;
 		return 0;
 	}
 	if(argc == 2) {
-		tputs("Usage: callserver <host> <port>\n");
+		tputs(callusage);
 		return 0;
 	}
 	/*Check validity of the parameters*/
@@ -2236,7 +2311,7 @@ static int
 dombcmd(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 struct customcmd *cus;
 
@@ -2317,9 +2392,9 @@ char *cp;
 
 int
 dombchat(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 int i;
 struct mbx *m;
@@ -2334,12 +2409,13 @@ struct mbx *m;
 	if(i != NUMMBX)	{
 		dohere (0, (char **)0, (void *)0);	/* force to attended */
 		if (m->state == MBX_CMD)	{
-			usputs (m->user, "\n\007SYSOP requests a chat.....\n\n");
+			usputc (m->user, '\007');
+			usputs (m->user, sysopchat);
 			usflush(m->user);
 		}
 		m->privs |= SYS_CHAT;
 	} else
-		tprintf ("User '%s' not on BBS!\n", argv[1]);
+		tprintf (usernoton, argv[1]);
 	return 0;
 }
 

@@ -4,6 +4,7 @@
  *      and POP2 Client by Mike Stockett, WA7DYX, et alia.
  */
 #include <time.h>
+#include <string.h>
 #include "global.h"
 #ifdef POP3CLIENT
 #include "timer.h"
@@ -26,9 +27,9 @@ extern int Lzwmode;
 
 void
 pop3_job(unused,v1,p2)
-int unused;
+int unused OPTIONAL;
 void *v1;
-void *p2;
+void *p2 OPTIONAL;
 {
 	struct mailservers *np = v1;
 	struct sockaddr_in fsocket;
@@ -78,7 +79,7 @@ void *p2;
 		goto quit;
 	}
 
-	if ((cp = index(buf, '<')) && (cp2 = index(cp, '>'))) {
+	if ((cp = strchr(buf, '<')) != NULLCHAR && (cp2 = strchr(cp, '>')) != NULLCHAR) {
 		MD5_CTX mdContext;
 		char response[128], *rp;
 		unsigned char *dp, *ep;
@@ -96,6 +97,10 @@ void *p2;
 		*rp = '\0';
 
 		usprintf(s, "APOP %s %s\n", np->username, response);
+		if ( mailresponse( s, buf, "APOP" ) == -1 || buf[0] == '-' ) {
+			goto quit;
+		}
+
 
 	} else {
 

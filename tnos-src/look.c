@@ -25,7 +25,7 @@ struct look {
 };
   
 
-int dolook(int argc, char *argv[],void *p) {
+int dolook(int argc OPTIONAL, char *argv[],void *p OPTIONAL) {
 struct look lk;
 struct usock *up;
 int chat;
@@ -195,9 +195,9 @@ int i;
  */
 void
 look_input(unused,p1,p2)
-int unused;
+int unused OPTIONAL;
 void *p1;
-void *p2;
+void *p2 OPTIONAL;
 {
 struct session *sp;
 struct usock *up;

@@ -58,7 +58,7 @@ static int id=1;		/* next 'at' assigned gets this number */
 
 int
 #ifdef PROTOTYPES
-doat(int argc,char **argv,void *p)
+doat(int argc,char **argv,void *p OPTIONAL)
 #else
 doat(argc,argv,p)
 int argc;
@@ -318,7 +318,7 @@ struct proc *Aproc;
 
 /* Process that actually handles 'at' execution */
 void
-atproc(int i,void *p1,void *p2)
+atproc(int i OPTIONAL,void *p1,void *p2 OPTIONAL)
 {
 	char *command;
 	struct at_list *loe, *p;
@@ -350,7 +350,7 @@ atproc(int i,void *p1,void *p2)
 	loe=Head_loe;
 	while(loe != NULLATLIST){
 		if(loe->at_timer->state == TIMER_EXPIRE){
-			if(loe->id != theid) continue; /* is this the proper entry? */
+			if(loe->id != (unsigned)theid) continue; /* is this the proper entry? */
 			if(recur) {
 				strcpy(cmd,"at ");
 				strcat(cmd,loe->recur);

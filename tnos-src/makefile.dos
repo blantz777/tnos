@@ -8,11 +8,11 @@
 
 VERSION = 2
 RELEASE = 0
-LEVEL = 0
+LEVEL = 1
 
 # This defines whether this is a beta-test version or not. Make it blank
 # for release level compiles
-BETA = # -DBETA
+#BETA = # -DBETA
 
 !ifdef BETA
 # This is either 'a' for alpha, 'b' for beta, 'pl' for a interim patch
@@ -44,7 +44,8 @@ VERS = $(BETA) -DVERSION="$(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)"
 #
 # These flags are the same for all the different compiler sets
 #
-COMMONCFLAGS = -a -d -f- -Ff=127 -w-par -w-aus -w-use -O1 -DMSDOS $(VERS)
+COMMONCFLAGS = -a -d -f- -Ff=127 -w-par -w-aus -w-use -O1 -DMSDOS $(VERS) \
+#	-DOPTIONAL=""
 COMMONAFLAGS=-mx -t -DMEMMOD=LARGE
 
 
@@ -102,12 +103,12 @@ MODEL=-ml
 NOS=tnos
 
 # This defines the root directory that you want TNOS installed into.
-NOSDIR=c:\nos
+NOSDIR=c:/nos
 
 #Tdebug=  -y -v
 Tdebug=
 
-MISCEXE = ctlcheck.exe buildctl.exe deldep.exe cnvfwd.exe
+MISCEXE = ctlcheck.exe buildctl.exe deldep.exe cnvfwd.exe buildcat.c checkcat.c
 
 all:    hardware.h $(MISCEXE) basics
 	mkvers $(NOSDIR)
@@ -127,11 +128,19 @@ zapVersion:
 	-$(RM) mailbox.obj
 
 mkvers.exe: mkvers.c version.c config.h
-	$(CC) $(VERS) mkvers.c
+	$(CC) $(COMMONCFLAGS) $(VERS) mkvers.c
 
 ctlcheck.exe: ctlcheck.c
+	$(CC) $(COMMONCFLAGS) -DNOSDIR="$(NOSDIR)" ctlcheck.c
 
 buildctl.exe: buildctl.c
+	$(CC) $(COMMONCFLAGS) -DNOSDIR="$(NOSDIR)" buildctl.c
+
+buildcat.exe: buildcat.c
+	$(CC) $(VERS) -DNOSDIR="$(NOSDIR)" buildcat.c
+
+checkcat.exe: checkcat.c
+	$(CC) $(VERS) -DNOSDIR="$(NOSDIR)" checkcat.c
 
 cnvfwd.exe: cnvfwd.c
 
@@ -144,6 +153,9 @@ umb.exe: umb.obj umbglue.obj
 # Define PC-specific include file
 hardware.h: pc.h
 	copy pc.h hardware.h
+
+catalog.h: catalog.dat
+	buildcat
 
 .c.obj:
     $(CC) -c $(MODEL) $(Tdebug) $(CFLAGS) {$< }
@@ -224,7 +236,7 @@ DUMP= 	trace.obj enetdump.obj arcdump.obj rspfdump.obj  \
 GPS=	position.obj gps.obj
 
 MISC=	at.obj xmodem.obj help.obj ssaver.obj merge.obj sort.obj \
-	search.obj color.obj translat.obj
+	search.obj color.obj translat.obj catalog.obj
 
 PCOBJS= pc.obj dirutil.obj eccmd.obj ec.obj pktdrvr.obj enet.obj hapn.obj \
 	hs.obj pc100.obj eagle.obj drsi.obj drsivec.obj pi.obj mkname.obj \
@@ -247,7 +259,7 @@ deldep.exe: deldep.c
 makelist.exe:	makelist.obj getopt.obj
 	$(CC) $(MODEL) makelist.obj getopt.obj
 
-tnos.exe: $(REQUIRED) $(LIBS)
+$(NOS).exe: catalog.h $(REQUIRED) $(LIBS)
     $(CC) -c $(MODEL) $(CFLAGS) $(VERS) version.c
     $(CC) $(MODEL) -ls -M -f- $(Tdebug) -e$(NOS) $(REQUIRED) *.lib
 
@@ -261,11 +273,12 @@ xref.out: main.obj config.obj version.obj session.obj tnos.obj clients.lib serve
 clean:
 	$(RM) *.obj
 	$(RM) *.lib
-
+	$(RM) $(MISCEXE) mkvers
 
 realclean: clean
 	$(RM) hardware.h
 	$(RM) depend
+	$(RM) $(NOS).exe
 	touch depend
 
 
@@ -364,10 +377,11 @@ vertest:
 
 
 zip:    nul
-    $(AR) -u nossrc.zip makefile history readme.now mboxcmds.txt cc*.bat \
-                *.asm *.c *.h *.tl
-    $(AR) -u nosobj.zip *.obj
+	$(AR) -u nossrc.zip makefile.* readme.* \
+                *.asm *.c *.h *.cpp *.hpp *.tl config.* catalog.dat
+#	$(AR) -u nosobj.zip *.obj
 
 
 !include depend
+
 

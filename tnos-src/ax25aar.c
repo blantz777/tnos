@@ -27,7 +27,7 @@ extern int ArpExpire;
 
 int
 #ifdef PROTOTYPES
-doax25autoroute(int argc,char **argv,void *p)
+doax25autoroute(int argc,char **argv,void *p OPTIONAL)
 #else
 doax25autoroute(argc,argv,p)
 int argc ;
@@ -51,7 +51,7 @@ void *p;
  */
 void
 #ifdef PROTOTYPES
-ax25eavesdrop(struct iface *iface,char *source,char *dest,struct mbuf *bp)
+ax25eavesdrop(struct iface *iface,char *source,char *dest OPTIONAL,struct mbuf *bp)
 #else
 ax25eavesdrop(iface,source,dest,bp)
 struct iface *iface;

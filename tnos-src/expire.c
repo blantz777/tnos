@@ -125,7 +125,7 @@ static void expire __ARGS((char *,int));
 
 int
 #ifdef PROTOTYPES
-doexpire(int argc,char **argv,void *p)
+doexpire(int argc,char **argv,void *p OPTIONAL)
 #else
 doexpire(argc,argv,p)
 int argc;
@@ -154,7 +154,7 @@ void *p;
 
 void
 Expiretick(p)
-void *p;
+void *p OPTIONAL;
 {
     start_timer(&Expiretimer);
     /* Spawn off the process */
@@ -165,8 +165,8 @@ void *p;
 
 static void
 Expireprocess(a,v1,v2)
-int a;
-void *v1, *v2;
+int a OPTIONAL;
+void *v1 OPTIONAL, *v2 OPTIONAL;
 {
     char line[80];
     int age = DEFAULT_AGE;

@@ -1,6 +1,7 @@
 /* PBBS Import file client
  * Copyright 1995 Brian A. Lantz, KO4KS
  */
+#include <ctype.h>
 #include <string.h>
 #include "global.h"
 #ifdef BBSIMPORT
@@ -32,7 +33,7 @@ int
 doimport(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if(argc < 2){
 		tprintf("import timer: %lu/%lu minutes\n",
@@ -54,7 +55,7 @@ void *p;
 
 void
 importtick(p)
-void *p;
+void *p OPTIONAL;
 {
     start_timer(&importtimer);
     /* Spawn off the process */
@@ -127,6 +128,7 @@ int result = 0;
 
 	smtptick(NULL);		/* wake SMTP to send that mail */
 	Curproc->output = oldoutput;
+	m->change = 0;
 	exitbbs(m);
 	return;
 }

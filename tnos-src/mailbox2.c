@@ -106,7 +106,7 @@ extern struct cmds DFAR Mbcmds[];
 void bbsbump __ARGS((char *user,int zap));
 void bid_delete __ARGS((register char *string));
 int bid_check __ARGS((register char *string));
-void wpageUpdate __ARGS((FILE *fp,char *string, char *entry, char *oldtime,int bbs, int updateit));
+void wpageUpdate __ARGS((FILE *fp,char *string, char *entry, char *oldtime,int bbs, int updateit, char which));
 int groupcommand __ARGS((char *action, char *group, char *user,int local,FILE **out, FILE *in));
 int isgroup __ARGS((char *group));
 void informGroup __ARGS((char *action, char *group, char *user, char *buf,FILE *old, FILE *new, FILE *in));
@@ -154,8 +154,9 @@ int dombiproute __ARGS((int argc,char *argv[],void *p));
 void togglelzw __ARGS((int soc, int mode));
 #endif
 #ifdef WPAGES
-void wpageAdd __ARGS((char *entry, int bbs, int updateit));
-char *wpageCheck __ARGS((char *string,int bbs, int updateit));
+void wpageAdd __ARGS((char *entry, int bbs, int updateit, char which));
+char *wpageCheck __ARGS((char *string,int bbs, int updateit, char which));
+void add_WPUpdate __ARGS((char *call, char *home, char *name, char which));
 #endif
 char *wpage_exp __ARGS((char *to,int hier,int exphome));
 int dozap __ARGS((int argc,char *argv[],void *p));
@@ -168,12 +169,167 @@ extern char *nntp_name_expansion __ARGS((char *name));
 extern void statusCtl __ARGS((const char *who, const char *extension,struct let *info,int entry, int readit));
 extern void updateCtl __ARGS((const char *who,struct let *info));
 
-static char DFAR Alsomenu[] = "\nFor further help, type 'help cmdname', where 'cmdname' is one of the above.\n\
-For a brief listing of all commands, type '?'\n\n\
-Others: AF, AL, AN, AS, DU, KM, KS, KU, L$, L>, L<, LA, LB, LL, LM, LS, LT,\n\
-        ML, MS, RH, RM, SB, SC, SF, SP, SR, ST, VM, XA, XC, XM, XN, XS\n";
-static char DFAR Sysopmenu[] =  "Sysops: IF, MA, MC, MF, MH, MK, MM, MP, MR, MT, MW, MX, WA, WR, @\n";
-static char DFAR index_dat[] = "index.dat";
+#if defined(FOQ_CMDS) || defined(TTYCALL) || defined(ALLSERV)
+const char DFAR SysopBusy[] = "The system is unattended. Try again later.\n";
+#endif
+
+#ifdef CATALOG
+#include "catalog.h"
+
+#define CAT mailbox2_catalog
+
+#define Alsomenu		__STR(0)
+#define Alsomenu2		__STR(1)
+#define index_dat		__STR(2)
+#define sorry			__STR(3)
+#define wr_syntax		__STR(4)
+#define wa_syntax		__STR(5)
+#define noread			__STR(6)
+#define dirdenied		__STR(7)
+#define zapfailed		__STR(8)
+#define logzap			__STR(9)
+#define zapdenied		__STR(10)
+#define attemptsysop		__STR(11)
+#define sysopdenied		__STR(12)
+#define validationcomplete	__STR(13)
+#define sysopwarning		__STR(14)
+#define logsysop		__STR(15)
+#define loglinkdenied		__STR(16)
+#define loglink			__STR(17)
+#define linkhello		__STR(18)
+#define ampronly_str		__STR(19)
+#define telnetdenied		__STR(20)
+#define logtelnet		__STR(21)
+#define incomingcall		__STR(22)
+#define finger_usage		__STR(23)
+#define confnotenabled		__STR(24)
+#define convdenied		__STR(25)
+#define logconf			__STR(26)
+#define logtutor		__STR(27)
+#define nohelp			__STR(28)
+#define onlyfirst		__STR(29)
+#define cannotlock		__STR(30)
+#define message			__STR(31)
+#define moreafter		__STR(32)
+#define areaadded		__STR(33)
+#define nameadded		__STR(34)
+#define newscanlogin		__STR(35)
+#define usaANSI			__STR(36)
+#define permissionlevel		__STR(37)
+#define fwddelegation		__STR(38)
+#define usecompressed		__STR(39)
+#define expertprompts		__STR(40)
+#define usersettings		__STR(41)
+#define useSET			__STR(42)
+#define getheader		__STR(43)
+#define gettrailer		__STR(44)
+#define noconfig		__STR(45)
+#define delegationdisabled	__STR(46)
+#define expandsto		__STR(47)
+#define noaddress		__STR(48)
+#define addressroutes		__STR(49)
+#define unreadmessages		__STR(50)
+#define newmessages		__STR(51)
+#define nounreadmessages	__STR(52)
+#define systemtime		__STR(53)
+#define inform_str		__STR(54)
+#define groupindex		__STR(55)
+#define newsdisabled		__STR(56)
+#define lognews			__STR(57)
+#define wp_syntax		__STR(58)
+#define notinwp			__STR(59)
+#define wplists			__STR(60)
+#define wplists2		__STR(61)
+#define wp_sysopsyntax		__STR(62)
+#define updating		__STR(63)
+#define filedesc		__STR(64)
+#define downloaddenied		__STR(65)
+#define xmodemtip		__STR(66)
+#define uploaddenied		__STR(67)
+#define cannotopen		__STR(68)
+#define cannotcreate		__STR(69)
+#define logupload		__STR(70)
+#define Sysopmenu		__STR(71)
+
+#else
+static const char DFAR Alsomenu[] =
+"\nFor further help, type 'help cmdname', where 'cmdname' is one of the above."
+"\nFor a brief listing of all commands, type '?'\n\n";
+static const char DFAR Alsomenu2[] =
+"Others: AF, AL, AN, AS, DU, KM, KS, KU, L$, L>, L<, LA, LB, LL, LM, LS, LT,\n"
+"        ML, MS, RH, RM, SB, SC, SF, SP, SR, ST, VM, XA, XC, XM, XN, XS\n";
+static const char DFAR Sysopmenu[] =  "Sysops: IF, MA, MC, MF, MH, MK, MM, MP, MR, MT, MW, MX, WA, WR, @\n";
+static const char DFAR index_dat[] = "index.dat";
+static const char DFAR sorry[] = "Sorry, command is only available to the SYSOP!\n";
+static const char DFAR wr_syntax[] = "Syntax: WR user \"message\"\n";
+static const char DFAR wa_syntax[] = "Syntax: WA \"message\"\n";
+static const char DFAR noread[] = "Can't read directory: \"%s\": %s\n";
+static const char DFAR dirdenied[] = "%s: directory denied: %s\n";
+static const char DFAR zapfailed[] = "Zap failed: %s\n";
+static const char DFAR logzap[] = "MBOX Zap: %s";
+static const char DFAR zapdenied[] = "%s: zap denied: %s\n";
+static const char DFAR attemptsysop[] = "MBOX: %s attempting SYSOP";
+static const char DFAR sysopdenied[] = "%s: SYSOP denied!\n";
+static const char DFAR validationcomplete[] = "Validation %somplete!\n";
+static const char DFAR sysopwarning[] = "\nType 'exit' to return\n\nBe VERY careful!!\n";
+static const char DFAR logsysop[] = "MBOX sysop: %s";
+static const char DFAR loglinkdenied[] = "MBOX LINKED: %s permission denied";
+static const char DFAR loglink[] = "MBOX LINKED: %s changed to %s";
+static const char DFAR linkhello[] = "Oh, hello %s.\n";
+static const char DFAR ampronly_str[] = "Sorry, but only Amateur Radio IP stations can be reached from here!\n";
+static const char DFAR telnetdenied[] = "%s: Telnet denied: %s\n";
+static const char DFAR logtelnet[] = "MBOX TELNET: %s to %s:%d";
+static const char DFAR incomingcall[] = "*** Incoming call from %s@%s ***\n";
+static const char DFAR finger_usage[] = "Usage: F user@host  or  F @host  or  F user.\n";
+static const char DFAR confnotenabled[] = "Conference server not enabled\n";
+static const char DFAR convdenied[] = "%s: converse denied\n";
+static const char DFAR logconf[] = "MBOX CONFERENCE: %s";
+static const char DFAR logtutor[] = "MBOX TUTORIAL: %s";
+static const char DFAR nohelp[] = "No help available.\n";
+static const char DFAR onlyfirst[] = "Only first %d arguments used\n";
+static const char DFAR cannotlock[] = "Can't lock '%s', please try later\n";
+static const char DFAR message[] = "Message %d %s...\n";
+static const char DFAR moreafter[] = "-more- after %d lines\n";
+static const char DFAR areaadded[] = "Area added to prompt";
+static const char DFAR nameadded[] = "Name added to prompt";
+static const char DFAR newscanlogin[] = "New message scan at login";
+static const char DFAR usaANSI[] = "Use ANSI color graphics";
+static const char DFAR permissionlevel[] = "Permission level: %ld (0x%08lx)\n";
+static const char DFAR fwddelegation[] = "Forward delegation";
+static const char DFAR usecompressed[] = "Use Compressed streams";
+static const char DFAR expertprompts[] = "Expert user prompts";
+static const char DFAR usersettings[] = "*** User profile settings: %s ***\n\n";
+static const char DFAR useSET[] = "\nUse the SET command to change these options. For help, type HELP SET.\n";
+static const char DFAR getheader[] = "---------------- Current %s Information ----------------\n";
+static const char DFAR gettrailer[] = "---------------- %s %s Information ----------------\n";
+static const char DFAR noconfig[] = "This command not configured for this interface\n";
+static const char DFAR delegationdisabled[] = "Forwarding delegation disabled by SYSOP\n";
+static const char DFAR expandsto[] = "Address '%s' expands to: ";
+static const char DFAR noaddress[] = "No address specified.\n";
+static const char DFAR addressroutes[] = "Address '%s' routes to:";
+static const char DFAR unreadmessages[] = "You have unread messages, in the following message areas:\n";
+static const char DFAR newmessages[] = "As a new user, you will find messages in the following message areas:\n";
+static const char DFAR nounreadmessages[] = "No unread messages in the public areas! You are up-to-date!\n";
+static const char DFAR systemtime[] = "The system time at '%s' is now: %s\n";
+static const char DFAR inform_str[] = "%s: SUBSCRIBED %s";
+static const char DFAR groupindex[] = "Index of mailing lists/groups\n\n";
+static const char DFAR newsdisabled[] = "News Center not enabled\n";
+static const char DFAR lognews[] = "MBOX NEWS: %s";
+static const char DFAR wp_syntax[] = "Syntax: WP user%s\n";
+static const char DFAR notinwp[] = "Sorry, user not in whitepages! If local user, try \"ML user\"...\n";
+static const char DFAR wplists[] = "White Pages lists this person as '%s@%s'\n";
+static const char DFAR wplists2[] = "White Pages lists this person as '%s'\n";
+static const char DFAR wp_sysopsyntax[] = "Syntax: WP user @bbsname\n";
+static const char DFAR updating[] = "Updating database....\n";
+static const char DFAR filedesc[] = "Enter description lines, each line 37 characters maximum.\n'/EX' when complete:\n";
+static const char DFAR downloaddenied[] = "%s: download denied: %s\n";
+static const char DFAR xmodemtip[] = "Xmodem on TIP connects only\n";
+static const char DFAR uploaddenied[] = "%s: upload denied: %s\n";
+static const char DFAR cannotopen[] = "Can't open \"%s\": %s\n";
+static const char DFAR cannotcreate[] = "Can't create \"%s\": %s\n";
+static const char DFAR logupload[] = "MBOX upload: %s";
+#endif
+
 
 short SecureTelnet = 1;
 
@@ -211,12 +367,12 @@ unsigned attr;
 		return (dombwpages (argc, argv, p));
 #endif
 	if(((m->stype == 'R') || (m->stype == 'A')) && !(m->privs & SYSOP_CMD)){
-		tputs ("Sorry, command is only available to the SYSOP!\n");
+		tputs (sorry);
 		return 0;
 	}
 	if (m->stype == 'R')	{
 		if(argc < 3)
-			tputs("Syntax: WR user \"message\"\n");
+			tputs(wr_syntax);
 		else	{
 			dowrite (0, argv, 0);
 		}
@@ -224,7 +380,7 @@ unsigned attr;
 	}
 	if (m->stype == 'A')	{
 		if(argc < 2)
-			tputs("Syntax: WA \"message\"\n");
+			tputs(wa_syntax);
 		else	{
 			dowriteall (0, argv, 0);
 		}
@@ -258,7 +414,7 @@ unsigned attr;
 		}
 
 		if((fp = dir(file, (in == NULLFILE) ? 1 : 2)) == NULLFILE)
-			tprintf("Can't read directory: \"%s\": %s\n",file,sys_errlist[errno]);
+			tprintf(noread,file,sys_errlist[errno]);
 		else	{
 #ifdef MBXTDISC
         		stop_timer(&m->tdisc);
@@ -301,7 +457,7 @@ unsigned attr;
 		free(file);
 	} else	{
 		tputs(Noperm);
-        	mail_error("%s: directory denied: %s\n",m->name,cmd_line(argc,argv,m->stype));
+		mail_error(dirdenied,m->name,cmd_line(argc,argv,m->stype));
 	}
 #endif
 	return 0;
@@ -321,13 +477,13 @@ char *file;
 	m = (struct mbx *)p;
 	if ((file = permtest (m->path, m->privs, argv[1], DELE_CMD, NULLCHAR, 0)) != NULLCHAR)	{
 		if(unlink(file))
-			tprintf("Zap failed: %s\n",sys_errlist[errno]);
+			tprintf(zapfailed,sys_errlist[errno]);
 		else
-			log(m->user,"MBOX Zap: %s",file);
+			log(m->user,logzap,file);
 		free(file);
 	} else	{
 		tputs(Noperm);
-        	mail_error("%s: zap denied: %s\n",m->name,cmd_line(argc,argv,m->stype));
+        	mail_error(zapdenied,m->name,cmd_line(argc,argv,m->stype));
 	}
 	return 0;
 }
@@ -340,9 +496,9 @@ extern char DFAR RouteHeader[];
 /* Show non-private routes only */
 int
 dombiproute(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
     register int i,bits;
 	register struct route *rp;
@@ -398,15 +554,11 @@ void *p;
 #endif
 
 
-#if defined(FOQ_CMDS) || defined(TTYCALL) || defined(ALLSERV)
-char SysopBusy[] = "The system is unattended. Try again later.\n";
-#endif
-
 #if defined(FOQ_CMDS) || defined(TTYCALL)
 int
 dochat(argc,argv,p)
-int argc;
-char *argv[];
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
 void *p;
 {
 char buf[8], *newargv[3], doitat[50], buf2[2];
@@ -443,8 +595,8 @@ extern void removetrace __ARGS((void));
 /*Password protection added - 920118, WG7J */
 int
 dosysop(argc,argv,p)
-int argc;
-char *argv[];
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
 void *p;
 {
 struct mbx *m;
@@ -453,14 +605,14 @@ int len,pwdc[5],i,valid=0;
 char *cp;
 
 	m = (struct mbx *) p;
-	log(m->user,"MBOX: %s attempting SYSOP",m->name);
+	log(m->user,attemptsysop,m->name);
 
 	/*If you want anyone with the password to go sysop-mode
 	 *comment out the next 4 line ! -WG7J
 	 */
 	if(!(m->privs & SYSOP_CMD))	{
 		tputs(Noperm);
-        mail_error("%s: SYSOP denied!\n",m->name);
+        mail_error(sysopdenied,m->name);
 		return 0;
 	}
 
@@ -479,7 +631,7 @@ char *cp;
 			if(*m->line == '\0')
 				break;
 			if (*m->line == '?')	{
-				tprintf ("Validation %somplete!\n", valid ? "C" : "Inc");
+				tprintf (validationcomplete, valid ? "C" : "Inc");
 				continue;
 			}
 			cp = m->line;
@@ -495,17 +647,19 @@ char *cp;
 
 	log(m->user,"MBOX: %s is now SYSOP",m->name);
 	m->state = MBX_SYSOP;
-	tputs("\n\007Type 'exit' to return\n\nBe VERY careful!!\n");
+	tputs(sysopwarning);
 
 	for(;;)		{
 		netPrompt ();
 		usflush(Curproc->output);
 		if(mbxrecvline(m) < 0)
 			break;
-		log(m->user,"MBOX sysop: %s",m->line);
+		log(m->user,logsysop,m->line);
 #ifdef MBXTDISC
 		stop_timer(&m->tdisc);
 #endif
+		if (*m->line == '\0')
+			continue;
 
         /* Check for special commands. Execute these mailbox cmds. KF5MG. */
 #if defined AX25 || defined NETROM
@@ -555,12 +709,6 @@ char *cp;
 
 	m = (struct mbx *)p;
 
-    /* The "*** LINKED to" command is only allowed to stations with
-	 * SYSOP privileges to prevent others from obtaining the same.
-	 */
-#ifdef notdef
-	if((m->privs & SYSOP_CMD) && argc == 4 && !strcmp(argv[1],"linked")) {
-#endif
 	/* Allow 'linked to' from anyone, but reset SYSOP priviledges
 	 * when the sysop-password is not set !
 	 * Also try to set the new call !
@@ -569,10 +717,17 @@ char *cp;
 	 * 920220 - WG7J
 	 */
     if((argc >= 4) && !strcmp(argv[1],"linked") && !strcmp(argv[2],"to") ) {
+	if(m->privs & NO_LINKEDTO) {
+            puts(Noperm);
 #ifdef GWTRACE
-		log(m->user,"MBOX LINKED: %s changed to %s",m->name,argv[3]);
+            log(m->user,loglinkdenied,m->name);
 #endif
-        strcpy(m->name,argv[3]);
+            return 0;
+        }
+#ifdef GWTRACE
+	log(m->user,loglink,m->name,argv[3]);
+#endif
+		strcpy(m->name,argv[3]);
 		oldprivs = m->privs; /*Save this !*/
 		/* Try to find the privileges of this user from the userfile */
 		if((m->privs = userlogin(m->name,NULLCHAR,&m->path,MBXLINE,
@@ -622,7 +777,7 @@ char *cp;
 		if(oldprivs & NO_3PARTY)
 			m->privs |= NO_3PARTY;
 
-		tprintf("Oh, hello %s.\n",m->name);
+		tprintf(linkhello,m->name);
 #ifdef MAILCMDS
 		changearea(m,m->name, (int) 1);
 #endif
@@ -670,7 +825,7 @@ struct sockaddr_in fsocket;
 	nonampr = (((fsocket.sin_addr.s_addr & 0xff000000) >> 24) != 44);
 #endif
 	if (AMPRonly && (m->privs & WAS_ANONY) && nonampr)	{
-		tputs("Sorry, but only Amateur Radio IP stations can be reached from here!\n");
+		tputs(ampronly_str);
 	        /* Free m->startmsg if set ! - WG7J */
         	if(m->startmsg != NULLCHAR) {
 			free(m->startmsg);
@@ -690,7 +845,7 @@ struct sockaddr_in fsocket;
     if(SecureTelnet && *argv[0] != 'C') {
         if((nonampr && !(m->privs & TELNET_CMD)) || (!nonampr && !(m->privs & AMPR_CMD))){
             tputs(Noperm);
-            mail_error("%s: Telnet denied: %s\n",m->name,cmd_line(argc,argv,m->stype));
+            mail_error(telnetdenied,m->name,cmd_line(argc,argv,m->stype));
 #ifdef TUTOR
 	    strcpy (m->line, "denied telnet");
 	    mbscripthook (m, "denied.sys");
@@ -715,14 +870,13 @@ struct sockaddr_in fsocket;
         return 0;
 	}
 #ifdef GWTRACE
-	log(m->user,"MBOX TELNET: %s to %s:%d",m->name,argv[1],fsocket.sin_port);
+	log(m->user,logtelnet,m->name,argv[1],fsocket.sin_port);
 #endif
 	if(fsocket.sin_port == IPPORT_TTYLINK) {
 		m->startmsg = mallocw(80);
 		len = MAXSOCKSIZE;
 		i = getpeername(m->user,dsocket,&len);
-		sprintf(m->startmsg,"*** Incoming call from %s@%s ***\n",
-			m->name,i != -1 ? psocket(dsocket): Hostname);
+		sprintf(m->startmsg,incomingcall, m->name,i != -1 ? psocket(dsocket): Hostname);
 	}
     m->state = MBX_GATEWAY;
     return gw_connect(m,s,(struct sockaddr *)&fsocket,SOCKSIZE);
@@ -741,7 +895,7 @@ struct mbx *m;
 char *host, *user = NULLCHAR, buf[8], *newargv[3], buf2[2];
 
 	if(argc > 2){
-        tputs("Usage: F user@host  or  F @host  or  F user.\n");
+        tputs(finger_usage);
 		return -1;
 	}
 	host = Hostname;
@@ -787,12 +941,12 @@ struct session *sp;
 	m = (struct mbx *) p;
 
         if(!Mbconverse) {
-            tputs("Conference server not enabled\n");
+            tputs(confnotenabled);
             return 0;
         }
         if(m->privs & NO_CONVERS) {
             tputs(Noperm);
-	    mail_error("%s: converse denied\n",m->name);
+	    mail_error(convdenied,m->name);
 #ifdef TUTOR
 	    strcpy (m->line, "denied converse");
 	    mbscripthook (m, "denied.sys");
@@ -802,7 +956,7 @@ struct session *sp;
 	if(argc != 1)
 		channel = atoi (argv[1]);
 #ifdef GWTRACE
-        log(m->user,"MBOX CONFERENCE: %s",m->name);
+        log(m->user,logconf,m->name);
 #endif
         m->state = MBX_CONVERS;
 	usflush(Curproc->output);
@@ -857,6 +1011,7 @@ struct mbx *m;
 		if (*argv[0] == '?' && argc == 1)	{
 			bbscolorchange (m, "0B");
 			tputs(Alsomenu);
+			tputs(Alsomenu2);
 			if (m->privs & SYSOP_CMD)
 				tputs(Sysopmenu);
 			bbscolorchange (m, "09");
@@ -867,7 +1022,7 @@ struct mbx *m;
 	}
 #ifdef TUTOR
 	if (Sinfo != -1)	{
-	        log(m->user,"MBOX TUTORIAL: %s",m->name);
+	        log(m->user,logtutor,m->name);
        		m->state = MBX_TUTOR;
        		tutorserv(m->name, m, 1, m->usecolor, 0);
        	} else	{
@@ -880,7 +1035,7 @@ also:		if((fp = fopen(buf,READ_TEXT)) != NULLFILE) {
 			fclose(fp);
 		} else {
 			if(argc > 1 && *argv[0] == 'h')
-			tputs("No help available.\n");
+				tputs(nohelp);
 		}
 #ifdef TUTOR
 	}
@@ -960,7 +1115,7 @@ int msg, maxmsg;
 				break;
 		}
 		if (num == NARG)
-			tprintf("Only first %d arguments used\n", NARG);
+			tprintf(onlyfirst, NARG);
         }
         to = argv[argc-1];
     }
@@ -977,7 +1132,7 @@ int msg, maxmsg;
     /* Now try to lock the destination file, if not a write */
     if(m->stype != 'W')
 	    if(mlock(Mailspool,to) == -1) {
-        	tprintf("Can't lock '%s', please try later\n",to);
+        	tprintf(cannotlock,to);
 	        return 0;
     		}
     /* open the destination file for appending */
@@ -1036,11 +1191,12 @@ int msg, maxmsg;
         /* delete this message, if moving */
         if (m->stype == 'M')	{
 	        cmsg->status |= BM_DELETE;
+	        cmsg->status &= ~BM_ONHOLD;
 		statusCtl (m->area, "ctl", cmsg, thisone, 0);
 		if (!issysarea (m->area))
 		       	m->change |= CHG_DELETE;
         }
-	tprintf("Message %d %s...\n",thisone, (m->stype == 'M') ? "moved" : (m->stype == 'W') ? "written" : "copied");
+	tprintf(message,thisone, (m->stype == 'M') ? "moved" : (m->stype == 'W') ? "written" : "copied");
     }
     fclose(Mfile);
     if (m->stype != 'W')
@@ -1058,35 +1214,35 @@ char const *p;
 int32 flag;
 
 	switch(m->stype) {
-		case 'M':	tprintf("-more- after %d lines\n",m->morerows);
+		case 'M':	tprintf(moreafter,m->morerows);
 				return 0;
-		case 'A':	p = "Area added to prompt";
+		case 'A':	p = areaadded;
 				flag = m->sid & MBX_AREA;
 				break;
-		case 'N':	p = "Name added to prompt";
+		case 'N':	p = nameadded;
 				flag = m->sid & MBX_NRID;
 				break;
-		case 'S':	p = "New message scan at login";
+		case 'S':	p = newscanlogin;
 				flag = m->sid & MBX_STATS;
 				break;
-		case 'G':	p = "Use ANSI color graphics";
+		case 'G':	p = usaANSI;
 				flag = m->sid & MBX_GFX;
 				break;
-		case 'P':	tprintf("Permission level: %ld (0x%08lx)\n", m->privs, m->privs);
+		case 'P':	tprintf(permissionlevel, m->privs, m->privs);
 				return 0;
 #ifdef DELEGATE
 		case 'D':	display_delegation(m->name);
-				p = "Forward delegation";
+				p = fwddelegation;
 				flag = m->sid & MBX_DELEGATE;
 				break;
 #endif
 #ifdef LZW
-		case 'C':	p = "Use Compressed streams";
+		case 'C':	p = usecompressed;
 				flag = m->sid & MBX_TNOS;
 				break;
 #endif
 		case 'X':
-		case ' ':       p = "Expert user prompts";
+		case ' ':       p = expertprompts;
 				flag = m->sid & MBX_EXPERT;
 				break;
 		default:        return 0;
@@ -1103,7 +1259,7 @@ struct mbx *m;
 char *args[2];
 char buf[4];
 
-	tprintf ("*** User profile settings: %s ***\n\n", m->name);
+	tprintf (usersettings, m->name);
 	m->stype = 'M';		expertstat (m);
 	m->stype = 'A';		expertstat (m);
 	m->stype = 'N';		expertstat (m);
@@ -1122,7 +1278,7 @@ char buf[4];
 	strcpy (buf, "D");
 	args[1] = buf;		dombget(2, args, m);
 #endif
-	tputs ("\nUse the SET command to change these options. For help, type HELP SET.\n");
+	tputs (useSET);
 	return 0;
 }
 
@@ -1143,9 +1299,9 @@ int cnt;
 	if (m->stype != 'F' && strnicmp(argv[1], "Si", 2))
 		return (expertstat(m));
 	sprintf (m->line, "%s/%s%s", (m->stype == 'F') ? Fdir : Signature, m->name, (m->stype == 'S') ? ".sig" : "");
-	tprintf ("---------------- Current %s Information ----------------\n", (m->stype == 'F') ? "Finger" : "Signature");
+	tprintf (getheader, (m->stype == 'F') ? "Finger" : "Signature");
 	cnt = DisplayFile(m->line, m->user);
-	tprintf ("---------------- %s %s Information ----------------\n", (cnt) ? "End of" : "No", (m->stype == 'F') ? "Finger" : "Signature");
+	tprintf (gettrailer, (cnt) ? "End of" : "No", (m->stype == 'F') ? "Finger" : "Signature");
 	return 0;
 }
 
@@ -1182,15 +1338,15 @@ register struct mbx *m;
 #ifdef TIPMAIL
 int
 dombslip(argc,argv,p)
-int argc;
-char *argv[];
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
 void *p;
 {
 register struct mbx *m;
 
 	m = (struct mbx *)p;
 	if (m->type != TIP)	{
-		tputs ("This command not configured for this interface\n");
+		tputs (noconfig);
 		return (0);
 	}
 	if (m->privs & NO_SLIP)	{
@@ -1219,7 +1375,7 @@ struct usock *up;
     switch(m->stype) {
     case 'M':
         if(argc == 1)	{
-            tprintf("-more- after %d lines\n",m->morerows);
+            tprintf(moreafter,m->morerows);
             return 0;
         } else {
             m->morerows = atoi(argv[1]);
@@ -1247,7 +1403,7 @@ struct usock *up;
 		else
 			clear_delegate (m);
 	} else	{
-		tputs ("Forwarding delegation disabled by SYSOP\n");
+		tputs (delegationdisabled);
 		m->sid &= ~MBX_DELEGATE;
 		return 0;
 	}
@@ -1274,7 +1430,7 @@ struct usock *up;
 
 int
 dombexpand(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
 void *p;
 {
@@ -1284,7 +1440,7 @@ char *arg, *orig, *newaddr, buf[LINELEN];
 int loopindex;
 
 	m = (struct mbx *)p;
-	tprintf ("Address '%s' expands to: ", argv[1]);
+	tprintf (expandsto, argv[1]);
 	arg = argv[1];
 	list = NULLLIST;
 	orig = strdup (arg);
@@ -1324,20 +1480,24 @@ int loopindex;
 #ifdef MBFWD
 int
 dombroute(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
-char *arg, *newaddr, buf[LINELEN];
+char *arg, *newaddr;
+#if 0
+char buf[LINELEN];
+#endif
 int k, loopindex;
 
 	arg = argv[1];
 	if (!arg) {
-		tputs ("No address specified.\n");
+		tputs (noaddress);
 		return 1;
 	}
-	tprintf ("Address '%s' routes to:", argv[1]);
+	tprintf (addressroutes, argv[1]);
         /* rewrite address if possible */
+#if 0
 	if((newaddr = rewrite_address(arg, 0)) != NULLCHAR)
 		if(strcmp(newaddr,arg) == 0){
 			free(newaddr);
@@ -1347,6 +1507,9 @@ int k, loopindex;
 			arg = buf;
 		}
 	else
+#else
+ 	if((newaddr = rewrite_address(arg, 0)) == NULLCHAR)
+#endif
 		newaddr = strdup (argv[1]);
 	for (loopindex = 0,k = 0; k < Numfwds; k++)
 		if (AREAlookup (newaddr, k))	{
@@ -1504,9 +1667,9 @@ int found = 0, length = 3;
 	if((fp = fopen(cp,READ_TEXT)) == NULLFILE)
 		return;
 	if (olduser)
-		initmsg = "You have unread messages, in the following message areas:\n";
+		initmsg = unreadmessages;
 	else
-		initmsg = "As a new user, you will find messages in the following message areas:\n";
+		initmsg = newmessages;
 	strcpy (out, "   ");
 	while(fgets(buf,MBXLINE,fp) != NULLCHAR) 	{
 		pwait (NULL);
@@ -1538,15 +1701,15 @@ int found = 0, length = 3;
 	}
 	fclose (fp);
 	if (!found)
-		tputs ("No unread messages in the public areas! You are up-to-date!\n");
+		tputs (nounreadmessages);
 }
 #endif
 
 
 int
 dombtime(argc,argv,p)
-int argc;
-char *argv[];
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
 void *p;
 {
 struct mbx *m;
@@ -1554,7 +1717,7 @@ time_t isnow;
 
 	m = (struct mbx *) p;
 	time (&isnow);
-	tprintf ("The system time at '%s' is now: %s\n", Hostname, ptime(&isnow));
+	tprintf (systemtime, Hostname, ptime(&isnow));
 	return 0;
 }
 
@@ -1586,12 +1749,12 @@ char *host, buf[8], *newargv[3], buf2[2];
 
 void
 informGroup (action, group, user, buf, old, new, in)
-char *action, *group, *user, *buf;
+char *action OPTIONAL, *group, *user, *buf;
 FILE *old, *new, *in;
 {
 char subj[68], *cp;
 
-	sprintf (subj, "%s: SUBSCRIBED %s", user, group);
+	sprintf (subj, inform_str, user, group);
 	while (fgets(buf,50,old) != NULLCHAR)	{
 		fputs (buf, new);
 		if (*buf != ' ')
@@ -1660,7 +1823,7 @@ unsigned len;
 	*action = tolower (*action);
 	if (*action == 'l')	{	/* list groups */
 		if (!local)
-			fprintf (new, "Index of mailing lists/groups\n\n");
+			fprintf (new, groupindex);
 		while (fgets(buf,50,old) != NULLCHAR)	{
 			if (*buf != ' ' && (cp = strchr (buf, ':')) != 0)	{
 				*cp++ = '\n';
@@ -1779,8 +1942,8 @@ extern int Stutor, Snews;
 
 int
 dombtutor(argc,argv,p)
-int argc;
-char *argv[];
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
 void *p;
 {
 struct mbx *m;
@@ -1791,7 +1954,7 @@ struct mbx *m;
             tputs("Tutorial server not enabled\n");
             return 0;
         }
-        log(m->user,"MBOX TUTORIAL: %s",m->name);
+        log(m->user,logtutor,m->name);
         m->state = MBX_TUTOR;
         tutorserv(m->name, m, 0, m->usecolor, 0);
 	return 0;
@@ -1800,8 +1963,8 @@ struct mbx *m;
 
 int
 dombnews(argc,argv,p)
-int argc;
-char *argv[];
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
 void *p;
 {
 struct mbx *m;
@@ -1809,10 +1972,10 @@ struct mbx *m;
 	m = (struct mbx *) p;
 
         if(Snews == -1) {
-            tputs("News Center not enabled\n");
+            tputs(newsdisabled);
             return 0;
         }
-        log(m->user,"MBOX NEWS: %s",m->name);
+        log(m->user,lognews,m->name);
         m->state = MBX_TUTOR;
         tutorserv(m->name, m, 2, m->usecolor, 0);
 	return 0;
@@ -1852,7 +2015,7 @@ char origbbs[40], buf[12];
     if (cp != (char DFAR *) -1)	{	/* if home not here */
 	    cp2=strchr(to,'@');
 	    if (cp2 == NULLCHAR)	{	/* no dest BBS given */
-    		if ((cp2 = wpageCheck (to, 0, 0)) != NULLCHAR)	{ /* found the bbs */
+    		if ((cp2 = wpageCheck (to, 0, 0, 'X')) != NULLCHAR)	{ /* found the bbs */
     			free (to);
 	    		strlwr (cp2);
 	    		to = cp2;
@@ -1861,7 +2024,7 @@ char origbbs[40], buf[12];
 	    }
 	    if (hier && cp2 != NULLCHAR)	{	/* we have a dest bbs, get correct, full haddress */
    			    cp = cp2++;
-		    if ((cp2 = wpageCheck (cp2, 1, 0)) != NULLCHAR)	{
+		    if ((cp2 = wpageCheck (cp2, 1, 0, 'X')) != NULLCHAR)	{
 	    		    *cp = '\0';
 	    		    sprintf (origbbs, "%s@%s", to, cp2);
 	                    free (to);
@@ -1904,52 +2067,56 @@ char *cp3;
 	m = (struct mbx *)p;
 
 	if (argc < 2) {
-		tprintf ("Syntax: WP user%s\n",
-			m->privs & SYSOP_CMD ? " [@bbsname]" : "");
+		tprintf (wp_syntax, m->privs & SYSOP_CMD ? " [@bbsname]" : "");
 		return 0;
 	}
 	if(!(m->privs & SYSOP_CMD) && argc > 2)	{
-		tputs ("Sorry, command is only available to the SYSOP!\n");
+		tputs (sorry);
 		return 0;
 	}
 	if (argc == 2)	{	/* lookup */
-		cp = wpageCheck (argv[1], 0, 0);
+		cp = wpageCheck (argv[1], 0, 0, 'X');
 		if (!cp)
-			tputs ("Sorry, user not in whitepages! If local user, try \"ML user\"...\n");
+			tputs (notinwp);
 		else	{
 #if 0
 			cp2 = strchr (cp, '@');
 			*cp2++ = 0;
-			cp3 = wpageCheck (cp2, 1, 0);
+			cp3 = wpageCheck (cp2, 1, 0, 'X');
 			if (!cp3)
 				cp3 = cp2;
 			strupr (argv[1]);
 			strupr (cp3);
-			tprintf ("White Pages lists this person as '%s@%s'\n", argv[1], cp3);
+			tprintf (wplists, argv[1], cp3);
 			if (cp3 != cp2)
 				free (cp3);
 #else
 			cp2 = wpage_exp (strdup(argv[1]), 1, 1);
 			strupr (cp2);
-			tprintf ("White Pages lists this person as '%s'\n", cp2);
+			tprintf (wplists2, cp2);
 			free (cp2);
 #endif
 			free (cp);
 		}
 	} else	{	/* else, setting it */
 		if (argv[2][0] != '@')
-			tputs ("Syntax: WP user @bbsname\n");
+			tputs (wp_sysopsyntax);
 		else	{
 			if ((cp = strchr(argv[2], '.')) != NULLCHAR)	{
 				sprintf(buf, &argv[2][1]);
-				wpageAdd(buf, 1, 1);
+				strupr (buf);
+				wpageAdd(buf, 1, 1, 'U');
 				origchar = *cp;
 				*cp = 0;
 			}
 			sprintf (buf, "%s%s", argv[1], argv[2]);
-			wpageAdd (buf, 0, 1);
+			strlwr (buf);
+			wpageAdd (buf, 0, 1, 'U');
 			if (origchar)
 				*cp = origchar;
+			tputs (updating);
+			tflush ();
+			pwait (NULL);
 			RenewWPages();
 		}
 	}
@@ -1958,41 +2125,105 @@ char *cp3;
 
 
 void
-wpageUpdate(fp, string, entry, oldtime, bbs, updateit)
+wpageUpdate(fp, string, entry, oldtime, bbs, updateit, which)
 FILE *fp;
-char *string, *entry, *oldtime;
+char *string, *entry, *oldtime OPTIONAL;
 int bbs, updateit;
+char which;
 {
 time_t now;
-char buf[14], *cp;
+char buf[LINELEN], *cp;
+char compare[40];
+int thesize, changed = 0;
+int thelen, found = 0;
+long offset;
 
 /* parameters string and oldtime are not being used, yet */
 
-	if (updateit && !bbs)	{	/* not updating bbs's, yet */
-		strncpy (buf, string, 13);
-		buf[13] = 0;
-		if ((cp = strchr(buf, '.')) != NULLCHAR)
-			*cp = 0;
-		entry = buf;
-	}
+	thesize = (bbs) ? 32 : 13;
 	time(&now);
-	fprintf(fp,"%-*s %-14ld\n",(bbs) ? 32 : 13, entry,now); /* update time stamp */
+
+	/* make a comparison string from 'string' */
+	strncpy (buf, string, thesize);
+	buf[thesize] = 0;
+	if ((cp = strchr(buf, ' ')) != NULLCHAR)
+		*cp = 0;
+
+	/* make a comparison string from 'entry' */
+	strncpy (compare, entry, thesize);
+	compare[thesize] = 0;
+	if ((cp = strchr(compare, ' ')) != NULLCHAR)
+		*cp = 0;
+
+	if (!bbs && (cp = strchr(buf, '.')) != NULLCHAR)
+		*cp = 0;
+
+	/* has this entry changed ? */
+	if (stricmp (compare, buf))
+		changed = 1;
+
+	/* if we are updating it, take the NEW entry */
+	if (updateit && which != 'G')
+		entry = buf;
+
+	/* write the old or new entry, with the new timestamp and close file */
+	fprintf(fp,"%-*s %-14ld\n", thesize, entry,now);
+	fclose (fp);
 	pwait (NULL);
+
+	/* If we were updating the entry and the entry DID change..... */
+	if (changed && which != 'T')	{
+		if (updateit)	{
+			/* now we update the temporary wpages */
+			if (!bbs)	{	/* no temp for wpagebbs */
+				char buf2[LINELEN];
+				if ((cp = strchr(buf, '@')) != NULLCHAR)
+					thelen = (int) (cp - buf);
+				else
+					thelen = strlen (buf);
+				if ((fp = fopentmp (WhitePages, READ_TEXT)) != NULLFILE)	{
+					while (offset = ftell(fp),fgets (buf2, LINELEN - 1, fp))	{
+						if (!strnicmp (buf2, string, thelen))	{
+							fseek(fp, offset, SEEK_SET);
+							found = 1;
+							break;
+						}
+					}
+				} else fp = fopentmp (WhitePages, APPEND_TEXT);
+				fprintf(fp,"%-*s %-14ld\n", thesize, buf,now);
+				fclose (fp);
+				pwait (NULL);
+			}
+
+			/* record it in the daily WP Update temp file */
+			if (bbs)
+				add_WPUpdate (buf, buf, NULLCHAR, which);
+			else	{
+				cp = strchr (buf, '@');
+				if (cp)
+					*cp++ = 0;
+				add_WPUpdate (buf, cp, NULLCHAR, which);
+			}
+		}
+	}
 }
 
 
 /* Returns a copy (strdup'ed) of existing entry if string is in whitepages file */
 char *
-wpageCheck(string, bbs, updateit)
+wpageCheck(string, bbs, updateit, which)
 char *string;
 int bbs, updateit;
+char which;
 {
+/* note: updateit is NEVER set except sometimes when called from wpageAdd() */
 register FILE *fp;
 char buf[LINELEN], *retval = NULLCHAR;
 register char *cp;
 int result, thelen;
 int entrysize;
 char const *fname;
+int skipupdate = 0;
 
 	if (!MbWpages || string == NULLCHAR || !*string)
 		return (retval);
@@ -2005,24 +2236,40 @@ char const *fname;
 	else
 		thelen = strlen (string);
 	result = searchfile (string, fname, buf, entrysize, 0, thelen);
+	if (result == -1 && !updateit)	{
+		if ((fp = fopennew (fname, READ_TEXT)) != NULLFILE)	{
+			while (fgets (buf, LINELEN - 1, fp))	{
+				if (!strnicmp (buf, string, thelen))	{
+					result = 0;
+					skipupdate = 1;
+					break;
+				}
+			}
+			fclose (fp);
+		}
+	}
+
 	if (result != -1)	{	/* found it */
 		if( ((cp=strpbrk(buf," \t")) != NULLCHAR))
 			*cp = '\0';
 		rip(buf);
 		retval = strdup (buf);
-		fp = fopen (fname, UPDATE_TEXT);
-		fseek (fp, (long) (long)result * (long) entrysize, 0);
-		wpageUpdate (fp, string, buf, &buf[(bbs) ? 33 : 14], bbs, updateit);
-		fclose(fp);
+		if (!skipupdate)	{
+			fp = fopen (fname, UPDATE_TEXT);
+			fseek (fp, (long) (long)result * (long) entrysize, 0);
+			wpageUpdate (fp, string, buf, &buf[(bbs) ? 33 : 14], bbs, updateit, (which != 'G') ? which : 'X');
+			/* wpageUpdate does the fclose(fp); */
+		}
 	}
 	return retval;
 }
      
 
 void
-wpageAdd (entry, bbs, updateit)
+wpageAdd (entry, bbs, updateit, which)
 char *entry;
 int bbs, updateit;
+char which;
 {
 time_t now;
 FILE *fp;
@@ -2032,8 +2279,7 @@ char *last, buf[14];
 		return;
 	if (!strnicmp (entry, "sysop", 5))
 		return;
-	last = wpageCheck (entry, bbs, updateit);
-	free (last);
+	last = wpageCheck (entry, bbs, updateit, which);
 	if (!last)	{
 		time(&now);
 		if (!bbs)	{
@@ -2048,8 +2294,16 @@ char *last, buf[14];
 			pwait (NULL);
 			fclose(fp);
 		}
-	}
-
+		if (bbs)
+			add_WPUpdate (entry, entry, NULLCHAR, which);
+		else	{
+			last = strchr (entry, '@');
+			if (last)
+				*last++ = 0;
+			add_WPUpdate (entry, last, NULLCHAR, which);
+		}
+	} else
+		free (last);
 }
 #endif
 
@@ -2075,7 +2329,7 @@ register char *cp;
 	if((cp = strchr(string,'_')) != NULLCHAR && *(cp+1) != '\0' && 
 		strnicmp(cp+1,Hostname,strlen(cp+1)) == 0
 		&& *((Hostname)+strlen(cp+1)) == '.'
-		&& strspn(string,"0123456789") == (cp-string) )
+		&& (int) strspn(string,"0123456789") == (int) (cp-string) )
 			return 1;
 
 	return (bid_check (string));
@@ -2085,7 +2339,7 @@ register char *cp;
 
 int
 dombfdesc(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
 void *p;
 {
@@ -2123,7 +2377,7 @@ char name[14];
 	fprintf (fp, "%-12s", nm);
 	free (file);
 	free (cp);
-	tputs ("Enter description lines, each line 37 characters maximum.\n'/EX' when complete:\n");
+	tputs (filedesc);
 	for (k = 1; k < 38; k++)
 		tputc ('0' + (k % 10));
 	tputc ('\n');
@@ -2159,7 +2413,7 @@ char *file;
 
 	if (!(file = permtest(m->path, m->privs,argv[1],RETR_CMD, NULLCHAR, 0)))	{
 	        tputs(Noperm);
-        	mail_error("%s: download denied: %s\n",m->name,cmd_line(argc,argv,m->stype));
+        	mail_error(downloaddenied,m->name,cmd_line(argc,argv,m->stype));
 		return 0;
 	}
 	m->state = MBX_DOWNLOAD;
@@ -2175,14 +2429,14 @@ char *file;
 		doxmodem('S',file,m);
 		return 0;
 	      } else {
-		tputs("Xmodem on TIP connects only\n");
+		tputs(xmodemtip);
 		return 0;
 	      }
 	}
 #endif
 #endif
 	if((fp = fopen(file,READ_TEXT)) == NULLFILE)
-		tprintf("Can't open \"%s\": %s\n",file,sys_errlist[errno]);
+		tprintf(cannotopen,file,sys_errlist[errno]);
 	else		{
 #ifdef MBXTDISC
 	        /* disable the mbox inactivity timeout timer - WG7J */
@@ -2230,7 +2484,7 @@ char *file;
 #endif
 	} else if(!(file = permtest(m->path, m->privs,argv[1],STOR_CMD, NULLCHAR, 0)))	{
 		tputs(Noperm);
-	        mail_error("%s: upload denied: %s\n",m->name,cmd_line(argc,argv,m->stype));
+	        mail_error(uploaddenied,m->name,cmd_line(argc,argv,m->stype));
 		return 0;
 	}
 #ifdef FILECMDS
@@ -2246,7 +2500,7 @@ char *file;
 			doxmodem('R',file,m);
 			return 0;
 		} else {
-			tputs("Xmodem on TIP connects only\n");
+			tputs(xmodemtip);
 			return 0;
 		}
 	}
@@ -2255,11 +2509,11 @@ char *file;
 #endif
 	
 	if((fp = fopen(file,WRITE_TEXT)) == NULLFILE)	{
-		tprintf("Can't create \"%s\": %s\n",file,sys_errlist[errno]);
+		tprintf(cannotcreate,file,sys_errlist[errno]);
 		free(file);
 		return 0;
 	}
-	log(m->user,"MBOX upload: %s",file);
+	log(m->user,logupload,file);
 	m->state = MBX_UPLOAD;
 	tprintf("Send %s,  %s",(m->stype == 'F') ? "personal information" : (m->stype == 'S') ? "signature information" : (m->stype == 'M') ? "personal message" : "file", Howtoend);
 	for(;;)		{
@@ -2325,7 +2579,7 @@ struct mbx *m;
 
 	m = (struct mbx *)p;
 	if(!(m->privs & SYSOP_CMD))
-		tputs ("Sorry, command is only available to the SYSOP!\n");
+		tputs (sorry);
 	else
 		bbsbump (argv[1], ((argc > 2) && !strnicmp ("now", argv[2], 3)) ? 1 : 0);
 	return 0;
@@ -2334,15 +2588,15 @@ struct mbx *m;
 
 int
 dombencode(argc,argv,p)
-int argc;
-char *argv[];
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
 void *p;
 {
 struct mbx *m;
 
 	m = (struct mbx *)p;
 	if(!(m->privs & SYSOP_CMD))
-		tputs ("Sorry, command is only available to the SYSOP!\n");
+		tputs (sorry);
 	else
 		doencode(0, (char **)0, (void *)0);
 	return 0;

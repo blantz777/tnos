@@ -48,7 +48,7 @@ FILE *fp;
 
 	saved = cmdp;
 	for ( ; cmdp && cmdp->name != NULL; cmdp++)
-		width = (strlen(cmdp->name) > width) ? strlen(cmdp->name) : width;
+		width = ((int)strlen(cmdp->name) > width) ? strlen(cmdp->name) : width;
 	width += 1;
 	count = (79 / width);
 	cmdp = saved;
@@ -107,7 +107,7 @@ int
 dohelp(argc, argv, p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	dohelper ("Main commands:\n", &Cmds[1], "a:", (argv[0][0] == '?' && argc == 1) ? NULLCHAR : CommandHelp, (argc == 2) ? argv[1] : NULLCHAR);
 	return 0;
@@ -127,7 +127,7 @@ int
 dombxhelp(argc, argv, p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 char buf[255];
 

@@ -105,7 +105,7 @@ extern int kill __ARGS((pid_t, int));
 extern char *strdup __ARGS((const char *));
 extern char *mktemp __ARGS((char *));
 struct timeval;
-extern int select __P((int, fd_set *, fd_set *, fd_set *, struct timeval *));
+extern int select __ARGS((int, fd_set *, fd_set *, fd_set *, struct timeval *));
 
 #ifdef __cplusplus
 }

@@ -20,6 +20,7 @@
 #include "proc.h"
 #include "cmdparse.h"
 #include "mbuf.h"
+#include "socket.h"
 
 static unsigned long Memfail;	/* Count of allocation failures */
 static unsigned long Allocs;	/* Total allocations */
@@ -56,7 +57,13 @@ static char InterruptStr[] = "interrupts-off calls to malloc %lu, free %lu\n";
 static char freewarn2[] = "overused buffer";
 #endif
 
-extern void vmsstat();
+#ifdef SCREENSAVER
+extern void screensaver __ARGS((void));
+#endif
+#ifdef STKTRACE
+extern stktrace __ARGS((void));
+#endif
+extern void vmsstat __ARGS((void));
 extern void displayStatLine __ARGS((int offset, int phase));
 extern char vgaDesired;
 
@@ -291,7 +298,6 @@ register HEADER HUGE *up;
 	return Allocp;
 }
 
-extern void stktrace();
 
 /* Put memory block back on heap */
 void
@@ -450,7 +456,7 @@ logstat()
 }
 
 void
-mbmemory ()
+mbmemory (void)
 {
     tprintf(HeapSizeStr,Heapsize,Availmem*ABLKSIZE, \
             100L*Availmem*ABLKSIZE/Heapsize,Morecores,ReallocSys,coreleft());
@@ -562,7 +568,7 @@ int argc;
 char *argv[];
 void *p;
 {
-void (**fp)();
+void (**fp)(int);
 
 	Yellows++;
 	for(fp = Gcollect;*fp != NULL;fp++)
@@ -578,7 +584,7 @@ int i;		/* Args not used */
 char *v1;
 void *v2;
 {
-void (**fp)();
+void (**fp)(int);
 int red;
 HEADER HUGE *p;
 HEADER HUGE *last;

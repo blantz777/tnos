@@ -56,6 +56,7 @@ int FWDmode = 1, FWDpersonal = 1, FWDbulletins = 1, FWDreverse = 1, FWDinreverse
 static int TAPRspec = 1;
 
 
+extern void updateFwd __ARGS((char *who, char *area,long bid,long size));
 extern int dostr __ARGS((int argc,char *argv[],const char *label, char **str));
 extern int forwardreset __ARGS((int argc,char *argv[],void *p));
 extern void forwardingSummary __ARGS((void));
@@ -74,6 +75,8 @@ static int dombfwdinfo __ARGS((int argc,char *argv[],void *p));
 static int dombhaddress __ARGS((int argc,char *argv[],void *p));
 static int dombtapr __ARGS((int argc,char *argv[],void *p));
 static int dombtrace __ARGS((int argc,char *argv[],void *p));
+static void fwdqueuearea __ARGS((char *bbs, char *area));
+static int dofwdqueue __ARGS((int argc,char *argv[],void *p));
 #ifdef FBBFWD
 static int dofbbtrace __ARGS((int argc,char *argv[],void *p));
 #endif
@@ -102,6 +105,42 @@ static int dofbbstyle __ARGS((int argc,char *argv[],void *p));
 #endif
 
 
+#ifdef CATALOG
+#include "catalog.h"
+
+#define CAT fwdcmd_catalog
+
+#define usingLZW	__STR(0)
+#define enabled		__STR(1)
+#define tapr1		__STR(2)
+#define tapr2		__STR(3)
+#define personal	__STR(4)
+#define bulletins	__STR(5)
+#define FBBstyle	__STR(6)
+#define FBBcompressed	__STR(7)
+#define usectlz		__STR(8)
+#define reverseout	__STR(9)
+#define reversein	__STR(10)
+#define activesessions	__STR(11)
+#define originalBID	__STR(12)
+#define localUTC	__STR(13)
+#define localMID	__STR(14)
+#define W0RLIstyle	__STR(15)
+#define qthusage	__STR(16)
+#define usagezipcode	__STR(17)
+#define usagefwdinfo	__STR(18)
+#define usagehaddr	__STR(19)
+#define tapr3		__STR(20)
+#define tapr4		__STR(21)
+#define fwdtraceflag	__STR(22)
+#define FBBtraceflag	__STR(23)
+#define subchanneldata	__STR(24)
+#define usagesubchannel	__STR(25)
+#define validsubchannels __STR(26)
+#define maxonsubchannel	__STR(27)
+#define forwardSMTP	__STR(28)
+
+#else	/* CATALOG */
 static const char DFAR usingLZW[] = "Forward using lzw";
 static const char DFAR enabled[] = "Forwarding enabled";
 static const char DFAR tapr1[] = "Make haddress conform to TAPR X.3.4 specification";
@@ -115,10 +154,7 @@ static const char DFAR FBBcompressed[] = "FBB-style compression forwarding";
 static const char DFAR usectlz[] = "Use ^Z intead of /EX to end messages when forwarding";
 static const char DFAR reverseout[] = "Outgoing Reverse Forwarding Enabled";
 static const char DFAR reversein[] = "Incoming Reverse Forwarding Enabled";
-static const char DFAR strCR[] = "%s\n";
 static const char DFAR activesessions[] = "\nActive Forwarding Sessions:\n";
-static const char DFAR sessstr[] = "     %-9s - %sForwarding\n";
-static const char DFAR reversestr[] = "Reverse ";
 static const char DFAR originalBID[] = "Original BID in R: lines";
 static const char DFAR localUTC[] = "Local Time is UTC";
 static const char DFAR localMID[] = "Local MID in R: lines";
@@ -139,6 +175,11 @@ static const char DFAR validsubchannels[] = "Valid subchannel numbers are 0 thro
 static const char DFAR maxonsubchannel[] = "Maximum Forwarding Sessions on Subchannel %d";
 static const char DFAR forwardSMTP[] = "Forward to PBBS w/SMTP headers";
 
+#endif /* CATALOG */
+
+static const char DFAR strCR[] = "%s\n";
+static const char DFAR sessstr[] = "     %-9s - %sForwarding\n";
+static const char DFAR reversestr[] = "Reverse ";
 
 
 static struct cmds DFAR FWDcmds[] = {
@@ -166,6 +207,7 @@ static struct cmds DFAR FWDcmds[] = {
 	{ "mycall",	domycall,	0,	0,	NULLCHAR },
 	{ "personal",	dopersonal,	0,	0,	NULLCHAR },
 	{ "qth",	dombqth,	0,	0,	NULLCHAR },
+	{ "queue",	dofwdqueue,	0,	3,	"forward queue <bbs> <area | all>"},
 	{ "rcall",	dombrcall,	0,	0,	NULLCHAR },
 	{ "reset",	forwardreset,	0,	0,	NULLCHAR },
 	{ "reverse",	doreverse,	0,	0,	NULLCHAR },
@@ -200,7 +242,7 @@ static int
 dombkickone(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 int poll = 0;
 
@@ -221,7 +263,7 @@ static int
 dolzw(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool(&FWDlzw, usingLZW, argc, argv);
 }
@@ -232,7 +274,7 @@ static int
 domode(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool(&FWDmode, enabled, argc, argv);
 }
@@ -242,7 +284,7 @@ static int
 dombtapr(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 int retval;
 
@@ -257,7 +299,7 @@ static int
 dopersonal(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool(&FWDpersonal, personal, argc, argv);
 }
@@ -267,7 +309,7 @@ static int
 dobulletins(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool(&FWDbulletins, bulletins, argc, argv);
 }
@@ -278,7 +320,7 @@ static int
 dofbbstyle(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 register int rc;
 
@@ -295,7 +337,7 @@ static int
 dofbbcmpstyle(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 register int rc;
 
@@ -312,7 +354,7 @@ static int
 doctlz(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool(&FWDctlz, usectlz, argc, argv);
 }
@@ -321,7 +363,7 @@ static int
 doreverse(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool(&FWDreverse, reverseout, argc, argv);
 }
@@ -330,7 +372,7 @@ static int
 doinreverse(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool(&FWDinreverse, reversein, argc, argv);
 }
@@ -340,7 +382,7 @@ static int
 domycall(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 char tmp[AXBUF];
 
@@ -358,9 +400,9 @@ char tmp[AXBUF];
 
 static int
 dosummary(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	forwardingSummary();
 	return 0;
@@ -368,9 +410,9 @@ void *p;
 
 static int
 dostatus(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 int i, first = 0;
 
@@ -384,6 +426,9 @@ int i, first = 0;
 	doinreverse (0, 0, 0);
 #ifdef FBBFWD
 	dofbbstyle(0, 0, 0);
+#endif
+#ifdef FBBCMD
+	dofbbcmpstyle(0, 0, 0);
 #endif
 
 	/* also give forwarding in progress report */
@@ -406,7 +451,7 @@ static int
 dombbid(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     return setbool(&MbBID, originalBID, argc, argv);
 }
@@ -416,7 +461,7 @@ static int
 dobidsuffix(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	dostr (argc,argv,"bidsuffix",&BIDsuffix);
 	if (BIDsuffix)	{
@@ -432,7 +477,7 @@ static int
 dombutc(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     if(argc < 2) {
         tputs(localUTC);
@@ -454,7 +499,7 @@ static int
 dombmid(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     return setbool(&MbMID, localMID, argc, argv);
 }
@@ -463,9 +508,9 @@ void *p;
 
 int
 dombrsample(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 time_t t;
 char *cp, buf[40], thetime[100];
@@ -508,7 +553,7 @@ int
 dombrstyle(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     return setbool(&MbRSTYLE, W0RLIstyle, argc, argv);
 }
@@ -519,7 +564,7 @@ static int
 dombqth(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if (argc > 2) {
 		tputs (qthusage);
@@ -548,7 +593,7 @@ static int
 dombzipcode(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 int len;
 
@@ -579,7 +624,7 @@ static int
 dombfwdinfo(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if (argc > 2) {
 		tputs (usagefwdinfo);
@@ -608,7 +653,7 @@ static int
 dombhaddress(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 int k;
 char *cp;
@@ -656,7 +701,7 @@ static int
 dombtrace(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool (&Mtrace, fwdtraceflag, argc, argv);
 }
@@ -667,7 +712,7 @@ static int
 dofbbtrace(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool (&FBBtrace, FBBtraceflag, argc, argv);
 }
@@ -678,7 +723,7 @@ static int
 dombsubchannel(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 int netnum;
 char buf[60], *cp;
@@ -709,7 +754,7 @@ static int
 dombsmtptoo(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     return setbool(&Mbsmtptoo, forwardSMTP, argc, argv);
 }
@@ -719,7 +764,7 @@ static int
 dombrcall(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	dostr (argc,argv,"rcall",&mbxRCall);
 	if (mbxRCall)	{
@@ -728,6 +773,63 @@ void *p;
 	}
 	return 0;
 }
+
+
+static void
+fwdqueuearea (bbs, area)
+char *bbs, *area;
+{
+struct mbx *m;
+struct let *cmsg;
+int i, messages = 0;
+long size = 0L;
+
+	m = (struct mbx *)callocw(1,sizeof(struct mbx));
+	strcpy (m->name, bbs);
+	changearea(m,area, 0);
+	for (cmsg = &m->mbox[1],i = 1; i <= m->nmsgs; i++, cmsg++)
+		if (!(cmsg->status & BM_DELETE))	{
+			updateFwd (bbs, area, cmsg->bid, cmsg->size);
+			size += cmsg->size;
+			messages++;
+		}
+	closenotes (m);
+	free (m);
+	if (size)	{
+		size += 1023;
+		size /= 1024;
+	}
+	tprintf ("Added to forwarding queue for %s: Area '%s' - %d messages (%ldK)\n",
+		bbs, area, messages, size);
+}
+
+
+static int
+dofwdqueue(argc,argv,p)
+int argc OPTIONAL;
+char *argv[];
+void *p OPTIONAL;
+{
+struct fwdbbs *f;
+int all;
+struct arealist *a;
+
+	f = fwdread (argv[1], Numfwds);	/* first get BBS entry */
+	if (f == NULLFWDBBS)	{
+		tprintf ("Invalid BBS: %s\n", argv[1]);
+		return 0;
+	}
+	all = !stricmp (argv[2], "all");
+
+	for (a = f->areas; a; a = a->next)	{
+		if (all || !stricmp (argv[2], a->name))
+			fwdqueuearea (f->name, a->name);
+	}
+
+	fwdfree (f);
+	return 0;
+}
+
 
 
 #endif /* MBFWD */

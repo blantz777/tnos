@@ -17,7 +17,7 @@ void
 ax25_dump(fp,bpp,check)
 FILE *fp;
 struct mbuf **bpp;
-int check;	/* Not used */
+int check OPTIONAL;	/* Not used */
 {
 	char tmp[AXBUF];
 	char frmr[3];

@@ -257,7 +257,7 @@ char *thisto;
 int
 rmail (fp, from)
 FILE *fp;
-const char *from;
+const char *from OPTIONAL;
 {
 char buf[512], subject[256], realfrom[128], *to = NULLCHAR;
 long startat;
@@ -295,11 +295,12 @@ long startat;
 int
 reqsvr (fp, from)
 FILE *fp;
-const char *from;
+const char *from OPTIONAL;
 {
 char buf[128], smallbuf[2];
 char name[128], path[128], realfrom[128];
 char subject[LINELEN], *file, cmd, *cp = path, action = 'I', *ptr, *ptr2;
+char *ptr3, *cp1, *cp2;
 int anony = 1, mode = RETR_CMD, found = 0, first = 0;
 FILE *out, *out2;
 long prev, msgdata, privs;
@@ -360,7 +361,11 @@ struct mbx *mb;
 	
 	file = skipnonwhite (&subject[1]);
 	file = skipwhite (file);
-	file = pathname (path, file);
+	cp1 = strdup(cp);
+	if ((cp2 = strchr(cp1, ';')) != NULLCHAR)
+		*cp2 = '\0';
+	file = pathname (cp1, file);
+	free (cp1);
 #ifdef DOS_GETFILEATTR
 	_dos_getfileattr (file, &attr);
 #endif
@@ -392,6 +397,8 @@ struct mbx *mb;
 				action = *ptr2;
 				*ptr2++ = 0;
 				ptr2 = skipwhite (ptr2);
+				ptr3 = strdup (ptr2);
+				ptr3 = strcat (ptr3, ".hlp");
 				switch (cmd)	{
 					case 's':
 					case 'u':
@@ -402,9 +409,14 @@ struct mbx *mb;
 							found = groupcommand (ptr, (action) ? ptr2 : NULLCHAR, realfrom, 0, &out, fp);
 							*(--ptr2) = action;
 							if (found)	{
+								if (cmd == 's')	{
+									file = pathname (Helpdir, ptr3);
+									if ((out = fopen (file, READ_TEXT)) != NULLFILE)
+										goto okay;
+								}
 								if (cmd == 'l')
 									goto done;
-								else
+								else 
 									goto okay;
 							} else
 								goto denied;

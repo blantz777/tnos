@@ -83,6 +83,11 @@ extern struct session;
 #endif
 #endif
 
+#ifndef __STR
+#define __STR(x)	catalog(CAT, x)
+#endif
+
+
 #if	!defined(AMIGA) && (defined(LATTICE) || defined(MAC) || defined(__TURBOC__))
 /* These compilers require special open modes when reading binary files.
  *
@@ -242,7 +247,6 @@ typedef unsigned char byte_t;	/*  8-bit unsigned integer */
 #define strnicmp strncasecmp
 /* and work around a collision which is currently making me drop core... */
 #define tputs j_tputs
-int tputs __ARGS((const unsigned char *s));
 /* some older systems lack strtoul(); we'll just have to hope this is okay */
 #ifdef NO_STRTOUL
 #define strtoul(s,cp,b) ((unsigned long) strtol((s),(cp),(b)))
@@ -251,6 +255,7 @@ int tputs __ARGS((const unsigned char *s));
 #define free j_free
 void j_free __ARGS((const void *));
 #endif
+int tputs __ARGS((const unsigned char *s));
 
 /* string equality shorthand */
 #define STREQ(x,y) (strcmp(x,y) == 0)
@@ -411,6 +416,25 @@ extern char *sys_errlist[];
 extern int errno;
 #endif
 
+#ifdef sun
+#define SEEK_SET 0
+#define SEEK_CUR 1
+#define SEEK_END 2
+
+extern char *sys_errlist[];
+
+#define memmove(s,d,l) bcopy((d),(s),(l))
+#define strerror(n) sys_errlist[(n)]
+#endif
+
+#ifdef BROKE_SPRINTF
+#define SPRINTF(x) strlen(sprintf x)
+#define VSPRINTF(x) strlen((char *)vsprintf x)
+#else
+#define SPRINTF(x) sprintf x
+#define VSPRINTF(x) vsprintf x
+#endif
+
 /* Externals used by getopt */
 extern int optind;
 extern char *optarg;
@@ -418,6 +442,9 @@ extern char *optarg;
 #ifndef UNIX
 /* Threshold setting on available memory */
 extern int32 Memthresh;
+#ifndef OPTIONAL
+#define OPTIONAL
+#endif
 #endif
 
 /* System clock - count of ticks since startup */
@@ -469,5 +496,6 @@ extern void (*Gcollect[])__ARGS((int));
 
 /* in main.c  */
 void where_outta_here __ARGS((int resetme));
+
 					     
 #endif	/* _GLOBAL_H */

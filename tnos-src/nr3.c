@@ -88,10 +88,10 @@ nr_send(bp,iface,gateway,prec,del,tput,rel)
 struct mbuf *bp;
 struct iface *iface;
 int32 gateway;
-int prec;
-int del;
-int tput;
-int rel;
+int prec OPTIONAL;
+int del OPTIONAL;
+int tput OPTIONAL;
+int rel OPTIONAL;
 {
 	struct arp_tab *arp;
 
@@ -467,9 +467,9 @@ extern void donodetick __ARGS((void)),doobsotick __ARGS((void));
 /* attach the net/rom interface.  no parms for now. */
 int
 nr_attach(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	if(Nr_iface != (struct iface *)0){
 		tputs("netrom interface already attached\n");
@@ -719,6 +719,9 @@ register char *addr;
 
 	/* Find appropriate hash chain */
 	hashval = nrhash(addr);
+
+	if (hashval >= NRNUMCHAINS)	/* should NEVER happen */
+		return NULLNRRTAB;
 
 	/* search hash chain */
 	for(rp = Nrroute_tab[hashval]; rp != NULLNRRTAB; rp = rp->next){

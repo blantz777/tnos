@@ -9,6 +9,10 @@
 #include "smtp.h"
 #endif
 
+#ifdef MSDOS
+#include <dos.h>
+#endif
+
 struct nntpsv {
     int s;
     int ret;

@@ -87,12 +87,15 @@ void init_tfc __ARGS((time_t now));
 #endif
 
 #if defined(STATS_USE) || defined(STATS_MSG) || defined(STATS_AREA) || defined(STATS_FWD) || defined(STATS_TFC)
-void doGraph __ARGS((int num,long array[2][]));
+void doGraph __ARGS((int num,long array[][2]));
 #endif
 
 #if defined(STATS_USE) || defined(STATS_MSG) || defined(STATS_TFC)
 void loadstats __ARGS((const char *name,void *beginning, void *ending));
 #endif
+
+void saveastat __ARGS((FILE *fp,int num,long *data,const char *str));
+void finishSavingStat __ARGS((FILE *fp, long *data));
 
 extern const char DFAR dailyhdr[];
 extern const char DFAR weeklyhdr[];

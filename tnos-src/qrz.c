@@ -86,7 +86,7 @@ FILE *fp;
    }
 }
 
-int qrzfind(char *call_in, int s, FILE *fpout)
+int qrzfind(char *call_in, int s, FILE *fpout OPTIONAL)
 {
 index_header     idxhdr;
 old_index_header oldidxhdr;
@@ -141,7 +141,7 @@ char         call[8];
       usprintf(s,"Error parsing callsign... %s\n", call_in);
       return 0;
    }
-   for ( ; j < strlen(call_in); j++)
+   for ( ; j < (int)strlen(call_in); j++)
       call[i++] = call_in[j];
    call[6]=0;
    strupr(call);

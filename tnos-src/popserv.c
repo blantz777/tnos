@@ -73,7 +73,7 @@ int
 pop1(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return (installserver (argc, argv, &Spop, "POP listener", IPPORT_POP,
 		"POP server", popserv, 2048, NULL));
@@ -83,9 +83,9 @@ void *p;
 
 int
 pop0(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	return (deleteserver (&Spop));
 }
@@ -93,8 +93,8 @@ void *p;
 static void
 popserv(s,unused,p)
 int s;
-void *unused;
-void *p;
+void *unused OPTIONAL;
+void *p OPTIONAL;
 {
 	struct pop_scb *scb;
 

@@ -14,7 +14,7 @@
 #undef TRUE
 
 /* This nonsense WILL go away... */
-#if defined(linux) || defined(BSD)
+#if defined(linux) || defined(BSD) || defined(sun)
 #define _tmarg _regtop
 #define _bmarg _regbottom
 #ifndef	wbkgdset
@@ -232,7 +232,7 @@ else fprintf(stderr, " is pair %d\n", cp);
 #endif
 
 static int
-curses_init(const struct sessmgr_sw *sm)
+curses_init(const struct sessmgr_sw *sm OPTIONAL)
 {
     if (!isatty(0))
 	return 0;
@@ -277,7 +277,11 @@ curses_init(const struct sessmgr_sw *sm)
 	/* the next one is NOT portable, but since I can't find the PC's
 	   INSERT key in the table of ncurses strings, I will give it a
 	   fixed one.......... ko4ks  */
+#ifdef sun
+	key_add("\033[2z", -105);
+#else
 	key_add("\033[2~", -105);
+#endif
 	key_add(key_dc, -106);
 	key_add(key_home, -107);
 	key_add(key_end, -108);
@@ -302,14 +306,14 @@ curses_init(const struct sessmgr_sw *sm)
 }
 
 static void
-curses_end(const struct sessmgr_sw *sm)
+curses_end(const struct sessmgr_sw *sm OPTIONAL)
 {
     if (!Suspense)
 	endwin();
 }
 
 static void
-curses_suspend(const struct sessmgr_sw *sm)
+curses_suspend(const struct sessmgr_sw *sm OPTIONAL)
 {
     if (!Suspense++)
     {
@@ -321,7 +325,7 @@ curses_suspend(const struct sessmgr_sw *sm)
 }
 
 static void
-curses_resume(const struct sessmgr_sw *sm)
+curses_resume(const struct sessmgr_sw *sm OPTIONAL)
 {
     if (!--Suspense)
     {
@@ -346,7 +350,7 @@ curses_resume(const struct sessmgr_sw *sm)
  */
 
 static char *
-curses_opts(const struct sessmgr_sw *sm, void *sp, const char *opts)
+curses_opts(const struct sessmgr_sw *sm OPTIONAL, void *sp, const char *opts)
 {
     struct curses_data *cp;
     static char buf[1024];
@@ -401,7 +405,7 @@ curses_opts(const struct sessmgr_sw *sm, void *sp, const char *opts)
 }
 
 static int
-curses_swap(const struct sessmgr_sw *sm, void *old, void *new)
+curses_swap(const struct sessmgr_sw *sm OPTIONAL, void *old OPTIONAL, void *new)
 {
     if (new)
     {
@@ -422,7 +426,7 @@ wiach(WINDOW *win, chtype ch, int insert)
 }
 
 static void
-curses_putch(const struct sessmgr_sw *sm, void *dp, int c)
+curses_putch(const struct sessmgr_sw *sm OPTIONAL, void *dp, int c)
 {
     register struct curses_data *sp;
     int x, y, ox, oy;
@@ -774,7 +778,7 @@ curses_putch(const struct sessmgr_sw *sm, void *dp, int c)
 }
 
 static void
-curses_clreol(const struct sessmgr_sw *sm, void *dp)
+curses_clreol(const struct sessmgr_sw *sm OPTIONAL, void *dp)
 {
 #ifdef SCREENSAVER
     sskick();
@@ -783,20 +787,20 @@ curses_clreol(const struct sessmgr_sw *sm, void *dp)
 }
 
 static void
-curses_rflush(const struct sessmgr_sw *sm, void *dp)
+curses_rflush(const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL)
 {
     /* stub - later we'll update status here */
 }
 
 static void
-curses_flush(const struct sessmgr_sw *sm, void *dp)
+curses_flush(const struct sessmgr_sw *sm OPTIONAL, void *dp)
 {
     if (!Suspense && curscreen == dp)
 	wrefresh(((struct curses_data *) dp)->win);
 }
 
 static void *
-curses_create(const struct sessmgr_sw *sm, struct session *sp)
+curses_create(const struct sessmgr_sw *sm OPTIONAL, struct session *sp OPTIONAL)
 {
     struct curses_data *ssp;
 
@@ -816,14 +820,14 @@ curses_create(const struct sessmgr_sw *sm, struct session *sp)
 }
 
 static void
-curses_destroy(const struct sessmgr_sw *sm, void *dp)
+curses_destroy(const struct sessmgr_sw *sm OPTIONAL, void *dp)
 {
     delwin(((struct curses_data *) dp)->win);
     j_free(dp);
 }
 
 static void
-curses_clrscr(const struct sessmgr_sw *sm, void *dp)
+curses_clrscr(const struct sessmgr_sw *sm OPTIONAL, void *dp)
 {
     WINDOW *w;
     int l;
@@ -841,7 +845,7 @@ curses_clrscr(const struct sessmgr_sw *sm, void *dp)
 }
 
 static int
-curses_wherex(const struct sessmgr_sw *sm, void *dp)
+curses_wherex(const struct sessmgr_sw *sm OPTIONAL, void *dp)
 {
     int x, y;
 
@@ -850,7 +854,7 @@ curses_wherex(const struct sessmgr_sw *sm, void *dp)
 }
 
 static int
-curses_wherey(const struct sessmgr_sw *sm, void *dp)
+curses_wherey(const struct sessmgr_sw *sm OPTIONAL, void *dp)
 {
     WINDOW *w;
     int x, y;
@@ -861,8 +865,8 @@ curses_wherey(const struct sessmgr_sw *sm, void *dp)
 }
 
 static void
-curses_window(const struct sessmgr_sw *sm, void *dp, int x1, int y1, int x2,
-	      int y2)
+curses_window(const struct sessmgr_sw *sm OPTIONAL, void *dp, int x1 OPTIONAL,
+	int y1, int x2 OPTIONAL, int y2)
 {
     WINDOW *w;
 
@@ -873,7 +877,7 @@ curses_window(const struct sessmgr_sw *sm, void *dp, int x1, int y1, int x2,
 }
 
 static void
-curses_gotoxy(const struct sessmgr_sw *sm, void *dp, int x, int y)
+curses_gotoxy(const struct sessmgr_sw *sm OPTIONAL, void *dp, int x, int y)
 {
     WINDOW *w;
 
@@ -882,14 +886,14 @@ curses_gotoxy(const struct sessmgr_sw *sm, void *dp, int x, int y)
 }
 
 static void
-curses_high(const struct sessmgr_sw *sm, void *dp)
+curses_high(const struct sessmgr_sw *sm OPTIONAL, void *dp)
 {
     wattron(((struct curses_data *) dp)->win,
 	    (unsigned)((((struct curses_data *) dp)->flags & C_BOLD)? A_BOLD: A_REVERSE));
 }
 
 static void
-curses_norm(const struct sessmgr_sw *sm, void *dp)
+curses_norm(const struct sessmgr_sw *sm OPTIONAL, void *dp)
 {
     wattroff(((struct curses_data *) dp)->win,
 	     (((struct curses_data *) dp)->flags & C_BOLD)? A_BOLD: A_REVERSE);
@@ -920,7 +924,7 @@ color_name(char *color)
 #endif
 
 static void
-curses_cursor(const struct sessmgr_sw *sm, void *dp, int c)
+curses_cursor(const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL, int c)
 {
     curs_set(c);
 }
@@ -956,7 +960,7 @@ kbchar(int ir)
  */
 
 static int
-curses_kbread(const struct sessmgr_sw *sm, void *dp)
+curses_kbread(const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL)
 {
     static int ungets[10];
     struct keytrie *t;

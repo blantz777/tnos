@@ -259,7 +259,7 @@ char *cp;       /* Pointer to start of encoded RR record */
 static int
 dn_expand(msg,eom,compressed,full,fullen)
 char *msg;              /* Complete domain message */
-char *eom;
+char *eom OPTIONAL;
 char *compressed;       /* Pointer to compressed name */
 char *full;             /* Pointer to result buffer */
 int fullen;             /* Length of same */

@@ -109,8 +109,8 @@ void *p;
 static int
 bp_Start (argc,argv,p)
 int argc;
-char *argv[];
-void *p;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 
 	struct socket lsock;
@@ -155,8 +155,8 @@ void *p;
 static int
 bp_Stop (argc, argv, p)
 int argc;
-char *argv[];
-void *p;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	time_t now;
 	const char *usage = "bootpd stop\n";
@@ -184,7 +184,7 @@ static int
 bp_logFile (argc, argv, p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	int i;
 	time_t now;
@@ -230,7 +230,7 @@ static int
 bp_logScreen (argc, argv, p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	const char *usage = "bootpd logscreen [on | off]\n";  
 
@@ -255,7 +255,7 @@ static int
 bp_DomainNS (argc, argv, p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	int a0, a1, a2, a3;
 	int i;
@@ -303,7 +303,7 @@ static int
 bp_rmHost (argc, argv, p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	int i;
 	struct host *hp = NULLHOST;
@@ -370,7 +370,7 @@ static int
 bp_Host (argc, argv, p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	struct host *hp;
 	int a0, a1, a2, a3;
@@ -452,7 +452,7 @@ static int
 bp_Homedir (argc, argv, p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	const char *usage = "bootpd homedir [<name of home directory> | default]\n";
 
@@ -480,7 +480,7 @@ static int
 bp_DefaultFile (argc, argv, p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	const char *usage = "bootpd defaultfile [<name of default boot file> | default]\n";
 
@@ -507,7 +507,7 @@ static int
 bp_DynamicRange (argc, argv, p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	int i0, i1, i2, i3;
 	int32 start, end;
@@ -575,9 +575,9 @@ void *p;
 
 static int
 bp_donothing (argc, argv, p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	return (0);
 }
@@ -601,7 +601,11 @@ readtab()
 	}
 
 	/* Only reread if modified */
+#ifdef MSDOS
+	stat ((char DFAR *)bootptab, &st);
+#else
 	stat (bootptab, &st);
+#endif
 	if (st.st_mtime == modtime && st.st_nlink) {
 		return (0); /* hasnt been modified or deleted yet */
 	}
@@ -707,3 +711,4 @@ char *argv10;
 	}
 }
 #endif
+

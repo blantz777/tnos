@@ -64,6 +64,8 @@ struct lzhufstruct {
    unsigned long    oFileSize;
 };
 
+#define NULLLZHUFSTRUCT (struct lzhufstruct *)NULL
+
 int send_yapp(struct fwd *, char *, char *);
 int recv_yapp(struct fwd *);
 void AllocDataBuffers(struct fwd *);

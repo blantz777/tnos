@@ -46,6 +46,7 @@
 
 /* IP TOS fields */
 #define	PREC(x)		(((x)>>5) & 0x7)
+#undef DELAY
 #define	DELAY		0x10
 #define	THRUPUT		0x8
 #define	RELIABLITY	0x4

@@ -6,4 +6,5 @@
 +sort.obj &
 +search.obj &
 +color.obj &
-+translat.obj
++translat.obj &
++catalog.obj

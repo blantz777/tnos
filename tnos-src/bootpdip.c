@@ -335,7 +335,7 @@ struct drange_desc *dr;
  */
 static void
 da_runtask(p)
-void *p;
+void *p OPTIONAL;
 {
 	stop_timer(&da_timer);
 	da_task();

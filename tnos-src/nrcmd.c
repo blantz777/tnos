@@ -250,7 +250,7 @@ static int
 doroutesort(argc,argv,p)
 int argc ;
 char *argv[] ;
-void *p ;
+void *p OPTIONAL;
 {
 	if(argc < 2) {
 		tprintf("Netrom Sort by %s\n", Nr_sorttype ? "Alias" : "Call" ) ;
@@ -364,7 +364,7 @@ int
 dorouteinfo(argc,argv,p)
 int argc ;
 char *argv[] ;
-void *p;
+void *p OPTIONAL;
 {
     char *cp;
     register struct nrroute_tab *rp ;
@@ -428,9 +428,9 @@ void *p;
 
 int
 donrneighbour(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
     int i,printheader=1;
     struct nrnbr_tab *np;
@@ -506,7 +506,7 @@ static int
 donrmycall(argc,argv,p)
 int argc ;
 char *argv[] ;
-void *p;
+void *p OPTIONAL;
 {
     int len;
     char tmp[AXBUF];
@@ -551,7 +551,7 @@ int
 dointerface(argc,argv,p)
 int argc ;
 char *argv[] ;
-void *p;
+void *p OPTIONAL;
 {
     register struct iface *ifp ;
     int i,mtu ;
@@ -654,7 +654,7 @@ static int
 dorouteadd(argc, argv,p)
 int argc ;
 char *argv[] ;
-void *p;
+void *p OPTIONAL;
 {
 	char alias[AXALEN] ;
 	char dest[AXALEN] ;
@@ -701,9 +701,9 @@ void *p;
 /* drop a route */
 static int
 doroutedrop(argc,argv,p)
-int argc ;
-char *argv[] ;
-void *p;
+int argc OPTIONAL;
+char *argv[];
+void *p OPTIONAL;
 {
 	char dest[AXALEN], neighbor[AXALEN] ;
     struct iface *ifp;
@@ -729,9 +729,9 @@ void *p;
 /* Broadcast nodes list on named interface. */
 static int
 dobcnodes(argc,argv,p)
-int argc ;
-char *argv[] ;
-void *p;
+int argc OPTIONAL;
+char *argv[];
+void *p OPTIONAL;
 {
     struct iface *ifp;
 
@@ -746,9 +746,9 @@ void *p;
 /* Poll nodes for routes on named interface. - WG7J */
 static int
 dobcpoll(argc,argv,p)
-int argc ;
-char *argv[] ;
-void *p;
+int argc OPTIONAL;
+char *argv[];
+void *p OPTIONAL;
 {
     struct iface *ifp;
 
@@ -766,7 +766,7 @@ static int
 donodetimer(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if(argc < 2){
 		tprintf("Nodetimer %lu/%lu seconds\n",
@@ -796,8 +796,8 @@ donodetick()
 
 static void
 nodetickproc(i, v1, v2)
-int i;
-void *v1, *v2;
+int i OPTIONAL;
+void *v1 OPTIONAL, *v2 OPTIONAL;
 {
     struct iface *ifp;
 
@@ -818,7 +818,7 @@ static int
 doobsotimer(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if(argc < 2){
 		tprintf("Obsotimer %lu/%lu seconds\n",
@@ -955,7 +955,7 @@ static int
 donfadd(argc,argv,p)
 int argc ;
 char *argv[] ;
-void *p;
+void *p OPTIONAL;
 {
     struct iface *ifp;
 	unsigned qual;
@@ -983,9 +983,9 @@ void *p;
 /* drop an entry from the filter table */
 static int
 donfdrop(argc,argv,p)
-int argc ;
-char *argv[] ;
-void *p;
+int argc OPTIONAL;
+char *argv[];
+void *p OPTIONAL;
 {
     struct iface *ifp;
 	char neighbor[AXALEN] ;
@@ -1009,7 +1009,7 @@ static int
 donfmode(argc,argv,p)
 int argc ;
 char *argv[] ;
-void *p;
+void *p OPTIONAL;
 {
 	if(argc < 2) {
 		tputs("filter mode is ") ;
@@ -1053,9 +1053,9 @@ void *p;
 /* netrom network packet time-to-live initializer */
 static int
 donrttl(argc, argv,p)
-int argc ;
-char *argv[] ;
-void *p;
+int argc;
+char *argv[];
+void *p OPTIONAL;
 {
 	return setshort(&Nr_ttl,"Time to live",argc,argv);
 }
@@ -1063,9 +1063,9 @@ void *p;
 /* show hidden (ie '#...') nodes or not */
 static int
 donrhidden(argc,argv,p)
-int argc ;
-char *argv[] ;
-void *p;
+int argc;
+char *argv[];
+void *p OPTIONAL;
 {
     return setbool(&Nr_hidden,"Hidden nodes",argc,argv);
 }
@@ -1073,9 +1073,9 @@ void *p;
 /* allow automatic derating of netrom routes on link failure */
 static int
 donrderate(argc,argv,p)
-int argc ;
-char *argv[] ;
-void *p;
+int argc;
+char *argv[];
+void *p OPTIONAL;
 {
 	return setbool(&Nr_derate,"Derate flag",argc,argv);
 }
@@ -1083,9 +1083,9 @@ void *p;
 /* promiscuous acceptance of broadcasts */
 static int
 donrpromisc(argc,argv,p)
-int argc ;
-char *argv[] ;
-void *p;
+int argc;
+char *argv[];
+void *p OPTIONAL;
 {
 	return setbool(&Nr_promisc,"Promiscuous flag",argc,argv);
 }
@@ -1094,9 +1094,9 @@ void *p;
 /* Initiate a NET/ROM transport connection */
 static int
 donrconnect(argc,argv,p)
-int argc ;
-char *argv[] ;
-void *p;
+int argc OPTIONAL;
+char *argv[];
+void *p OPTIONAL;
 {
     struct nrroute_tab *np;
     struct sockaddr_nr lsocket, fsocket;
@@ -1165,9 +1165,9 @@ void *p;
 /* Reset a net/rom connection abruptly */
 static int
 donrreset(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	struct nr4cb *cb ;
 
@@ -1184,9 +1184,9 @@ void *p;
 
 static int
 donrkick(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	struct nr4cb *cb ;
 
@@ -1201,9 +1201,9 @@ void *p;
 /* netrom transport ACK delay timer */
 static int
 donracktime(argc, argv,p)
-int argc ;
-char *argv[] ;
-void *p;
+int argc;
+char *argv[];
+void *p OPTIONAL;
 {
 	return setlong(&Nr4acktime,"Ack delay time (ms)",argc,argv);
 }
@@ -1211,9 +1211,9 @@ void *p;
 /* netrom transport choke timeout */
 static int
 donrchoketime(argc, argv,p)
-int argc ;
-char *argv[] ;
-void *p;
+int argc;
+char *argv[];
+void *p OPTIONAL;
 {
 	return setlong(&Nr4choketime,"Choke timeout (ms)",argc,argv);
 }
@@ -1222,9 +1222,9 @@ void *p;
 
 static int
 donrirtt(argc, argv,p)
-int argc ;
-char *argv[] ;
-void *p;
+int argc;
+char *argv[];
+void *p OPTIONAL;
 {
 	return setlong(&Nr4irtt,"Initial RTT (ms)",argc,argv);
 }
@@ -1234,9 +1234,9 @@ void *p;
 
 static int
 donrqlimit(argc, argv,p)
-int argc ;
-char *argv[] ;
-void *p;
+int argc;
+char *argv[];
+void *p OPTIONAL;
 {
 	return setshort(&Nr4qlimit,"Queue limit (bytes)",argc,argv);
 }
@@ -1246,7 +1246,7 @@ static int
 donruser(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	char buf[AXBUF];
 
@@ -1266,9 +1266,9 @@ void *p;
 
 static int
 donrwindow(argc, argv,p)
-int argc ;
-char *argv[] ;
-void *p;
+int argc;
+char *argv[];
+void *p OPTIONAL;
 {
 	return setshort(&Nr4window,"Window (frames)",argc,argv);
 }
@@ -1279,9 +1279,9 @@ void *p;
 
 static int
 donrretries(argc, argv,p)
-int argc ;
-char *argv[] ;
-void *p;
+int argc;
+char *argv[];
+void *p OPTIONAL;
 {
 	return setshort(&Nr4retries,"Retry limit",argc,argv);
 }
@@ -1291,9 +1291,9 @@ void *p;
 
 int
 donrstatus(argc, argv,p)
-int argc ;
-char *argv[] ;
-void *p;
+int argc;
+char *argv[];
+void *p OPTIONAL;
 {
 	int i ;
 	struct nr4cb *cb ;
@@ -1428,9 +1428,9 @@ struct nr4cb *cb ;
 /* netrom timers type - linear v exponential */
 static int
 donrtype(argc,argv,p)
-int argc ;
-char *argv[] ;
-void *p ;
+int argc;
+char *argv[];
+void *p OPTIONAL;
 {
 	if(argc < 2) {
 		tprintf("Netrom timer type is %s\n", Nr_timertype ? "linear" : "exponential" ) ;
@@ -1456,9 +1456,9 @@ void *p ;
 
 static int
 dominquality(argc,argv,p)
-int argc ;
-char *argv[] ;
-void *p ;
+int argc;
+char *argv[];
+void *p OPTIONAL;
 {
 	unsigned val ;
 
@@ -1482,9 +1482,9 @@ void *p ;
 /* Fixed and now functional, 920317 WG7J */
 int
 donrload(argc,argv,p)
-int argc ;
-char *argv[] ;
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	char buff[255];
 	FILE *fn;
@@ -1578,7 +1578,7 @@ void *p;
 	    continue;
 
 		/* get and check quality value */
-	if(quality  > 255 || quality < Nr_autofloor) {
+	if(quality  > 255 || (unsigned)quality < Nr_autofloor) {
 	    /*
 			tputs("maximum route quality is 255\n") ;
 	     */
@@ -1601,9 +1601,9 @@ void *p;
 
 int
 donrsave(argc,argv,p)
-int argc ;
-char *argv[] ;
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	register struct nrroute_tab *rp ;
 	register struct nr_bind *bp ;

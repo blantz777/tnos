@@ -1,4 +1,7 @@
 #include <stdio.h>
+#ifdef __bsdi__
+#include <stdlib.h>
+#endif
 #ifdef  __STDC__
 #define __ARGS(x)       x
 #else
@@ -9,6 +12,8 @@
 #include <string.h>
 #include "md5.c"
 
+
+char* basename(char*);
 
 char *
 basename (char *name)
@@ -27,7 +32,6 @@ int
 main(int argc, char **argv)
 {
 FILE *fp;
-char hash[16];
 MD5_CTX md;
 char buf[BUFSIZ];
 int len, k;

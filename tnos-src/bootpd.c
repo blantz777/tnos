@@ -75,7 +75,7 @@ void
 bootpd(iface,sock,cnt)
 struct iface *iface;
 struct udp_cb *sock;
-int cnt;
+int cnt OPTIONAL;
 {
 	struct bootp bp_packet;
 
@@ -117,7 +117,7 @@ struct bootp *bootp;
 
 
 	/* check length of packet */
-	if(len < sizeof(struct bootp)) {
+	if(len < (int) sizeof(struct bootp)) {
 		Bootpd_stat.bad_size++;
 		bootp->op = 0;
 		free_p(bp);

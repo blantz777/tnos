@@ -20,6 +20,7 @@
 #include "ppppap.h"
 #include "pppipcp.h"
 #include "cmdparse.h"
+#include "socket.h"
 #ifdef PPP
 
 static struct iface *ppp_lookup __ARGS((char *ifname));
@@ -75,9 +76,23 @@ static const char * DFAR NCPStatus[] = {
 };
 
 
+#ifdef CATALOG
+#include "catalog.h"
+
+#define CAT pppcmd_catalog
+
+#define ifaceunk	__STR(0)
+#define notPPP		__STR(1)
+#define syntaxPPP	__STR(2)
+#define PPPtracing	__STR(3)
+
+#else /* CATALOG */
 static const char DFAR ifaceunk[] = "%s: Interface unknown\n";
 static const char DFAR notPPP[] = "%s: not a PPP interface\n";
 static const char DFAR syntaxPPP[] = "ppp <iface> required\n";
+static const char DFAR PPPtracing[] = "PPP tracing";
+#endif /* CATALOG */
+
 static const char DFAR stat1[] = "%10lu In,  %10lu Flags,%6u ME, %6u FE, %6u CSE, %6u other\n";
 static const char DFAR stat2[] = "\t\t%6u Lcp,%6u Pap,%6u IPcp,%6u Unknown\n";
 static const char DFAR stat3[] = "%10lu Out, %10lu Flags,%6u ME, %6u Fail\n";
@@ -98,7 +113,6 @@ static const char DFAR ipcpstatstr[] = "   %s\tTCP header compression enabled: s
 static const char DFAR badval[] = "Value %s (%d) must be > 0\n";
 static const char DFAR intstr[] = "%d\n";
 static const char DFAR longstr[] = "%d\n";
-static const char DFAR PPPtracing[] = "PPP tracing";
 static const char DFAR openfor[] = "\t(open for %s)";
 static const char DFAR hexstr[] = "0x%08lx%c";
 static const char DFAR hexstr2[] = "0x%04x\t";
@@ -136,7 +150,7 @@ int
 doppp_commands(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	register struct iface *ifp;
 
@@ -159,8 +173,8 @@ void *p;
 /* Close connection on PPP interface */
 int
 doppp_close(argc,argv,p)
-int argc;
-char *argv[];
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
 void *p;
 {
 	register struct fsm_s *fsm_p = p;
@@ -174,8 +188,8 @@ void *p;
 
 int
 doppp_passive(argc,argv,p)
-int argc;
-char *argv[];
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
 void *p;
 {
 	register struct fsm_s *fsm_p = p;
@@ -190,8 +204,8 @@ void *p;
 
 int
 doppp_active(argc,argv,p)
-int argc;
-char *argv[];
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
 void *p;
 {
 	register struct fsm_s *fsm_p = p;
@@ -208,8 +222,8 @@ void *p;
 
 static int
 doppp_quick(argc,argv,p)
-int argc;
-char *argv[];
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
 void *p;
 {
 	register struct iface *ifp = p;

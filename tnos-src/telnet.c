@@ -25,6 +25,10 @@
 #include "netuser.h"
 #include "usock.h"
 
+#if !defined(TNOS_68K) && !defined(UNIX)
+void displayStatLine __ARGS((int offset, int phase));
+#endif
+
 extern unsigned char SCREENwidth, SCREENlength;
 #ifdef CONVERS
 extern char CConsole[];
@@ -57,9 +61,9 @@ int usesplit = 0;	/* kludge for doconf */
 /* Execute user BBS command */
 int
 dobbs(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	struct session *sp;
 	struct sockaddr_in fsocket;
@@ -107,7 +111,7 @@ void *p;
 /* Execute remote login command */
 int
 dorlogin(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
 void *p;
 {
@@ -128,7 +132,7 @@ void *p;
 /* Execute user conference command */
 int
 doconf(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
 void *p;
 {
@@ -174,7 +178,7 @@ int
 dotelnet(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	struct session *sp;
 	struct sockaddr_in fsocket;
@@ -384,9 +388,9 @@ struct usock *up;
 /* User telnet output task, started by user telnet command */
 void
 tel_output(unused,tn1,p)
-int unused;
+int unused OPTIONAL;
 void *tn1;
-void *p;
+void *p OPTIONAL;
 {
 struct session *sp;
 int c;
@@ -424,7 +428,7 @@ int
 doechomode(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if(argc < 2){
 		if(Refuse_echo)
@@ -446,7 +450,7 @@ int
 doeol(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if(argc < 2){
 		if(Tn_cr_mode)
@@ -654,8 +658,8 @@ int mode;
 #else
 static int
 filemode(fp,mode)
-FILE *fp;
-int mode;
+FILE *fp OPTIONAL;
+int mode OPTIONAL;
 {
 	return 0;
 }

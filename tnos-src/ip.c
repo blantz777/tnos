@@ -187,10 +187,10 @@ int rxbroadcast;	/* True if received on subnet broadcast address */
 /* Handle IP packets encapsulated inside IP */
 void
 ipip_recv(iface,ip,bp,rxbroadcast)
-struct iface *iface;	/* Incoming interface */
-struct ip *ip;		/* Extracted IP header */
-struct mbuf *bp;	/* Data portion */
-int rxbroadcast;	/* True if received on subnet broadcast address */
+struct iface *iface OPTIONAL;	/* Incoming interface */
+struct ip *ip OPTIONAL;		/* Extracted IP header */
+struct mbuf *bp;		/* Data portion */
+int rxbroadcast OPTIONAL;	/* True if received on subnet broadcast address */
 {
 	struct phdr phdr;
 	struct mbuf *tbp;

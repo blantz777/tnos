@@ -48,7 +48,7 @@ int32 Nr4tdiscinit = 0UL;          /* Inactivity timeout - WG7J */
 
 int
 #ifdef PROTOTYPES
-donr4tdisc(int argc,char **argv,void *p)
+donr4tdisc(int argc,char **argv,void *p OPTIONAL)
 #else
 donr4tdisc(argc,argv,p)
 int argc;
@@ -743,7 +743,7 @@ int newstate;
 		 */
 		free_q(&cb->txq);
 		
-		for(i = 0; i < cb->window; i++){
+		for(i = 0; (unsigned)i < cb->window; i++){
 			free_mbuf(cb->txbufs[i].data);
 			cb->txbufs[i].data = NULLBUF;
 			stop_timer(&cb->txbufs[i].tretry);
@@ -776,7 +776,7 @@ int newstate;
 		 * protects us from dereferencing an unallocated
 		 * window buffer pointer
 		 */
-		for(i = 0; i < cb->window; i++){
+		for(i = 0; (unsigned)i < cb->window; i++){
 			free_mbuf(cb->rxbufs[i].data);
 			cb->rxbufs[i].data = NULLBUF;
 			free_mbuf(cb->txbufs[i].data);

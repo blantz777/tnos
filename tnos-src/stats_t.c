@@ -43,7 +43,7 @@ static const char DFAR tfcdailyhdr[] = "%8.8s%-35.35sPERSONAL\n\n";
 static const char DFAR tfcdailyhdr2[] = "%10.10s%-32.32sFORWARDED\n\n";
 static const char DFAR tfcweeklyhdr[] = "%12.12s%-41.41sPERSONAL\n\n";
 static const char DFAR tfcweeklyhdr2[] = "%15.15s%-37.37sFORWARDED\n\n";
-static const char DFAR usagestr[] = "Traffic";
+static const char DFAR *usagestr = "Traffic";
 static const char DFAR trafficstr[] = "TRAFFIC";
 static const char DFAR bulletinstr[] = "BULLETINS";
 static const char DFAR ntsstr[] = "NTS";
@@ -77,9 +77,9 @@ void *p;
 
 int
 doSTATclear_tfc(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	if(Curproc->input != Command->input)
 		tputs (STAT_cannotclear);
@@ -96,9 +96,9 @@ void *p;
 
 int
 STATgeneral_tfc(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 char buf1[26], buf2[26], buf3[36];
 
@@ -115,8 +115,8 @@ char buf1[26], buf2[26], buf3[36];
 	sprintf (buf2, "%ld", tfcstats.hour[1]);
 	tprintf ("  %24.24s: %-26.26s%-24.24s\n", "Traffic this hour",
 		buf1, buf2);
-	sprintf (buf1, "%d", (tfcstats.days) ? (int)(tfcstats.messages[0] / tfcstats.days) : (int)tfcstats.messages[0]);
-	sprintf (buf2, "%d", (tfcstats.days) ? (int)(tfcstats.messages[1] / tfcstats.days) : (int)tfcstats.messages[1]);
+	sprintf (buf1, "%d", (tfcstats.days > 1) ? (int)((tfcstats.messages[0] - tfcstats.day[0] + (tfcstats.days - 2)) / (tfcstats.days - 1)) : (int)tfcstats.messages[0]);
+	sprintf (buf2, "%d", (tfcstats.days > 1) ? (int)((tfcstats.messages[1] - tfcstats.day[1] + (tfcstats.days - 2)) / (tfcstats.days - 1)) : (int)tfcstats.messages[1]);
 	tprintf ("  %24.24s: %-26.26s%-24.24s\n\n", "Average traffic per day",
 		buf1, buf2);
 
@@ -133,8 +133,8 @@ char buf1[26], buf2[26], buf3[36];
 	sprintf (buf2, "%ld", tfcstats.hour2[1]);
 	tprintf ("  %24.24s: %-26.26s%-24.24s\n", "Traffic this hour",
 		buf1, buf2);
-	sprintf (buf1, "%d", (tfcstats.days) ? (int)(tfcstats.messages2[0] / tfcstats.days) : (int)tfcstats.messages2[0]);
-	sprintf (buf2, "%d", (tfcstats.days) ? (int)(tfcstats.messages2[1] / tfcstats.days) : (int)tfcstats.messages2[1]);
+	sprintf (buf1, "%d", (tfcstats.days > 1) ? (int)((tfcstats.messages2[0] - tfcstats.day2[0] + (tfcstats.days - 2)) / (tfcstats.days - 1)) : (int)tfcstats.messages2[0]);
+	sprintf (buf2, "%d", (tfcstats.days > 1) ? (int)((tfcstats.messages2[1] - tfcstats.day2[1] + (tfcstats.days - 2)) / (tfcstats.days - 1)) : (int)tfcstats.messages2[1]);
 	tprintf ("  %24.24s: %-26.26s%-24.24s\n\n", "Average traffic per day",
 		buf1, buf2);
 
@@ -144,9 +144,9 @@ char buf1[26], buf2[26], buf3[36];
 
 int
 STATdaily_tfc(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	tprintf (dailyhdr, usagestr);
 	tprintf (tfcdailyhdr, STAT_emptystr,bulletinstr);
@@ -161,9 +161,9 @@ void *p;
 
 int
 STATweekly_tfc(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	tprintf (weeklyhdr, usagestr);
 	tprintf (tfcweeklyhdr, STAT_emptystr,bulletinstr);
@@ -178,9 +178,9 @@ void *p;
 
 int
 STATmonthly_tfc(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	tprintf (monthlyhdr, usagestr);
 	tprintf (tfcmonthlyhdr, STAT_emptystr,bulletinstr);
@@ -195,9 +195,9 @@ void *p;
 
 int
 STATyearly_tfc(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	tprintf (yearlyhdr, usagestr);
 	tprintf (tfcyearlyhdr, STAT_emptystr,bulletinstr);
@@ -249,59 +249,32 @@ void
 savestats_tfc(void)
 {
 FILE *fp;
-int k;
 char buffer[256];
 
 	sprintf (buffer, "%s/traffic", STATSDir);
 	fp = fopen (buffer, "w");
 	if (fp != NULLFILE)	{
 		pwait (NULL);
-		fprintf (fp, "Days: %ld\nMessages[0]: %ld\nMessages[1]: %ld\n",
+		fprintf (fp, "Days: %ld\nMessages: %ld %ld\n",
 			tfcstats.days, tfcstats.messages[0], tfcstats.messages[1]);
-		fprintf (fp, "Messages2[0]: %ld\nMessages2[1]: %ld\n",
-			tfcstats.messages2[0], tfcstats.messages2[1]);
-		for (k = 0; k < 24; k++)
-			fprintf (fp, "Hourly[%d][0]: %ld\nHourly[%d][1]: %ld\n",
-				k, tfcstats.hourly[k][0], k, tfcstats.hourly[k][1]);
-		for (k = 0; k < 24; k++)
-			fprintf (fp, "Hourly2[%d][0]: %ld\nHourly2[%d][1]: %ld\n",
-				k, tfcstats.hourly2[k][0], k, tfcstats.hourly2[k][1]);
-		for (k = 0; k < 7; k++)
-			fprintf (fp, "Daily[%d][0]: %ld\nDaily[%d][1]: %ld\n",
-				k, tfcstats.daily[k][0], k, tfcstats.daily[k][1]);
-		for (k = 0; k < 7; k++)
-			fprintf (fp, "Daily2[%d][0]: %ld\nDaily2[%d][1]: %ld\n",
-				k, tfcstats.daily2[k][0], k, tfcstats.daily2[k][1]);
-		for (k = 0; k < 31; k++)
-			fprintf (fp, "Monthly[%d][0]: %ld\nMonthly[%d][1]: %ld\n",
-				k, tfcstats.monthly[k][0], k, tfcstats.monthly[k][1]);
-		for (k = 0; k < 31; k++)
-			fprintf (fp, "Monthly2[%d][0]: %ld\nMonthly2[%d][1]: %ld\n",
-				k, tfcstats.monthly2[k][0], k, tfcstats.monthly2[k][1]);
-		for (k = 0; k < 12; k++)
-			fprintf (fp, "Yearly[%d][0]: %ld\nYearly[%d][1]: %ld\n",
-				k, tfcstats.yearly[k][0], k, tfcstats.yearly[k][1]);
-		for (k = 0; k < 12; k++)
-			fprintf (fp, "Yearly2[%d][0]: %ld\nYearly2[%d][1]: %ld\n",
-				k, tfcstats.yearly2[k][0], k, tfcstats.yearly2[k][1]);
-		fprintf (fp, "Hour[0]: %ld\nHour[1]: %ld\n",
-			tfcstats.hour[0], tfcstats.hour[1]);
-		fprintf (fp, "Hour2[0]: %ld\nHour2[1]: %ld\n",
-			tfcstats.hour2[0], tfcstats.hour2[1]);
-		fprintf (fp, "Day[0]: %ld\nDay[1]: %ld\n",
-			tfcstats.day[0], tfcstats.day[1]);
-		fprintf (fp, "Day2[0]: %ld\nDay2[1]: %ld\n",
-			tfcstats.day2[0], tfcstats.day2[1]);
-		fprintf (fp, "Month[0]: %ld\nMonth[1]: %ld\n",
-			tfcstats.month[0], tfcstats.month[1]);
-		fprintf (fp, "Month2[0]: %ld\nMonth2[1]: %ld\n",
-			tfcstats.month2[0], tfcstats.month2[1]);
-		fprintf (fp, "Start: %ld\n", tfcstats.start);
-		fprintf (fp, "Last: %ld\n", tfcstats.last);
-		fclose (fp);
+		fprintf (fp, "Messages2: %ld %ld\n", tfcstats.messages2[0], tfcstats.messages2[1]);
+		saveastat (fp, 24, &tfcstats.hourly[0][0], "Hourly");
+		saveastat (fp, 24, &tfcstats.hourly2[0][0], "Hourly2");
+		saveastat (fp, 7, &tfcstats.daily[0][0], "Daily");
+		saveastat (fp, 7, &tfcstats.daily2[0][0], "Daily2");
+		saveastat (fp, 31, &tfcstats.monthly[0][0], "Monthly");
+		saveastat (fp, 31, &tfcstats.monthly2[0][0], "Monthly2");
+		saveastat (fp, 12, &tfcstats.yearly[0][0], "Yearly");
+		saveastat (fp, 12, &tfcstats.yearly2[0][0], "Yearly2");
+		fprintf (fp, "Hour: %ld %ld\n", tfcstats.hour[0], tfcstats.hour[1]);
+		fprintf (fp, "Hour2: %ld %ld\n", tfcstats.hour2[0], tfcstats.hour2[1]);
+		fprintf (fp, "Day: %ld %ld\n", tfcstats.day[0], tfcstats.day[1]);
+		fprintf (fp, "Day2: %ld %ld\n", tfcstats.day2[0], tfcstats.day2[1]);
+		fprintf (fp, "Month: %ld %ld\n", tfcstats.month[0], tfcstats.month[1]);
+		fprintf (fp, "Month2: %ld %ld\n", tfcstats.month2[0], tfcstats.month2[1]);
+		finishSavingStat (fp, &tfcstats.start);
 	} else
 		log (-1, "Can't open stats file '%s/traffic'", STATSDir);
-	pwait (NULL);
 }
 
 

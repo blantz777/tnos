@@ -29,11 +29,11 @@ int
 slip_send(bp,iface,gateway,prec,del,tput,rel)
 struct mbuf *bp;	/* Buffer to send */
 struct iface *iface;	/* Pointer to interface control block */
-int32 gateway;		/* Ignored (SLIP is point-to-point) */
-int prec;
-int del;
-int tput;
-int rel;
+int32 gateway OPTIONAL;	/* Ignored (SLIP is point-to-point) */
+int prec OPTIONAL;
+int del OPTIONAL;
+int tput OPTIONAL;
+int rel OPTIONAL;
 {
 #ifdef VJCOMPRESS
 	register struct slip *sp;
@@ -181,8 +181,8 @@ unsigned char c;		/* Incoming character */
 void
 asy_rx(xdev,p1,p2)
 int xdev;
-void *p1;
-void *p2;
+void *p1 OPTIONAL;
+void *p2 OPTIONAL;
 {
 	int c;
 	struct mbuf *bp = (struct mbuf *) 0;

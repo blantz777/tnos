@@ -104,6 +104,11 @@ void setstack(void);
 #define _BP(p) (p->env->__bp)
 #endif
 
+#ifdef sun
+#define _PC(p) (p->env[3])
+#define _SP(p) (p->env[2])
+#endif
+
 #endif
 
 #ifndef UNIX
@@ -119,7 +124,7 @@ int
 dostackcheck(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     return setbool(&Stkchk,"Stack checking code",argc,argv);
 }
@@ -150,9 +155,9 @@ kinit()
  */
 int
 ps(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	register struct proc *pp;
 #ifndef UNIX
@@ -582,9 +587,14 @@ void (*pc)__ARGS((int,void*,void*));           /* Initial execution address */
 	 */
 	setjmp(pp->env);
 #ifdef UNIX
+#ifdef sun
+	_SP(pp) = (int)stktop;
+	_PC(pp) = (int)pc;
+#else
 	_SP(pp) = stktop;
 	_BP(pp) = stktop;
 	_PC(pp) = pc;
+#endif
 #else
 #ifndef TNOS_68K
 	ep = (struct env *)&pp->env;

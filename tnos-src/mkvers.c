@@ -1,4 +1,8 @@
 #include <stdio.h>
+#ifdef __bsdi__
+#include <stdlib.h>
+#endif
+#include <stdlib.h>
 #include <errno.h>
 #define VERSION_ON_FILE 1
 #define VERSION_FILE_BUILD 1

@@ -80,7 +80,7 @@ rspf_input(iface,ip,bp,rxbroadcast)
 struct iface *iface;
 struct ip *ip;
 struct mbuf *bp;
-int rxbroadcast;
+int rxbroadcast OPTIONAL;
 {
 	struct pseudo_header ph;	/* Pseudo-header for checksumming */
 
@@ -110,8 +110,8 @@ int rxbroadcast;
 /* Main loop in RSPF process */
 void
 rspfmain(v,v1,v2)
-int v;
-void *v1,*v2;
+int v OPTIONAL;
+void *v1 OPTIONAL,*v2 OPTIONAL;
 {
 	union rspf rspf;		/* Internal packet structure */
 	struct rspfadj *adj = NULLADJ;	/* Adjacency */
@@ -456,7 +456,7 @@ struct rspfadj *adj;
 static void
 rspfping(oldstate, p, v)
 int oldstate;
-void *p, *v;
+void *p, *v OPTIONAL;
 {
     int s, fromlen, pcnt;
     struct icmp icmp;
@@ -496,7 +496,7 @@ void *p, *v;
 	     ntohicmp(&icmp,&bp);
 	     free_p(bp);
 	     if(icmp.type != ICMP_ECHO_REPLY || from.sin_addr.s_addr !=
-		adj->addr || icmp.args.echo.id != s)
+		(unsigned long) adj->addr || icmp.args.echo.id != s)
 		  /* Ignore other people's responses */
 		  continue;
 	     alarm(0);
@@ -606,7 +606,7 @@ int32 gateway;			/* Address of gateway station */
  */
 void
 rspfsuspect(t)
-void *t;
+void *t OPTIONAL;
 {
      struct rspfadj *adj;
      struct route *rp;
@@ -1316,7 +1316,7 @@ struct rspfreasm *re;
  */
 static void
 reasmtimeout(t)
-void *t;
+void *t OPTIONAL;
 {
     union rspf rspf;
     struct rspfreasm *re;

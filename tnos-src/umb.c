@@ -20,6 +20,11 @@
 #define XMSErrSmUMB 0xB0	/* Smaller UMB available */
 #define MAXSIZE 0x0fff
 
+extern int xms_init __ARGS((void));
+extern int xms_allocUM __ARGS((short blockSize, void **address, short *actualSize));
+extern int xms_freeUM __ARGS((void *address));
+
+
 union header {
 	struct {
 		union header HUGE *ptr;

@@ -46,7 +46,7 @@ int
 doripadd(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	char flags = 0;
 
@@ -59,9 +59,9 @@ void *p;
 /* Add an entry to the RIP refuse list */
 int
 doaddrefuse(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return riprefadd(resolve(argv[1]));
 }
@@ -69,18 +69,18 @@ void *p;
 /* Drop an entry from the RIP output list */
 int
 doripdrop(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return rip_drop(resolve(argv[1]));
 }
 
 int
 doripkick(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	register struct rip_list *rl;
 
@@ -94,9 +94,9 @@ void *p;
 /* Drop an entry from the RIP refuse list */
 int
 dodroprefuse(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return riprefdrop(resolve(argv[1]));
 }
@@ -104,17 +104,17 @@ void *p;
 /* Initialize the RIP listener */
 int
 doripinit(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	return rip_init();
 }
 int
 doripstop(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	del_udp(Rip_cb);
 	Rip_cb = NULLUDP;
@@ -124,7 +124,7 @@ int
 doripreq(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	int16 replyport;
 
@@ -137,9 +137,9 @@ void *p;
 /* Dump RIP statistics */
 int
 doripstat(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	struct rip_list *rl;
 	struct rip_refuse *rfl;
@@ -171,7 +171,7 @@ int
 doriptrace(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setshort(&Rip_trace,"RIP tracing",argc,argv);
 }
@@ -180,7 +180,7 @@ int
 doripttl(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setlong(&Rip_ttl,"RIP route ttl",argc,argv);
 }
@@ -188,7 +188,7 @@ int
 doripmerge(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool(&Rip_merge,"RIP merging",argc,argv);
 }

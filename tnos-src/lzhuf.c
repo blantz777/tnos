@@ -36,19 +36,37 @@
 #undef  DEBUG  1
 #undef  DEBUG2 1
 
+#ifdef CATALOG
+#include "catalog.h"
+
+#define CAT lzhuf_catalog
+
+#define ErrorEncode	__STR(0)
+#define lostremote	__STR(1)
+#define ErrorDecode	__STR(2)
+#define Erroropening	__STR(3)
+#define ENCODEratio	__STR(4)
+#define DECODEratio	__STR(5)
+
+#else /* CATALOG */
 static const char DFAR ErrorEncode[] = "FBBFWD: Error from Encode() rc = %d";
 static const char DFAR lostremote[] = "FBBFWD: Lost the remote connection in recv_yapp()";
 static const char DFAR ErrorDecode[] = "FBBFWD: Error from Decode() rc = %d";
 static const char DFAR Erroropening[] = "FBBFWD: Error opening %s in %s\n";
 static const char DFAR ENCODEratio[] = "FBBCMP: ENCODE:  In: %-8ld  Out: %-8ld (%ld%%)\n";
+static const char DFAR DECODEratio[] = "FBBCMP: DECODE:  In: %-8ld  Out: %-8ld (%ld%%)\n";
+#endif /* CATALOG */
+
+
 static const char DFAR Encodestr[] = "Encode()";
 static const char DFAR Decodestr[] = "Decode()";
-static const char DFAR DECODEratio[] = "FBBCMP: DECODE:  In: %-8ld  Out: %-8ld (%ld%%)\n";
 
 
 void AllocDataBuffers(struct fwd *f) {
-   f->lzhuf           = malloc(sizeof(struct lzhufstruct));
-   f->tmpBuffer       = malloc(260);
+   f->lzhuf           = mallocw(sizeof(struct lzhufstruct));
+#if 0
+   f->tmpBuffer       = mallocw(260);
+#endif
 
    f->lzhuf->data_type = 0;        /* 0 means not allocated yet. */
    f->lzhuf->data     = malloc(sizeof(struct lzhufdata));
@@ -57,13 +75,13 @@ void AllocDataBuffers(struct fwd *f) {
 
    if(f->lzhuf->data_type == 0) {
       f->lzhuf->data_type = 1;        /* 1 means small buffers + lower memory. */
-      f->lzhuf->dad       = malloc((N + 1) * sizeof(int));
-      f->lzhuf->lson      = malloc((N + 1) * sizeof(int));
-      f->lzhuf->rson      = malloc((N + 257) * sizeof(int));
-      f->lzhuf->text_buf  = malloc((N + F - 1) * sizeof(unsigned char));
-      f->lzhuf->freq      = malloc((T + 1) * sizeof(unsigned));
-      f->lzhuf->prnt      = malloc((T + N_CHAR) * sizeof(int));
-      f->lzhuf->son       = malloc((T) * sizeof(int));
+      f->lzhuf->dad       = mallocw((N + 1) * sizeof(int));
+      f->lzhuf->lson      = mallocw((N + 1) * sizeof(int));
+      f->lzhuf->rson      = mallocw((N + 257) * sizeof(int));
+      f->lzhuf->text_buf  = mallocw((N + F - 1) * sizeof(unsigned char));
+      f->lzhuf->freq      = mallocw((T + 1) * sizeof(unsigned));
+      f->lzhuf->prnt      = mallocw((T + N_CHAR) * sizeof(int));
+      f->lzhuf->son       = mallocw((T) * sizeof(int));
    } else {
       /* point pointers to correct spot in large buffer. */
       f->lzhuf->dad       = f->lzhuf->data->dad;
@@ -74,10 +92,19 @@ void AllocDataBuffers(struct fwd *f) {
       f->lzhuf->prnt      = f->lzhuf->data->prnt;
       f->lzhuf->son       = f->lzhuf->data->son;
    }
+   f->lzhuf->codesize = 0;
+   f->lzhuf->getbuf   = 0;
+   f->lzhuf->getlen   = 0;
+   f->lzhuf->putbuf   = 0;
+   f->lzhuf->putlen   = 0;
+   f->lzhuf->code     = 0;
+   f->lzhuf->len      = 0;
 }
 
 void FreeDataBuffers(struct fwd *f) {
+#if 0
    free(f->tmpBuffer);
+#endif
 
    if(f->lzhuf->data_type == 1) {
       /* Free lower memory blocks. */
@@ -95,6 +122,7 @@ void FreeDataBuffers(struct fwd *f) {
    }
 
    free(f->lzhuf);
+   f->lzhuf = NULLLZHUFSTRUCT;
 }
 
 int  Encode    (int, char *, char *,struct lzhufstruct *);
@@ -168,7 +196,7 @@ void InsertNode(struct lzhufstruct *lzhuf, int r)  /* insert to tree */
                break;
          }
          if(i == lzhuf->match_length) {
-            if((c = ((r - p) & (N - 1)) - 1) < lzhuf->match_position) {
+            if((c = ((r - p) & (N - 1)) - 1) < (unsigned)lzhuf->match_position) {
                lzhuf->match_position = c;
             }
          }
@@ -468,8 +496,8 @@ void update(struct lzhufstruct *lzhuf, int c)
       k = ++lzhuf->freq[c];
 
       /* if the order is disturbed, exchange nodes */
-      if(k > lzhuf->freq[l = c + 1]) {
-         while (k > lzhuf->freq[++l]);
+      if((unsigned)k > lzhuf->freq[l = c + 1]) {
+         while ((unsigned)k > lzhuf->freq[++l]);
          l--;
          lzhuf->freq[c] = lzhuf->freq[l];
          lzhuf->freq[l] = k;
@@ -581,7 +609,7 @@ int DecodePosition(struct lzhufstruct *lzhuf)
 }
 
 /* compression */
-int Encode(int usock, char *txtFileName, char *binFileName, struct lzhufstruct *lzhuf)
+int Encode(int usock OPTIONAL, char *txtFileName, char *binFileName, struct lzhufstruct *lzhuf)
 {
    int  i, c, len, r, s, last_match_length;
 
@@ -669,7 +697,7 @@ int Encode(int usock, char *txtFileName, char *binFileName, struct lzhufstruct *
    return 1;
 }
 
-int Decode(int usock, char *iFile, char *oFile, struct lzhufstruct *lzhuf)
+int Decode(int usock OPTIONAL, char *iFile, char *oFile, struct lzhufstruct *lzhuf)
 {
    int  i = 0;
    int  j = 0;
@@ -714,7 +742,7 @@ int Decode(int usock, char *iFile, char *oFile, struct lzhufstruct *lzhuf)
       lzhuf->text_buf[i] = ' ';
 
    r = N - F;
-   for(count = 0; count < filesize; ) {
+   for(count = 0; count < (unsigned long)filesize; ) {
       pwait(NULL);
       c = DecodeChar(lzhuf);
       if(c < 256) {
@@ -793,26 +821,20 @@ int send_yapp(struct fwd *f, char *txtFileName, char *subj) {
       usock = f->m->user;
 
    /* Encode code. */
-      f->lzhuf->codesize = 0;
-      f->lzhuf->getbuf   = 0;
-      f->lzhuf->getlen   = 0;
-      f->lzhuf->putbuf   = 0;
-      f->lzhuf->putlen   = 0;
-      f->lzhuf->code     = 0;
-      f->lzhuf->len      = 0;
-
-
       tmpnam(binFileName);
 
       Error = FALSE;
 
+      AllocDataBuffers(f);
       rc = Encode(usock, txtFileName, binFileName, f->lzhuf);
+      FreeDataBuffers(f);
       if(!rc) {
          log(f->m->user, ErrorEncode, rc);
          Error = TRUE;
-      } else {
-         unlink(txtFileName);
+	 unlink(binFileName);	/* just in case */
       }
+      unlink(txtFileName);
+
 
    if(Error)
       return 0;
@@ -829,6 +851,7 @@ int send_yapp(struct fwd *f, char *txtFileName, char *subj) {
       #endif
 
       /* Grab some space. Largest YAPP packet is 250+ bytes. */
+      f->tmpBuffer       = mallocw(260);
       buffer    = f->tmpBuffer;
 
       /* Set the socket to Binary mode since we'll be sending Binary data. */
@@ -902,9 +925,13 @@ int send_yapp(struct fwd *f, char *txtFileName, char *subj) {
    /* Terminate. */
       fclose(binFile);
 
+   /* Delete binFileName */
+      unlink (binFileName);
+
       #ifdef DEBUG2
          fclose(debug);
       #endif
+      free (f->tmpBuffer);
       /* Set the socket back to it's orginal mode. */
       sockmode(usock,oldmode);
    return 1;
@@ -956,6 +983,8 @@ int recv_yapp(struct fwd *f) {
 
          /* Get the packet size. */
          packet_size = recvchar(usock);
+	 if (!packet_size)
+		packet_size=256;   /* 0x00 always means 256 */
 
          if (packet_type == SOH) {
             /* This is the subject. Reset the flag so we don't */
@@ -970,6 +999,8 @@ int recv_yapp(struct fwd *f) {
 	    /* we have now read the subject (which we'll use) and the
 	       offset (which we are assuming to be zero), which we ignore */
             if(recvcnt == -1) {
+	       if (FBBtrace)
+		   tcmdprintf (lostremote);
                log(f->m->user, lostremote);
                /* We've lost the connection.... */
                /* Close the data file.          */
@@ -1017,15 +1048,9 @@ int recv_yapp(struct fwd *f) {
       } /* End while !NoteDone */
 
       if(!NoteError) {
-         f->lzhuf->codesize = 0;
-         f->lzhuf->getbuf   = 0;
-         f->lzhuf->getlen   = 0;
-         f->lzhuf->putbuf   = 0;
-         f->lzhuf->putlen   = 0;
-         f->lzhuf->code     = 0;
-         f->lzhuf->len      = 0;
-
+         AllocDataBuffers(f);
          rc = Decode(usock, f->iFile, f->oFile, f->lzhuf);
+         FreeDataBuffers(f);
          if(!rc)
             log(f->m->user, ErrorDecode, rc);
       }

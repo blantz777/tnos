@@ -150,7 +150,7 @@ int
 doftphelp(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	dohelper ("FTP commands:\n", &Ftpcmds[1], NULLCHAR, (argv[0][0] == '?' && argc == 1) ? NULLCHAR : FTPHelp, (argc == 2) ? argv[1] : NULLCHAR);
 	return 0;
@@ -161,7 +161,7 @@ int
 doftp(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	struct session *sp;
 	struct ftpcli ftp;
@@ -457,8 +457,8 @@ void *p;
 /* Set verbosity to high (convenience command) */
 static int
 dohash(argc,argv,p)
-int argc;
-char *argv[];
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
 void *p;
 {
 	register struct ftpcli *ftp;
@@ -479,8 +479,8 @@ void *p;
 /* Close session */
 static int
 doquit(argc,argv,p)
-int argc;
-char *argv[];
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
 void *p;
 {
 	register struct ftpcli *ftp;
@@ -516,8 +516,8 @@ int retval;
 /* Toggle LZW compressed streams mode on */
 static int
 doftplzw(argc,argv,p)
-int argc;
-char *argv[];
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
 void *p;
 {
 register struct ftpcli *ftp;
@@ -534,7 +534,7 @@ register struct ftpcli *ftp;
 /* Rename remote file */
 static int
 doftprename(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
 void *p;
 {
@@ -556,7 +556,7 @@ int retval;
 /* Rename local file */
 static int
 dolrename(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
 void *p;
 {
@@ -579,7 +579,7 @@ char fname2[128];
 
 static int
 txlate (argc,argv,p,substr, parm)
-int argc;
+int argc OPTIONAL;
 char *argv[];
 void *p;
 const char *substr;
@@ -656,8 +656,8 @@ void *p;
 }
 static int
 dobinary(argc,argv,p)
-int argc;
-char *argv[];
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
 void *p;
 {
 char *args[2];
@@ -669,8 +669,8 @@ char buf[2];
 }
 static int
 doascii(argc,argv,p)
-int argc;
-char *argv[];
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
 void *p;
 {
 char *args[2];
@@ -735,7 +735,7 @@ int
 doftype(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if(argc < 2){
 		tputs("Ftp initial TYPE is ");
@@ -779,7 +779,7 @@ void *p;
 /* Start view transfer. Syntax: view <remote name> */
 static int
 doftpview(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
 void *p;
 {
@@ -990,7 +990,7 @@ void *p;
 }
 static int
 domd5(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
 void *p;
 {
@@ -1191,7 +1191,7 @@ char *remotename;
 	readhex(remhash,cp,sizeof(remhash));
 	if(ftp->verbose > 1){
 		tputs("Loc ");
-		for(i=0;i<sizeof(lochash);i++)
+		for(i = 0; i < (int)sizeof(lochash); i++)
 			tprintf("%02x",lochash[i] & 0xff);
 		tprintf(" %s\n",make_fname(ftp->curdirs->dir,localname));
 	}
@@ -1345,7 +1345,7 @@ char *localname;
 	if(vsave >= V_HASH && fp == NULLFILE)
 		ftp->verbose = V_NORMAL;
 	if(strcmp(command,"RSME") == 0){
-		if((starting = getsize(fp)) == -1)
+		if((starting = getsize(fp)) == (unsigned long)-1)
 			starting = 0L;
 		usprintf(control,"%lu %lu\n",starting,checksum(fp,(long)starting));
 		usflush(control);
@@ -1367,7 +1367,7 @@ char *localname;
 		fclose(fp);
 	if(remotename == NULLCHAR)
 		remotename = "";
-	if(total == -1){
+	if(total == (unsigned long) -1){
 		tprintf("%s %s: Error/abort during data transfer\n",command,remotename);
 	} else if(ftp->verbose >= V_SHORT){
 		startclk = msclock() - startclk;
@@ -1664,7 +1664,7 @@ int putr;       /* Flag: 0 if standard put, 1 if put with resume, if 2 append */
 	 */
 	getresp(ftp,200);
 
-	if(total == -1){
+	if(total == (unsigned long) -1){
 		tprintf("STOR %s: Error/abort during data transfer\n",remotename);
 	} else if(ftp->verbose >= V_SHORT){
 		startclk = msclock() - startclk;
@@ -1900,7 +1900,7 @@ void *p;
 
 int
 dolmkdir(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
 void *p;
 {
@@ -1928,7 +1928,7 @@ void *p;
 
 int
 dolrmdir(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
 void *p;
 {

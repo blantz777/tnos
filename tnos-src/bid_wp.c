@@ -24,6 +24,10 @@
 #endif
 
 
+extern char *skipwhite (char const *cp);
+extern char *skipnonwhite (char const *cp);
+extern void mark_forwarded __ARGS((FILE *fp,long ind, char thetype));
+extern char * wpageCheck __ARGS((char *string, int bbs, int updateit, char which));
 extern void sortit __ARGS((const char *fname,int entrysize, int searchsize, int strsize,time_t age));
 void exp_function __ARGS((const char *funcname, const char *filename, const char *fname,int theage,struct timer *thetimer,int strsize, int sortsize));
 int dooldbids __ARGS((int argc,char **argv,void *p));
@@ -34,9 +38,20 @@ static int doexpkick __ARGS((int argc,char *argv[], void *p));
 static int dobidkick __ARGS((int argc,char *argv[], void *p));
 static int doage __ARGS((int argc,char *argv[], void *p));
 #ifdef WPAGES
+static int dotempage __ARGS((int argc,char *argv[],void *p));
+static void TempWPages __ARGS((void));
+extern void wpageAdd __ARGS((char *entry, int bbs, int updateit, char which));
+static int dombwpages __ARGS((int argc,char *argv[],void *p));
+int wpserver __ARGS((FILE *fp, const char *from));
+static int dowpserver __ARGS((int argc,char *argv[],void *p));
+static int dowpclient __ARGS((int argc,char *argv[],void *p));
+static int dowpupdate __ARGS((int argc,char *argv[],void *p));
+static int dowpdest __ARGS((int argc,char *argv[],void *p));
 int dooldwpages __ARGS((int argc,char *argv[],void *p));
+static void WPUpdatetick __ARGS((void *p));
 void Oldwpagestick __ARGS((void *p));
 static void Oldwpagesprocess __ARGS((int a,void *v1, void *v2));
+void add_WPUpdate __ARGS((char *call, char *home, char *name, char which));
 #endif
 #ifdef POOLED
 static int dobidmemory __ARGS((int argc,char **argv,void *p));
@@ -54,6 +69,21 @@ static char WriteErr[] = "expire: err %d writing %s";
 
 #define MSPMINUTE (1000L*60L)
 
+
+#ifdef WPAGES
+#define WPDEST	10
+#define MSPHOUR (1000L*60L*60L)
+#define MSPDAY  (1000L*60L*60L*24)
+
+char *WPdestinations[WPDEST];
+static struct timer WPUpdatetimer;
+int WPClient, WPServer;
+int MbWpages = 1;
+static int WPtempAge = 30;
+#endif
+
+extern char *Mbhaddress;
+extern char *mbxRCall;
 
 
 #ifdef POOLED
@@ -75,7 +105,7 @@ static int
 dobidmemory(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 int was, retval;
 
@@ -90,9 +120,9 @@ int was, retval;
 
 static int
 dobidcount(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 struct mempoolblock *mpb = (struct mempoolblock *)0;
 long count = 0;
@@ -119,8 +149,14 @@ int blocks = 0;
 #ifdef WPAGES
 static struct cmds DFAR OLDcmds[] = {
 	{ "age",	doage,		0,	0,	NULLCHAR },
+	{ "client",	dowpclient,	0,	0,	NULLCHAR },
+	{ "destinations",dowpdest,	0,	0,	NULLCHAR },
 	{ "kick",	doexpkick,	2048,	0,	NULLCHAR },
 	{ "timer",	dotimer,	0,	0,	NULLCHAR },
+	{ "server",	dowpserver,	0,	0,	NULLCHAR },
+	{ "support",	dombwpages,	0,	0,	NULLCHAR },
+	{ "temporaryage",dotempage,	0,	0,	NULLCHAR },
+	{ "update",	dowpupdate,	0,	0,	NULLCHAR },
 	{ NULLCHAR,	NULL,		0,	0,	NULLCHAR }
 };
 #endif
@@ -142,7 +178,7 @@ static struct cmds DFAR OLDbidcmds[] = {
 
 int
 #ifdef PROTOTYPES
-dooldbids(int argc,char **argv,void *p)
+dooldbids(int argc,char **argv,void *p OPTIONAL)
 #else
 dooldbids(argc,argv,p)
 int argc;
@@ -156,7 +192,7 @@ void *p;
 #ifdef WPAGES
 int
 #ifdef PROTOTYPES
-dooldwpages(int argc,char *argv[],void *p)
+dooldwpages(int argc,char *argv[],void *p OPTIONAL)
 #else
 dooldwpages(argc,argv,p)
 int argc;
@@ -171,7 +207,7 @@ void *p;
 
 void
 exp_function(funcname, filename, fname, theage, thetimer, strsize, sortsize)
-const char *funcname, *fname;
+const char *funcname, *fname OPTIONAL;
 const char *filename;
 int theage;
 struct timer *thetimer;
@@ -225,8 +261,8 @@ static int Oldwpages_age = 30;
 
 static void
 Oldbidprocess(a,v1,v2)
-int a;
-void *v1, *v2;
+int a OPTIONAL;
+void *v1 OPTIONAL, *v2 OPTIONAL;
 {
 int i,hasexpired = 0;
 char *cp;
@@ -307,13 +343,65 @@ char buf[LEN];
 
 void
 Oldbidtick(p)
-void *p;
+void *p OPTIONAL;
 {
 	if (newproc("Oldbid", 2048, Oldbidprocess, 0, NULL, NULL, 0) == NULLPROC)
 		log (-1, "Couldn't start Oldbid process");
 }
 
 #ifdef WPAGES
+static int
+dotempage(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+	if(argc < 2)
+		tprintf("WP Temporary Assignment age: %d days\n", WPtempAge);
+	else
+	        WPtempAge = atoi(argv[1]);
+	return 0;
+}
+
+static void
+TempWPages ()
+{
+FILE *fp;
+long offset, validentries = 0;
+char buf[LINELEN], *cp;
+time_t then, now;
+
+
+	time (&now);
+	if ((fp = fopentmp (WhitePages, READ_TEXT)) != NULLFILE)        {
+		while (offset = ftell(fp),fgets (buf, LINELEN - 1, fp))        {
+			pwait (NULL);
+			if (*buf == '$')
+				continue;
+			cp = skipnonwhite (buf);
+			*cp++ = 0;
+			cp = skipwhite(cp);
+			then = atol (cp);
+			if ((then + (WPtempAge * MSPDAY)) > now)	{
+				validentries++;
+#if 0
+tcmdprintf ("temp: entry '%s' to remain %ld days\n", buf,
+	((then + (WPtempAge * MSPDAY)) - now) / MSPDAY);
+#endif
+				continue;
+			}
+			wpageAdd (buf, 0, 1, 'T');
+			mark_forwarded (fp, offset, '$');
+		}
+		fclose (fp);
+		if (!validentries)	{
+			sprintf (buf, "%s.tmp", WhitePages);
+			unlink (buf);
+		}
+	}
+	pwait (NULL);
+}
+
 void
 RenewWPages ()
 {
@@ -323,19 +411,20 @@ RenewWPages ()
 
 static void
 Oldwpagesprocess(a,v1,v2)
-int a;
-void *v1, *v2;
+int a OPTIONAL;
+void *v1 OPTIONAL, *v2 OPTIONAL;
 {
     setMaintenance();
     exp_function ("Oldwpages", WhitePagesBBS, "wpagebbs", Oldwpages_age, &Oldwpagestimer, 32, 6);
     RenewWPages();
+    TempWPages();
     clearMaintenance();
 }
 
 
 void
 Oldwpagestick(p)
-void *p;
+void *p OPTIONAL;
 {
 	if (newproc("Oldwpages", 2048, Oldwpagesprocess, 0, NULL, NULL, 0) == NULLPROC)
 		log (-1, "Couldn't start Oldwpages process");
@@ -377,8 +466,8 @@ void (*thefunc) __ARGS((void *));	/* Function to call at expiration */
 
 static int
 doexpkick(argc,argv,p)
-int argc;
-char *argv[];
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
 void *p;
 {
 void (*thefunc) __ARGS((void *));	/* Function to call at expiration */
@@ -627,5 +716,229 @@ struct membid *mb;
 }
 
      
+#ifdef WPAGES
+
+static int
+dombwpages(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+    return setbool(&MbWpages,"Use White Pages dbase",argc,argv);
+}
+
+static int
+dowpserver(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+    return setbool(&WPServer,"Enable WP Server - process incoming WP messages",argc,argv);
+}
 
 
+static int
+dowpclient(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+    return setbool(&WPClient,"Enable WP Client - process WP updates",argc,argv);
+}
+
+
+static int
+dowpdest(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+int k;
+
+	if (argc == 1)	{
+		if (!WPdestinations[0])
+			tputs ("No WP update destinations are defined\n");
+		else	{
+			tputs ("WP updates will be sent to the following PBBSs...\n\n");
+			for (k = 0; k < WPDEST; k++)
+				if (WPdestinations[k])
+					tprintf ("%s\n", WPdestinations[k]);
+		}
+		return 0;
+	}
+	for (k = 0; k < WPDEST; k++)
+		if (!WPdestinations[k])	{
+			WPdestinations[k] = strdup (argv[1]);
+			break;
+		}
+	if (k == WPDEST)
+		tprintf ("Sorry, but the maximum of %d update destinations were already defined!\007\n", WPDEST);
+	return 0;
+}
+
+static int
+dowpupdate(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+	if(argc < 2) {
+		tprintf("timer: %lu/%lu hrs\n",
+			read_timer(&WPUpdatetimer)/MSPHOUR,
+			dur_timer(&WPUpdatetimer)/MSPHOUR);
+		return 0;
+	}
+	if(*argv[1] == 'n') {
+		WPUpdatetick(NULL);
+		return 0;
+	}
+	/* set the timer */
+	stop_timer(&WPUpdatetimer); /* Just in case */
+	WPUpdatetimer.func = (void (*)__FARGS((void*)))WPUpdatetick;/* what to call on timeout */
+	WPUpdatetimer.arg = NULL;        /* dummy value */
+	set_timer(&WPUpdatetimer,atol(argv[1])*MSPHOUR); /* set timer duration */
+	start_timer(&WPUpdatetimer);
+	return 0;
+}
+
+static void
+WPUpdatetick(p)
+void *p OPTIONAL;
+{
+int k;
+FILE *fp;
+char here[128];
+char there[128];
+
+	start_timer(&WPUpdatetimer);
+
+	if (WPClient)	{
+		fp = fopen (WPUpdateFile, READ_TEXT);
+		if (!fp)
+			return;
+		sprintf (here, "WP@%s", Hostname);
+		for (k = 0; k < WPDEST; k++)	{
+			if (WPdestinations[k])	{
+				log (-1, "WP Update sent to: %s", WPdestinations[k]);
+				rewind (fp);
+				sprintf (there, "WP@%s", WPdestinations[k]);
+				rdaemon (fp, NULLCHAR, here, there, "WP Update", 'P', 0);
+			}
+		}
+		fclose (fp);
+	}
+	unlink (WPUpdateFile);
+}
+
+void
+add_WPUpdate (origcall, home, name, which)
+char *origcall, *home, *name, which;
+{
+FILE *fp;
+time_t now;
+struct tm *t;
+char *bbshier, *who = NULLCHAR, *cp;
+char here[80];
+char *call;
+
+	if (!WPClient)
+		return;
+	if (which == 'X' || which == 'T')
+		return;
+	fp = fopen (WPUpdateFile, APPEND_TEXT);
+	if (!fp)
+		return;
+	time (&now);
+	t = localtime (&now);
+
+	call = strdup (origcall);
+	strupr (call);
+	cp = strpbrk (call, ".#@[");
+	if (cp)
+		*cp = 0;
+	if (mbxRCall)
+		strcpy (here, mbxRCall);
+	else
+		pax25(here,Mycall);
+	if (!home || !stricmp (here, home))	{
+		if (Mbhaddress)	{
+			strcat (here, ".");
+			strcat (here, Mbhaddress);
+		}
+		bbshier = strdup (here);
+	} else
+		bbshier = wpageCheck (home, 1, 0, 'X');
+	if (bbshier)	{
+		if (name)	{
+			who = strdup(&name[1]);
+			cp = strpbrk (who, " )");
+			if (cp)
+				*cp = 0;
+		}
+		fprintf (fp, "On %02d%02d%02d %s/%c @ %s zip ? %s ?\n",
+			t->tm_year, t->tm_mon + 1, t->tm_mday, call, which,
+			bbshier, (who && *who) ? who : "?");
+		if (who)
+			free (who);
+		free (bbshier);
+	}
+	free (call);
+	fclose (fp);
+}
+
+
+int
+wpserver (fp, from)
+FILE *fp;
+const char *from OPTIONAL;
+{
+char buf[512], subject[256], realfrom[128], *cp;
+long startat;
+char call[12], bbs[80], zip[12], name[64], *qth, updatetype = 'I';
+int k;
+
+	if (!WPServer)
+		return 0;
+	parseheader (fp, realfrom, subject, NULLCHAR, NULLCHAR, buf, &startat);
+	cp = strchr(realfrom, '@');
+	if (cp)
+		*cp = 0;
+	fseek (fp, startat, SEEK_SET);
+	if (realfrom[0] && subject[0])		{
+		while(fgets(buf,512,fp) != NULLCHAR)	{
+			if (!strnicmp ("On ", buf, 3))	{	/* this is a WP Update line */
+				rip (buf);
+				sscanf (&buf[10], "%s @ %s zip %s %s",
+					call, bbs, zip, name);
+				qth = buf;
+				for (k = 0; k < 8; k++)	{
+					qth = strchr (qth, ' ');
+					if (qth)
+						qth++;
+					else
+						break;
+				}
+				if (!qth)
+					continue;
+				cp = strchr (call, '/');
+				if (cp)	{
+					*cp++ = 0;
+					updatetype = *cp;
+				}
+#if 0
+				tcmdprintf ("Received WP Update [%c]: %s @ %s (%s) zip=%s qth=%s\n",
+					updatetype, call, bbs, name, zip, qth);
+#endif
+				if (updatetype != 'I')	{
+					sprintf (name, "%s@%s", call, bbs);
+					wpageAdd (name, 0, (updatetype == 'G') ? 0 : 1, 'X');
+				} else
+					wpageAdd (bbs, 1, 1, 'X');
+			}
+		}
+	}
+	return 1;
+}
+
+
+#endif

@@ -21,6 +21,7 @@
 #include <time.h>
 #ifdef MSDOS
 #include <io.h>
+#include <dir.h>
 #else
 #include <errno.h>
 #endif
@@ -66,7 +67,7 @@
 #define		MYBUF	1024
 #endif
 
-void readareas __ARGS((const char *name,const char *mpath));
+void readareas __ARGS((const char *name));
 void freeareas __ARGS((void));
 int is_area2 __ARGS((char *name));
 
@@ -167,7 +168,7 @@ int wasit = 0;
 	if(!(m->sid & MBX_SID) && !stricmp(m->area,m->name)) /* our private mail area */
 		m->mysize = m->mboxsize;
 	m->nmsgs = 0;
-	m->change = 0;
+	m->change &= CHG_SPECIAL;
 	m->newmsgs = 0;
 	m->newmsgsonentry = 0;
 	m->anyread = 0;
@@ -561,14 +562,15 @@ int headerseen = 0;
 
 /*  save msg on stream - if noheader set don't output the header */
 int
-msgtofile(m,msg,tfile,noheader)
+msgtofile(m,msg,tfile,noheader, numbered)
 struct mbx *m;
 int msg;
 FILE *tfile;   /* already open for write */
-int noheader;
+int noheader, numbered;
 {
 	char	tstring[LINELEN];
 	long 	size;
+	int	lineno = 0;
 
 	if (m->mfile == NULLFILE) {
 		tputs(Nomail);
@@ -579,7 +581,7 @@ int noheader;
 
 	if (noheader) {
 		/* skip header */
-		while (size > 0 && fgets(tstring,sizeof(tstring),m->mfile)
+		while (size > 0 && fgets(tstring,sizeof(tstring) - 1,m->mfile)
 		       != NULLCHAR) {
 			size -= strlen(tstring);
 			pwait (NULL);
@@ -587,10 +589,12 @@ int noheader;
 				break;
 		}
 	}
-	while (size > 0 && fgets(tstring,sizeof(tstring),m->mfile)
+	while (size > 0 && fgets(tstring,sizeof(tstring) - 1,m->mfile)
 	       != NULLCHAR) {
 		pwait (NULL);
 		size -= strlen(tstring);
+		if (numbered)
+			fprintf (tfile, "%02d) ", ++lineno);
 		fputs(tstring,tfile);
 		if (ferror(tfile)) {
 			tputs("Error writing mail file\n");
@@ -622,6 +626,7 @@ int msg;
 				tprintf("Msg %d Permanent.\n", msg);
 				break;
 		default :	m->mbox[msg].status |= BM_DELETE;
+				m->mbox[msg].status &= ~BM_ONHOLD;
 				tprintf("Msg %d Killed.\n", msg);
 				if (!issysarea (m->area))
 					m->change |= CHG_DELETE;
@@ -669,8 +674,10 @@ void *p;
         return 0;
     }
     if (m->stype == 'S')	{
-	myargc = msg = atoi(argv[1]);
-	i = atoi(argv[2]);
+	if (argc > 2)	{
+		myargc = msg = atoi(argv[1]);
+		i = atoi(argv[2]);
+	}
 	if ((argc < 3) || !msg || !i)
             tputs(NoMsgs);
 	else	{
@@ -785,8 +792,8 @@ struct let *mbox;
 
 static void
 close_notes (a, b, c)
-int a;
-void *b, *c;
+int a OPTIONAL;
+void *b, *c OPTIONAL;
 {
 struct clparms *cl;
 struct	let *cmsg;
@@ -928,7 +935,7 @@ struct clparms *cl;
 	/* Allow any user to delete from area names starting with 'nts' */
 	if(!strnicmp(m->area,"nts",3))
 		nostatus = 0;
-	if(!m->change || nostatus) {	/* no changes were made (or bulletin) */
+	if(!(m->change & CHG_NORMAL) || nostatus) {	/* no changes were made (or bulletin) */
 		mfclose(m);
 		m->mboxsize = 0;
 		return 0;
@@ -947,7 +954,7 @@ struct clparms *cl;
 	if(!strnicmp(m->area,"nts",3))
 		nodelete = 0;        
 	/* If not a SYSOP, not an "nts" area, not our area, AND deletions, must be BBS forward */
-	if (nodelete && (m->change & CHG_DELETE))	{
+	if (m->change & CHG_DELETE)	{
 		nodelete = 0;
 		log(-1,"MBOX forwarding rewrite of personal area '%s' by %s ", m->area, m->name);
 	}
@@ -1049,8 +1056,8 @@ struct mbx *m;
 /* read the next message or the current one if new */
 int
 doreadnext(argc,argv,p)
-int argc;
-char *argv[];
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
 void *p;
 {
 struct mbx *m;
@@ -1898,74 +1905,64 @@ struct areas {
 };
 struct areas *Areas = NULL;
 
-void readareas(const char *name,const char *mpath) {
-    FILE *fp;
-    struct areas *ca = (struct areas *)0,*na;
-    char *cp,buf[FILE_PATH_SIZE];
-#if 0
-    char mp[FILE_PATH_SIZE];
-#endif
+void
+readareas(const char *name)
+{
+FILE *fp;
+struct areas *ca = (struct areas *)0,*na;
+char *cp,buf[FILE_PATH_SIZE];
 
-    if((fp=fopen(name,READ_TEXT)) == NULL)
-        return;
+	if((fp=fopen(name,READ_TEXT)) == NULL)
+		return;
 
-    while(fgets(buf,sizeof(buf),fp) != NULL) {
-        if(buf[0] == '#')   /* comment line */
-            continue;
-        cp = buf;
-        /* get first token on line */
-        while(*cp) {
-            if(*cp == '\n' || *cp == ' ' || *cp == '\t') {
-                *cp = '\0';
-                break;
-            }
-            cp++;
-        }
-        if(buf[0] != '\0') {
-#if 0
-            cp = buf;
-            while(*cp) {
-                if(*cp == '.' || *cp == '\\')
-                    *cp = '/';
-                cp++;
-            }
-            sprintf(mp,"%s/%s.txt",mpath,buf);
-#endif
-            na = malloc(sizeof(struct areas));
-#if 0
-            na->name = strdup(mp);
-#else
-            na->name = strdup(buf);
-#endif
-            na->next = NULL;
-            if(Areas == NULL) {
-                Areas = na;
-            } else {
-                ca->next = na;
-            }
-            ca = na;
-        }
-    }
-    fclose(fp);
+	while(fgets(buf,sizeof(buf),fp) != NULL) {
+		if(buf[0] == '#' || buf[0] == '-')   /* comment line */
+			continue;
+		cp = buf;
+		/* get first token on line */
+		while(*cp) {
+			if(*cp == '\n' || *cp == ' ' || *cp == '\t') {
+				*cp = '\0';
+				break;
+			}
+			cp++;
+		}
+		if(*buf) {
+			na = malloc(sizeof(struct areas));
+			na->name = strdup(buf);
+			na->next = NULL;
+			if(Areas == NULL)
+				Areas = na;
+			else
+				ca->next = na;
+			ca = na;
+		}
+	}
+	fclose(fp);
 }
 
-int is_area2(char *name) {
-    struct areas *a;
 
-    a = Areas;
+int
+is_area2(char *name)
+{
+struct areas *a;
 
-    if(!a)
-       readareas(Arealist,Mailspool);
+	if(!Areas)
+		readareas(Arealist);
 
-    while(a) {
-        if(stricmp(a->name,name) == 0)
-            return 1;
-        a = a->next;
-    }
-    return 0;
+	a = Areas;
+
+	while(a) {
+		if(stricmp(a->name,name) == 0)
+			return 1;
+		a = a->next;
+	}
+	return 0;
 }
 
-void freeareas()
+
+void
+freeareas()
 {
 struct areas *a;
 

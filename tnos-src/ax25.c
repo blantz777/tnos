@@ -129,9 +129,9 @@ ax_send(bp,iface,gateway,prec,del,tput,rel)
 struct mbuf *bp;
 struct iface *iface;
 int32 gateway;
-int prec;
+int prec OPTIONAL;
 int del;
-int tput;
+int tput OPTIONAL;
 int rel;
 {
 	char *hw_addr;
@@ -307,10 +307,10 @@ axip_input(iface,ip,bp,rxbroadcast)
 struct iface *iface;    /* Input interface */
 struct ip *ip;          /* IP header */
 struct mbuf *bp;        /* AX.25 frame with FCS */
-int rxbroadcast;	/* Accepted for now */
+int rxbroadcast OPTIONAL;	/* Accepted for now */
 {
 	int i;
-	struct mbuf *tbp;
+	struct mbuf *tbp, *bbp;
 	int16 len, f, fcs = 0xffff;
 
 	/* Since the AX.25 frame arrived on an interface that does
@@ -354,6 +354,13 @@ int rxbroadcast;	/* Accepted for now */
          /* add some tracing - WG7J */
 #ifdef TRACE
 	     dump(iface,IF_TRACE_IN,CL_AX25,tbp);
+#endif
+#ifdef RXECHO
+	/* If configured, echo this packet before handling - WG7J */
+	if(iface && iface->rxecho) {
+		dup_p(&bbp,tbp,0,len_p(tbp));     /* as it was */
+		(*iface->rxecho->raw)(iface->rxecho, bbp);
+	}
 #endif
 	     ax_recv(iface,tbp);
 	} else
@@ -740,7 +747,6 @@ struct iface *ifp;
 	xtarget[AXALEN-1] &= SSID;
 
 	for(axr = Ax_routes; axr != NULLAXR; axlast = axr,axr = axr->next){
-/*		if(memcmp(axr->target,target,AXALEN) == 0){	*/
 		if(addreq(axr->target,xtarget) && axr->iface == ifp)	{
 			if(axr != Ax_routes){
 				/* Move entry to top of list to speed
@@ -783,7 +789,10 @@ struct iface *ifp;
 		axr->ndigis = ndigis;
 		axr->iface = ifp;
 		axr->mode = AX_DEFMODE;		/* set mode to default */
-	}
+	} else	/* don't allow an AUTO to override a LOCAL entry */
+		if ((axr->type == AX_LOCAL) && (type == AX_AUTO))
+			return axr;
+
 	axr->type = type;
 	if(axr->ndigis != ndigis)
 		axr->ndigis = ndigis;
@@ -858,7 +867,7 @@ int
 axip_attach(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
      int i;
      struct iface *ifp;

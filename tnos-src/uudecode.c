@@ -16,6 +16,9 @@
 #define byte unsigned char
 
 #include <stdio.h>
+#ifdef __bsdi__
+#include <stdlib.h>
+#endif
 #include <string.h>
 
 int

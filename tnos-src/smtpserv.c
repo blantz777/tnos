@@ -47,19 +47,23 @@ const char *Months[12] = { "Jan","Feb","Mar","Apr","May","Jun",
 extern long MiscUsers;
 #endif
 
+extern int SMTPnotify;
 
+#ifdef WPAGES
+int wpserver __ARGS((FILE *fp,const char *from));
+#endif
 extern bid_add __ARGS((char *bid, time_t now, int tofile));
 char *host_or_wpage_exp __ARGS((char *to,int hier,int exphome, int *dns));
 extern int isaPBBShost __ARGS((char *str));
 extern char *wpage_exp __ARGS((char *to,int hier,int exphome));
-extern void wpageAdd __ARGS((char *entry, int bbs, int updateit));
+extern void wpageAdd __ARGS((char *entry, int bbs, int updateit, char which));
 extern int isgroup __ARGS((char *group));
 extern int BBSlookup __ARGS((char *bbs));
 struct list *expandalias __ARGS((struct list **head,const char *user,const char *orig));
-static int  getmsgtxt __ARGS((struct smtpsv *mp));
+static int  getmsgtxt __ARGS((struct smtpsv *mp, int enablehold));
 static struct smtpsv *mail_create __ARGS((void));
 static void mail_clean __ARGS((struct smtpsv *mp));
-int mailit __ARGS((FILE *data,const char *from,struct list *tolist, char *sender));
+int mailit __ARGS((FILE *data,const char *from,struct list *tolist, char *sender, int enablehold));
 static int router_queue __ARGS((FILE *data,const char *from,struct list *to));
 static void smtplog __ARGS((const char *fmt,...));
 static void smtpserv __ARGS((int s,void *unused,void *p));
@@ -174,7 +178,7 @@ int
 smtp1(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return (installserver (argc, argv, &Ssmtp, "SMTP listener", IPPORT_SMTP,
 		"SMTP server", smtpserv, 2048, NULL));
@@ -183,9 +187,9 @@ void *p;
 /* Shutdown SMTP service (existing connections are allowed to finish) */
 int
 smtp0(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	return (deleteserver (&Ssmtp));
 }
@@ -193,8 +197,8 @@ void *p;
 static void
 smtpserv(s,unused,p)
 int s;
-void *unused;
-void *p;
+void *unused OPTIONAL;
+void *p OPTIONAL;
 {
 	struct smtpsv *mp;
 	char const **cmdp;
@@ -206,9 +210,7 @@ void *p;
 #ifdef	LZW
 	int lzwbits, lzwmode;
 #endif
-#ifdef STATS_MSG
 	int talkingtoself = 0;
-#endif
 
 	sockmode(s,SOCK_ASCII);
 	sockowner(s,Curproc);		/* We own it now */
@@ -282,10 +284,8 @@ loop:	pwait (NULL);
 		free(mp->system);
 		mp->system = strdup(arg);
 		(void) usprintf(mp->s,Ourname,Hostname);
-#ifdef STATS_MSG
 		if (!strcmp (arg, Hostname))
 			talkingtoself = 1;
-#endif
 		break;
 	case NOOP_CMD:
 		(void) usprintf(mp->s,Ok);
@@ -359,7 +359,7 @@ loop:	pwait (NULL);
 		else if ((mp->data = tmpfile()) == NULLFILE)
 			(void) usprintf(mp->s,Ioerr);
 		else	{
-			getmsgtxt(mp);
+			getmsgtxt(mp, talkingtoself);
 #ifdef STATS_MSG
 			STATS_addmsg(0, 1);
 			if (talkingtoself)
@@ -448,26 +448,25 @@ int retval = 0;
 			cp3 = strrchr (cp, '-');
 			if (cp3)
 				*cp3++ = 0; /* now is Pine.3.89.9412150102.XXXXX */
-			cp2 = strrchr (cp, '.');
-			strcpy (bid, ++cp2);
-			strcat (bid, "_");
-			cp = strchr(cp3,'@');
-			if (cp)
-				strcat (bid, ++cp);
-			cp2 = strchr (bid, '.');
-			if (cp2)
-				*cp2 = 0;
-			retval = 1;
+                        cp2 = strrchr (cp, '.');
+			*cp2++ = 0;			/* points to 'XXXXX' */
+			cp3 = strrchr (cp, '.');
+			strncpy (bid, ++cp3, 6);	/* copy '941215' */
+			strcpy (&bid[6], "_");		/* add '_' */
+			strcat (bid, cp2);		/* add 'XXXXX' */
 	} else if (!strnicmp (cp, "Chameleon", 9))	{
 		char *cp2;
 		/* Chameleon generates Message IDs in the form of:
-		   <Chameleon.950402113148.ringate@ppp1.lantz.com> */
-			cp = strchr (cp, '.');
-			cp2 = strchr (++cp, '.');
+		   <Chameleon.xxxx950402113148.ringate@ppp1.lantz.com> 
+		   where 'xxxx' is some option Chameleon version info */
+			cp2 = strchr (cp, '@');
 			if (cp2)
-				*cp2 = 0; /* now is 950402113148 */
-			strcpy (bid, cp);
-			retval = 1;
+				*cp2 = 0; /* now is Chameleon.xxxx950402113148.ringate */
+			cp2 = strrchr (cp, '.');
+			if (cp2)
+				*cp2 = 0; /* now is Chameleon.xxxx950402113148 */
+			cp = strrchr (cp, '.');	/* now 950402113148 */
+			strcpy (bid, ++cp);
 	} else
 		strncpy(bid, cp, bidlen);
 	bid[bidlen] = '\0';
@@ -504,8 +503,9 @@ extern char *Mbfwdinfo;
  * and deletes the message if so. - WG7J
  */
 static int
-getmsgtxt(mp)
+getmsgtxt(mp, enablehold)
 struct smtpsv *mp;
+int enablehold;
 {
 char buf[LINELEN];
 register char *p = buf;
@@ -531,7 +531,7 @@ int firstfrom = 0;
 		fprintf(mp->data,"from %s ",mp->system);
 #ifdef MBFWD
 	fprintf(mp->data,"by %s (%s) with SMTP\n\tid AA%ld ; %s",
-            Hostname, (Mbfwdinfo != NULLCHAR) ? Mbfwdinfo : shortversion, \
+            Hostname, (Mbfwdinfo != NULLCHAR) ? Mbfwdinfo : shortversion,
             get_msgid(0), ptime(&t));
 #else
 	fprintf(mp->data,"by %s (%s) with SMTP\n\tid AA%ld ; %s",
@@ -558,7 +558,7 @@ int firstfrom = 0;
 					(void) usputs(mp->s,DupBidMsg);
 				else
 #endif
-					if(mailit(mp->data,mp->from,mp->to, mp->sender) != 0)
+					if(mailit(mp->data,mp->from,mp->to, mp->sender, enablehold) != 0)
 						(void) usputs(mp->s,Ioerr);
 				else
 					(void) usprintf(mp->s,Sent);
@@ -640,7 +640,7 @@ int firstfrom = 0;
 				if (*++cp == ':')
 					cp++;
 				pwait (NULL);		/* just to be nice to others */
-				wpageAdd (cp, 1, 1);
+				wpageAdd (cp, 1, 1, 'I');
 			}
 		}
 #endif
@@ -773,11 +773,12 @@ int k, Holdit = 0;
 ** is place in an mbox, the outbound smtp queue or the rqueue interface
 */
 int
-mailit(data,from,tolist,sender)
+mailit(data,from,tolist,sender,enablehold)
 FILE *data;
 const char *from;
 struct list *tolist;
 char *sender;
+int enablehold;
 {
 struct list *ap, *dlist = NULLLIST;
 FILE *fp;
@@ -885,6 +886,13 @@ int MBholdingOverride = 0;
 			rewind (data);
 			rdaemon (data, NULLCHAR, NULLCHAR, NULLCHAR, "Unknown Routing", 'P', 1);
 		}
+#ifdef WPAGES
+		/* If local WP, then leave here */
+		if (!stricmp (ap->val, "wp"))		{
+			if (wpserver (data, from))
+				continue;	/* if handled by wpserver() */
+		}
+#endif
 #ifdef RMAIL
 		/* If local RMAIL, then leave here */
 		if (!stricmp (ap->val, "rmail"))		{
@@ -968,7 +976,7 @@ int MBholdingOverride = 0;
 			pwait (NULL);
 			sprintf(mailbox,"%s/%s",Mailspool,realarea);
 			nntp_name_expansion (mailbox);
-			if (ExpireActive && !stricmp(realarea, ExpireArea))
+			if (ExpireActive && ExpireArea && !stricmp(realarea, ExpireArea))
 				strcat(mailbox, ".bak");
 			else
 				strcat(mailbox,".txt");
@@ -1000,8 +1008,11 @@ int MBholdingOverride = 0;
 				while(fgets(buf,sizeof(buf),data) != NULLCHAR){
 					pwait (NULL);
 #ifdef HOLDMODS
-					if (!Holdit)
+					if (!Holdit)	{
 						Holdit = holdscan(buf, badbuf, badwords);
+						if (Holdit)
+							log(-1,"WordHold New mail for %s from <%s>\n",realarea,from);
+					}
 #endif
 
 #ifndef TNOS_68K
@@ -1099,6 +1110,8 @@ log(-1, "CC: found - now '%s'", origaddressee);
 								fseek (data, here, SEEK_SET);
 								Holdit = 1;
 							}
+							if (Holdit)
+								log(-1,"XBBSHold New mail for %s from <%s>\n",realarea,from);
 							break;
 					case CC:	if (origaddressee[0])	{
 								if ((cp = strchr (origaddressee, '.')) != NULLCHAR)
@@ -1122,8 +1135,11 @@ log(-1, "CC: found - now '%s'", origaddressee);
 				while(fgets(buf,sizeof(buf),data) != NULLCHAR)	{
 					pwait (NULL);
 #ifdef HOLDMODS
-					if (!Holdit)
+					if (!Holdit)	{
 						Holdit = holdscan(buf, badbuf, badwords);
+						if (Holdit)
+							log(-1,"WordHold New mail for %s from <%s>\n",realarea,from);
+					}
 #endif
 					fputs(buf,fp);
 #ifndef TNOS_68K
@@ -1171,6 +1187,8 @@ log(-1, "CC: found - now '%s'", origaddressee);
 							}
 						}
 						fclose(fpp);
+						if (Holdit)
+							log(-1,"UserHold New mail for %s from <%s>\n",realarea,from);
 					}
 			}
 #endif
@@ -1183,7 +1201,10 @@ log(-1, "CC: found - now '%s'", origaddressee);
 #else
 				lt.size = (endedat - startedat);
 #endif
-				lt.status = ((isarea (realarea) && (MbHolding && !MBholdingOverride) && !wasForwarded) || Holdit || (MbHoldall && !MBholdingOverride)) ? BM_ONHOLD : 0;
+				lt.status = 0;
+				if (enablehold)		/* if local smtp */
+					if ((isarea (realarea) && (MbHolding && !MBholdingOverride) && !wasForwarded) || Holdit || (MbHoldall && !MBholdingOverride))
+						lt.status = BM_ONHOLD;
 				lt.start = startedat;
 				lt.bid = msgid;
 				updateCtl (realarea, &lt);
@@ -1211,12 +1232,13 @@ log(-1, "CC: found - now '%s'", origaddressee);
 #ifdef DELEGATE
 			if (!skipped)
 #endif
+			  if (SMTPnotify)
 #ifdef UNIX
 /* true, but we defeat that when using the trace interface anyway.  KF8NH */
-		tcmdprintf("New mail for %s from <%s>%c\n",realarea,from,(Smtpquiet? ' ': '\007'));
+				tcmdprintf("New mail for %s from <%s>%c\n",realarea,from,(Smtpquiet? ' ': '\007'));
 #else
-                	if(Current->output == Command->output)
-	                    printf("New mail for %s from <%s>%c\n",realarea,from, Smtpquiet ? ' ' : '\007');
+	                	if(Current->output == Command->output)
+		                    printf("New mail for %s from <%s>%c\n",realarea,from, Smtpquiet ? ' ' : '\007');
 #endif
 			if(host != NULLCHAR){
 				rewind(data); /* Send return receipt */
@@ -1368,15 +1390,18 @@ const char *s;
 	}
 
 #ifdef MSDOS	/* dos file name checks */
-	/* Check for characters illegal in MS-DOS file names */
-	for(cp = s;*cp != '\0';cp++)	{
-		/* Accept '.', '/', and '\' !
-		 * that way we can mail into subdirs - WG7J
-		 */
-		if(*cp == '.' || *cp == '\\' || *cp == '/')
-			continue;
-		if(dosfnchr(*cp) == 0)
-			return BADADDR;	
+	{
+	const char *cp2;
+		/* Check for characters illegal in MS-DOS file names */
+		for(cp2 = s;*cp2 != '\0';cp2++)	{
+			/* Accept '.', '/', and '\' !
+			 * that way we can mail into subdirs - WG7J
+			 */
+			if(*cp2 == '.' || *cp2 == '\\' || *cp2 == '/')
+				continue;
+			if(dosfnchr(*cp2) == 0)
+				return BADADDR;	
+		}
 	}
 #endif
 	return LOCAL;
@@ -1406,7 +1431,7 @@ const char *from;
 	while((cnt = fread(buf, 1, LINELEN, dfile)) > 0)	{
 		totalcnt += cnt;
 		pwait (NULL);
-		if(fwrite(buf, 1, (unsigned)cnt, fp) != cnt)
+		if((int)fwrite(buf, 1, (unsigned)cnt, fp) != cnt)
 			break;
 	}
 	if(ferror(fp)){
@@ -1684,7 +1709,7 @@ const char *user, *orig;
 			s = p;
 			SKIPWORD(p);
 			*p++ = '\0';	/* end the alias name */
-			if (strcmp(s,user) != 0)
+			if (stricmp(s,user) != 0)
 				continue;	/* no match go on */
 			inalias = 1;
 		}
@@ -1793,7 +1818,7 @@ const char *from, *to, *origto;
 		else
 			/* a remote address is added to the list */
 			addlist(&tolist, to, address_type, origto);
-		ret = mailit(data,from,tolist,NULLCHAR);
+		ret = mailit(data,from,tolist,NULLCHAR, 1);
 		del_list(tolist);
 		return ret;
 
@@ -1879,3 +1904,4 @@ int ch;
 	return j;
 }
 #endif
+

@@ -212,7 +212,7 @@ dosessmgr(int argc, char **argv, void *p)
 }
 
 int
-dosmstatus(int argc, char **argv, void *p)
+dosmstatus(int argc OPTIONAL, char **argv OPTIONAL, void *p OPTIONAL)
 {
     struct screen *sp;
     char *cp;
@@ -225,7 +225,7 @@ dosmstatus(int argc, char **argv, void *p)
     dosmdefault(0, 0, 0);
     tprintf("\n#  Type         Name         Process      Manager  Options\n");
     tprintf("== ============ ============ ============ ======== ==========\n");
-    for (s = 0; s < Nsessions; s++)
+    for (s = 0; (unsigned)s < Nsessions; s++)
     {
 	if (Sessions[s].type == FREE)
 	    continue;
@@ -249,7 +249,7 @@ dosmstatus(int argc, char **argv, void *p)
 }
 
 int
-dosmdefault(int argc, char **argv, void *p)
+dosmdefault(int argc, char **argv, void *p OPTIONAL)
 {
     char const *cp;
 
@@ -305,7 +305,7 @@ dosmcreate(int argc, char **argv, void *p)
 }
 
 int
-dosmoptions(int argc, char **argv, void *p)
+dosmoptions(int argc, char **argv, void *p OPTIONAL)
 {
     struct screen *sp;
     char *cp;
@@ -316,7 +316,7 @@ dosmoptions(int argc, char **argv, void *p)
 	tprintf("usage: sessmgr options session [options]\n");
 	return 1;
     }
-    if ((i = atoi(argv[1])) < 0 || i > Nsessions || Sessions[i].type == FREE)
+    if ((i = atoi(argv[1])) < 0 || (unsigned) i > Nsessions || Sessions[i].type == FREE)
     {
 	tprintf("Invalid session %s\n", argv[1]);
 	return 1;
@@ -336,7 +336,7 @@ dosmoptions(int argc, char **argv, void *p)
 	return 0;
     }
     if (sp->sessmgr->sessopt)
-	(*sp->sessmgr->sessopt)(sp->sessmgr, sp, argv[2]);
+	(*sp->sessmgr->sessopt)(sp->sessmgr, sp->sesmdat, argv[2]);
     return 0;
 }
 
@@ -435,7 +435,7 @@ sm_reparent(struct session *sp, char *new)
 }
 
 int
-dosmreparent(int argc, char **argv, void *p)
+dosmreparent(int argc, char **argv, void *p OPTIONAL)
 {
     struct sessmgr_sw *old;
     struct session *s;
@@ -453,7 +453,7 @@ dosmreparent(int argc, char **argv, void *p)
     }
     if (isdigit(argv[1][0]))
     {
-	if ((i = atoi(argv[1])) >= Nsessions || Sessions[i].type == FREE)
+	if ((unsigned)(i = atoi(argv[1])) >= Nsessions || Sessions[i].type == FREE)
 	{
 	    tprintf("Invalid session number %d.\n", i);
 	    return 1;
@@ -470,7 +470,7 @@ dosmreparent(int argc, char **argv, void *p)
 	return 0;
     }
     susp = -1;
-    for (i = 0; i < Nsessions; i++)
+    for (i = 0; (unsigned)i < Nsessions; i++)
     {
 	if (Sessions[i].type == FREE)
 	    continue;
@@ -495,7 +495,7 @@ dosmreparent(int argc, char **argv, void *p)
 	    susp = i;
 	}
     }
-    if (i != Nsessions)
+    if ((unsigned)i != Nsessions)
     {
 	tprintf("Session ID \"%s\" is not unique\n", argv[1]);
 	return 1;
@@ -527,7 +527,7 @@ dosmreparent(int argc, char **argv, void *p)
     /* reparent all of them! */
     old = sessmgr_sw[i];
     s = Current;
-    for (i = 0; i < Nsessions; i++)
+    for (i = 0; (unsigned)i < Nsessions; i++)
     {
 	if (Sessions[i].screen->sessmgr != old)
 	    continue;
@@ -589,13 +589,13 @@ sm_newsession(const char *sc, const char *name, int type, int split)
 	i = Nsessions - 1;
     else
     {
-	for (i = 0; i < Nsessions; i++)
+	for (i = 0; (unsigned)i < Nsessions; i++)
 	{
 	    if (Sessions[i].type == FREE)
 		break;
 	}
     }
-    if (i == Nsessions)
+    if ((unsigned)i == Nsessions)
 	return NULLSESSION;
     sp = Sessions + i;
     sp->type = type;
@@ -877,7 +877,7 @@ rflush(void)
 #ifdef SCREENSAVER
   if (!ssenabled())	{
 #endif
-    for (sp = Sessions, i = 0; i < Nsessions; sp++, i++)
+    for (sp = Sessions, i = 0; (unsigned)i < Nsessions; sp++, i++)
     {
 	if (sp->type == FREE)
 	    continue;

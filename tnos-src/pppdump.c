@@ -29,7 +29,7 @@ void
 ppp_dump(fp,bpp,unused)
 FILE *fp;
 struct mbuf **bpp;
-int unused;
+int unused OPTIONAL;
 {
 	struct ppp_hdr hdr;
 	struct mbuf *tbp;

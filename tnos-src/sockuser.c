@@ -29,6 +29,9 @@
 extern struct session *Trace;
 extern int Tracesession;
 #endif
+#ifdef STKTRACE
+extern stktrace __ARGS((void));
+#endif
 extern void backEmUp __ARGS((int len));
 int sockblock __ARGS((int s,int value));
 extern const char hitEnter[];
@@ -257,7 +260,7 @@ tcmdprintf(const char *fmt, ...)
 
     buf = mallocw(SOBUF);
     va_start(args, fmt);
-    if ((len = vsprintf(buf, fmt, args)) >= SOBUF)
+    if ((len = VSPRINTF((buf, fmt, args))) >= SOBUF)
     {
 	log(-1, "tcmdprintf() buffer overflow");
 	where_outta_here(1);
@@ -305,7 +308,7 @@ char *buf;
 		 */
 		buf = mallocw(SOBUF);
 		/* Start of mod by N4YYH */
-		if((len=vsprintf(buf,fmt,args)) >= SOBUF) {
+		if((len=VSPRINTF((buf,fmt,args))) >= SOBUF) {
 			/* It's too late to be sorry. He's dead, Jim. */
 #ifdef STKTRACE
 			stktrace();

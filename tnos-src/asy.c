@@ -50,7 +50,7 @@ int
 asy_attach(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	register struct iface *ifp;
 	struct asy *asyp;
@@ -296,9 +296,9 @@ struct iface *ifp;
 /* Execute user comm command */
 int
 doasycomm(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	register struct iface *ifp;
 	register struct asy *ap;

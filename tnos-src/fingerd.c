@@ -50,7 +50,7 @@ int
 finstart(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return (installserver (argc, argv, &Sfinger, "Finger listener", IPPORT_FINGER,
 		"fingerd", fingerd, 1024, NULL));
@@ -163,8 +163,8 @@ struct finger_cmds {
 static void
 fingerd(s,unused,p)
 int s;
-void *unused;
-void *p;
+void *unused OPTIONAL;
+void *p OPTIONAL;
 {
 char user[80], *uptr;
 int ulen,found;
@@ -365,9 +365,9 @@ done:
 
 int
 fin0(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	return (deleteserver (&Sfinger));
 }

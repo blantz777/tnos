@@ -221,7 +221,7 @@ char fakestr[8];
 
 void
 #ifdef PROTOTYPES
-Mftick(void *v)
+Mftick(void *v OPTIONAL)
 #else
 Mftick(v)
 void *v;
@@ -251,7 +251,7 @@ struct iface *ifp = Ifaces;
 
 int
 #ifdef PROTOTYPES
-dombmailfor(int argc,char **argv,void *p)
+dombmailfor(int argc,char **argv,void *p OPTIONAL)
 #else
 dombmailfor(argc,argv,p)
 int argc;
@@ -359,7 +359,7 @@ static int
 dordate(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     return setbool(&Rdate,"Use R: for orig. date",argc,argv);
 }
@@ -371,7 +371,7 @@ static int
 dombloophold(argc, argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     return setint(&Mbloophold,"Loop hold after",argc,argv);
 }
@@ -380,7 +380,7 @@ static int
 dorreturn(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     return setbool(&Rreturn,"Use R: for ret. addr.",argc,argv);
 }
@@ -390,7 +390,7 @@ static int
 dofwdcheck(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     register int i;
 
@@ -414,7 +414,7 @@ static int
 dombhold(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool(&MbHolding,"Hold local bulletins for review",argc,argv);
 }

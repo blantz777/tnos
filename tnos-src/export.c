@@ -32,7 +32,7 @@ int
 doexport(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if(argc < 2){
 		tprintf("export timer: %lu/%lu minutes\n",
@@ -54,7 +54,7 @@ void *p;
 
 void
 exporttick(p)
-void *p;
+void *p OPTIONAL;
 {
 char tempname[512], tempname2[512];
 time_t t;

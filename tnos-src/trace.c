@@ -69,7 +69,7 @@ int
 dostrace(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     if(Trace == NULLSESSION)	{
 	if (argc > 1)
@@ -410,7 +410,7 @@ int
 dotrace(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	struct iface *ifp;
 	struct tracecmd *tp;

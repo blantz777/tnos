@@ -25,6 +25,9 @@ static char sccsid[] = "@(#)uuencode.c	5.6 (Berkeley) 7/6/88";
  * Encode a file so it can be mailed to a remote system.
  */
 #include <stdio.h>
+#ifdef __bsdi__
+#include <stdlib.h>
+#endif
 #include <sys/types.h>
 #include <sys/stat.h>
 

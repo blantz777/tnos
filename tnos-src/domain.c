@@ -290,7 +290,7 @@ static int
 dosuffix(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if(argc < 2){
 		if(Dsuffix != NULLCHAR)
@@ -322,7 +322,7 @@ static int
 dolocaltrans(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool( &DLTranslate, "Tranlslate IP address only using LOCAL domain.txt", argc,argv );
 }
@@ -332,7 +332,7 @@ static int
 dotranslate(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool( &DTranslate, "Tranlslate IP address to host names", argc,argv );
 }
@@ -341,7 +341,7 @@ static int
 doverbose(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool( &DVerbose, "Verbose translation of host names", argc,argv );
 }
@@ -350,7 +350,7 @@ static int
 dodnsmaxw(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setlong(&Dserver_maxwait,"Server response timeout limit (sec)",argc,argv);
 }
@@ -359,7 +359,7 @@ static int
 docacheclean(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool( &Dfile_clean, "Discard expired records", argc,argv );
 }
@@ -370,7 +370,7 @@ static int
 dodns_ttl(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setlong( &Dns_ttl, "Time-to-live of nameserver answers (secs)", argc,argv );
 }
@@ -379,9 +379,9 @@ void *p;
 /* KG7CP -   remove all entries from the cache */
 static int 
 docachedump(argc, argv, p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	struct rr *dump_rrlp;
 	dump_rrlp = Dcache;
@@ -397,7 +397,7 @@ static int
 dofileupdate(argc, argv, p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     return setbool( &Dfile_upd, "Update Domain file", argc,argv );
 }
@@ -407,15 +407,15 @@ static int
 dosubnet_translate(argc, argv, p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool( &Dsubnet_translate, "Translate IP subnet and broadcast addresses", argc,argv );
 }       
 
 static int
 docachelist(argc,argv,p)
-int argc;
-char *argv[];
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
 void *p;
 {
 	struct rr *rrp;
@@ -453,7 +453,7 @@ static int
 docachesize(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	int newsize;
 	int oldsize;
@@ -475,7 +475,7 @@ static int
 docachewait(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setint( &Dfile_wait_relative, "Time before Domain file update (secs)", argc,argv );
 }
@@ -507,7 +507,7 @@ static int
 dodnsadd(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 int32 address;
 int timeout = 0;
@@ -541,9 +541,9 @@ struct dserver *dp;
 
 static int
 dodnsdrop(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	struct dserver *dp;
 	int32 addr;
@@ -565,9 +565,9 @@ void *p;
 
 static int
 dodnslist(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	register struct dserver *dp;
 
@@ -585,7 +585,7 @@ static int
 dodnsretry(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setint( &Dserver_retries, "DNS retry limit", argc,argv );
 }
@@ -594,7 +594,7 @@ static int
 dodnstrace(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool(&Dtrace,"DNS tracing",argc,argv);
 }
@@ -1264,39 +1264,73 @@ put_rr(fp,rrp)
 FILE *fp;
 struct rr *rrp;
 {
-	int trans;
+int trans;
+int trace = 0;
 
 	if(fp == NULLFILE || rrp == NULLRR)
 		return;
 
+	if (fp == stdout)
+		trace = 1;
+
 	if(rrp->name == NULLCHAR && rrp->comment != NULLCHAR){
-		fprintf(fp,"%s",rrp->comment);
+		if (trace)
+			tcmdprintf("%s",rrp->comment);
+		else
+			fprintf(fp,"%s",rrp->comment);
 		return;
 	}
 
-	fprintf(fp,"%s",rrp->name);
-	if(rrp->ttl != TTL_MISSING)
-		fprintf(fp,"\t%ld",rrp->ttl);
-	if(rrp->class == CLASS_IN)
-		fprintf(fp,"\tIN");
+	if (trace)
+		tcmdprintf("%s",rrp->name);
 	else
-		fprintf(fp,"\t<%u>",rrp->class);
-    if(rrp->type < NDTYPES)
-		fprintf(fp,"\t%s",Dtypes[rrp->type]);
-	else
-		fprintf(fp,"\t{%u}",rrp->type);
+		fprintf(fp,"%s",rrp->name);
+	if(rrp->ttl != (int32)TTL_MISSING)	{
+		if (trace)
+			tcmdprintf("\t%ld",rrp->ttl);
+		else
+			fprintf(fp,"\t%ld",rrp->ttl);
+	}
+	if(rrp->class == CLASS_IN)	{
+		if (trace)
+			tcmdprintf("\tIN");
+		else
+			fprintf(fp,"\tIN");
+	} else	{
+		if (trace)
+			tcmdprintf("\t<%u>",rrp->class);
+		else
+			fprintf(fp,"\t<%u>",rrp->class);
+	}
+	if(rrp->type < NDTYPES)	{
+		if (trace)
+			tcmdprintf("\t%s",Dtypes[rrp->type]);
+		else
+			fprintf(fp,"\t%s",Dtypes[rrp->type]);
+	} else	{
+		if (trace)
+			tcmdprintf("\t{%u}",rrp->type);
+		else
+			fprintf(fp,"\t{%u}",rrp->type);
+	}
 	if(rrp->rdlength == 0){
 		/* Null data portion, indicates nonexistent record */
 		/* or unsupported type.  Hopefully, these will filter */
 		/* as time goes by. */
-		fprintf(fp,"\n");
+		if (trace)
+			tcmdprintf("\n");
+		else
+			fprintf(fp,"\n");
 		return;
 	}
 	switch(rrp->type){
 	case TYPE_A:
 		trans = DTranslate;             /* Save IP address translation state */
 		DTranslate = 0;                 /* Force output to be numeric IP addr */
-		fprintf(fp,"\t%s\n",inet_ntoa(rrp->rdata.addr));
+		if (trace)
+			tcmdprintf("\t%s\n",inet_ntoa(rrp->rdata.addr));
+		else
+			fprintf(fp,"\t%s\n",inet_ntoa(rrp->rdata.addr));
 		DTranslate = trans;             /* Restore original state */
 		break;
 	case TYPE_CNAME:
@@ -1307,27 +1341,46 @@ struct rr *rrp;
 	case TYPE_PTR:
 	case TYPE_TXT:
 		/* These are all printable text strings */
-		fprintf(fp,"\t%s\n",rrp->rdata.data);
+		if (trace)
+			tcmdprintf("\t%s\n",rrp->rdata.data);
+		else
+			fprintf(fp,"\t%s\n",rrp->rdata.data);
 		break;
 	case TYPE_HINFO:
-		fprintf(fp,"\t%s\t%s\n",
-		 rrp->rdata.hinfo.cpu,
-		 rrp->rdata.hinfo.os);
+		if (trace)
+			tcmdprintf("\t%s\t%s\n", rrp->rdata.hinfo.cpu,
+				rrp->rdata.hinfo.os);
+		else
+			fprintf(fp,"\t%s\t%s\n", rrp->rdata.hinfo.cpu,
+				rrp->rdata.hinfo.os);
 		break;
 	case TYPE_MX:
-		fprintf(fp,"\t%u\t%s\n",
-		 rrp->rdata.mx.pref,
-		 rrp->rdata.mx.exch);
+		if (trace)
+			tcmdprintf("\t%u\t%s\n", rrp->rdata.mx.pref,
+				rrp->rdata.mx.exch);
+		else
+			fprintf(fp,"\t%u\t%s\n", rrp->rdata.mx.pref,
+				rrp->rdata.mx.exch);
 		break;
 	case TYPE_SOA:
-		fprintf(fp,"\t%s\t%s\t%lu\t%lu\t%lu\t%lu\t%lu\n",
-		 rrp->rdata.soa.mname,rrp->rdata.soa.rname,
-		 rrp->rdata.soa.serial,rrp->rdata.soa.refresh,
-		 rrp->rdata.soa.retry,rrp->rdata.soa.expire,
-		 rrp->rdata.soa.minimum);
+		if (trace)
+			tcmdprintf("\t%s\t%s\t%lu\t%lu\t%lu\t%lu\t%lu\n",
+			 rrp->rdata.soa.mname,rrp->rdata.soa.rname,
+			 rrp->rdata.soa.serial,rrp->rdata.soa.refresh,
+			 rrp->rdata.soa.retry,rrp->rdata.soa.expire,
+			 rrp->rdata.soa.minimum);
+		else
+			fprintf(fp,"\t%s\t%s\t%lu\t%lu\t%lu\t%lu\t%lu\n",
+			 rrp->rdata.soa.mname,rrp->rdata.soa.rname,
+			 rrp->rdata.soa.serial,rrp->rdata.soa.refresh,
+			 rrp->rdata.soa.retry,rrp->rdata.soa.expire,
+			 rrp->rdata.soa.minimum);
 		break;
 	default:
-		fprintf(fp,"\n");
+		if (trace)
+			tcmdprintf("\n");
+		else
+			fprintf(fp,"\n");
 		break;
 	}
 }
@@ -1346,9 +1399,8 @@ struct rr *rrlp;
 	struct stat dstat;
 
 #ifdef DEBUG
-	if(Dtrace){
+	if(Dtrace)
 		tcmdprintf("Dfile_Search: Searching for \"%s\"\n",rrlp->name);
-	}
 #endif
 
 	while(Dfile_writing > 0)
@@ -1415,9 +1467,9 @@ struct rr *rrlp;
  */
 static void
 dfile_update(s,unused,p)
-int s;
-void *unused;
-void *p;
+int s OPTIONAL;
+void *unused OPTIONAL;
+void *p OPTIONAL;
 {
 	struct rr **rrpp, *rrlp, *oldrrp;
 	char *newname;
@@ -1558,29 +1610,25 @@ int32 rtt;
 {
 	struct rr *rrp;
 
-	printf("response id %u (rtt %lu ms) qr %u opcode %u aa %u tc %u rd %u ra %u rcode %u\n",
+	tcmdprintf("response id %u (rtt %lu ms) qr %u opcode %u aa %u tc %u rd %u ra %u rcode %u\n",
 	 dhp->id,rtt,
 	 dhp->qr,dhp->opcode,dhp->aa,dhp->tc,dhp->rd,
 	 dhp->ra,dhp->rcode);
-	printf("%u questions:\n",dhp->qdcount);
-	for(rrp = dhp->questions; rrp != NULLRR; rrp = rrp->next){
-		printf("%s type %s class %u\n",rrp->name,
+	tcmdprintf("%u questions:\n",dhp->qdcount);
+	for(rrp = dhp->questions; rrp != NULLRR; rrp = rrp->next)
+		tcmdprintf("%s type %s class %u\n",rrp->name,
 		 Dtypes[rrp->type],rrp->class);
-	}
-	printf("%u answers:\n",dhp->ancount);
-	for(rrp = dhp->answers; rrp != NULLRR; rrp = rrp->next){
+	tcmdprintf("%u answers:\n",dhp->ancount);
+	for(rrp = dhp->answers; rrp != NULLRR; rrp = rrp->next)
 		put_rr(stdout,rrp);
-	}
-	printf("%u authority:\n",dhp->nscount);
-	for(rrp = dhp->authority; rrp != NULLRR; rrp = rrp->next){
+	tcmdprintf("%u authority:\n",dhp->nscount);
+	for(rrp = dhp->authority; rrp != NULLRR; rrp = rrp->next)
 		put_rr(stdout,rrp);
-	}
-	printf("%u additional:\n",dhp->arcount);
-	for(rrp = dhp->additional; rrp != NULLRR; rrp = rrp->next){
+	tcmdprintf("%u additional:\n",dhp->arcount);
+	for(rrp = dhp->additional; rrp != NULLRR; rrp = rrp->next)
 		put_rr(stdout,rrp);
-	}
 #ifndef UNIX
-    fflush(stdout);
+	fflush(stdout);
 #endif
 }
 
@@ -1671,9 +1719,11 @@ struct rr *rrlp;
 		server_in.sin_addr.s_addr = dp->address;
 
 		if(Dtrace){
+#if 0
 			/* Make sure this only goes to the command screen
 			 * - K2MF */
 			if(Current->output == Command->output)
+#endif
 				tcmdprintf("DNS_Query: Querying server (%s) for \"%s\"\n",
 					inet_ntoa(dp->address),rrlp->name);
 		}
@@ -1689,9 +1739,11 @@ struct rr *rrlp;
 		close_s(s);
 
 		if(Dtrace){
+#if 0
 			/* Make sure this only goes to the command screen
 			 * - K2MF */
 			if(Current->output == Command->output)
+#endif
 				tcmdprintf("DNS_Query: Received message length %d, errno %d\n", rval, errno );
 		}
 
@@ -1737,8 +1789,10 @@ struct rr *rrlp;
 	}
 
 	if(Dtrace) {
+#if 0
 		/* Make sure this only goes to the command screen - K2MF */
 		if(Current->output == Command->output)
+#endif
 			dumpdomain(dhp,rtt);
 	}
 
@@ -1877,10 +1931,10 @@ const char *dname;
 int16 dtype;
 int recurse;
 {
-	struct rr *qrrp;
-	struct rr *result_rrlp;
-	char *sname;
-    int looping;
+struct rr *qrrp;
+struct rr *result_rrlp;
+char *sname;
+int looping;
 
 	if(dname == NULLCHAR)
 		return NULLRR;
@@ -1889,34 +1943,35 @@ int recurse;
 	qrrp = make_rr(RR_QUERY,sname,CLASS_IN,dtype,0,0,NULL);
 	free(sname);
 
-    if(!recurse) {
-	result_rrlp = resolver(qrrp);
+	if(!recurse) {
+		result_rrlp = resolver(qrrp);
 #ifdef DEBUG
 		if(Dtrace)
 			put_rr(stdout,result_rrlp);
 #endif
-    } else {
-	looping = MAXCNAME;
-	while(looping > 0){
-	    if((result_rrlp=resolver(qrrp)) == NULLRR
-	    || result_rrlp->type == dtype)
-		break;
+	} else {
+		looping = MAXCNAME;
+		while(looping > 0)	{
+		    if((result_rrlp=resolver(qrrp)) == NULLRR
+		    || result_rrlp->type == dtype)
+			break;
 #ifdef DEBUG
-	    if(Dtrace)
-		put_rr(stdout,result_rrlp);
+			if(Dtrace)
+				put_rr(stdout,result_rrlp);
 #endif
-	    /* Should be CNAME or PTR record */
-	    /* Replace name and try again */
-	    free(qrrp->name);
-	    qrrp->name = strdup(result_rrlp->rdata.name);
-	    free_rr(result_rrlp);
-	    result_rrlp = NULLRR;
-	    looping--;
+			/* Should be CNAME or PTR record */
+			/* Replace name and try again */
+			free(qrrp->name);
+			qrrp->name = strdup(result_rrlp->rdata.name);
+			free_rr(result_rrlp);
+			result_rrlp = NULLRR;
+			looping--;
+			}
 	}
-    }
-    free_rr(qrrp);
+	free_rr(qrrp);
 	return result_rrlp;
 }
+
 
 /* main entry point for address -> domain name resolution.
  * Returns string, or NULLCHAR if no name found.
@@ -2081,6 +2136,9 @@ resolve_amx(char *name,int32 not_this_one,int32 Altmx[])
 
 /* Main entry point for MX record lookup.
  * Returns 0 if name is currently unresolvable.
+ *
+ * TODO: If we have MX records of equal cost, we should randomize which
+ * one we select.
  */
 int32
 resolve_mx(name)
@@ -2090,6 +2148,7 @@ const char *name;
 	char *sname, *tmp, *cp;
 	int32 addr, ip_address = 0;
 	int16 pref = MAXINT16;
+	int16 localpref = MAXINT16;
 
 	if(name == NULLCHAR)
 		return 0;
@@ -2103,13 +2162,25 @@ const char *name;
 
 	cp = sname;
 	while(1){
-	rrp = arrp = resolve_rr(sname,TYPE_MX,1);
+		rrp = arrp = resolve_rr(sname,TYPE_MX,1);
 		/* Search this list of rr's for an MX record */
 		while(rrp != NULLRR){
-			if(rrp->rdlength > 0 && rrp->rdata.mx.pref <= pref &&
-			   (addr = resolve(rrp->rdata.mx.exch)) != 0L){
-				pref = rrp->rdata.mx.pref;
-				ip_address = addr;
+			if(rrp->rdlength > 0) {
+			    addr = resolve(rrp->rdata.mx.exch);
+			    /*
+			     * If this is one of our interfaces,
+			     * report our master IP address to avoid
+			     * mail loops.  Also record our preference.
+			     */
+			    if (ismyaddr(addr)) {
+				addr = Ip_addr;
+				if (rrp->rdata.mx.pref < localpref)
+				    localpref = rrp->rdata.mx.pref;
+			    }
+			    if (rrp->rdata.mx.pref < pref) {
+			        pref = rrp->rdata.mx.pref;
+			        ip_address = addr;
+			    }
 			}
 			rrp = rrp->next;
 		}
@@ -2126,6 +2197,14 @@ const char *name;
 		cp = sname + 2;
 	}
 	free(sname);
+
+	/*
+	 * If the best MX record we found is not better than ourselves, then
+	 * there are no valid MX hosts we should consider.
+	 */
+	if (pref > localpref)
+	    ip_address = 0;
+
 	return ip_address;
 }
 
@@ -2280,7 +2359,7 @@ int Dsocket = -1;
 /* Process a query received by the DNS server */
 static void
 proc_query(unused,d,b)
-int unused;
+int unused OPTIONAL;
 void *d;
 void *b;
 {
@@ -2324,12 +2403,13 @@ void *b;
 	case TYPE_ANY:
 #endif
 	    /* Let the other side resolve CNAME references, do not recurse ! */
-	    if((rrp = resolve_rr(qp->name,qp->type,0)) != NULLRR) {
+	    if((rrp = resolve_rr(qp->name,qp->type,0)) != NULLRR && rrp->rdlength > 0) {
 		/* we found an entry, go tell him */
 		dhdr->rcode = NO_ERROR;
 		dhdr->qr = RESPONSE;
 	    } else {
 		/* we did not find an entry, go tell him */
+		free_rr(rrp);  /* in case rdlength==0 */
 		rrp = (struct rr *)callocw(1,sizeof(struct rr));
 		rrp->name = strdup(qp->name);
 		rrp->type = qp->type;
@@ -2379,7 +2459,7 @@ void *b;
         /* KG7CP -  - if no ttl in database, set the time-to-live value for
          * dns responses, unless no ttl value has been defined.
          */
-        if(rrtmp->ttl == TTL_MISSING && Dns_ttl > 0L)
+        if(rrtmp->ttl == (int32)TTL_MISSING && Dns_ttl > 0L)
             rrtmp->ttl = Dns_ttl;
         rrtmp = rrtmp->next;
     }
@@ -2438,9 +2518,9 @@ void *b;
 /* Process to receive all domain server related messages */
 static void
 drx(unused,u,p)
-int unused;
-void *u;
-void *p;
+int unused OPTIONAL;
+void *u OPTIONAL;
+void *p OPTIONAL;
 {
 	struct sockaddr_in sock,from;
 	int fromlen;
@@ -2517,7 +2597,7 @@ static int
 dodnsserver(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     if(argc == 1) {
 	tprintf("Domain Nameserver: O%s\n",(Dsocket != -1) ? "n" : "ff");
@@ -2554,7 +2634,7 @@ static int
 dodnsmaxcli(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     return setint( &dns_maxcli, "max. simultaneous DNS processes", argc,argv );
 }
@@ -2567,9 +2647,9 @@ void *p;
 */
 static int
 dodomresolve(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	struct session *sp = (struct session *)0; 
  	int32 addr;
@@ -2727,9 +2807,8 @@ void *p;
 	    rval = recv_mbuf(s,&bp,0,NULLCHAR,0);
 	    alarm(0L);
 	
-	    if(Dtrace) {
+	    if(Dtrace)
 		      tcmdprintf("DNS_Query: Received message length %d, errno %d\n", rval, errno );
-	    }
 	    if (rval>0 || errno==EABORT) break;
 	}
 	free(buf);
@@ -2780,7 +2859,7 @@ exit:   if(insession) {
 #ifdef ALLCMD
 int
 dodomlook(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
 void *p;
 {

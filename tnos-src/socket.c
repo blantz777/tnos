@@ -101,7 +101,7 @@ struct mbuf *bp;
 		sax = (struct sockaddr_ax *)hdr->data;
 		sax->sax_family = AF_AX25;
 		memcpy(sax->ax25_addr,src,AXALEN);
-		strncpy(sax->iface,iface->name,ILEN);
+		strncpy(sax->iface,iface->name,ILEN-1);
 		hdr->next = bp;
 		enqueue(&Bcq,hdr);
 	}
@@ -647,7 +647,7 @@ int
 recv_mbuf(s,bpp,flags,from,fromlen)
 int s;			/* Socket index */
 struct mbuf **bpp;	/* Place to stash receive buffer */
-int flags;		/* Unused; will control out-of-band data, etc */
+int flags OPTIONAL;	/* Unused; will control out-of-band data, etc */
 char *from;		/* Peer address (only for datagrams) */
 int *fromlen;		/* Length of peer address */
 {
@@ -756,7 +756,7 @@ int *fromlen;		/* Length of peer address */
 			errno = ENOTCONN;
 			return -1;
 		}
-		if(from != NULLCHAR && fromlen != (int *)NULL && *fromlen >= SOCKSIZE){
+		if(from != NULLCHAR && fromlen != (int *)NULL && *fromlen >= (int) SOCKSIZE){
 			remote.in = (struct sockaddr_in *)from;
 			remote.in->sin_family = AF_INET;
 			remote.in->sin_addr.s_addr = fsocket.address;
@@ -786,7 +786,7 @@ int *fromlen;		/* Length of peer address */
 		ntohip(&ip,&bp);
 
 		cnt = len_p(bp);
-		if(from != NULLCHAR && fromlen != (int *)NULL && *fromlen >= SOCKSIZE){
+		if(from != NULLCHAR && fromlen != (int *)NULL && *fromlen >= (int)SOCKSIZE){
 			remote.in = (struct sockaddr_in *)from;
 			remote.in->sin_family = AF_INET;
 			remote.in->sin_addr.s_addr = ip.source;
@@ -868,7 +868,7 @@ int *fromlen;		/* Length of peer address */
 		ntohnr3(&n3hdr,&bp);
 		cnt = len_p(bp);
 		if(from != NULLCHAR && fromlen != NULLINT
-		   && *fromlen >= sizeof(struct sockaddr_nr)){
+		   && *fromlen >= (int)sizeof(struct sockaddr_nr)){
 			remote.nr = (struct sockaddr_nr *)from;
 			remote.nr->nr_family = AF_NETROM;
 			/* The callsign of the local user is not part of
@@ -1636,7 +1636,7 @@ struct raw_ip *rp;
 /* UDP receive upcall routine */
 static void
 s_urcall(iface,udp,cnt)
-struct iface *iface;
+struct iface *iface OPTIONAL;
 struct udp_cb *udp;
 int16 cnt;
 {
@@ -1667,7 +1667,7 @@ int16 cnt;
 static void
 s_tscall(tcb,old,new)
 struct tcb *tcb;
-int old,new;
+int old OPTIONAL,new;
 {
 	int s,ns;
 	struct usock *up,*nup,*oup;
@@ -1770,7 +1770,7 @@ int cnt;
 void
 s_arcall(axp,cnt)
 struct ax25_cb *axp;
-int cnt;
+int cnt OPTIONAL;
 {
 	int ns;
 	struct usock *up,*nup,*oup;
@@ -1782,6 +1782,10 @@ int cnt;
 	   socket is duplicated in the same manner as in s_tscall().
 	 */
 	if (Axi_sock != -1 && axp->user == -1) {
+#if 1
+		if (addreq (axp->local, axp->iface->ipcall))
+			return;
+#endif
 		oup = up = itop(Axi_sock);
 		/* From now on, use the same upcalls as the listener */
 		axp->t_upcall = up->cb.ax25->t_upcall;
@@ -1815,13 +1819,13 @@ int cnt;
 		sp.p = up->name;
 		sp.ax->sax_family = AF_AX25;
 		memcpy(sp.ax->ax25_addr,axp->local,AXALEN);
-		memcpy(sp.ax->iface,axp->iface->name,ILEN);
+		strncpy(sp.ax->iface,axp->iface->name,ILEN-1);
 		up->namelen = sizeof(struct sockaddr_ax);
 
 		sp.p = up->peername;
 		sp.ax->sax_family = AF_AX25;
 		memcpy(sp.ax->ax25_addr,axp->remote,AXALEN);
-		memcpy(sp.ax->iface,axp->iface->name,ILEN);
+		strncpy(sp.ax->iface,axp->iface->name,ILEN-1);
 		up->peernamelen = sizeof(struct sockaddr_ax);
 		/* Wake up the guy accepting it, and let him run */
 		psignal(oup,1);
@@ -1836,7 +1840,7 @@ int cnt;
 void
 s_atcall(axp,cnt)
 struct ax25_cb *axp;
-int cnt;
+int cnt OPTIONAL;
 {
 	/* Wake up anyone waiting, and let them run */
 	psignal(itop(axp->user),1);
@@ -1846,7 +1850,7 @@ int cnt;
 void
 s_ascall(axp,old,new)
 register struct ax25_cb *axp;
-int old,new;
+int old OPTIONAL,new;
 {
 	int s;
 	struct usock *up;
@@ -2051,7 +2055,7 @@ int s,af;
 
 int
 socketalive (s)
-int s;
+int s OPTIONAL;
 {
 register struct usock *up;
 

@@ -178,13 +178,10 @@ char *id;
 	sprintf(lockname,"%s/%s",dir,id);
 	nntp_name_expansion (lockname);
 	strcat(lockname,".lck");
-#ifdef        AMIGA
-	/* don't ask, really, just don't ask... I'd do file locking on
-	 * an Amiga much more differently than this.
-	 */
+
 	if(access(lockname, 0) == 0)
 		return -1;
-#endif
+
 	/* this is to create any needed directories for nntp-style areas */
 	fp = subdir_fopen (lockname, "w");
 	if (fp)	{
@@ -240,7 +237,7 @@ register char *cp;
 	if ((cp1 = strchr(cp,'>')) == NULLCHAR)
 		return NULLCHAR;
 	*cp1 = '\0';
-	return cp;
+	return (skipwhite(cp));
 }
 
 
@@ -270,6 +267,7 @@ int cont;		/* true if string is a continued header line */
 			return NULLCHAR;
 		else
 			++cp;
+	cp = skipwhite(cp);
 	for(; *cp != '\0'; ++cp) {
 		if(par && *cp == ')') {
 			--par;
@@ -310,7 +308,7 @@ const char *Hdrs[] = {
 	"Apparently-To: ",
 	"Errors-To: ",
 	"Organization: ",
-	"Newsgroup: ",
+	"Newsgroups: ",
 	"Path: ",
 	"X-BBS-Hold: ",
 	"X-Mail-Group: ",
@@ -334,7 +332,7 @@ char *s;
 		return NOHEADER;
 
 	for (i = 0; Hdrs[i] != NULLCHAR; i++) {
-		if (strnicmp(Hdrs[i],s,strlen(Hdrs[i])) == 0)
+		if (strnicmp(Hdrs[i],s,strlen(Hdrs[i]) - 1) == 0)
 			return i;
 	}
 	return UNKNOWN;

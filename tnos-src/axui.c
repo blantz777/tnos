@@ -47,7 +47,7 @@ static char DFAR display1[] = "\n%s - %s recv: %s->%s:\n";
 static char DFAR display2[] = "\n%s->%s:\n";
 
   
-int doaxui(int argc, char *argv[],void *p) {
+int doaxui(int argc, char *argv[],void *p OPTIONAL) {
 char *cp;
 char name[AXBUF];
 char buf[200];
@@ -159,11 +159,11 @@ static char lastsrc[AXALEN], lastdest[AXALEN];
 void
 axui_input(iface,axp,src,dest,bp,mcast)
 struct iface *iface;
-struct ax25_cb *axp;
+struct ax25_cb *axp OPTIONAL;
 char *src;
 char *dest;
 struct mbuf *bp;
-int mcast;
+int mcast OPTIONAL;
 {
 time_t timer;
 char *cp;

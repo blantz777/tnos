@@ -227,6 +227,7 @@ int mbfilter __ARGS((FILE *fp,const char *from,const char *to));
 
 /* In merge.c */
 FILE *fopennew __ARGS((const char *fname, const char *mode));
+FILE *fopentmp __ARGS((const char *fname, const char *mode));
 int merge __ARGS((const char *fname));
 
 /* In misc.c: */

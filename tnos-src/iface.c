@@ -233,7 +233,7 @@ int
 doifconfig(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 struct iface *ifp;
 int i, step = 2, newargc = argc;
@@ -283,7 +283,7 @@ void removetrace() {
 /* Set interface IP address */
 static int
 ifipaddr(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
 void *p;
 {
@@ -302,7 +302,7 @@ void *p;
 /* Set IP call sign */
 static int
 ifipcall(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
 void *p;
 {
@@ -322,7 +322,7 @@ void *p;
 /* Set link (hardware) address */
 static int
 iflinkadr(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
 void *p;
 {
@@ -350,7 +350,7 @@ void *p;
  */
 static int
 ifbroad(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
 void *p;
 {
@@ -370,7 +370,7 @@ void *p;
  */
 static int
 ifnetmsk(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
 void *p;
 {
@@ -390,7 +390,7 @@ void *p;
 /* Command to set interface encapsulation mode */
 static int
 ifencap(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
 void *p;
 {
@@ -455,7 +455,7 @@ void *p;
 /* Set interface IP address */
 static int
 ifrxecho(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
 void *p;
 {
@@ -482,7 +482,7 @@ void *p;
 /* Set interface Maximum Transmission Unit */
 static int
 ifmtu(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
 void *p;
 {
@@ -501,7 +501,7 @@ void *p;
 /* Set interface forwarding */
 static int
 ifforw(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
 void *p;
 {
@@ -516,7 +516,7 @@ void *p;
 /*give a little description for each interface - WG7J*/
 static int
 ifdescr(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
 void *p;
 {
@@ -558,41 +558,38 @@ static void
 showiface(ifp)
 register struct iface *ifp;
 {
-	char tmp[25];
+char tmp[25];
 
-    tprintf(showfmt,ifp->name,
-     inet_ntoa(ifp->addr),(int)ifp->mtu);
-	if(ifp->iftype == NULLIFT){
+	tprintf(showfmt,ifp->name,inet_ntoa(ifp->addr),(int)ifp->mtu);
+	if (ifp->iftype == NULLIFT)
 		tputs(notset);
-	} else {
+	else {
 		tprintf("%s%s\n",ifp->iftype->name,
 			(ifp->rmtaddr != NULLCHAR) ? " (AXIP)" : "");
-        if(ifp->iftype->format != NULL && ifp->hwaddr != NULLCHAR) {
-            tprintf(showlink, (*ifp->iftype->format)(tmp,ifp->hwaddr));
+		if(ifp->iftype->format != NULL && ifp->hwaddr != NULLCHAR) {
+			tprintf(showlink, (*ifp->iftype->format)(tmp,ifp->hwaddr));
 #ifdef AX25
-            if(ifp->iftype->type == CL_AX25)	{
-	            if(ifp->ipcall != NULLCHAR)
-	                tprintf(showIPcall, (*ifp->iftype->format)(tmp,ifp->ipcall));
-		    tprintf(showlenirtt,(int)ifp->ax25->paclen, ifp->ax25->irtt);
-		    if(ifp->ax25->bctext)
-			tprintf(showbctext,ifp->ax25->bctext);
-	            if(ifp->rmtaddr != NULLCHAR)	{
-	                tprintf(showremote,(*ifp->iftype->format)(tmp,ifp->rmtaddr));
+			if(ifp->iftype->type == CL_AX25)	{
+				if(ifp->ipcall != NULLCHAR)
+		        	        tprintf(showIPcall, (*ifp->iftype->format)(tmp,ifp->ipcall));
+				tprintf(showlenirtt,(int)ifp->ax25->paclen, ifp->ax25->irtt);
+				if(ifp->ax25->bctext)
+					tprintf(showbctext,ifp->ax25->bctext);
+				if(ifp->rmtaddr != NULLCHAR)	{
+		                	tprintf(showremote,(*ifp->iftype->format)(tmp,ifp->rmtaddr));
 #ifdef AXIP
-			tprintf(showremoteIP, inet_ntoa(axipaddr[ifp->dev]));
+					tprintf(showremoteIP, inet_ntoa(axipaddr[ifp->dev]));
 #endif
-#endif
-		    }
-	    }
+				}
+			}
 #ifdef NETROM
-            else if(ifp == Nr_iface)
-                tprintf("   Alias %s\n",Nralias);
+			else if(ifp == Nr_iface)
+		                tprintf("   Alias %s\n",Nralias);
 #endif
-#if defined(AX25) || defined(NETROM)
-            else
+			else
 #endif
-                tputc('\n');
-          }
+				tputc('\n');
+		}
 	}
         tprintf(showflags, ifp->flags,ifp->trace,ifp->netmask,inet_ntoa(ifp->broadcast));
 	if(ifp->forw != NULLIF)
@@ -603,17 +600,17 @@ register struct iface *ifp;
 #endif
 	tprintf(showsent, ifp->ipsndcnt,ifp->rawsndcnt,tformat(secclock() - ifp->lastsent));
 	tprintf(showrecv, ifp->iprecvcnt,ifp->rawrecvcnt,tformat(secclock() - ifp->lastrecv));
-    if(ifp->descr != NULLCHAR)
-        tprintf(showdescr,ifp->descr);
+	if(ifp->descr != NULLCHAR)
+		tprintf(showdescr,ifp->descr);
 
 }
 
 /* Command to detach an interface */
 int
 dodetach(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	register struct iface *ifp;
 
@@ -805,7 +802,7 @@ const char *comment;
 /* Raw output routine that tosses all packets. Used by dialer, tip, etc */
 int
 bitbucket(ifp,bp)
-struct iface *ifp;
+struct iface *ifp OPTIONAL;
 struct mbuf *bp;
 {
 	free_p(bp);
@@ -817,7 +814,7 @@ int
 dosetflag(argc,argv,p,flagtoset,AX25only)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 int flagtoset, AX25only;
 {
 struct iface *ifp;

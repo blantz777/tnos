@@ -120,7 +120,15 @@ int freeargs;		/* If set, free arg list on parg1 at termination */
 	stksize += 2000;	/* DOS overhead */
 #endif
 #ifdef UNIX
+#if 1
+        if (stksize) {
+                stksize *= 2;
+                stksize = (stksize < 1024) ? 1024 : stksize;
+        }
+        stksize += 3072;
+#else
 	stksize += 1536;		/* curses (rflush()) overhead */
+#endif
 #endif
 #ifdef TNOS_68K
 	stksize += 128;
@@ -132,7 +140,7 @@ int freeargs;		/* If set, free arg list on parg1 at termination */
 		return NULLPROC;
 	}
 	/* Initialize stack for high-water check */
-	for(i=0;i<stksize;i++)
+	for(i = 0; (unsigned)i < stksize; i++)
 		pp->stack[i] = STACKPAT;
 
 	/* Do machine-dependent initialization of stack */
@@ -244,9 +252,9 @@ killself()
 /* Process used by processes that want to kill themselves */
 void
 killer(i,v1,v2)
-int i;
-void *v1;
-void *v2;
+int i OPTIONAL;
+void *v1 OPTIONAL;
+void *v2 OPTIONAL;
 {
 	struct proc *pp;
 	struct mbuf *bp;

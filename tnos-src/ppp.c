@@ -183,11 +183,11 @@ int
 ppp_send(bp,ifp,gateway,prec,del,tput,rel)
 struct mbuf *bp;	/* Buffer to send */
 struct iface *ifp;	/* Pointer to interface control block */
-int32 gateway;		/* Ignored (PPP is point-to-point) */
-int prec;
-int del;
-int tput;
-int rel;
+int32 gateway OPTIONAL;	/* Ignored (PPP is point-to-point) */
+int prec OPTIONAL;
+int del OPTIONAL;
+int tput OPTIONAL;
+int rel OPTIONAL;
 {
 	struct ppp_s *ppp_p;
 	struct ipcp_s *ipcp_p;
@@ -233,8 +233,8 @@ int rel;
 int
 ppp_output(ifp,dest,source,protocol,data)
 struct iface *ifp;	/* Pointer to interface control block */
-const char *dest;	/* Dest addr (ignored; PPP is point-to-point) */
-char *source;		/* Source addr (ignored; PPP is point-to-point) */
+const char *dest OPTIONAL;	/* Dest addr (ignored; PPP is point-to-point) */
+char *source OPTIONAL;	/* Source addr (ignored; PPP is point-to-point) */
 int16 protocol;		/* PPP Protocol Type field */
 struct mbuf *data;	/* Actual data to be sent */
 {
@@ -408,7 +408,7 @@ void
 ppp_recv(dev,p1,p2)
 int dev;
 void *p1;
-void *p2;
+void *p2 OPTIONAL;
 {
 	struct iface *ifp = p1;
 	struct ppp_s *ppp_p = ifp->edv;
@@ -734,7 +734,7 @@ static int
 ppp_iostatus( ifp, command, value )
 struct iface *ifp;
 int command;
-int32 value;
+int32 value OPTIONAL;
 {
 	struct ppp_s *ppp_p = ifp->edv;
 

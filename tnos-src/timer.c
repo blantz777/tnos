@@ -26,15 +26,15 @@ static void t_alarm __ARGS((void *x));
  */
 void
 timerproc(i,v1,v2)
-int i;
-void *v1,*v2;
+int i OPTIONAL;
+void *v1 OPTIONAL,*v2 OPTIONAL;
 {
 	register struct timer *t, *p;
 	register struct timer *expired;
 	char i_state;
     int tmp;
 #ifndef UNIX
-    void (**vf)();
+    void (**vf)(void);
 #endif
 
 	for(;;){

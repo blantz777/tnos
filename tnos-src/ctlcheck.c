@@ -8,8 +8,9 @@
 
 #ifdef MSDOS
 const char *dirname = ".";
+#define OPTIONAL
 #else
-const char *dirname = "/nos";
+const char *dirname = NOSDIR;
 #endif
 
 typedef short int int16;
@@ -23,7 +24,7 @@ struct let {
 };
 
 
-void main (int argc, char *argv[])
+void main (int argc OPTIONAL, char *argv[])
 {
 char buf[128];
 struct let ff;

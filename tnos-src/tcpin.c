@@ -411,7 +411,7 @@ gotone:	;
 /* Process an incoming ICMP response */
 void
 tcp_icmp(icsource,source,dest,type,code,bpp)
-int32 icsource;			/* Sender of ICMP message (not used) */
+int32 icsource OPTIONAL;	/* Sender of ICMP message (not used) */
 int32 source;			/* Original IP datagram source (i.e. us) */
 int32 dest;			/* Original IP datagram dest (i.e., them) */
 char type,code;			/* ICMP error codes */

@@ -31,9 +31,9 @@ extern int Numrows, Numcols;
 
 int
 doview(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 char fname[256];
 FILE *fp;

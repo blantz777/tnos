@@ -62,8 +62,11 @@ extern const char *Ftpmotd;		/* FTP message of the day */
 extern const char *MOTDfile;		/* Mbox MOTD file */
 extern const char *MOTDsysfile;	/* Mbox MOTD file for SYSOPs */
 extern const char *NEWUSERfile;	/* New Mbox User file */
-extern const char *WhitePagesBBS;	/* White Pages BBS log file */
-extern const char *WhitePages;	/* White Pages user log file */
+#ifdef WPAGES
+extern const char *WhitePagesBBS;		/* White Pages BBS log file */
+extern const char *WhitePages;			/* White Pages user log file */
+extern const char *WPUpdateFile;		/* White Pages update temp file */
+#endif
 extern const char *Active;
 extern const char *Pointer;
 extern const char *NInfo;
@@ -86,6 +89,9 @@ extern const char *EXPORTDir;		/* Export directory */
 #endif
 #ifdef STATS
 extern const char *STATSDir;		/* Statistics directory */
+#endif
+#ifdef CATALOG
+extern const char *CATALOGfile;		/* String Catalog file */
 #endif
 
 #ifdef UNIX
@@ -119,7 +125,7 @@ long userlogin __ARGS((const char *name,char *pass,char **path,int len,int *pwdi
 const char *rootdircat __ARGS((const char *filename));
 char *userlookup __ARGS((const char *username,char **password,char **directory,
 			long *permission,int32 *ip_address));
-int permcheck __ARGS((char *path,int perms,int op,char *file));
+int permcheck __ARGS((char *path,long perms,int op,char *file));
 
 #endif	/* _FILES_H */
 

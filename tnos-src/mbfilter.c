@@ -48,7 +48,7 @@ int
 mbfilter(fp,from, to)
 FILE *fp;
 const char *from;
-const char *to;
+const char *to OPTIONAL;
 {
 char subject[256], realfrom[128], realto[238], bid[128];
 long startat;
@@ -148,7 +148,7 @@ char *temp, *cp, *temp2;
 						} else if (!strnicmp (&temp[1], "temp", 4))	{
 							strncpy (buf, &temp[6], 2);
 							strcpy (&buf[2], "XXXXXX");
-							filename = strdup (mktemp (buf));
+							filename = strdup ((char *)mktemp (buf));
 						}
 						temp = strchr (filename, '@');
 						if (temp)

@@ -3,9 +3,12 @@
 #ifdef MSDOS
 #include <dir.h>
 #include <dos.h>
+#include <io.h>
 #else
 #include <errno.h>
 #endif
+#include <ctype.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include "config.h"
@@ -22,6 +25,9 @@
 #include "pktdrvr.h"
 #include "commands.h"
 #include "color.h"
+#ifdef MSDOS
+void *_malloc __ARGS((unsigned nb));
+#endif
 #endif
 
 
@@ -215,7 +221,7 @@ int c, cnt = 0, opt, cl;
 		++cnt;
 		if(c == '\n')
 			break;
-	        if(cnt == (size - 1))	{
+	        if((unsigned)cnt == (size - 1))	{
         		cnt = -2;
 			break;
 		}
@@ -385,7 +391,7 @@ int ndigis, i, len;
 			}
 
 			sp.ax->sax_family = AF_AX25;
-			strncpy(sp.ax->iface,argv[1],ILEN); /* the interface name */
+			strncpy(sp.ax->iface,argv[1],ILEN-1); /* the interface name */
 			setcall(sp.ax->ax25_addr,argv[2]); /* the remote callsign */
 			if((here->user = socket(AF_AX25,SOCK_STREAM,0)) == -1)	{
 				sprintf (here->Error, "%sError allocating socket", SCONFail);
@@ -709,7 +715,7 @@ another:		case 'y':	/* on yes, goto label */
 					cp = nextarg (cp, &j);		/* from variable */
 					cp = nextnum (cp, 0, here, &i);	/* start index */
 					cp = nextnum (cp, 0, here, &l);	/* length */
-					if ((strlen(here->variables[j]) - i) < l)
+					if ((int)(strlen(here->variables[j]) - i) < l)
 						l = strlen (here->variables[j]) - i;
 					l++;	/* allow room for zero byte */
 					free (here->variables[k]);
@@ -719,7 +725,7 @@ another:		case 'y':	/* on yes, goto label */
 					break;
 			case 't':	/* truncate a variable string */
 					cp = nextnum (cp, 0, here, &j);
-					if (strlen (here->variables[k]) > j)
+					if ((int)strlen (here->variables[k]) > j)
 						here->variables[k][j] = 0;
 					break;
 			case 'z':	/* get length of variable and place in index */
@@ -1431,7 +1437,7 @@ char *args2[2];
 int
 proxy (fp, from)
 FILE *fp;
-const char *from;
+const char *from OPTIONAL;
 {
 char buf[512], subject[256], realfrom[128], *cp;
 long startat;

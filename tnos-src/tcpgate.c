@@ -38,9 +38,9 @@ static struct dest *dests;
 
 int
 tcpgate0(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 struct dest *dp, *dp2;
 int port;
@@ -69,7 +69,7 @@ int port;
 }
 
 
-int tcpgate1(int argc, char *argv[], void *p)
+int tcpgate1(int argc, char *argv[], void *p OPTIONAL)
 {
 char buf[80];
 int port;
@@ -104,7 +104,7 @@ static void
 tcpgateserv(s,ds,p)
 int s;
 void *ds;
-void *p;
+void *p OPTIONAL;
 {
 struct dest *dp = (struct dest *)ds;
 struct mbuf *bp;

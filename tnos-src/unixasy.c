@@ -45,8 +45,14 @@
 #include "cmdparse.h"
 
 #undef CRTSCTS
+#ifdef linux
 #define CRTSCTS      020000000000U          /* flow control */
+#else	/* this one SHOULD be more generic, and is tested for bsdi. */
+#define CRTSCTS      (CRTS_IFLOW | CCTS_OFLOW)
+#endif
+#ifndef sun
 extern int chmod __ARGS((const char *, unsigned));
+#endif
 extern unsigned int sleep(unsigned int seconds);
 
 static int find_speed __ARGS((long speed));
@@ -173,10 +179,10 @@ asy_init(dev,ifp,arg1,arg2,bufsize,trigchar,monitor,speed,force,triglevel)
     struct iface *ifp;
     char *arg1,*arg2;       /* Attach args for address and vector */
     int16 bufsize;
-    int trigchar;
+    int trigchar OPTIONAL;
     char monitor;
     long speed;
-    int force;
+    int force OPTIONAL;
     int triglevel;
 {
     register struct asy *ap;
@@ -184,6 +190,9 @@ asy_init(dev,ifp,arg1,arg2,bufsize,trigchar,monitor,speed,force,triglevel)
     char *ifn;
     int sp, fd, k;
     struct termios termios;
+#if defined(sun) || defined(__bsdi__)
+    int pid;
+#endif
 
     ap = &Asy[dev];
 
@@ -198,7 +207,7 @@ asy_init(dev,ifp,arg1,arg2,bufsize,trigchar,monitor,speed,force,triglevel)
 
 #if 1
       hostaddr = inet_addr(arg1);
-      if (hostaddr != -1)	{
+      if (hostaddr != (u_long)-1)	{
 	  addr.sin_addr.s_addr = hostaddr;
 #else
       if (isaddr(arg1))	{
@@ -214,7 +223,11 @@ asy_init(dev,ifp,arg1,arg2,bufsize,trigchar,monitor,speed,force,triglevel)
               memcpy((caddr_t)&addr.sin_addr, hp->h_addr, (unsigned) hp->h_length);
 #endif
           } else {
+#ifdef sun
+              tprintf("unknown host: %s\n", arg1);
+#else
               herror(arg1);
+#endif
               goto Fail;
           }
       }
@@ -230,12 +243,7 @@ asy_init(dev,ifp,arg1,arg2,bufsize,trigchar,monitor,speed,force,triglevel)
     } else {
 #endif
     /* UUCP locking with ASCII pid */
-#ifdef BSD
-    strcpy(ap->uulock, "/var/spool/lock/LCK..");
-#else
-    strcpy(ap->uulock, "/usr/spool/uucp/LCK..");
-#endif
-    strcat(ap->uulock, arg1);
+    sprintf (ap->uulock, "%s/LCK..%s", LOCKDIR, arg1);
     for (k = 0; k < 30; k++)
     {
 	if ((fd = open(ap->uulock, O_WRONLY|O_CREAT|O_EXCL, 0644)) != -1 ||
@@ -246,9 +254,16 @@ asy_init(dev,ifp,arg1,arg2,bufsize,trigchar,monitor,speed,force,triglevel)
 	    sleep (1);
 	    continue;	/* timing is everything */
 	}
-	filename[read(fd, filename, 10)] = '\0';
-	close(fd);
-	sscanf(filename, "%d", &fd);
+
+#if defined(sun) || defined(__bsdi__)
+        read(fd, &pid, sizeof (pid));
+        close(fd);
+        fd = pid;
+#else
+        filename[read(fd, filename, 10)] = '\0';
+        close(fd);
+        sscanf(filename, "%d", &fd);
+#endif
 	if (kill(fd, 0) == -1 && errno == ESRCH)
 	{
 	    tprintf("Removing stale lockfile for %s\n", arg1);
@@ -266,8 +281,13 @@ asy_init(dev,ifp,arg1,arg2,bufsize,trigchar,monitor,speed,force,triglevel)
 	goto Fail;
     }
     chmod(ap->uulock, 0644); /* beware of overly restrictive umask */
+#if defined(sun) || defined(__bsdi__)
+    pid = getpid();
+    write(fd, &pid, sizeof(pid));
+#else
     sprintf(filename, "%10d\n", getpid());
     write(fd, filename, 11);
+#endif
     close(fd);
 
     strcpy(filename, "/dev/");
@@ -558,7 +578,7 @@ int32 val;
 static void
 asy_input(dev, arg1, arg2)
     int dev;
-    void *arg1, *arg2;
+    void *arg1 OPTIONAL, *arg2 OPTIONAL;
 {
     struct timeval tv;
     struct asy *ap;
@@ -577,7 +597,11 @@ asy_input(dev, arg1, arg2)
 	if (ap->pktsize)
 	    fcntl(ap->fd, F_SETFL, fcntl(ap->fd, F_GETFL, 0) & ~O_NONBLOCK);
 	if ((i = read(ap->fd, buf, ap->rxbuf)) == 0 ||
+#ifdef sun
+	    (!ap->pktsize && i == -1 && errno == EAGAIN))
+#else
 	    (!ap->pktsize && i == -1 && errno == EWOULDBLOCK))
+#endif
 	{
 	    if (ap->pktsize)
 		fcntl(ap->fd, F_SETFL, fcntl(ap->fd, F_GETFL, 0) | O_NONBLOCK);
@@ -611,14 +635,22 @@ asy_input(dev, arg1, arg2)
 		if (select(FD_SETSIZE, &fds, 0, 0, &tv) == 0)
 		{
 		    i = -1;
+#ifdef sun
+		    errno = EAGAIN;
+#else
 		    errno = EWOULDBLOCK;
+#endif
 		    break;
 		}
 	    }
 	    i = read(ap->fd, buf, ap->rxbuf);
 	}
 	free(buf);
+#ifdef sun
+	if (i == -1 && errno != EAGAIN)
+#else
 	if (i == -1 && errno != EWOULDBLOCK)
+#endif
 	{
 	    tprintf("asy_input(%d): read error %d, shutting down\n", dev,
 		    errno);
@@ -649,7 +681,7 @@ int dev;
 }
 
 int
-doasystat(int argc,char **argv,void *p)
+doasystat(int argc,char **argv,void *p OPTIONAL)
 {
 	register struct asy *asyp;
 	struct iface *ifp;
@@ -714,7 +746,7 @@ struct asy *asyp;
 static void
 asy_tx(dev, p1, p2)
     int dev;
-    void *p1, *p2;
+    void *p1 OPTIONAL, *p2 OPTIONAL;
 {
     register struct mbuf *bp;
     struct asy *asyp;
@@ -739,7 +771,11 @@ asy_tx(dev, p1, p2)
 	while (bp != NULLBUF)
 	{
 	    l = write(asyp->fd, bp->data + off, (size_t)bp->cnt - off);
+#ifdef sun
+	    if (l == -1 && errno != EAGAIN)
+#else
 	    if (l == -1 && errno != EWOULDBLOCK)
+#endif
 	    {
 		tprintf("asy_tx(%d): write error %d, shutting down\n", dev,
 			errno);
@@ -795,7 +831,7 @@ struct mbuf *bp;
 
 int
 carrier_detect(dev)
-    int dev;
+    int dev OPTIONAL;
 {
     return 1;			/* assume always on, with CLOCAL it is! */
 }
@@ -806,7 +842,7 @@ int
 doasyconfig(ac, av, p)
     int ac;
     char **av;
-    void *p;
+    void *p OPTIONAL;
 {
     struct iface *ip;
     struct asy *ap;
@@ -833,8 +869,8 @@ doasyconfig(ac, av, p)
 
 static int
 doasy2stat(ac, av, d)
-    int ac;
-    char **av;
+    int ac OPTIONAL;
+    char **av OPTIONAL;
     void *d;
 {
     pasy((struct asy *) d);

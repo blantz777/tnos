@@ -333,8 +333,8 @@ void *p;
 
 static int
 doipcp_default(argc,argv,p)
-int argc;
-char *argv[];
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
 void *p;
 {
 	struct ipcp_side_s *side_p = p;
@@ -902,7 +902,7 @@ struct fsm_s *fsm_p;
 /* After termination */
 static void
 ipcp_stopping(fsm_p)
-struct fsm_s *fsm_p;
+struct fsm_s *fsm_p OPTIONAL;
 {
 	PPP_DEBUG_ROUTINES("ipcp_stopping()");
 }

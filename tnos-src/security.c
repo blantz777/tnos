@@ -92,7 +92,7 @@ static int
 dolevel(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 int k;
 
@@ -130,7 +130,7 @@ static int
 dononsecureampr(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 int32 n;
 
@@ -146,9 +146,9 @@ int32 n;
 
 int
 doencode(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	usercvt();
 	tputs("Password encoding complete!\n");
@@ -159,7 +159,7 @@ static int
 dombsecure(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool(&MBSecure,"Mailbox gateway RF secure flag",argc,argv);
 }
@@ -168,7 +168,7 @@ static int
 doampronly(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool(&AMPRonly,"Mailbox gateway non-AMPR secure flag",argc,argv);
 }
@@ -178,7 +178,7 @@ static int
 dotipsecurity(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setlong(&Mbtipperms,"Tip security permission (for anonymous)",argc,argv);
 }
@@ -189,7 +189,7 @@ static int
 doax25security(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setlong(&Mbax25perms,"AX25 security permission (for anonymous)",argc,argv);
 }
@@ -198,7 +198,7 @@ static int
 doamprsecurity(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setlong(&MbAmprPerms,"AMPR telnet security permission (for anonymous)",argc,argv);
 }
@@ -207,7 +207,7 @@ static int
 dononamprsecurity(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setlong(&MbNonAmprPerms,"Non-AMPR telnet security permission (for anonymous)",argc,argv);
 }

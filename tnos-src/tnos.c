@@ -77,7 +77,7 @@ int size = 0;
 
 
 void
-setscreens (int back, int fore, int clr)
+setscreens (int back OPTIONAL, int fore OPTIONAL, int clr OPTIONAL)
 {
 /* do nothing */
 }
@@ -107,7 +107,7 @@ char *ptr;
 
 /* Set terminal colors */
 int
-docolor (int argc, char *argv[], void *p)
+docolor (int argc, char *argv[], void *p OPTIONAL)
 {
 int temp;
 int back, fore;
@@ -158,22 +158,20 @@ _strtime (str)
 char *str;
 {
 char *cp;
-int k;
 time_t tm;
 
 	time (&tm);
 	cp = ctime (&tm);
-	cp += 11;
-	for (k = 0; k < 8; k++)
-		*str++ = *cp++;
-	*str = 0;
+	strncpy (str, cp, 11);
+	strncpy (&str[11], &cp[10], 6);
+	str[17] = 0;
 }
 
 void
 screendaemon (i,v1,v2)
-int i;		/* Args not used */
-void *v1;
-void *v2;
+int i OPTIONAL;		/* Args not used */
+void *v1 OPTIONAL;
+void *v2 OPTIONAL;
 {
 	for(;;){
 		mspause(500L);	/* Run displayStatLine every 1/2 second */
@@ -193,7 +191,7 @@ void displayStatLine (int offset, int phase)
 struct session *sp, *tochk;
 int stop, r;
 unsigned iscmd = 0;
-char timebf[9];
+char timebf[20];
 short beepit = 0;
 static short lastbeep = 0;
 int origx, origy, k;
@@ -232,9 +230,9 @@ char mybuf[100];
 		sprintf (mybuf, statversion, Nsessions);
 		cputs (mybuf);
 		stop = 10;
-		if (Nsessions < stop)
+		if (Nsessions < (unsigned)stop)
 			stop = Nsessions;
-		for(sp=Sessions; sp < &Sessions[stop];sp++)	{
+		for(sp=Sessions; sp < &Sessions[stop + 1];sp++)	{
 		        if(sp->type == FREE || sp->type == COMMAND || sp->type == TRACESESSION)	{
 				cputs ("   ");
 				continue;
@@ -248,13 +246,12 @@ char mybuf[100];
 			}
 		clreol ();	
 /*		gotoxy (75, 1);		*/
-		for (k = 45 - strlen(statversion); k; k--)
+		for (k = (63 - ((stop + 1) * 3)) - strlen(statversion); k; k--)
 			cputs (" ");
 /*		cputs("                       ");	*/
 		_strtime (timebf);
-		timebf[5] = 0;		/* clip off the seconds */
 		if (!phase)
-			timebf[2] = ' ';
+			timebf[14] = ' ';
 /*		textattr (attr);	*/
 		cputs (timebf);
 		cputs (" ");
@@ -299,7 +296,7 @@ char mybuf[100];
 
 /* Set status line on/off */
 int
-dostatline (int argc, char *argv[], void *p)
+dostatline (int argc, char *argv[], void *p OPTIONAL)
 {
 int retval, itwas;
 

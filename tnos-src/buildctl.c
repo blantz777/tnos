@@ -9,12 +9,12 @@
 #include <stdio.h>
 #include <string.h>
 #include <ctype.h>
+#include <stdlib.h>
 #ifdef MSDOS
 #include <dir.h>
 #include <dos.h>
 #include <io.h>
 #else
-#include <stdlib.h>
 #define stricmp strcasecmp
 #endif
 #define NULLFILE (FILE *) 0
@@ -24,7 +24,7 @@
 #ifdef MSDOS
 char const *dirname = ".";
 #else
-char const *dirname = "/nos";
+char const *dirname = NOSDIR;
 #endif
 
 typedef short int int16;
@@ -189,8 +189,7 @@ long last, start, size;
 
 #ifdef MSDOS
 int
-newertime (txt, ctl)
-struct ftime *txt, *ctl;
+newertime (struct ftime *txt, struct ftime *ctl)
 {
 int retval = 1;		/* default to 'yep, it's newer */
 int same = 0;

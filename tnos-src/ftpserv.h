@@ -27,7 +27,8 @@ struct ftpserv {
 	struct sockaddr_in port;/* Remote port for data connection */
 	char *username;		/* Arg to USER command */
 	char *path;		/* Allowable path prefix */
-	char perms;		/* Permission flag bits */
+ 	char *root; 		/* Root directory name */
+	long perms;		/* Permission flag bits */
 			/* (See FILES.H for definitions) */
 /*	char *cd;	*/	/* Current directory name */
 	struct cur_dirs *curdirs;

@@ -48,7 +48,7 @@ char *cp, origchar = 0;
 		}
 		result = strnicmp (searchfor, buf, (unsigned)searchlen);
 		if (!result)	{
-			if (searchlen == strlen(buf))	{
+			if (searchlen == (int)strlen(buf))	{
 				found = 1;
 				*cp = origchar;
 				break;

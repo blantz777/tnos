@@ -139,7 +139,7 @@ void *p;
  */
 static void
 pap_monitor(unused, v1, v2)
-int unused;
+int unused OPTIONAL;
 void *v1;
 void *v2;
 {

@@ -22,9 +22,9 @@ static int Nrsocket = -1;
   
 int
 nr4start(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
     int s;
   
@@ -59,9 +59,9 @@ void *p;
   
 int
 nr40(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
     close_s(Nrsocket);
     Nrsocket = -1;

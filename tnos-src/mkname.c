@@ -69,6 +69,7 @@ mkname.obj: mkname.c
 #include <stdio.h>		/* for sprintf() */
 #include <stdlib.h>
 #include <string.h>		/* for strlen() */
+#include <io.h>
 #include "global.h"
 
 char *getnenv (char *name);	/* In pc.c */

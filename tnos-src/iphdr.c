@@ -56,7 +56,7 @@ int cflag;
 	cp = put32(cp,ip->source);
 	cp = put32(cp,ip->dest);
 	if(ip->optlen != 0)
-		memcpy(cp,ip->options,min(ip->optlen,(size_t)IP_MAXOPT));
+		memcpy(cp,ip->options,min(ip->optlen,IP_MAXOPT));
 
 	/* If requested, recompute checksum and insert into header */
 	if(!cflag)

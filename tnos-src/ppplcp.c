@@ -380,8 +380,8 @@ void *p;
 
 static int
 dolcp_default(argc,argv,p)
-int argc;
-char *argv[];
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
 void *p;
 {
 	struct lcp_side_s *side_p = p;
@@ -1075,7 +1075,7 @@ struct fsm_s *fsm_p;
 /************************************************************************/
 static void
 lcp_free(fsm_p)
-struct fsm_s *fsm_p;
+struct fsm_s *fsm_p OPTIONAL;
 {
 	/* nothing to do */
 }

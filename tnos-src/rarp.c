@@ -53,7 +53,7 @@ static int
 dorarpquery(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	struct iface *ifp;
 	char hwaddr[MAXHWALEN], qhwaddr[MAXHWALEN];

@@ -26,7 +26,7 @@ static struct timer rrhtimer, rspftimer;
 
 static const char norspf[] = "RSPF is not active - define interface first.\n";
 
-static struct cmds Rspfcmds[] = {
+static struct cmds DFAR Rspfcmds[] = {
 	{ "interface",    dointerface,    0,      0,      NULLCHAR },
 	{ "message",      domessage,      0,      0,      NULLCHAR },
 	{ "maxping",      domaxping,      0,      0,      NULLCHAR },
@@ -59,7 +59,7 @@ static int
 dosuspect(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if(Rspfifaces == NULLRIFACE){
 		tputs(norspf);
@@ -86,7 +86,7 @@ static int
 dorrhtimer(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if(Rspfifaces == NULLRIFACE){
 		tputs(norspf);
@@ -110,7 +110,7 @@ static int
 dotimer(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if(Rspfifaces == NULLRIFACE){
 		tputs(norspf);
@@ -168,7 +168,7 @@ static int
 domessage(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if(argc > 2) {
 		tputs("Usage: rspf message \"<your message>\"\n");
@@ -197,7 +197,7 @@ static int
 domaxping(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
      return setshort(&Rspfpingmax,"Max failed pings before deleting adjacency",
 		     argc,argv);
@@ -207,7 +207,7 @@ static int
 domode(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     if(argc < 2) {
 	tputs("RSPF preferred mode is ");
@@ -249,7 +249,7 @@ static int
 dointerface(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     struct rspfiface *riface;
     struct iface *iface;
@@ -308,9 +308,9 @@ void *p;
 /* Display accumulated routing updates */
 static int
 doroutes(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
     struct mbuf *bp;
     struct rspfrouter *rr;
@@ -346,9 +346,9 @@ void *p;
 
 static int
 dostatus(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	struct rspfreasm *re;
 	struct rspfadj *adj;

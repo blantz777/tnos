@@ -12,7 +12,7 @@ void
 icmp_dump(fp,bpp,source,dest,check)
 FILE *fp;
 struct mbuf **bpp;
-int32 source,dest;
+int32 source OPTIONAL,dest OPTIONAL;
 int check;		/* If 0, bypass checksum verify */
 {
 	struct icmp icmp;

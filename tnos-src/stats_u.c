@@ -35,7 +35,7 @@ static struct use_stats	{
 
 static const char DFAR usedailyhdr[] = "%10.10s%-34.34sSERVERS\n\n";
 static const char DFAR useweeklyhdr[] = "%15.15s%-38.38sSERVERS\n\n";
-static const char DFAR BBSstr[] = "BBS";
+static const char DFAR *BBSstr = "BBS";
 static const char DFAR usagestr[] = "Usage";
 static const char DFAR usemonthlyhdr[] = "%14.14s%-40.40sSERVERS\n\n";
 static const char DFAR useyearlyhdr[] = "%4.4s%-21.21sSERVERS\n\n";
@@ -65,9 +65,9 @@ void *p;
 
 int
 doSTATclear_use(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	if(Curproc->input != Command->input)
 		tputs (STAT_cannotclear);
@@ -84,12 +84,12 @@ void *p;
 
 int
 STATgeneral_use(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 char buf1[26], buf2[26], buf3[36];
-int temp, l;
+int temp, l, tempdivisor;
 int highest[2], second[2];
 
 	tprintf ("\n%26.26s: %-26.26s%-24.24s\n", "USAGE", "BBS", "SERVERS");
@@ -102,23 +102,33 @@ int highest[2], second[2];
 	tprintf ("  %24.24s: %-26.26s%-24.24s\n", "Connects since midnight",
 		buf1, buf2);
 	temp = 0;
-	if (usestats.connects[0])
-		temp = (int) (usestats.usage[0] / usestats.connects[0]);
+	if (usestats.connects[0])	{
+		tempdivisor = usestats.connects[0] - usestats.dailyconnects[0];
+		if (usestats.days > 1 && tempdivisor)
+			temp = (int) ((usestats.usage[0] - usestats.day[0] + (tempdivisor - 1)) / tempdivisor);
+		else
+			temp = (int) (usestats.usage[0] / usestats.connects[0]);
+	}
 	if (temp > 599)
 		sprintf (buf1, "%d hrs, %d min, %d sec", temp / 600, (temp % 600) / 10, ((temp % 600) % 10) * 6);
 	else
 		sprintf (buf1, "%d min, %d sec", temp / 10, (temp % 10) * 6);
 	temp = 0;
-	if (usestats.connects[1])
-		temp = (int) (usestats.usage[1] / usestats.connects[1]);
+	if (usestats.connects[1])	{
+		tempdivisor = usestats.connects[1] - usestats.dailyconnects[1];
+		if (usestats.days > 1 && tempdivisor)
+			temp = (int) ((usestats.usage[1] - usestats.day[1] + (tempdivisor - 1)) / tempdivisor);
+		else
+			temp = (int) (usestats.usage[1] / usestats.connects[1]);
+	}
 	if (temp > 599)
 		sprintf (buf2, "%d hrs, %d min, %d sec", temp / 600, (temp % 600) / 10, ((temp % 600) % 10) * 6);
 	else
 		sprintf (buf2, "%d min, %d sec", temp / 10, (temp % 10) * 6);
 	tprintf ("  %24.24s: %-26.26s%-24.24s\n", "Average time per connect",
 		buf1, buf2);
-	sprintf (buf1, "%d", (usestats.days) ? (int)(usestats.connects[0] / usestats.days) : (int)usestats.connects[0]);
-	sprintf (buf2, "%d", (usestats.days) ? (int)(usestats.connects[1] / usestats.days) : (int)usestats.connects[1]);
+	sprintf (buf1, "%d", (usestats.days > 1) ? (int)((usestats.connects[0] - usestats.dailyconnects[0] + (usestats.days - 2)) / (usestats.days - 1)) : (int)usestats.connects[0]);
+	sprintf (buf2, "%d", (usestats.days > 1) ? (int)((usestats.connects[1] - usestats.dailyconnects[1] + (usestats.days - 2)) / (usestats.days - 1)) : (int)usestats.connects[1]);
 	tprintf ("  %24.24s: %-26.26s%-24.24s\n", "Average connects per day",
 		buf1, buf2);
 	highest[0] = highest[1] = -1;
@@ -140,9 +150,9 @@ int highest[2], second[2];
 
 int
 STATdaily_use(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	tprintf (dailyhdr, usagestr);
 	tprintf (usedailyhdr, STAT_emptystr,BBSstr);
@@ -154,9 +164,9 @@ void *p;
 
 int
 STATweekly_use(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	tprintf (weeklyhdr, usagestr);
 	tprintf (useweeklyhdr, STAT_emptystr,BBSstr);
@@ -168,9 +178,9 @@ void *p;
 
 int
 STATmonthly_use(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	tprintf (monthlyhdr, usagestr);
 	tprintf (usemonthlyhdr, STAT_emptystr,BBSstr);
@@ -182,9 +192,9 @@ void *p;
 
 int
 STATyearly_use(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	tprintf (yearlyhdr, usagestr);
 	tprintf (useyearlyhdr, STAT_emptystr,BBSstr);
@@ -235,43 +245,27 @@ void
 savestats_use(void)
 {
 FILE *fp;
-int k;
 char buffer[256];
 
 	sprintf (buffer, "%s/usage", STATSDir);
 	fp = fopen (buffer, "w");
 	if (fp != NULLFILE)	{
 		pwait (NULL);
-		fprintf (fp, "Days: %ld\nConnects[0]: %ld\nConnects[1]: %ld\n",
+		fprintf (fp, "Days: %ld\nConnects: %ld %ld\n",
 			usestats.days, usestats.connects[0], usestats.connects[1]);
-		fprintf (fp, "Dailyconnects[0]: %ld\nDailyconnects[1]: %ld\n",
+		fprintf (fp, "Dailyconnects: %ld %ld\n",
 			usestats.dailyconnects[0], usestats.dailyconnects[1]);
-		fprintf (fp, "Usage[0]: %ld\nUsage[1]: %ld\n",
-			usestats.usage[0], usestats.usage[1]);
-		for (k = 0; k < 24; k++)
-			fprintf (fp, "Hourly[%d][0]: %ld\nHourly[%d][1]: %ld\n",
-				k, usestats.hourly[k][0], k, usestats.hourly[k][1]);
-		for (k = 0; k < 7; k++)
-			fprintf (fp, "Daily[%d][0]: %ld\nDaily[%d][1]: %ld\n",
-				k, usestats.daily[k][0], k, usestats.daily[k][1]);
-		for (k = 0; k < 31; k++)
-			fprintf (fp, "Monthly[%d][0]: %ld\nMonthly[%d][1]: %ld\n",
-				k, usestats.monthly[k][0], k, usestats.monthly[k][1]);
-		for (k = 0; k < 12; k++)
-			fprintf (fp, "Yearly[%d][0]: %ld\nYearly[%d][1]: %ld\n",
-				k, usestats.yearly[k][0], k, usestats.yearly[k][1]);
-		fprintf (fp, "Hour[0]: %ld\nHour[1]: %ld\n",
-			usestats.hour[0], usestats.hour[1]);
-		fprintf (fp, "Day[0]: %ld\nDay[1]: %ld\n",
-			usestats.day[0], usestats.day[1]);
-		fprintf (fp, "Month[0]: %ld\nMonth[1]: %ld\n",
-			usestats.month[0], usestats.month[1]);
-		fprintf (fp, "Start: %ld\n", usestats.start);
-		fprintf (fp, "Last: %ld\n", usestats.last);
-		fclose (fp);
+		fprintf (fp, "Usage: %ld %ld\n", usestats.usage[0], usestats.usage[1]);
+		saveastat (fp, 24, &usestats.hourly[0][0], "Hourly");
+		saveastat (fp, 7, &usestats.daily[0][0], "Daily");
+		saveastat (fp, 31, &usestats.monthly[0][0], "Monthly");
+		saveastat (fp, 12, &usestats.yearly[0][0], "Yearly");
+		fprintf (fp, "Hour: %ld %ld\n", usestats.hour[0], usestats.hour[1]);
+		fprintf (fp, "Day: %ld %ld\n", usestats.day[0], usestats.day[1]);
+		fprintf (fp, "Month: %ld %ld\n", usestats.month[0], usestats.month[1]);
+		finishSavingStat (fp, &usestats.start);
 	} else
 		log (-1, "Can't open stats file '%s/usage'", STATSDir);
-	pwait (NULL);
 }
 
 

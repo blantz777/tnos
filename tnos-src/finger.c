@@ -16,7 +16,7 @@ int
 dofinger(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 struct sockaddr_in sock;
 char *cp;

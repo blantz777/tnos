@@ -28,7 +28,7 @@ void
 vjcomp_dump(fp,bpp,unused)
 FILE *fp;
 struct mbuf **bpp;
-int unused;
+int unused OPTIONAL;
 {
 	char changes;
 	char tmpbuf[2];
@@ -84,7 +84,7 @@ void
 sl_dump(fp,bpp,unused)
 FILE *fp;
 struct mbuf **bpp;
-int unused;
+int unused OPTIONAL;
 {
 	struct mbuf *bp, *tbp;
 	unsigned char c;

@@ -253,7 +253,7 @@ int
 dis1(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return (installserver (argc, argv, &Sdisc, discardlistener, IPPORT_DISCARD,
 		discardserver, discserv, 576, NULL));
@@ -263,8 +263,8 @@ void *p;
 static void
 discserv(s,unused,p)
 int s;
-void *unused;
-void *p;
+void *unused OPTIONAL;
+void *p OPTIONAL;
 {
 #ifdef STATS_USE
 	STATS_adduse (1);
@@ -279,9 +279,9 @@ void *p;
 /* Stop discard server */
 int
 dis0(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	return (deleteserver (&Sdisc));
 }
@@ -291,7 +291,7 @@ int
 time1(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return (installserver (argc, argv, &Stime, timelistener, IPPORT_TIME,
 		timeserver, timeserv, 512, NULL));
@@ -300,8 +300,8 @@ void *p;
 static void
 timeserv(s,unused,p)
 int s;
-void *unused;
-void *p;
+void *unused OPTIONAL;
+void *p OPTIONAL;
 {
 	sockmode(s, SOCK_BINARY);
 	handleserver (s, timestr, T_TIME);
@@ -310,9 +310,9 @@ void *p;
 /* Stop time server */
 int
 time0(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	return (deleteserver (&Stime));
 }
@@ -322,7 +322,7 @@ int
 daytime1(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return (installserver (argc, argv, &Sdaytime, daytimelistener, IPPORT_DAYTIME,
 		daytimeserver, daytimeserv, 576, NULL));
@@ -331,8 +331,8 @@ void *p;
 static void
 daytimeserv(s,unused,p)
 int s;
-void *unused;
-void *p;
+void *unused OPTIONAL;
+void *p OPTIONAL;
 {
 	handleserver (s, daytimestr, T_DAYTIME);
 }
@@ -340,9 +340,9 @@ void *p;
 /* Stop time server */
 int
 daytime0(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	return (deleteserver (&Sdaytime));
 }
@@ -352,7 +352,7 @@ int
 echo1(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return (installserver (argc, argv, &Secho, echolistener, IPPORT_ECHO,
 		echoserver, echoserv, 2048, NULL));
@@ -360,8 +360,8 @@ void *p;
 static void
 echoserv(s,unused,p)
 int s;
-void *unused;
-void *p;
+void *unused OPTIONAL;
+void *p OPTIONAL;
 {
 #ifdef STATS_USE
 	STATS_adduse (1);
@@ -376,9 +376,9 @@ void *p;
 /* stop echo server */
 int
 echo0(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	return (deleteserver (&Secho));
 }
@@ -394,7 +394,7 @@ int
 trace1(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return (installserver (argc, argv, &Strace, tracelistener, IPPORT_TRACE,
 		traceserver, traceserv, 1024, NULL));
@@ -403,9 +403,9 @@ void *p;
 /* Stop trace server */
 int
 trace0(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	return (deleteserver (&Strace));
 }
@@ -413,8 +413,8 @@ void *p;
 static void
 traceserv(s,unused,p)
 int s;
-void *unused;
-void *p;
+void *unused OPTIONAL;
+void *p OPTIONAL;
 {
 int len;
 #define CMDLINE 80    
@@ -460,7 +460,7 @@ int
 rem1(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 struct sockaddr_in lsocket,fsock;
 int i;
@@ -555,9 +555,9 @@ struct mbuf *bp;
 
 int
 rem0(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	close_s(Rem);
 	return 0;
@@ -569,7 +569,7 @@ int
 quote1(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return (installserver (argc, argv, &Squote, quotelistener, IPPORT_QUOTE,
 		quoteserver, quoteserv, 1536, NULL));
@@ -578,8 +578,8 @@ void *p;
 static void
 quoteserv(s,unused,p)
 int s;
-void *unused;
-void *p;
+void *unused OPTIONAL;
+void *p OPTIONAL;
 {
 	handleserver (s, quotestr, T_QUOTE);
 }
@@ -587,9 +587,9 @@ void *p;
 /* Stop quote server */
 int
 quote0(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	return (deleteserver (&Squote));
 }
@@ -641,7 +641,7 @@ struct date dt;
 /* Execute user quote command */
 int
 doquote(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
 void *p;
 {
@@ -662,7 +662,7 @@ int
 rlogin1(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return (installserver (argc, argv, &Srlogin, RLoginlistener, IPPORT_RLOGIN,
 		RLoginserver, mbx_incom, 2048, (void *) RLOGIN_LINK));
@@ -671,9 +671,9 @@ void *p;
 /* Stop RLOGIN server */
 int
 rlogin0(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	return (deleteserver (&Srlogin));
 }
@@ -688,7 +688,7 @@ static void
 tutorserver(s,mode,p)
 int s;
 void *mode;
-void *p;
+void *p OPTIONAL;
 {
 int outsave, insave;
 
@@ -711,7 +711,7 @@ int
 tutor1(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return (installserver (argc, argv, &Stutor, tutorlistener, IPPORT_TUTOR,
 		Tutorserver, tutorserver, 2048, (void *) 0));
@@ -720,9 +720,9 @@ void *p;
 /* Stop tutorial server */
 int
 tutor0(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	return (deleteserver (&Stutor));
 }
@@ -732,7 +732,7 @@ int
 info1(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return (installserver (argc, argv, &Sinfo, infolistener, IPPORT_INFO,
 		Infoserver, tutorserver, 2048, (void *) 1));
@@ -741,9 +741,9 @@ void *p;
 /* Stop tutorial server */
 int
 info0(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	return (deleteserver (&Sinfo));
 }
@@ -753,7 +753,7 @@ int
 news1(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return (installserver (argc, argv, &Snews, newslistener, IPPORT_NEWS,
 		Newsserver, tutorserver, 2048, (void *) 2));
@@ -762,9 +762,9 @@ void *p;
 /* Stop news server */
 int
 news0(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	return (deleteserver (&Snews));
 }
@@ -774,7 +774,7 @@ char WhichTutor = 0;
 /* Execute user tutor command */
 int
 dotutor(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
 void *p;
 {

@@ -48,12 +48,13 @@ char *
 inet_ntoa(a)
 int32 a;
 {
-    static char buf[25];
-	char *name;
+static char buf[25];
+char *name;
 
+	buf[0] = '\0';
 	if(DTranslate && (name = resolve_a(a,!DVerbose)) != NULLCHAR) {
-        strncpy(buf, name, 24);
-        buf[24] = '\0';
+		strncpy(buf, name, 24);
+		buf[24] = '\0';
 		free(name);
 	} else {
 		sprintf(buf,"%u.%u.%u.%u",

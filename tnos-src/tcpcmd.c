@@ -59,6 +59,39 @@ struct rtaccess *TCPaccess = NULLACCESS; /* access list */
 extern int tcptimertype;
 
 
+#ifdef CATALOG
+#include "catalog.h"
+
+#define CAT tcpcmd_catalog
+
+#define tracingstr	__STR(0)
+#define irttstr		__STR(1)
+#define irttdisp	__STR(2)
+#define mssstr		__STR(3)
+#define windowstr	__STR(4)
+#define syndatastr	__STR(5)
+#define retriesstr	__STR(6)
+#define maxwaitstr	__STR(7)
+#define backoffstr	__STR(8)
+#define cbheader	__STR(9)
+#define reassembly	__STR(10)
+#define reassstr	__STR(11)
+#define retrying	__STR(12)
+#define backoffval	__STR(13)
+#define timerstopped	__STR(14)
+#define timerrunning	__STR(15)
+#define timerexp	__STR(16)
+#define rttval		__STR(17)
+#define viewsyntax	__STR(18)
+#define viewhdr1	__STR(19)
+#define viewhdr2	__STR(20)
+#define timeris		__STR(21)
+#define timertypesyntax	__STR(22)
+#define accesshdr	__STR(23)
+#define accesssyntax	__STR(24)
+#define notfound	__STR(25)
+
+#else /* CATALOG */
 static const char DFAR tracingstr[] = "TCP state tracing";
 static const char DFAR irttstr[] = "TCP default irtt";
 static const char DFAR irttdisp[] = "%s: srtt %lu mdev %lu\n";
@@ -68,6 +101,25 @@ static const char DFAR syndatastr[] = "TCP syn+data piggybacking";
 static const char DFAR retriesstr[] = "max. retries";
 static const char DFAR maxwaitstr[] = "max. retry wait (ms)";
 static const char DFAR backoffstr[] = "backoff limit";
+static const char DFAR cbheader[] = "      Init seq    Unack     Next Resent CWind Thrsh  Wind  MSS Queue      Total\nSend:";
+static const char DFAR reassembly[] = "Reassembly queue:\n";
+static const char DFAR reassstr[] = "  seq x%lx %u bytes\n";
+static const char DFAR retrying[] = "Retrying ";
+static const char DFAR backoffval[] = "Backoff %u ";
+static const char DFAR timerstopped[] = "Timer stopped ";
+static const char DFAR timerrunning[] = "Timer running (%ld/%ld ms) ";
+static const char DFAR timerexp[] = "Timer expired ";
+static const char DFAR rttval[] = "SRTT %ld ms Mean dev %ld ms\n";
+static const char DFAR viewsyntax[] = "Use: tcp view <bytes|timers>\n";
+static const char DFAR viewhdr1[] = "                                               Send  Send       Receive Receive\nRemote Socket:Port:Local Port/State   &TCB     Bytes Retries      Bytes Retries\n";
+static const char DFAR viewhdr2[] = "Remote Socket:Port:Local Port/State   &TCB Boff State      Timer          SRTT\n";
+static const char DFAR timeris[] = "Tcp timer type is %s\n";
+static const char DFAR timertypesyntax[] = "use: tcp timertype [linear|exponential]\n";
+static const char DFAR accesshdr[] = "IP Address      Mask  Low Port High Port State\n";
+static const char DFAR accesssyntax[] = " Format: tcp access <permit|deny|delete> <dest addr>[/<bits>] [lowport [highport]]\n";
+static const char DFAR notfound[] = "Not found.\n";
+#endif /* CATALOG */
+
 static const char DFAR tstat2hdr[] = 
 #if !defined(TNOS_68K) && !defined(UNIX)
 	"&TCB Rcv-Q Snd-Q  Local socket           Remote socket          State\n";
@@ -82,33 +134,16 @@ static const char DFAR tstat2fmt[] =
 #endif
 static const char DFAR str23[] = "%-23s";
 static const char DFAR tstatmib[] = "(%2u)%-20s%10lu";
-static const char DFAR cbheader[] = "      Init seq    Unack     Next Resent CWind Thrsh  Wind  MSS Queue      Total\nSend:";
 static const char DFAR str9lx[] = "%9lx";
 static const char DFAR str6u[] = "%6u";
 static const char DFAR spaces6[] = "      ";
 static const char DFAR spaces5[] = "     ";
-static const char DFAR reassembly[] = "Reassembly queue:\n";
-static const char DFAR reassstr[] = "  seq x%lx %u bytes\n";
-static const char DFAR retrying[] = "Retrying ";
-static const char DFAR backoffval[] = "Backoff %u ";
-static const char DFAR timerstopped[] = "Timer stopped ";
-static const char DFAR timerrunning[] = "Timer running (%ld/%ld ms) ";
-static const char DFAR timerexp[] = "Timer expired ";
-static const char DFAR rttval[] = "SRTT %ld ms Mean dev %ld ms\n";
-static const char DFAR viewsyntax[] = "Use: tcp view <bytes|timers>\n";
-static const char DFAR viewhdr1[] = "                                               Send  Send       Receive Receive\nRemote Socket:Port:Local Port/State   &TCB     Bytes Retries      Bytes Retries\n";
-static const char DFAR viewhdr2[] = "Remote Socket:Port:Local Port/State   &TCB Boff State      Timer          SRTT\n";
-static const char DFAR timeris[] = "Tcp timer type is %s\n";
 static const char DFAR linearstr[] = "linear";
 static const char DFAR exponentialstr[] = "exponential";
-static const char DFAR timertypesyntax[] = "use: tcp timertype [linear|exponential]\n";
-static const char DFAR accesshdr[] = "IP Address      Mask  Low Port High Port State\n";
 static const char DFAR permitstr[] = "permit";
 static const char DFAR denystr[] = "deny";
 static const char DFAR allstr[] = "all";
-static const char DFAR accesssyntax[] = " Format: tcp access <permit|deny|delete> <dest addr>[/<bits>] [lowport [highport]]\n";
 static const char DFAR deletestr[] = "delete";
-static const char DFAR notfound[] = "Not found.\n";
 static const char DFAR viewretrystr[] = " Retry ";
 static const char DFAR viewtrystr[] = "  Try  ";
 static const char DFAR viewstopped[] = "      Stopped";
@@ -153,7 +188,7 @@ static int
 dotcptr(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool(&Tcp_trace,tracingstr,argc,argv);
 }
@@ -161,15 +196,17 @@ void *p;
 /* Reset lingering FIN Wait 2 state connections */
 static int
 dotcpclean(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
     struct tcb *tcb;
 
     for(tcb=Tcbs;tcb != NULLTCB;tcb = tcb->next){
-        if(tcb->state == TCP_FINWAIT2)
+        if(tcb->state == TCP_FINWAIT2)	{
            reset_tcp(tcb);
+	   tcb = Tcbs;	/* start at the top again */
+	}
     }
     return 0;
 }
@@ -177,9 +214,9 @@ void *p;
 /* Eliminate a TCP connection */
 static int
 dotcpreset(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	register struct tcb *tcb;
 	
@@ -210,7 +247,7 @@ static int
 dotcpirtt(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	struct tcp_rtt *tp;
 
@@ -231,9 +268,9 @@ void *p;
 /* Set smoothed round trip time for specified TCB */
 static int
 dortt(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	register struct tcb *tcb;
 #ifndef TNOS_68K
@@ -252,9 +289,9 @@ void *p;
 /* Force a retransmission */
 static int
 dotcpkick(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	register struct tcb *tcb;
 #ifndef TNOS_68K
@@ -283,7 +320,7 @@ static int
 dotcpmss(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return tcpmss(argc,argv,(void *)&Tcp_mss);
 }
@@ -302,7 +339,7 @@ static int
 dotcpwindow(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return tcpwindow(argc,argv,(void *)&Tcp_window);
 }
@@ -320,7 +357,7 @@ static int
 dotcpsyndata(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return tcpsyndata(argc,argv,(void *)&Tcp_syndata);
 }
@@ -341,7 +378,7 @@ static int
 dotcpretries(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return tcpretries(argc,argv,(void *)&Tcp_retries);
 }
@@ -362,7 +399,7 @@ static int
 dotcpmaxwait(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     return tcpmaxwait(argc,argv,(void *)&Tcp_maxwait);
 }
@@ -383,7 +420,7 @@ static int
 dotcpblimit(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     return tcpblimit(argc,argv,(void *)&Tcp_blimit);
 }
@@ -393,7 +430,7 @@ static int
 dotcpconnect(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 register struct tcb *tcb;
 
@@ -422,7 +459,7 @@ static int
 dotcpstat(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 register struct tcb *tcb;
 
@@ -614,7 +651,7 @@ int
 dotcpview(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 
 {
 	register struct tcb *tcb;
@@ -659,44 +696,44 @@ void *p;
 		strcat(temp,"/");
 		strcat(temp,Tcpstates[(int)tcb->state]);
 		temp[37]=0;
-		k=sprintf(&buf[j],"%-37s",temp);
+		k=SPRINTF((&buf[j],"%-37s",temp));
 		sprintf(temp,"%8lx",ptol(tcb));
 		temp[4]=0;
-		k+=sprintf(&buf[j+k]," %4s",temp);
+		k+=SPRINTF((&buf[j+k]," %4s",temp));
 		if (vtype) {
 		  rxtx_data_compute(tcb,&sent,&recvd);
-		  k+=sprintf(&buf[j+k],"%10lu ",sent);
-		  k+=sprintf(&buf[j+k],"%7lu ",tcb->resent);
-		  k+=sprintf(&buf[j+k],"%10lu ",recvd);
+		  k+=SPRINTF((&buf[j+k],"%10lu ",sent));
+		  k+=SPRINTF((&buf[j+k],"%7lu ",tcb->resent));
+		  k+=SPRINTF((&buf[j+k],"%10lu ",recvd));
 		  sprintf(&buf[j+k],"%7lu",tcb->rerecv);
 		} else {
-		  k+=sprintf(&buf[j+k]," %4u",tcb->backoff);
+		  k+=SPRINTF((&buf[j+k]," %4u",tcb->backoff));
 		  if(tcb->flags.retran)
-		      k+=sprintf(&buf[j+k],viewretrystr);
+		      k+=SPRINTF((&buf[j+k],viewretrystr));
 		  else
-		      k+=sprintf(&buf[j+k],viewtrystr);
+		      k+=SPRINTF((&buf[j+k],viewtrystr));
 		  switch(tcb->timer.state) {
 		       case TIMER_STOP:
-			    k+=sprintf(&buf[j+k],viewstopped);
+			    k+=SPRINTF((&buf[j+k],viewstopped));
 			    break;
 		       case TIMER_RUN:
-			    k+=sprintf(&buf[j+k],viewrun);
+			    k+=SPRINTF((&buf[j+k],viewrun));
 			    if ((long)dur_timer(&tcb->timer)<10000) {
-			      k+=sprintf(&buf[j+k],"%ld/%ld)ms",
+			      k+=SPRINTF((&buf[j+k],"%ld/%ld)ms",
 			       (long)read_timer(&tcb->timer),
-			       (long)dur_timer(&tcb->timer));
+			       (long)dur_timer(&tcb->timer)));
 			    } else {
 			    if (((long)read_timer(&tcb->timer)/1000)>9999) {
-			      k+=sprintf(&buf[j+k],view9999);
+			      k+=SPRINTF((&buf[j+k],view9999));
 			    } else {
-			      k+=sprintf(&buf[j+k],"%ld/%ld)s",
+			      k+=SPRINTF((&buf[j+k],"%ld/%ld)s",
 			       (long)read_timer(&tcb->timer)/1000,
-			       (long)dur_timer(&tcb->timer)/1000);
+			       (long)dur_timer(&tcb->timer)/1000));
 			     }
 			    }
 			    break;
 		       case TIMER_EXPIRE:
-			    k+=sprintf(&buf[j+k],viewexp);
+			    k+=SPRINTF((&buf[j+k],viewexp));
 		  }
 		  for (;k<73;k++)
 		       buf[j+k]=' ';
@@ -757,7 +794,7 @@ static int
 dotcptimer(argc,argv,p)
 int argc ;
 char *argv[] ;
-void *p ;
+void *p OPTIONAL;
 {
   
     return tcptimer(argc,argv,(void *)&tcptimertype);
@@ -768,7 +805,7 @@ static int
 doaccess(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	int32 target;
 	unsigned bits;
@@ -927,7 +964,7 @@ int16 port;
                         mask = 0;       /* GCC bug??      */
                 else
                         mask = ~0L << tmp;
-		if(( accptr->target == (mask & src)) &&
+		if(( accptr->target == (int32)(mask & src)) &&
 		  ((( port >= accptr->lowport ) && (port <= accptr->highport))
 		   || (!accptr->lowport))){
 			return (accptr->status);

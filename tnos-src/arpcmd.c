@@ -43,20 +43,34 @@ static int doarpqueue __ARGS((int argc,char *argv[],void *p));
 static int doarpdupcall __ARGS((int argc,char *argv[],void *p));
 static void dumparp __ARGS((void));
 
+#ifdef CATALOG
+#include "catalog.h"
+
+#define CAT arpcmd_catalog
+
+#define addusage	__STR(0)
+#define noiface		__STR(1)
+#define exptime		__STR(2)
+#define dropusage	__STR(3)
+#define dumpstr		__STR(4)
+#define dumpheader	__STR(5)
+
+#else /* CATALOG */
 static const char DFAR addusage[] = "Usage: arp %s <hostid> ether|ax25|netrom|arcnet|mac <hardware addr> <iface>\n";
-static const char DFAR publishstr[] = "publish";
-static const char DFAR addstr[] = "add";
-static const char DFAR netromstr[] = "netrom";
 static const char DFAR noiface[] = "No such interface %s\n";
-static const char DFAR strCR[] = "%s\n";
-static const char DFAR maxqueue[] = "Max queue";
 static const char DFAR exptime[] = "Expire time for arp entries (in sec.)";
 static const char DFAR dropusage[] = "Usage: arp drop <hostid> ether|ax25|netrom|arcnet|mac <iface>\n";
 static const char DFAR dumpstr[] = "received %u badtype %u bogus addr %u reqst in %u replies %u reqst out %u\n";
 static const char DFAR dumpheader[] = "IP addr         Type           Time Q Address           Interface\n";
+#endif /* CATALOG */
+
+static const char DFAR publishstr[] = "publish";
+static const char DFAR addstr[] = "add";
+static const char DFAR netromstr[] = "netrom";
+static const char DFAR strCR[] = "%s\n";
+static const char DFAR maxqueue[] = "Max queue";
 static const char DFAR unknownstr[] = "[unknown]         ";
 static const char DFAR publishedstr[] = "(published)";
-
 
 static struct cmds DFAR Arpcmds[] = {
 	{ "add",	doarpadd,	0, 4,
@@ -104,7 +118,7 @@ static int
 doarpadd(argc,argvv,p)
 int argc;
 char *argvv[];
-void *p;
+void *p OPTIONAL;
 {
 	char const **argv = (char const **)argvv;
 	int16 hardware;
@@ -207,7 +221,7 @@ static int
 doarpdupcall(argc,argv,p)
 int argc ;
 char *argv[] ;
-void *p;
+void *p OPTIONAL;
 {
 char tmp[AXBUF];
 
@@ -229,7 +243,7 @@ static int
 doarpqueue(argc,argv,p)
 int argc ;
 char *argv[] ;
-void *p;
+void *p OPTIONAL;
 {
     return setint(&Maxarpq,maxqueue,argc,argv);
 }
@@ -241,7 +255,7 @@ static int
 doarpexpire(argc,argv,p)
 int argc ;
 char *argv[] ;
-void *p;
+void *p OPTIONAL;
 {
     return setint(&ArpExpire,exptime,argc,argv);
 }
@@ -252,7 +266,7 @@ static int
 doarpdrop(argc,argvv,p)
 int argc;
 char *argvv[];
-void *p;
+void *p OPTIONAL;
 {
 	char const **argv = (char const **)argvv;
 	int16 hardware;
@@ -311,9 +325,9 @@ void *p;
 /* Flush all automatic entries in the arp cache */
 static int
 doarpflush(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	register struct arp_tab *ap;
 	struct arp_tab *aptmp;
@@ -384,17 +398,17 @@ char *buf;
 	a+=4;
 	free(name);
     } else {
-	a=sprintf(buf,"%4.4s",inet_ntobos(ap->ip_addr));
+	a=SPRINTF((buf,"%4.4s",inet_ntobos(ap->ip_addr)));
     }
 
-    a+=sprintf(&buf[a],"%-15.15s ",inet_ntoa(ap->ip_addr));
-    a+=sprintf(&buf[a],"%-14.14s ",smsg(Arptypes,NHWTYPES,(unsigned)ap->hardware));
-    a+=sprintf(&buf[a],"%4ld ",read_timer(&ap->timer)/1000L);
+    a+=SPRINTF((&buf[a],"%-15.15s ",inet_ntoa(ap->ip_addr)));
+    a+=SPRINTF((&buf[a],"%-14.14s ",smsg(Arptypes,NHWTYPES,(unsigned)ap->hardware)));
+    a+=SPRINTF((&buf[a],"%4ld ",read_timer(&ap->timer)/1000L));
 
     if(ap->state == ARP_PENDING)
-	a+=sprintf(&buf[a],"%1.1u ",len_q(ap->pending));
+	a+=SPRINTF((&buf[a],"%1.1u ",len_q(ap->pending)));
     else
-	a+=sprintf(&buf[a],"  ");
+	a+=SPRINTF((&buf[a],"  "));
 
     if(ap->state == ARP_VALID){
 	if(Arp_type[ap->hardware].format != NULL){
@@ -402,16 +416,16 @@ char *buf;
 	   } else {
 	    e[0]='\0';
 	   }
-       a+=sprintf(&buf[a],"%-17.17s ",e);
+       a+=SPRINTF((&buf[a],"%-17.17s ",e));
     } else {
-       a+=sprintf(&buf[a],unknownstr);
+       a+=SPRINTF((&buf[a],unknownstr));
     }
 
     if (ap->iface)
-	a+=sprintf(&buf[a],"%-6.6s ",ap->iface->name);
+	a+=SPRINTF((&buf[a],"%-6.6s ",ap->iface->name));
 
     if(ap->pub)
-	a+=sprintf(&buf[a],publishedstr);
+	a+=SPRINTF((&buf[a],publishedstr));
 
     return;
 }
@@ -421,7 +435,7 @@ static int
 doarpsort(argc,argv,p)
 int argc ;
 char *argv[] ;
-void *p;
+void *p OPTIONAL;
 {
 	return setbool(&Arp_Sort,"ARP Sort flag",argc,argv);
 }

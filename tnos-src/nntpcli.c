@@ -416,12 +416,13 @@ void *tp, *v1;
 	s = socket(AF_INET,SOCK_STREAM,0);
 	sockmode(s,SOCK_ASCII);
 	if(connect(s,(char *)&fsocket,SOCKSIZE) == -1){
-		cp = sockerr(s);
+		const char *cp2;
+		cp2 = sockerr(s);
 		log(s,"NNTP %s Connect failed: %s",psocket(&fsocket),
-			cp != NULLCHAR ? cp : "");
+			cp2 != NULLCHAR ? cp2 : "");
 		if (nntptrace >= 2)
 			tcmdprintf("NNTP %s Connect failed: %s\n",psocket(&fsocket),
-		cp != NULLCHAR ? cp : "");
+				cp2 != NULLCHAR ? cp2 : "");
 		goto quit;
 	}
 	/* Eat the banner */
@@ -673,7 +674,7 @@ char *msgid;
 	froml[0] = '\0';
 	newgl[0] = '\0';
 	while(fgets(buf,NNTPMAXLEN,tmpf) != NULLCHAR) {
-		if(strncmp(buf,"From: ",6) == 0) {
+		if(strncmp(buf,Hdrs[FROM],6) == 0) {
 			struct timeb t;
 			ftime(&t);
 			rip(&buf[6]);
@@ -681,7 +682,7 @@ char *msgid;
 			if(newgl[0] != '\0')
 				break;
 		}
-		if(strncmp(buf,"Newsgroups: ",12) == 0) {
+		if(strncmp(buf,Hdrs[NEWSGROUPS],12) == 0) {
 			strcpy(newgl,&buf[12]);
 			if(froml[0] != '\0')
 				break;

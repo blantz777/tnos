@@ -125,7 +125,7 @@ char *node ;	/* address of originating node */
 	for (i = 0 ; i < NR4MAXCIRC ; i++) {
 		if ((cb = Nr4circuits[i].ccb) == NULLNR4CB)
 			continue ;		/* not an open circuit */
-		if (cb->yournum == theindex && cb->yourid == id
+		if (cb->yournum == (unsigned) theindex && cb->yourid == (unsigned) id
 		    && addreq(cb->remote.user,user)
 		    && addreq(cb->remote.node,node))
 			return cb ;
@@ -152,7 +152,7 @@ int id ;				/* local circuit id */
 	if ((cb = Nr4circuits[theindex].ccb) == NULLNR4CB)
 		return NULLNR4CB ;
 
-	if (cb->myid == id)
+	if (cb->myid == (unsigned)id)
 		return cb ;
 	else
 		return NULLNR4CB ;
@@ -200,7 +200,7 @@ struct nr4cb *cb ;
 	/* Don't actually set the timers, since this is done */
 	/* in nr4sbuf */
 	
-	for (i = 0 ; i < cb->window ; i++) {
+	for (i = 0 ; (unsigned)i < cb->window ; i++) {
 		t = &cb->txbufs[i].tretry ;
 		t->func = nr4txtimeout ;
 		t->arg = cb ;

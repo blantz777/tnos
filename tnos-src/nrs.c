@@ -178,8 +178,8 @@ char c;		/* Incoming character */
 void
 nrs_recv(dev,v1,v2)
 int dev;
-void *v1;
-void *v2;
+void *v1 OPTIONAL;
+void *v2 OPTIONAL;
 {
 	char c;
 	struct mbuf *bp,*nbp;
@@ -204,9 +204,9 @@ void *v2;
 /* donrstat:  display status of active net/rom serial interfaces */
 int
 donrstat(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	register struct nrs *np;
 	register int i;

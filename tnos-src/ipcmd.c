@@ -52,8 +52,39 @@ static int doiphsize __ARGS((int argc,char *argv[],void *p));
 void dumproute __ARGS((struct route *rp,char *p));
 static int doroutesort __ARGS((int argc,char *argv[],void *p));
 
+#ifdef CATALOG
+#include "catalog.h"
+
+#define CAT ipcmd_catalog
+
+#define encapstr	__STR(0)
+#define accesshdr	__STR(1)
+#define accesssyntax	__STR(2)
+#define rtimerstr	__STR(3)
+#define ttlstr		__STR(4)
+#define iplookstr	__STR(5)
+#define reassembly	__STR(6)
+#define notfound	__STR(7)
+#define noaddroute	__STR(8)
+#define heardhdr	__STR(9)
+#define sortstr		__STR(10)
+#define iphsizestr	__STR(11)
+
+#else /* CATALOG */
 static const char DFAR encapstr[] = "Encapsulation using packet type 4";
 static const char DFAR accesshdr[] = "Source Address  Len Dest Address    Len Interface    Proto Low   High  State\n";
+static const char DFAR accesssyntax[] = " Format: ip access <permit|deny|delete> <proto> <src addr>[/<bits>] <dest addr>[/<bits>] <if name> [low [high]]\n";
+static const char DFAR rtimerstr[] = "IP reasm timeout (sec)";
+static const char DFAR ttlstr[] = "IP Time-to-live";
+static const char DFAR iplookstr[] = "Host %s (%s) unreachable\n";
+static const char DFAR reassembly[] = "Reassembly fragments:\n";
+static const char DFAR notfound[] = "Not found.\n";
+static const char DFAR noaddroute[] = "Can't add route\n";
+static const char DFAR heardhdr[] = "Tcp/Ip systems heard:\nAddress                Port       Since       Pkts\n";
+static const char DFAR sortstr[] = "Route Sort flag";
+static const char DFAR iphsizestr[] = "Max ip-heard";
+#endif /* CATALOG */
+
 static const char DFAR allstr[] = "all";
 static const char DFAR anystr[] = "any";
 static const char DFAR icmpstr[] = "icmp";
@@ -62,26 +93,16 @@ static const char DFAR udpstr[] = "udp";
 static const char DFAR denystr[] = "deny";
 static const char DFAR permitstr[] = "permit";
 static const char DFAR deletestr[] = "delete";
-static const char DFAR accesssyntax[] = " Format: ip access <permit|deny|delete> <proto> <src addr>[/<bits>] <dest addr>[/<bits>] <if name> [low [high]]\n";
-static const char DFAR notfound[] = "Not found.\n";
 static const char DFAR strCR[] = "%s\n";
-static const char DFAR rtimerstr[] = "IP reasm timeout (sec)";
-static const char DFAR ttlstr[] = "IP Time-to-live";
 static const char DFAR defaultstr[] = "default";
 static const char DFAR rspfstr[] = "rspf   ";
 static const char DFAR manstr[] = "man    ";
-static const char DFAR sortstr[] = "Route Sort flag";
 static const char DFAR directstr[] = "direct";
-static const char DFAR noaddroute[] = "Can't add route\n";
-static const char DFAR iplookstr[] = "Host %s (%s) unreachable\n";
 static const char DFAR statdata[] = "(%2u)%-20s%10lu";
-static const char DFAR reassembly[] = "Reassembly fragments:\n";
 static const char DFAR re_src[] = "src %s";
 static const char DFAR re_dest[] = " dest %s";
 static const char DFAR re_id[] = " id %u pctl %u time %lu len %u\n";
 static const char DFAR re_off[] = " offset %u last %u\n";
-static const char DFAR iphsizestr[] = "Max ip-heard";
-static const char DFAR heardhdr[] = "Tcp/Ip systems heard:\nAddress                Port       Since       Pkts\n";
 static const char DFAR hearddata[] = "%-22s %-8s %12s %5ld\n";
 
 
@@ -124,7 +145,7 @@ int
 doencap(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     return setbool(&Encapnew,encapstr,argc,argv);
 }
@@ -145,7 +166,7 @@ static int
 doaccess(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	struct iface *ifp;
 	int32 source,target;
@@ -343,7 +364,7 @@ static int
 doipaddr(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	int32 n;
 
@@ -360,7 +381,7 @@ static int
 dortimer(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setlong(&ipReasmTimeout,rtimerstr,argc,argv);
 }
@@ -368,7 +389,7 @@ static int
 dottl(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setlong(&ipDefaultTTL,ttlstr,argc,argv);
 }
@@ -451,28 +472,28 @@ char *name;
 			free(name);
 		} else {    
 			cp = inet_ntobos(rp->target);
-			a=sprintf(temp,"%4s",cp);
+			a=SPRINTF((temp,"%4s",cp));
 		}
 		cp = inet_ntoa(rp->target);
 	} else {
 		strcpy(temp,defaultstr);    /* Don't really matter, but avoid unknown value */
 		cp = "default";
 	}
-	a+=sprintf(&temp[a],"%-16.16s ",cp);
-	a+=sprintf(&temp[a],"%-4u",rp->bits);
-	a+=sprintf(&temp[a],"%-9.9s ",rp->iface->name);
+	a+=SPRINTF((&temp[a],"%-16.16s ",cp));
+	a+=SPRINTF((&temp[a],"%-4u",rp->bits));
+	a+=SPRINTF((&temp[a],"%-9.9s ",rp->iface->name));
 	if(rp->gateway != 0)
 		cp = inet_ntoa(rp->gateway);
 	else
 		cp = "";
-	a+=sprintf(&temp[a],"%-16.16s ",cp);
-	a+=sprintf(&temp[a],"%-6lu ",rp->metric);
-	a+=sprintf(&temp[a],"%c ",(rp->flags & RTPRIVATE) ? 'P' : ' ');
+	a+=SPRINTF((&temp[a],"%-16.16s ",cp));
+	a+=SPRINTF((&temp[a],"%-6lu ",rp->metric));
+	a+=SPRINTF((&temp[a],"%c ",(rp->flags & RTPRIVATE) ? 'P' : ' '));
 	if(rp->timer.state == TIMER_STOP)	{
-		if(rp->timer.duration == 1) 	a+=sprintf(&temp[a],rspfstr);
-		else 				a+=sprintf(&temp[a],manstr);
+		if(rp->timer.duration == 1) 	a+=SPRINTF((&temp[a],rspfstr));
+		else 				a+=SPRINTF((&temp[a],manstr));
 	} else
-		a+=sprintf(&temp[a],"%-7lu",read_timer(&rp->timer) / 1000L);
+		a+=SPRINTF((&temp[a],"%-7lu",read_timer(&rp->timer) / 1000L));
 	sprintf(&temp[a],"%lu",rp->uses);
 }
 
@@ -482,7 +503,7 @@ static int
 doroutesort(argc,argv,p)
 int argc ;
 char *argv[] ;
-void *p;
+void *p OPTIONAL;
 {
 	return setbool(&Route_Sort,sortstr,argc,argv);
 }
@@ -495,7 +516,7 @@ static int
 doadd(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	struct iface *ifp;
 	int32 dest,gateway;
@@ -570,9 +591,9 @@ void *p;
  */
 static int
 dodrop(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	char *bitp;
 	unsigned bits;
@@ -602,9 +623,9 @@ void *p;
 /* Force a timeout on all temporary routes */
 static int
 doflush(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	register struct route *rp;
 	struct route *rptmp;
@@ -628,9 +649,9 @@ void *p;
 
 static int
 doiplook(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	struct route *rp;
 	int32 addr;
@@ -655,9 +676,9 @@ void *p;
 
 static int
 doipstat(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	register struct reasm *rp;
 	register struct frag *fp;
@@ -701,7 +722,7 @@ static int Maxipheard = MAXIPHEARD;
 static int doiphsize(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     return setint(&Maxipheard,iphsizestr,argc,argv);
 }
@@ -718,9 +739,9 @@ void *p;
 
 int
 doipheard(argc, argv, p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
     struct iph *iph;
 

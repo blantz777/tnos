@@ -88,6 +88,7 @@ int Smtpheaders = 1;
 int	Smtpmode = 0;
 int	Smtpquiet = 0;
 int	UseMX = 0;			/* use MX records in domain lookup */
+int	SMTPnotify = 1;
 
 static struct smtpcli *cli_session[MAXSESSIONS]; /* queue of client sessions  */
 
@@ -103,12 +104,13 @@ static int doquiet __ARGS((int argc,char *argv[],void *p));
 static int doclzw __ARGS((int argc,char *argv[],void *p));
 static int doslzw __ARGS((int argc,char *argv[],void *p));
 #endif
+static int donotify __ARGS((int argc,char *argv[],void *p));
 static int dousemx __ARGS((int argc,char *argv[],void *p));
 static int dosmtpkill __ARGS((int argc,char *argv[],void *p));
 static int dosmtplist __ARGS((int argc,char *argv[],void *p));
 static int dobatch __ARGS((int argc,char *argv[],void *p));
 static void execjobs __ARGS((void));
-static int getresp __ARGS((struct smtpcli *ftp,int mincode));
+static int getresp __ARGS((struct smtpcli *ftp,char *usebuf,int mincode));
 static void logerr __ARGS((struct smtpcli *cb,char *line));
 static struct smtpcli *lookup __ARGS((int32 destaddr));
 static struct smtpcli *newcb __ARGS((void));
@@ -146,6 +148,7 @@ static struct cmds DFAR Smtpcmds[] = {
 	{ "list",	dosmtplist,	0,	0,	NULLCHAR },
 	{ "maxclients",	dosmtpmaxcli,	0,	0,	NULLCHAR },
 	{ "mode",	setsmtpmode,	0,	0,	NULLCHAR },
+	{ "notify",	donotify,	0,	0,	NULLCHAR },
 	{ "quiet",	doquiet,	0,	0,	NULLCHAR },
 #ifdef	LZW
 	{ "reclzw",	doslzw,		0,	0,	NULLCHAR },
@@ -175,7 +178,7 @@ static int
 dodtimeout(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     return setint(&Sdtimer,"Delivery timeout (hours)",argc,argv);
 }
@@ -187,7 +190,7 @@ static int
 dosmtpt4(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     return setint(&Smtpt4,"SMTP T4",argc,argv);
 }
@@ -196,7 +199,7 @@ static int
 dobatch(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool(&Smtpbatch,"SMTP batching",argc,argv);
 }
@@ -206,7 +209,7 @@ static int
 doheaders(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool(&Smtpheaders,"SMTP RFC-822 headers in data for local BBS messages",argc,argv);
 }
@@ -215,18 +218,27 @@ static int
 dobidcheck(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool(&Smtpbidcheck,"SMTP bid checking",argc,argv);
 }
 #endif
+
+static int
+donotify(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+	return setbool(&SMTPnotify,"SMTP incoming mail notification",argc,argv);
+}
 
 #ifdef LZW
 static int
 doclzw(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool(&Smtpclzw,"SMTP send lzw",argc,argv);
 }
@@ -236,7 +248,7 @@ static int
 doquiet(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool(&Smtpquiet,"SMTP quiet",argc,argv);
 }
@@ -246,7 +258,7 @@ static int
 doslzw(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool(&Smtpslzw,"SMTP recv lzw",argc,argv);
 }
@@ -256,7 +268,7 @@ static int
 dousemx(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool(&UseMX,"MX records used",argc,argv);
 }
@@ -264,7 +276,7 @@ static int
 dosmtpmaxcli(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setshort(&Smtpmaxcli,"Max clients",argc,argv);
 }
@@ -273,7 +285,7 @@ static int
 setsmtpmode(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if (argc < 2) {
 		tprintf("smtp mode: %s\n",
@@ -297,7 +309,7 @@ static int
 dogateway(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	int32 n;
 
@@ -316,7 +328,7 @@ static int
 dohopper(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool(&UseHopper,"G8FSL mail hopper",argc,argv);
 }
@@ -327,7 +339,7 @@ static int
 dosmtptrace(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setshort(&Smtptrace,"SMTP tracing",argc,argv);
 }
@@ -336,9 +348,9 @@ void *p;
 /* list jobs waiting to be sent in the mqueue */
 static int
 dosmtplist(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	char tstring[80];
 	char line[20];
@@ -415,9 +427,9 @@ void *p;
 /* kill a job in the mqueue */
 static int
 dosmtpkill(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	char s[SLINELEN];
 	char *cp,c;
@@ -444,7 +456,7 @@ static int
 dotimer(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if(argc < 2){
 		tprintf("smtp timer = %lu/%lu\n",
@@ -461,7 +473,7 @@ void *p;
 
 static void
 dosmtpkick(i,p1,p2)
-int i;
+int i OPTIONAL;
 void *p1, *p2;
 {
 	int32 addr = 0;
@@ -476,7 +488,7 @@ static int
 smtpkick(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     newproc("smtp client",1024,dosmtpkick,0,(void *)argv[1],(void *)argc,0);
     return 0;
@@ -498,8 +510,8 @@ void *t;
  */
 static void
 dosmtptick(t,p1,p2)
-int t;
-void *p1, *p2;
+int t OPTIONAL;
+void *p1, *p2 OPTIONAL;
 {
 	register struct smtpcli *cb;
 	struct smtp_job *jp;
@@ -653,9 +665,9 @@ void *p1, *p2;
  */
 static void
 smtp_send(unused,cb1,p)
-int unused;
+int unused OPTIONAL;
 void *cb1;
-void *p;
+void *p OPTIONAL;
 {
 	register struct smtpcli *cb;
 	register struct list *tp;
@@ -689,11 +701,12 @@ void *p;
     alarm(Smtpt4 * 1000L);
     if(connect(cb->s,(char *)&fsocket,SOCKSIZE) != 0){
         alarm(0L);
+	shutdown (cb->s, 2);	/* K2MF: To make sure it doesn't linger around */
         close_s(cb->s);     /* to make sure it's closed */
 
         /* Selcuk: Let's try other MX's before Gateway */
-        if(UseMX && fsocket.sin_addr.s_addr != Gateway
-        && fsocket.sin_addr.s_addr != Ip_addr) {
+        if(UseMX && (int32) fsocket.sin_addr.s_addr != Gateway
+        && (int32) fsocket.sin_addr.s_addr != Ip_addr) {
             if(resolve_amx(cb->destname,fsocket.sin_addr.s_addr,Altmx)) {
 #ifdef SMTPTRACE
                 if (Smtptrace > 1)
@@ -715,7 +728,7 @@ void *p;
             }
         }
 
-        if(Smtpt4 && Gateway && (fsocket.sin_addr.s_addr != Gateway) 
+        if(Smtpt4 && Gateway && ((int32)fsocket.sin_addr.s_addr != Gateway) 
 #ifdef HOPPER
            && (Gateway != Ip_addr)       /* g8fsl via g0mhd */
 #endif
@@ -756,11 +769,16 @@ connected:
 	pwait (NULL);
 
 #ifdef	LZW
-	rcode = getresp(cb,200);
+	rcode = getresp(cb,cb->buf,200);
 	if(rcode == -1 || rcode >= 400)
 		goto quit;
 
-	if(Smtpclzw) {
+	/* even if LZW is enabled, don't use it for local connections */
+#if 1
+	if (Smtpclzw && strncmp (&cb->buf[4], Hostname, strlen(Hostname))) {
+#else
+	if (Smtpclzw && ismyaddr (fsocket.sin_addr.s_addr) != NULLIF) {
+#endif
 		char cpp[LINELEN];
 		sendcmd(cb,"XLZW %d %d\n",Lzwbits,Lzwmode);
 		usflush(cb->s);
@@ -773,7 +791,7 @@ connected:
 #endif
 		rcode = lzwmode = lzwbits = 0;
 		sscanf(cpp,"%d %d %d",&rcode,&lzwbits,&lzwmode);
-        if((rcode >= 200) && (rcode < 300)) {
+		if((rcode >= 200) && (rcode < 300)) {
 			smtpbatch = 1;
 			if(lzwmode != Lzwmode || lzwbits != Lzwbits) {
 				lzwmode = LZWCOMPACT;
@@ -789,7 +807,7 @@ connected:
 #else
 	smtpbatch = Smtpbatch;
 	if(!smtpbatch){
-		rcode = getresp(cb,200);
+		rcode = getresp(cb,NULLCHAR,200);
 		if(rcode == -1 || rcode >= 400)
 			goto quit;
 	}
@@ -797,7 +815,7 @@ connected:
 	/* Say HELO */
 	sendcmd(cb,"HELO %s\n",Hostname);
 	if(!smtpbatch){
-		rcode = getresp(cb,200);
+		rcode = getresp(cb,NULLCHAR,200);
 		if(rcode == -1 || rcode >= 400)
 			goto quit;
 	}
@@ -811,7 +829,7 @@ connected:
 		/* Send MAIL and RCPT commands */
 		sendcmd(cb,"MAIL FROM:<%s>\n",cb->jobq->from);
 		if(!smtpbatch){
-			rcode = getresp(cb,200);
+			rcode = getresp(cb,NULLCHAR,200);
 			if(rcode == -1 || rcode >= 400)
 				goto quit;
 		}
@@ -820,7 +838,7 @@ connected:
 		for (tp = cb->jobq->to; tp != NULLLIST; tp = tp->next){
 			sendcmd(cb,"RCPT TO:<%s>\n",tp->val);
 			if(!smtpbatch){
-				rcode = getresp(cb,200);
+				rcode = getresp(cb,NULLCHAR,200);
 				if(rcode == -1)
 					goto quit;
 				if(rcode < 400)
@@ -832,7 +850,7 @@ connected:
 		sendcmd(cb,"DATA\n");
 		pwait (NULL);
 		if(!smtpbatch){
-			rcode = getresp(cb,200);
+			rcode = getresp(cb,NULLCHAR,200);
 			if(rcode == -1 || rcode >= 400)
 				goto quit;
 		}
@@ -847,7 +865,7 @@ connected:
 #else
 			for(i= init ? 3 : 1;i > 0;i--){
 #endif
-				rcode = getresp(cb,200);
+				rcode = getresp(cb,NULLCHAR,200);
 				if(rcode == -1 || rcode >= 400)
 					goto quit;
 			}
@@ -855,7 +873,7 @@ connected:
 
 			/* Now process the responses to the RCPT commands */
 			for(i=rcpts;i!=0;i--){
-				rcode = getresp(cb,200);
+				rcode = getresp(cb,NULLCHAR,200);
 				if(rcode == -1)
 					goto quit;
 				if(rcode < 400)
@@ -866,7 +884,7 @@ connected:
 			 * Some servers will return failure here if no recipients
 			 * are valid, some won't.
 			 */
-			rcode = getresp(cb,200);
+			rcode = getresp(cb,NULLCHAR,200);
 			if(rcode == -1 || rcode >= 400)
 				goto quit;
 
@@ -880,7 +898,7 @@ connected:
 		smtpsendfile(cb);
 
 		/* Wait for the OK response */
-		rcode = getresp(cb,200);
+		rcode = getresp(cb,NULLCHAR,200);
 		if(rcode == -1)
 			goto quit;
 		pwait (NULL);
@@ -910,7 +928,7 @@ connected:
 			 */
 			sendcmd(cb,"RSET\n");
 			/* Wait for response */
-			rcode = getresp(cb,200);
+			rcode = getresp(cb,NULLCHAR,200);
 			if(rcode == -1)
 				goto quit;
 		}
@@ -1302,13 +1320,15 @@ int arg1,arg2,arg3,arg4;
 
 /* Wait for, read and display response from server. Return the result code. */
 static int
-getresp(cb,mincode)
+getresp(cb,usebuf, mincode)
 struct smtpcli *cb;
+char *usebuf;
 int mincode;	/* Keep reading until at least this code comes back */
 {
 	int rval;
-	char line[LINELEN];
+	char buf[LINELEN], *line;
 
+	line = (usebuf) ? usebuf : buf;
 	usflush(cb->s);
 	for(;;){
 		pwait (NULL);

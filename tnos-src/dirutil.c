@@ -252,7 +252,7 @@ int
 docd(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if(argc > 1){
 		if (!dir_ok(argv[1],Command->curdirs)) {
@@ -287,7 +287,7 @@ char **margv;
 
 char *
 defpath (curdirs,path)
-struct cur_dirs *curdirs;
+struct cur_dirs *curdirs OPTIONAL;
 char *path;
 {
 #if !defined(TNOS_68K) && !defined(UNIX)
@@ -364,9 +364,9 @@ void *p;
 /* Create directory */
 int
 domkd(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 char path[128];
 	
@@ -383,9 +383,9 @@ char path[128];
 /* Remove directory */
 int
 dormd(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 char path[128];
 	

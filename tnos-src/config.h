@@ -117,6 +117,8 @@
 
 
 /* Assorted Software options */
+#undef  STRICT_CALLS	1	/* enforce valid callsigns for login & PBBS fwd */
+#define CATALOG		1	/* Use cataloged strings from disk */
 #define QRZCALLB	1	/* Include QRZ callbook support */
 #define POOLED		1	/* use POOLED allocations where possible */
 #define VERSION_ON_FILE	1	/* Version command reads file */

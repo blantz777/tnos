@@ -440,10 +440,10 @@ ip_encap(bp,iface,gateway,prec,del,tput,rel)
 struct mbuf *bp;
 struct iface *iface;
 int32 gateway;
-int prec;
-int del;
-int tput;
-int rel;
+int prec OPTIONAL;
+int del OPTIONAL;
+int tput OPTIONAL;
+int rel OPTIONAL;
 {
 	struct ip ip;
 

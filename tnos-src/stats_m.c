@@ -60,9 +60,9 @@ void *p;
 
 int
 doSTATclear_msg(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	if(Curproc->input != Command->input)
 		tputs (STAT_cannotclear);
@@ -79,9 +79,9 @@ void *p;
 
 int
 STATgeneral_msg(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 char buf1[26], buf2[26], buf3[36];
 int temp, l;
@@ -100,8 +100,8 @@ int highest[2], second[2];
 	sprintf (buf2, "%ld", msgstats.hour[1]);
 	tprintf ("  %24.24s: %-26.26s%-24.24s\n", "Messages this hour",
 		buf1, buf2);
-	sprintf (buf1, "%d", (msgstats.days) ? (int)(msgstats.messages[0] / msgstats.days) : (int)msgstats.messages[0]);
-	sprintf (buf2, "%d", (msgstats.days) ? (int)(msgstats.messages[1] / msgstats.days) : (int)msgstats.messages[1]);
+	sprintf (buf1, "%d", (msgstats.days > 1) ? (int)((msgstats.messages[0] - msgstats.day[0] + (msgstats.days - 2)) / (msgstats.days - 1)) : (int)msgstats.messages[0]);
+	sprintf (buf2, "%d", (msgstats.days > 1) ? (int)((msgstats.messages[1] - msgstats.day[1] + (msgstats.days - 2)) / (msgstats.days - 1)) : (int)msgstats.messages[1]);
 	tprintf ("  %24.24s: %-26.26s%-24.24s\n", "Average messages per day",
 		buf1, buf2);
 	highest[0] = highest[1] = -1;
@@ -123,9 +123,9 @@ int highest[2], second[2];
 
 int
 STATdaily_msg(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	tprintf (dailyhdr, messagesstr);
 	tprintf (msgdailyhdr, STAT_emptystr,incomingstr);
@@ -137,9 +137,9 @@ void *p;
 
 int
 STATweekly_msg(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	tprintf (weeklyhdr, messagesstr);
 	tprintf (msgweeklyhdr, STAT_emptystr,incomingstr);
@@ -151,9 +151,9 @@ void *p;
 
 int
 STATmonthly_msg(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	tprintf (monthlyhdr, messagesstr);
 	tprintf (msgmonthlyhdr, STAT_emptystr,incomingstr);
@@ -165,9 +165,9 @@ void *p;
 
 int
 STATyearly_msg(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	tprintf (yearlyhdr, messagesstr);
 	tprintf (msgyearlyhdr, STAT_emptystr,incomingstr);
@@ -207,38 +207,23 @@ void
 savestats_msg(void)
 {
 FILE *fp;
-int k;
 char buffer[256];
 
 	sprintf (buffer, "%s/message", STATSDir);
 	fp = fopen (buffer, "w");
 	if (fp != NULLFILE)	{
-		fprintf (fp, "Days: %ld\nMessages[0]: %ld\nMessages[1]: %ld\n",
+		fprintf (fp, "Days: %ld\nMessages: %ld %ld\n",
 			msgstats.days, msgstats.messages[0], msgstats.messages[1]);
-		for (k = 0; k < 24; k++)
-			fprintf (fp, "Hourly[%d][0]: %ld\nHourly[%d][1]: %ld\n",
-				k, msgstats.hourly[k][0], k, msgstats.hourly[k][1]);
-		for (k = 0; k < 7; k++)
-			fprintf (fp, "Daily[%d][0]: %ld\nDaily[%d][1]: %ld\n",
-				k, msgstats.daily[k][0], k, msgstats.daily[k][1]);
-		for (k = 0; k < 31; k++)
-			fprintf (fp, "Monthly[%d][0]: %ld\nMonthly[%d][1]: %ld\n",
-				k, msgstats.monthly[k][0], k, msgstats.monthly[k][1]);
-		for (k = 0; k < 12; k++)
-			fprintf (fp, "Yearly[%d][0]: %ld\nYearly[%d][1]: %ld\n",
-				k, msgstats.yearly[k][0], k, msgstats.yearly[k][1]);
-		fprintf (fp, "Hour[0]: %ld\nHour[1]: %ld\n",
-			msgstats.hour[0], msgstats.hour[1]);
-		fprintf (fp, "Day[0]: %ld\nDay[1]: %ld\n",
-			msgstats.day[0], msgstats.day[1]);
-		fprintf (fp, "Month[0]: %ld\nMonth[1]: %ld\n",
-			msgstats.month[0], msgstats.month[1]);
-		fprintf (fp, "Start: %ld\n", msgstats.start);
-		fprintf (fp, "Last: %ld\n", msgstats.last);
-		fclose (fp);
+		saveastat (fp, 24, &msgstats.hourly[0][0], "Hourly");
+		saveastat (fp, 7, &msgstats.daily[0][0], "Daily");
+		saveastat (fp, 31, &msgstats.monthly[0][0], "Monthly");
+		saveastat (fp, 12, &msgstats.yearly[0][0], "Yearly");
+		fprintf (fp, "Hour: %ld %ld\n", msgstats.hour[0], msgstats.hour[1]);
+		fprintf (fp, "Day: %ld %ld\n", msgstats.day[0], msgstats.day[1]);
+		fprintf (fp, "Month: %ld %ld\n", msgstats.month[0], msgstats.month[1]);
+		finishSavingStat (fp, &msgstats.start);
 	} else
 		log (-1, "Can't open stats file '%s/message'", STATSDir);
-	pwait (NULL);
 }
 
 

@@ -108,10 +108,8 @@ extern void screendaemon __ARGS((int i, void *v1, void *v2));
 extern void statsdaemon __ARGS((int i, void *v1, void *v2));
 #endif
 
-#if 0
 #ifdef UNIX
 extern int dopipe __ARGS((int argc,char *argv[],void *p));
-#endif
 #endif
 
 #ifdef BBSIMPORT
@@ -275,8 +273,8 @@ int WantBootp = 0;
 
 int
 bootp_validPacket(ip,bpp)
-struct ip *ip;
-struct mbuf **bpp;
+struct ip *ip OPTIONAL;
+struct mbuf **bpp OPTIONAL;
 {
 	return 0;
 }
@@ -306,7 +304,7 @@ struct daemon Daemons[] = {
 	{ NULLCHAR,	0,	NULLVFP((int, void *, void *)) }
 };
 
-struct iftype Iftypes[] = {
+struct iftype DFAR Iftypes[] = {
 	/* This entry must be first, since Loopback refers to it */
 	{ "None",	NULL,		NULL,		NULL,
 	  NULL,		CL_NONE,	0 },
@@ -1060,7 +1058,7 @@ extern int Ax25_autoroute;
 void
 axip(iface,axp,src,dest,bp,mcast)
 struct iface *iface;
-struct ax25_cb *axp;
+struct ax25_cb *axp OPTIONAL;
 char *src;
 char *dest;
 struct mbuf *bp;
@@ -1081,11 +1079,11 @@ int mcast;
 static void
 axarp(iface,axp,src,dest,bp,mcast)
 struct iface *iface;
-struct ax25_cb *axp;
-char *src;
-char *dest;
+struct ax25_cb *axp OPTIONAL;
+char *src OPTIONAL;
+char *dest OPTIONAL;
 struct mbuf *bp;
-int mcast;
+int mcast OPTIONAL;
 {
 	(void)arp_input(iface,bp);
 }
@@ -1094,11 +1092,11 @@ int mcast;
 static void
 axrarp(iface,axp,src,dest,bp,mcast)
 struct iface *iface;
-struct ax25_cb *axp;
-char *src;
-char *dest;
+struct ax25_cb *axp OPTIONAL;
+char *src OPTIONAL;
+char *dest OPTIONAL;
 struct mbuf *bp;
-int mcast;
+int mcast OPTIONAL;
 {
 	(void)rarp_input(iface,bp);
 }
@@ -1110,7 +1108,7 @@ axnr(iface,axp,src,dest,bp,mcast)
 struct iface *iface;
 struct ax25_cb *axp;
 char *src;
-char *dest;
+char *dest OPTIONAL;
 struct mbuf *bp;
 int mcast;
 {
@@ -1367,9 +1365,9 @@ struct mbuf *bp;
 /* Process packets in the Hopper */
 static void
 network(i,v1,v2)
-int i;
-void *v1;
-void *v2;
+int i OPTIONAL;
+void *v1 OPTIONAL;
+void *v2 OPTIONAL;
 {
 	struct mbuf *bp;
 	struct phdr phdr;

@@ -55,7 +55,7 @@ struct suspended {
 static void
 tip_in(dev,n1,n2)
 int dev;
-void *n1,*n2;
+void *n1,*n2 OPTIONAL;
 {
 	struct tipcb *tip;
 	struct mbuf *bp;
@@ -334,9 +334,9 @@ void *p;
 }
 int
 tip0(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char const *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	register struct iface *ifp;
 	struct tipcb *tip, *prev = NULLTIP;
@@ -432,7 +432,7 @@ int
 telnet1(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return (installserver (argc, argv, &Stelnet, "Telnet listener", IPPORT_TELNET,
 		"mbox", mbx_incom,2048, (void *)TELNET_LINK));
@@ -440,9 +440,9 @@ void *p;
 /* Stop telnet server */
 int
 telnet0(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	return (deleteserver (&Stelnet));
 }

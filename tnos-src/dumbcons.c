@@ -24,7 +24,7 @@ static struct termios old_tty, new_tty;
 static int Suspense, ttyed;
 
 static int
-dumb_init(const struct sessmgr_sw *sm)
+dumb_init(const struct sessmgr_sw *sm OPTIONAL)
 {
     if ((ttyed = (tcgetattr(0, &old_tty) != -1)))
     {
@@ -41,14 +41,14 @@ dumb_init(const struct sessmgr_sw *sm)
 }
 
 static void
-dumb_end(const struct sessmgr_sw *sm)
+dumb_end(const struct sessmgr_sw *sm OPTIONAL)
 {
     if (ttyed && !Suspense)
 	tcsetattr(0, TCSADRAIN, &old_tty);
 }
 
 static void
-dumb_suspend(const struct sessmgr_sw *sm)
+dumb_suspend(const struct sessmgr_sw *sm OPTIONAL)
 {
     if (!Suspense++)
     {
@@ -59,7 +59,7 @@ dumb_suspend(const struct sessmgr_sw *sm)
 }
 
 static void
-dumb_resume(const struct sessmgr_sw *sm)
+dumb_resume(const struct sessmgr_sw *sm OPTIONAL)
 {
     if (!--Suspense)
     {
@@ -71,7 +71,7 @@ dumb_resume(const struct sessmgr_sw *sm)
 }
 
 static int
-dumb_swap(const struct sessmgr_sw *sm, void *old, void *new)
+dumb_swap(const struct sessmgr_sw *sm OPTIONAL, void *old, void *new)
 {
     int c;
 
@@ -89,79 +89,80 @@ dumb_swap(const struct sessmgr_sw *sm, void *old, void *new)
 }
 
 static void
-dumb_putch(const struct sessmgr_sw *sm, void *dp, int c)
+dumb_putch(const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL, int c)
 {
     putchar(c);
 }
 
 static void
-dumb_clreol(const struct sessmgr_sw *sm, void *dp)
+dumb_clreol(const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL)
 {
 }
 
 static void
-dumb_rflush(const struct sessmgr_sw *sm, void *dp)
+dumb_rflush(const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL)
 {
 }
 
 static void
-dumb_flush(const struct sessmgr_sw *sm, void *dp)
+dumb_flush(const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL)
 {
     if (!Suspense)
 	fflush(stdout);
 }
 
 static void *
-dumb_create(const struct sessmgr_sw *sm, struct session *sp)
+dumb_create(const struct sessmgr_sw *sm OPTIONAL, struct session *sp)
 {
     return (void *) (sp - Sessions + 1);
 }
 
 static void
-dumb_destroy(const struct sessmgr_sw *sm, void *dp)
+dumb_destroy(const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL)
 {
 }
 
 static void
-dumb_clrscr(const struct sessmgr_sw *sm, void *dp)
+dumb_clrscr(const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL)
 {
 }
 
 static int
-dumb_wherex(const struct sessmgr_sw *sm, void *dp)
+dumb_wherex(const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL)
 {
     return -1;
 }
 
 static int
-dumb_wherey(const struct sessmgr_sw *sm, void *dp)
+dumb_wherey(const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL)
 {
     return -1;
 }
 
 static void
-dumb_window(const struct sessmgr_sw *sm, void *dp, int x1, int y1, int x2,
-	      int y2)
+dumb_window(const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL,
+	int x1 OPTIONAL, int y1 OPTIONAL, int x2 OPTIONAL, int y2 OPTIONAL)
 {
 }
 
 static void
-dumb_gotoxy(const struct sessmgr_sw *sm, void *dp, int x, int y)
+dumb_gotoxy(const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL,
+	int x OPTIONAL, int y OPTIONAL)
 {
 }
 
 static void
-dumb_high(const struct sessmgr_sw *sm, void *dp)
+dumb_high(const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL)
 {
 }
 
 static void
-dumb_norm(const struct sessmgr_sw *sm, void *dp)
+dumb_norm(const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL)
 {
 }
 
 static void
-dumb_cursor(const struct sessmgr_sw *sm, void *dp, int c)
+dumb_cursor(const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL, int c OPTIONAL)
 {
 }
 
@@ -171,7 +172,7 @@ dumb_cursor(const struct sessmgr_sw *sm, void *dp, int c)
  */
 
 static int
-dumb_kbread(const struct sessmgr_sw *sm, void *dp)
+dumb_kbread(const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL)
 {
     unsigned char ch;
     int i;

@@ -28,9 +28,9 @@ static void tip_out __ARGS((int dev,void *n1,void *n2));
 /* Execute user telnet command */
 int
 dotip(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	struct session *sp;
 	register struct iface *ifp;
@@ -106,7 +106,7 @@ void *p;
 static void
 tip_out(dev,n1,n2)
 int dev;
-void *n1,*n2;
+void *n1 OPTIONAL,*n2 OPTIONAL;
 {
 	struct mbuf *bp;
 	int c;

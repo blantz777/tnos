@@ -170,7 +170,7 @@ struct iface *iface;
  */
 int
 #ifdef PROTOTYPES
-kiss_attach(int argc,char **argv,void *p)
+kiss_attach(int argc,char **argv,void *p OPTIONAL)
 #else
 kiss_attach(argc,argv,p)
 int argc;

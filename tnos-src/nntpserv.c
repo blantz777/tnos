@@ -114,6 +114,44 @@ static const char *commands[] = {
 	NULLCHAR
 };
 
+
+#ifdef CATALOG
+#include "catalog.h"
+
+#define CAT nntpserv_catalog
+
+#define artmsg		__STR(0)
+#define info		__STR(1)
+#define xinfo		__STR(2)
+#define debug		__STR(3)
+#define nnversion	__STR(4)
+#define slave		__STR(5)
+#define closing		__STR(6)
+#define listarticle	__STR(7)
+#define retrieve	__STR(8)
+#define head		__STR(9)
+#define body		__STR(10)
+#define statistics	__STR(11)
+#define sepcmd		__STR(12)
+#define newnews_t	__STR(13)
+#define transok		__STR(14)
+#define sendart		__STR(15)
+#define nogroup		__STR(16)
+#define noselect	__STR(17)
+#define nonext		__STR(18)
+#define noprev		__STR(19)
+#define noart		__STR(20)
+#define notwanted	__STR(21)
+#define transnotok	__STR(22)
+#define badsyntax	__STR(23)
+#define error		__STR(24)
+#define nospace		__STR(25)
+#define lowmem		__STR(26)
+#define fatal		__STR(27)
+#define quitcmd		__STR(28)
+#define help		__STR(29)
+
+#else /* CATALOG */
 static const char DFAR artmsg[] 	= " Article retrieved - ";
 
 static const char DFAR info[]		= "100 %s Info:\n";
@@ -151,6 +189,8 @@ static const char DFAR fatal[]		= "503 Fatal error FILE %s\n";
 static const char DFAR quitcmd[]	= "QUIT\n";
 static const char DFAR help[]		= "NNTP Server 1992,\n\n100 ARTICLE  BODY  GROUP   HEAD  HELP IHAVE\n100 LAST     LIST  NEWNEWS NEXT  QUIT STAT\n";
 
+#endif /* CATALOG */
+
 static void near
 rip2(register char *s)
 {
@@ -169,11 +209,7 @@ rip2(register char *s)
  * returncode: NULLFILE if error; filepointer success
  */
 static FILE *
-#ifdef MSDOS
-open_file(char *name, const char *mode, int s, int t)
-#else
 open_file(const char *name, const char *mode, int s, int t)
-#endif
 {
 	FILE *f;
 
@@ -220,11 +256,7 @@ temp_file(int s, int t)
  * returncode: -1 error; 0 success
  */
 static int near
-#ifdef MSDOS
-make_dir(char *path, int s)
-#else
 make_dir(const char *path, int s)
-#endif
 {
 #ifdef	MSDOS
 	char *cp;
@@ -343,7 +375,11 @@ check_file(const char *path)
 	if(path == NULLCHAR)
 		return -1;
 	if(access(path,0))
-		return close(creat(path,S_IWRITE));
+#ifdef sun
+            return close(creat(path,S_IRUSR|S_IWUSR|S_IRGRP|S_IROTH));
+#else
+ 		return close(creat(path,S_IWRITE));
+#endif
 	return 0;
 }
 
@@ -738,15 +774,19 @@ xfer_article2(FILE *f, struct nntpsv *mp)
 		if (fgets(line,LINELEN,f) == NULL)
 			break;
 		rip2(line);
-        if (strnicmp(line,Hdrs[FROM],6) == 0) {
+		if (strnicmp(line,Hdrs[FROM],6) == 0) {
 			p = strchr(line,' ') + 1;
 			from = strdup(p);
+			if (group)
+				break;
 			continue;
 		}
-        if (strnicmp(line,Hdrs[NEWSGROUPS],12) == 0) {
+		if (strnicmp(line,Hdrs[NEWSGROUPS],12) == 0) {
 			p = strchr(line,' ') + 1;
 			group = strdup(p);
-			break;
+			if (from)
+				break;
+			continue;
 		}
 	}
 	time(&currtime);

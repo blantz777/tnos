@@ -2,6 +2,7 @@
 #include <ctype.h>
 #include "global.h"
 #include "color.h"
+#include "socket.h"
 
 #ifndef DEMO
 #undef DEMO

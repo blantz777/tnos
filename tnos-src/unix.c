@@ -15,6 +15,9 @@
 #undef IS_LITTLE_ENDIAN
 #endif
 #include <stdio.h>
+#ifdef __bsdi__
+#include <stdlib.h>
+#endif
 #include <ctype.h>
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -561,7 +564,11 @@ ouch(int sig)
     if (fork() == 0)
     {
 	sigaction(sig, &sa, (struct sigaction *) 0);
+#ifdef sun
+	kill(getpid(), sig);
+#else
 	raise(sig);
+#endif
     }
     detach_all_asy();
     exit(1);
@@ -649,9 +656,13 @@ deinit_tick(void)
 }
 
 static void
-cleanup (int sig)
+cleanup (int sig OPTIONAL)
 {
+#if 0
+	where_outta_here ((sig == SIGHUP) ? 1 : 0);
+#else
 	where_outta_here (0);
+#endif
 }
 
 
@@ -673,6 +684,9 @@ struct sigaction sa;
     sa.sa_handler = cleanup;
     sa.sa_flags = 0;
     sigaction(SIGTERM, &sa, (struct sigaction *) 0);
+#if 0
+    sigaction(SIGHUP, &sa, (struct sigaction *) 0);
+#endif
     if (!no_itimer)
 	init_tick();
 }
@@ -698,7 +712,7 @@ giveup()
 #ifdef SHELL
 
 int
-doshell(int argc, char **argv, void *p)
+doshell(int argc, char **argv, void *p OPTIONAL)
 {
     struct sigaction sa, old_int, old_quit;
     int ac, pid;

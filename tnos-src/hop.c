@@ -81,7 +81,7 @@ static int
 hopnum(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	int16 r;
 	int16 x = Hopquery;
@@ -100,7 +100,7 @@ static int
 hoptrace(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool(&Hoptrace,"HOPCHECK tracing",argc,argv);
 }
@@ -110,7 +110,7 @@ static int
 hopttl(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	int16 r;
 	int16 x = Hopmaxttl;
@@ -128,7 +128,7 @@ static int
 hopwait(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	int16 r;
 	int16 x = Hopmaxwait;
@@ -147,7 +147,7 @@ static int
 hopcheck(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	struct session *sp;		/* Session for trace output */
 	int s;				/* Socket for queries */

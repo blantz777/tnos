@@ -18,11 +18,13 @@
 #include "commands.h"
 #include "tty.h"
 #include "timer.h"
+#ifndef sun
 #include <time.h>
+#endif
 #include "cmdparse.h"
 #ifdef UNIX
 #include <sys/param.h>
-#ifdef BSD
+#if defined(BSD) || defined(sun)
 #include <sys/time.h>
 #endif
 #endif
@@ -58,16 +60,16 @@ void *p;
 
 static int
 dordateserver(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	struct sockaddr_in sock;
 	int s,i_state;
 	struct mbuf *bp;
 	struct timer *t;
 	time_t rtime, raw_time;
-#ifdef BSD
+#if defined(BSD) || defined(sun)
 	struct timeval tv;
 #endif
 
@@ -114,7 +116,7 @@ void *p;
 		rtime += (rdate_offset*3600L);
 		/* Set the system time */
 		i_state = dirps();
-#ifdef BSD
+#if defined(BSD) || defined(sun)
 		tv.tv_sec = rtime;
 		tv.tv_usec = 0;
 		settimeofday(&tv, NULL);
@@ -123,8 +125,8 @@ void *p;
 #endif
 		restore(i_state);
 		log(s,"RDATE:Clock set to %s from %s\n",ctime(&rtime),argv[1]);
-		printf("\nTime received from %s - %s",argv[1],ctime(&raw_time));
-		printf("System time set to %s\n",ctime(&rtime));
+		tcmdprintf("\nTime received from %s - %s",argv[1],ctime(&raw_time));
+		tcmdprintf("System time set to %s\n",ctime(&rtime));
 		free_q(&bp);
 	}
 	close_s(s);
@@ -149,7 +151,7 @@ static int
 dordateoff(argc, argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if(argc < 2) {
 		tprintf("Usage: 'rdate offset <+-hours>' - Current Offset %d Hours\n",rdate_offset);

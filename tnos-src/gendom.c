@@ -1,10 +1,14 @@
 /* Here is a program to convert your hosts.net to domain.txt */
 #include <stdio.h>
+#ifdef __bsdi__
+#include <stdlib.h>
+#endif
 #include <ctype.h>
 #include <string.h>
 
 #define LINELEN 256
 /* copyright 1989 - John D. Hays, KD7UW */
+void
 main(int argc,char *argv[])
 {
 

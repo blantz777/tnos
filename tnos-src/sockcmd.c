@@ -24,7 +24,7 @@ int
 dosock(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	register struct usock *up;
 	int s,i;
@@ -81,7 +81,7 @@ void *p;
 	 up->flag == SOCK_ASCII ? "ascii" : "binary");
 	if(up->eol[0] != '\0'){
 		tputs(" eol seq:");
-		for(i=0;up->eol[i] != '\0' && i<sizeof(up->eol);i++)
+		for(i=0;up->eol[i] != '\0' && i < (int)sizeof(up->eol);i++)
 			tprintf(" %02x",up->eol[i]);
 	}
     tprintf("  Since: %s",ctime(&up->created));
@@ -129,9 +129,9 @@ void *p;
  */
 int
 dokicksocket(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     register struct usock *up;
     int s;  /*socket to kick*/

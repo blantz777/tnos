@@ -1,4 +1,5 @@
 /* version control information */
+#include <ctype.h>
 #include "config.h"
 #ifndef VERSION_FILE_BUILD
 #include "mbuf.h"
@@ -14,10 +15,16 @@
 #endif
 
 
+#ifdef MAKEELF
+#define ELF "/ELF"
+#else
+#define ELF ""
+#endif
+
 #ifdef UNIX
-char Version[] = "KO4KS-TNOS/Linux v"VERSION;
-char shortversion[] = "TNOS"VERSION"/L";
-char statversion[] = " TNOS/L v"VERSION" [%2d] ";
+char Version[] = "KO4KS-TNOS/Unix v"VERSION""ELF;
+char shortversion[] = "TNOS"VERSION"/U";
+char statversion[] = " TNOS/U v"VERSION" [%2d] ";
 #else
 char Version[] = "KO4KS-TNOS v"VERSION;
 char shortversion[] = "TNOS"VERSION;
@@ -44,13 +51,13 @@ char Version2[] = "This version by Brian A. Lantz, KO4KS\n";
 #define STATE "  release"
 #define TRAILER ""
 #endif
-char DFAR Tnosversion[] = "               T  N  O  S    -  Tampa Network Operating System\n                           "STATE" version "VERSION"\n"TRAILER"\n";
+char DFAR Tnosversion[] = "               T  N  O  S    -  Tampa Network Operating System\n                           "STATE" version "VERSION""ELF"\n"TRAILER"\n";
 #endif
 
 #ifdef ALLCMD
 int
 #ifdef PROTOTYPES
-doversion(int argc,char *argv[],void *p)
+doversion(int argc,char *argv[],void *p OPTIONAL)
 #else
 doversion(argc,argv,p)
 int argc;
@@ -507,6 +514,9 @@ int k;
 #endif
 #ifdef UNIX
     tputs("Linux/Unix/POSIX modifications by Brandon S. Allbery & Brian A. Lantz\n");
+#endif
+#ifdef __bsdi__
+    tputs("BSD/OS modifications by Dave VK2KFU and Kirk VE6KIK\n");
 #endif
 
 #ifdef MONITOR

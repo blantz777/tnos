@@ -124,15 +124,15 @@ struct mbuf **bpp;
 /************************************************************************/
 void
 fsm_no_action(fsm_p)
-struct fsm_s *fsm_p;
+struct fsm_s *fsm_p OPTIONAL;
 {
 	PPP_DEBUG_ROUTINES("fsm_no_action()");
 }
 int
 fsm_no_check(fsm_p, hdr, bp)
-struct fsm_s *fsm_p;
-struct config_hdr *hdr;
-struct mbuf *bp;
+struct fsm_s *fsm_p OPTIONAL;
+struct config_hdr *hdr OPTIONAL;
+struct mbuf *bp OPTIONAL;
 {
 	PPP_DEBUG_ROUTINES("fsm_no_check()");
 	return 0;

@@ -33,7 +33,7 @@ int dolzw __ARGS((int argc,char **argv,void *p));
 
 int
 #ifdef PROTOTYPES
-dolzw(int argc,char **argv,void *p)
+dolzw(int argc,char **argv,void *p OPTIONAL)
 #else
 dolzw(argc,argv,p)
 int argc;
@@ -260,7 +260,7 @@ char data;
 			z = (struct zfast *) bp->data;
 		}
 	}
-	if(bp->size - bp->cnt >= sizeof(struct zfast)) {
+	if(bp->size - bp->cnt >= (int) sizeof(struct zfast)) {
 		z = (struct zfast *) &bp->data[bp->cnt];
 		bp->cnt += sizeof(struct zfast);
 	}

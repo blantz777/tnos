@@ -25,8 +25,23 @@ static int doicmptimeexceed __ARGS((int argc, char *argv[],void *p));
 static void pingtx __ARGS((int s,void *ping1,void *p));
 static void pinghdr __ARGS((struct session *sp,struct ping *ping,time_t *start));
 
-static const char DFAR statstr1[] = "(%2u)%-20s%10lu";
-static const char DFAR statstr2[] = "     (%2u)%-20s%10lu\n";
+#ifdef CATALOG
+#include "catalog.h"
+
+#define CAT icmpcmd_catalog
+
+#define tracingis	__STR(0)
+#define tracemodes	__STR(1)
+#define echostr		__STR(2)
+#define ttlstr		__STR(3)
+#define resolving	__STR(4)
+#define pinging		__STR(5)
+#define pingaborted	__STR(6)
+#define pingtimeout	__STR(7)
+#define pinghdrstr1	__STR(8)
+#define pinghdrstr2	__STR(9)
+
+#else /* CATALOG */
 static const char DFAR tracingis[] = "ICMP Tracing is %d\n";
 static const char DFAR tracemodes[] = "Trace modes are: 0|1|2\n";
 static const char DFAR echostr[] = "ICMP echo response accept";
@@ -35,11 +50,14 @@ static const char DFAR resolving[] = "Resolving %s... ";
 static const char DFAR pinging[] = "Pinging %s... Press <CR> to abort...\n";
 static const char DFAR pingaborted[] = "%s: ping aborted by user after %d seconds\n";
 static const char DFAR pingtimeout[] = "%s: no response after 120 seconds\n";
-static const char DFAR pingfmt[] = "%10lu%10lu%5lu%10lu%10lu%10lu     %8.8s\n";
 static const char DFAR pinghdrstr1[] = "Pinging %s (%s); data %d interval %lu ms:\n    since %s";
 static const char DFAR pinghdrstr2[] = "      sent      rcvd    %%       rtt   avg rtt      mdev     received\n";
-static const char DFAR pingrtt[] = "%s: rtt %lu\n";
+#endif /* CATALOG */
 
+static const char DFAR statstr1[] = "(%2u)%-20s%10lu";
+static const char DFAR statstr2[] = "     (%2u)%-20s%10lu\n";
+static const char DFAR pingfmt[] = "%10lu%10lu%5lu%10lu%10lu%10lu     %8.8s\n";
+static const char DFAR pingrtt[] = "%s: rtt %lu\n";
 
 int currentPing;
 
@@ -66,9 +84,9 @@ void *p;
 
 static int
 doicmpstat(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	register int i;
 	int lim;
@@ -88,7 +106,7 @@ static int
 doicmptr(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if(argc < 2) {
 		tprintf(tracingis,Icmp_trace) ;
@@ -112,7 +130,7 @@ static int
 doicmpec(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool(&Icmp_echo,echostr,argc,argv);
 }
@@ -122,7 +140,7 @@ static int
 doicmptimeexceed(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     return setbool(&Icmp_timeexceed,ttlstr,argc,argv);
 }
@@ -132,7 +150,7 @@ static int
 pingcmd(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 struct proc *pinger = NULLPROC; /* Transmit process */
 struct sockaddr_in from;
@@ -221,6 +239,7 @@ int usesession = 0;
 			currentPing = 0;
 			if (k == 120)
 				tprintf (pingtimeout, argv[1]);
+			close_s(s);
 		}
 		return 0;
 	}
@@ -311,7 +330,7 @@ time_t *start;
 void
 echo_proc(source,dest,icmp,bp)
 int32 source;
-int32 dest;
+int32 dest OPTIONAL;
 struct icmp *icmp;
 struct mbuf *bp;
 {
@@ -332,7 +351,7 @@ static void
 pingtx(s,ping1,p)
 int s;          /* Socket to use */
 void *ping1;
-void *p;
+void *p OPTIONAL;
 {
 	struct ping *ping;
 

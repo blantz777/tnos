@@ -22,9 +22,9 @@ extern int Mbjumpstart;
 
 int
 ax25start(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
     int s,whatcall;
 	struct usock *up;
@@ -59,7 +59,6 @@ void *p;
 	    }
             whatcall = up->cb.ax25->jumpstarted;
             if (whatcall & IP_LINK)	{	/* don't start MBOX for IP VC connect */
-		close_s (s);
             	continue;
 	    }
             /* If jumpstart is off, then
@@ -89,9 +88,9 @@ void *p;
 }
 int
 ax250(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	return (deleteserver (&Axi_sock));
 }

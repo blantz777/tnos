@@ -17,8 +17,27 @@ int dombtimer __ARGS((int argc,char *argv[],void *p));
 int dombkick __ARGS((int argc,char *argv[],void *p));
 int dofbbfwd __ARGS((int argc,char *argv[],void *p));
 char *fwd_bbsname __ARGS((struct mbx *m));
+int fwdinit __ARGS((struct mbx *m));
+void mark_forwarded __ARGS((FILE *fp,long ind, char thetype));
+int makecl __ARGS((struct mbx *m,int msgn,char *dest,char *line,char *subj,char *bid,int *bul));
+void sendmsg __ARGS((struct mbx *m,int msgn,char *thebid));
+int checksubchannel __ARGS((struct mbx *m, int assignit));
+void releasesubchannel __ARGS((struct mbx *m));
+
+/* In smtpserv.c: */
+void statusCtl __ARGS((const char *who, const char *extension,struct let *info,int entry, int readit));
+
 
 #ifdef FBBFWD
+
+#define fbbUNKNOWN 0
+#define fbbNO      1
+#define fbbYES     2
+#define fbbDEFER   3
+
+#define FBBMAXMSGS 5             /* Maximum number of messages to process. */
+
+
 /* FBB Packet   */
 struct fbbpacket {
      int    number;          /* Message number in mail area.                   */

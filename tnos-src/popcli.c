@@ -140,7 +140,7 @@ static int
 domailbox(argc,argv,p) 
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if(argc < 2) {
 		if(mailbox_name[0] == '\0')
@@ -158,7 +158,7 @@ static int
 domailhost(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	int32 n;
 
@@ -178,7 +178,7 @@ static int
 doquiet(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool(&Popquiet,"POP quiet",argc,argv);
 }
@@ -187,7 +187,7 @@ static int
 douserdata(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if (argc < 2)
 		tprintf("%s\n",username);
@@ -208,7 +208,7 @@ static int
 dotimer(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if(argc < 2) {
 		tprintf("%lu/%lu\n",
@@ -226,9 +226,9 @@ void *p;
 
 static int
 popkick(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	poptick();
 	return 0;
@@ -280,9 +280,9 @@ poptick()
 
 static void
 pop_send(unused,cb1,p) 
-int unused;
+int unused OPTIONAL;
 void *cb1;
-void *p;
+void *p OPTIONAL;
 {
 	char const *cp;
 	struct sockaddr_in fsocket;

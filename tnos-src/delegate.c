@@ -9,6 +9,7 @@
 #include "commands.h"
 #ifdef DELEGATE
 #include "delegate.h"
+#include "socket.h"
 
 
 extern int unlink __ARGS((const char *));
@@ -53,6 +54,7 @@ int notified = 0;
 		fclose (reply);
 	}
 
+	sprintf (buf, "%s/%s.del", Mailspool, to);
 	reply = fopen (buf, APPEND_TEXT);
 	if (reply)	{
 		fprintf (reply, "From: '%s' on %s", realfrom, ptime(&t));

@@ -17,6 +17,17 @@ char newname[256];
 }
 
 
+FILE *
+fopentmp (fname, mode)
+const char *fname, *mode;
+{
+char newname[256];
+
+	sprintf (newname, "%s.tmp", fname);
+	return (fopen (newname, mode));
+}
+
+
 int
 merge (fname)
 const char *fname;

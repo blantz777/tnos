@@ -40,7 +40,7 @@ static int SilentStartup = 0;
 
 int
 #ifdef PROTOTYPES
-dobootp(int argc,char **argv,void *p)
+dobootp(int argc,char **argv,void *p OPTIONAL)
 #else
 dobootp(argc,argv,p)
 int argc;

@@ -120,12 +120,12 @@ static struct fwd_data *
 sanity_check(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 struct fwd_data *fd;
 
 	if (argc < 2)	{
-		tprintf ("This command requires an additional 'bbsname' parameter\n");
+		tprintf ("This command requires both a 'bbsname' and a subcommand\n");
 		return ((struct fwd_data *)-1);
 	}
 	
@@ -138,9 +138,9 @@ struct fwd_data *fd;
 
 int
 doSTATclear_fwd(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 struct fwd_data *fd, *temp;
 
@@ -167,9 +167,9 @@ struct fwd_data *fd, *temp;
 
 int
 STATlist_fwd(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 struct fwd_data *fd;
 int theindex = 0;
@@ -217,8 +217,8 @@ struct fwd_data *fd;
 	sprintf (buf2, "%ld", fd->hour[1]);
 	tprintf ("  %24.24s: %-26.26s%-24.24s\n", "Messages this hour",
 		buf1, buf2);
-	sprintf (buf1, "%d", (fwdstats.days) ? (int)(fd->messages[0] / fwdstats.days) : (int)fd->messages[0]);
-	sprintf (buf2, "%d", (fwdstats.days) ? (int)(fd->messages[1] / fwdstats.days) : (int)fd->messages[1]);
+	sprintf (buf1, "%d", (fwdstats.days > 1) ? (int)((fd->messages[0] - fd->day[0] + (fwdstats.days - 2)) / (fwdstats.days - 1)) : (int)fd->messages[0]);
+	sprintf (buf2, "%d", (fwdstats.days > 1) ? (int)((fd->messages[1] - fd->day[1] + (fwdstats.days - 2)) / (fwdstats.days - 1)) : (int)fd->messages[1]);
 	tprintf ("  %24.24s: %-26.26s%-24.24s\n", "Average messages per day",
 		buf1, buf2);
 	highest[0] = highest[1] = -1;
@@ -388,6 +388,12 @@ FILE *fp;
 				*lp++ = atol (++cp);
 				if (lp > (long *)&fd->month[1])
 					break;
+				cp = strchr (cp, ' ');
+				if (cp)	{
+					*lp++ = atol (++cp);
+					if (lp > (long *)&fd->month[1])
+						break;
+				}
 			}
 		}
 		if (!feof(fp))	{
@@ -421,7 +427,6 @@ void
 savestats_fwd(void)
 {
 FILE *fp;
-int k;
 char buffer[256];
 struct fwd_data *fd;
 
@@ -433,34 +438,19 @@ struct fwd_data *fd;
 		while (fd)	{
 			pwait (NULL);
 			fprintf (fp, "Name: %s\n", fd->name);
-			fprintf (fp, "Messages[0]: %ld\nMessages[1]: %ld\n",
-				fd->messages[0], fd->messages[1]);
-			for (k = 0; k < 24; k++)
-				fprintf (fp, "Hourly[%d][0]: %ld\nHourly[%d][1]: %ld\n",
-					k, fd->hourly[k][0], k, fd->hourly[k][1]);
-			for (k = 0; k < 7; k++)
-				fprintf (fp, "Daily[%d][0]: %ld\nDaily[%d][1]: %ld\n",
-					k, fd->daily[k][0], k, fd->daily[k][1]);
-			for (k = 0; k < 31; k++)
-				fprintf (fp, "Monthly[%d][0]: %ld\nMonthly[%d][1]: %ld\n",
-					k, fd->monthly[k][0], k, fd->monthly[k][1]);
-			for (k = 0; k < 12; k++)
-				fprintf (fp, "Yearly[%d][0]: %ld\nYearly[%d][1]: %ld\n",
-					k, fd->yearly[k][0], k, fd->yearly[k][1]);
-			fprintf (fp, "Hour[0]: %ld\nHour[1]: %ld\n",
-				fd->hour[0], fd->hour[1]);
-			fprintf (fp, "Day[0]: %ld\nDay[1]: %ld\n",
-				fd->day[0], fd->day[1]);
-			fprintf (fp, "Month[0]: %ld\nMonth[1]: %ld\n",
-				fd->month[0], fd->month[1]);
+			fprintf (fp, "Messages: %ld %ld\n", fd->messages[0], fd->messages[1]);
+			saveastat (fp, 24, &fd->hourly[0][0], "Hourly");
+			saveastat (fp, 7, &fd->daily[0][0], "Daily");
+			saveastat (fp, 31, &fd->monthly[0][0], "Monthly");
+			saveastat (fp, 12, &fd->yearly[0][0], "Yearly");
+			fprintf (fp, "Hour: %ld %ld\n",	fd->hour[0], fd->hour[1]);
+			fprintf (fp, "Day: %ld %ld\n", fd->day[0], fd->day[1]);
+			fprintf (fp, "Month: %ld %ld\n", fd->month[0], fd->month[1]);
 			fd = fd->next;
 		}
-		fprintf (fp, "Start: %ld\n", fwdstats.start);
-		fprintf (fp, "Last: %ld\n", fwdstats.last);
-		fclose (fp);
+		finishSavingStat (fp, &fwdstats.start);
 	} else
 		log (-1, "Can't open stats file '%s/forward'", STATSDir);
-	pwait (NULL);
 }
 
 

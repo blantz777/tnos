@@ -70,6 +70,9 @@
 #endif
 
 
+#ifndef UNIX
+extern int getcolor __ARGS((unsigned char color));
+#endif
 extern void ReadFwdBbs __ARGS((void));
 extern const char hitEnter[];
 extern struct cmds DFAR Cmds[],DFAR Startcmds[],DFAR Stopcmds[],Attab[];
@@ -94,7 +97,11 @@ char Existingiface[] = "Interface %s already exists\n";
 char Nospace[] = "No space!!\n";    /* Generic malloc fail message */
 char readmeFile[] = "features.new";
 extern char DFAR Tnosversion[];
-char Nosversion[] = "KA9Q NOS version %s\n";
+char Nosversion[] = "KA9Q NOS version %s"
+#ifdef __GNUC__
+	" - compiled with GCC %s"
+#endif
+	"\n";
 #ifdef MSDOS
 char NosLoadInfo[] = "TNOS load info: CS=0x%04x DS=0x%04x";
 #endif
@@ -163,7 +170,8 @@ extern void setscreens __ARGS((int back, int fore, int clr));
 static void ctohex __ARGS((char *buf,int16 c));
 static void fmtline __ARGS((int16 addr,char *buf,int16 len));
 #ifdef MSDOS
-extern void VMSinit (), VMSterm();
+extern void VMSinit __ARGS((void));
+extern void VMSterm __ARGS((void));
 #endif
 extern void displayStatLine __ARGS((int offset));
 extern void statLineToggle __ARGS((void));
@@ -229,7 +237,7 @@ char **argv;
 #endif
 	struct cur_dirs dirs;
 #ifdef MSDOS
-	int cpu,(DFAR *CpuId)()=(int (DFAR *)())cpuid;
+	int cpu,(DFAR *CpuId)(void)=(int (DFAR *)(void))cpuid;
 #endif
 
 #ifdef UNIX
@@ -306,12 +314,12 @@ char **argv;
 #endif
 #ifndef UNIX
 		case 'k':	/* background color */
-			i= (getcolor (optarg) + 10);
+			i= (getcolor ((unsigned char)optarg) + 10);
 			if (i)
 				SYSback = i;
 			break;
 		case 'g':	/* foreground color */
-			i = getcolor (optarg);
+			i = getcolor ((unsigned char)optarg);
 			if (i)
 				SYSfore = i;
 			break;
@@ -439,7 +447,7 @@ char **argv;
 	Cmdpp = mainproc("cmdintrp");
 
 	Sessions = (struct session *)callocw(Nsessions,sizeof(struct session));
-	for (i = 0; i < Nsessions; i++)
+	for (i = 0; (unsigned)i < Nsessions; i++)
 		Sessions[i].index = i;
 
 #ifdef TRACE
@@ -591,9 +599,9 @@ struct session *sp;
  */
 void
 keyboard(i,v1,v2)
-int i;
-void *v1;
-void *v2;
+int i OPTIONAL;
+void *v1 OPTIONAL;
+void *v2 OPTIONAL;
 {
 int c;
 struct mbuf *bp;
@@ -740,7 +748,7 @@ int
 dolock(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 #if 0
 	extern char Noperm[];
@@ -785,7 +793,7 @@ int
 dounlock(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if(argc == 1)
 		tputs("Usage: unlock \"<unlock password>\"\n to unlock the keyboard\n");
@@ -804,7 +812,7 @@ int
 doprompt(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 char const *str;
 
@@ -848,7 +856,7 @@ int
 dodelete(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 int i;
 char filenm[13], *cp, fullname[128];
@@ -888,9 +896,9 @@ char fname[128];
 
 int
 dorename(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 char fname1[128];
 char fname2[128];
@@ -907,7 +915,7 @@ int
 docopy(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 register FILE *old, *new;
 register int ch;
@@ -1036,6 +1044,11 @@ int resetme;
     pwait(NULL);
 #endif
     iostop();
+    freehistory ();
+    free_dirs(Command->curdirs);         
+#ifdef TNOS_68K
+    alm_delete (TNOS_68KAlarm);
+#endif
     if(resetme)
 #ifdef UNIX
     {
@@ -1046,11 +1059,6 @@ int resetme;
 #else
         sysreset();
 #endif
-    freehistory ();
-    free_dirs(Command->curdirs);         
-#ifdef TNOS_68K
-    alm_delete (TNOS_68KAlarm);
-#endif
     exit(0);
 }
 
@@ -1058,7 +1066,7 @@ int
 doexit(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 int c;
 struct mbuf *bp;
@@ -1105,15 +1113,16 @@ int
 dohostname(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 #ifdef CONVERS
 char *cp;
 #endif
 
-	if(argc < 2)
-		tprintf("%s\n",Hostname);
-	else {
+	if(argc < 2)	{
+		if (Hostname)
+			tprintf("%s\n",Hostname);
+	} else {
 		struct iface *ifp;
 		char *name;
 
@@ -1135,23 +1144,23 @@ char *cp;
 			if(Hostname[strlen(Hostname)-1] == '.')
 				Hostname[strlen(Hostname)-1] = '\0';
 		}
-	}
 #ifdef CONVERS
-	/* If convers hostname not set yet, set it to first 10 chars
-	 * of the hostname. If there are '.' from the right, cut off
-	 * before that. - WG7J
-	 */
-	if(Chostname[0] == '\0') {
-	    strncpy(Chostname,Hostname,CNAMELEN);
-	    if((cp = strrchr(Chostname,'.')) != NULLCHAR)
-		*cp = '\0';
-	}
-	if(CConsole[0] == '\0') {
-	    strncpy(CConsole,Hostname,CNAMELEN);
-	    if((cp = strchr(CConsole,'.')) != NULLCHAR)
-		*cp = '\0';
-	}
+		/* If convers hostname not set yet, set it to first 10 chars
+		 * of the hostname. If there are '.' from the right, cut off
+		 * before that. - WG7J
+		 */
+		if(Chostname[0] == '\0') {
+		    strncpy(Chostname,Hostname,CNAMELEN);
+		    if((cp = strrchr(Chostname,'.')) != NULLCHAR)
+			*cp = '\0';
+		}
+		if(CConsole[0] == '\0') {
+		    strncpy(CConsole,Hostname,CNAMELEN);
+		    if((cp = strchr(CConsole,'.')) != NULLCHAR)
+			*cp = '\0';
+		}
 #endif
+	}
 	return 0;
 }
 
@@ -1159,7 +1168,7 @@ int
 dolog(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 static char *logname;
 char fname[128];
@@ -1207,7 +1216,7 @@ int
 doparam(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	int param,set;
 	int32 val;
@@ -1254,7 +1263,7 @@ int
 domode(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	register struct iface *ifp;
 
@@ -1290,7 +1299,7 @@ int
 doescape(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if(argc < 2)
 		tprintf("0x%x\n",Escape);
@@ -1306,7 +1315,7 @@ int
 doremote(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	struct sockaddr_in fsock;
 	int s,c;
@@ -1409,7 +1418,7 @@ int
 morecmd(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	struct session *sp;
 	FILE *fp;
@@ -1518,7 +1527,7 @@ int
 dotail(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	register int handle, i;
 	register unsigned line = 0, rdsize = 2000;
@@ -1543,7 +1552,7 @@ void *p;
 	}
 	length = filelength (handle);
 
-	if (length > rdsize) {
+	if ((unsigned)length > rdsize) {
 		length -= rdsize;
 	} else {
 		rdsize = (int) length;
@@ -1561,10 +1570,10 @@ void *p;
 	for (i = rdsize - 1; i > 0; i--) {
 		if (buffer[i] == '\n')
 			line++;
-		if (line == numlines)
+		if (line == (unsigned)numlines)
 			break;
 	}
-	for (; i < rdsize; i++)
+	for (; (unsigned)i < rdsize; i++)
 		tputc(buffer[i]);
 
 	tputc('\n');
@@ -1577,17 +1586,17 @@ void *p;
 /* No-op command */
 int
 donothing(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	return 0;
 }
 
 int dosystime(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 long t;
 
@@ -1605,7 +1614,7 @@ static int SendError = 1;
 int doerror(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     return setbool(&SendError,"Mail errors",argc,argv);
 }
@@ -1728,9 +1737,9 @@ char buf[256];
 
 int
 dosource(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 int linenum = 0;
 char *inbuff,*intmp;
@@ -1767,7 +1776,7 @@ int
 doattended(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool(&Attended,"Attended flag",argc,argv);
 }
@@ -1777,7 +1786,7 @@ int
 dothirdparty(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool(&ThirdParty,"Third-Party mail flag",argc,argv);
 }
@@ -1787,7 +1796,7 @@ int
 domdump(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	unsigned int i;
 	char * addr;
@@ -1874,9 +1883,9 @@ extern void conversWrite __ARGS((char *str, char *user));
 
 int
 dowrite(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     int i,s;
     struct mbx *m;
@@ -1915,9 +1924,9 @@ extern void conversWriteall __ARGS((char *str));
  */
 int
 dowriteall(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 register struct mbx *m;
 int i;
@@ -1937,9 +1946,9 @@ int i;
 
 int
 dostatus(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	time_t nowtime, elapsedtime;
 	unsigned int days,hrs,mins,secs;
@@ -1947,7 +1956,11 @@ void *p;
 	nowtime = time(&nowtime);			/* current time */
 	elapsedtime = nowtime - StartTime;		/* nos elapsed time */
 
-    tprintf(Nosversion,Version);
+    tprintf(Nosversion,Version
+#ifdef __GNUC__
+	, __VERSION__
+#endif
+	);
     tputs(Version2);
     tprintf("Tty: %d rows, %d columns\n",
 #ifdef UNIX
@@ -1993,7 +2006,7 @@ int
 domotd(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if(argc > 2) {
 		tputs("Usage: motd \"<your message>\"\n");
@@ -2318,7 +2331,7 @@ int
 dohistory(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     struct hist *h;
     int num;
@@ -2450,9 +2463,9 @@ void *p;
 
 int
 dogone(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	Attended = FALSE;
 #ifdef MAILBOX
@@ -2464,9 +2477,9 @@ void *p;
 
 int
 dohere(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	Attended = TRUE;
 #ifdef MAILBOX
@@ -2480,7 +2493,7 @@ int
 dosleep(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 int32 len = 0;
 
@@ -2514,7 +2527,7 @@ int
 doecho(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 int k;
 int docr = 1;

@@ -31,7 +31,7 @@ int
 ttylstart(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	struct sockaddr_in lsocket;
 	int s,type;
@@ -66,15 +66,19 @@ void *p;
 #else
 			usprintf(s,"System is overloaded; try again later\r\l");
 #endif
-			shutdown(s,1);
+			shutdown (s, 1);
+			close_s(s);
 		} else if(!Attended)	{
 #endif
 			usprintf(s,SysopBusy);
-			shutdown(s,1);
+			shutdown (s, 1);
+			close_s(s);
 		} else {
 			type = TELNET;
-			if (newproc("chat",2048,ttylhandle,s,(void *)&type,NULL,0) == NULLPROC)
-				shutdown(s, 1);
+			if (newproc("chat",2048,ttylhandle,s,(void *)&type,NULL,0) == NULLPROC)	{
+				shutdown (s, 1);
+				close_s(s);
+			}
 		}
 	}
 	return 0;
@@ -86,7 +90,7 @@ void
 ttylhandle(s,t,p)
 int s;
 void *t;
-void *p;
+void *p OPTIONAL;
 {
 int type,theindex;
 struct session *sp;
@@ -138,9 +142,9 @@ time_t nowtime;
 /* Shut down Ttylink server */
 int
 ttyl0(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	return (deleteserver (&Sttylink));
 }

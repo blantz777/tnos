@@ -79,34 +79,51 @@ int argc;
 char *argv[];
 void *p;
 {
+int c;
+struct mbuf *bp;
+int done = 0;
+
 	if(Curproc->input != Command->input)
 		tputs (STAT_cannotclear);
 	else	{
+		if (argc == 2)
+			c = argv[1][0];
+		else	{
+			tputs ("\007Clear all statistics: Are you sure? ");
+			tflush ();
+			recv_mbuf(Command->input,&bp,0,NULLCHAR,0);
+			c = bp->data[0];
+		}
+
+		if(c == 'y' || c == 'Y')	{
+			done = 1;
 #ifdef STATS_AREA
-		doSTATclear_area(argc, argv, p);
+			doSTATclear_area(argc, argv, p);
 #endif
 #ifdef STATS_USE
-		doSTATclear_use(argc, argv, p);
+			doSTATclear_use(argc, argv, p);
 #endif
 #ifdef STATS_FWD
-		doSTATclear_fwd(argc, argv, p);
+			doSTATclear_fwd(argc, argv, p);
 #endif
 #ifdef STATS_MSG
-		doSTATclear_msg(argc, argv, p);
+			doSTATclear_msg(argc, argv, p);
 #endif
 #ifdef STATS_TFC
-		doSTATclear_tfc(argc, argv, p);
+			doSTATclear_tfc(argc, argv, p);
+		}
 #endif
 	}
+	tprintf ("Statistics %scleared....\n", (done) ? "" : "not ");
 	return 0;
 }
 
 
 int
 doSTATsave(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 FILE *fp;
 char buffer[256];
@@ -119,7 +136,6 @@ char buffer[256];
 	} else
 		log (-1, "Can't open stats file '%s/last'", STATSDir);
 
-	pwait (NULL);
 #ifdef STATS_AREA
 	savestats_area();
 #endif
@@ -140,9 +156,9 @@ char buffer[256];
 
 int
 doSTATload(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	loadstats ("last", &statslast, &statslast);
 	pwait (NULL);
@@ -162,6 +178,34 @@ void *p;
 	loadstats_fwd();
 #endif
 	return 0;
+}
+
+
+void
+saveastat (fp, num, data, str)
+FILE *fp;
+int num;
+long *data;
+const char *str;
+{
+int k;
+
+	for (k = 0; k < num; k++)	{
+		fprintf (fp, "%s[%d]: %ld", str, k, *data++);
+		fprintf (fp, " %ld\n", *data++);
+	}
+
+}
+
+
+void
+finishSavingStat (fp, data)
+FILE *fp;
+long *data;
+{
+	fprintf (fp, "Start: %ld\n", data[0]);
+	fprintf (fp, "Last: %ld\n", data[1]);
+	fclose (fp);
 }
 
 
@@ -194,6 +238,12 @@ FILE *fp;
 			*lp++ = atol (++cp);
 			if (lp > (long *)ending)
 				break;
+			cp = strchr (cp, ' ');
+			if (cp)	{
+				*lp++ = atol (++cp);
+				if (lp > (long *)ending)
+					break;
+			}
 		}
 		fclose (fp);
 	} else
@@ -429,9 +479,9 @@ init (time_t now)
 
 void
 statsdaemon (i,v1,v2)
-int i;		/* Args not used */
-void *v1;
-void *v2;
+int i OPTIONAL;		/* Args not used */
+void *v1 OPTIONAL;
+void *v2 OPTIONAL;
 {
 time_t now, then;
 struct tm *t;

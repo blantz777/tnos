@@ -147,7 +147,7 @@ static int Spop = -1; /* prototype socket for service */
 /* Start up POP receiver service */
 int
 #ifdef PROTOTYPES
-pop3start(int argc,char **argv,void *p)
+pop3start(int argc,char **argv,void *p OPTIONAL)
 #else
 pop3start(argc,argv,p)
 int argc;
@@ -163,7 +163,7 @@ void *p;
 
 int
 #ifdef PROTOTYPES
-pop3stop(int argc,char **argv,void *p)
+pop3stop(int argc OPTIONAL,char **argv OPTIONAL,void *p OPTIONAL)
 #else
 pop3stop(argc,argv,p)
 int argc;
@@ -177,8 +177,8 @@ void *p;
 static void
 popserv(s,unused,p)
 int s;
-void *unused;
-void *p;
+void *unused OPTIONAL;
+void *p OPTIONAL;
 {
         struct pop_scb *scb;
 	char *cp;
@@ -1036,12 +1036,11 @@ char *response;
 
         *cp1 = '\0';
 
-        (void) strcpy(missive, challenge);
-        (void) strcat(missive, cp);
-
         MD5Init (&mdContext);
-        MD5Update (&mdContext, missive, strlen(missive));
+        MD5Update (&mdContext, challenge, strlen(challenge));
+        MD5Update (&mdContext, cp, strlen(cp));
         MD5Final (&mdContext);
+
         cp = missive;
         dp = mdContext.digest;
         ep = dp + sizeof(mdContext.digest);

@@ -31,6 +31,7 @@
 #include "cmdparse.h"
 #include "dirutil.h"
 #include "pc.h"
+#include "commands.h"
 
 #ifdef XSPAWN
 #include "xspawn.h"
@@ -43,6 +44,8 @@ static int Xspawn = 1;
 #define	CTLC	0x3
 #define	DEL	0x7f
 
+extern void setscreens __ARGS((int back, int fore, int clr));
+void displayStatLine __ARGS((int offset, int phase));
 static int kbchar __ARGS((void));
 extern int Curdisp;
 extern struct proc *Display;
@@ -75,19 +78,47 @@ static char Ttbuf[BUFSIZ];
 static char Tsbuf[BUFSIZ];
 static int saved_break;
 
-static const char DFAR fkeysyntax[] =
+
+#ifdef CATALOG
+#include "catalog.h"
+
+#define CAT pc_catalog
+
+#define fkeysyntax1	__STR(0)
+#define fkeysyntax2	__STR(1)
+#define fkeysyntax3	__STR(2)
+#define fkeysyntax4	__STR(3)
+#define fkeysyntax5	__STR(4)
+#define errhanstr	__STR(5)
+#define backgstr	__STR(6)
+#define wdogstr		__STR(7)
+#define XSPAWNmode	__STR(8)
+#define fkeyoor		__STR(9)
+#define fkeynf		__STR(10)
+#define fkeynoval	__STR(11)
+#define noprompt	__STR(12)
+#define somemore	__STR(13)
+#define isatstr		__STR(14)
+
+#else
+
+static const char DFAR fkeysyntax1[] =
 	"key   num    key    num    key    num    key    num   key    num\n"
 	"f1     59    sf1     84    cf1     94    af1    104   pgup    73\n"
-	"f2     60    sf2     85    cf2     95    af2    105   pgdn    81\n"
+	"f2     60    sf2     85    cf2     95    af2    105   pgdn    81\n";
+static const char DFAR fkeysyntax2[] =
 	"f3     61    sf3     86    cf3     96    af3    106   home    71\n"
 	"f4     62    sf4     87    cf4     97    af4    107   end     79\n"
-	"f5     63    sf5     88    cf5     98    af5    108   arup    72\n"
+	"f5     63    sf5     88    cf5     98    af5    108   arup    72\n";
+static const char DFAR fkeysyntax3[] =
 	"f6     64    sf6     89    cf6     99    af6    109   ardn    80\n"
 	"f7     65    sf7     90    cf7    100    af7    110   ar l    75\n"
-	"f8     66    sf8     91    cf8    101    af8    111   ar r    77\n"
+	"f8     66    sf8     91    cf8    101    af8    111   ar r    77\n";
+static const char DFAR fkeysyntax4[] =
 	"f9     67    sf9     92    cf9    102    af9    112   ins     82\n"
 	"f10    68    sf10    93    cf10   103    af10   113   del     83\n"
-	"f11   133    sf11   135    cf11   137    af11   139   stab    15\n"
+	"f11   133    sf11   135    cf11   137    af11   139   stab    15\n";
+static const char DFAR fkeysyntax5[] =
 	"f12   134    sf12   136    cf12   138    af12   140   cprtsc 114\n"
 	"cpgup 132    cpgdn  118    chome  119    cend   117\n"
 	"usage: fkey <key number> [<value> | \"string\"]\n";
@@ -103,6 +134,7 @@ static const char DFAR noprompt[] = "\b\b\b\b\b\b\b\b        \b\b\b\b\b\b\b\b";
 static const char DFAR somemore[] = "--More--";
 static const char DFAR isatstr[] = "AT/386 mode";
 
+#endif
 
 
 /* Keyboard input buffer */
@@ -115,7 +147,7 @@ static struct {
 } Keyboard;
 
 int
-am_i_an_AT()
+am_i_an_AT(void)
 {
 	unsigned char *model_code = MK_FP(0xF000,0xFFFE);
 
@@ -213,7 +245,7 @@ void
 iostop()
 {
 	struct iface *ifp,*iftmp;
-	void (**fp)();
+	void (**fp)(void);
 
 	setbuf(Rawterm,NULLCHAR);
 	ioctl(fileno(Rawterm), 1, ioctl(fileno(Rawterm), 0) & 0xff & ~0x20);
@@ -645,7 +677,11 @@ void *p;
 	char str[100];
 
 	if(argc == 1) {
-	   tputs(fkeysyntax);
+	   tputs(fkeysyntax1);
+	   tputs(fkeysyntax2);
+	   tputs(fkeysyntax3);
+	   tputs(fkeysyntax4);
+	   tputs(fkeysyntax5);
 	   return 0;
 	}
 

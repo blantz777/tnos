@@ -167,7 +167,7 @@ int fd2;
 
 
 static void
-pipe_cmd (int argc, char *argv[], void *p)
+pipe_cmd (int argc OPTIONAL, char *argv[], void *p OPTIONAL)
 {
 int fd[2];
 pid_t pid;
@@ -250,7 +250,7 @@ int usesession = 0;
 
 
 static void
-sig_pipe (int signo)
+sig_pipe (int signo OPTIONAL)
 {
 	Aborted = 1;
 }
@@ -267,7 +267,7 @@ int
 dopipe (argc, argv, p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 char **pargv;
 int i;

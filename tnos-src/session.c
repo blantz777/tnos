@@ -201,8 +201,8 @@ void *p;
 /* Resume current session, and wait for it */
 int
 go(argc,argv,p)
-int argc;
-char *argv[];
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
 void *p;
 {
 	struct session *sp;
@@ -297,16 +297,16 @@ int split;
     if(type == TRACESESSION) { /* This can only get called once !! */
         i=0;
         sp=Sessions;
-        while(i!=Nsessions-1) {
+        while((unsigned)i != Nsessions-1) {
             i++;
             sp++;
         }
     } else {
-        for(i=0,sp=Sessions;i < Nsessions;sp++,i++)
+        for(i = 0, sp = Sessions; (unsigned)i < Nsessions; sp++, i++)
             if(sp->type == FREE)
                 break;
     }
-    if(i == Nsessions)
+    if((unsigned)i == Nsessions)
 		return NULLSESSION;
 
 	sp->type = type;
@@ -511,9 +511,9 @@ char fname[128];
 /* File uploading task */
 void
 upload(unused,sp1,p)
-int unused;
+int unused OPTIONAL;
 void *sp1;
-void *p;
+void *p OPTIONAL;
 {
 	struct session *sp;
 	int oldf;

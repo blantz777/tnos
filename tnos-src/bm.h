@@ -43,7 +43,7 @@ extern int MbHolding;
 void getlastread __ARGS((struct mbx *m));
 void setlastread __ARGS((struct mbx *m));
 void scanmail __ARGS((struct mbx *m));
-int msgtofile __ARGS((struct mbx *m,int msg,FILE *tfile,int noheader));
+int msgtofile __ARGS((struct mbx *m,int msg,FILE *tfile,int noheader, int numbered));
 int dolistnotes __ARGS((int argc,char *argv[],void *p));
 int isarea __ARGS((char *name));
 int dodelmsg __ARGS((int argc,char *argv[],void *p));

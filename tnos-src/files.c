@@ -30,9 +30,9 @@ const char *Fdir	= "/finger";			/* Finger info directory */
 const char *Fdbase	= "/finger/dbase.dat";		/* Finger database */
 const char *Quotes	= "/spool/quotes";		/* List of quotes of the day */
 #ifdef TUTOR
-const char *Tutor     = "/spool/tutor";		/* Tutorial Server directory */
-const char *Info      = "/spool/info";		/* Information Center directory */
-const char *News      = "/spool/news";		/* News Center directory */
+const char *Tutor     = "/spool/tutor";			/* Tutorial Server directory */
+const char *Info      = "/spool/info";			/* Information Center directory */
+const char *News      = "/spool/news";			/* News Center directory */
 const char *UserCmds	= "/spool/cmds";		/* BBS CMD directory */
 const char *UCmdsHelp	= "/spool/help/usercmds.hlp";	/* BBS CMD help file */
 #endif
@@ -40,40 +40,43 @@ const char *Spool	= "/spool";			/* Spool directory */
 const char *Arealist	= "/spool/areas";		/* List of message areas */
 const char *AreaSlist	= "/spool/areas.sys";		/* List of message areas for sysops */
 const char *AreaData  = "/spool/help/areas.hlp";	/* Descriptions of message areas */
-const char *Rewritefile = "/spool/rewrite";       /* Address rewrite file */
+const char *Rewritefile = "/spool/rewrite";		/* Address rewrite file */
 #ifdef MAILBOX
-const char *Signature = "/spool/signatur";        /* Mail signature file directory */
-const char *Historyfile = "/spool/history";       /* Message ID history file */
-const char *Helpdir   = "/spool/help";        /* Mailbox help file directory */
+const char *Signature = "/spool/signatur";		/* Mail signature file directory */
+const char *Historyfile = "/spool/history";		/* Message ID history file */
+const char *Helpdir   = "/spool/help";			/* Mailbox help file directory */
 #ifdef USERLOG
-const char *UDefaults = "/spool/users.dat";       /* User preference file */
+const char *UDefaults = "/spool/users.dat";		/* User preference file */
 const char *UDefbak = "/spool/users.bak";
 #endif
 #endif /* MAILBOX */
 #if (defined(POP) || defined(POP2CLIENT) || defined(POP2SERVER) || defined(POP3CLIENT) || defined(POP3SERVER))
-const char *Popusers  = "/popusers";          /* POP user and password file */
+const char *Popusers  = "/popusers";			/* POP user and password file */
 #endif
 #if (defined(NNTP) || defined(NNTPS))
-const char *Newsdir   = "/spool/nnews";        /* News messages and NNTP data */
+const char *Newsdir   = "/spool/nnews";			/* News messages and NNTP data */
 #endif
 #ifdef MBFWD
-const char *Forwardfile = "/spool/forward.bbs";   /* Mail forwarding file */
+const char *Forwardfile = "/spool/forward.bbs";		/* Mail forwarding file */
 #endif
 #ifdef NETROM
-const char *Netromfile = "/netrom.sav";       /* Netrom node save file */
+const char *Netromfile = "/netrom.sav";			/* Netrom node save file */
 #endif
-const char *Onexit = "/onexit.nos";           /* Commands to be executed on exiting */
+const char *Onexit = "/onexit.nos";			/* Commands to be executed on exiting */
 #ifdef EXPIRY
-const char *Expirefile = "/spool/expire.dat"; /* Message expiration control file */
+const char *Expirefile = "/spool/expire.dat";		/* Message expiration control file */
 #endif
 const char *FTPHelp = "/spool/help/ftp.hlp";		/* FTP Help file */
-const char *Ftpmotd = "/spool/ftpmotd";		/* FTP message of the day */
+const char *Ftpmotd = "/spool/ftpmotd";			/* FTP message of the day */
 const char *EditorHelp = "/spool/help/editor.hlp";	/* Mini-Editor Help file */
 const char *MOTDfile = "/spool/motd";			/* Mailbox MOTD file */
 const char *MOTDsysfile = "/spool/motd.sys";		/* Mailbox MOTD file for SYSOPs */
 const char *NEWUSERfile = "/spool/newuser";		/* New Mbox User file */
-const char *WhitePagesBBS = "/spool/wpagebbs";	/* White Pages bbs log file */
+#ifdef WPAGES
+const char *WhitePagesBBS = "/spool/wpagebbs";		/* White Pages bbs log file */
 const char *WhitePages = "/spool/wpages";		/* White Pages user log file */
+const char *WPUpdateFile = "/spool/update.wp";		/* White Pages update temp file */
+#endif
 #ifdef  CONVERS
 const char *ConfInfo	= "/spool/confinfo";		/* Conferenge bridge user info */
 const char *ConfHlp = "/spool/help/confmode.hlp";
@@ -90,14 +93,14 @@ const char *Poll	= "/spool/nnews/poll";		/* */
 #endif
 const char *MBOXHelp	= "/spool/help/mbox.hlp";	/* MBOX Help file */
 const char *CommandHelp = "/spool/help/command.hlp";	/* Command Session Help file */
-const char *VersionFile = "/spool/help/version.hlp";  /* Command Session version file */
+const char *VersionFile = "/spool/help/version.hlp";	/* Command Session version file */
 #ifndef TNOS_68K
 const char Eol[]	= "\r\n";
 #else
 const char Eol[]	= "\n";
 #endif
 #ifdef GPS
-const char *GPSfile = "/GPSfile";	/* All heard GPS position data */
+const char *GPSfile = "/GPSfile";			/* All heard GPS position data */
 #endif
 const char *ANSIArea = "/spool/menus/areas.bbs";	/* ANSI areas file */
 const char *ANSILogin = "/spool/menus/login.bbs";	/* ANSI login file */
@@ -107,10 +110,10 @@ const char *ConfNews = "/spool/help/confnews.txt";	/* conference bridge news fil
 const char *DelegateFile = "/spool/mail/delegate";	/* delegation data file */
 #endif
 #ifdef MAILFILTER
-const char *FilterFile = "/spool/mbfilter.dat";	/* Mail filter data file */
+const char *FilterFile = "/spool/mbfilter.dat";		/* Mail filter data file */
 #endif
 #ifdef ASKHOME
-const char *AskhomeFile = "/spool/askhome.dat";	/* Askhome prompt */
+const char *AskhomeFile = "/spool/askhome.dat";		/* Askhome prompt */
 #endif
 #ifdef HOLDMODS
 const char *UserHoldFile = "/spool/userhold.dat";	/* file w/user name to hold mail from */
@@ -124,6 +127,9 @@ const char *EXPORTDir = "/spool/export";		/* Export directory */
 #endif
 #ifdef STATS
 const char *STATSDir = "/spool/stats";			/* Statistics directory */
+#endif
+#ifdef CATALOG
+const char *CATALOGfile = "/spool/catalog.cat";		/* String Catalog file */
 #endif
 const char *PublicDir = "/public";			/* Public directory */
 #define	SEPARATOR	"/"
@@ -149,8 +155,8 @@ const char *Fdbase 	= "./finger/dbase.dat";		/* Finger database */
 const char *Quotes	= "./spool/quotes";		/* List of quotes of the day */
 #ifdef TUTOR
 const char *Tutor     = "./spool/tutor";		/* Tutorial Server directory */
-const char *Info      = "./spool/info";		/* Information Center directory */
-const char *News      = "./spool/news";		/* News Center directory */
+const char *Info      = "./spool/info";			/* Information Center directory */
+const char *News      = "./spool/news";			/* News Center directory */
 const char *UserCmds	= "./spool/cmds";		/* BBS CMD directory */
 const char *UCmdsHelp	= "./spool/help/usercmds.hlp";	/* BBS CMD help file */
 #endif
@@ -168,16 +174,19 @@ const char *Historyfile = "./spool/history";		/* Message ID history file */
 const char *Netromfile = "./netrom.sav";		/* Netrom node save file */
 const char *UDefaults = "./spool/users.dat";		/* User preference file */
 const char *UDefbak = "./spool/users.bak";
-const char *Onexit = "./onexit.nos";           	/* Commands to be executed on exiting */
-const char *Expirefile = "./spool/expire.dat";	/* Message expiration control file */
+const char *Onexit = "./onexit.nos";           		/* Commands to be executed on exiting */
+const char *Expirefile = "./spool/expire.dat";		/* Message expiration control file */
 const char *EditorHelp = "./spool/help/editor.hlp";		/* Mini-Editor Help file */
 const char *FTPHelp = "./spool/help/ftp.hlp";		/* FTP Help file */
 const char *Ftpmotd = "./spool/ftpmotd";		/* FTP message of the day */
-const char *MOTDfile = "./spool/motd";		/* Mailbox MOTD file */
+const char *MOTDfile = "./spool/motd";			/* Mailbox MOTD file */
 const char *MOTDsysfile = "./spool/motd.sys";		/* Mailbox MOTD file for SYSOPs */
 const char *NEWUSERfile = "./spool/newuser";		/* New Mbox User file */
-const char *WhitePagesBBS = "./spool/wpagebbs";	/* White Pages BBS log file */
+#ifdef WPAGES
+const char *WhitePagesBBS = "./spool/wpagebbs";		/* White Pages BBS log file */
 const char *WhitePages = "./spool/wpages";		/* White Pages user log file */
+const char *WPUpdateFile = "./spool/update.wp";		/* White Pages update temp file */
+#endif
 #ifdef  CONVERS
 const char *ConfInfo	= "./spool/confinfo";		/* Conferenge bridge config */
 const char *ConfHlp = "./spool/help/confmode.hlp";
@@ -224,6 +233,9 @@ const char *EXPORTDir = "./spool/export";		/* Export directory */
 #endif
 #ifdef STATS
 const char *STATSDir = "./spool/stats";			/* Statistics directory */
+#endif
+#ifdef CATALOG
+const char *CATALOGfile = "./spool/catalog.cat";	/* String Catalog file */
 #endif
 const char *PublicDir = "./public";			/* Public directory */
 #define	SEPARATOR	"/"
@@ -273,8 +285,10 @@ char *FTPHelp = "TCPIP:spool/help/ftp.hlp";	/* FTP Help file */
 char *MOTDfile = "TCPIP:spool/motd";		/* Mailbox MOTD file */
 char *MOTDsysfile = "TCPIP:spool/motd.sys";	/* Mailbox MOTD file for SYSOPs */
 char *NEWUSERfile = "TCPIP:spool/newuser";	/* New Mbox User file */
+#ifdef WPAGES
 char *WhitePagesBBS = "TCPIP:spool/wpagebbs";	/* White Pages BBS log file */
 char *WhitePages = "TCPIP:spool/wpages";	/* White Pages user log file */
+#endif
 #ifdef  CONVERS
 char *ConfInfo	= "TCPIP:spool/confinfo";	/* Conferenge bridge config */
 char *ConfHlp = "TCPIP:spool/help/confmode.hlp";
@@ -337,8 +351,10 @@ char *FTPHelp = "Mikes Hard Disk:spool/help/ftp.hlp";	/* FTP Help file */
 char *MOTDfile = "Mikes Hard Disk:spool/motd";		/* Mailbox MOTD file */
 char *MOTDsysfile = "Mikes Hard Disk:spool/motd.sys";	/* Mailbox MOTD file for SYSOPs */
 char *NEWUSERfile = "Mikes Hard Disk:spool/newuser";	/* New Mbox User file */
+#ifdef WPAGES
 char *WhitePagesBBS = "Mikes Hard Disk:spool/wpagebbs";	/* White Pages BBS log file */
 char *WhitePages = "Mikes Hard Disk:spool/wpages";	/* White Pages user log file */
+#endif
 #ifdef  CONVERS
 char *ConfInfo = "Mikes Hard Disk:spool/confinfo";		/* Conferenge bridge config */
 char *ConfHlp = "Mikes Hard Disk:spool/help/confmode.hlp";
@@ -449,8 +465,11 @@ char *root;
 	MOTDfile = rootdircat(MOTDfile);
 	MOTDsysfile = rootdircat(MOTDsysfile);
 	NEWUSERfile = rootdircat(NEWUSERfile);
+#ifdef WPAGES
 	WhitePagesBBS = rootdircat(WhitePagesBBS);
 	WhitePages = rootdircat(WhitePages);
+	WPUpdateFile = rootdircat(WPUpdateFile);
+#endif
 #ifdef  CONVERS
 	ConfInfo=rootdircat(ConfInfo);
 	ConfHlp=rootdircat(ConfHlp);
@@ -496,6 +515,9 @@ char *root;
 #endif
 #ifdef STATS
 	STATSDir = rootdircat(STATSDir);
+#endif
+#ifdef CATALOG
+	CATALOGfile = rootdircat(CATALOGfile);
 #endif
 
 	PublicDir = rootdircat(PublicDir);
@@ -717,7 +739,7 @@ int *pwdignore;
 			return -1;
 		}
 	}
-	if ( strlen( directory ) + 1 > len ) {
+	if ( (int)strlen( directory ) + 1 > len ) {
 		/* not enough room for path */
 		free(buf);
 		return -1;
@@ -820,8 +842,8 @@ usercvtfile(const char *file, int recursing)
 			;
 
 		if(*pass == '\0' || *pass == '*'
-		 || (plen = strcspn(pass,Whitespace)) == strlen(pass)
-		 || readhex(hexbuf,pass,sizeof(hexbuf)) == sizeof(hexbuf)){
+		 || (plen = strcspn(pass,Whitespace)) == (int)strlen(pass)
+		 || readhex(hexbuf,pass,sizeof(hexbuf)) == (int)sizeof(hexbuf)){
 			/* Other fields are missing, no password is required,
 			 * or password is already hashed; copy unchanged
 			 */
@@ -878,7 +900,8 @@ static const char * DFAR Files[] = {
 	"SMILEYFile", "ConfNews", "VersionFile", "Command", "Trace",
 	"DelegateFile", "UserCmds", "UCmdsHelp", "FilterFile",
 	"PublicDir", "AskhomeFile", "AreaData", "UserHoldFile",
-	"WordHoldFile", "IMPORTDir", "EXPORTDir", "STATSDir", NULLCHAR
+	"WordHoldFile", "IMPORTDir", "EXPORTDir", "STATSDir", "WPUpdateFile",
+	"CATALOGfile", NULLCHAR
 };
 
 
@@ -949,8 +972,10 @@ int k;
 		case 35:	this = &MOTDfile;	break;
 		case 36:	this = &MOTDsysfile;	break;
 		case 37:	this = &NEWUSERfile;	break;
+#ifdef WPAGES
 		case 38:	this = &WhitePagesBBS;	break;
 		case 39:	this = &WhitePages;	break;
+#endif
 #ifdef  CONVERS
 		case 40:	this = &ConfInfo;	break;
 		case 41:	this = &ConfHlp;	break;
@@ -1007,6 +1032,12 @@ int k;
 #ifdef STATS
 		case 71:	this = &STATSDir;	break;
 #endif
+#ifdef WPAGES
+		case 72:	this = &WPUpdateFile;	break;
+#endif
+#ifdef CATALOG
+		case 73:	this = &CATALOGfile;	break;
+#endif
 	}
 	if (this != (const char **)0)	{
 		if(Initroot)
@@ -1026,13 +1057,14 @@ int verbose;
     int line;
 #define BUFLEN 128
     char buf[BUFLEN+1];
+    char buf2[BUFLEN+1];
 
     strcpy(buf, config);
     undosify(buf);
     if((fp = fopen(buf,"r")) == NULL) {
 	if (verbose)	{
-	        sprintf(buf, "Cannot open '%s'\n",buf);
-        	firstMsg = strdup (buf);
+	        sprintf(buf2, "Cannot open '%s'\n", buf);
+        	firstMsg = strdup (buf2);
         }
         return;
     }

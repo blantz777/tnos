@@ -64,6 +64,15 @@ void setup_rx_dma __ARGS((struct pichan *hp));
 void setup_tx_dma __ARGS((struct pichan *hp, char *buffer, int length));
 static void tdelay __ARGS((register struct pichan *hp,unsigned int time));
 
+static void b_txint __ARGS((register struct pichan *hp));
+static void b_exint __ARGS((register struct pichan *hp));
+static void b_rxint __ARGS((register struct pichan *hp));
+void a_txint __ARGS((register struct pichan *hp));
+static void a_rxint __ARGS((register struct pichan *hp));
+static void a_exint __ARGS((register struct pichan *hp));
+static int scc_init __ARGS((register struct pichan *hp));
+extern void set_acc_delay __ARGS((void));
+
 static struct PITAB Pi[PIMAX];	/* Device table - one entry per card */
 static INTERRUPT (*pihandle[])() = {	/* handler interrupt vector table */
 	pi0vec,
@@ -128,8 +137,6 @@ int dev;
 	register char st;
 	register int16 pcbase;
 	struct pichan *hp;
-	void b_rxint(),b_txint(),b_exint();
-	void a_rxint(),a_txint(),a_exint();
 
 	Pi[dev].ints++;
 	pcbase = Pi[dev].addr;

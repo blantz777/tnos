@@ -42,9 +42,9 @@ struct mib_entry DFAR Icmp_mib[] = {
 /* Process an incoming ICMP packet */
 void
 icmp_input(iface,ip,bp,rxbroadcast)
-struct iface *iface;    /* Incoming interface (ignored) */
-struct ip *ip;          /* Pointer to decoded IP header structure */
-struct mbuf *bp;        /* Pointer to ICMP message */
+struct iface *iface OPTIONAL;	/* Incoming interface (ignored) */
+struct ip *ip;          	/* Pointer to decoded IP header structure */
+struct mbuf *bp;		/* Pointer to ICMP message */
 int rxbroadcast;
 {
 	struct icmplink *ipp;

@@ -12,6 +12,7 @@
 #include "internet.h"
 #include "cmdparse.h"
 #include "commands.h"
+#include "socket.h"
 
 static int doudpstat __ARGS((int argc,char *argv[],void *p));
 
@@ -48,9 +49,9 @@ int n;
 /* Dump UDP statistics and control blocks */
 static int
 doudpstat(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	register struct udp_cb *udp;
 	register int i;

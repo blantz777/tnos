@@ -8,19 +8,19 @@
 
 VERSION = 2
 RELEASE = 0
-LEVEL = 0
+LEVEL = 1
 
 # This defines whether this is a beta-test version or not. Make it blank
 # for release level compiles
-BETA = # -DBETA
+#BETA = -DPATCH
 
 ifdef BETA
 # This is either 'a' for alpha, 'b' for beta, 'pl' for a interim patch
 # level, or ignored for release level compiles
-SUBTYPE = b
+SUBTYPE = pl
 
 # This will be ignored for release level compiles
-SUBLEVEL = 6
+SUBLEVEL = 3
 endif
 
 VERS = $(BETA) -DVERSION=\"$(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)\"
@@ -40,8 +40,6 @@ USEELF = 1
 #
 # Define whether or not you wish to compile an ELF executable
 #
-# !!! Currently (libc-5.0.9) this DOESN'T produce a useable executable !!!
-# !!! Compiles and links fine, but blows away when switching sessions  !!!
 #MAKEELF = 1
 # Use this to be safe, not sorry ;-)
 MAKEELF =
@@ -66,6 +64,8 @@ CC = gcc -b i486-linuxaout
 else
 CC = gcc -DMAKEELF
 endif
+else
+CC = gcc
 endif
 RM = rm -f
 AR = ar rc
@@ -84,12 +84,12 @@ INSTALL= install -c
 #
 # Supported patches are:
 #
-# -DNO_STRTOUL		System has no strtoul()
+# -DNO_STRTOUL		System has no strtoul() - required for Sun
+# -DBROKE_SPRINTF	sprintf doesn't return char count - required for Sun
 # -DNO_GETTOD		System uses ftime() instead of gettimeofday()
 # -DNO_STRCASECMP	We must supply strcasecmp()
 # -DNO_STRNCASECMP	No strncasecmp() (may not be tied to NO_STRCASECMP)
 # -DIS_LITTLE_ENDIAN	Intel byte ordering, vs. Motorola
-# -DNCURSES_182_BUG	Work around ncurses 1.8.2 bug (doesn't fully work)
 # -DUSE_SETSTACK	Use the WAMPES setstack() tasking method
 # -DDUMP_CORE		Don't try to recover cleanly after a system fault
 #
@@ -98,7 +98,7 @@ INSTALL= install -c
 # Be aware that the non-IS_LITTLE_ENDIAN code has not yet been tested; and there
 # are *no* definitions for thread switching on such systems.
 #
-PATCHES = -DIS_LITTLE_ENDIAN -DNCURSES_182_BUG # -DUSE_SETSTACK
+PATCHES = -DIS_LITTLE_ENDIAN # -DUSE_SETSTACK
 #PATCHES = -DIS_LITTLE_ENDIAN
 
 # Comment this out if you aren't using USE_SETSTACK
@@ -148,13 +148,22 @@ LCURSES = -lncurses
 WARNINGS = -W -Wall -Wpointer-arith -Wcast-qual -Wcast-align \
 	   -Waggregate-return -Wuninitialized -Wtraditional \
 	   -Wstrict-prototypes -Wmissing-prototypes -Wnested-externs \
-	   -Wcomment -Wenum-clash -Winline -Wid-clash-31 \
-	   -Wwrite-strings $(TOUGHWARNINGS) # -Wconversion
+	   -Wcomment -Winline -Wid-clash-31 \
+	   -Wwrite-strings $(TOUGHWARNINGS) $(OPTIONAL) # -Wconversion
 
 
 TOUGHWARNINGS = -Wshadow
 #	   -Wredundant-decls \
-#	   -Werror
+#	   -Werror \
+# next one can't be used with gcc 2.7.0
+#	   -Wenum-clash 
+
+
+# if you are using GCC 2.7.0, you need this line.....
+OPTIONAL = "-DOPTIONAL=__attribute__ ((unused))"
+# otherwise, use this one....
+#OPTIONAL = "-DOPTIONAL="
+
 
 
 #######################
@@ -165,7 +174,7 @@ TOUGHWARNINGS = -Wshadow
 # production-quality code.  -g1 instead of -g3 will make nos smaller, however,
 # and leaving off -g entirely will make it a LOT smaller.
 DEBUG =  -s # -g3
-DBGLIB = # -lg # -lefence
+DBGLIB = # -lefence
 
 # This is for use in testing.  Don't worry about it unless you want to be
 # able to build custom versions.
@@ -174,9 +183,24 @@ NOS = tnos
 # This defines the root directory that you want TNOS installed into.
 NOSDIR = /nos
 
+# This defines the directory that lock files are expected. Uncomment only ONE!
+# This one for Linux
+LOCKDIR = /usr/spool/uucp
+# This one for BSD
+#LOCKDIR = /var/spool/lock
+# This one for BSDI
+#LOCKDIR = /var/spool/uucp
 
 
-MISCEXE = ctlcheck buildctl deldep cnvfwd
+#
+# and include a file overridding any of these variables, if the file exists
+#
+ifeq (make.inc,$(wildcard make.inc))
+include make.inc
+endif
+
+
+MISCEXE = ctlcheck buildctl deldep cnvfwd buildcat checkcat
 CFLAGS = $(LTYPE) -DUNIX -O2 $(DEBUG) $(PATCHES) $(WARNINGS) $(ICURSES) $(VERS)
 CDEPFLAGS = -DUNIX $(PATCHES) $(ICURSES)
 
@@ -197,10 +221,16 @@ mkvers: mkvers.c version.c config.h
 	$(CC) $(CFLAGS) mkvers.c -o mkvers
 
 buildctl: buildctl.c
-	$(CC) $(CFLAGS) buildctl.c -o buildctl $(DBGLIB)
+	$(CC) $(CFLAGS) -DNOSDIR=\"$(NOSDIR)\" buildctl.c -o buildctl $(DBGLIB)
+
+buildcat: buildcat.c
+	$(CC) $(CFLAGS) -DNOSDIR=\"$(NOSDIR)\" buildcat.c -o buildcat $(DBGLIB)
+
+checkcat: checkcat.c
+	$(CC) $(CFLAGS) -DNOSDIR=\"$(NOSDIR)\" checkcat.c -o checkcat $(DBGLIB)
 
 ctlcheck: ctlcheck.c
-	$(CC) $(CFLAGS) ctlcheck.c -o ctlcheck $(DBGLIB)
+	$(CC) $(CFLAGS) -DNOSDIR=\"$(NOSDIR)\" ctlcheck.c -o ctlcheck $(DBGLIB)
 
 deldep: deldep.c
 	$(CC) $(CFLAGS) deldep.c -o deldep $(DBGLIB)
@@ -216,6 +246,9 @@ cleanup: cleanup.c
 
 hardware.h: unix.h
 	cp unix.h hardware.h
+
+catalog.h: catalog.dat buildcat
+	buildcat
 
 REQUIRED= main.o config.o version.o session.o tnos.o $(SETSTACK)
 
@@ -268,13 +301,13 @@ DUMP= 	trace.o rspfdump.o \
 #GPS=	position.o gps.o
 
 MISC=	at.o xmodem.o help.o merge.o sort.o \
-	search.o color.o translat.o \
+	search.o color.o translat.o catalog.o \
 	# ssaver.o 
 
 UNIX=	unix.o unixasy.o dirutil.o lcsum.o curses.o glob.o \
 	sessmgr.o dumbcons.o rawcons.o # pipe.o
 
-$(NOS): $(REQUIRED) $(LIBS)
+$(NOS): catalog.h $(REQUIRED) $(LIBS)
 	$(RANLIB) $(LIBS)
 	-$(MV) $(NOS) $(NOS).bak
 	$(CC) $(CFLAGS) -o $(NOS) $(REQUIRED) $(LIBS) $(LCURSES) $(DBGLIB)
@@ -351,6 +384,13 @@ unix.o: unix.c
 	$(CC) $(LTYPE) -DUNIX $(DEBUG) $(PATCHES) $(WARNINGS) $(ICURSES) $(VERS) -c unix.c -o unix.o
 
 
+# unixasy.o is special cased to pass the LOCKDIR, and not have to send it to
+# all modules.
+
+unixasy.o: unixasy.c
+	$(CC) -DLOCKDIR=\"$(LOCKDIR)\" $(CFLAGS) -c unixasy.c -o unixasy.o
+
+
 depend dep: hardware.h
 	$(CC) -MM $(CDEPFLAGS) *.c >.depend
 
@@ -381,10 +421,16 @@ vertest:
 	@echo VERSION = $(VERS)
 
 tgz: 
-	tar cvf Tnos-$(VERSION).$(RELEASE)$(LEVEL)-src.tar readme *.[ch] \
-		*.*pp *.asm makefile.* *.tl config.*
-	gzip Tnos-$(VERSION).$(RELEASE)$(LEVEL)-src.tar
-	mv Tnos-$(VERSION).$(RELEASE)$(LEVEL)-src.tar.gz Tnos-$(VERSION).$(RELEASE)$(LEVEL)-src.tgz
+	tar cvf Tnos-$(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)-src.tar readme* *.[ch] \
+		*.*pp *.asm makefile.* *.tl config.* catalog.dat
+	gzip Tnos-$(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)-src.tar
+	mv Tnos-$(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)-src.tar.gz Tnos-$(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)-src.tgz
+
+patch:
+	-diff -C 2 -P -w -X patchkit old . >../Tnos-$(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)-src-diff
+
+patch.gz: patch
+	gzip ../Tnos-$(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)-src-diff
 
 dummy:
 #
