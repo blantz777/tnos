@@ -1,6 +1,0 @@
-#!/bin/bash
-
-for filename in `ls *.c *.h *.*pp *.inc *.asm makefile.* *.tl depend config.*` ; do
-	echo "Converting $filename..."
-	unix2dos $filename /dos/nosdos/$filename
-done

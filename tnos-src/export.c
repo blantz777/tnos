@@ -1,7 +1,6 @@
 /* PBBS Export file client
  * Copyright 1995 Brian A. Lantz, KO4KS
  */
-#include <stdio.h>
 #include <string.h>
 #include "global.h"
 #ifdef BBSEXPORT
@@ -16,6 +15,10 @@
 #include "mailbox.h"
 #include "files.h"
 #include "smtp.h"
+#ifdef MSDOS
+#include <io.h>
+#endif
+
 
 void importcmd __ARGS((int mode));
 int doexport __ARGS((int argc,char *argv[],void *p));
@@ -57,7 +60,7 @@ char tempname[512], tempname2[512];
 time_t t;
 struct tm *tp;
 
-	sprintf (tempname, "%s/current.exp", EXPORTDir);
+	sprintf (tempname, "%s/export.exp", EXPORTDir);
 	if (!access (tempname, 0))	{
 		t = time ((time_t *)0);
 		tp = localtime (&t);

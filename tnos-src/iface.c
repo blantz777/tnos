@@ -47,6 +47,38 @@ static int ifrxecho __ARGS((int argc,char *argv[],void *p));
 void removetrace __ARGS((void));
 
 
+static const char DFAR subcommands[] = "valid subcommands:\n";
+static const char DFAR nochangeIP[] = "Cannot change IP address !\n";
+static const char DFAR setIPcall[] = "Can't set IP call\n";
+static const char DFAR setlinkaddr[] = "Can't set link address\n";
+static const char DFAR encaperr[] = "Encapsulation mode '%s' unknown\n";
+static const char DFAR notsametype[] = "'%s not the same type!\n";
+static const char DFAR showfmt[] = "%-10s IP addr %s MTU %u Link encap ";
+static const char DFAR notset[] = "not set\n";
+static const char DFAR showlink[] = "           Link addr %s";
+#ifdef AX25
+static const char DFAR showIPcall[] = "   IP call %s";
+static const char DFAR showlenirtt[] = "   Paclen %d   Irtt %lu\n";
+static const char DFAR showbctext[] = "           BCText: %s\n";
+static const char DFAR showremote[] = "           Remote call %s";
+#ifdef AXIP
+static const char DFAR showremoteIP[] = "   Remote IP addr %s\n";
+#endif
+#endif
+#ifdef NETROM
+static const char DFAR showalias[] = "   Alias %s\n";
+#endif
+static const char DFAR showflags[] = "           flags 0x%lx trace 0x%x netmask 0x%08lx broadcast %s\n";
+static const char DFAR showforw[] = "           output forward to %s\n";
+#ifdef RXECHO    
+static const char DFAR showrxecho[] = "         rx packets echoed to %s\n";
+#endif
+static const char DFAR showsent[] = "           sent: ip %lu tot %lu idle %s\n";
+static const char DFAR showrecv[] = "           recv: ip %lu tot %lu idle %s\n";
+static const char DFAR showdescr[] = "           descr: %s";
+static const char DFAR detnope[] = "Can't detach loopback or encap interface\n";
+
+
 struct iftcp def_iftcp = {DEF_RTT,0L,DEF_WND,DEF_MSS,31,DEF_RETRIES,0,0};
   
 /* Interface list header */
@@ -223,7 +255,7 @@ int i, step = 2, newargc = argc;
 		return 0;
 	}
 	if(argc == 3){
-		dohelper ("valid subcommands:\n", Ifcmds, NULLCHAR, NULLCHAR, NULLCHAR);
+		dohelper (subcommands, Ifcmds, NULLCHAR, NULLCHAR, NULLCHAR);
 		return 1;
 	}
 	for(i=2;i<argc-1;i+=step)	{
@@ -259,7 +291,7 @@ void *p;
 
     /* Do not allow loopback iface to be changed ! - WG7J */
     if(ifp == &Loopback) {
-        tputs("Cannot change IP address !\n");
+        tputs(nochangeIP);
         return 0;
     }
 	ifp->addr = resolve(argv[1]);
@@ -277,7 +309,7 @@ void *p;
 	struct iface *ifp = p;
 
 	if(ifp->iftype == NULLIFT || ifp->iftype->scan == NULL){
-		tputs("Can't set IP call\n");
+		tputs(setIPcall);
 		return 1;
 	}
 	if(ifp->ipcall != NULLCHAR)
@@ -297,7 +329,7 @@ void *p;
 	struct iface *ifp = p;
 
 	if(ifp->iftype == NULLIFT || ifp->iftype->scan == NULL){
-		tputs("Can't set link address\n");
+		tputs(setlinkaddr);
 		return 1;
 	}
 	if(ifp->hwaddr != NULLCHAR)
@@ -365,7 +397,7 @@ void *p;
 	struct iface *ifp = p;
 
 	if(setencap(ifp,argv[1]) != 0){
-		tprintf("Encapsulation mode '%s' unknown\n",argv[1]);
+		tprintf(encaperr,argv[1]);
 		return 1;
 	}
 	return 0;
@@ -439,7 +471,7 @@ void *p;
         return 0;
     };
     if(ifp->type != rxecho->type) {
-        tprintf("'%s not the same type!\n",argv[1]);
+        tprintf(notsametype,argv[1]);
         return 0;
     };
     ifp->rxecho = rxecho;
@@ -528,27 +560,26 @@ register struct iface *ifp;
 {
 	char tmp[25];
 
-    tprintf("%-10s IP addr %s MTU %u Link encap ",ifp->name,
+    tprintf(showfmt,ifp->name,
      inet_ntoa(ifp->addr),(int)ifp->mtu);
 	if(ifp->iftype == NULLIFT){
-		tputs("not set\n");
+		tputs(notset);
 	} else {
 		tprintf("%s%s\n",ifp->iftype->name,
 			(ifp->rmtaddr != NULLCHAR) ? " (AXIP)" : "");
         if(ifp->iftype->format != NULL && ifp->hwaddr != NULLCHAR) {
-            tprintf("           Link addr %s",
-			 (*ifp->iftype->format)(tmp,ifp->hwaddr));
+            tprintf(showlink, (*ifp->iftype->format)(tmp,ifp->hwaddr));
 #ifdef AX25
             if(ifp->iftype->type == CL_AX25)	{
 	            if(ifp->ipcall != NULLCHAR)
-	                tprintf("   IP call %s", (*ifp->iftype->format)(tmp,ifp->ipcall));
-		    tprintf("   Paclen %d   Irtt %lu\n",(int)ifp->ax25->paclen, ifp->ax25->irtt);
+	                tprintf(showIPcall, (*ifp->iftype->format)(tmp,ifp->ipcall));
+		    tprintf(showlenirtt,(int)ifp->ax25->paclen, ifp->ax25->irtt);
 		    if(ifp->ax25->bctext)
-			tprintf("           BCText: %s\n",ifp->ax25->bctext);
+			tprintf(showbctext,ifp->ax25->bctext);
 	            if(ifp->rmtaddr != NULLCHAR)	{
-	                tprintf("           Remote call %s",(*ifp->iftype->format)(tmp,ifp->rmtaddr));
+	                tprintf(showremote,(*ifp->iftype->format)(tmp,ifp->rmtaddr));
 #ifdef AXIP
-			tprintf("   Remote IP addr %s\n", inet_ntoa(axipaddr[ifp->dev]));
+			tprintf(showremoteIP, inet_ntoa(axipaddr[ifp->dev]));
 #endif
 #endif
 		    }
@@ -563,20 +594,17 @@ register struct iface *ifp;
                 tputc('\n');
           }
 	}
-        tprintf("           flags 0x%lx trace 0x%x netmask 0x%08lx broadcast %s\n",
-		ifp->flags,ifp->trace,ifp->netmask,inet_ntoa(ifp->broadcast));
+        tprintf(showflags, ifp->flags,ifp->trace,ifp->netmask,inet_ntoa(ifp->broadcast));
 	if(ifp->forw != NULLIF)
-		tprintf("           output forward to %s\n",ifp->forw->name);
+		tprintf(showforw,ifp->forw->name);
 #ifdef RXECHO    
 	if(ifp->rxecho != NULLIF)
-		tprintf("         rx packets echoed to %s\n",ifp->rxecho->name);
+		tprintf(showrxecho,ifp->rxecho->name);
 #endif
-	tprintf("           sent: ip %lu tot %lu idle %s\n",
-	 ifp->ipsndcnt,ifp->rawsndcnt,tformat(secclock() - ifp->lastsent));
-	tprintf("           recv: ip %lu tot %lu idle %s\n",
-	 ifp->iprecvcnt,ifp->rawrecvcnt,tformat(secclock() - ifp->lastrecv));
+	tprintf(showsent, ifp->ipsndcnt,ifp->rawsndcnt,tformat(secclock() - ifp->lastsent));
+	tprintf(showrecv, ifp->iprecvcnt,ifp->rawrecvcnt,tformat(secclock() - ifp->lastrecv));
     if(ifp->descr != NULLCHAR)
-        tprintf("           descr: %s",ifp->descr);
+        tprintf(showdescr,ifp->descr);
 
 }
 
@@ -594,7 +622,7 @@ void *p;
 		return 1;
 	}
 	if(if_detach(ifp) == -1)
-		tputs("Can't detach loopback or encap interface\n");
+		tputs(detnope);
 	return 0;
 }
 /* Detach a specified interface */

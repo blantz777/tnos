@@ -24,7 +24,7 @@ kiss_raw(iface,data)
 struct iface *iface;
 struct mbuf *data;
 {
-	register struct mbuf *bp;
+register struct mbuf *bp;
 
 	/* Put type field for KISS TNC on front */
 	if((bp = pushdown(data,1)) == NULLBUF){
@@ -42,15 +42,20 @@ struct mbuf *data;
 	return 0;
 }
 
+
 /* Process incoming KISS TNC frame */
 void
 kiss_recv(iface,bp)
 struct iface *iface;
 struct mbuf *bp;
 {
-	char kisstype;
-	struct iface *kissif;
-	int port;
+char kisstype;
+struct iface *kissif;
+int port;
+#ifdef RXECHO
+struct mbuf *bbp;
+#endif
+ 
 
 	kisstype = PULLCHAR(&bp);
 	port = kisstype >> 4;
@@ -62,6 +67,13 @@ struct mbuf *bp;
 
 	switch(kisstype & 0xf){
 	case PARAM_DATA:
+#ifdef RXECHO
+		/* Now we can echo the packet if configured (see config.c) */
+		if(kissif->rxecho) {
+			dup_p(&bbp,bp,0,len_p(bp));
+			(*kissif->rxecho->raw)(kissif->rxecho, bbp);
+		}
+#endif
 		ax_recv(kissif,bp);
 		break;
 	default:
@@ -77,9 +89,9 @@ int cmd;
 int set;
 int32 val;
 {
-	struct mbuf *hbp;
-	char *cp;
-    int32 rval = 0L;
+struct mbuf *hbp;
+char *cp;
+int32 rval = 0L;
 
 	/* At present, only certain parameters are supported by
 	 * stock KISS TNCs. As additional params are implemented,
@@ -166,8 +178,8 @@ char *argv[];
 void *p;
 #endif
 {
-	struct iface *if_asy, *if_kiss;
-	int port;
+struct iface *if_asy, *if_kiss;
+int port;
 
 	if((if_asy = if_lookup(argv[1])) == NULLIF){
 		tprintf("Interface %s does not exist\n",argv[1]);

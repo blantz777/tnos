@@ -3,7 +3,7 @@
  *
  * Mods by G1EMM, PA0GRI and KO4KS
  */
-#include <stdio.h>
+#include "global.h"
 #include <time.h>
 #ifdef UNIX
 #include <sys/types.h>
@@ -14,8 +14,6 @@
 #endif
 #include <ctype.h>
 #include <setjmp.h>
-#include "global.h"
-#include "config.h"
 #include "mbuf.h"
 #include "cmdparse.h"
 #include "socket.h"
@@ -45,6 +43,9 @@ const char *Days[7] = {  "Sun","Mon","Tue","Wed","Thu","Fri","Sat" };
 const char *Months[12] = { "Jan","Feb","Mar","Apr","May","Jun",
 		"Jul","Aug","Sep","Oct","Nov","Dec" };
 
+#ifdef STATS_USE
+extern long MiscUsers;
+#endif
 
 
 extern bid_add __ARGS((char *bid, time_t now, int tofile));
@@ -72,7 +73,7 @@ extern char *nntp_name_expansion __ARGS((char *name));
 void statusCtl __ARGS((const char *who, const char *extension,struct let *info,int entry, int readit));
 void updateCtl __ARGS((const char *who,struct let *info));
 int makeBBSbid __ARGS((char *bid, int bidlen, char *line, int ours));
-void updateFwd __ARGS((char *who, char *area,long bid));
+void updateFwd __ARGS((char *who, char *area,long bid,long size));
 int isanIPhost __ARGS((char *str));
 static struct list *expandgroup __ARGS((struct list **head,const char *user, const char *orig));
 #ifdef TRANSLATE
@@ -136,6 +137,7 @@ static char Badcmd[] = "500 Command unrecognized\n";
 static char Syntax[] = "501 Syntax error\n";
 static char Needrcpt[] = "503 Need RCPT (recipient)\n";
 static char Unknown[] = "550 <%s> address unknown\n";
+static char Refused[] = "550 <%s> address refused\n";
 static char Noalias[] = "550 No alias for <%s>\n";
 static char ListNoUser[] = "550 That is a mailing list, not a user\n";
 static char VrfyName[] = "250 <%s@%s>\n";
@@ -204,6 +206,9 @@ void *p;
 #ifdef	LZW
 	int lzwbits, lzwmode;
 #endif
+#ifdef STATS_MSG
+	int talkingtoself = 0;
+#endif
 
 	sockmode(s,SOCK_ASCII);
 	sockowner(s,Curproc);		/* We own it now */
@@ -217,6 +222,10 @@ void *p;
 	}
 	mp->s = s;
 
+#ifdef STATS_USE
+	STATS_adduse (1);
+	MiscUsers++;
+#endif
 	(void) usprintf(s,Banner,Hostname);
 
 loop:	pwait (NULL);
@@ -273,6 +282,10 @@ loop:	pwait (NULL);
 		free(mp->system);
 		mp->system = strdup(arg);
 		(void) usprintf(mp->s,Ourname,Hostname);
+#ifdef STATS_MSG
+		if (!strcmp (arg, Hostname))
+			talkingtoself = 1;
+#endif
 		break;
 	case NOOP_CMD:
 		(void) usprintf(mp->s,Ok);
@@ -304,6 +317,12 @@ loop:	pwait (NULL);
 		orig = strdup (cp);
 		/* rewrite address if possible */
 		if((newaddr = rewrite_address(cp, 0)) != NULLCHAR){
+			if (!stricmp (newaddr, "refuse"))	{
+				(void) usprintf(mp->s,Refused,cp);
+				free (orig);
+				free(newaddr);
+				break;
+			}
 			strcpy(buf,newaddr);
 			cp = buf;
 			free(newaddr);
@@ -339,8 +358,14 @@ loop:	pwait (NULL);
 			(void) usprintf(mp->s,Needrcpt);
 		else if ((mp->data = tmpfile()) == NULLFILE)
 			(void) usprintf(mp->s,Ioerr);
-		 else
+		else	{
 			getmsgtxt(mp);
+#ifdef STATS_MSG
+			STATS_addmsg(0, 1);
+			if (talkingtoself)
+				STATS_addmsg (1, -1);
+#endif
+		}
 		break;
 	case RSET_CMD:
 		del_list(mp->to);
@@ -397,6 +422,9 @@ loop:	pwait (NULL);
 quit:
 	log(mp->s,"close SMTP");
 	close_s(mp->s);
+#ifdef STATS_USE
+	MiscUsers--;
+#endif
 	mail_clean(mp);
 	smtptick(NULL);			/* start SMTP daemon immediately */
 }
@@ -492,6 +520,9 @@ int foundbid = 0;
 #ifdef MSDOS
 char *cp3;
 #endif
+int foundsender = 0;
+int firstfrom = 0;
+
 
 	/* Add timestamp; ptime adds newline */
 	time(&t);
@@ -554,16 +585,20 @@ char *cp3;
 		if (!strncmp(p,"From ",5))
 			(void) putc('>',mp->data);
  		/* Append to data file */
+	if (!strnicmp(p, "Sender: ", 8))
+		foundsender = 1;
 #ifdef TRANSLATE
 #if 0
 	if (mp->translated && !strnicmp(p, Hdrs[FROM], 6))
 		sprintf (p, "%s%s", Hdrs[FROM], mp->from);
 #else
-	if (!strnicmp(p, Hdrs[FROM], 6))	{
-		fprintf(mp->data, "Sender: %s\n", &p[6]);
+	if (!firstfrom && !strnicmp(p, Hdrs[FROM], 6))	{
+		if (!foundsender)
+			fprintf(mp->data, "Sender: %s\n", &p[6]);
 		mp->sender = strdup(&p[6]);
 		if (mp->translated)
 			sprintf (p, "%s%s", Hdrs[FROM], mp->from);
+		firstfrom = 1;
 	}
 #endif
 #endif
@@ -585,8 +620,11 @@ char *cp3;
 			foundbid = 1;
 			if (makeBBSbid (bid, sizeof(bid), p, 0))	{
 				/* now check it */
-				if (Smtpbidcheck && (mp->dupbid = msgidcheck(bid)) == 0)
-        				mp->bid = strdup(bid);
+				if (Smtpbidcheck)
+					mp->dupbid = msgidcheck(bid);
+				else
+					mp->dupbid = 0;
+        			mp->bid = strdup(bid);
         		}
 		}
 #endif
@@ -689,18 +727,20 @@ char mailbox[100];
 /* handle updating of the *.fwd files, here */
 
 void
-updateFwd (who, area, bid)
+updateFwd (who, area, bid, size)
 char *who, *area;
-long bid;
+long bid, size;
 {
 register FILE *fp;
 char mailbox[100];
+time_t now;
 
 	pwait (NULL);
 	sprintf(mailbox,"%s/%s.fwd",Mailspool,who);
 	strlwr (mailbox);
+	time (&now);
 	if((fp = fopen(mailbox,APPEND_TEXT)) != NULLFILE)	{
-		fprintf (fp, " %s %-ld\n", area, bid);
+		fprintf (fp, " %s %-ld %-ld %-ld\n", area, bid, now, size);
 		fclose(fp);
 	}
 }
@@ -937,6 +977,10 @@ int MBholdingOverride = 0;
 #else
 			if((fp = subdir_fopen(mailbox,"r+")) != NULLFILE){
 #endif
+#ifdef STATS_AREA
+				STATS_addarea (2, 1, realarea);
+#endif
+
 				pwait (NULL);
 				(void) fseek(fp, 0L, 2);
 				time(&t);
@@ -1154,7 +1198,7 @@ log(-1, "CC: found - now '%s'", origaddressee);
 			if (msgid)
 				for (k = 0; k < Numfwds; k++)
 					if ((!forwardto[k]) && AREAlookup (realarea, k))	{
-						updateFwd (MyFwds[k].name, realarea, lt.bid);
+						updateFwd (MyFwds[k].name, realarea, lt.bid, lt.size);
 						pwait (NULL);
 					}
 #endif
@@ -1188,6 +1232,9 @@ log(-1, "CC: found - now '%s'", origaddressee);
 			if (!skipped)
 #endif
 			smtplog("deliver %c: To: %s From: %s Size: %ld",bbstype, realarea,from, lt.size);
+#ifdef STATS_TFC
+			STATS_addtfc ((bbstype == 'B') ? 0 : (bbstype == 'T') ? 2 : 1, 1);
+#endif
 			pwait (NULL);
 			free (realarea);
 		}

@@ -83,8 +83,29 @@ struct finger_cmds {
 #ifdef CONVERS
 	{ "conf",	"Conference users",	0,		0,	0},
 #endif
+#ifdef STATS_MSG
+	{ "daily_msg",	"Daily Message stats",	STATdaily_msg,	1,	0},
+#endif
+#ifdef STATS_TFC
+	{ "daily_tfc",	"Daily Traffic stats",	STATdaily_tfc,	1,	0},
+#endif
+#ifdef STATS_USE
+	{ "daily_use",	"Daily Usage stats",	STATdaily_use,	1,	0},
+#endif
+#ifdef STATS_MSG
+	{ "general_msg","General Message stats",STATgeneral_msg,1,	0},
+#endif
+#ifdef STATS_TFC
+	{ "general_tfc","General Traffic stats",STATgeneral_tfc,1,	0},
+#endif
+#ifdef STATS_USE
+	{ "general_use","General Usage stats",	STATgeneral_use,1,	0},
+#endif
 	{ "iheard",	"IP heard data",	doipheard,	1,	0},
 	{ "info",	"TNOS info",		doversion,	1,	0},
+#ifdef AX25
+	{ "jheard",	"AX25 heard data",	doaxheard,	1,	0},
+#endif
 #ifdef CONVERS
 	{ "links",	"Conference Links", (FPT)ShowConfLinks,	0,	1},
 #endif
@@ -93,6 +114,15 @@ struct finger_cmds {
 #endif
 #if !defined(UNIX) && !defined(TNOS_68K)
 	{ "memstat",	"TNOS memory data",	domemstat,	1,	0},
+#endif
+#ifdef STATS_MSG
+	{ "monthly_msg","Monthly Message stats",STATmonthly_msg,1,	0},
+#endif
+#ifdef STATS_TFC
+	{ "monthly_tfc","Monthly Traffic stats",STATmonthly_tfc,1,	0},
+#endif
+#ifdef STATS_USE
+	{ "monthly_use","Monthly Usage stats",	STATmonthly_use,1,	0},
 #endif
 #ifdef MAILBOX
 	{ "mpast",	"BBS past users",	dombpast,	1,	0},
@@ -117,6 +147,15 @@ struct finger_cmds {
 	{ "users",	"BBS users online",	dombstatus,	1,	0},
 #endif
 	{ "version",	"TNOS version info",	doversion,	1,	0},
+#ifdef STATS_MSG
+	{ "weekly_msg",	"Weekly Message stats",	STATweekly_msg,	1,	0},
+#endif
+#ifdef STATS_TFC
+	{ "weekly_tfc",	"Weekly Traffic stats",	STATweekly_tfc,	1,	0},
+#endif
+#ifdef STATS_USE
+	{ "weekly_use",	"Weekly Usage stats",	STATweekly_use,	1,	0},
+#endif
 	{ NULLCHAR,	"",			NULL,		0,	0}
 };
 
@@ -288,6 +327,10 @@ struct finger_cmds *cmd;
 				}
 				if(!found)
 					usprintf(s,"No user info for %s\n",uptr);
+#if defined(SAMCALLB) || defined(QRZCALLB)
+	                        usprintf(s,"\nThe callbook reports:");
+        	                cb_lookup (s, uptr, (FILE *) 0);
+#endif
 			}
 			free(cp);
 			free(file);

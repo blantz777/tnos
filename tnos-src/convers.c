@@ -434,7 +434,6 @@ static void list_groups_command __ARGS((struct convection *cp));
 static void join_command __ARGS((struct convection *cp));
 static int gatekeeper __ARGS((struct convection *cp,int channel));
 static void process_commands __ARGS((struct convection *cp,struct mbx *m));
-void conv_incom __ARGS((int s,void *t,void *p));
 void conversWriteall __ARGS((char *str));
 void conversWrite __ARGS((char *str, char *user));
 static void convcolorchange __ARGS((struct convection *p,unsigned char *str));
@@ -942,14 +941,15 @@ void *p;
     pl->addr = addr;
     pl->next = permlinks;
     permlinks = pl;
-    if(argc > 1) {
+    if(argc > 2)
         strncpy(pl->name,argv[2],NAMELEN);
-        update_permlinks(pl->name,NULLCONNECTION);
-	pl->retrytime -= 55;	/* 1st start in 5 seconds */
-	pl->waittime = 30;	/* 2nd after 1 minute */
-        
-    } else
+    else
 	strncpy(pl->name,argv[1],NAMELEN);
+
+    update_permlinks(pl->name,NULLCONNECTION);
+    pl->retrytime -= 55;	/* 1st start in 5 seconds */
+    pl->waittime = 30;		/* 2nd after 1 minute */
+        
     if(!Linker)
         Linker = newproc("Clinker",1024,connect_permlinks,0,0,NULL,0);
 
@@ -2522,7 +2522,7 @@ int remaining, channel = 0;
 	do {
 		remaining = 0;
 		for (p = convections; p; p = p->next)	{
-			pwait(NULL);
+/*			pwait(NULL);	*/
 	        	if (p->type == CT_USER && !p->locked)	{
 				if (athost && strnicmp(athost, p->host, strlen(athost)))
 					continue;
@@ -4444,6 +4444,10 @@ struct cmdtable {
     };
 
 
+#ifdef STATS_USE
+long localConfUsers = 0;
+#endif
+
 static void
 process_commands(cp,m)
 struct convection *cp;
@@ -4457,6 +4461,10 @@ struct cmdtable *cmdp;
 char buf[(NAMELEN * 2) + 2];
 
 	Conflogins++;
+#ifdef STATS_USE
+	localConfUsers++;
+	STATS_adduse(1);
+#endif
 	if (m)
 		firstcmd = 0;
 	if (m == (struct mbx *) 1)
@@ -4555,6 +4563,9 @@ loop:
 	sockblock(cp->fd,SOCK_BLOCK);
 	if (m)
 		setflush (cp->fd, -1);
+#ifdef STATS_USE
+	localConfUsers--;
+#endif
 	bye_command (cp);
 	free_closed_connections ();
 }

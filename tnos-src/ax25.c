@@ -465,13 +465,16 @@ int To_us = 0;      /* Is this a link to us ? */
 	/* Don't log our own packets if we overhear them, as they're
 	 * already logged by axsend() and by the digipeater code.
 	 */
-#ifdef NETROM
-	if(!addreq(isrc,iface->hwaddr) && !addreq(isrc,iface->ipcall) && Nr_iface != NULLIF && !addreq(isrc,Nr_iface->hwaddr) ){
-#else    
 	if(!addreq(isrc,iface->hwaddr) && !addreq(isrc,iface->ipcall)){
+
+#ifdef NETROM 
+		if(Nr_iface == NULLIF || !addreq(isrc,Nr_iface->hwaddr)) {
 #endif
-		logsrc(iface,isrc);
-		logdest(iface,idest);
+			logsrc(iface,isrc);
+			logdest(iface,idest);
+#ifdef NETROM
+		}
+#endif
 	}
 	/* Examine immediate destination for a multicast address */
 	mcast = 0;

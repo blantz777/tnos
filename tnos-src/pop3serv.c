@@ -13,9 +13,11 @@
  *		Modified close_folder() for TNOS control files
  *
  *  "Need-to" list: XTND XMIT (to get WinQVTnet to work)
+ *  LZW support by Dave Brown, N2RJT.
  */
 
-#include <stdio.h>
+#include "global.h"
+#ifdef POP3SERVER
 #include <fcntl.h>
 #include <time.h>
 #include <sys/stat.h>
@@ -27,7 +29,6 @@
 #endif
 #include <ctype.h>
 #include <setjmp.h>
-#include "global.h"
 #include "mbuf.h"
 #include "commands.h"
 #include "socket.h"
@@ -38,9 +39,23 @@
 #include "smtp.h"
 #include "dirutil.h"
 #include "hardware.h"
+#include "md5.h"
+#if defined(LZW)
+#include "lzw.h"
+extern int16 Lzwbits;
+extern int Lzwmode;
+#ifdef MAILCLIENT
+extern int poplzw;
+#else
+static int poplzw = TRUE;   /* no way yet to reset this */
+#endif
+#endif
 
 
-#ifdef POP3SERVER
+#ifdef STATS_USE
+extern long MiscUsers;
+#endif
+
 
 /* ---------------- common server data structures ---------------- */
 /* POP message pointer element */
@@ -66,6 +81,7 @@ struct pop_scb {
         char    buf[TLINELEN];   /* input line buffer */
         char    count;          /* line buffer length */
         char    username[64];   /* user/folder name */
+        char	*challenge;	/* challenge string */
         FILE    *wf;            /* work folder file pointer */
         int     folder_len;     /* number of msgs in current folder */
         int     high_num;       /* highest message number accessed */
@@ -80,13 +96,16 @@ struct pop_scb {
 
 static char     count_rsp[]     = "+OK you have %d messages\n",
                 error_rsp[]     = "-ERR %s\n",
-                greeting_msg[]  = "+OK %s POP3 ready\n",
+                greeting_msg[]  = "+OK %s POP3 ready %s\n",
+#if defined(LZW)
+		xlzw_rsp[]      = "+OK lzw %d %d\n",
+#endif
                 user_rsp[]      = "+OK user\n",
 #ifdef notdef
                 pass_rsp[]      = "+OK password\n",
 #endif
                 stat_rsp[]      = "+OK %d %ld\n",
-                list_single_rsp[]       = "+OK %d %d\n",
+                list_single_rsp[]       = "+OK %d %ld\n",
                 list_multi_rsp[]        = "+OK %d messages (%ld octets)\n",
                 retr_rsp[]      = "+OK %ld octets\n",
                 multi_end_rsp[] = ".\n",
@@ -100,7 +119,8 @@ static void rrip __ARGS((char *s));
 static struct pop_scb *create_scb __ARGS((void));
 static void delete_scb __ARGS((struct pop_scb *scb));
 static void popserv __ARGS((int s,void *unused,void *p));
-static int poplogin __ARGS((char *pass,char *username));
+static int poplogin __ARGS((char *username,char *password));
+static int apoplogin __ARGS((char *username, char *challenge, char *response));
 static void open_folder __ARGS((struct pop_scb *));
 static void stat_message __ARGS((struct pop_scb *));
 static void list_message __ARGS((struct pop_scb *));
@@ -162,6 +182,8 @@ void *p;
 {
         struct pop_scb *scb;
 	char *cp;
+	char challenge[80];
+	time_t now;
 
         sockowner(s,Curproc);           /* We own it now */
         log(s,"open POP3");
@@ -173,11 +195,18 @@ void *p;
                 return;
         }
 
+#ifdef STATS_USE
+	STATS_adduse (1);
+	MiscUsers++;
+#endif
         scb->socket = s;
         scb->state  = AUTH;
+        time(&now);
+        sprintf(challenge, "<%lu@%s>", now, Hostname);
+        scb->challenge = strdup(challenge);
 
         sockmode(s,SOCK_ASCII);         /* N1BEE */
-        (void) usprintf(s,greeting_msg,Hostname);
+        (void) usprintf(s,greeting_msg,Hostname, scb->challenge);
 
 loop:   if ((scb->count = recvline(s,scb->buf,TLINELEN)) == -1){
                 /* He closed on us */
@@ -200,6 +229,9 @@ loop:   if ((scb->count = recvline(s,scb->buf,TLINELEN)) == -1){
         goto loop;
 
 quit:
+#ifdef STATS_USE
+	MiscUsers--;
+#endif
         log(scb->socket,"close POP3");
         close_s(scb->socket);
         delete_scb(scb);
@@ -249,6 +281,8 @@ register struct pop_scb *scb;
                 fclose(scb->wf);
         if (scb->msg  != NULL)
                 delete_msglist(scb->msg);
+	if (scb->challenge != NULL)
+		free(scb->challenge);
 
         free((char *)scb);
 }
@@ -282,9 +316,13 @@ register char *s;
 static char
                 user_cmd[] = "USER ",
                 pass_cmd[] = "PASS ",
+                apop_cmd[] = "APOP ",
                 quit_cmd[] = "QUIT",
                 stat_cmd[] = "STAT",
                 list_cmd[] = "LIST",
+#ifdef LZW
+		xlzw_cmd[] = "XLZW ",
+#endif
                 retr_cmd[] = "RETR",
                 dele_cmd[] = "DELE",
                 noop_cmd[] = "NOOP",
@@ -297,19 +335,41 @@ pop_sm(scb)
 struct pop_scb *scb;
 {
         char password[40];
+#if defined(LZW)
+	int lzwmode, lzwbits;
+#endif
 
 
         if (scb == NULLSCB) /* be certain it is good -- wa6smn */
                 return;
+
+#if defined(LZW)
+    if (strncmp(scb->buf,xlzw_cmd,strlen(xlzw_cmd)) == 0){
+        sscanf(scb->buf,"XLZW %d %d", &lzwbits,&lzwmode);
+        if((lzwmode == 0 || lzwmode == 1)
+           && (lzwbits > 8 && lzwbits < 17) && poplzw) {
+               (void) usprintf(scb->socket,xlzw_rsp,lzwbits,lzwmode);
+               lzwinit(scb->socket,lzwbits,lzwmode);
+        } else if (!poplzw)
+            state_error(scb,"(AUTH) LZW compression disabled");
+        else
+            state_error(scb,"LZW bits or mode invalid");
+        return;
+    }
+#endif
 
         switch(scb->state) {
 
         case AUTH:
                 if (strncmp(scb->buf,user_cmd,strlen(user_cmd)) == 0){
                         sscanf(scb->buf,"USER %s",scb->username);
-                        (void) usprintf(scb->socket,user_rsp);
+                        (void) usputs(scb->socket,user_rsp);
 
                 } else if (strncmp(scb->buf,pass_cmd,strlen(pass_cmd)) == 0){
+                	if (strlen(scb->buf) > strlen(pass_cmd)+sizeof(password)) {
+                		state_error(scb,"Access DENIED!!");
+                		return;
+                	}
                         sscanf(scb->buf,"PASS %s",password);
 
                         if (!poplogin(scb->username,password)) {
@@ -322,10 +382,26 @@ struct pop_scb *scb;
                         log(scb->socket,"POP3 access granted to %s",
                                         scb->username);
                         open_folder(scb);
+                } else if (strncmp(scb->buf,apop_cmd,strlen(apop_cmd)) == 0){
+                	if (strlen(scb->buf) > strlen(apop_cmd)+sizeof(password)) {
+                		state_error(scb,"Access DENIED!!");
+                		return;
+                	}
+                        sscanf(scb->buf,"APOP %s %s",scb->username, password);
+
+                        if (!apoplogin(scb->username,scb->challenge,password)) {
+                                log(scb->socket,"POP3 apop access DENIED to %s",
+                                                scb->username);
+                                state_error(scb,"Access DENIED!!");
+                                return;
+                        }
+                        log(scb->socket,"POP3 access granted to %s",
+                                        scb->username);
+                        open_folder(scb);
                 } else if (strncmp(scb->buf,quit_cmd,strlen(quit_cmd)) == 0){
                         do_cleanup(scb);
                 } else
-                        state_error(scb,"(AUTH) expected USER, PASS or QUIT");
+                        state_error(scb,"(AUTH) expected APOP, USER, PASS or QUIT");
                 break;
 
         case TRANS:
@@ -379,7 +455,7 @@ struct pop_scb *scb;
 #endif
 {
         close_folder(scb);
-        (void) usprintf(scb->socket,signoff_msg);
+        (void) usputs(scb->socket,signoff_msg);
         scb->state = DONE;
 }
 
@@ -446,7 +522,6 @@ struct pop_scb *scb;
 
 
         sprintf(folder_pathname,"%s/%s.txt",Mailspool,scb->username);
-
         if (newmail(scb)) {
                 /* copy new mail into the work file and save the
                                         message count for later */
@@ -708,6 +783,7 @@ struct pop_scb *scb;
         long cnt;
         int msg_no, oldf;
         struct pop_msg *msg;
+        int first_line = TRUE;
 
         if (scb == NULLSCB) /* check for null -- wa6smn */
                 return;
@@ -725,20 +801,30 @@ struct pop_scb *scb;
 
         cnt  = msg->len;
 	oldf = setflush(scb->socket,-1); /* we will flush it explicitely */
-        (void) usprintf(scb->socket,retr_rsp,cnt);
         fseek(scb->wf,msg->pos,SEEK_SET);  /* Go there */
 
         while(!feof(scb->wf) && (cnt > 0)) {
                 fgets(line,TLINELEN,scb->wf);
                 rrip(line);
+        	if (first_line) {
+			first_line = FALSE;
+        		if (isSOM(line)) {
+        			cnt -= strlen(line) + 2;
+				(void) usprintf(scb->socket,retr_rsp,cnt);
+			} else {
+				(void) usprintf(scb->socket,retr_rsp,cnt);
+				(void) usprintf(scb->socket,msg_line,line);
+			}
+			continue;
+		}
                 if ( *line == '.' ) {
-                        (void) usprintf(scb->socket,".");
+                        (void) usputc(scb->socket,'.');
                         cnt--;
                 }
                 (void) usprintf(scb->socket,msg_line,line);
                 cnt -= (strlen(line)+2); /* Compensate for CRLF */
         }
-        (void) usprintf(scb->socket,".\n");
+        (void) usputs(scb->socket,".\n");
 	usflush(scb->socket);
 	setflush(scb->socket,oldf);
         if (msg_no >= scb->high_num)
@@ -753,7 +839,7 @@ noop_message(scb)
 struct pop_scb *scb;
 #endif
 {
-                (void) usprintf(scb->socket,noop_rsp);
+	(void) usputs(scb->socket,noop_rsp);
 }
 
 static void
@@ -826,12 +912,12 @@ struct pop_scb *scb;
 	oldf = setflush(scb->socket,-1); /* we will flush it explicitely */
         fseek(scb->wf,msg->pos,SEEK_SET);  /* Go there */
         total=msg->len;  /* Length of current message */
-        (void) usprintf(scb->socket,noop_rsp);  /* Give OK */
+        (void) usputs(scb->socket,noop_rsp);  /* Give OK */
         do {
                 fgets(line,TLINELEN,scb->wf);
                 rrip(line);
                 if ( *line == '.' ) {
-                        (void) usprintf(scb->socket,".");
+                        (void) usputc(scb->socket,'.');
                         total--;
                 }
                 total -= strlen(line)+2;
@@ -841,7 +927,7 @@ struct pop_scb *scb;
                 fgets(line,TLINELEN,scb->wf);
                 rrip(line);
                 if ( *line == '.' ) {
-                        (void) usputs(scb->socket,".");
+                        (void) usputc(scb->socket,'.');
                         total--;
                 }
                 total -= strlen(line)+2;
@@ -895,6 +981,75 @@ char *username;
 
         *cp1 = '\0';
         if(strcmp(cp,pass) != 0) {
+                /* Password required, but wrong one given */
+
+                return(FALSE);
+        }
+
+        /* whew! finally made it!! */
+
+        return(TRUE);
+}
+
+static int
+apoplogin(username,challenge,response)
+char *username;
+char *challenge;
+char *response;
+{
+        char buf[80], missive[80];
+        char *cp = NULLCHAR;
+        unsigned char *dp, *ep;
+        char *cp1;
+        FILE *fp;
+	MD5_CTX mdContext;
+
+        if((fp = fopen(Popusers,"r")) == NULLFILE) {
+                /* User file doesn't exist */
+                tprintf("POP users file %s not found\n",Popusers);
+                return(FALSE);
+        }
+
+        while(fgets(buf,sizeof(buf),fp),!feof(fp)) {
+                if(buf[0] == '#')
+                        continue; /* Comment */
+
+                if((cp = strchr(buf,':')) == NULLCHAR)
+                        /* Bogus entry */
+                        continue;
+
+                *cp++ = '\0';  /* Now points to password */
+                if(strcmp(username,buf) == 0)
+                        break;  /* Found user name */
+        }
+
+        if(feof(fp)) {
+                /* User name not found in file */
+
+                fclose(fp);
+                return(FALSE);
+        }
+        fclose(fp);
+
+        if ((cp1 = strchr(cp,':')) == NULLCHAR)
+                return(FALSE);
+
+        *cp1 = '\0';
+
+        (void) strcpy(missive, challenge);
+        (void) strcat(missive, cp);
+
+        MD5Init (&mdContext);
+        MD5Update (&mdContext, missive, strlen(missive));
+        MD5Final (&mdContext);
+        cp = missive;
+        dp = mdContext.digest;
+        ep = dp + sizeof(mdContext.digest);
+        for (; dp < ep; cp += 2)
+	    (void) sprintf (cp, "%02x", *dp++ & 0xff);
+	*cp = '\0';
+
+        if(strcmp(missive, response) != 0) {
                 /* Password required, but wrong one given */
 
                 return(FALSE);

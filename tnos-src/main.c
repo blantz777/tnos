@@ -70,6 +70,7 @@
 #endif
 
 
+extern void ReadFwdBbs __ARGS((void));
 extern const char hitEnter[];
 extern struct cmds DFAR Cmds[],DFAR Startcmds[],DFAR Stopcmds[],Attab[];
 extern int SYSback, SYSfore;
@@ -482,6 +483,8 @@ char **argv;
     cpu=(*CpuId)();
     tprintf("Processor detected: %s\n",cpuname[cpu-1]);
 #endif
+    ReadFwdBbs();
+
 	rflush();
 
 	usercvt();
@@ -1021,6 +1024,9 @@ int resetme;
 #endif
 #endif
     log(-1,"TNOS was stopped");
+#ifdef STATS
+	doSTATsave(0, (char **)0, (void *)0);
+#endif
 	if(Logfp){
 		fclose(Logfp);
 		Logfp = NULLFILE;
@@ -2480,7 +2486,8 @@ int32 len = 0;
 
 	if (argc > 1)
 		len = atol(argv[1]);
-	len = (!len) ? 1000 : (len * 1000);
+	if (argc < 3 || tolower (*argv[2]) != 'm')
+		len = (!len) ? 1000 : (len * 1000);
 	mspause(len);
 	return 0;
 }

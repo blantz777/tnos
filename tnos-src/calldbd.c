@@ -13,7 +13,7 @@
 #include "mailbox.h"
 #include "config.h"
 
-#if defined(CALLBOOK) || defined(CALLSERVER) || defined(SAMCALLB)
+#if defined(CALLBOOK) || defined(CALLSERVER) || defined(SAMCALLB) || defined(QRZCALLB)
 
 extern char *Callserver;  /* buckbook.c */
 
@@ -21,7 +21,7 @@ static int Scallbook = -1;	/* Prototype socket for service */
 
 static void calldbd __ARGS((int s,void *unused,void *p));
 
-#ifdef SAMCALLB
+#if defined(SAMCALLB) || defined(QRZCALLB)
 extern int cb_lookup __ARGS((int s,char *call,FILE *fp));
 #else
 extern void cb_lookup __ARGS((int s,char *call));  /* in buckbook.c  */
@@ -44,7 +44,7 @@ void *unused;
 void *p;
 {
 char user[80];
-#ifdef SAMCALLB
+#if defined(SAMCALLB) || defined(QRZCALLB)
 int err;
 #endif
 
@@ -57,7 +57,7 @@ int err;
 	if(strlen(user) == 0)
 		usprintf(s,"No Callbook information available\n");
 	else 	{
-#ifdef SAMCALLB
+#if defined(SAMCALLB) || defined(QRZCALLB)
 		if ((err = cb_lookup(s,user,(FILE *) 0)) != 0)
 			usprintf(s,(err == 2) ? "No Callbook information available\n" : "Callbook not active\n");
 #else
@@ -83,7 +83,7 @@ void *p;
 /* This routine has been expanded upon, and is now located in buckbook.c
   - kb7yw Mon  01-27-1992   - except if using the SAM database - ko4ks */
 
-#ifdef SAMCALLB
+#if defined(SAMCALLB) || defined(QRZCALLB)
 char *Callserver;
 
 int

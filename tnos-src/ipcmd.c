@@ -52,6 +52,39 @@ static int doiphsize __ARGS((int argc,char *argv[],void *p));
 void dumproute __ARGS((struct route *rp,char *p));
 static int doroutesort __ARGS((int argc,char *argv[],void *p));
 
+static const char DFAR encapstr[] = "Encapsulation using packet type 4";
+static const char DFAR accesshdr[] = "Source Address  Len Dest Address    Len Interface    Proto Low   High  State\n";
+static const char DFAR allstr[] = "all";
+static const char DFAR anystr[] = "any";
+static const char DFAR icmpstr[] = "icmp";
+static const char DFAR tcpstr[] = "tcp";
+static const char DFAR udpstr[] = "udp";
+static const char DFAR denystr[] = "deny";
+static const char DFAR permitstr[] = "permit";
+static const char DFAR deletestr[] = "delete";
+static const char DFAR accesssyntax[] = " Format: ip access <permit|deny|delete> <proto> <src addr>[/<bits>] <dest addr>[/<bits>] <if name> [low [high]]\n";
+static const char DFAR notfound[] = "Not found.\n";
+static const char DFAR strCR[] = "%s\n";
+static const char DFAR rtimerstr[] = "IP reasm timeout (sec)";
+static const char DFAR ttlstr[] = "IP Time-to-live";
+static const char DFAR defaultstr[] = "default";
+static const char DFAR rspfstr[] = "rspf   ";
+static const char DFAR manstr[] = "man    ";
+static const char DFAR sortstr[] = "Route Sort flag";
+static const char DFAR directstr[] = "direct";
+static const char DFAR noaddroute[] = "Can't add route\n";
+static const char DFAR iplookstr[] = "Host %s (%s) unreachable\n";
+static const char DFAR statdata[] = "(%2u)%-20s%10lu";
+static const char DFAR reassembly[] = "Reassembly fragments:\n";
+static const char DFAR re_src[] = "src %s";
+static const char DFAR re_dest[] = " dest %s";
+static const char DFAR re_id[] = " id %u pctl %u time %lu len %u\n";
+static const char DFAR re_off[] = " offset %u last %u\n";
+static const char DFAR iphsizestr[] = "Max ip-heard";
+static const char DFAR heardhdr[] = "Tcp/Ip systems heard:\nAddress                Port       Since       Pkts\n";
+static const char DFAR hearddata[] = "%-22s %-8s %12s %5ld\n";
+
+
 static struct cmds DFAR Ipcmds[] = {
 #ifdef  IPACCESS
 	{ "access",	doaccess,       0,      0, NULLCHAR },
@@ -70,7 +103,7 @@ static struct cmds DFAR Ipcmds[] = {
 };
 
 /* "route" subcommands */
-static struct cmds Rtcmds[] = {
+static struct cmds DFAR Rtcmds[] = {
 { "add",	doadd,          0,      3,
   "route add <dest addr>[/<bits>] <if name> [<gateway> | direct [metric]]" },
 
@@ -93,7 +126,7 @@ int argc;
 char *argv[];
 void *p;
 {
-    return setbool(&Encapnew,"Encapsulation using packet type 4",argc,argv);
+    return setbool(&Encapnew,encapstr,argc,argv);
 }
 
 #endif
@@ -127,34 +160,34 @@ void *p;
 	char tmpbuf[15];
 
 	if(argc == 1){ /* print out the table */
-		tputs("Source Address  Len Dest Address    Len Interface    Proto Low   High  State\n");
+		tputs(accesshdr);
 		for(tpacc = IPaccess;tpacc != NULLACCESS;tpacc = tpacc->nxtiface){
 			for(btacc = tpacc;btacc != NULLACCESS;btacc = btacc->nxtbits){
 				if(btacc->source != 0)
 					cp = inet_ntoa(btacc->source);
 				else
-					cp = "all";
+					cp = allstr;
 				tprintf("%-16s",cp);
 				tprintf("%2u  ",btacc->sbits);
 				if(btacc->target != 0)
 					cp = inet_ntoa(btacc->target);
 				else
-					cp = "all";
+					cp = allstr;
 				tprintf("%-16s",cp);
 				tprintf("%2u  ",btacc->bits);
 				tprintf("%-13s",btacc->iface->name);
 				switch (btacc->protocol) {
 					case 0:
-						cp = "any";
+						cp = anystr;
 						break;
 					case ICMP_PTCL:
-						cp = "icmp";
+						cp = icmpstr;
 						break;
 					case TCP_PTCL:
-						cp = "tcp";
+						cp = tcpstr;
 						break;
 					case UDP_PTCL:
-						cp = "udp";
+						cp = udpstr;
 						break;
 					default:
 						cp = itoa(btacc->protocol,tmpbuf,10);
@@ -163,23 +196,23 @@ void *p;
 				tprintf("%5u ",btacc->lowport);
 				tprintf("%5u ",btacc->highport);
 				if(btacc->status)
-					cp = "deny";
+					cp = denystr;
 				else
-					cp = "permit";
+					cp = permitstr;
 				tprintf("%-6s\n",cp);
 			}
 		}
 		return 0;
 	}
 
-	if(strcmp(argv[1],"permit") == 0){
+	if(strcmp(argv[1],permitstr) == 0){
 		state = 0;
 	} else {
-		if((strcmp(argv[1],"deny") == 0) 
-		|| (strcmp(argv[1],"delete") == 0)){
+		if((strcmp(argv[1],denystr) == 0) 
+		|| (strcmp(argv[1],deletestr) == 0)){
 			state = (int16) -1;
 		} else {
-			tputs(" Format: ip access <permit|deny|delete> <proto> <src addr>[/<bits>] <dest addr>[/<bits>] <if name> [low [high]]\n");
+			tputs(accesssyntax);
 			return 1;
 		}
 	}
@@ -201,7 +234,7 @@ void *p;
 			protocol = atoi(argv[2]);
 	}
 
-	if(strcmp(argv[3],"all") == 0){
+	if(strcmp(argv[3],allstr) == 0){
 		source = 0;
 		sbits = 0;
 	} else {
@@ -221,7 +254,7 @@ void *p;
 			return 1;
 		}
 	}
-	if(strcmp(argv[4],"all") == 0){
+	if(strcmp(argv[4],allstr) == 0){
 		target = 0;
 		tbits = 0;
 	} else {
@@ -246,7 +279,7 @@ void *p;
 		lport = 0;
 		hport = 0;
 	} else {
-		if(strcmp(argv[6],"all") == 0){
+		if(strcmp(argv[6],allstr) == 0){
 			lport = 0;
 		} else {
 			lport = atoi(argv[6]);
@@ -257,7 +290,7 @@ void *p;
 			hport = atoi(argv[7]);
 	}
 
-	if(strcmp(argv[1],"delete") == 0){
+	if(strcmp(argv[1],deletestr) == 0){
 		head = IPaccess;
 		for(tpacc = IPaccess;tpacc != NULLACCESS;head = tpacc,tpacc = tpacc->nxtiface){
 			if(tpacc->iface == ifp){
@@ -298,7 +331,7 @@ void *p;
 				}
 			}
 		}
-		tputs("Not found.\n");
+		tputs(notfound);
 		return 1;
 	}
 	/* add the access */
@@ -315,7 +348,7 @@ void *p;
 	int32 n;
 
 	if(argc < 2) {
-		tprintf("%s\n",inet_ntoa(Ip_addr));
+		tprintf(strCR,inet_ntoa(Ip_addr));
 	} else if((n = resolve(argv[1])) == 0){
 		tprintf(Badhost,argv[1]);
 		return 1;
@@ -329,7 +362,7 @@ int argc;
 char *argv[];
 void *p;
 {
-	return setlong(&ipReasmTimeout,"IP reasm timeout (sec)",argc,argv);
+	return setlong(&ipReasmTimeout,rtimerstr,argc,argv);
 }
 static int
 dottl(argc,argv,p)
@@ -337,11 +370,11 @@ int argc;
 char *argv[];
 void *p;
 {
-	return setlong(&ipDefaultTTL,"IP Time-to-live",argc,argv);
+	return setlong(&ipDefaultTTL,ttlstr,argc,argv);
 }
 
 
-char RouteHeader[] = "Destination      Len Interface Gateway          Metric P Timer  Use\n";
+const char DFAR RouteHeader[] = "Destination      Len Interface Gateway          Metric P Timer  Use\n";
 
 /* Display and/or manipulate routing table */
 int
@@ -384,7 +417,7 @@ void *p;
 	  if (Route_Sort) qsort(temp,(size_t)j,80,(int (*)__FARGS((const void*,const void*))) strcmp);
 	
 	  for (i=0,k=4;i<j;i++,k+=80) {
-	      tprintf("%s",&temp[k]);
+	      tputs(&temp[k]);
 	      if (tputc('\n') == EOF)
 		     {
 		      Current->flowmode=flow_tmp;
@@ -396,7 +429,7 @@ void *p;
 	}
 	if(R_default.iface != NULLIF){
 		dumproute(&R_default,temp2);
-		tprintf("%s\n",&temp2[4]);
+		tprintf(strCR,&temp2[4]);
 	 }
 	Current->flowmode = flow_tmp;
 	return 0;
@@ -422,7 +455,7 @@ char *name;
 		}
 		cp = inet_ntoa(rp->target);
 	} else {
-		strcpy(temp,"default");    /* Don't really matter, but avoid unknown value */
+		strcpy(temp,defaultstr);    /* Don't really matter, but avoid unknown value */
 		cp = "default";
 	}
 	a+=sprintf(&temp[a],"%-16.16s ",cp);
@@ -436,8 +469,8 @@ char *name;
 	a+=sprintf(&temp[a],"%-6lu ",rp->metric);
 	a+=sprintf(&temp[a],"%c ",(rp->flags & RTPRIVATE) ? 'P' : ' ');
 	if(rp->timer.state == TIMER_STOP)	{
-		if(rp->timer.duration == 1) 	a+=sprintf(&temp[a],"rspf   ");
-		else 				a+=sprintf(&temp[a],"man    ");
+		if(rp->timer.duration == 1) 	a+=sprintf(&temp[a],rspfstr);
+		else 				a+=sprintf(&temp[a],manstr);
 	} else
 		a+=sprintf(&temp[a],"%-7lu",read_timer(&rp->timer) / 1000L);
 	sprintf(&temp[a],"%lu",rp->uses);
@@ -451,7 +484,7 @@ int argc ;
 char *argv[] ;
 void *p;
 {
-	return setbool(&Route_Sort,"Route Sort flag",argc,argv);
+	return setbool(&Route_Sort,sortstr,argc,argv);
 }
 
 
@@ -475,7 +508,7 @@ void *p;
 		private = 1;
 	else
 		private = 0;
-	if(strcmp(argv[1],"default") == 0){
+	if(strcmp(argv[1],defaultstr) == 0){
 		dest = 0L;
 		bits = 0;
 	} else {
@@ -507,7 +540,7 @@ void *p;
 		 * higher as the default 1 for rspf.
 		 * route add subnet/bits iface default 10  
 		 */
-		if(strcmp(argv[3],"direct") == 0){      /* N1BEE */
+		if(strcmp(argv[3],directstr) == 0){      /* N1BEE */
 			gateway = 0;
 		/* calculate a nice metric based on subnet mask size */
 			if(bits != 0 && bits < 32)
@@ -525,7 +558,7 @@ void *p;
 		metric = atol(argv[4]);
 
 	if(rt_add(dest,bits,gateway,ifp,metric,0,private) == NULLROUTE)
-		tputs("Can't add route\n");
+		tputs(noaddroute);
 #ifdef  RSPF
 	if(!private)
 		rspfrouteupcall(dest,bits,gateway);     /* Do an RSPF upcall */
@@ -545,7 +578,7 @@ void *p;
 	unsigned bits;
 	int32 n;
 
-	if(strcmp(argv[1],"default") == 0){
+	if(strcmp(argv[1],defaultstr) == 0){
 		n = 0L;
 		bits = 0;
 	} else {
@@ -609,13 +642,13 @@ void *p;
 		return 1;
 	}
 	if((rp = rt_lookup(addr)) == NULLROUTE){
-		tprintf("Host %s (%s) unreachable\n",argv[1],inet_ntoa(addr));
+		tprintf(iplookstr,argv[1],inet_ntoa(addr));
 		return 1;
 	}
 	
 	dumproute(rp,temp);
     tputs(RouteHeader);
-    tprintf("%s\n",&temp[4]);
+    tprintf(strCR,&temp[4]);
 	
 	return 0;
 }
@@ -631,8 +664,7 @@ void *p;
 	int i;
 
 	for(i=1;i<=NUMIPMIB;i++){
-		tprintf("(%2u)%-20s%10lu",i,
-		 Ip_mib[i].name,Ip_mib[i].value.integer);
+		tprintf(statdata,i, Ip_mib[i].name,Ip_mib[i].value.integer);
 		if(i % 2)
 			tputs("     ");
 		else
@@ -642,16 +674,16 @@ void *p;
 		tputc('\n');
 
 	if(Reasmq != NULLREASM)
-		tputs("Reassembly fragments:\n");
+		tputs(reassembly);
 	for(rp = Reasmq;rp != NULLREASM;rp = rp->next){
-		tprintf("src %s",inet_ntoa(rp->source));
-		tprintf(" dest %s",inet_ntoa(rp->dest));
-		if(tprintf(" id %u pctl %u time %lu len %u\n",
+		tprintf(re_src,inet_ntoa(rp->source));
+		tprintf(re_dest,inet_ntoa(rp->dest));
+		if(tprintf(re_id,
 		 rp->id,uchar(rp->protocol),read_timer(&rp->timer),
 		 rp->length) == EOF)
 			break;
 		for(fp = rp->fraglist;fp != NULLFRAG;fp = fp->next){
-			if(tprintf(" offset %u last %u\n",fp->offset,
+			if(tprintf(re_off,fp->offset,
 			fp->last) == EOF)
 				break;
 		}
@@ -671,7 +703,7 @@ int argc;
 char *argv[];
 void *p;
 {
-    return setint(&Maxipheard,"Max ip-heard",argc,argv);
+    return setint(&Maxipheard,iphsizestr,argc,argv);
 }
 
 /* Configure a port to do ip-heard logging */
@@ -692,10 +724,10 @@ void *p;
 {
     struct iph *iph;
 
-    if(tputs("Tcp/Ip systems heard:\nAddress                Port       Since       Pkts\n") == EOF)
+    if(tputs(heardhdr) == EOF)
         return EOF;
     for(iph=Iph;iph;iph=iph->next) {
-        if(tprintf("%-22s %-8s %12s %5ld\n",inet_ntoa(iph->addr),iph->iface->name,
+        if(tprintf(hearddata,inet_ntoa(iph->addr),iph->iface->name,
             tformat(secclock() - iph->time),iph->count) == EOF)
             return EOF;
     }

@@ -891,6 +891,9 @@ connected:
 
 			if (cb->errlog != NULLLIST)
 				retmail(cb);
+#ifdef STATS_MSG
+			STATS_addmsg(1, 1);
+#endif
 			/* Unlink the textfile */
 			(void) unlink(cb->tname);
 			(void) unlink(cb->wname);	/* unlink workfile */

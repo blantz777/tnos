@@ -135,6 +135,7 @@ unsigned len;	/* Length of buffer */
 				cnt = -1;
 				break;
 			}
+			mspause (100);
 		}
 		if(buf != (unsigned char *)0)
 			*buf++ = c;
@@ -589,6 +590,19 @@ int s;
 register const unsigned char *x;
 {
 	while(*x != '\0')
+		if(usputc(s,*x++) == EOF)
+			return EOF;
+	return 0;
+}
+#endif
+
+#ifdef FBBFWD
+int usputbuf(s,x,len)
+    int s;
+    register const unsigned char *x;
+    int len;
+{
+	while(--len >= 0)
 		if(usputc(s,*x++) == EOF)
 			return EOF;
 	return 0;

@@ -40,6 +40,7 @@
 #include "bm.h"
 #include "mailutil.h"
 #include "color.h"
+#include "commands.h"
 
 #ifndef UNIX
 #define		SETVBUF
@@ -64,6 +65,10 @@
 #ifdef SETVBUF
 #define		MYBUF	1024
 #endif
+
+void readareas __ARGS((const char *name,const char *mpath));
+void freeareas __ARGS((void));
+int is_area2 __ARGS((char *name));
 
 extern int mbx_data __ARGS((struct mbx *m,struct list *cclist,char *extra, int returnreceipt));
 extern int dombroute __ARGS((int argc,char *argv[],void *p));
@@ -494,8 +499,8 @@ int headerseen = 0;
 				bbscolorchange (m, "07");
 				tprintf("%c%c%c%c%3d ",
 					(start == m->current ? '>' : ' '),
-					(cmsg->status & BM_ONHOLD ? 'H' :
-					cmsg->status & BM_DELETE ? 'D' : ' '),
+					(cmsg->status & BM_DELETE ? 'D' : 
+					cmsg->status & BM_ONHOLD ? 'H' : ' '),
 					(cmsg->status & BM_READ ? 'Y' : 'N'),
 					(cmsg->status & BM_PERMANENT) ? 'P' : ' ',
 					start);
@@ -525,6 +530,9 @@ int headerseen = 0;
 				}
 				bbscolorchange (m, "0E");
 				tprintf("%.34s\n", smtp_subject);
+#ifdef STATS_AREA
+				STATS_addarea (0, 1, m->area);
+#endif
 		}
 		/* More prompting added - WG7J */
 		if(usemore && lin == 0)		{
@@ -1003,7 +1011,7 @@ int
 isarea(name)
 char *name;
 {
-	return (is_area (name, Arealist));
+	return (is_area2 (name));
 }
 
 /* Returns 1 if name is a public message Area, 0 otherwise */
@@ -1434,6 +1442,9 @@ void *p;
 	free (subj);
 	free (theto);
 	m->inmessage = 0;
+#ifdef STATS_AREA
+	STATS_addarea (1, 1, m->area);
+#endif
 	}
 iamdone:
     /* If this was 'RM' or 'VM',
@@ -1880,3 +1891,91 @@ struct mbx *m;
         return -1;
     return 0;
 }
+
+struct areas {
+    struct areas *next;
+    char *name;
+};
+struct areas *Areas = NULL;
+
+void readareas(const char *name,const char *mpath) {
+    FILE *fp;
+    struct areas *ca = (struct areas *)0,*na;
+    char *cp,buf[FILE_PATH_SIZE];
+#if 0
+    char mp[FILE_PATH_SIZE];
+#endif
+
+    if((fp=fopen(name,READ_TEXT)) == NULL)
+        return;
+
+    while(fgets(buf,sizeof(buf),fp) != NULL) {
+        if(buf[0] == '#')   /* comment line */
+            continue;
+        cp = buf;
+        /* get first token on line */
+        while(*cp) {
+            if(*cp == '\n' || *cp == ' ' || *cp == '\t') {
+                *cp = '\0';
+                break;
+            }
+            cp++;
+        }
+        if(buf[0] != '\0') {
+#if 0
+            cp = buf;
+            while(*cp) {
+                if(*cp == '.' || *cp == '\\')
+                    *cp = '/';
+                cp++;
+            }
+            sprintf(mp,"%s/%s.txt",mpath,buf);
+#endif
+            na = malloc(sizeof(struct areas));
+#if 0
+            na->name = strdup(mp);
+#else
+            na->name = strdup(buf);
+#endif
+            na->next = NULL;
+            if(Areas == NULL) {
+                Areas = na;
+            } else {
+                ca->next = na;
+            }
+            ca = na;
+        }
+    }
+    fclose(fp);
+}
+
+int is_area2(char *name) {
+    struct areas *a;
+
+    a = Areas;
+
+    if(!a)
+       readareas(Arealist,Mailspool);
+
+    while(a) {
+        if(stricmp(a->name,name) == 0)
+            return 1;
+        a = a->next;
+    }
+    return 0;
+}
+
+void freeareas()
+{
+struct areas *a;
+
+	while (Areas)	{
+		a = Areas;
+		Areas = Areas->next;
+		if (a->name)	/* should always be, but just in case */
+			free (a->name);
+		free (a);
+	}
+}
+
+

@@ -3,9 +3,9 @@
  *	partly based on a NNTP client design by Anders Klemets, SM0RGV
  *      and POP2 Client by Mike Stockett, WA7DYX, et alia.
  */
-#include <stdio.h>
 #include <time.h>
 #include "global.h"
+#ifdef POP3CLIENT
 #include "timer.h"
 #include "proc.h"
 #include "netuser.h"
@@ -15,7 +15,14 @@
 #include "mailcli.h"
 #include "mailutil.h"
 #include "smtp.h"
-
+#include "md5.h"
+#if defined(LZW)
+#include "lzw.h"
+extern int poplzw;
+extern int16 Lzwbits;
+extern int Lzwmode;
+#endif
+ 
 
 void
 pop3_job(unused,v1,p2)
@@ -27,12 +34,16 @@ void *p2;
 	struct sockaddr_in fsocket;
 	char buf[TLINELEN];
 	char const *cp;
+	char *cp2;
 	FILE *wfp = NULLFILE;
 	time_t t;
 	int s = -1;
 	int bytes;
 	int messages;
 	int i;
+#if defined(LZW)
+	int lzwmode, lzwbits;
+#endif
 
 	if ( mailbusy( np ) )
 		return;
@@ -67,19 +78,41 @@ void *p2;
 		goto quit;
 	}
 
-	usprintf(s,"USER %s\n", np->username);
-	if ( mailresponse( s, buf, "USER" ) == -1
-	  || buf[0] == '-' ) {
-		goto quit;
+	if ((cp = index(buf, '<')) && (cp2 = index(cp, '>'))) {
+		MD5_CTX mdContext;
+		char response[128], *rp;
+		unsigned char *dp, *ep;
+
+		*++cp2 = '\0';
+		strncpy(response, cp, sizeof(response));
+		strcat(response, np->password);
+		MD5Init(&mdContext);
+		MD5Update(&mdContext, response, strlen(response));
+		MD5Final(&mdContext);
+		dp = mdContext.digest;
+		ep = dp + sizeof(mdContext.digest);
+		for (rp = response; dp < ep; rp += 2)
+			(void) sprintf(rp, "%02x", *dp++ & 0xff);
+		*rp = '\0';
+
+		usprintf(s, "APOP %s %s\n", np->username, response);
+
+	} else {
+
+		usprintf(s,"USER %s\n", np->username);
+		if ( mailresponse( s, buf, "USER" ) == -1
+		  || buf[0] == '-' ) {
+			goto quit;
+		}
+
+		usprintf(s,"PASS %s\n", np->password);
+		if ( mailresponse( s, buf, "PASS" ) == -1
+		  || buf[0] == '-' ) {
+			goto quit;
+		}
 	}
 
-	usprintf(s,"PASS %s\n", np->password);
-	if ( mailresponse( s, buf, "PASS" ) == -1
-	  || buf[0] == '-' ) {
-		goto quit;
-	}
-
-	usprintf(s,"STAT\n" );
+	usputs(s,"STAT\n" );
 	if ( mailresponse( s, buf, "STAT" ) == -1
 	  || buf[0] == '-' ) {
 		goto quit;
@@ -89,6 +122,22 @@ void *p2;
 	if ( Mailtrace >= 1 )
 		log(s,"POP3 status %s",buf);
 	sscanf(buf,"+OK %d %d",&messages,&bytes);
+
+#if defined(LZW)
+    if (poplzw && messages ) {
+        usprintf(s,"XLZW %d %d\n",Lzwbits,Lzwmode);
+        if ( mailresponse( s, buf, "XLZW" ) == 0
+          && buf[0] != '-' ) {
+            lzwmode = lzwbits = 0;
+            sscanf(buf,"+OK lzw %d %d",&lzwbits,&lzwmode);
+            if(lzwmode != Lzwmode || lzwbits != Lzwbits) {
+                lzwmode = LZWCOMPACT;
+                lzwbits = LZWBITS;
+            }
+            lzwinit(s,lzwbits,lzwmode);
+        }
+    }
+#endif
 
 	for ( i = 0; i++ < messages; ) {
 		if ((wfp = tmpfile()) == NULLFILE) {
@@ -124,7 +173,7 @@ void *p2;
 		}
 	}
 
-	usprintf(s,"QUIT\n" );
+	usputs(s,"QUIT\n" );
 	mailresponse( s, buf, "QUIT" );
 
 	if ( messages ) {
@@ -145,3 +194,4 @@ quit:
 }
 
 
+#endif	/* POP3CLIENT */

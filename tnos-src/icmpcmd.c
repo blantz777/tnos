@@ -25,9 +25,25 @@ static int doicmptimeexceed __ARGS((int argc, char *argv[],void *p));
 static void pingtx __ARGS((int s,void *ping1,void *p));
 static void pinghdr __ARGS((struct session *sp,struct ping *ping,time_t *start));
 
+static const char DFAR statstr1[] = "(%2u)%-20s%10lu";
+static const char DFAR statstr2[] = "     (%2u)%-20s%10lu\n";
+static const char DFAR tracingis[] = "ICMP Tracing is %d\n";
+static const char DFAR tracemodes[] = "Trace modes are: 0|1|2\n";
+static const char DFAR echostr[] = "ICMP echo response accept";
+static const char DFAR ttlstr[] = "Ttl time exceed reply";
+static const char DFAR resolving[] = "Resolving %s... ";
+static const char DFAR pinging[] = "Pinging %s... Press <CR> to abort...\n";
+static const char DFAR pingaborted[] = "%s: ping aborted by user after %d seconds\n";
+static const char DFAR pingtimeout[] = "%s: no response after 120 seconds\n";
+static const char DFAR pingfmt[] = "%10lu%10lu%5lu%10lu%10lu%10lu     %8.8s\n";
+static const char DFAR pinghdrstr1[] = "Pinging %s (%s); data %d interval %lu ms:\n    since %s";
+static const char DFAR pinghdrstr2[] = "      sent      rcvd    %%       rtt   avg rtt      mdev     received\n";
+static const char DFAR pingrtt[] = "%s: rtt %lu\n";
+
+
 int currentPing;
 
-static struct cmds Icmpcmds[] = {
+static struct cmds DFAR Icmpcmds[] = {
 	{ "echo",         doicmpec,       0, 0, NULLCHAR },
 	{ "status",       doicmpstat,     0, 0, NULLCHAR },
 	{ "timeexceed",   doicmptimeexceed,0,0, NULLCHAR },
@@ -62,10 +78,8 @@ void *p;
 	 */
 	lim = NUMICMPMIB/2;
 	for(i=1;i<=lim;i++){
-		tprintf("(%2u)%-20s%10lu",i,Icmp_mib[i].name,
-		 Icmp_mib[i].value.integer);
-		tprintf("     (%2u)%-20s%10lu\n",i+lim,Icmp_mib[i+lim].name,
-		 Icmp_mib[i+lim].value.integer);
+		tprintf(statstr1,i,Icmp_mib[i].name, Icmp_mib[i].value.integer);
+		tprintf(statstr2,i+lim,Icmp_mib[i+lim].name, Icmp_mib[i+lim].value.integer);
 	}
 	return 0;
 }
@@ -77,7 +91,7 @@ char *argv[];
 void *p;
 {
 	if(argc < 2) {
-		tprintf("ICMP Tracing is %d\n",Icmp_trace) ;
+		tprintf(tracingis,Icmp_trace) ;
 		return 0 ;
 	}
 	
@@ -87,7 +101,7 @@ void *p;
 		case '2': Icmp_trace=atoi(argv[1]);
 			break;
 		default:
-			tputs("Trace modes are: 0|1|2\n") ;
+			tputs(tracemodes) ;
 			return -1 ;
 	}
 
@@ -100,7 +114,7 @@ int argc;
 char *argv[];
 void *p;
 {
-	return setbool(&Icmp_echo,"ICMP echo response accept",argc,argv);
+	return setbool(&Icmp_echo,echostr,argc,argv);
 }
 
 int Icmp_timeexceed = 1;
@@ -110,7 +124,7 @@ int argc;
 char *argv[];
 void *p;
 {
-    return setbool(&Icmp_timeexceed,"Ttl time exceed reply",argc,argv);
+    return setbool(&Icmp_timeexceed,ttlstr,argc,argv);
 }
   
 /* Send ICMP Echo Request packets */
@@ -158,7 +172,7 @@ int usesession = 0;
 	}
        	if(usesession)
 		sp->s = s;
-	tprintf("Resolving %s... ",argv[1]);
+	tprintf(resolving,argv[1]);
 	if((ping.target = resolve(argv[1])) == 0){
 		tprintf(Badhost,argv[1]);
 	        if(usesession) {
@@ -190,7 +204,7 @@ int usesession = 0;
 			freesession(sp);
 		} else	{
 			int k;
-			tprintf("Pinging %s... Press <CR> to abort...\n",argv[1]);
+			tprintf(pinging,argv[1]);
 			usflush(Curproc->output);
 			currentPing = Curproc->output;
 			pingem(s,ping.target,0,MAXINT16,ping.len);
@@ -199,14 +213,14 @@ int usesession = 0;
 					break;
 				if(socklen(Curproc->input,0))	{
 					recv_mbuf(Curproc->input,NULL,0,NULLCHAR,0); /* flush */
-					tprintf ("%s: ping aborted by user after %d seconds\n", argv[1], k);
+					tprintf (pingaborted, argv[1], k);
 					break;
 				}
 				mspause(1000L);
 			}
 			currentPing = 0;
 			if (k == 120)
-				tprintf ("%s: no response after 120 seconds\n", argv[1]);
+				tprintf (pingtimeout, argv[1]);
 		}
 		return 0;
 	}
@@ -250,8 +264,7 @@ int usesession = 0;
 			pinghdr(sp,&ping, &starttime);
 		time (&thetime);
 		cptr = ctime(&thetime);
-		tprintf("%10lu%10lu%5lu%10lu%10lu%10lu     %8.8s\n",
-		 ping.sent,ping.responses,
+		tprintf(pingfmt, ping.sent,ping.responses,
 		 (ping.responses*100 + ping.sent/2)/ping.sent,
 		 rtt,ping.srtt,ping.mdev, &cptr[11]);
 	}
@@ -291,9 +304,8 @@ struct session *sp;
 struct ping *ping;
 time_t *start;
 {
-	tprintf("Pinging %s (%s); data %d interval %lu ms:\n    since %s",
-	 sp->name,inet_ntoa(ping->target),ping->len,ping->interval, ctime(start));
-	tprintf("      sent      rcvd    %%       rtt   avg rtt      mdev     received\n");
+	tprintf(pinghdrstr1, sp->name,inet_ntoa(ping->target),ping->len,ping->interval, ctime(start));
+	tprintf(pinghdrstr2);
 }
 
 void
@@ -310,7 +322,7 @@ struct mbuf *bp;
 	 == sizeof(timestamp)){
 		/* Compute round trip time */
 		rtt = msclock() - timestamp;
-		usprintf((currentPing) ? currentPing : Curproc->output, "%s: rtt %lu\n",inet_ntoa(source),rtt);
+		usprintf((currentPing) ? currentPing : Curproc->output, pingrtt,inet_ntoa(source),rtt);
 		currentPing = 0;
 	}
 	free_p(bp);

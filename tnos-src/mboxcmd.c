@@ -146,7 +146,7 @@ const char DFAR *continents[] = {
 
 
 #ifdef AX25
-static char Uplink[] =     "Uplink   (%s)";
+static char Uplink[] =     "Uplink  (%s)";
 static char Downlink[] =   "Downlink (%s)";
 #endif
 #ifdef NETROM
@@ -225,8 +225,7 @@ int dombchat __ARGS((int argc,char *argv[],void *p));
 #ifdef DELEGATE
 static int dombdelegate __ARGS((int argc,char *argv[],void *p));
 #endif
-extern char *mbxtime __ARGS((char *line));
-extern void updateFwd __ARGS((char *who, char *area, long bid));
+extern void updateFwd __ARGS((char *who, char *area, long bid, long size));
 extern void bbsbump __ARGS((char *user, int zap));
 #ifdef MBXTDISC
 static int dombtdisc __ARGS((int argc,char *argv[],void *p));
@@ -1838,7 +1837,7 @@ void *p;
     	if (!s || (caller->nmsgs < s))
     		tputs ("Message number out of range\n");
     	else
-	    	updateFwd (argv[2], caller->area, caller->mbox[s].bid);
+	    	updateFwd (argv[2], caller->area, caller->mbox[s].bid, caller->mbox[s].size);
     	return 0;
     }
 
@@ -1995,7 +1994,7 @@ void *p;
 			free(cp);
 			if (m->state == MBX_TRYING)	/* forwarding session */
 				sprintf (upl, "Forwarding Daemon: %s", m->name);
-			tprintf("%-37s",upl);
+			tprintf("%-38s",upl);
 
 	    /* Show their elapsed time on system - KO4KS */
 	    	elapsedtime = 0;
@@ -2219,7 +2218,7 @@ char stype;
     if(stype != ' ') {
         --cp;
         if (islower(*line))
-        	tolower(stype);
+        	stype = tolower(stype);
         sprintf(cp,"%c ",stype);
         cp += 2;
     }

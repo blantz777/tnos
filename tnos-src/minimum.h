@@ -15,6 +15,7 @@
 #undef  ASKHOME		1	/* ask new user for home BBS? */
 #undef  WPAGES		1	/* White Pages support */
 #undef  FBBFWD		1	/* FBB Forwarding code (no compression) */
+#undef  FBBCMP		1	/* FBB Compressed forwarding code. */
 #undef  MBXTDISC	1	/* Include mailbox timeout-disconnect */
 #undef  EXPIRY		1	/* Include message and bid expiry */
 #undef  TIPMAIL		1	/* Include TIP mailbox server */
@@ -103,12 +104,22 @@
 #undef  UNIX_SOCKETS	1	/* allow attach of remote TCP port as async dev */
 
 
+/* Statistics options */
+#undef  STATS		1	/* include statistics */
+#undef  STATS_USE	1	/* include usage statistics */
+#undef  STATS_MSG	1	/* include message statistics */
+#undef  STATS_AREA	1	/* include area statistics */
+#undef  STATS_FWD	1	/* include forwarding statistics */
+#undef  STATS_TFC	1	/* include traffic statistics */
+
+
 /* Reserved for future use - probably not functional or soon to be removed */
 #define DOS_GETFILEATTR	1	/* must be completed for unix version */
 #undef 	GPS		1	/* GPS position support */
 
 
 /* Assorted Software options */
+#undef  QRZCALLB	1	/* Include QRZ callbook support */
 #undef  POOLED		1	/* use POOLED allocations where possible */
 #undef  VERSION_ON_FILE	1	/* Version command reads file */
 #undef  SCREENSAVER	1	/* Local screen saver */

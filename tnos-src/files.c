@@ -122,6 +122,9 @@ const char *IMPORTDir = "/spool/import";		/* Import directory */
 #ifdef BBSEXPORT
 const char *EXPORTDir = "/spool/export";		/* Export directory */
 #endif
+#ifdef STATS
+const char *STATSDir = "/spool/stats";			/* Statistics directory */
+#endif
 const char *PublicDir = "/public";			/* Public directory */
 #define	SEPARATOR	"/"
 #define ROOTDIR "/"
@@ -218,6 +221,9 @@ const char *IMPORTDir = "./spool/import";		/* Import directory */
 #endif
 #ifdef BBSEXPORT
 const char *EXPORTDir = "./spool/export";		/* Export directory */
+#endif
+#ifdef STATS
+const char *STATSDir = "./spool/stats";			/* Statistics directory */
 #endif
 const char *PublicDir = "./public";			/* Public directory */
 #define	SEPARATOR	"/"
@@ -487,6 +493,9 @@ char *root;
 #endif
 #ifdef BBSEXPORT
 	EXPORTDir = rootdircat(EXPORTDir);
+#endif
+#ifdef STATS
+	STATSDir = rootdircat(STATSDir);
 #endif
 
 	PublicDir = rootdircat(PublicDir);
@@ -869,7 +878,7 @@ static const char * DFAR Files[] = {
 	"SMILEYFile", "ConfNews", "VersionFile", "Command", "Trace",
 	"DelegateFile", "UserCmds", "UCmdsHelp", "FilterFile",
 	"PublicDir", "AskhomeFile", "AreaData", "UserHoldFile",
-	"WordHoldFile", "IMPORTDir", "EXPORTDir", NULLCHAR
+	"WordHoldFile", "IMPORTDir", "EXPORTDir", "STATSDir", NULLCHAR
 };
 
 
@@ -994,6 +1003,9 @@ int k;
 #endif
 #ifdef BBSEXPORT
 		case 70:	this = &EXPORTDir;	break;
+#endif
+#ifdef STATS
+		case 71:	this = &STATSDir;	break;
 #endif
 	}
 	if (this != (const char **)0)	{

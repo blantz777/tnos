@@ -84,6 +84,9 @@ extern const char *IMPORTDir;		/* Import directory */
 #ifdef BBSEXPORT
 extern const char *EXPORTDir;		/* Export directory */
 #endif
+#ifdef STATS
+extern const char *STATSDir;		/* Statistics directory */
+#endif
 
 #ifdef UNIX
 /* Session manager defaults */

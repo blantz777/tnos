@@ -43,6 +43,21 @@ static int doarpqueue __ARGS((int argc,char *argv[],void *p));
 static int doarpdupcall __ARGS((int argc,char *argv[],void *p));
 static void dumparp __ARGS((void));
 
+static const char DFAR addusage[] = "Usage: arp %s <hostid> ether|ax25|netrom|arcnet|mac <hardware addr> <iface>\n";
+static const char DFAR publishstr[] = "publish";
+static const char DFAR addstr[] = "add";
+static const char DFAR netromstr[] = "netrom";
+static const char DFAR noiface[] = "No such interface %s\n";
+static const char DFAR strCR[] = "%s\n";
+static const char DFAR maxqueue[] = "Max queue";
+static const char DFAR exptime[] = "Expire time for arp entries (in sec.)";
+static const char DFAR dropusage[] = "Usage: arp drop <hostid> ether|ax25|netrom|arcnet|mac <iface>\n";
+static const char DFAR dumpstr[] = "received %u badtype %u bogus addr %u reqst in %u replies %u reqst out %u\n";
+static const char DFAR dumpheader[] = "IP addr         Type           Time Q Address           Interface\n";
+static const char DFAR unknownstr[] = "[unknown]         ";
+static const char DFAR publishedstr[] = "(published)";
+
+
 static struct cmds DFAR Arpcmds[] = {
 	{ "add",	doarpadd,	0, 4,
 "arp add <hostid> ether|ax25|netrom|arcnet|mac <hardware addr> <iface>" },
@@ -60,7 +75,7 @@ static struct cmds DFAR Arpcmds[] = {
 	{ NULLCHAR,	NULL,		0, 0,	NULLCHAR }
 };
 
-const char *Arptypes[] = {
+const char * DFAR Arptypes[] = {
 	"NET/ROM",
 	"10 Mb Ethernet",
 	"3 Mb Ethernet",
@@ -107,15 +122,14 @@ void *p;
 		return 1;
 	}
 	if(argc == 4 && tolower(argv[2][0]) != 'n') {
-	    tprintf("Usage: arp %s <hostid> ether|ax25|netrom|arcnet|mac <hardware addr> <iface>\n",
-		pub ? "publish" : "add");
+	    tprintf(addusage, pub ? publishstr : addstr);
 	    return -1;
 	}
 	/* This is a kludge. It really ought to be table driven */
 	switch(tolower(argv[2][0])){
 	case 'n':       /* Net/Rom pseudo-type */
 		argc = 5;
-		argv[4] = "netrom";     /* Force use of netrom interface */
+		argv[4] = netromstr;     /* Force use of netrom interface */
 		hardware = ARP_NETROM;
 		break;
 	case 'e':       /* "ether" */
@@ -130,8 +144,7 @@ void *p;
 			hardware = ARP_ARCNET;
 			break;
 		default:
-			tprintf("Usage: arp %s <hostid> ether|ax25|netrom|arcnet|mac <hardware addr> <iface>\n",
-			    pub ? "publish" : "add");
+			tprintf(addusage, pub ? publishstr : addstr);
 			return -1;
 		}
 		break;
@@ -139,12 +152,11 @@ void *p;
 		hardware = ARP_APPLETALK;
 		break;
 	default:
-		tprintf("Usage: arp %s <hostid> ether|ax25|netrom|arcnet|mac <hardware addr> <iface>\n",
-		    pub ? "publish" : "add");
+		tprintf(addusage, pub ? publishstr : addstr);
 		return -1;
 	}
 	if((iface = if_lookup(argv[4])) == NULLIF) {
-		tprintf("No such interface %s\n", argv[4]);
+		tprintf(noiface, argv[4]);
 		return 1;
 	}
 	/* If an entry already exists, clear it */
@@ -200,7 +212,7 @@ void *p;
 char tmp[AXBUF];
 
 	if(argc < 2){
-		tprintf("%s\n",pax25(tmp,ArpDupcall));
+		tprintf(strCR,pax25(tmp,ArpDupcall));
 		return 0;
 	}
 	if (argv[1][0])	{
@@ -219,7 +231,7 @@ int argc ;
 char *argv[] ;
 void *p;
 {
-    return setint(&Maxarpq,"Max queue",argc,argv);
+    return setint(&Maxarpq,maxqueue,argc,argv);
 }
 
 
@@ -231,7 +243,7 @@ int argc ;
 char *argv[] ;
 void *p;
 {
-    return setint(&ArpExpire,"Expire time for arp entries (in sec.)",argc,argv);
+    return setint(&ArpExpire,exptime,argc,argv);
 }
 
 
@@ -253,14 +265,14 @@ void *p;
 		return 1;
 	}
 	if(argc == 3 && tolower(argv[2][0]) != 'n') {
-		tputs("Usage: arp drop <hostid> ether|ax25|netrom|arcnet|mac <iface>\n");
+		tputs(dropusage);
 		return -1;
 	}
 	/* This is a kludge. It really ought to be table driven */
 	switch(tolower(argv[2][0])){
 	case 'n':
 		argc = 4;
-		argv[3] = "netrom";     /* Force use of netrom interface */
+		argv[3] = netromstr;     /* Force use of netrom interface */
 		hardware = ARP_NETROM;
 		break;
 	case 'e':       /* "ether" */
@@ -275,7 +287,7 @@ void *p;
 			hardware = ARP_ARCNET;
 			break;
 		default:
-			tputs("Usage: arp drop <hostid> ether|ax25|netrom|arcnet|mac <iface>\n");
+			tputs(dropusage);
 			return -1;
 		}
 		break;
@@ -283,11 +295,11 @@ void *p;
 		hardware = ARP_APPLETALK;
 		break;
 	default:
-		tputs("Usage: arp drop <hostid> ether|ax25|netrom|arcnet|mac <iface>\n");
+		tputs(dropusage);
 		return -1;
 	}
 	if((iface = if_lookup(argv[3])) == NULLIF) {
-		tprintf("No such interface %s\n", argv[3]);
+		tprintf(noiface, argv[3]);
 		return 1;
 	}
 	if((ap = arp_lookup(hardware,addr,iface)) == NULLARP)
@@ -328,7 +340,7 @@ dumparp()
 	flow_tmp=Current->flowmode;
 	Current->flowmode=1;
 
-	tprintf("received %u badtype %u bogus addr %u reqst in %u replies %u reqst out %u\n",
+	tprintf(dumpstr,
 	 Arp_stat.recv,Arp_stat.badtype,Arp_stat.badaddr,Arp_stat.inreq,
 	 Arp_stat.replies,Arp_stat.outreq);
 
@@ -337,7 +349,7 @@ dumparp()
 	
 	if (j) {
 
-      tputs("IP addr         Type           Time Q Address           Interface\n");
+	  tputs(dumpheader);
     
 	  temp=mallocw((unsigned)j*80);
 	
@@ -349,7 +361,7 @@ dumparp()
 	  if (Arp_Sort) qsort(temp,(size_t)j,80,(int (*)__FARGS((const void*,const void*))) strcmp);
 
 	  for(i=0,k=4;i<j;i++,k+=80) {
-	      tprintf("%s",&temp[k]);
+	      tputs(&temp[k]);
 	      if(tputc('\n') == EOF)  break;
 	  }
 	  free(temp);
@@ -392,14 +404,14 @@ char *buf;
 	   }
        a+=sprintf(&buf[a],"%-17.17s ",e);
     } else {
-       a+=sprintf(&buf[a],"[unknown]         ");
+       a+=sprintf(&buf[a],unknownstr);
     }
 
     if (ap->iface)
 	a+=sprintf(&buf[a],"%-6.6s ",ap->iface->name);
 
     if(ap->pub)
-	a+=sprintf(&buf[a],"(published)");
+	a+=sprintf(&buf[a],publishedstr);
 
     return;
 }

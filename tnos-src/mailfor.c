@@ -340,7 +340,6 @@ static int dofwdcheck __ARGS((int argc,char *argv[],void *p));
 static int dombhold __ARGS((int argc,char *argv[],void *p));
 int dombrline __ARGS((int argc,char *argv[],void *p));
 
-int Checklock = 0;   /* get increased to lock list of forward bbses */
 int Rdate = 0;
 int Rreturn = 0;
 int Rfwdcheck = 0;
@@ -436,44 +435,17 @@ void *p;
 
 void
 ReadFwdBbs() {
-    FILE *fp;
-    int start = 1;
-    char *cp;
-    char line[80];
+struct fwdbbs *f;
 
-    if(Checklock) {
-        tputs("Bbs-list locked, forward.bbs not re-read\n");
-        return;
-    }
-    Numfwds = 0;    /* reset */
-    if((fp=fopen(Forwardfile,READ_TEXT)) == NULLFILE) {
-        tputs("forward.bbs not found\n");
-        return;
-    }
-    /*Now scan the forward.bbs file to find bbs's*/
-    while(fgets(line,sizeof(line),fp) != NULLCHAR && (Numfwds < NUMFWDBBS)) {
-        if(*line == '\n')
-            continue;
-        if(*line == '#')
-        	continue;
-        if((*line == '.') || (*line == '+') || (*line == '@'))
-        	continue;
-        /* lines starting with '-' separate the forwarding records */
-        if(*line == '-') {
-            start = 1;
-            continue;
-        }
-        if(start) {
-            start = 0;
-            /* get the name of this forwarding record */
-            if((cp=strpbrk(line," \n\t")) != NULLCHAR)
-                *cp = '\0';
-            if(strlen(line) > FWDBBSLEN)
-                continue;   /*What kind of bbs-call is this ?*/
-            strcpy(MyFwds[Numfwds++].name,strupr(line));
-        }
-    }
-    fclose(fp);
+	Numfwds = 0;    /* reset */
+	while (Numfwds < NUMFWDBBS)	{
+		f = fwdread (NULLCHAR, Numfwds);	/* get first BBS entry */
+		if (f == NULLFWDBBS)
+			break;
+		strcpy(MyFwds[Numfwds++].name,strupr(f->name));
+		fwdfree (f);
+	}
+	
     return;
 }
 

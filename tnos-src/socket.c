@@ -1705,6 +1705,13 @@ int old,new;
 			/* Clone the socket */
 			ns = socket(AF_INET,SOCK_STREAM,0);
 			nup = itop(ns);
+			if (up == NULLUSOCK)	/* shouldn't happen */
+				return;
+			if (nup == NULLUSOCK)	{
+				log (-1, "Couldn't open socket!\n");
+				tcmdprintf ("Couldn't open socket!\n\007");
+				return;
+			}
 			ASSIGN(*nup,*up);
 			tcb->user = ns;
 			nup->cb.tcb = tcb;
@@ -2040,6 +2047,26 @@ int s,af;
 #endif
 	}
 }
+
+
+int
+socketalive (s)
+int s;
+{
+register struct usock *up;
+
+	if((up = itop(Curproc->input)) == NULLUSOCK)
+		return 0;
+
+	if (up->cb.tcb == NULLTCB || up->cb.tcb->r_upcall == trdiscard)
+		return 0;
+
+	if (up->cb.local->peer->cb.local->peer == NULLUSOCK)
+		return 0;
+
+	return 1;
+}
+
 
 /* this is called by tipmail only ! - WG7J */
 #ifdef TIPMAIL

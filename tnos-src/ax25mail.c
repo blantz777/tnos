@@ -53,9 +53,15 @@ void *p;
 
 			/* Spawn a server */
             up = itop(s);
+	    if (up == NULLUSOCK)	{	/* shouldn't happen */
+		close_s (s);
+		continue;
+	    }
             whatcall = up->cb.ax25->jumpstarted;
-            if (whatcall & IP_LINK)		/* don't start MBOX for IP VC connect */
+            if (whatcall & IP_LINK)	{	/* don't start MBOX for IP VC connect */
+		close_s (s);
             	continue;
+	    }
             /* If jumpstart is off, then
 			 * eat the line that triggered the connection
 			 * and start the mailbox

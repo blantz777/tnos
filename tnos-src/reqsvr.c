@@ -44,6 +44,26 @@ char *reqsvr_filter_subject = NULLCHAR;
 static char DAEMONSTR[] = "%sREQSVR@%s (Mail Delivery Subsystem)\n";
 
 int
+rdaemon_str(str, replyto, from, to, msg, msgtype, mode)
+char *str;
+const char *replyto;
+const char *from, *to;
+const char *msg, msgtype;
+int mode;
+{
+FILE *fp;
+int retval;
+
+	fp = tmpfile();
+	fputs (str, fp);
+	rewind (fp);
+	retval = rdaemon (fp, replyto, from, to, msg, msgtype, mode);
+	fclose (fp);
+	return retval;
+}
+
+
+int
 rdaemon(data, replyto, from, to, msg, msgtype, mode)
 FILE *data;		/* pointer to rewound data file */
 const char *replyto;

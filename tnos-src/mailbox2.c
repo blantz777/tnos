@@ -99,6 +99,7 @@ extern struct list *expandalias __ARGS((struct list **head,const char *user,cons
 extern char *Mbhaddress;
 extern int doencode __ARGS((int argc,char *argv[],void *p));
 extern struct cmds DFAR Cmds[];
+extern struct cmds DFAR Mbcmds[];
 
 
 #ifdef MAILBOX
@@ -334,7 +335,7 @@ char *file;
 
 
 extern void dumproute __ARGS((struct route *rp,char *p));
-extern char RouteHeader[];
+extern char DFAR RouteHeader[];
 
 /* Show non-private routes only */
 int
@@ -505,7 +506,27 @@ char *cp;
 #ifdef MBXTDISC
 		stop_timer(&m->tdisc);
 #endif
-		valid = cmdparse(Cmds,m->line,NULL);
+
+        /* Check for special commands. Execute these mailbox cmds. KF5MG. */
+#if defined AX25 || defined NETROM
+		if(strncmp(m->line,"connect", strcspn(m->line," ")) == 0)
+			valid = cmdparse(Mbcmds, m->line, (void *) m);
+		else
+#endif
+#ifdef FOQ_CMDS
+		if(strncmp(m->line,"finger", strcspn(m->line," ")) == 0)
+			valid = cmdparse(Mbcmds, m->line, (void *) m);
+		else
+#endif
+#ifdef GATECMDS
+		if(strncmp(m->line,"ping", strcspn(m->line," ")) == 0)
+			valid = cmdparse(Mbcmds, m->line, (void *) m);
+		else if(strncmp(m->line,"telnet", strcspn(m->line," ")) == 0)
+			valid = cmdparse(Mbcmds, m->line, (void *) m);
+		else
+#endif
+
+			valid = cmdparse(Cmds,m->line,NULL);
 #ifdef MBXTDISC
 		start_timer(&m->tdisc);
 #endif

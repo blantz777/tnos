@@ -13,6 +13,7 @@
 #define ASKHOME		1	/* ask new user for home BBS? */
 #define WPAGES		1	/* White Pages support */
 #define FBBFWD		1	/* FBB Forwarding code (no compression) */
+#define FBBCMP		1	/* FBB Compressed forwarding code. */
 #define MBXTDISC	1	/* Include mailbox timeout-disconnect */
 #define EXPIRY		1	/* Include message and bid expiry */
 #define TIPMAIL		1	/* Include TIP mailbox server */
@@ -101,12 +102,22 @@
 #define UNIX_SOCKETS	1	/* allow attach of remote TCP port as async dev */
 
 
+/* Statistics options */
+#define STATS		1	/* include statistics */
+#define STATS_USE	1	/* include usage statistics */
+#define STATS_MSG	1	/* include message statistics */
+#define STATS_AREA	1	/* include area statistics */
+#define STATS_FWD	1	/* include forwarding statistics */
+#define STATS_TFC	1	/* include traffic statistics */
+
+
 /* Reserved for future use - probably not functional or soon to be removed */
 #define DOS_GETFILEATTR	1	/* must be completed for unix version */
 #undef  GPS		1	/* GPS position support */
 
 
 /* Assorted Software options */
+#define QRZCALLB	1	/* Include QRZ callbook support */
 #define POOLED		1	/* use POOLED allocations where possible */
 #define VERSION_ON_FILE	1	/* Version command reads file */
 #undef  SCREENSAVER	1	/* Local screen saver */

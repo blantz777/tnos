@@ -13,7 +13,6 @@
 #define VERSION_ON_FILE 1
 #endif
 
-/* #define VERSION "1.13b2" */
 
 #ifdef UNIX
 char Version[] = "KO4KS-TNOS/Linux v"VERSION;
@@ -23,14 +22,6 @@ char statversion[] = " TNOS/L v"VERSION" [%2d] ";
 char Version[] = "KO4KS-TNOS v"VERSION;
 char shortversion[] = "TNOS"VERSION;
 char statversion[] = " TNOS v"VERSION" [%2d] ";
-#endif
-#if (defined(MAILBOX) || defined(MBFWD))
-#ifdef FBBFWD
-char MboxIdFwdFBB[] = "[TNOS-"VERSION"-FHIMT$]\n";
-char MboxIdFBB[] = "[TNOS-"VERSION"-FHIM$]\n";
-#endif
-char MboxIdFwd[] = "[TNOS-"VERSION"-HIMT$]\n";
-char MboxId[] = "[TNOS-"VERSION"-HIM$]\n";
 #endif
 
 #if !defined(VERSION_ON_FILE) || defined(VERSION_FILE_BUILD)
@@ -301,6 +292,11 @@ int k;
 	if (!(k % 3))
 		tputs("\n ");
 	tputs("   'FBB-style' forwarding ");
+#ifdef FBBCMP
+	tputs("with compression");
+#else
+	tputs("without compression");
+#endif
 #endif
 
 	tputs("\n");

@@ -6,9 +6,9 @@
 #  Version Variables  #
 #######################
 
-VERSION = 1
-RELEASE = 1
-LEVEL = 4
+VERSION = 2
+RELEASE = 0
+LEVEL = 0
 
 # This defines whether this is a beta-test version or not. Make it blank
 # for release level compiles
@@ -107,8 +107,9 @@ NOSDIR=c:\nos
 #Tdebug=  -y -v
 Tdebug=
 
+MISCEXE = ctlcheck.exe buildctl.exe deldep.exe cnvfwd.exe
 
-all:    hardware.h ctlcheck.exe buildctl.exe deldep.exe basics
+all:    hardware.h $(MISCEXE) basics
 	mkvers $(NOSDIR)
 	$(PACK) $(NOS).exe
 
@@ -123,6 +124,7 @@ Version: zapVersion all
 zapVersion:
 	-$(RM) mkvers.exe
 	-$(RM) version.obj
+	-$(RM) mailbox.obj
 
 mkvers.exe: mkvers.c version.c config.h
 	$(CC) $(VERS) mkvers.c
@@ -130,6 +132,8 @@ mkvers.exe: mkvers.c version.c config.h
 ctlcheck.exe: ctlcheck.c
 
 buildctl.exe: buildctl.c
+
+cnvfwd.exe: cnvfwd.c
 
 cleanup.exe: cleanup.c
 	$(CC) -DNOSDIR="$(NOSDIR)" cleanup.c 
@@ -166,22 +170,25 @@ mkname.obj: mkname.c global.h
 
 REQUIRED= main.obj color.obj config.obj version.obj session.obj tnosdos.obj
 
-LIBS=	clients.lib servers.lib bootp.lib internet.lib ax25.lib netrom.lib \
-	ppp.lib vms.lib net.lib dump.lib misc.lib pc.lib xspawn.lib # gps.lib
+LIBS=	clients.lib servers.lib bootp.lib stats.lib internet.lib ax25.lib \
+	netrom.lib ppp.lib vms.lib net.lib dump.lib misc.lib pc.lib \
+	xspawn.lib # gps.lib
 
 CLIENTS= telnet.obj ftpcli.obj finger.obj smtpcli.obj hop.obj \
         tip.obj nntpcli.obj popcli.obj dialer.obj rlogin.obj callcli.obj \
         mailcli.obj pop2cli.obj pop3cli.obj rdate.obj look.obj import.obj \
 	export.obj
 
-SERVERS= ttylink.obj ftpserv.obj smisc.obj smtpserv.obj convers.obj \
-        nntpserv.obj fingerd.obj mboxcmd.obj mailbox.obj mailbox2.obj \
-	mailfor.obj bmutil.obj popserv.obj forward.obj tipmail.obj \
+SERVERS= ttylink.obj ftpserv.obj smisc.obj smtpserv.obj convers.obj fbbfwd.obj \
+        lzhuf.obj nntpserv.obj fingerd.obj mboxcmd.obj mailbox.obj fwdparse.obj \
+	mailbox2.obj mailfor.obj bmutil.obj popserv.obj forward.obj tipmail.obj \
 	mailutil.obj expire.obj calldbd.obj buckbook.obj pop2serv.obj \
 	pop3serv.obj tutor.obj reqsvr.obj sam.obj samlib.obj delegate.obj \
-	security.obj mbfilter.obj fwdcmd.obj bid_wp.obj
+	security.obj mbfilter.obj fwdcmd.obj bid_wp.obj stats.obj qrz.obj
 
 BOOTP=	bootp.obj bootpd.obj bootpcmd.obj bootpdip.obj
+
+STATS=	stats.obj stats_u.obj stats_m.obj stats_t.obj stats_f.obj stats_a.obj
 
 INTERNET= tcpcmd.obj tcpuser.obj tcptimer.obj tcpout.obj tcpin.obj \
 	tcpsubr.obj tcphdr.obj tcpgate.obj udpcmd.obj udp.obj udphdr.obj \
@@ -281,6 +288,10 @@ ppp.lib: $(PPP) ppp.tl
 bootp.lib: $(BOOTP) bootp.tl
 	$(RM) bootp.lib
 	$(LIB) /c bootp.lib @bootp.tl
+
+stats.lib: $(STATS) stats.tl
+	$(RM) stats.lib
+	$(LIB) /c stats.lib @stats.tl
 
 internet.lib: $(INTERNET) internet.tl
 	$(RM) internet.lib

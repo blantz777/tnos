@@ -491,7 +491,7 @@ struct lzw *lzw;
 	int32 pagelim;
 
 	if(code > lzw->next) {
-		printf("LZW protocol error, process '%s'\n",Curproc->name);
+		tcmdprintf("LZW protocol error, process '%s'\n",Curproc->name);
 		return;
 	}
 	if(lzw->buf == NULLBUF) {

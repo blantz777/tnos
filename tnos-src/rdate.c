@@ -7,9 +7,9 @@
  * Added local hour offset - Doug Crompton 10/28/92
  * and subcommand menu for possible future commands
  */
-#include <stdio.h>
 #include <string.h>
 #include "global.h"
+#ifdef RDATE
 #include "mbuf.h"
 #include "socket.h"
 #include "session.h"
@@ -98,6 +98,7 @@ void *p;
 		stop_timer(t);
 		free(t);
 		log(s,"RDATE: Connect failed");
+		shutdown(s,2);
 		close_s(s);
 		return 1;
 	}
@@ -159,3 +160,4 @@ void *p;
 	return 0;
 }
 
+#endif /* RDATE */

@@ -1,5 +1,8 @@
 +ttylink.obj &
 +ftpserv.obj &
++fbbfwd.obj &
++lzhuf.obj &
++qrz.obj &
 +smisc.obj &
 +smtpserv.obj &
 +popserv.obj &
@@ -12,6 +15,7 @@
 +mailfor.obj &
 +mailutil.obj &
 +fwdcmd.obj &
++fwdparse.obj &
 +bmutil.obj &
 +tipmail.obj &
 +convers.obj &

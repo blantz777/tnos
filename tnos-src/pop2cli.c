@@ -17,7 +17,6 @@
  *	Some code culled from previous releases of SMTP.
  *	See that code for applicable copyright notices.
  */
-#include <stdio.h>
 #include <time.h>
 #include "global.h"
 #include "timer.h"
@@ -104,7 +103,7 @@ void *p2;
 		goto quitcmd;
 	}
 
-	(void)usprintf(s,"READ\n");
+	(void)usputs(s,"READ\n");
 
 	/* now, get the text */
 	while(TRUE) {
@@ -115,18 +114,21 @@ void *p2;
 
 		if (buf[0] == '='
 		 && (msg_len = atol(&(buf[1]))) > 0) {
-			(void)usprintf(s,"RETR\n");
+			(void)usputs(s,"RETR\n");
 
 			while ( msg_len > 0 ) {
 				if (recvline(s,buf,TLINELEN) == -1)
 					goto quit;
 
 				rip(buf);
+				if(!strncmp(buf,"From ",5))
+					fputc('>',wfp);
+
 				fprintf(wfp,"%s\n",buf);
 
 				msg_len -= (long)(strlen(buf)+2);/* Add CRLF */
 			}
-			(void)usprintf(s,"ACKD\n");
+			(void)usputs(s,"ACKD\n");
 
 			msg_num++;
 		} else {
@@ -148,7 +150,7 @@ void *p2;
 	}
 
 quitcmd:
-	(void)usprintf(s,"QUIT\n");
+	(void)usputs(s,"QUIT\n");
 
 quit:
 	log(s,"POP2 daemon exiting");

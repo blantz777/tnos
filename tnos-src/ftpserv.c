@@ -320,6 +320,9 @@ void *p;
 		FtpUsers--;
 		return;
 	}
+#ifdef STATS_USE
+	STATS_adduse(1);
+#endif
 	log(s,"open FTP");
     usprintf(s,banner,Hostname,Version);
 	init_dirs(&dirs);
@@ -765,6 +768,7 @@ store2:		file = addroot(ftp.curdirs->dir,arg);
 			usprintf (ftp.control, okay);
 			sscanf(&buf[5],"%d %d",&ftp.lzwbits,&ftp.lzwmode);
 /*			lzwinit (ftp.control, ftp.lzwbits, ftp.lzwmode);	*/
+
 			ftp.lzw = 1;
 		}
 		break;
@@ -1105,6 +1109,9 @@ send_err:       fclose(ftp->fp);
 	ftp->fp = NULLFILE;
 	close_s(ftp->data);
 	ftp->data = -1;
+#ifdef LZW
+	ftp->lzw = 0;
+#endif
 	if(total == -1)
 		return -1;
 	else
@@ -1177,6 +1184,9 @@ char *file;
 	ftp->data = -1;
 	fclose(ftp->fp);
 	ftp->fp = NULLFILE;
+#ifdef LZW
+	ftp->lzw = 0;
+#endif
 	if(total == -1)
 		return -1;
 	else

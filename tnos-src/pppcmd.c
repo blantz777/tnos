@@ -56,7 +56,7 @@ static struct cmds DFAR PppTrycmds[] = {
 	{ NULLCHAR }
 };
 
-static const char *PPPStatus[] = {
+static const char * DFAR PPPStatus[] = {
 	"Physical Line Dead",
 	"Establishment Phase",
 	"Authentication Phase",
@@ -64,7 +64,7 @@ static const char *PPPStatus[] = {
 	"Termination Phase"
 };
 
-static const char *NCPStatus[] = {
+static const char * DFAR NCPStatus[] = {
 	"Closed",
 	"Listening -- waiting for remote host to attempt open",
 	"Starting configuration exchange",
@@ -73,6 +73,39 @@ static const char *NCPStatus[] = {
 	"Opened",
 	"Terminate request sent to remote host"
 };
+
+
+static const char DFAR ifaceunk[] = "%s: Interface unknown\n";
+static const char DFAR notPPP[] = "%s: not a PPP interface\n";
+static const char DFAR syntaxPPP[] = "ppp <iface> required\n";
+static const char DFAR stat1[] = "%10lu In,  %10lu Flags,%6u ME, %6u FE, %6u CSE, %6u other\n";
+static const char DFAR stat2[] = "\t\t%6u Lcp,%6u Pap,%6u IPcp,%6u Unknown\n";
+static const char DFAR stat3[] = "%10lu Out, %10lu Flags,%6u ME, %6u Fail\n";
+static const char DFAR stat4[] = "\t\t%6u Lcp,%6u Pap,%6u IPcp\n";
+static const char DFAR PAPstr[] = "PAP %s\n";
+static const char DFAR LCPstr[] = "LCP %s\n";
+static const char DFAR header[] = "\t\t MRU\t ACCM\t\t AP\t PFC  ACFC Magic\n\tLocal:\t";
+static const char DFAR yes[] = "Yes ";
+static const char DFAR no[] = "No  ";
+static const char DFAR unused[] = "unused\n";
+static const char DFAR none[] = "None\t";
+static const char DFAR none2[] = "none";
+static const char DFAR papmessage[] = "\tMessage: '%s'\n";
+static const char DFAR IPCPstr[] = "IPCP %s\n";
+static const char DFAR localaddr[] = "\tlocal IP address: %s";
+static const char DFAR remoteaddr[] = "  remote IP address: %s\n";
+static const char DFAR ipcpstatstr[] = "   %s\tTCP header compression enabled: slots = %d, flag = 0x%02x\n";
+static const char DFAR badval[] = "Value %s (%d) must be > 0\n";
+static const char DFAR intstr[] = "%d\n";
+static const char DFAR longstr[] = "%d\n";
+static const char DFAR PPPtracing[] = "PPP tracing";
+static const char DFAR openfor[] = "\t(open for %s)";
+static const char DFAR hexstr[] = "0x%08lx%c";
+static const char DFAR hexstr2[] = "0x%04x\t";
+static const char DFAR paptab[] = "Pap\t";
+static const char DFAR remotestr[] = "\tRemote:\t";
+static const char DFAR int4str[] = "%4d\t";
+
 
 int PPPtrace;
 struct iface *PPPiface;  /* iface for trace */
@@ -87,11 +120,11 @@ char *ifname;
 	register struct iface *ifp;
 
 	if ((ifp = if_lookup(ifname)) == NULLIF) {
-		tprintf("%s: Interface unknown\n",ifname);
+		tprintf(ifaceunk,ifname);
 		return(NULLIF);
 	}
 	if (ifp->type != CL_PPP) {
-		tprintf("%s: not a PPP interface\n",ifp->name);
+		tprintf(notPPP,ifp->name);
 		return(NULLIF);
 	}
 	return(ifp);
@@ -108,7 +141,7 @@ void *p;
 	register struct iface *ifp;
 
 	if (argc < 2) {
-		tputs( "ppp <iface> required\n" );
+		tputs( syntaxPPP );
 		return -1;
 	}
 	if ((ifp = ppp_lookup(argv[1])) == NULLIF)
@@ -224,32 +257,31 @@ genstat(ppp_p)
 register struct ppp_s *ppp_p;
 {
 
-	tprintf("%s", PPPStatus[ppp_p->phase]);
+	tputs(PPPStatus[ppp_p->phase]);
 
 	if (ppp_p->phase == pppREADY) {
-		tprintf("\t(open for %s)",
-			tformat(secclock() - ppp_p->upsince));
+		tprintf(openfor, tformat(secclock() - ppp_p->upsince));
 	}
 	tputc('\n');
 
-	tprintf("%10lu In,  %10lu Flags,%6u ME, %6u FE, %6u CSE, %6u other\n",
+	tprintf(stat1,
 		ppp_p->InRxOctetCount,
 		ppp_p->InOpenFlag,
 		ppp_p->InMemory,
 		ppp_p->InFrame,
 		ppp_p->InChecksum,
 		ppp_p->InError);
-	tprintf("\t\t%6u Lcp,%6u Pap,%6u IPcp,%6u Unknown\n",
+	tprintf(stat2,
 		ppp_p->InNCP[Lcp],
 		ppp_p->InNCP[Pap],
 		ppp_p->InNCP[IPcp],
 		ppp_p->InUnknown);
-	tprintf("%10lu Out, %10lu Flags,%6u ME, %6u Fail\n",
+	tprintf(stat3,
 		ppp_p->OutTxOctetCount,
 		ppp_p->OutOpenFlag,
 		ppp_p->OutMemory,
 		ppp_p->OutError);
-	tprintf("\t\t%6u Lcp,%6u Pap,%6u IPcp\n",
+	tprintf(stat4,
 		ppp_p->OutNCP[Lcp],
 		ppp_p->OutNCP[Pap],
 		ppp_p->OutNCP[IPcp]);
@@ -289,75 +321,72 @@ struct fsm_s *fsm_p;
 	int16  remotewant = lcp_p->remote.want.negotiate;
 	int16  remotewill = lcp_p->remote.will_negotiate;
 
-	tprintf("LCP %s\n",
-		NCPStatus[fsm_p->state]);
+	tprintf(LCPstr,	NCPStatus[fsm_p->state]);
 
-	tputs("\t\t MRU\t ACCM\t\t AP\t PFC  ACFC Magic\n");
-
-	tputs("\tLocal:\t");
+	tputs(header);
 
 	spot( localwork, localwant, localwill, LCP_N_MRU );
-	tprintf( "%4d\t", localp->mru );
+	tprintf( int4str, localp->mru );
 
 	spot( localwork, localwant, localwill, LCP_N_ACCM );
-	tprintf( "0x%08lx\t", localp->accm );
+	tprintf( hexstr, localp->accm, '\t' );
 
 	if ( spot( localwork, localwant, localwill, LCP_N_AUTHENT ) ) {
 		switch ( localp->authentication ) {
 		case PPP_PAP_PROTOCOL:
-			tputs( "Pap\t" );
+			tputs( paptab );
 			break;
 		default:
-			tprintf( "0x%04x\t", localp->authentication);
+			tprintf( hexstr2, localp->authentication);
 			break;
 		};
 	} else {
-		tputs( "None\t" );
+		tputs( none );
 	}
 
 	tprintf( spot( localwork, localwant, localwill, LCP_N_PFC )
-		 ? "Yes " : "No  " );
+		 ? yes : no );
 	tprintf( spot( localwork, localwant, localwill, LCP_N_ACFC )
-		 ? "Yes " : "No  " );
+		 ? yes : no );
 
 	spot( localwork, localwant, localwill, LCP_N_MAGIC );
 	if ( localp->magic_number != 0L ) {
-		tprintf( "0x%08lx\n", localp->magic_number );
+		tprintf( hexstr, localp->magic_number, '\n' );
 	} else {
-		tputs( "unused\n" );
+		tputs( unused );
 	}
 
-	tputs("\tRemote:\t");
+	tputs(remotestr);
 
 	spot( remotework, remotewant, remotewill, LCP_N_MRU );
-	tprintf( "%4d\t", remotep->mru );
+	tprintf( int4str, remotep->mru );
 
 	spot( remotework, remotewant, remotewill, LCP_N_ACCM );
-	tprintf( "0x%08lx\t", remotep->accm );
+	tprintf( hexstr, remotep->accm, '\t' );
 
 	if ( spot( remotework, remotewant, remotewill, LCP_N_AUTHENT ) ) {
 		switch ( remotep->authentication ) {
 		case PPP_PAP_PROTOCOL:
-			tputs( "Pap\t" );
+			tputs( paptab );
 			break;
 		default:
-			tprintf( "0x%04x\t", remotep->authentication);
+			tprintf( hexstr2, remotep->authentication);
 			break;
 		};
 	} else {
-		tputs( "None\t" );
+		tputs( none );
 	}
 
 	tprintf( spot( remotework, remotewant, remotewill, LCP_N_PFC )
-		 ? "Yes " : "No  " );
+		 ? yes : no );
 	tprintf( spot( remotework, remotewant, remotewill, LCP_N_ACFC )
-		 ? "Yes " : "No  " );
+		 ? yes : no );
 
 	spot( remotework, remotewant, remotewill, LCP_N_MAGIC );
 	if ( remotep->magic_number != 0L ) {
-		tprintf( "0x%08lx\n", remotep->magic_number );
+		tprintf( hexstr, remotep->magic_number, '\n' );
 	} else {
-		tputs( "unused\n" );
+		tputs( unused );
 	}
 }
 
@@ -368,11 +397,10 @@ struct fsm_s *fsm_p;
 {
 	struct pap_s *pap_p = fsm_p->pdv;
 
-	tprintf("PAP %s\n",
-		NCPStatus[fsm_p->state]);
+	tprintf(PAPstr, NCPStatus[fsm_p->state]);
 
-	tprintf( "\tMessage: '%s'\n", (pap_p->message == NULL) ?
-		"none" : pap_p->message );
+	tprintf( papmessage, (pap_p->message == NULL) ?
+		none2 : pap_p->message );
 }
 
 
@@ -386,24 +414,19 @@ struct fsm_s *fsm_p;
 	struct ipcp_value_s *remotep = &(ipcp_p->remote.work);
 	int16  remotework = ipcp_p->remote.work.negotiate;
 
-	tprintf("IPCP %s\n",
-		NCPStatus[fsm_p->state]);
-	tprintf("\tlocal IP address: %s",
-		inet_ntoa(localp->address));
-	tprintf("  remote IP address: %s\n",
-		inet_ntoa(localp->other));
+	tprintf(IPCPstr, NCPStatus[fsm_p->state]);
+	tprintf(localaddr, inet_ntoa(localp->address));
+	tprintf(remoteaddr, inet_ntoa(localp->other));
 
 	if (localwork & IPCP_N_COMPRESS) {
-		tprintf("    In\tTCP header compression enabled:"
-			" slots = %d, flag = 0x%02x\n",
+		tprintf(ipcpstatstr, " In",
 			localp->slots,
 			localp->slot_compress);
 		slhc_i_status(ipcp_p->slhcp);
 	}
 
 	if (remotework & IPCP_N_COMPRESS) {
-		tprintf("    Out\tTCP header compression enabled:"
-			" slots = %d, flag = 0x%02x\n",
+		tprintf(ipcpstatstr, "Out",
 			remotep->slots,
 			remotep->slot_compress);
 		slhc_o_status(ipcp_p->slhcp);
@@ -423,13 +446,12 @@ void *p;
 	struct timer *t = &(fsm_p->timer);
 
 	if (argc < 2) {
- 		tprintf("%ld\n",dur_timer(t)/1000L);
+ 		tprintf(longstr,dur_timer(t)/1000L);
 	} else {
 		int x = (int)strtol( argv[1], NULLCHARP, 0 );
 
 		if (x <= 0) {
-			tprintf("Timeout value %s (%d) must be > 0\n",
-				argv[1], x);
+			tprintf(badval, argv[1], x);
 			return -1;
 		} else {
 			set_timer(t, x * 1000L);
@@ -458,13 +480,12 @@ void *p;
 	struct fsm_s *fsm_p = p;
 
 	if (argc < 2) {
-		tprintf("%d\n",fsm_p->try_nak);
+		tprintf(intstr,fsm_p->try_nak);
 	} else {
 		int x = (int)strtol( argv[1], NULLCHARP, 0 );
 
 		if (x <= 0) {
-			tprintf("Value %s (%d) must be > 0\n",
-				argv[1], x);
+			tprintf(badval,	argv[1], x);
 			return -1;
 		} else {
 			fsm_p->try_nak = x;
@@ -483,13 +504,12 @@ void *p;
 	struct fsm_s *fsm_p = p;
 
 	if (argc < 2) {
-		tprintf("%d\n",fsm_p->try_req);
+		tprintf(intstr,fsm_p->try_req);
 	} else {
 		int x = (int)strtol( argv[1], NULLCHARP, 0 );
 
 		if (x <= 0) {
-			tprintf("Value %s (%d) must be > 0\n",
-				argv[1], x);
+			tprintf(badval,	argv[1], x);
 			return -1;
 		} else {
 			fsm_p->try_req = x;
@@ -508,13 +528,12 @@ void *p;
 	struct fsm_s *fsm_p = p;
 
 	if (argc < 2) {
-		tprintf("%d\n",fsm_p->try_terminate);
+		tprintf(intstr,fsm_p->try_terminate);
 	} else {
 		int x = (int)strtol( argv[1], NULLCHARP, 0 );
 
 		if (x <= 0) {
-			tprintf("Value %s (%d) must be > 0\n",
-				argv[1], x);
+			tprintf(badval,	argv[1], x);
 			return -1;
 		} else {
 			fsm_p->try_terminate = x;
@@ -533,7 +552,7 @@ void *p;
 	register struct iface *ifp = p;
 	register struct ppp_s *ppp_p = ifp->edv;
 	int tracing = ppp_p->trace;
-	int result = setint(&tracing,"PPP tracing",argc,argv);
+	int result = setint(&tracing,PPPtracing,argc,argv);
 
 	ppp_p->trace = tracing;
 	return result;

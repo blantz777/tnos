@@ -22,6 +22,11 @@ extern char SysopBusy[];
 extern int Numrows,Numcols;
 extern char *Motd;
 
+#ifdef STATS_USE
+extern long MiscUsers;
+#endif
+
+
 int
 ttylstart(argc,argv,p)
 int argc;
@@ -101,6 +106,10 @@ time_t nowtime;
 		close_s(s);
 		return;
 	}
+#ifdef STATS_USE
+	STATS_adduse (1);
+	MiscUsers++;
+#endif
 	theindex = sp - Sessions;
 
 	/* Initialize a Telnet protocol descriptor */
@@ -121,6 +130,9 @@ time_t nowtime;
 		usprintf(s, "%s", Motd);
 
 	tnrecv(&tn);
+#ifdef STATS_USE
+	MiscUsers--;
+#endif
 }
 
 /* Shut down Ttylink server */

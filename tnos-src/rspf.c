@@ -404,10 +404,12 @@ struct rspfadj *adj;
 	    goodbadnews(adj);			/* ..that is good news */
 	break;
     }
-    stop_timer(&oldadj->timer);		/* stop timer before free() -- KZ1F */
+    if (oldadj)	{
+      stop_timer(&oldadj->timer);		/* stop timer before free() -- KZ1F */
 #ifndef KZ1F
-    free((char *)oldadj);
+      free((char *)oldadj);
 #endif
+    }
 }
 
 /* Take appropriate action if an adjacency is Bad or Tentative */
@@ -1771,9 +1773,7 @@ makeroutes()
 	     }
 	     rp2 = rp->next;
 	     stop_timer(&rp->timer); /* Stop timer before free() -- KZ1F */
-#ifndef KZ1F
 	     free((char *)rp);
-#endif
 	     rp = rp2;
 	}
     }

@@ -14,7 +14,7 @@
  *
  */
 
-#include <stdio.h>
+#include "global.h"
 #include <fcntl.h>
 #include <time.h>
 #include <sys/stat.h>
@@ -26,7 +26,6 @@
 #endif
 #include <ctype.h>
 #include <setjmp.h>
-#include "global.h"
 #include "mbuf.h"
 #include "cmdparse.h"
 #include "socket.h"
@@ -46,6 +45,10 @@ extern int unlink __ARGS((char *));
 #ifdef POP2SERVER
 
 #undef DEBUG                            /* N1BEE */
+
+#ifdef STATS_USE
+extern long MiscUsers;
+#endif
 
 
 /* ---------------- common server data structures ---------------- */
@@ -161,6 +164,10 @@ void *p;
                 return;
         }
 
+#ifdef STATS_USE
+	STATS_adduse (1);
+	MiscUsers++;
+#endif
         scb->socket = s;
         scb->state  = AUTH;
 
@@ -194,6 +201,9 @@ loop:   if ((scb->count = recvline(s,scb->buf,TLINELEN)) == -1){
         goto loop;
 
 quit:
+#ifdef STATS_USE
+	MiscUsers--;
+#endif
         log(scb->socket,"close POP2");
         close_s(scb->socket);
         delete_scb(scb);
@@ -410,7 +420,7 @@ struct pop_scb *scb;
         void close_folder __ARGS((struct pop_scb *));
 
         close_folder(scb);
-        (void) usprintf(scb->socket,signoff_msg);
+        (void) usputs(scb->socket,signoff_msg);
         scb->state = DONE;
 }
 
@@ -615,7 +625,7 @@ struct pop_scb  *scb;
                         tcmdprintf("POP2SERV(open_folder): folder not found (empty)\n");
                 }
 #endif /* DEBUG */
-                (void) usprintf(scb->socket,no_mail_rsp);
+                (void) usputs(scb->socket,no_mail_rsp);
 
                 /* state remains AUTH, expecting HELO or QUIT */
                 return;

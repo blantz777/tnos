@@ -75,6 +75,36 @@ static char Ttbuf[BUFSIZ];
 static char Tsbuf[BUFSIZ];
 static int saved_break;
 
+static const char DFAR fkeysyntax[] =
+	"key   num    key    num    key    num    key    num   key    num\n"
+	"f1     59    sf1     84    cf1     94    af1    104   pgup    73\n"
+	"f2     60    sf2     85    cf2     95    af2    105   pgdn    81\n"
+	"f3     61    sf3     86    cf3     96    af3    106   home    71\n"
+	"f4     62    sf4     87    cf4     97    af4    107   end     79\n"
+	"f5     63    sf5     88    cf5     98    af5    108   arup    72\n"
+	"f6     64    sf6     89    cf6     99    af6    109   ardn    80\n"
+	"f7     65    sf7     90    cf7    100    af7    110   ar l    75\n"
+	"f8     66    sf8     91    cf8    101    af8    111   ar r    77\n"
+	"f9     67    sf9     92    cf9    102    af9    112   ins     82\n"
+	"f10    68    sf10    93    cf10   103    af10   113   del     83\n"
+	"f11   133    sf11   135    cf11   137    af11   139   stab    15\n"
+	"f12   134    sf12   136    cf12   138    af12   140   cprtsc 114\n"
+	"cpgup 132    cpgdn  118    chome  119    cend   117\n"
+	"usage: fkey <key number> [<value> | \"string\"]\n";
+
+static const char DFAR errhanstr[] = "\r\nError: %s on drive %c\r\n$";
+static const char DFAR backgstr[] = "Multitasking DOS Shell ";
+static const char DFAR wdogstr[] = "NOS Watch Dog";
+static const char DFAR XSPAWNmode[] = "XSPAWN mode";
+static const char DFAR fkeyoor[] = "fkey number out of range.\n";
+static const char DFAR fkeynf[] = "fkey number not found\n";
+static const char DFAR fkeynoval[] = "fkey %d has no assigned value.\n";
+static const char DFAR noprompt[] = "\b\b\b\b\b\b\b\b        \b\b\b\b\b\b\b\b";
+static const char DFAR somemore[] = "--More--";
+static const char DFAR isatstr[] = "AT/386 mode";
+
+
+
 /* Keyboard input buffer */
 #define	KBSIZE	256
 static struct {
@@ -135,8 +165,7 @@ int errval, ax, bp, si;
 #endif
     drive = ax & 0x00FF;
     errorno = di & 0x00FF;
-    sprintf(msg, "\r\nError: %s on drive %c\r\n$",
-                 crit_err_msg[errorno], 'A' + drive);
+    sprintf(msg, errhanstr, crit_err_msg[errorno], 'A' + drive);
     bdosptr(0x09,msg,0);
 #ifndef DOSX286
     hardretn(3);
@@ -295,7 +324,7 @@ int argc;
 char *argv[];
 void *p;
 {
-	return setbool(&Background,"Multitasking DOS Shell ",argc,argv);
+	return setbool(&Background,backgstr,argc,argv);
 }
 #endif
 
@@ -305,7 +334,7 @@ int argc;
 char *argv[];
 void *p;
 {
-	return setbool(&Watchdog,"NOS Watch Dog",argc,argv);
+	return setbool(&Watchdog,wdogstr,argc,argv);
 }
 
 #ifdef XSPAWN
@@ -316,7 +345,7 @@ void *p;
 {
 int retval;
 
-	retval = setbool(&Xspawn,"XSPAWN mode",argc,argv);
+	retval = setbool(&Xspawn,XSPAWNmode,argc,argv);
 	_swap = (Xspawn ^ 1);
 	return retval;
 }
@@ -616,27 +645,13 @@ void *p;
 	char str[100];
 
 	if(argc == 1) {
-	   tputs("key   num    key    num    key    num    key    num   key    num\n");
-	   tputs("f1     59    sf1     84    cf1     94    af1    104   pgup    73\n");
-	   tputs("f2     60    sf2     85    cf2     95    af2    105   pgdn    81\n");
-	   tputs("f3     61    sf3     86    cf3     96    af3    106   home    71\n");
-	   tputs("f4     62    sf4     87    cf4     97    af4    107   end     79\n");
-	   tputs("f5     63    sf5     88    cf5     98    af5    108   arup    72\n");
-	   tputs("f6     64    sf6     89    cf6     99    af6    109   ardn    80\n");
-	   tputs("f7     65    sf7     90    cf7    100    af7    110   ar l    75\n");
-	   tputs("f8     66    sf8     91    cf8    101    af8    111   ar r    77\n");
-	   tputs("f9     67    sf9     92    cf9    102    af9    112   ins     82\n");
-	   tputs("f10    68    sf10    93    cf10   103    af10   113   del     83\n");
-	   tputs("f11   133    sf11   135    cf11   137    af11   139   stab    15\n");
-	   tputs("f12   134    sf12   136    cf12   138    af12   140   cprtsc 114\n");
-	   tputs("cpgup 132    cpgdn  118    chome  119    cend   117\n");
-	   tputs("usage: fkey <key number> [<value> | \"string\"]\n");
+	   tputs(fkeysyntax);
 	   return 0;
 	}
 
 	c = atoi(argv[1]);
 	if(c == 0 || c > 255) {
-		tputs("fkey number out of range.\n");
+		tputs(fkeyoor);
 		return 1;
 	}
 
@@ -645,7 +660,7 @@ void *p;
 			break;
 
 	if(i == 0){
-		tputs("fkey number not found\n");
+		tputs(fkeynf);
 		return 1;
 	}
 
@@ -653,7 +668,7 @@ void *p;
 		q = fkeys[j].fvalue;
 		r = str;
 		if(q == NULLCHAR)
-			tprintf("fkey %d has no assigned value.\n",c);
+			tprintf(fkeynoval,c);
 		else {
 			while(*q)
 				if(*q < ' ') { /* This is ASCII dependent !! */
@@ -1094,7 +1109,7 @@ void *v2;
 				continue;
 			}
 			/* Erase the prompt */
-			fprintf(Rawterm,"\b\b\b\b\b\b\b\b        \b\b\b\b\b\b\b\b");
+			fprintf(Rawterm,noprompt);
 			rflush ();
 		}
 		sp->morewait = 0;
@@ -1126,7 +1141,7 @@ void *v2;
 			putc(c,sp->record);
 #endif
         if(sp->flowmode && c == '\n' && --sp->row <= 0){
-			fprintf(Rawterm,"--More--");
+			fprintf(Rawterm,somemore);
 			sp->morewait = 1;
 		}
 	}
@@ -1197,7 +1212,7 @@ int argc;
 char *argv[];
 void *p;
 {
-	return setbool(&Isat,"AT/386 mode",argc,argv);
+	return setbool(&Isat,isatstr,argc,argv);
 }
 
 /* Directly read BIOS count of time ticks. This is used instead of

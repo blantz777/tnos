@@ -129,7 +129,84 @@ int AXSmartRoute = 0;
 extern int lapbtimertype;
 
 
-const char *Ax25states[] = {
+static const char DFAR smartroute[] = "AX25 Smart Routing";
+static const char DFAR strCR[] = "%s\n";
+static const char DFAR badalias[] = "can't set alias\n";
+static const char DFAR noiface[] = "you need to specify an interface\n";
+static const char DFAR notax25[] = "not an AX.25 interface\n";
+static const char DFAR bcaststr[] = "Broadcast text: %s\n";
+static const char DFAR bcasttimer[] = "Broadcast timer %lu/%lu seconds\n";
+static const char DFAR maxheard[] = "Max ax-heard";
+static const char DFAR alsonotax25[] = "Interface %s not AX.25 type interface\n";
+static const char DFAR notactive[] = "not active\n";
+static const char DFAR heardheader[] = "Interface  Station   Time since send  Pkts sent\n";
+static const char DFAR heardfmt[] = "%-9s  %-9s   %12s    %7lu\n";
+static const char DFAR heardheader2[] = "Station   Time since heard Pkts rcvd : Station   Time since heard Pkts rcvd\n";
+static const char DFAR destheader[] = "Station   Last ref         Last heard           Pkts\n";
+static const char DFAR str17[] = "%-17s";
+static const char DFAR heardfilter[] = "ax25 heard filter";
+static const char DFAR filterusage[] = "Usage: ax25 filter <0|1|2|3>\n";
+static const char DFAR filtersrc[] = "Callsign logging by source %sabled, ";
+static const char DFAR filterdest[] = "by destination %sabled\n";
+static const char DFAR axstatheader[] = 
+#if defined(UNIX) || defined(TNOS_68K)
+	"&AXB     Snd-Q   Rcv-Q   Remote    Local     Iface  State\n";
+#else
+	"&AXB Snd-Q   Rcv-Q   Remote    Local     Iface  State\n";
+#endif
+static const char DFAR axstatfmt[] =
+#if defined(UNIX) || defined(TNOS_68K)
+	"%8.8lx %-8d%-8d%-10s%-10s%-7s%s\n";
+#else
+	"%4.4x %-8d%-8d%-10s%-10s%-7s%s\n";
+#endif
+static const char DFAR axcbheader[] = 
+#if defined(UNIX) || defined(TNOS_68K)
+	"&AXB     Local     Remote    Iface  RB V(S) V(R) Unack P Retry State\n";
+#else
+	"&AXB Local     Remote    Iface  RB V(S) V(R) Unack P Retry State\n";
+#endif
+static const char DFAR axcbfmt[] = 
+#if defined(UNIX) || defined(TNOS_68K)
+	"%8.8lx %-9s %-9s %-6s %c%c";
+#else
+	"%4.4x %-9s %-9s %-6s %c%c";
+#endif
+static const char DFAR lustr[] = "%lu";
+static const char DFAR stopstr[] = "stop";
+static const char DFAR lumsstr[] = "/%lu ms; ";
+static const char DFAR srttmdev[] = "srtt = %lu mdev = %lu ";
+static const char DFAR T1_4str[] = "T%c: ";
+static const char DFAR blimitstr[] = "blimit";
+static const char DFAR maxwaitstr[] = "retry maxwait";
+static const char DFAR axversionstr[] = "AX25 version";
+static const char DFAR irttstr[] = "Initial RTT (ms)";
+static const char DFAR polltimerstr[] = "Idle poll timer (ms)";
+static const char DFAR redundancystr[] = "Link redundancy timer (sec)";
+static const char DFAR retrylimitstr[] = "Retry limit";
+static const char DFAR maxframestr[] = "Window size (frames)";
+static const char DFAR paclenstr[] = "Max frame length (bytes)";
+static const char DFAR pthreshstr[] = "Poll threshold (bytes)";
+static const char DFAR windowstr[] = "AX25 receive window (bytes)";
+static const char DFAR badcallsign[] = "Bad callsign %s\n";
+static const char DFAR toomany[] = "Too many digipeaters\n";
+static const char DFAR baddigi[] = "Bad digipeater %s\n";
+static const char DFAR addfailed[] = "Route add failed\n";
+static const char DFAR routeheader[] = "Target    Iface  Type  Mode Digipeaters\n";
+static const char DFAR routeusage[] = "Usage: ax25 route add <target> <iface> [digis...]\n       ax25 route drop <target> <iface>\n       ax25 route mode <target> <iface> [mode]\n";
+static const char DFAR badtarget[] = "Bad target %s\n";
+static const char DFAR notintable[] = "Not in table\n";
+static const char DFAR unknownmode[] = "Unknown mode %s\n";
+static const char DFAR unknowncmd[] = "Unknown command %s\n";
+static const char DFAR timertypestr[] = "AX25 timer type is ";
+static const char DFAR originalstr[] = "original\n";
+static const char DFAR linearstr[] = "linear\n";
+static const char DFAR exponentialstr[] = "exponential\n";
+static const char DFAR timertypeusage[] = "use: ax25 timertype [original|linear|exponential]\n";
+static const char DFAR bctext_str[] = "Bctext : %s\n";
+
+
+const char * DFAR Ax25states[] = {
 	"",
 	"Disconnected",
 	"Listening",
@@ -142,7 +219,7 @@ const char *Ax25states[] = {
 /* Ascii explanations for the disconnect reasons listed in lapb.h under
  * "reason" in ax25_cb
  */
-const char *Axreasons[] = {
+const char * DFAR Axreasons[] = {
 	"Normal",
 	"DM received",
 	"Timeout"
@@ -196,6 +273,8 @@ static struct cmds DFAR Axcmds[] = {
 	{ "window",	doaxwindow,	0, 0, NULLCHAR },
 	{ NULLCHAR },
 };
+
+
 /* Multiplexer for top-level ax25 command */
 int
 doax25(argc,argv,p)
@@ -214,7 +293,7 @@ int argc;
 char *argv[];
 void *p;
 {
-    return setbool(&AXSmartRoute,"AX25 Smart Routing",argc,argv);
+    return setbool(&AXSmartRoute,smartroute,argc,argv);
 }
 
 
@@ -231,7 +310,7 @@ void *p;
     char tmp[AXBUF];
 
     if(argc < 2) {
-	tprintf("%s\n",pax25(tmp,Myalias));
+	tprintf(strCR,pax25(tmp,Myalias));
 	return 0;
     }
     if( (setcall(Myalias,argv[1]) == -1)
@@ -239,7 +318,7 @@ void *p;
        || (putalias(Nralias,argv[1],1) == -1)
 #endif
 					     ){
-	    tputs("can't set alias\n");
+	    tputs(badalias);
 	    Myalias[0] = '\0';
 #ifdef NETROM
 	    Nralias[0] = '\0';
@@ -265,14 +344,14 @@ void *p;
 	struct iface *ifa;
 
 	if (argc < 2)	{
-		tputs("you need to specify an interface\n");
+		tputs(noiface);
 		return 1;
 	}
 
 	if((ifa=if_lookup(argv[1])) == NULLIF)
 		tprintf(Badinterface,argv[1]);
 	else if (ifa->type != CL_AX25)
-		tputs("not an AX.25 interface\n");
+		tputs(notax25);
 #ifdef AXBCSTR
 	else if (argc > 2)
 		ax_bc(ifa, argv[2]);
@@ -303,7 +382,7 @@ void *p;
 struct iface *ifp;
 
 	if (argc < 2)
-		tprintf("Broadcast text: %s\n",axbctext);
+		tprintf(bcaststr,axbctext);
 	else	{
 		if (axbctext != NULL) free(axbctext);
 		axbctext = strdup(argv[1]);
@@ -328,7 +407,7 @@ char *argv[];
 void *p;
 {
 	if(argc < 2)	{
-		tprintf("Broadcast timer %lu/%lu seconds\n",
+		tprintf(bcasttimer,
 			read_timer(&Broadtimer)/1000L,
 			dur_timer(&Broadtimer)/1000L);
 		return 0;
@@ -361,7 +440,7 @@ void *p;
 {
     if(argc > 1)                 /* if setting new size ... */
         doaxflush(argc,argv,p);  /* we flush to avoid memory problems - K5JB */
-    return setint(&Maxax25heard,"Max ax-heard",argc,argv);
+    return setint(&Maxax25heard,maxheard,argc,argv);
 }
 
 /* Configure a port to do ax.25 heard logging */
@@ -448,13 +527,13 @@ void *p;
 			return 1;
 		}
 		if(ifp->output != ax_output){
-			tprintf("Interface %s not AX.25\n",argv[1]);
+			tprintf(alsonotax25,argv[1]);
 			return 1;
 		}
 		if(ifp->flags & LOG_AXHEARD)
 			axheard(ifp);
 		else
-			tputs("not active\n");
+			tputs(notactive);
 		return 0;
 	}
 	for(ifp = Ifaces;ifp != NULLIF;ifp = ifp->next){
@@ -476,12 +555,11 @@ struct iface *ifp;
 	if(ifp->hwaddr == NULLCHAR)
 		return 0;
 
-	tputs("Interface  Station   Time since send  Pkts sent\n");
-	tprintf("%-9s  %-9s   %12s    %7lu\n",ifp->name,pax25(tmp,ifp->hwaddr),
+	tputs(heardheader);
+	tprintf(heardfmt,ifp->name,pax25(tmp,ifp->hwaddr),
 	 tformat(secclock() - ifp->lastsent),ifp->rawsndcnt);
 
-	tputs("Station   Time since heard Pkts rcvd : ");
-	tputs("Station   Time since heard Pkts rcvd\n");
+	tputs(heardheader2);
 	for(lp = Lq;lp != NULLLQ;lp = lp->next){
 		if(lp->iface != ifp)
 			continue;
@@ -518,7 +596,7 @@ void *p;
 			return 1;
 		}
 		if(ifp->output != ax_output){
-			tprintf("Interface %s not AX.25\n",argv[1]);
+			tprintf(alsonotax25,argv[1]);
 			return 1;
 		}
 		axdest(ifp);
@@ -543,7 +621,7 @@ struct iface *ifp;
 	if(ifp->hwaddr == NULLCHAR)
 		return 0;
 	tprintf("%s:\n",ifp->name);
-	tputs("Station   Last ref         Last heard           Pkts\n");
+	tputs(destheader);
 	for(lp = Ld;lp != NULLLD;lp = lp->next){
 		if(lp->iface != ifp)
 			continue;
@@ -553,11 +631,11 @@ struct iface *ifp;
 
 		if(addreq(lp->addr,ifp->hwaddr)){
 			/* Special case; it's our address */
-			tprintf("%-17s",tformat(secclock() - ifp->lastsent));
+			tprintf(str17,tformat(secclock() - ifp->lastsent));
 		} else if((lq = al_lookup(ifp,lp->addr,0)) == NULLLQ){
-			tprintf("%-17s","");
+			tprintf(str17,"");
 		} else {
-			tprintf("%-17s",tformat(secclock() - lq->time));
+			tprintf(str17,tformat(secclock() - lq->time));
 		}
 		if(tprintf("%8lu\n",lp->currxcnt) == EOF)
 			return EOF;
@@ -572,14 +650,14 @@ char *argv[];
 void *p;
 {
 	if(argc >= 2){
-		setint(&axheard_filter_flag,"ax25 heard filter",argc,argv);
+		setint(&axheard_filter_flag,heardfilter,argc,argv);
 	} else {
-		tputs("Usage: ax25 filter <0|1|2|3>\n");
+		tputs(filterusage);
 		return 1;
 	}
 
-	tprintf("Callsign logging by source %sabled, ", (axheard_filter_flag & AXHEARD_NOSRC) ? "dis" : "en");
-	tprintf("by destination %sabled\n", (axheard_filter_flag & AXHEARD_NODST) ? "dis" : "en");
+	tprintf(filtersrc, (axheard_filter_flag & AXHEARD_NOSRC) ? "dis" : "en");
+	tprintf(filterdest, (axheard_filter_flag & AXHEARD_NODST) ? "dis" : "en");
 	return 0;
 }
 
@@ -654,29 +732,17 @@ int argc;
 char *argv[];
 void *p;
 {
-	register struct ax25_cb *axp;
-	char tmp[AXBUF];
-    char tmp2[AXBUF];
+register struct ax25_cb *axp;
+char tmp[AXBUF];
+char tmp2[AXBUF];
 
-	if(argc < 2){
-#if defined(UNIX) || defined(TNOS_68K)
-        tputs("&AXB     Snd-Q   Rcv-Q   Remote    Local     Iface  State\n");
-#else
-        tputs("&AXB Snd-Q   Rcv-Q   Remote    Local     Iface  State\n");
-#endif
-		for(axp = Ax25_cb;axp != NULLAX25; axp = axp->next){
-#if defined(UNIX) || defined(TNOS_68K)
-            if(tprintf("%8.8lx %-8d%-8d%-10s%-10s%-7s%s\n",
-#else
-            if(tprintf("%4.4x %-8d%-8d%-10s%-10s%-7s%s\n",
-#endif
-                FP_SEG(axp),
-				len_q(axp->txq),len_p(axp->rxq),
-				pax25(tmp,axp->remote),
-                pax25(tmp2,axp->local),
-                axp->iface?axp->iface->name:"",
-				Ax25states[axp->state]) == EOF)
-					return 0;
+	if(argc < 2)	{
+		tputs(axstatheader);
+		for(axp = Ax25_cb;axp != NULLAX25; axp = axp->next)	{
+            if(tprintf(axstatfmt,FP_SEG(axp), len_q(axp->txq),len_p(axp->rxq),
+		pax25(tmp,axp->remote), pax25(tmp2,axp->local),
+                (axp->iface) ? axp->iface->name : "", Ax25states[axp->state]) == EOF)
+			return 0;
 		}
 		return 0;
 	}
@@ -692,6 +758,8 @@ void *p;
 	st_ax25(axp);
 	return 0;
 }
+
+
 /* Dump one control block */
 void
 st_ax25(axp)
@@ -702,42 +770,37 @@ register struct ax25_cb *axp;
 
 	if(axp == NULLAX25)
 		return;
-#if defined(UNIX) || defined(TNOS_68K)
-    tputs("&AXB     Local     Remote    Iface  RB V(S) V(R) Unack P Retry State\n");
-    tprintf("%8.8lx %-9s %-9s %-6s %c%c",FP_SEG(axp),
-#else
-    tputs("&AXB Local     Remote    Iface  RB V(S) V(R) Unack P Retry State\n");
-    tprintf("%4.4x %-9s %-9s %-6s %c%c",FP_SEG(axp),
-#endif
+    tputs(axcbheader);
+    tprintf(axcbfmt,FP_SEG(axp),
         pax25(tmp,axp->local),
         pax25(tmp2,axp->remote),
-        axp->iface?axp->iface->name:"",
+        (axp->iface) ? axp->iface->name : "",
         axp->flags.rejsent ? 'R' : ' ',
         axp->flags.remotebusy ? 'B' : ' ');
 	tprintf(" %4d %4d",axp->vs,axp->vr);
 	tprintf(" %02u/%02u %u",axp->unack,axp->maxframe,axp->proto);
 	tprintf(" %02u/%02u",axp->retries,axp->n2);
 	tprintf(" %s\n",Ax25states[axp->state]);
-	tprintf("srtt = %lu mdev = %lu ",axp->srt,axp->mdev);
-	tputs("T1: ");
+	tprintf(srttmdev,axp->srt,axp->mdev);
+	tprintf(T1_4str, '1');
 	if(run_timer(&axp->t1))
-		tprintf("%lu",read_timer(&axp->t1));
+		tprintf(lustr,read_timer(&axp->t1));
 	else
-		tputs("stop");
-	tprintf("/%lu ms; ",dur_timer(&axp->t1));
+		tputs(stopstr);
+	tprintf(lumsstr,dur_timer(&axp->t1));
 
-	tputs("T3: ");
+	tprintf(T1_4str, '3');
 	if(run_timer(&axp->t3))
-		tprintf("%lu",read_timer(&axp->t3));
+		tprintf(lustr,read_timer(&axp->t3));
 	else
-		tputs("stop");
-	tprintf("/%lu ms; ",dur_timer(&axp->t3));
+		tputs(stopstr);
+	tprintf(lumsstr,dur_timer(&axp->t3));
 
-	tputs("T4: ");
+	tprintf(T1_4str, '4');
 	if(run_timer(&axp->t4))
-        tprintf("%lu",(read_timer(&axp->t4)/1000L));
+        tprintf(lustr,(read_timer(&axp->t4)/1000L));
 	else
-		tputs("stop");
+		tputs(stopstr);
     tprintf("/%lu sec\n",(dur_timer(&axp->t4)/1000L));
 }
 
@@ -748,7 +811,7 @@ int argc;
 char *argv[];
 void *p;
 {
-    return setlong((long *)p,"blimit",argc,argv);
+    return setlong((long *)p,blimitstr,argc,argv);
 }
   
 /* Set limit on retransmission backoff */
@@ -768,7 +831,7 @@ int argc;
 char *argv[];
 void *p;
 {
-    return setlong((long *)p,"retry maxwait",argc,argv);
+    return setlong((long *)p,maxwaitstr,argc,argv);
 }
   
 static int
@@ -790,7 +853,7 @@ void *p;
 char tmp[AXBUF];
 
 	if(argc < 2){
-		tprintf("%s\n",pax25(tmp,Mycall));
+		tprintf(strCR,pax25(tmp,Mycall));
 		return 0;
 	}
 	if(setcall(Mycall,argv[1]) == -1)
@@ -815,7 +878,7 @@ void *p;
     char tmp[AXBUF];
 
 	if(argc < 2){
-		tprintf("%s\n",pax25(tmp,Ttycall));
+		tprintf(strCR,pax25(tmp,Ttycall));
 		return 0;
 	}
 	if(setcall(Ttycall,argv[1]) == -1)
@@ -835,7 +898,7 @@ void *p;
     char tmp[AXBUF];
 
 	if(argc < 2){
-		tprintf("%s\n",pax25(tmp,AXuser));
+		tprintf(strCR,pax25(tmp,AXuser));
 		return 0;
 	}
 	if(setcall(AXuser,argv[1]) == -1)
@@ -860,7 +923,7 @@ int argc;
 char *argv[];
 void *p;
 {
-    return setshort((unsigned short *)p,"AX25 version",argc,argv);
+    return setshort((unsigned short *)p,axversionstr,argc,argv);
 }
   
 static int
@@ -878,7 +941,7 @@ int argc;
 char *argv[];
 void *p;
 {
-    return setlong((long *)p,"Initial RTT (ms)",argc,argv);
+    return setlong((long *)p,irttstr,argc,argv);
 }
   
 static int
@@ -897,7 +960,7 @@ int argc;
 char *argv[];
 void *p;
 {
-    return setlong((long *)p,"Idle poll timer (ms)",argc,argv);
+    return setlong((long *)p,polltimerstr,argc,argv);
 }
   
 /* Set idle timer */
@@ -917,7 +980,7 @@ int argc;
 char *argv[];
 void *p;
 {
-    return setlong((long *)p,"Link redundancy timer (sec)",argc,argv);
+    return setlong((long *)p,redundancystr,argc,argv);
 }
   
 /* Set link redundancy timer */
@@ -937,7 +1000,7 @@ int argc;
 char *argv[];
 void *p;
 {
-    return setshort((unsigned short *)p,"Retry limit",argc,argv);
+    return setshort((unsigned short *)p,retrylimitstr,argc,argv);
 }
   
 /* Set retry limit count */
@@ -979,7 +1042,7 @@ int argc;
 char *argv[];
 void *p;
 {
-    return setshort((unsigned short *)p,"Window size (frames)",argc,argv);
+    return setshort((unsigned short *)p,maxframestr,argc,argv);
 }
   
 /* Set maximum number of frames that will be allowed in flight */
@@ -999,7 +1062,7 @@ int argc;
 char *argv[];
 void *p;
 {
-    return setshort((unsigned short *)p,"Max frame length (bytes)",argc,argv);
+    return setshort((unsigned short *)p,paclenstr,argc,argv);
 }
   
 /* Set maximum length of I-frame data field */
@@ -1019,7 +1082,7 @@ int argc;
 char *argv[];
 void *p;
 {
-    return setshort((unsigned short *)p,"Poll threshold (bytes)",argc,argv);
+    return setshort((unsigned short *)p,pthreshstr,argc,argv);
 }
   
 /* Set size of I-frame above which polls will be sent after a timeout */
@@ -1039,7 +1102,7 @@ int argc;
 char *argv[];
 void *p;
 {
-    return setshort((unsigned short *)p,"AX25 receive window (bytes)",argc,argv);
+    return setshort((unsigned short *)p,windowstr,argc,argv);
 }
   
 /* Set high water mark on receive queue that triggers RNR */
@@ -1080,11 +1143,11 @@ void *p;
 #endif
 
     if(((ifp = if_lookup(argv[1])) != NULLIF) && (ifp->type != CL_AX25)) {
-		tprintf("Iface %s not an AX25 type interface\n",argv[1]);
+		tprintf(alsonotax25,argv[1]);
 		return 1;
 	}
 	if (ifp == NULLIF)	{
-		tprintf("Iface %s not defined\n",argv[1]);
+		tprintf(Badinterface,argv[1]);
 #if defined(MAILBOX) && defined(GATECMDS)
 		dombports (0, NULL, NULL);
 #endif
@@ -1096,7 +1159,7 @@ void *p;
 		argv[3] = strdup(pax25(tmp,AXRosecall));
 	}
 	if(setcall(target,argv[2]) == -1){
-		tprintf("Bad callsign %s\n", argv[2]);
+		tprintf(badcallsign, argv[2]);
 		return 1;
 	}
 
@@ -1104,17 +1167,17 @@ void *p;
 	if(argc > 3){
 		ndigis = argc - 3;
 		if(ndigis > MAXDIGIS){
-			tputs("Too many digipeaters\n");
+			tputs(toomany);
 			return 1;
 		}
 		for(i=0;i<ndigis;i++){
 			if(setcall(digis[i],argv[i+3]) == -1){
-				tprintf("Bad digipeater %s\n",argv[i+3]);
+				tprintf(baddigi,argv[i+3]);
 				return 1;
 			}
 		}
 		if(ax_add(target,AX_AUTO,digis,ndigis,ifp) == NULLAXR){
-			tputs("Route add failed\n");
+			tputs(addfailed);
 			return 1;
 		}
 	}
@@ -1151,7 +1214,7 @@ void *p;
 	struct iface *iface;
 
 	if(argc < 2){
-		tputs("Target    Iface  Type  Mode Digipeaters\n");
+		tputs(routeheader);
 		for(axr = Ax_routes;axr != NULLAXR;axr = axr->next){
 			tprintf("%-10s%-7s%-6s",pax25(tmp,axr->target),
 				axr->iface->name,axr->type == AX_LOCAL ? "Local":"Auto");
@@ -1179,13 +1242,11 @@ void *p;
 		return 0;
 	}
 	if(argc < 4){
-		tputs("Usage: ax25 route add <target> <iface> [digis...]\n");
-		tputs("       ax25 route drop <target> <iface>\n");
-		tputs("       ax25 route mode <target> <iface> [mode]\n");
+		tputs(routeusage);
 		return 1;
 	}
 	if(setcall(target,argv[2]) == -1){
-		tprintf("Bad target %s\n",argv[2]);
+		tprintf(badtarget,argv[2]);
 		return 1;
 	}
 	if((iface = if_lookup(argv[3])) == NULLIF){
@@ -1196,29 +1257,29 @@ void *p;
 	case 'a':	/* Add route */
 		ndigis = argc - 4;
 		if(ndigis > MAXDIGIS){
-			tputs("Too many digipeaters\n");
+			tputs(toomany);
 			return 1;
 		}
 		for(i=0;i<ndigis;i++){
 			if(setcall(digis[i],argv[i+4]) == -1){
-				tprintf("Bad digipeater %s\n",argv[i+4]);
+				tprintf(baddigi,argv[i+4]);
 				return 1;
 			}
 		}
 		if(ax_add(target,AX_LOCAL,digis,ndigis,iface) == NULLAXR){
-			tputs("Failed\n");
+			tputs(addfailed);
 			return 1;
 		}
 		break;
 	case 'd':	/* Drop route */
 		if(ax_drop(target,iface) == -1){
-			tputs("Not in table\n");
+			tputs(notintable);
 			return 1;
 		}
 		break;
 	case 'm':	/* Alter route mode */
 		if((axr = ax_lookup(target,iface)) == NULLAXR){
-			tputs("Not in table\n");
+			tputs(notintable);
 			return 1;
 		}
 		switch(argv[4][0]){
@@ -1232,12 +1293,12 @@ void *p;
 			axr->mode = AX_DATMODE;
 			break;
 		default:
-			tprintf("Unknown mode %s\n", argv[4]);
+			tprintf(unknownmode, argv[4]);
 			return 1;
 		}
 		break;
 	default:
-		tprintf("Unknown command %s\n",argv[1]);
+		tprintf(unknowncmd,argv[1]);
 		return 1;
 	}
 	return 0;
@@ -1252,16 +1313,16 @@ void *p ;
 {
 
 	if (argc < 2) {
-		tputs("AX25 timer type is ");
+		tputs(timertypestr);
 		switch(*(int *)p){
 		case 2:
-			tputs("original\n");
+			tputs(originalstr);
 			break;
 		case 1:
-			tputs("linear\n");
+			tputs(linearstr);
 			break;
 		case 0:
-			tputs("exponential\n");
+			tputs(exponentialstr);
 			break;
 		}
 		return 0 ;
@@ -1281,7 +1342,7 @@ void *p ;
 			*(int *)p = 0 ;
 			break ;
 		default:
-			tputs("use: ax25 timertype [original|linear|exponential]\n") ;
+			tputs(timertypeusage) ;
 			return -1 ;
 	}
 
@@ -1310,7 +1371,7 @@ char call[];
 char tmp[AXBUF];
 
 	if(argc < 2)	{
-		tprintf("%s\n",pax25(tmp,call));
+		tprintf(strCR,pax25(tmp,call));
 		return 0;
 	}
 	if(setcall(call,argv[1]) == -1)
@@ -1419,7 +1480,7 @@ static struct cmds DFAR Ifaxcmds[] = {
 int ifax25(int argc,char *argv[],void *p) {
   
     if(((struct iface *)p)->type != CL_AX25)
-        return tputs("not an AX.25 interface\n");
+        return tputs(notax25);
     return subcmd(Ifaxcmds,argc,argv,p);
 };
   
@@ -1435,7 +1496,7 @@ void *p;
     struct iface *ifp = p;
   
     if(argc == 1)
-        tprintf("Bctext : %s\n",ifp->ax25->bctext);
+        tprintf(bctext_str,ifp->ax25->bctext);
     else {
         if(ifp->ax25->bctext)
             free(ifp->ax25->bctext);

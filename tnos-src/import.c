@@ -1,7 +1,6 @@
 /* PBBS Import file client
  * Copyright 1995 Brian A. Lantz, KO4KS
  */
-#include <stdio.h>
 #include <string.h>
 #include "global.h"
 #ifdef BBSIMPORT
@@ -16,6 +15,10 @@
 #include "mailbox.h"
 #include "files.h"
 #include "smtp.h"
+#ifdef MSDOS
+#include <dir.h>
+#endif
+
 
 void importcmd __ARGS((int mode));
 int doimport __ARGS((int argc,char *argv[],void *p));

@@ -5,11 +5,10 @@
  * Mods by PA0GRI
  * Improved param cracking
  */
+#include "global.h"
 #include <ctype.h>
-#include <stdio.h>
 #include <time.h>
 #include <string.h>
-#include "global.h"
 #include "timer.h"
 #include "proc.h"
 #include "socket.h"
@@ -30,7 +29,11 @@
  */
 unsigned short Mailtrace = 1;
 
+#ifdef MAILCLIENT
 int Mailquiet = FALSE;
+#ifdef LZW
+int poplzw = TRUE;
+#endif
 
 struct mailservers *Mailservers = NULLMAIL;
 
@@ -40,6 +43,9 @@ static int doadds __ARGS((int argc,char *argv[],void *p));
 static int dodrops __ARGS((int argc,char *argv[],void *p));
 static int dokicks __ARGS((int argc,char *argv[],void *p));
 static int dolists __ARGS((int argc,char *argv[],void *p));
+#ifdef LZW
+static int dopoplzw __ARGS((int argc,char *argv[],void *p));
+#endif
 
 static void mailtick __ARGS((void *tp));
 
@@ -54,11 +60,25 @@ static struct cmds DFAR Mailcmds[] = {
 	{ "kick",	dokicks,        0, 2,
 	   "popmail kick <mailserver>" },
 	{ "list",	dolists,        0, 0, NULLCHAR },
+#ifdef LZW
+	{ "lzw",	dopoplzw,	0, 0, NULLCHAR },
+#endif
 	{ "quiet",	domsquiet,      0, 0, NULLCHAR },
 	{ "trace",	domstrace,      0, 0, NULLCHAR },
 	{ NULLCHAR,	NULL,		0, 0, NULLCHAR }
 };
 
+
+#ifdef LZW
+static
+int dopoplzw(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+    return setbool(&poplzw,"pop lzw",argc,argv);
+}
+#endif
 
 int
 domsread(argc,argv,p)
@@ -78,6 +98,7 @@ void *p;
 {
 	return setbool(&Mailquiet,"mail quiet",argc,argv);
 }
+#endif
 
 
 static int
@@ -88,8 +109,9 @@ void *p;
 {
 	return setshort(&Mailtrace,"mail tracing",argc,argv);
 }
-	
 
+
+#ifdef MAILCLIENT
 
 static int
 doadds(argc,argv,p)
@@ -375,3 +397,4 @@ struct mailservers *np;
 }
 
 
+#endif /* MAILCLIENT */

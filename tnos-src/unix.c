@@ -452,7 +452,7 @@ gettime(tp)
     static struct timezone tz;
 
     gettimeofday(&tv, &tz);
-    tm = localtime(&tv.tv_sec);
+    tm = localtime((const time_t *)&tv.tv_sec);
     tp->ti_hund = tv.tv_usec / 10000;
 #endif
     tp->ti_hour = tm->tm_hour;
@@ -475,7 +475,7 @@ getdate(dp)
     static struct timezone tz;
 
     gettimeofday(&tv, &tz);
-    tm = localtime(&tv.tv_sec);
+    tm = localtime((const time_t *)&tv.tv_sec);
 #endif
     dp->da_year = tm->tm_year + 1900;
     dp->da_mon = tm->tm_mon + 1;
@@ -648,12 +648,17 @@ deinit_tick(void)
     setitimer(ITIMER_REAL, &it, (struct itimerval *) 0);
 }
 
+static void
+cleanup (int sig)
+{
+	where_outta_here (0);
+}
+
+
 void
 init_sys(int no_itimer)
 {
-#ifndef DUMP_CORE
-    struct sigaction sa;
-#endif
+struct sigaction sa;
 
     init_time();
     register_io(0, &Keyboard);
@@ -665,6 +670,9 @@ init_sys(int no_itimer)
     sigaction(SIGBUS, &sa, (struct sigaction *) 0);
 #endif
 #endif /* DUMP_CORE */
+    sa.sa_handler = cleanup;
+    sa.sa_flags = 0;
+    sigaction(SIGTERM, &sa, (struct sigaction *) 0);
     if (!no_itimer)
 	init_tick();
 }

@@ -225,7 +225,7 @@ int argc,i, isconv;
 	} else {
 		if(argc < cmdp->argcmin) {
 			/* Insufficient arguments */
-			tprintf("Usage: %s\n",cmdp->argc_errmsg);
+			tprintf("Usage: %s\n",(cmdp->argc_errmsg) ? cmdp->argc_errmsg : "Try a '?' parameter for help");
 			return -1;
 		} else {
 			if(cmdp->stksize == 0){
@@ -269,7 +269,11 @@ void *p;
 		if (argc < 1)
 			tputs("SUBCMD - Don't know what to do?\n");
 		else
+#if 1
+			dohelper ("valid subcommands:\n", tab, NULLCHAR, NULLCHAR, NULLCHAR);
+#else
 			tprintf("\"%s\" - takes at least one argument\n",argv[0]);
+#endif
 		return -1;
 	}
 	argc--;

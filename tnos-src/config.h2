@@ -12,7 +12,8 @@
 #define USERLOG		1	/* Include last-message-read tracking for users */
 #define ASKHOME		1	/* ask new user for home BBS? */
 #define WPAGES		1	/* White Pages support */
-#undef  FBBFWD		1	/* FBB Forwarding code (no compression) */
+#define FBBFWD		1	/* FBB Forwarding code (no compression) */
+#define FBBCMP		1	/* FBB Compressed forwarding code. */
 #define MBXTDISC	1	/* Include mailbox timeout-disconnect */
 #define EXPIRY		1	/* Include message and bid expiry */
 #undef  TIPMAIL		1	/* Include TIP mailbox server */
@@ -48,7 +49,7 @@
 
 /* Options related to assorted servers */
 #define SERVERS		1	/* Include TCP servers */
-#define DSERVER		1	/* Include Domain Name Server */
+#undef  DSERVER		1	/* Include Domain Name Server */
 #define TUTOR		1	/* Tutorial Server */
 #undef  RDATE		1	/* Include the Time Protocol */
 
@@ -100,12 +101,22 @@
 #undef  UNIX_SOCKETS	1	/* allow attach of remote TCP port as async dev */
 
 
+/* Statistics options */
+#undef  STATS		1	/* include statistics */
+#undef  STATS_USE	1	/* include usage statistics */
+#undef  STATS_MSG	1	/* include message statistics */
+#undef  STATS_AREA	1	/* include area statistics */
+#undef  STATS_FWD	1	/* include forwarding statistics */
+#undef  STATS_TFC	1	/* include traffic statistics */
+
+
 /* Reserved for future use - probably not functional or soon to be removed */
 #define DOS_GETFILEATTR	1	/* must be completed for unix version */
 #undef  GPS		1	/* GPS position support */
 
 
 /* Assorted Software options */
+#undef  QRZCALLB	1	/* Include QRZ callbook support */
 #define POOLED		1	/* use POOLED allocations where possible */
 #define VERSION_ON_FILE	1	/* Version command reads file */
 #undef  SCREENSAVER	1	/* Local screen saver */

@@ -6,9 +6,9 @@
 #  Version Variables  #
 #######################
 
-VERSION = 1
-RELEASE = 1
-LEVEL = 4
+VERSION = 2
+RELEASE = 0
+LEVEL = 0
 
 # This defines whether this is a beta-test version or not. Make it blank
 # for release level compiles
@@ -20,7 +20,7 @@ ifdef BETA
 SUBTYPE = b
 
 # This will be ignored for release level compiles
-SUBLEVEL = 4
+SUBLEVEL = 6
 endif
 
 VERS = $(BETA) -DVERSION=\"$(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)\"
@@ -74,6 +74,7 @@ MKDIR = mkdir
 RANLIB = ranlib
 CHMOD = chmod
 DIRMODE= 777
+INSTALL= install -c
 
 
 #######################
@@ -163,7 +164,7 @@ TOUGHWARNINGS = -Wshadow
 # I strongly advise leaving the debugging information in, because this is NOT
 # production-quality code.  -g1 instead of -g3 will make nos smaller, however,
 # and leaving off -g entirely will make it a LOT smaller.
-DEBUG =  # -g3
+DEBUG =  -s # -g3
 DBGLIB = # -lg # -lefence
 
 # This is for use in testing.  Don't worry about it unless you want to be
@@ -175,7 +176,7 @@ NOSDIR = /nos
 
 
 
-MISCEXE = ctlcheck buildctl deldep
+MISCEXE = ctlcheck buildctl deldep cnvfwd
 CFLAGS = $(LTYPE) -DUNIX -O2 $(DEBUG) $(PATCHES) $(WARNINGS) $(ICURSES) $(VERS)
 CDEPFLAGS = -DUNIX $(PATCHES) $(ICURSES)
 
@@ -190,19 +191,25 @@ basics: mkvers $(NOS)
 Version: zapVersion all
 
 zapVersion:
-	-$(RM) mkvers version.o
+	-$(RM) mkvers version.o mailbox.o
 
 mkvers: mkvers.c version.c config.h
 	$(CC) $(CFLAGS) mkvers.c -o mkvers
 
-buildctl: buildctl.o
+buildctl: buildctl.c
 	$(CC) $(CFLAGS) buildctl.c -o buildctl $(DBGLIB)
 
-ctlcheck: ctlcheck.o
+ctlcheck: ctlcheck.c
 	$(CC) $(CFLAGS) ctlcheck.c -o ctlcheck $(DBGLIB)
 
-deldep: deldep.o
+deldep: deldep.c
 	$(CC) $(CFLAGS) deldep.c -o deldep $(DBGLIB)
+
+cnvfwd: cnvfwd.c
+	$(CC) $(CFLAGS) cnvfwd.c -o cnvfwd $(DBGLIB)
+
+nos_remote: nos_remote.c
+	$(CC) $(CFLAGS) nos_remote.c -o nos_remote $(DBGLIB)
 
 cleanup: cleanup.c
 	$(CC) $(CFLAGS) -DNOSDIR=\"$(NOSDIR)\" cleanup.c -o cleanup $(DBGLIB) 
@@ -213,20 +220,22 @@ hardware.h: unix.h
 REQUIRED= main.o config.o version.o session.o tnos.o $(SETSTACK)
 
 
-LIBS=	clients.a servers.a bootp.a internet.a ax25.a netrom.a \
+LIBS=	clients.a servers.a bootp.a stats.a internet.a ax25.a netrom.a \
 	ppp.a net.a dump.a misc.a unix.a # gps.a 
 
 CLIENTS= telnet.o ftpcli.o finger.o smtpcli.o hop.o \
         tip.o nntpcli.o popcli.o dialer.o rlogin.o callcli.o \
         mailcli.o pop2cli.o pop3cli.o rdate.o look.o import.o export.o
 
-SERVERS= ttylink.o ftpserv.o smisc.o smtpserv.o convers.o \
+SERVERS= ttylink.o ftpserv.o smisc.o smtpserv.o convers.o fbbfwd.o lzhuf.o \
         nntpserv.o fingerd.o mboxcmd.o mailbox.o mailbox2.o mailfor.o \
-        bmutil.o popserv.o forward.o tipmail.o mailutil.o fwdcmd.o \
+        bmutil.o popserv.o forward.o tipmail.o mailutil.o fwdcmd.o fwdparse.o \
         expire.o calldbd.o buckbook.o pop2serv.o pop3serv.o bid_wp.o \
-	tutor.o reqsvr.o sam.o samlib.o delegate.o security.o mbfilter.o
+        tutor.o reqsvr.o sam.o samlib.o delegate.o security.o mbfilter.o qrz.o
 
 BOOTP=	bootp.o bootpd.o bootpcmd.o bootpdip.o
+
+STATS=	stats.o stats_u.o stats_m.o stats_t.o stats_f.o stats_a.o
 
 INTERNET= tcpcmd.o tcpuser.o tcptimer.o tcpout.o tcpin.o \
 	tcpsubr.o tcphdr.o tcpgate.o udpcmd.o udp.o udphdr.o \
@@ -263,7 +272,7 @@ MISC=	at.o xmodem.o help.o merge.o sort.o \
 	# ssaver.o 
 
 UNIX=	unix.o unixasy.o dirutil.o lcsum.o curses.o glob.o \
-	sessmgr.o dumbcons.o rawcons.o
+	sessmgr.o dumbcons.o rawcons.o # pipe.o
 
 $(NOS): $(REQUIRED) $(LIBS)
 	$(RANLIB) $(LIBS)
@@ -273,10 +282,11 @@ $(NOS): $(REQUIRED) $(LIBS)
 	-@echo $(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL) >current-development
 
 clean:
-	$(RM) *.[oa] $(MISCEXE)
+	$(RM) *.[oa] $(MISCEXE) mkvers
 
 realclean: clean
 	$(RM) hardware.h .depend
+	$(RM) $(NOS) $(NOS).bak
 
 clients.a: $(CLIENTS)
 	$(RM) clients.a
@@ -293,6 +303,10 @@ ppp.a: $(PPP)
 bootp.a: $(BOOTP)
 	$(RM) bootp.a
 	$(AR) bootp.a $(BOOTP)
+
+stats.a: $(STATS)
+	$(RM) stats.a
+	$(AR) stats.a $(STATS)
 
 internet.a: $(INTERNET)
 	$(RM) internet.a
@@ -352,9 +366,9 @@ initial:
 	done
 	
 install:
-	cp -f $(NOS) $(NOSDIR)
-	cp -f ctlcheck $(NOSDIR)
-	cp -f buildctl $(NOSDIR)
+	$(INSTALL) $(NOS) $(NOSDIR)
+	$(INSTALL) ctlcheck $(NOSDIR)
+	$(INSTALL) buildctl $(NOSDIR)
 
 
 touch:
@@ -366,6 +380,11 @@ touch:
 vertest:
 	@echo VERSION = $(VERS)
 
+tgz: 
+	tar cvf Tnos-$(VERSION).$(RELEASE)$(LEVEL)-src.tar readme *.[ch] \
+		*.*pp *.asm makefile.* *.tl config.*
+	gzip Tnos-$(VERSION).$(RELEASE)$(LEVEL)-src.tar
+	mv Tnos-$(VERSION).$(RELEASE)$(LEVEL)-src.tar.gz Tnos-$(VERSION).$(RELEASE)$(LEVEL)-src.tgz
 
 dummy:
 #

@@ -296,7 +296,7 @@ void *p;
 		if(Dsuffix != NULLCHAR)
 			tprintf("%s\n",Dsuffix);
 		else
-            tputs("No domain suffix defined.\n");
+			tputs("No domain suffix defined.\n");
 		return 0;
 	}
 	if(strcmp(argv[1],"none") == 0){
@@ -643,6 +643,9 @@ register struct rr *search_rrp,*target_rrp;
 		return -32761;
 
 	if(search_rrp->source != RR_INQUERY){
+		/* added to prevent dereferencing null names - shouldn't happen */
+		if (!search_rrp->name || !target_rrp->name)
+			return -32764;
 		i = strlen(search_rrp->name);
 		j = strlen(target_rrp->name);
 		if(i == j){
@@ -701,7 +704,10 @@ register struct rr *search_rrp,*target_rrp;
 	case TYPE_NS:
 	case TYPE_PTR:
 	case TYPE_TXT:
-		i = stricmp(search_rrp->rdata.data,target_rrp->rdata.data);
+		if (!search_rrp->rdata.data || !target_rrp->rdata.data)
+			i = -32764;
+		else
+			i = stricmp(search_rrp->rdata.data,target_rrp->rdata.data);
 		break;
 	case TYPE_HINFO:
 		i = stricmp(search_rrp->rdata.hinfo.cpu,target_rrp->rdata.hinfo.cpu) ||
@@ -1172,7 +1178,7 @@ struct rr *lastrrp;
 		data = strtok(NULLCHAR,delim);
 	} else {
 		rrp->type = TYPE_MISSING;
-	for(i=1;i<NDTYPES;i++){
+		for(i=1;i<NDTYPES;i++){
 			if(stricmp(type,Dtypes[i]) == 0){
 				rrp->type = i;
 				data = strtok(NULLCHAR,delim);

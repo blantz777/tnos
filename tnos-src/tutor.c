@@ -1080,6 +1080,9 @@ struct world here;
 char tmp[AXBUF];
 
 	Tutored++;
+#ifdef STATS_USE
+	STATS_adduse(1);
+#endif
 #endif
 	here.mode = mode;
 #ifndef STANDALONE

@@ -12,7 +12,8 @@
 #define USERLOG		1	/* Include last-message-read tracking for users */
 #define ASKHOME		1	/* ask new user for home BBS? */
 #define WPAGES		1	/* White Pages support */
-#undef  FBBFWD		1	/* FBB Forwarding code (no compression) */
+#define FBBFWD		1	/* FBB Forwarding code (no compression) */
+#define FBBCMP		1	/* FBB Compressed forwarding code. */
 #define MBXTDISC	1	/* Include mailbox timeout-disconnect */
 #define EXPIRY		1	/* Include message and bid expiry */
 #define TIPMAIL		1	/* Include TIP mailbox server */
@@ -21,8 +22,8 @@
 #undef  CALLBOOK	1	/* Simple (older) callbook server over Internet */
 #undef  CALLCLI		1	/* An improved, generic IP callbook client */
 #undef  AX25PASSWORD	1	/* Ask ax.25 users for their passwords */
-#undef  BBSIMPORT	1	/* Include PBBS import file support */
-#undef  BBSEXPORT	1	/* Include PBBS export file support */
+#define BBSIMPORT	1	/* Include PBBS import file support */
+#define BBSEXPORT	1	/* Include PBBS export file support */
 #define PING_SECURE	1	/* Allow ping BBS command from only those who can telnet */
 #define MAILCMDS	1	/* Include mail commands, S, R, V etc */
 #define FILECMDS	1	/* Include D,U,W,Z commands */
@@ -40,8 +41,8 @@
 #undef  POP2SERVER	1	/* POP2 server -- IAB not recommended */
 #undef	POP3CLIENT	1	/* POP3 client -- IAB draft standard */
 #undef  POP3SERVER	1	/* POP3 server -- IAB draft standard */
-#undef  TRANSLATE	1	/* incoming 'from' translation */
-#undef  MAILFILTER	1	/* enable mail filtering */
+#define TRANSLATE	1	/* incoming 'from' translation */
+#define MAILFILTER	1	/* enable mail filtering */
 #define HOLDMODS	1	/* enable word/address scanning */
 #define HOPPER		1	/* Include SMTP hopper code by G8FSL */
 
@@ -100,12 +101,22 @@
 #undef  UNIX_SOCKETS	1	/* allow attach of remote TCP port as async dev */
 
 
+/* Statistics options */
+#undef  STATS		1	/* include statistics */
+#undef  STATS_USE	1	/* include usage statistics */
+#undef  STATS_MSG	1	/* include message statistics */
+#undef  STATS_AREA	1	/* include area statistics */
+#undef  STATS_FWD	1	/* include forwarding statistics */
+#undef  STATS_TFC	1	/* include traffic statistics */
+
+
 /* Reserved for future use - probably not functional or soon to be removed */
 #define DOS_GETFILEATTR	1	/* must be completed for unix version */
 #undef  GPS		1	/* GPS position support */
 
 
 /* Assorted Software options */
+#undef  QRZCALLB	1	/* Include QRZ callbook support */
 #define POOLED		1	/* use POOLED allocations where possible */
 #define VERSION_ON_FILE	1	/* Version command reads file */
 #undef  SCREENSAVER	1	/* Local screen saver */

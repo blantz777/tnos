@@ -54,6 +54,7 @@
 #include "gps.h"
 #include "rip.h"
 
+
 #ifdef TIPMAIL
 int tipstart __ARGS((int argc,char *argv[],void *p));
 int tip0 __ARGS((int argc,char *argv[],void *p));
@@ -102,6 +103,15 @@ int news1 __ARGS((int argc,char *argv[],void *p));
 #endif
 #if defined(TNOS_68K) || defined(UNIX)
 extern void screendaemon __ARGS((int i, void *v1, void *v2));
+#endif
+#ifdef STATS
+extern void statsdaemon __ARGS((int i, void *v1, void *v2));
+#endif
+
+#if 0
+#ifdef UNIX
+extern int dopipe __ARGS((int argc,char *argv[],void *p));
+#endif
 #endif
 
 #ifdef BBSIMPORT
@@ -290,6 +300,9 @@ struct daemon Daemons[] = {
 #if defined(TNOS_68K) || defined(UNIX)
 	{ "screendaemon", 512,	screendaemon },
 #endif
+#ifdef STATS
+	{ "statsdaemon", 512,	statsdaemon },
+#endif
 	{ NULLCHAR,	0,	NULLVFP((int, void *, void *)) }
 };
 
@@ -399,11 +412,11 @@ struct cmds DFAR Cmds[] = {
 #ifdef CALLBOOK
 	{ "callserver",	doinetcallserver, 0, 0, NULLCHAR },
 #endif
-#if defined(CALLCLI) || defined(SAMCALLB)
+#if defined(CALLCLI) || defined(SAMCALLB) || defined(QRZCALLB)
 	{ "callbook", docallbook,	1024, 2, "callbook CALLSIGN" },
 #endif
-#if defined(CALLCLI) || defined(SAMCALLB)
-	{ "callserver",	docallserver,	0, 0, NULLCHAR },
+#if defined(CALLCLI) || defined(SAMCALLB) || defined(QRZCALLB)
+	{ "callserver2",docallserver,	0, 0, NULLCHAR },
 #endif
 #if !defined(AMIGA)
 #ifdef ALLCMD
@@ -587,6 +600,11 @@ struct cmds DFAR Cmds[] = {
 	{ "pause",	dopause,	0, 0, NULLCHAR },
 	{ "ping",	doping,		0, 2,
 	  "ping <hostid> [<length> [<interval> [incflag]]]" },
+#if 0
+#ifdef UNIX
+	{ "pipe",	dopipe,		0, 2, "pipe cmdname" },
+#endif
+#endif
 #ifdef	PI
 	{ "pistatus",	dopistat,	0, 0, NULLCHAR },
 #endif
@@ -609,6 +627,7 @@ struct cmds DFAR Cmds[] = {
 	{ "pwd",	docd,		0, 0, NULLCHAR },
 #endif
 #endif
+	{ "quit",	doexit,		0, 0, NULLCHAR },
 	{ "quote",	doquote,	1024, 0, NULLCHAR },
 #if (defined(AX25) || defined(ETHER))
 #ifdef RARP
@@ -681,6 +700,9 @@ struct cmds DFAR Cmds[] = {
 	{ "start",	dostart,	0, 2, "start <servername>" },
 #endif
 	{ "statline",	dostatline,	0, 0, NULLCHAR },
+#ifdef STATS
+	{ "stats",	dostats,	0, 0, NULLCHAR },
+#endif
 	{ "status",	dostatus,	0, 0, NULLCHAR },
 #ifdef	SERVERS
 	{ "stop",	dostop,		0, 2, "stop <servername>" },
@@ -1119,7 +1141,7 @@ static struct cmds DFAR Startcmds[] = {
 #if	defined(AX25) && defined(MAILBOX)
 	{ "ax25",	ax25start,	256,	0, NULLCHAR },
 #endif
-#if defined(CALLSERVER) || defined(SAMCALLB)
+#if defined(CALLSERVER) || defined(SAMCALLB) || defined(QRZCALLB)
 	{ "callbook",	cdbstart,	256,	0, NULLCHAR },
 #endif
 #ifdef  CONVERS
@@ -1201,7 +1223,7 @@ static struct cmds DFAR Stopcmds[] = {
 #if	defined(AX25) && defined(MAILBOX)
 	{ "ax25",	ax250,		0,	0, NULLCHAR },
 #endif
-#if defined(CALLSERVER) || defined(SAMCALLB)
+#if defined(CALLSERVER) || defined(SAMCALLB) || defined(QRZCALLB)
 	{ "callbook",	cdb0,		0,	0, NULLCHAR },
 #endif
 #ifdef  CONVERS
@@ -1353,7 +1375,6 @@ void *v2;
 	struct phdr phdr;
 	int i_state;
 #ifdef RXECHO
-	char buf[2];
 	struct mbuf *bbp;
 #endif
 
@@ -1385,13 +1406,19 @@ loop:
 #endif
 #ifdef RXECHO    
     /* If configured, echo this packet before handling - WG7J */
-    if(phdr.iface && phdr.iface->rxecho) {
-        dup_p(&bbp,bp,0,len_p(bp));
-/*	if (phdr.type == CL_AX25)	*/
-		pullup (&bbp, buf, 1);	/* remove first zero byte */
-        (*phdr.iface->rxecho->raw)(phdr.iface->rxecho, bbp);
+    /* But only if packet is not CL_KISS. Kiss packets must be */
+    /* echoed after retrieving port info in kiss_recv() - OH2BNS */
+#if defined (KISS) || defined(AX25)
+    if(phdr.type != CL_KISS) {
+#endif
+	if(phdr.iface && phdr.iface->rxecho) {
+        	dup_p(&bbp,bp,0,len_p(bp));
+	        (*phdr.iface->rxecho->raw)(phdr.iface->rxecho, bbp);
+	}
+#if defined (KISS) || defined(AX25)
     }
 #endif
+#endif	/* RXECHO */
     switch(phdr.type){
 #ifdef	KISS
 	case CL_KISS:

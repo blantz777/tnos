@@ -28,6 +28,23 @@ static int ui_header = 1;	/* Toggle on/off use of headers */
 static int ui_silent = 0;	/* Toggle on/off supression of bell characters */
 
 static char DFAR help[] = "<Cmds>:\n  /c call (set new outgoing call)      /i iface (set new outgoing interface)\n  /h      (toggle use of headers)      /v       (verbose headers - use always)\n  /t      (toggle use of timestamp)    /q       (to quit)\n";
+static char DFAR running[] = "%s already running\n";
+static char DFAR notax25[] = "Iface %s not an AX25 type interface\n";
+static char DFAR notdefined[] = "Iface %s not defined\n";
+static char DFAR sessionstr[] = "%s%s session %d UI frames %s->%s on interface %s\n%s";
+static char DFAR forhelp[] = "For help, type '/?'\n";
+static char DFAR badiface[] = "<invalid interface>\n";
+static char DFAR headersstr[] = "*** Headers %sabled\n";
+static char DFAR Enstr[] = "En";
+static char DFAR Disstr[] = "Dis";
+static char DFAR verbosestr[] = "*** Headers displayed %s\n";
+static char DFAR packetstr[] = "for each packet";
+static char DFAR changestr[] = "when src or dest changes";
+static char DFAR timestamp[] = "*** Timestamping in headers is %sabled\n";
+static char DFAR silentstr[] = "*** Silent mode is %sabled\n";
+static char DFAR sessionclosed[] = "\n%s session %u closed: EOF\n";
+static char DFAR display1[] = "\n%s - %s recv: %s->%s:\n";
+static char DFAR display2[] = "\n%s->%s:\n";
 
   
 int doaxui(int argc, char *argv[],void *p) {
@@ -48,16 +65,16 @@ int first = 1;
 
 	/* Check to see if AXUI is already running. Only one copy at a time */
 	if (Axui_sock != -1)	{
-		tprintf("%s already running\n", Sestypes[AXUITNC]);
+		tprintf(running, Sestypes[AXUITNC]);
 		return 1;
 	}
 
 	if(((axif = if_lookup(argv[1])) != NULLIF) && (axif->type != CL_AX25)) {
-		tprintf("Iface %s not an AX25 type interface\n",argv[1]);
+		tprintf(notax25,argv[1]);
 		return 1;
 	}
 	if (axif == NULLIF)	{
-		tprintf("Iface %s not defined\n",argv[1]);
+		tprintf(notdefined,argv[1]);
 		return 1;
 	}
 
@@ -72,9 +89,8 @@ int first = 1;
 	}
   
 restart:
-	tprintf("%s%s session %d UI frames %s->%s on interface %s\n%s", 
-		(first) ? "" : "\n", Sestypes[sp->type],sp->index, pax25(tmpcall2, AXuser),
-		pax25(name,tmpcall), axif->name, (first) ? "For help, type '/?'\n" : "");
+	tprintf(sessionstr, (first) ? "" : "\n", Sestypes[sp->type],sp->index, pax25(tmpcall2, AXuser),
+		pax25(name,tmpcall), axif->name, (first) ? forhelp : "");
 	Axui_sock = Curproc->output;
 	first = 0;
   
@@ -97,19 +113,19 @@ restart:
 							axif = ifc;
 							goto restart;
 						} else
-							tputs ("<invalid interface>\n");
+							tputs (badiface);
 						break;
 				case 'h':	ui_header ^= 1;
-						tprintf ("*** Headers %sabled\n", (ui_header) ? "En" : "Dis");
+						tprintf (headersstr, (ui_header) ? Enstr : Disstr);
 						break;
 				case 'v':	ui_verbose ^= 1;
-						tprintf ("*** Headers displayed %s\n", (ui_verbose) ? "for each packet" : "when src or dest changes");
+						tprintf (verbosestr, (ui_verbose) ? packetstr : changestr);
 						break;
 				case 't':	ui_timestamp ^= 1;
-						tprintf ("*** Timestamping in headers is %sabled\n", (ui_timestamp) ? "En" : "Dis");
+						tprintf (timestamp, (ui_timestamp) ? Enstr : Disstr);
 						break;
 				case 's':	ui_silent ^= 1;
-						tprintf ("*** Silent mode is %sabled\n", (ui_silent) ? "En" : "Dis");
+						tprintf (silentstr, (ui_silent) ? Enstr : Disstr);
 						break;
 				case 'b':
 				case 'e':
@@ -130,7 +146,7 @@ restart:
 	}
 done:
 	Axui_sock = -1;
-	tprintf("\n%s session %u closed: EOF\n", Sestypes[sp->type],sp->index);
+	tprintf(sessionclosed, Sestypes[sp->type],sp->index);
 	keywait(NULLCHAR,1);
 	freesession(sp);
 	return 0;
@@ -165,9 +181,9 @@ char thissrc[AXBUF],thisdest[AXBUF];
 				time(&timer);
 				cp = ctime(&timer);
 				cp[24] = '\0';
-				usprintf (Axui_sock, "\n%s - %s recv: %s->%s:\n", cp, iface->name, thissrc, thisdest);
+				usprintf (Axui_sock, display1, cp, iface->name, thissrc, thisdest);
 			} else
-				usprintf (Axui_sock, "\n%s->%s:\n", thissrc, thisdest);
+				usprintf (Axui_sock, display2, thissrc, thisdest);
 		}
 		while((n = pullup(&bp,buf,sizeof(buf) - 1)) != 0)	{
 			buf[n] = 0;

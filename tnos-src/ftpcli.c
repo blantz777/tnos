@@ -87,6 +87,7 @@ static long getsub __ARGS((struct ftpcli *ftp,const char *command,const char *re
 static long putsub __ARGS((struct ftpcli *ftp,char *remotename,char *localname,int putr));
 static void sendport __ARGS((int s,struct sockaddr_in *thesocket));
 static char *ftpcli_login __ARGS((struct ftpcli *ftp,char *host)); 
+static int synclzw __ARGS((register struct ftpcli *ftp));
 
 static char Notsess[] = "Not an FTP session!\n";
 static int Ftp_type = ASCII_TYPE;
@@ -496,6 +497,22 @@ void *p;
 }
 
 #ifdef LZW
+static int
+synclzw (ftp)
+register struct ftpcli *ftp;
+{
+int retval;
+
+	usprintf(ftp->control,"XLZW %d %d\n", Lzwbits, Lzwmode);
+	retval = getresp(ftp,200);
+	if (retval >= 200 && retval < 300) 	{
+		ftp->lzwbits = Lzwbits;
+		ftp->lzwmode = Lzwmode;
+	}
+	return retval;
+}
+
+
 /* Toggle LZW compressed streams mode on */
 static int
 doftplzw(argc,argv,p)
@@ -504,24 +521,13 @@ char *argv[];
 void *p;
 {
 register struct ftpcli *ftp;
-int retval;
 
 	ftp = (struct ftpcli *)p;
 	if(ftp == NULLFTP)
 		return -1;
-	if (ftp->lzw)	{
-		tprintf ("550 Already using LZW compression\n");
-		return (550);
-	}
-	usprintf(ftp->control,"XLZW %d %d\n", Lzwbits, Lzwmode);
-	retval = getresp(ftp,200);
-	if (retval >= 200 && retval < 300) 	{
-		ftp->lzw = 1;
-		ftp->lzwbits = Lzwbits;
-		ftp->lzwmode = Lzwmode;
-/*		lzwinit (ftp->control, Lzwbits, Lzwmode);	*/
-	}
-	return (retval);
+	ftp->lzw ^= 1;
+	tprintf ("200 Client LZW o%s\n", (ftp->lzw) ? "n" : "ff");
+	return (200);
 }
 #endif
 
@@ -1255,10 +1261,6 @@ char *localname;
 	listen(ftp->data,0);	/* Accept only one connection */
 	prevstate = ftp->state;
 	ftp->state = RECEIVING_STATE;
-#ifdef LZW
-	if (ftp->lzw)
-		lzwinit (ftp->data, ftp->lzwbits, ftp->lzwmode);	
-#endif
 
 	/* Send TYPE message, if necessary */
 	if(strcmp(command,"LIST") == 0 || strcmp(command,"NLST") == 0){
@@ -1300,6 +1302,16 @@ char *localname;
 		if(resp == -1 || resp > 299)
 			goto failure;
 	}
+
+#ifdef LZW
+	if (ftp->lzw && ftp->type == ASCII_TYPE)	{
+		int retval = 200;
+		retval = synclzw (ftp);
+		if (retval >= 200 && retval < 300)
+			lzwinit (ftp->data, ftp->lzwbits, ftp->lzwmode);
+	}
+#endif
+
 	/* Generate the command to start the transfer */
 	if(remotename != NULLCHAR)
 		usprintf(control,"%s %s\n",command,remotename);
@@ -1534,10 +1546,6 @@ int putr;       /* Flag: 0 if standard put, 1 if put with resume, if 2 append */
 	listen(ftp->data,0);
 	prevstate = ftp->state;
 	ftp->state = SENDING_STATE;
-#ifdef LZW
-	if (ftp->lzw)
-		lzwinit (ftp->data, ftp->lzwbits, ftp->lzwmode);	
-#endif
  
 	/* Send TYPE message, if necessary */
 	if(ftp->typesent != ftp->type){
@@ -1579,6 +1587,16 @@ int putr;       /* Flag: 0 if standard put, 1 if put with resume, if 2 append */
 			goto failure;
 		}
 	}
+
+#ifdef LZW
+	if (ftp->lzw && ftp->type == ASCII_TYPE)	{
+		int retval = 200;
+		retval = synclzw (ftp);
+		if (retval >= 200 && retval < 300)
+			lzwinit (ftp->data, ftp->lzwbits, ftp->lzwmode);	
+	}
+#endif
+
 	/* Generate the command to start the transfer */
 	if(putr == 1)
 		usprintf(control,"RPUT %s\n",remotename);

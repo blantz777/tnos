@@ -122,3 +122,26 @@
 # undef WPAGES
 # undef ASKHOME
 #endif
+
+#ifndef STATS
+# undef STATS_USE
+# undef STATS_MSG
+# undef STATS_AREA
+# undef STATS_FWD
+# undef STATS_TFC
+#endif
+
+
+#if defined(QRZCALLB)
+# define CALLCLI   1
+# undef CALLSERVER 1
+# undef SAMCALLB   1
+#endif
+
+#if defined(FBBCMP)
+# define FBBFWD    1
+# define BBSIMPORT 1
+# define BBSEXPORT 1
+#endif
+
+

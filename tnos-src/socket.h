@@ -165,6 +165,7 @@ int socklen __ARGS((int s,int rtx));
 struct proc *sockowner __ARGS((int s,struct proc *newowner));
 int usesock __ARGS((int s));
 int socketpair __ARGS((int af,int type,int protocol,int sv[]));
+int socketalive __ARGS((int s));
 
 /* In sockuser.c: */
 void flushsocks __ARGS((void));
@@ -210,6 +211,7 @@ int usflush __ARGS((int s));
 int usprintf __ARGS((int s,const char *fmt,...));
 int usputc __ARGS((int s,const unsigned char c));
 int usputs __ARGS((int s,const unsigned char *x));
+int usputbuf __ARGS((int s,const unsigned char *x, int len));
 int usvprintf __ARGS((int s,const char *fmt, va_list args));
 
 /* In file sockutil.c: */

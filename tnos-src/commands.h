@@ -282,6 +282,7 @@ int dorarp __ARGS((int argc,char *argv[],void *p));
 
 /* In reqsvr.c: */
 int rdaemon __ARGS((FILE *data,const char *replyto, const char *from, const char *to, const char *msg, const char msgtype, int mode));
+int rdaemon_str __ARGS((char *str,const char *replyto, const char *from, const char *to, const char *msg, const char msgtype, int mode));
 int rmail __ARGS((FILE *fp,const char *from));
 #ifdef REQSVR
 int reqsvr __ARGS((FILE *fp,const char *from));
@@ -378,6 +379,52 @@ int dokicksocket __ARGS((int argc,char *argv[],void *p));
 void screensaver __ARGS((void));
 void sskick __ARGS((void));
 int ssenabled __ARGS((void));
+
+/* In stats.c: */
+#ifdef STATS_USE
+void STATS_adduse __ARGS((int which));
+int STATdaily_use __ARGS((int argc,char *argv[],void *p));
+int STATweekly_use __ARGS((int argc,char *argv[],void *p));
+int STATmonthly_use __ARGS((int argc,char *argv[],void *p));
+int STATyearly_use __ARGS((int argc,char *argv[],void *p));
+int STATgeneral_use __ARGS((int argc,char *argv[],void *p));
+#endif
+#ifdef STATS_MSG
+void STATS_addmsg __ARGS((int which, int amount));
+int STATdaily_msg __ARGS((int argc,char *argv[],void *p));
+int STATweekly_msg __ARGS((int argc,char *argv[],void *p));
+int STATmonthly_msg __ARGS((int argc,char *argv[],void *p));
+int STATyearly_msg __ARGS((int argc,char *argv[],void *p));
+int STATgeneral_msg __ARGS((int argc,char *argv[],void *p));
+#endif
+#ifdef STATS_TFC
+void STATS_addtfc __ARGS((int which, int amount));
+int STATdaily_tfc __ARGS((int argc,char *argv[],void *p));
+int STATweekly_tfc __ARGS((int argc,char *argv[],void *p));
+int STATmonthly_tfc __ARGS((int argc,char *argv[],void *p));
+int STATyearly_tfc __ARGS((int argc,char *argv[],void *p));
+int STATgeneral_tfc __ARGS((int argc,char *argv[],void *p));
+#endif
+#ifdef STATS_AREA
+void STATS_addarea __ARGS((int which, int amount, char *name));
+int STATdaily_area __ARGS((int argc,char *argv[],void *p));
+int STATweekly_area __ARGS((int argc,char *argv[],void *p));
+int STATmonthly_area __ARGS((int argc,char *argv[],void *p));
+int STATyearly_area __ARGS((int argc,char *argv[],void *p));
+int STATgeneral_area __ARGS((int argc,char *argv[],void *p));
+#endif
+#ifdef STATS_FWD
+void STATS_addfwd __ARGS((int which, int amount, char *name));
+int STATdaily_fwd __ARGS((int argc,char *argv[],void *p));
+int STATweekly_fwd __ARGS((int argc,char *argv[],void *p));
+int STATmonthly_fwd __ARGS((int argc,char *argv[],void *p));
+int STATyearly_fwd __ARGS((int argc,char *argv[],void *p));
+int STATgeneral_fwd __ARGS((int argc,char *argv[],void *p));
+#endif
+int dostats __ARGS((int argc,char *argv[],void *p));
+int doSTATclear __ARGS((int argc,char *argv[],void *p));
+int doSTATsave __ARGS((int argc,char *argv[],void *p));
+int doSTATload __ARGS((int argc,char *argv[],void *p));
 
 /* In sw.c: */
 int doswatch __ARGS((int argc,char *argv[],void *p));

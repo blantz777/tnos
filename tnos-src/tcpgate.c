@@ -21,6 +21,11 @@ int tcpgate0(int argc, char *argv[], void *p);
 static void tcpgateserv(int s,void *ds,void *p);
 void gate_output(int s1,void *s2,void *p);
 
+#ifdef STATS_USE
+extern long MiscUsers;
+#endif
+
+
 struct dest {
   int port;
   int socket;
@@ -134,6 +139,10 @@ int datalen;
 		connect(rmtsock, (char *)addr, addrlen))
 			return;
 
+#ifdef STATS_USE
+	STATS_adduse (1);
+	MiscUsers++;
+#endif
 	/* Fork off the transmit process */
 	rxproc = newproc("tcpgate_out",1024,gate_output,s,(void *)rmtsock,&rxproc,0);
 
@@ -161,6 +170,9 @@ int datalen;
 		mspause (200);	*/
 	}
 	killproc(rxproc);
+#ifdef STATS_USE
+	MiscUsers--;
+#endif
 	close_s(s);
 	close_s(rmtsock);
 	s = -1;

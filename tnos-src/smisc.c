@@ -20,6 +20,10 @@
 #include "hardware.h"
 #include "mailbox.h"
 
+#ifdef STATS_USE
+extern long MiscUsers;
+#endif
+
 char const *Rempass = "";	/* Remote access password */
 extern char *Quotes, *MMotd;
 
@@ -55,6 +59,53 @@ int dotutor __ARGS((int argc,char *argv[],void *p));
 int doinfo __ARGS((int argc,char *argv[],void *p));
 int donews __ARGS((int argc,char *argv[],void *p));
 
+static const char DFAR deletenone[] = "The server is not active - nothing to stop!\n";
+static const char DFAR openstr[] = "open %s";
+static const char DFAR quotehdr[] = "\nQuote-of-the-Day at '%s' on %s\n";
+static const char DFAR failedstr[] = "%s failed";
+static const char DFAR closestr[] = "close %s";
+static const char DFAR discardlistener[] = "Discard listener";
+static const char DFAR discardserver[] = "Discard server";
+static const char DFAR discardstr[] = "discard";
+static const char DFAR timelistener[] = "Time listener";
+static const char DFAR timeserver[] = "Time server";
+static const char DFAR timestr[] = "time";
+static const char DFAR daytimelistener[] = "Daytime listener";
+static const char DFAR daytimeserver[] = "Daytime server";
+static const char DFAR daytimestr[] = "daytime";
+static const char DFAR echolistener[] = "Echo listener";
+static const char DFAR echoserver[] = "Echo server";
+static const char DFAR echostr[] = "echo";
+static const char DFAR tracelistener[] = "Trace listener";
+static const char DFAR traceserver[] = "Trace server";
+static const char DFAR opentrace[] = "open trace";
+static const char DFAR remotelistener[] = "Remote listener";
+static const char DFAR remotereset[] = "Remote reset %s %s";
+static const char DFAR passwdfail[] = "PASSWORD FAIL";
+static const char DFAR remoteexit[] = "Remote exit %s %s";
+static const char DFAR remotekick[] = "Remote kick by %s for host %s";
+static const char DFAR quotelistener[] = "Quote listener";
+static const char DFAR quoteserver[] = "Quote server";
+static const char DFAR quotestr[] = "quote";
+static const char DFAR noopen[] = "Couldn't open '%s'\n";
+static const char DFAR telnetstr[] = "telnet";
+#ifdef RLOGINSERV
+static const char DFAR RLoginlistener[] = "RLogin listener";
+static const char DFAR RLoginserver[] = "RLogin server";
+#endif
+#ifdef TUTOR
+static const char DFAR tutopen[] = "open %s server";
+static const char DFAR nonamestr[] = "noname";
+static const char DFAR tutclose[] = "close %s server";
+static const char DFAR tutorlistener[] = "Tutor listener";
+static const char DFAR Tutorserver[] = "Tutor server";
+static const char DFAR infolistener[] = "Info listener";
+static const char DFAR Infoserver[] = "Info server";
+static const char DFAR newslistener[] = "News listener";
+static const char DFAR Newsserver[] = "News server";
+#endif
+
+
 static int Rem = -1;
 
 int
@@ -65,7 +116,7 @@ int *mysocket;
 		close_s(*mysocket);
 		*mysocket = -1;
 	} else
-		tputs ("The server is not active - nothing to stop!\n");
+		tputs (deletenone);
 	return 0;
 }
 
@@ -151,7 +202,7 @@ time_t currtime;
 char buf[20];
 
 	sockowner(s,Curproc);
-	sprintf (buf, "open %s", name);
+	sprintf (buf, openstr, name);
 	log(s,buf);
 	switch (type)		{
 		case T_DISCARD:		while(recv_mbuf(s,&bp,0,NULLCHAR,NULL) > 0)
@@ -161,7 +212,7 @@ char buf[20];
 					char buf2[512], *cp;
 					cp = getquote();
 					currtime = time (&currtime);
-					sprintf (buf2,"\nQuote-of-the-Day at '%s' on %s\n", Hostname, ctime(&currtime));
+					sprintf (buf2,quotehdr, Hostname, ctime(&currtime));
 					bp = qdata (buf2, (int)strlen(buf2));
 					send_mbuf (s, bp,0,NULLCHAR, 0);
 					bp = qdata (cp, (int)strlen(cp));
@@ -183,7 +234,7 @@ char buf[20];
 						bp = qdata(buf,sizeof(int32));
 					}
 common:					if (send_mbuf(s,bp,0,NULLCHAR,0) == -1)		{
-						sprintf (buf, "%s failed", name);
+						sprintf (buf, failedstr, name);
 						log(s,buf);
 					}	
 					break;
@@ -191,7 +242,7 @@ common:					if (send_mbuf(s,bp,0,NULLCHAR,0) == -1)		{
 						send_mbuf(s,bp,0,NULLCHAR,0);
 
 		}
-	sprintf (buf, "close %s", name);
+	sprintf (buf, closestr, name);
 	log(s,buf);
 	close_s(s);
 }
@@ -204,8 +255,8 @@ int argc;
 char *argv[];
 void *p;
 {
-	return (installserver (argc, argv, &Sdisc, "Discard listener", IPPORT_DISCARD,
-		"Discard server", discserv, 576, NULL));
+	return (installserver (argc, argv, &Sdisc, discardlistener, IPPORT_DISCARD,
+		discardserver, discserv, 576, NULL));
 }
 
 
@@ -215,7 +266,14 @@ int s;
 void *unused;
 void *p;
 {
-	handleserver (s, "discard", T_DISCARD);
+#ifdef STATS_USE
+	STATS_adduse (1);
+	MiscUsers++;
+#endif
+	handleserver (s, discardstr, T_DISCARD);
+#ifdef STATS_USE
+	MiscUsers--;
+#endif
 }
 
 /* Stop discard server */
@@ -235,8 +293,8 @@ int argc;
 char *argv[];
 void *p;
 {
-	return (installserver (argc, argv, &Stime, "Time listener", IPPORT_TIME,
-		"Time server", timeserv, 512, NULL));
+	return (installserver (argc, argv, &Stime, timelistener, IPPORT_TIME,
+		timeserver, timeserv, 512, NULL));
 }
 
 static void
@@ -246,7 +304,7 @@ void *unused;
 void *p;
 {
 	sockmode(s, SOCK_BINARY);
-	handleserver (s, "time", T_TIME);
+	handleserver (s, timestr, T_TIME);
 }
 
 /* Stop time server */
@@ -266,8 +324,8 @@ int argc;
 char *argv[];
 void *p;
 {
-	return (installserver (argc, argv, &Sdaytime, "Daytime listener", IPPORT_DAYTIME,
-		"Daytime server", daytimeserv, 576, NULL));
+	return (installserver (argc, argv, &Sdaytime, daytimelistener, IPPORT_DAYTIME,
+		daytimeserver, daytimeserv, 576, NULL));
 }
 
 static void
@@ -276,7 +334,7 @@ int s;
 void *unused;
 void *p;
 {
-	handleserver (s, "daytime", T_DAYTIME);
+	handleserver (s, daytimestr, T_DAYTIME);
 }
 
 /* Stop time server */
@@ -296,8 +354,8 @@ int argc;
 char *argv[];
 void *p;
 {
-	return (installserver (argc, argv, &Secho, "Echo listener", IPPORT_ECHO,
-		"Echo server", echoserv, 2048, NULL));
+	return (installserver (argc, argv, &Secho, echolistener, IPPORT_ECHO,
+		echoserver, echoserv, 2048, NULL));
 }
 static void
 echoserv(s,unused,p)
@@ -305,7 +363,14 @@ int s;
 void *unused;
 void *p;
 {
-	handleserver (s, "echo", T_ECHO);
+#ifdef STATS_USE
+	STATS_adduse (1);
+	MiscUsers++;
+#endif
+	handleserver (s, echostr, T_ECHO);
+#ifdef STATS_USE
+	MiscUsers--;
+#endif
 }
 
 /* stop echo server */
@@ -331,8 +396,8 @@ int argc;
 char *argv[];
 void *p;
 {
-	return (installserver (argc, argv, &Strace, "Trace listener", IPPORT_TRACE,
-		"Trace server", traceserv, 1024, NULL));
+	return (installserver (argc, argv, &Strace, tracelistener, IPPORT_TRACE,
+		traceserver, traceserv, 1024, NULL));
 }
 
 /* Stop trace server */
@@ -356,8 +421,12 @@ int len;
 char *cmd;
 int outsave, insave;
     
+#ifdef STATS_USE
+	STATS_adduse (1);
+	MiscUsers++;
+#endif
 	sockowner(s,Curproc);
-	log(s,"open trace");
+	log(s,opentrace);
 	outsave = Curproc->output;
 	Curproc->output = s;
 	insave = Curproc->input;
@@ -376,6 +445,9 @@ int outsave, insave;
 	Curproc->input = insave;
 	Curproc->output = outsave;
 	log(s,"close trace");
+#ifdef STATS_USE
+	MiscUsers--;
+#endif
 	close_s(s);
 }
 #endif /* TRACESERVER */
@@ -400,7 +472,7 @@ char temp[20];
 	if(Rem != -1)
 		return 0;
 	psignal(Curproc,0);
-	chname(Curproc,"Remote listener");
+	chname(Curproc,remotelistener);
 	lsocket.sin_family = AF_INET;
 	lsocket.sin_addr.s_addr = INADDR_ANY;
 	if(argc < 2)
@@ -420,9 +492,8 @@ char temp[20];
 #ifdef	MSDOS	/* Only present on PCs running MSDOS */
 		case SYS_RESET:
 			i = chkrpass(bp);
-			log(Rem,"Remote reset %s %s",
-			 psocket((struct sockaddr *)&fsock),
-			 i == 0 ? "PASSWORD FAIL" : "" );
+			log(Rem,remotereset, psocket((struct sockaddr *)&fsock),
+			 i == 0 ? passwdfail : "" );
 			if(i != 0){
                 /*Indicate a hardware reset*/
                 where_outta_here(1);
@@ -431,9 +502,8 @@ char temp[20];
 #endif
 		case SYS_EXIT:
 			i = chkrpass(bp);
-			log(Rem,"Remote exit %s %s",
-			 psocket((struct sockaddr *)&fsock),
-			 i == 0 ? "PASSWORD FAIL" : "" );
+			log(Rem,remoteexit, psocket((struct sockaddr *)&fsock),
+			 i == 0 ? passwdfail : "" );
 			if(i != 0){
                 /*No reset*/
                 where_outta_here(0);
@@ -448,8 +518,7 @@ char temp[20];
 			/* get round strange printf bug */
 			strcpy(temp, inet_ntoa(addr));
 
-			log(Rem,"Remote kick by %s for host %s",
-			 psocket((struct sockaddr *)&fsock), temp);
+			log(Rem,remotekick, psocket((struct sockaddr *)&fsock), temp);
 #ifdef NETROM
 			donodetick();		/* g3rra's idea!..hmmm */
 #endif /* NETROM */
@@ -502,8 +571,8 @@ int argc;
 char *argv[];
 void *p;
 {
-	return (installserver (argc, argv, &Squote, "Quote listener", IPPORT_QUOTE,
-		"Quote server", quoteserv, 1536, NULL));
+	return (installserver (argc, argv, &Squote, quotelistener, IPPORT_QUOTE,
+		quoteserver, quoteserv, 1536, NULL));
 }
 
 static void
@@ -512,7 +581,7 @@ int s;
 void *unused;
 void *p;
 {
-	handleserver (s, "quote", T_QUOTE);
+	handleserver (s, quotestr, T_QUOTE);
 }
 
 /* Stop quote server */
@@ -530,7 +599,7 @@ char *
 getquote()
 {
 char buf2[512];
-char searchstr[5];
+char searchstr[8];
 char buf3[4096];
 char *cptr;
 FILE *fp;
@@ -555,7 +624,7 @@ struct date dt;
 		rip (buf2);
 		fclose (fp);
 		if ((fp = fopen (++cptr,READ_TEXT)) == NULLFILE)	{
-			printf ("Couldn't open '%s'\n", &buf2[1]);
+			printf (noopen, &buf2[1]);
 			return (NULLCHAR);
 		}
 	}
@@ -577,7 +646,7 @@ char *argv[];
 void *p;
 {
 	free (argv[0]);
-	argv[0] = strdup ("telnet");
+	argv[0] = strdup (telnetstr);
 	if (argv[2])
 		free (argv[2]);
 	argv[2] = strdup ("17");
@@ -587,17 +656,27 @@ void *p;
 }
 
 
-#if 0
 #ifdef RLOGINSERV
-static void
-rloginserver(s,o,p)
-int s;
-void *o;
+/* Start up RLOGIN server */
+int
+rlogin1(argc,argv,p)
+int argc;
+char *argv[];
 void *p;
 {
-	mbx_incom (s, (void *)RLOGIN_LINK, p);
+	return (installserver (argc, argv, &Srlogin, RLoginlistener, IPPORT_RLOGIN,
+		RLoginserver, mbx_incom, 2048, (void *) RLOGIN_LINK));
 }
-#endif
+
+/* Stop RLOGIN server */
+int
+rlogin0(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+	return (deleteserver (&Srlogin));
+}
 #endif
 
 
@@ -615,45 +694,17 @@ int outsave, insave;
 
 	sockmode(s,SOCK_ASCII);
 	sockowner(s,Curproc);
-	log (s, "open %s server", tut[(int) mode]);
+	log (s, tutopen, tut[(int) mode]);
 	outsave = Curproc->output;
 	Curproc->output = s;
 	insave = Curproc->input;
 	Curproc->input = s;
-	tutorserv ("noname", NULLMBX, (int) mode, 0, 1);
+	tutorserv (nonamestr, NULLMBX, (int) mode, 0, 1);
 	Curproc->input = insave;
 	Curproc->output = outsave;
-	log(s,"close %s server", tut[(int) mode]);
+	log(s,tutclose, tut[(int) mode]);
 	close_s(s);
 }
-
-#ifdef RLOGINSERV
-/* Start up RLOGIN server */
-int
-rlogin1(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
-{
-#if 0
-	return (installserver (argc, argv, &Srlogin, "RLogin listener", IPPORT_RLOGIN,
-		"RLogin server", rloginserver, 2048, (void *) 0));
-#else
-	return (installserver (argc, argv, &Srlogin, "RLogin listener", IPPORT_RLOGIN,
-		"RLogin server", mbx_incom, 2048, (void *) RLOGIN_LINK));
-#endif
-}
-
-/* Stop RLOGIN server */
-int
-rlogin0(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
-{
-	return (deleteserver (&Srlogin));
-}
-#endif
 
 /* Start up TCP tutorial server */
 int
@@ -662,8 +713,8 @@ int argc;
 char *argv[];
 void *p;
 {
-	return (installserver (argc, argv, &Stutor, "Tutor listener", IPPORT_TUTOR,
-		"Tutor server", tutorserver, 2048, (void *) 0));
+	return (installserver (argc, argv, &Stutor, tutorlistener, IPPORT_TUTOR,
+		Tutorserver, tutorserver, 2048, (void *) 0));
 }
 
 /* Stop tutorial server */
@@ -683,8 +734,8 @@ int argc;
 char *argv[];
 void *p;
 {
-	return (installserver (argc, argv, &Sinfo, "Info listener", IPPORT_INFO,
-		"Info server", tutorserver, 2048, (void *) 1));
+	return (installserver (argc, argv, &Sinfo, infolistener, IPPORT_INFO,
+		Infoserver, tutorserver, 2048, (void *) 1));
 }
 
 /* Stop tutorial server */
@@ -704,8 +755,8 @@ int argc;
 char *argv[];
 void *p;
 {
-	return (installserver (argc, argv, &Snews, "News listener", IPPORT_NEWS,
-		"News server", tutorserver, 2048, (void *) 2));
+	return (installserver (argc, argv, &Snews, newslistener, IPPORT_NEWS,
+		Newsserver, tutorserver, 2048, (void *) 2));
 }
 
 /* Stop news server */
@@ -732,7 +783,7 @@ int i = WhichTutor;
 
 	WhichTutor = 0;
 	free (argv[0]);
-	argv[0] = strdup ("telnet");
+	argv[0] = strdup (telnetstr);
 	if (argv[2])
 		free (argv[2]);
 	sprintf (buf, "%-d", IPPORT_TUTOR - i);

@@ -203,6 +203,7 @@ void *v1, *v2;
 	    fclose(ctl);
     }
     clearMaintenance();
+    log(-1,"EXPIRE process completed");
     ExpireActive = 0;
 }
 
