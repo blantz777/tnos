@@ -1,0 +1,24 @@
++ftpsubr.obj &
++sockcmd.obj &
++sockuser.obj &
++socket.obj &
++sockutil.obj &
++iface.obj &
++timer.obj &
++ttydriv.obj &
++cmdparse.obj &
++mbuf.obj &
++misc.obj &
++pathname.obj &
++audit.obj &
++files.obj &
++kernel.obj &
++ksubr.obj &
++alloc.obj &
++getopt.obj &
++wildmat.obj &
++lzw.obj &
++devparam.obj &
++getline.obj &
++md5.obj &
++view.obj

@@ -1,0 +1,25 @@
++ttylink.obj &
++ftpserv.obj &
++smisc.obj &
++smtpserv.obj &
++popserv.obj &
++pop2serv.obj &
++pop3serv.obj &
++fingerd.obj &
++mboxcmd.obj &
++mailbox.obj &
++mailbox2.obj &
++mailfor.obj &
++mailutil.obj &
++bmutil.obj &
++tipmail.obj &
++convers.obj &
++forward.obj &
++expire.obj &
++calldbd.obj &
++buckbook.obj &
++nntpserv.obj &
++tutor.obj &
++reqsvr.obj &
++sam.obj &
++samlib.obj
