@@ -1,0 +1,167 @@
+static int32 axipaddr[NAX25];	/* table of IP addresses of AX.25 interfaces */
+
+
+/* Handle AX.25 frames received inside IP according to RFC-1226 */
+void
+axip_input(iface,ip,bp,rxbroadcast)
+struct iface *iface;    /* Input interface */
+struct ip *ip;          /* IP header */
+struct mbuf *bp;        /* AX.25 frame with FCS */
+int rxbroadcast;	/* Accepted for now */
+{
+	int i;
+	struct mbuf *tbp;
+	int16 len, f, fcs = 0xffff;
+
+	/* Since the AX.25 frame arrived on an interface that does
+	   not necessarily support AX.25, we have to find a suitable
+	   AX.25 interface, or drop the packet.
+	 */
+	/* Try to find a matching AX.25 pseudo interface */
+	for(i=0; i < NAX25; ++i)
+	     if(axipaddr[i] == ip->source)
+		  break;
+	if(i == NAX25) {
+	     /* Here we could still try to pick a real AX.25 interface,
+		but that would mean that we are accepting AX.25 frames
+		from unknown IP hosts, so we'd rather drop it.
+	      */
+	     free_p(bp);
+	     return;
+	}
+	iface = Ifaces;
+	while (iface != NULLIF) {
+	     if(iface->raw == axip_raw && iface->dev == i)
+		  /* found the right AX.25 pseudo interface */
+		  break;
+	     iface = iface->next;
+	}
+	if(iface == NULLIF) {
+	     free_p(bp);
+	     return;
+	}
+	len = len_p(bp) - sizeof(fcs);
+	if(dup_p(&tbp,bp,0,len) != len) {
+	     free_p(bp);
+	     return;
+	}
+	while(len--)
+	     fcs = (fcs >> 8) ^ fcstab[(fcs ^ PULLCHAR(&bp)) & 0x00ff];
+	fcs ^= 0xffff;
+	f = PULLCHAR(&bp);
+	f |= (PULLCHAR(&bp) << 8);
+	if(fcs == f){
+         /* add some tracing - WG7J */
+#ifdef TRACE
+	     dump(iface,IF_TRACE_IN,CL_AX25,tbp);
+#endif
+	     ax_recv(iface,tbp);
+	} else
+	     free_p(tbp);
+}
+
+
+
+/* attach a fake AX.25 interface for AX.25 on top of IP */
+/* argv[0] == "axip"
+ * argv[1] == name of new interface
+ * argv[2] == MTU
+ * argv[3] == hostname of remote end of wormhole
+ * argv[4] == optional AX.25 callsign for this interface, must be specified
+ *	      and be different from any other interface callsign if crossband
+ *   	      digipeating is going to work properly
+ */
+int
+axip_attach(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+     int i;
+     struct iface *ifp;
+
+     /* Check for too long iface names - WG7J */
+     if(strlen(argv[1]) >= ILEN) {
+        tprintf("interface max %d chars\n",ILEN-1);
+        return -1;
+     }
+     if(if_lookup(argv[1]) != NULLIF) {
+	  tprintf("interface %s already attached\n",argv[1]);
+	  return -1;
+     }
+     for(i=0; i < NAX25; ++i)
+	  if(axipaddr[i] == 0)
+	       break;
+     if(i == NAX25) {
+	  tprintf("too many AX25 interfaces attached\n");
+	  return -1;
+     }
+     if((axipaddr[i] = resolve(argv[3])) == 0) {
+	  tprintf("invalid address\n");
+	  return -1;
+     }
+     ifp = (struct iface *)callocw(1,sizeof(struct iface));
+     ifp->dev = i;
+     ifp->addr = Ip_addr;
+     ifp->name = strdup(argv[1]);
+     ifp->hwaddr = mallocw(AXALEN);
+     memcpy(ifp->hwaddr,Mycall,AXALEN);
+     ifp->ipcall = mallocw(AXALEN);
+     memcpy(ifp->ipcall,Mycall,AXALEN);
+     ifp->mtu = atoi(argv[2]);
+     setencap(ifp,"AX25");
+     if(argc > 4) {
+     	  free (ifp->hwaddr);
+     	  free (ifp->ipcall);
+	  ifp->hwaddr = mallocw((unsigned)ifp->iftype->hwalen);
+	  (*ifp->iftype->scan)(ifp->hwaddr,argv[4]);
+	  ifp->ipcall = mallocw((unsigned)ifp->iftype->hwalen);
+	  (*ifp->iftype->scan)(ifp->ipcall,argv[4]);
+     }
+     ifp->raw = axip_raw;
+     ifp->stop = axip_stop;
+     ifp->next = Ifaces;
+     Ifaces = ifp;
+     return 0;
+}
+static int
+axip_stop(iface)
+struct iface *iface;
+{
+     axipaddr[iface->dev] = 0;
+     return 0;
+}
+
+/* raw routine for sending AX.25 on top of IP */
+static int
+axip_raw(iface,bp)
+struct iface *iface;    /* Pointer to interface control block */
+struct mbuf *bp;        /* Data field */
+{
+     int16 len, fcs = 0xffff;
+     struct mbuf *bp1;
+
+     dump(iface,IF_TRACE_OUT,(unsigned)iface->type,bp);
+     iface->rawsndcnt++;
+     iface->lastsent = secclock();
+     len = len_p(bp);
+     if(dup_p(&bp1,bp,0,len) != len) {
+	  free_p(bp);
+	  return -1;
+     }
+     while (len--)		/* calculate FCS */
+	  fcs = (fcs >> 8) ^ fcstab[(fcs ^ PULLCHAR(&bp1)) & 0x00ff];
+
+     fcs ^= 0xffff;	/* final FCS (is this right?) */
+     if((bp1 = alloc_mbuf(sizeof (fcs))) == NULLBUF) {
+	  free_p(bp);
+	  return -1;
+     }
+     *bp1->data = fcs & 0xff;
+     *(bp1->data+1) = (fcs >> 8) & 0xff;
+     bp1->cnt += sizeof(fcs);
+     append(&bp,bp1);
+     return ip_send(INADDR_ANY,axipaddr[iface->dev],AX25_PTCL,0,0,bp,0,0,0);
+}
+
+

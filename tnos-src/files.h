@@ -4,11 +4,13 @@
 #define	FTP_READ	1	/* Read files */
 #define	FTP_CREATE	2	/* Create new files */
 #define	FTP_WRITE	4	/* Overwrite or delete existing files */
+#ifndef _MAILBOX_H
 #define	AX25_CMD	8	/* AX.25 gateway operation allowed */
 #define	TELNET_CMD	16	/* Telnet gateway operation allowed */
 #define	NETROM_CMD	32	/* NET/ROM gateway operation allowed */
 #define	SYSOP_CMD	64	/* Remote sysop access allowed */
 #define	EXCLUDED_CMD	128	/* This user is banned from the BBS */
+#endif
 #define	PPP_ACCESS_PRIV	0x0100	/* Priv bit for PPP connection */
 #define	PPP_PWD_LOOKUP	0x0200	/* Priv bit for peerID/pass lookup */
 #define FILE_PATH_SIZE 128
@@ -71,6 +73,7 @@ extern char *Poll;
 extern char *MBOXHelp;		/* MBOX Help file */
 extern char *CommandHelp;	/* Command Session Help file */
 extern char *VersionFile;
+extern char *PublicDir;		/* public directory */
 
 #ifdef UNIX
 /* Session manager defaults */
@@ -91,6 +94,13 @@ extern char *command_fg;
 extern char *DelegateFile;	/* delegation data file */
 #endif
 
+#ifdef MAILFILTER
+extern char *FilterFile;
+#endif
+
+
+void setname __ARGS((char *name,char *file));
+void assign_filenames __ARGS((char *config,int verbose));
 void initroot __ARGS((char *root));
 long userlogin __ARGS((char *name,char *pass,char **path,int len,int *pwdignore));
 char *rootdircat __ARGS((char *filename));

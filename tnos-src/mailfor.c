@@ -37,6 +37,18 @@ static char ax_mftext[MAXMFLEN+1] = "Mail for:";
 #define DEFMFLEN 9
 int mflen = DEFMFLEN; /*Initial lenght of mail-for string*/
 
+extern int CountConfUsers __ARGS((void));
+extern unsigned long filelength __ARGS((int));
+extern int issysarea __ARGS((char *name));
+int checknewmail __ARGS((char *area));
+int mf_exclude __ARGS((char *name));
+void countMessages __ARGS((void));
+int setmailfor __ARGS((void));
+void ax_mf __ARGS((struct iface *ifp));
+void Mftick __ARGS((void *v));
+int dombmailfor __ARGS((int argc,char **argv,void *p));
+
+
 struct no_mf *No_mf = NULLMF;
 
 
@@ -63,9 +75,9 @@ int ret = 0;
 	sprintf(mailbox,"%s/control/%s.ctl",Mailspool,area);
 	if((fp = fopen(mailbox,READ_BINARY)) != NULLFILE)	{
 		size = filelength (fileno(fp));
-		new = (struct let *) malloc (size);
+		new = (struct let *) malloc ((unsigned int)size);
 		pwait (NULL);
-		fread (new, size, 1, fp);
+		fread (new, (unsigned int)size, 1, fp);
 		fclose(fp);
 		pwait (NULL);
 		nmsgs = (int) (size / (long) sizeof(struct let));
@@ -182,7 +194,7 @@ char fakestr[8];
 
     /*copy the data into the packet*/
     bp->cnt = mflen;
-    memcpy(bp->data,ax_mftext,mflen);
+    memcpy(bp->data,ax_mftext,(unsigned int)mflen);
 
     /* send it */
     (*ifp->output)(ifp, Ax25multi[MAILCALL], ifp->hwaddr,
@@ -190,7 +202,7 @@ char fakestr[8];
 
 
 	/* prepare the header */
-    if((bp = alloc_mbuf(strlen(ActiveMessages)+16)) == NULLBUF)
+    if((bp = alloc_mbuf((int)(strlen(ActiveMessages)+16))) == NULLBUF)
 		return;
 
     /*copy the data into the packet*/
@@ -307,6 +319,11 @@ char fakestr[8];
 
 /*************************************************************************/
 
+int BBSlookup __ARGS((char *bbs));
+
+char MyFwds[NUMFWDBBS][FWDBBSLEN+1];
+int Numfwds = 0;
+
 #ifdef RLINE
 
 /* Depending on the flag set, the mailbox will
@@ -322,9 +339,8 @@ static int dorreturn __ARGS((int argc,char *argv[],void *p));
 static int dombloophold __ARGS((int argc,char *argv[],void *p));
 static int dofwdcheck __ARGS((int argc,char *argv[],void *p));
 static int dombhold __ARGS((int argc,char *argv[],void *p));
+int dombrline __ARGS((int argc,char *argv[],void *p));
 
-char MyFwds[NUMFWDBBS][FWDBBSLEN+1];
-int Numfwds = 0;
 int Checklock = 0;   /* get increased to lock list of forward bbses */
 int Rdate = 0;
 int Rreturn = 0;
@@ -339,7 +355,7 @@ static struct cmds Rlinetab[] = {
     NULLCHAR,
 };
 
-void ReadFwdBbs();
+void ReadFwdBbs(void);
 
 static int
 dordate(argc,argv,p)

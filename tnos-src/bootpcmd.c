@@ -74,7 +74,7 @@ static void  dumphosts          __ARGS((void));
 
 void bootpd __ARGS((struct iface *iface, struct udp_cb *sock, int cnt));
 
-static struct cmds BootpdCmds[] = {
+static struct cmds DFAR BootpdCmds[] = {
 	"",             bp_donothing,           0, 0, NULLCHAR,
 	"start",        bp_Start,               0, 0, NULLCHAR,
 	"stop",         bp_Stop,                0, 0, NULLCHAR,

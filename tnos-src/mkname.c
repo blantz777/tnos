@@ -166,4 +166,3 @@ FILE * tmpfile(void)
 } /* tmpfil */
 #endif  /* __BORLANDC__ == 0x0400 */
 #endif  /* ifdef __TURBOC__ */
-

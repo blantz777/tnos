@@ -895,6 +895,6 @@ carrier_detect(int dev)
 	}
 }
 
-
+
 #endif /* MSDOS */
 

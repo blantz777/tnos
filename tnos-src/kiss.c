@@ -15,6 +15,9 @@
 #include "ax25.h"
 #include "pktdrvr.h"
 
+int kiss_stop __ARGS((struct iface *iface));
+int kiss_attach __ARGS((int argc,char **argv,void *p));
+
 /* Send raw data packet on KISS TNC */
 int
 kiss_raw(iface,data)

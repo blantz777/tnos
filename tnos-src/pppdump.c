@@ -10,7 +10,9 @@
  *	Jan 91	[Bill Simpson] small changes to match rewrite of PPP
  *	Aug 91	[Bill Simpson] fixed some buffer loss
  */
+#include <stdio.h>
 #include "global.h"
+#include "config.h"
 #ifdef PPP
 #include "mbuf.h"
 #include "iface.h"

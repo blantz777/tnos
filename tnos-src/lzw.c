@@ -27,6 +27,9 @@ static void getstring __ARGS((int32 code,struct lzw *lzw));
 static char firstchar __ARGS((int32 code,struct lzw *lzw));
 static void decodetbl __ARGS((int32 code,struct lzw *lzw));
 static int32 nextcode __ARGS((struct usock *up));
+int dolzw __ARGS((int argc,char **argv,void *p));
+
+
 
 int
 #ifdef PROTOTYPES

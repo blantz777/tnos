@@ -717,7 +717,16 @@ struct iface *ifp;
 			tprintf("not an AX.25 interface\n");
 			return -1;
 		}
-		ifp->flags ^= flagtoset;
+		if (argc != 3)
+			ifp->flags ^= flagtoset;
+		else	{
+			if(strcmp(argv[2],"on") == 0)
+				ifp->flags |= flagtoset;
+			else if(strcmp(argv[2],"off") == 0)
+				ifp->flags &= ~flagtoset;
+			else
+				ifp->flags ^= flagtoset;
+		}
 	}
 	return 0;
 }

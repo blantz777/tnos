@@ -18,9 +18,11 @@
 #define MAILCMDS 	1
 #define MBXTDISC	1	/* Include mailbox timeout-disconnect */
 #define EXPIRY		1	/* Include message and bid expiry */
-#undef TIPMAIL		1	/* Include TIP mailbox server */
-#undef XMODEM		1	/* xmodem file xfer for tipmail  */
+#undef  TIPMAIL		1	/* Include TIP mailbox server */
+#undef  XMODEM		1	/* xmodem file xfer for tipmail  */
 #define DELEGATE	1	/* Include mail forwarding "delegation" server */
+#undef  CALLBOOK	1	/* Simple callbook server over Internet */
+#undef  CALLCLI		1	/* Include BuckMaster CDROM client code only  */
 
 
 /* Mail Specific options - SMTP, POP, POP2, POP3 or BBS */
@@ -32,6 +34,7 @@
 #undef	POP3CLIENT	1	/* POP3 client -- IAB draft standard */
 #define POP3SERVER	1	/* POP3 server -- IAB draft standard */
 #define TRANSLATE	1	/* incoming 'from' translation */
+#define MAILFILTER	1	/* enable mail filtering */
 
 
 /* Options related to assorted servers */
@@ -66,6 +69,7 @@
 #undef ENCAP		1	/* Include IP encapsulation code */
 #define AUTOROUTE	1	/* Include AX.25 IP auto-route code(causes problems when VC mode is used for ip) */
 #undef HOPCHECK		1	/* IP path tracing command */
+#define TCPGATE		1	/* TCP gateway server */
 
 
 /* MSDOS Specific options - do not use with Linux! */
@@ -74,9 +78,8 @@
 #undef XSPAWN		1	/* Include swapping to ems or disk on spawning shell */
 #undef MULTITASK	1	/* Include Dos shell multi-tasker */
 #define SAMCALLB	1	/* SAM callbook support */
-#undef CALLBOOK		1	/* Simple callbook server over Internet */
 #undef CALLSERVER	1	/* Include BuckMaster CDROM server support */
-#undef CALLCLI		1	/* Include BuckMaster CDROM client code only  */
+#define UMB		1	/* Include UMB access code */
 
 
 /* Linux Specific options - do not use with MSDOS! */

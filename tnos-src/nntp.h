@@ -111,4 +111,4 @@ int donnprofile __ARGS((int argc,char *argv[],void *p));
 int nnGpost __ARGS((FILE *data,char *from,struct list *le));
 
 #endif /* _NNTP_H */
-
+

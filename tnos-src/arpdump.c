@@ -36,7 +36,7 @@ struct mbuf **bpp;
 	/* Print hardware length only if unknown type, or if it doesn't match
 	 * the length in the known types table
 	 */
-	if(at == NULLATYPE || arp.hwalen != at->hwalen)
+	if(at == NULLATYPE || (int16)arp.hwalen != at->hwalen)
 		fprintf(fp," hwlen %u",arp.hwalen);
 
 	/* Check for most common case -- upper level protocol is IP */

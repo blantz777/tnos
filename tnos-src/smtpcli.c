@@ -66,10 +66,11 @@ static int Smtpbatch = 1;
 #else
 static int Smtpbatch = 0;
 #endif
+#ifdef MBFWD
 int Smtpbidcheck = 1;
 int Smtpheaders = 1;
+#endif
 int	Smtpmode = 0;
-
 int	Smtpquiet = 0;
 int	UseMX = 0;			/* use MX records in domain lookup */
 
@@ -105,14 +106,20 @@ static struct smtp_job *setupjob __ARGS((struct smtpcli *cb,char *id,char *from)
 static void smtp_send __ARGS((int unused,void *cb1,void *p));
 static int smtpkick __ARGS((int argc,char *argv[],void *p));
 static int dosmtpt4 __ARGS((int argc,char *argv[],void *p));
+#ifdef MBFWD
 static int dobidcheck __ARGS((int argc,char *argv[],void *p));
 static int doheaders __ARGS((int argc,char *argv[],void *p));
+#endif
 
 static struct cmds DFAR Smtpcmds[] = {
 	"batch",	dobatch,	0,	0,	NULLCHAR,
+#ifdef MBFWD
 	"bidcheck",	dobidcheck,	0,	0,	NULLCHAR,
+#endif
 	"gateway",	dogateway,	0,	0,	NULLCHAR,
+#ifdef MBFWD
 	"headers",	doheaders,	0,	0,	NULLCHAR,
+#endif
 	"kick",		smtpkick,	0,	0,	NULLCHAR,
 	"kill",		dosmtpkill,	0,	2,	"kill <jobnumber>",
 	"list",		dosmtplist,	0,	0,	NULLCHAR,
@@ -161,6 +168,7 @@ void *p;
 	return setbool(&Smtpbatch,"SMTP batching",argc,argv);
 }
 
+#ifdef MBFWD
 static int
 doheaders(argc,argv,p)
 int argc;
@@ -178,6 +186,7 @@ void *p;
 {
 	return setbool(&Smtpbidcheck,"SMTP bid checking",argc,argv);
 }
+#endif
 
 #ifdef LZW
 static int

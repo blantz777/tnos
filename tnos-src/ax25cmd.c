@@ -48,7 +48,7 @@ static int doaxirtt __ARGS((int argc,char *argv[],void *p));
 static int doaxkick __ARGS((int argc,char *argv[],void *p));
 static int doaxreset __ARGS((int argc,char *argv[],void *p));
 static int doaxroute __ARGS((int argc,char *argv[],void *p));
-static int doaxstat __ARGS((int argc,char *argv[],void *p));
+int doaxstat __ARGS((int argc,char *argv[],void *p));
 static int doaxwindow __ARGS((int argc,char *argv[],void *p));
 static int dobc __ARGS((int argc,char *argv[],void *p));
 static int dobcint __ARGS((int argc,char *argv[],void *p));
@@ -67,10 +67,13 @@ static int dot3 __ARGS((int argc,char *argv[],void *p));
 static int doaxtype __ARGS((int argc,char *argv[],void *p));
 static int dot4 __ARGS((int argc,char *argv[],void *p));
 static int doaxversion __ARGS((int argc,char *argv[],void *p));
+#ifdef TUTOR
 static int dotutorcall __ARGS((int argc,char *argv[],void *p));
-static int dorosecall __ARGS((int argc,char *argv[],void *p));
 static int doinfocall __ARGS((int argc,char *argv[],void *p));
 static int donewscall __ARGS((int argc,char *argv[],void *p));
+#endif
+static int dorosecall __ARGS((int argc,char *argv[],void *p));
+static int docall __ARGS((int argc,char *argv[],void *p,char call[]));
 void dobroadtick __ARGS((void));
 int donralias __ARGS((int argc,char *argv[],void *p));
 #ifdef AXBCSTR
@@ -83,6 +86,15 @@ static int axdest __ARGS((struct iface *ifp));
 static int dottycall __ARGS((int argc, char *argv[], void *p));
 extern char Ttycall[AXALEN];	/* the ttylink call in 'call' form */
 #endif
+#ifdef TUTOR
+static int docall __ARGS((int argc,char *argv[],void *p,char call[]));
+#endif
+#ifdef MAILBOX
+extern void setmbnrid __ARGS((void));
+int dombports __ARGS((int argc,char *argv[],void *p));
+#endif
+
+
 
 extern int axheard_filter_flag;		/* in axheard.c */
 /* Defaults for IDing. */
@@ -566,7 +578,7 @@ void *p;
 }
 
 /* Display AX.25 link level control blocks */
-static int
+int
 doaxstat(argc,argv,p)
 int argc;
 char *argv[];
@@ -676,9 +688,6 @@ int argc;
 char *argv[];
 void *p;
 {
-#ifdef MAILBOX
-    extern void setmbnrid();
-#endif
     char tmp[AXBUF];
 
 	if(argc < 2){
@@ -883,6 +892,13 @@ void *p;
 		tprintf("Iface %s not an AX25 type interface\n",argv[1]);
 		return 1;
 	}
+	if (ifp == NULLIF)	{
+		tprintf("Iface %s not defined\n",argv[1]);
+#ifdef MAILBOX
+		dombports (0, NULL, NULL);
+#endif
+		return 1;
+	}
 
 	if(argc > 3 && !strcmp(argv[3], "@"))	{
 		free (argv[3]);
@@ -1080,7 +1096,6 @@ void *p ;
 	return 0 ;
 }
 
-#ifdef TUTOR
 /* Display or change an AX.25 tutorial-type call */
 static int
 docall(argc,argv,p, call)
@@ -1111,7 +1126,7 @@ void *p;
 	return (docall (argc, argv, p, AXRosecall));
 }
 
-
+#ifdef TUTOR
 /* Display or change our AX.25 tutorial call */
 static int
 dotutorcall(argc,argv,p)

@@ -40,7 +40,7 @@ static int dotcptimer __ARGS((int argc,char *argv[],void *p));
 static int dotcptr __ARGS((int argc,char *argv[],void *p));
 static int dowindow __ARGS((int argc,char *argv[],void *p));
 static int dosyndata __ARGS((int argc,char *argv[],void *p));
-static int dotcpview __ARGS((int argc,char *argv[],void *p));
+int dotcpview __ARGS((int argc,char *argv[],void *p));
 static int dotcpblimit __ARGS((int argc,char *argv[],void *p));
 void rxtx_data_compute __ARGS((struct tcb *tcb,int32 *sent,int32 *recvd));
 static int tstat __ARGS((void));
@@ -451,7 +451,7 @@ int32 *recvd;
 /* Modified for sorted display and     */
 /* two views - tcp view b|t - 3/92     */
 
-static int
+int
 dotcpview(argc,argv,p)
 int argc;
 char *argv[];
@@ -555,8 +555,7 @@ void *p;
 		 j+=80;
 		}
 
-		qsort(buf,(size_t)i,80,strcmp);
-
+		qsort(buf,(size_t)i,80,(int (*)__ARGS((const void *, const void *)))strcmp);
 		for (j=0,k=0;j<i;j++,k+=80) {
 		tprintf("%s",&buf[k]);
 		if(tprintf("\n") == EOF)
@@ -638,7 +637,7 @@ void *p;
 	} else {
 		if((strcmp(argv[1],"deny") == 0)
 		|| (strcmp(argv[1],"delete") == 0)){
-			state = -1;
+			state = (int16)-1;
 		} else {
 			tprintf(" Format: tcp access <permit|deny|delete> <dest addr>[/<bits>] [lowport [highport]]\n");
 			return 1;
@@ -726,6 +725,9 @@ int16 permit;
 	struct rtaccess *tpacc; /*temporary*/
 	struct rtaccess *holder; /*for the new record*/
 
+log(-1, "tcpaccess: host: %08x, bits: %ud, low: %ud, high: %ud, state: %ud",
+target, bits, low, high, permit);
+
 	holder = (struct rtaccess *)callocw(1,sizeof(struct rtaccess));
 	holder->nxtiface = NULLACCESS;
 	holder->nxtbits = NULLACCESS;
@@ -751,11 +753,16 @@ int32 src;
 int16 port;
 {
 	unsigned long mask;
+        unsigned short tmp;
 
 	if(accptr == NULLACCESS)
 		return 0;		/* no access control */
 	for(;accptr != NULLACCESS;accptr = accptr->nxtbits) {
-		mask = ~0L << (32 - accptr->bits);
+                tmp = 32 - accptr->bits;
+                if(tmp == 32)           /* accptr == 0 !! */
+                        mask = 0;       /* GCC bug??      */
+                else
+                        mask = ~0L << tmp;
 		if(( accptr->target == (mask & src)) &&
 		  ((( port >= accptr->lowport ) && (port <= accptr->highport))
 		   || (!accptr->lowport))){

@@ -52,7 +52,7 @@ void *p;
 		return 1;
 	}
 	if((sp->s = socket(AF_INET,SOCK_STREAM,0)) == -1){
-        tputs(Nosock);
+		tputs(Nosock);
 		keywait(NULLCHAR,1);
 		freesession(sp);
 		return 1;

@@ -1579,22 +1579,22 @@ char toname[10], chk[4], *cptr, *cp2;
 		}
 }
 
-#ifdef UNIX
+#if 1 /* was ifdef UNIX */
 int ShowConfLinks(int s, int full) {
     int num;
     struct convection *pc;
     struct permlink *pp;
     char  tmp[20];
 
-    num = usprintf(s,"Host       State         Since%s\n",
+    num = usprintf(s,"Host             State         Since%s\n",
                 (full) ? " NextTry Tries Receivd Xmitted" : "");
     for(pc = convections; pc; pc = pc->next)	{
 	pwait(NULL);
         if(pc->type == CT_HOST)
             num += usprintf(s,
                 (full) ?
-                "%-10s Connected    %s            %7d %7d\n" :
-                "%-10s Connected    %s\n",
+                "%-16s Connected    %s            %7d %7d\n" :
+                "%-16s Connected    %s\n",
                 pc->name,
                 timestring(pc->time),
                 pc->received,
@@ -1607,8 +1607,8 @@ int ShowConfLinks(int s, int full) {
             strcpy(tmp,timestring(pp->retrytime));
             num += usprintf(s,
                 (full) ?
-                "%-10s %-12s %s %s %5d\n" :
-                "%-10s %-12s %s\n",
+                "%-16s %-12s %s %s %5d\n" :
+                "%-16s %-12s %s\n",
                 pp->name,
                 pp->convection ? "Connecting" : "Disconnected",
                 timestring(pp->statetime),
@@ -2960,6 +2960,7 @@ char *cptr;
 register struct group *gp;
 int changed = 0;
 time_t currtime;
+char tempname[256];
 
 	convcolorchange (cp, SYSCOLORS);
 	currtime = time(&currtime);	
@@ -2976,7 +2977,8 @@ time_t currtime;
 		cp->xmitted += usprintf(cp->fd, logfilestr, stars, "clos");
 	}
 	if (*cptr)	{
-		gp->logfile = fopen (cptr, APPEND_TEXT);
+		sprintf (tempname, "%s%s%s", PublicDir, (*cptr != '/' && *cptr != '\\') ? "/" : "", cptr);
+		gp->logfile = fopen (tempname, APPEND_TEXT);
 		if (gp->logfile)	{
 			fprintf (gp->logfile, openminutes, stars,timestring (currtime), stars, gp->name, netcontrolstr, gp->moderator);
 			cp->xmitted += usprintf(cp->fd, logfilestr, stars, "open");
@@ -2984,7 +2986,7 @@ time_t currtime;
 			changed = 0;
 			}
 		else
-			cp->xmitted += usprintf(cp->fd, noopenstr, cptr);
+			cp->xmitted += usprintf(cp->fd, noopenstr, tempname);
 		}
 	if (changed)
 		update_net_data (gp);

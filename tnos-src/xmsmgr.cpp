@@ -50,7 +50,7 @@ xmsmgr::~xmsmgr()
 	int i;
 	for (i = 0; i < 128; ++i)	{
 		unsigned emb = (*list_handles)[i][0];
-		if (emb != -1)	{	// if emb slot used
+		if (emb != (unsigned)-1)	{	// if emb slot used
 			asm	{
 				mov ah,0ah	// free emb
 				mov dx,word ptr emb
@@ -153,7 +153,7 @@ int xmsmgr::alloc_emb (size_t kbytes)
 	int i;
 
 	for (i = 0; i < 128; ++i)	{
-		if ((*list_handles)[i][0] == -1)	{	// unused slot
+		if ((*list_handles)[i][0] == (unsigned)-1)	{	// unused slot
 			long driver = xmsaddr;
 			asm	{
 				mov ah,09h		// request allocate
@@ -183,7 +183,7 @@ badnews:
 
 void xmsmgr::free_emb (int listnum)
 {
-	if (listnum >= 128 || (*list_handles)[listnum][0] == -1)
+	if (listnum >= 128 || (*list_handles)[listnum][0] == (unsigned)-1)
 		return;
 	unsigned handle = (*list_handles)[listnum][0];
 	long driver = xmsaddr;

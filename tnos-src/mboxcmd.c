@@ -82,13 +82,12 @@
 #define MBDEBUG
 */
 
-void Expiretick __ARGS((void *));
+extern void Expiretick __ARGS((void *));
 extern char *mblookname __ARGS((struct mbx *m,char *str));
 extern int dombmovemail __ARGS((int argc,char *argv[],void *p));
 extern char *host_or_wpage_exp __ARGS((char *to,int hier,int exphome));
 extern char *wpage_exp __ARGS((char *to,int hier,int exphome));
 extern char *permtest __ARGS((char *path,long privs,char *name,int mode,char *root,int dir));
-extern int rdaemon __ARGS((FILE *data,char *from, char *to, char *msg, char msgtype, int mode));
 extern char *skipwhite __ARGS((char *));
 extern char *skipnonwhite __ARGS((char *));
 
@@ -102,6 +101,7 @@ extern time_t ExpireLast;
 extern struct mbx *Mbox[NUMMBX];
 extern int BbsUsers;
 extern int Totallogins, Conflogins, Tutorlogins[], BBSlogins;
+char *Mbprompt;
 char *MMotd;
 char *MExit;
 char *Mtmsg;
@@ -111,11 +111,17 @@ int MAttended = 0;
 char Mbpasswd[MAXPWDLEN+1] = "";
 struct no_js *Exclude = (struct no_js *)NULL;
 
+#ifdef ASKHOME
+char *Mbhome = NULLCHAR;
+#endif
+
+char *Mbhaddress = NULLCHAR;
+struct customcmd *Mbcustom = NULLCUSTOM;
+
+
 #ifdef MBFWD
 char *Mbzip = NULLCHAR;
 char *Mbqth = NULLCHAR;
-char *Mbhome = NULLCHAR;
-char *Mbhaddress = NULLCHAR;
 char *Mbfwdinfo = NULLCHAR;
 int Mbsmtptoo = 0;
 int Mtrace = 0;
@@ -166,14 +172,12 @@ static int domaxmsg __ARGS((int argc,char *argv[],void *p));
 static int dombmotd __ARGS((int argc,char *argv[],void *p));
 static int domexit __ARGS((int argc,char *argv[],void *p));
 static int dotimeout __ARGS((int argc,char *argv[],void *p));
-static int dotipsecurity __ARGS((int argc,char *argv[],void *p));
 static int dombsubchannel __ARGS((int argc,char *argv[],void *p));
 int dombusers __ARGS((int argc,char *argv[],void *p));
-static int dombpast __ARGS((int argc,char *argv[],void *p));
+int dombpast __ARGS((int argc,char *argv[],void *p));
 static int dojumpstart __ARGS((int argc,char *argv[],void *p));
 static int dombnrid __ARGS((int argc,char *argv[],void *p));
 static int dombpasswd __ARGS((int argc,char *argv[],void *p));
-static int dombsecure __ARGS((int argc,char *argv[],void *p));
 static int dombtrace __ARGS((int argc,char *argv[],void *p));
 static int dombzipcode __ARGS((int argc,char *argv[],void *p));
 static int dombfwdinfo __ARGS((int argc,char *argv[],void *p));
@@ -183,6 +187,10 @@ static int dombhaddress __ARGS((int argc,char *argv[],void *p));
 static int dombsmtptoo __ARGS((int argc,char *argv[],void *p));
 static int dombutc __ARGS((int argc,char *argv[],void *p));
 static int dombmport __ARGS((int argc,char *argv[],void *p));
+static int dombnoax25 __ARGS((int argc,char *argv[],void *p));
+static int dombbonly __ARGS((int argc,char *argv[],void *p));
+static int dombuonly __ARGS((int argc,char *argv[],void *p));
+static int dombsonly __ARGS((int argc,char *argv[],void *p));
 extern int dombmailfor __ARGS((int argc,char *argv[],void *p));
 extern int dombstatus __ARGS((int argc,char *argv[],void *p));
 int dombmailstats __ARGS((int argc,char *argv[],void *p));
@@ -203,41 +211,80 @@ static int dombhideport __ARGS((int argc,char *argv[],void *p));
 static int dombnobid __ARGS((int argc,char *argv[],void *p));
 static int domblogging __ARGS((int argc,char *argv[],void *p));
 static int dombmaxtimer __ARGS((int argc,char *argv[],void *p));
+static int dombprompt __ARGS((int argc,char *argv[],void *p));
+static int dombcmd __ARGS((int argc,char *argv[],void *p));
 #ifdef DELEGATE
 static int dombdelegate __ARGS((int argc,char *argv[],void *p));
 #endif
 extern char *mbxtime __ARGS((char *line));
 extern void updateFwd __ARGS((char *who, char *area, long bid));
 extern void bbsbump __ARGS((char *user, int zap));
+#ifdef MBXTDISC
+static int dombtdisc __ARGS((int argc,char *argv[],void *p));
+#endif
+#ifdef WPAGES
+static int dombwpages __ARGS((int argc,char *argv[],void *p));
+#endif
+#ifdef ASKHOME
+static int dombhome __ARGS((int argc,char *argv[],void *p));
+#endif
+#ifdef MBFWD
+static int dombsubchannel __ARGS((int argc,char *argv[],void *p));
+static int dombtrace __ARGS((int argc,char *argv[],void *p));
+static int dombzipcode __ARGS((int argc,char *argv[],void *p));
+static int dombfwdinfo __ARGS((int argc,char *argv[],void *p));
+static int dombqth __ARGS((int argc,char *argv[],void *p));
+static int dombhaddress __ARGS((int argc,char *argv[],void *p));
+static int dombsmtptoo __ARGS((int argc,char *argv[],void *p));
+static int dombutc __ARGS((int argc,char *argv[],void *p));
+static int dombbid __ARGS((int argc,char *argv[],void *p));
+static int dombfullsvc __ARGS((int argc,char *argv[],void *p));
+static int dombmid __ARGS((int argc,char *argv[],void *p));
+static int dombrsample __ARGS((int argc,char *argv[],void *p));
+static int dombrstyle __ARGS((int argc,char *argv[],void *p));
+#endif
+#ifdef CONVERS
+static int dombconvers __ARGS((int argc,char *argv[],void *p));
+#endif
+#ifdef TIPMAIL
+#ifdef ALLSERV
+static int dotimeout __ARGS((int argc,char *argv[],void *p));
+#endif
+#endif
 
+void smtpqueuecheck(void);
 
 int Mbjumpstart = 1;
 int Usenrid = 0;
 int NoBid;
+#ifdef MBFWD
 int MbBID = 0;
 int MbMID = 1;
 int MbRSTYLE = 0;
+#endif
 int MbLogging = 0;
 #ifdef WPAGES
 int MbWpages = 1;
 #endif
-int MBSecure = 0;
 int Mbsendquery = 1;
 #ifdef MBXTDISC
 int32 Mbtdiscinit = 0;
 #endif
 int32 mbxMaxTimer = 0;
-#ifdef TIPMAIL
-int32 Mbtipperms = 0x109401;	/* no_slip, ftp_read, no_sendcmd, no_3party, no_convers */
-#endif
 
 /* mbox subcommand table */
 static struct cmds DFAR Mbtab[] = {
 	"alias",	doalias,	0, 0, NULLCHAR,
 	"attend",	doattend,	0, 0, NULLCHAR,
+#ifdef MBFWD
 	"bid",		dombbid,	0, 0, NULLCHAR,
+#endif
 	"bbsdumperr",	dobbsdumperr,	0, 0, NULLCHAR,
+#ifdef AX25
+	"bbsonly",	dombbonly,	0, 0, NULLCHAR,
+#endif
 	"bump",		dobump,		0, 0, NULLCHAR,
+	"cmd",		dombcmd,	0, 0, NULLCHAR,
 #ifdef CONVERS
 	"convers",	dombconvers,	0, 0, NULLCHAR,
 #endif
@@ -245,22 +292,24 @@ static struct cmds DFAR Mbtab[] = {
 	"delegate",	dombdelegate,	0, 0, NULLCHAR,
 #endif
 #ifdef MBFWD
-    "fullservice", dombfullsvc,0,0, NULLCHAR,
-    "fwdinfo",  dombfwdinfo,0, 0, NULLCHAR,
-    "haddress", dombhaddress,0,0, NULLCHAR,
-    "hideport", dombhideport, 0,0, NULLCHAR,
-    "home",     dombhome, 0, 0, NULLCHAR,
+	"fullservice",	dombfullsvc,	0, 0, NULLCHAR,
+	"fwdinfo", 	dombfwdinfo,	0, 0, NULLCHAR,
+	"haddress",	dombhaddress,	0, 0, NULLCHAR,
+#endif
+	"hideport",	dombhideport,	0, 0, NULLCHAR,
+#ifdef ASKHOME
+	"home",		dombhome,	0, 0, NULLCHAR,
 #endif
 #ifdef AX25
-    "jumpstart", dojumpstart,0, 0, NULLCHAR,
+	"jumpstart",	dojumpstart,	0, 0, NULLCHAR,
 #ifdef MBFWD
-    "kick",     dombkick,   0, 0, NULLCHAR,
+	"kick",		dombkick,	0, 0, NULLCHAR,
 #endif
 #endif
-    "logging",	domblogging, 0, 0, NULLCHAR,
+	"logging",	domblogging,	0, 0, NULLCHAR,
 #ifdef MAILFOR
 #ifdef AX25
-    "mailfor",  dombmailfor,0, 0, NULLCHAR,
+	"mailfor",	dombmailfor,	0, 0, NULLCHAR,
 #endif
 #endif
 #ifdef notagain
@@ -269,56 +318,70 @@ static struct cmds DFAR Mbtab[] = {
 	"mailstats",	dombmailstats,	0, 0, NULLCHAR,
 	"maxtimer",	dombmaxtimer,	0, 0, NULLCHAR,
 	"mexit",	domexit,	0, 0, NULLCHAR,
+#ifdef MBFWD
 	"mid",		dombmid,	0, 0, NULLCHAR,
-	"motd",		dombmotd,		0, 0, NULLCHAR,
+#endif
+	"motd",		dombmotd,	0, 0, NULLCHAR,
 #ifdef AX25
 	"mport",	dombmport,	0, 0, NULLCHAR,
 #endif
 	"newmotdfile",	donewmotdfile,	0, 0, NULLCHAR,
-    "nobid",  dombnobid,  0, 0, NULLCHAR,
 #ifdef AX25
-    "nrid",     dombnrid,   0, 0, NULLCHAR,
+	"noax25",	dombnoax25,	0, 0, NULLCHAR,
 #endif
-    "past",     dombpast,   0, 0, NULLCHAR,
-    "password", dombpasswd, 0, 0, NULLCHAR,
-    "remote",   dombremote, 0, 0, NULLCHAR,
-    "rsample",	dombrsample,0, 0, NULLCHAR,
-    "rstyle",	dombrstyle, 0, 0, NULLCHAR,
+	"nobid",	dombnobid,	0, 0, NULLCHAR,
+#ifdef AX25
+	"nrid",		dombnrid,	0, 0, NULLCHAR,
+#endif
+	"past",		dombpast,	0, 0, NULLCHAR,
+	"password",	dombpasswd,	0, 0, NULLCHAR,
+	"prompt",	dombprompt,	0, 0, NULLCHAR,
+	"remote",	dombremote,	0, 0, NULLCHAR,
 #ifdef MBFWD
-    "qth",      dombqth,    0, 0, NULLCHAR,
+	"rsample",	dombrsample,	0, 0, NULLCHAR,
+	"rstyle",	dombrstyle,	0, 0, NULLCHAR,
+	"qth",		dombqth,	0, 0, NULLCHAR,
 #endif
-    "secure",   dombsecure, 0, 0, NULLCHAR,
-    "sendquery",dombsendquery,0,0,NULLCHAR,
+	"sendquery",	dombsendquery,	0, 0,NULLCHAR,
 #ifdef MBFWD
-    "smtptoo",  dombsmtptoo,0, 0, NULLCHAR,
+	"smtptoo",	dombsmtptoo,	0, 0, NULLCHAR,
 #endif
-    "status",   dombstatus,  0, 0, NULLCHAR,
+	"status",	dombstatus,	0, 0, NULLCHAR,
 #ifdef  AX25
 #ifdef MBFWD
 	"subchannel",	dombsubchannel,	0, 0, NULLCHAR,
+#endif
+	"sysoponly",	dombsonly,	0, 0, NULLCHAR,
+#ifdef MBFWD
 	"timer",	dombtimer,	0, 0, NULLCHAR,
 #endif
 #endif
 #ifdef MBXTDISC
-    "tdisc",    dombtdisc,  0, 0, NULLCHAR,
+	"tdisc",	dombtdisc,	0, 0, NULLCHAR,
 #endif
 #ifdef TIPMAIL
 #ifdef ALLSERV
-    "tipsecurity", dotipsecurity, 0, 0, NULLCHAR,
-    "tiptimeout",   dotimeout,  0, 0, NULLCHAR,
+	"tiptimeout",   dotimeout,	0, 0, NULLCHAR,
 #endif
 #endif
-    "tmsg",     dombtmsg,   0, 0, NULLCHAR,
+	"tmsg",		dombtmsg,	0, 0, NULLCHAR,
 #ifdef MBFWD
-    "trace",    dombtrace,  0, 0, NULLCHAR,
-    "utc",      dombutc,    0, 0, NULLCHAR,
+	"trace",	dombtrace,	0, 0, NULLCHAR,
+#endif
+#ifdef AX25
+	"usersonly",	dombuonly,	0, 0, NULLCHAR,
+#endif
+#ifdef MBFWD
+	"utc",		dombutc,	0, 0, NULLCHAR,
 #ifdef WPAGES
-    "wpages",	dombwpages, 0, 0, NULLCHAR,
+	"wpages",	dombwpages,	0, 0, NULLCHAR,
 #endif
-    "zap",	dozap,	    0, 0, NULLCHAR,
-    "zipcode",  dombzipcode,0, 0, NULLCHAR,
 #endif
-    NULLCHAR,
+	"zap",		dozap,		0, 0, NULLCHAR,
+#ifdef MBFWD
+	"zipcode",	dombzipcode,	0, 0, NULLCHAR,
+#endif
+	NULLCHAR,
 };
 
 char Mbnrid[20];
@@ -400,6 +463,7 @@ void *p;
 	return 0;
 }
 
+#ifdef MBFWD
 int
 dombrsample(argc,argv,p)
 int argc;
@@ -448,6 +512,7 @@ void *p;
 {
     return setbool(&MbRSTYLE,"W0RLI style R: lines",argc,argv);
 }
+#endif /* MBFWD */
 
 
 int
@@ -534,9 +599,18 @@ void *p;
     return(dosetflag(argc,argv,p,MAIL_BEACON, 1));
 }
 
+static int
+dombnoax25(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+    return(dosetflag(argc,argv,p,NO_AX25, 1));
+}
+
 #endif /* AX25 */
 
-
+#ifdef MBFWD
 static int
 dombfullsvc(argc,argv,p)
 int argc;
@@ -545,6 +619,7 @@ void *p;
 {
     return setbool(&Mbfullsvc,"Full Service BBS",argc,argv);
 }
+#endif
 
 #ifdef DELEGATE
 static int
@@ -557,6 +632,7 @@ void *p;
 }
 #endif
 
+#ifdef MBFWD
 static int
 dombbid(argc,argv,p)
 int argc;
@@ -574,6 +650,7 @@ void *p;
 {
     return setbool(&MbMID,"Local MID in R: lines",argc,argv);
 }
+#endif
 
 #ifdef WPAGES
 static int
@@ -924,6 +1001,9 @@ void *p;
 	return 0;
 }
 
+#endif
+
+#ifdef ASKHOME
 /* Set the HOME BBS prompt string to be used */
 static int
 dombhome(argc,argv,p)
@@ -952,7 +1032,9 @@ void *p;
 	}
 	return 0;
 }
+#endif /* ASKHOME */
 
+#ifdef MBFWD
 /*Set the hierachical address to be used in R: line when forwarding*/
 static int
 dombhaddress(argc,argv,p)
@@ -1012,7 +1094,32 @@ void *p;
 	}
 	return 0;
 }
-#endif /*MBFWD*/
+#endif /* MBFWD */
+
+/* Set a custom BBS prompt string*/
+static int
+dombprompt(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+	if(argc > 2)
+		tputs("Usage: mbox prompt \"prompt string\"\n");
+	else if(argc < 2) {
+		if(Mbprompt != NULLCHAR)
+			tprintf("%s\n",Mbprompt);
+	} else {
+		if(Mbprompt != NULLCHAR){
+			free(Mbprompt);
+			Mbprompt = NULLCHAR;   /* reset the pointer */
+		}
+		if(!strlen(argv[1]))
+			return 0;		/* clearing the buffer */
+		Mbprompt = mallocw(strlen(argv[1]) + 1);
+		strcpy(Mbprompt, argv[1]);
+	}
+	return 0;
+}
 
 /* Keep track of all past users */
 struct pu {
@@ -1096,6 +1203,7 @@ time_t t;
 
     if((tfile = fopen(UDefbak,"r")) == NULLFILE) {
         /* What on earth happened ???? */
+        rename(UDefbak,UDefaults);
         fclose(Ufile);
         return;
     }
@@ -1156,6 +1264,7 @@ time_t t;
 #endif /* USERLOG */
 
 
+#ifdef ASKHOME
 char DFAR *
 findhome (name)
 char *name;
@@ -1186,6 +1295,7 @@ register FILE *Ufile;
 	}
 	return (retval);
 }
+#endif /* ASKHOME */
 
 
 void askhome (m, initial)
@@ -1234,7 +1344,7 @@ char name[80], here[AXBUF];
 }
 
 
-
+#if (defined(ASKHOME) || defined(WPAGES))
 int
 dobbshome(argc,argv,p)
 int argc;
@@ -1264,7 +1374,7 @@ char *orgname, *orghome;
 		askhome (m, 0);
 	return 0;
 }
-
+#endif /* ASKHOME || WPAGES */
 
 
 void askrealname (m, initial)
@@ -1531,7 +1641,7 @@ struct mbx *m;
 
 
 /*List all past users of the mailbox */
-static int
+int
 dombpast(argc,argv,p)
 int argc;
 char *argv[];
@@ -1595,9 +1705,15 @@ void *p;
     tprintf ("Mem: ");
     mbmemory ();
 #endif
+#ifdef TUTOR
     tprintf("Total Logins: %d   (BBS: %d - CONF: %d - TUTOR: %d - INFO: %d - NEWS: %d)\nUp: %s\nUsers: %d\nCount: %d\n",
              Totallogins,BBSlogins,
              Conflogins,Tutorlogins[0],Tutorlogins[1],Tutorlogins[2],tformat(secclock()),BbsUsers,DiffUsers);
+#else
+    tprintf("Total Logins: %d   (BBS: %d - CONF: %d)\nUp: %s\nUsers: %d\nCount: %d\n",
+             Totallogins,BBSlogins,
+             Conflogins,tformat(secclock()),BbsUsers,DiffUsers);
+#endif
 
 #ifdef MBFWD
     tprintf("Users sent: %d\nUsers read: %d\nReceived  : %d\nForwarded : %d\n",
@@ -1605,14 +1721,18 @@ void *p;
 #else
     tprintf("Users sent: %d\nUsers read: %d\nReceived  : %d\n",MbSent,MbRead,MbRecvd);
 #endif
+#ifdef EXPIRY
        	if (ExpireActive)
       		tprintf ("Expiration of public area%s %c%s%sin progress\n",
 			ExpireArea ? "" : "s", ExpireArea ? '\'' : '\0',
 			ExpireArea ? ExpireArea : "", ExpireArea ? "\' " : "");
 	else if (ExpireLast)
 		tprintf ("Last Expiration: %s", ptime(&ExpireLast));	
+#endif
 	smtpqueuecheck();
+#ifdef MAILFOR
        	dombmailfor (1, (char **) 0, (void *) 0);
+#endif
     return 0;
 }
 
@@ -1688,6 +1808,7 @@ int trans;
 	    tprintf ("Information on %s %s\n", argv[1], (realname) ? realname : "");
             if (m == NULLMBX || m->stype == 'L')
 		tprintf("%s last connected via %s on %s",argv[1],cp2,asctime(lt));
+#ifdef ASKHOME
             tprintf ("%s's HOME BBS", argv[1]);
 	    if (*home == '-')
 	    	tprintf (" is unknown!\n");
@@ -1698,6 +1819,7 @@ int trans;
             	strupr (buf);
 		tprintf (": '%s'\n", buf);
 	    }
+#endif
             found = 1;
         }
     }
@@ -1728,7 +1850,7 @@ int trans;
     }
 
     if(!found)
-        tprintf("No local data found for %s\n",argv[1]);
+        tprintf("No local data found for '%s'\n",argv[1]);
     return 0;
 }
 
@@ -1775,13 +1897,17 @@ void *p;
     	return 0;
     }
 
+#ifdef MBFWD
     if(caller->stype == 'K' && (caller->privs & SYSOP_CMD))
         return dombkick(argc,argv,p);
+#endif
 
+#ifdef EXPIRY
     if(caller->stype == 'X' && (caller->privs & SYSOP_CMD))	{
         Expiretick(NULL);
         return 0;
     }
+#endif
     if((caller->stype == 'W' || caller->stype == 'M' || caller->stype == 'C') && (caller->privs & SYSOP_CMD))
         return dombmovemail(argc,argv,p);
     if (caller->stype == 'R')		{
@@ -1805,7 +1931,7 @@ void *p;
 			to = host_or_wpage_exp (strdup (argv[3]), 1, 0);
     		tputs ("Subject:\n");
     		if (mbxrecvline(caller) != -1)	{
-	    		rdaemon (fp, from, to, caller->line, msgtype, 0);
+	    		rdaemon (fp, NULLCHAR, from, to, caller->line, msgtype, 0);
     			tputs ("Message queued\n");
 			smtptick(NULL);		/* wake up SMTP to send mail */
 		}
@@ -2042,14 +2168,6 @@ void *p;
 {
 	return setuns(&Tiptimeout,"Tip connection timeout",argc,argv);
 }
-static int
-dotipsecurity(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
-{
-	return setlong(&Mbtipperms,"Tip security permission (for anonymous)",argc,argv);
-}
 #endif
 #endif
 
@@ -2093,15 +2211,6 @@ void *p;
 	return setbool(&Mtrace,"Mailbox trace flag",argc,argv);
 }
 #endif
-
-static int
-dombsecure(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
-{
-	return setbool(&MBSecure,"Mailbox gateway secure flag",argc,argv);
-}
 
 #ifdef CALLBOOK
 char *InetCallserver = NULLCHAR;
@@ -2169,5 +2278,74 @@ char stype;
     }
     return line;
 }
+
+
+static char customstr[] = "%-10.10s: %s\n";
+
+static int
+dombcmd(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+struct customcmd *cus;
+
+	if(argc == 1) {
+		tprintf (customstr, "Cmd name","Macro definition");
+		for(cus = Mbcustom; cus; cus = cus->next)
+			tprintf(customstr,cus->name, cus->macro);
+		return 0;
+	}
+
+	
+	/* see if we are re-defining an existing custom command */
+	for(cus = Mbcustom; cus; cus = cus->next)
+		if(!stricmp (argv[1], cus->name))	{
+			if (argc == 2)		/* just list this one */
+				tprintf(customstr, cus->name, cus->macro);
+			else		{	/* already have this one ! */
+				free (cus->macro);
+				cus->macro = strdup (argv[2]);
+			}
+			return 0;
+		}
+
+	/* Seems like a new custom command! Go add it */
+	cus = (struct customcmd *)callocw(1,sizeof(struct customcmd));
+	cus->name = strdup (argv[1]);
+	cus->macro = strdup (argv[2]);
+	cus->next = Mbcustom;
+	Mbcustom = cus;
+	return 0;
+}
+
+static int
+dombbonly(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+    return(dosetflag(argc,argv,p,BBS_ONLY, 1));
+}
+
+static int
+dombuonly(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+    return(dosetflag(argc,argv,p,USERS_ONLY, 1));
+}
+
+static int
+dombsonly(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+    return(dosetflag(argc,argv,p,SYSOP_ONLY, 1));
+}
+
+
 
 #endif /* MAILBOX */

@@ -18,6 +18,7 @@
 #include "ip.h"
 #include "commands.h"
 
+extern int tcp_check __ARGS((struct rtaccess *accptr,int32 src,int16 port));
 static void update __ARGS((struct tcb *tcb,struct tcp *seg,int16 length));
 static void proc_syn __ARGS((struct tcb *tcb,char tos,struct tcp *seg));
 static void add_reseq __ARGS((struct tcb *tcb,char tos,struct tcp *seg,

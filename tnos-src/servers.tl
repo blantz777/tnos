@@ -23,4 +23,6 @@
 +reqsvr.obj &
 +sam.obj &
 +samlib.obj &
-+delegate.obj
++delegate.obj &
++security.obj &
++mbfilter.obj

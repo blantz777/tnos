@@ -49,7 +49,7 @@ struct mbuf **bpp;
 			/* Skip non-IP addresses */
 			continue;
 		}
-		fprintf(fp,"%-16s%-3u ",inet_ntoa(entry.target),entry.metric);
+		fprintf(fp,"%-16s%-3lu ",inet_ntoa(entry.target),entry.metric);
 		if((++i % 3) == 0)
 			fprintf (fp, "\n");
 	}

@@ -23,7 +23,7 @@
 */
 
 extern void backEmUp __ARGS((int len));
-
+int sockblock __ARGS((int s,int value));
 
 /* Higher-level receive routine, intended for connection-oriented sockets.
  * Can be used with datagram sockets, although the sender id is lost.
@@ -124,13 +124,13 @@ unsigned len;	/* Length of buffer */
 			cnt = -1;
 			break;
 		}
-		if(buf != NULLCHAR)
+		if(buf != (unsigned char *)0)
 			*buf++ = c;
 		cnt++;
 		if(uchar(c) == '\n')
 			break;
 	}
-	if(buf != NULLCHAR)
+	if(buf != (unsigned char *)0)
 		*buf = '\0';
 	return cnt;
 }
@@ -164,6 +164,7 @@ tprintf(char *fmt,...)
 
 int16 intrace = 0;
 
+#ifdef TRACE
 /* Print on Tracesession stdout socket */
 int
 traceprintf(FILE *fp, char *fmt, ...)
@@ -190,6 +191,9 @@ traceprintf(FILE *fp, char *fmt, ...)
 	intrace = 0;
 	return len;
 }
+#endif
+
+extern void sm_status __ARGS((int pos, char *str));
 
 /* New style - use session manager switch's status entry point */
 int
@@ -473,9 +477,9 @@ unsigned char *buf;
 		bp = up->obuf;
 		wp = &bp->data[bp->cnt];
 #ifdef TNOS_68K
-		if(ascii && (cp = strchr(buf,'\l')) != NULLCHAR){
+		if(ascii && (cp = strchr(buf,'\l')) != (unsigned char *)0){
 #else
-		if(ascii && (cp = strchr(buf,'\n')) != NULLCHAR){
+		if(ascii && (cp = strchr(buf,'\n')) != (unsigned char *)0){
 #endif
 			/* Copy up to, but not including, newline */
 			clen = cp - buf;
@@ -632,8 +636,10 @@ char *prompt;	/* Optional prompt */
 int flush;	/* Flush queued input? */
 {
 int c;
+#ifdef nope
 int i;
 int echo, edit;
+#endif
 
 	if(flush && socklen(Curproc->input,1) != 0)
 		recv_mbuf(Curproc->input,NULLBUFP,0,NULLCHAR,0); /* flush */
@@ -647,7 +653,7 @@ int echo, edit;
 	Current->ttystate.echo = Current->ttystate.edit = 0;
 #endif
 	c = recvchar(Curproc->input);
-	backEmUp (strlen(prompt));
+	backEmUp ((int)strlen(prompt));
 #ifdef nope
 	Current->ttystate.echo = echo;
 	Current->ttystate.edit = edit; 

@@ -43,7 +43,8 @@ static struct timer fwdtimer;
 unsigned subchannels[NUMMBX];
 int subchannelusage[NUMMBX];
 int lastSessionSkipped;
-int FWDmode = 1, FWDpersonal = 1, FWDbulletins = 1, FWDreverse = 1;
+int FWDmode = 1, FWDpersonal = 1, FWDbulletins = 1, FWDreverse = 1, FWDinreverse = 1;
+int FWDctlz = 0;
 #ifdef LZW
 int FWDlzw = 1;
 #else
@@ -77,8 +78,10 @@ static int domode __ARGS((int argc,char *argv[],void *p));
 static int dopersonal __ARGS((int argc,char *argv[],void *p));
 static int dobulletins __ARGS((int argc,char *argv[],void *p));
 static int doreverse __ARGS((int argc,char *argv[],void *p));
+static int doinreverse __ARGS((int argc,char *argv[],void *p));
 static int dosummary __ARGS((int argc,char *argv[],void *p));
 static int dostatus __ARGS((int argc,char *argv[],void *p));
+static int doctlz __ARGS((int argc,char *argv[],void *p));
 int doforward __ARGS((int argc,char *argv[],void *p));
 static int checkone __ARGS((char *line, char *str, char *sub));
 int adaptaddress __ARGS((char *line));
@@ -161,12 +164,30 @@ void *p;
 
 
 static int
+doctlz(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+	return setbool(&FWDctlz,"Use ^Z intead of /EX to end messages when forwarding",argc,argv);
+}
+
+static int
 doreverse(argc,argv,p)
 int argc;
 char *argv[];
 void *p;
 {
-	return setbool(&FWDreverse,"Reverse Forwarding Enabled",argc,argv);
+	return setbool(&FWDreverse,"Outgoing Reverse Forwarding Enabled",argc,argv);
+}
+
+static int
+doinreverse(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+	return setbool(&FWDinreverse,"Incoming Reverse Forwarding Enabled",argc,argv);
 }
 
 static int
@@ -194,7 +215,10 @@ int i, first = 0;
 	domode (0, 0, 0);
 	dopersonal (0, 0, 0);
 	doreverse (0, 0, 0);
+	doinreverse (0, 0, 0);
+#ifdef FBBFWD
 	dofbbstyle(0, 0, 0);
+#endif
 
 	/* also give forwarding in progress report */
 	for(i = 0; i < NUMMBX; ++i)	{
@@ -214,9 +238,11 @@ int i, first = 0;
 
 static struct cmds DFAR FWDcmds[] = {
 	"bulletins",	dobulletins,	0,	0,	NULLCHAR,
+	"ctlz",		doctlz,		0,	0,	NULLCHAR,
 #ifdef FBBFWD
 	"fbb-style",	dofbbstyle,	0,	0,	NULLCHAR,
 #endif
+	"inreverse",	doinreverse,	0,	0,	NULLCHAR,
 #ifdef	LZW
 	"lzw",		dolzw,		0,	0,	NULLCHAR,
 #endif
@@ -687,24 +713,40 @@ int *bul;       /* True if message is in public message area */
 	    if((cp = getname(buf)) == NULLCHAR)
 			break;
 	    bid[0] = '$';
-	    strcpy(&bid[1],cp);
-		cp = strchr(bid,'@');
-	    /* A trailing ".bbs" indicates that the Message-ID was generated
-	     * from a BBS style message, and not a RFC-822 message.
-	     */
-        if(cp != NULLCHAR && stricmp(&bid[strlen(bid) - 4], ".bbs") == 0) {
-			*cp = '\0'; /*retain the bid given by user*/
-            foundbid = 1; /* Indicate we found a 'real' bid - WG7J */
-        } else {
-			/*This is a message with no bid, MSGID is <msg#@hostname>
-			 *make this BID style '$msg#_host'
-			 *ie. replace @ with _ and
-			 *cut off after first part of hostname	- WG7J
-			 */
-			*cp = '_';
-			if((cp = strchr(cp,'.')) != NULLCHAR)
-				*cp = '\0';
-		}
+	    if (!strnicmp (cp, "Pine", 4))	{
+		char *cp2;
+		/* Pine generates Message IDs in the form of:
+		   <Pine.3.89.9412150102.XXXXX-0100000@lantz.com> */
+			cp2 = strrchr (cp, '-');
+			if (cp2)
+				*cp2 = 0; /* now is Pine.3.89.9412150102.XXXXX */
+			cp2 = strrchr (cp, '.');
+			strcpy (&bid[1], ++cp2);
+			strcat (bid, "_");
+			strcat (bid, Hostname);
+			cp2 = strchr (bid, '.');
+			if (cp2)
+				*cp2 = 0;
+	    } else	{
+			strcpy(&bid[1],cp);
+			cp = strchr(bid,'@');
+			/* A trailing ".bbs" indicates that the Message-ID was generated
+			 * from a BBS style message, and not a RFC-822 message.
+		         */
+			if(cp != NULLCHAR && stricmp(&bid[strlen(bid) - 4], ".bbs") == 0) {
+				*cp = '\0'; /*retain the bid given by user*/
+	        		foundbid = 1; /* Indicate we found a 'real' bid - WG7J */
+        		} else {
+				/*This is a message with no bid, MSGID is <msg#@hostname>
+				 *make this BID style '$msg#_host'
+				 *ie. replace @ with _ and
+				 *cut off after first part of hostname	- WG7J
+				 */
+				*cp = '_';
+				if((cp = strchr(cp,'.')) != NULLCHAR)
+					*cp = '\0';
+			}
+	    }
 	    bid[13] = '\0';	/* BIDs should be no longer than 13 bytes */
       	    break;
       case SUBJECT:
@@ -861,7 +903,10 @@ char line[64], subj[256], thebid[LINELEN];
 			/* Got 'OK' or any line if the bbs is unsofisticated */
 			tprintf("%s\n", subj);
 			sendmsg(m,msgn,thebid);   /* send the message */
-			tputs("/EX\n"); /* was 0x1a */
+			if (FWDctlz)
+				tputs ("\032\n");
+			else
+				tputs("/EX\n");
 			usflush(m->user);
 			/* get F> for a good deliver */
 			while (recvline (m->user, m->line, MBXLINE) != -1 )
@@ -1047,7 +1092,11 @@ char name[256];
 				break;
 			if(*m->line == '#')	/* skip comments */
 				continue;
-			if (*m->line == '=')	{	/* subchannel number */
+			if (*m->line == '!')	{ /* no incoming reverse */
+				m->usecolor = 0;
+				continue;
+			}
+			if((m->state != MBX_FORWARD) && (*m->line == '='))	{	/* subchannel number */
 				i = atoi (&m->line[1]);
 				if (i > NUMMBX || subchannelusage[i] == subchannels[i])	{	/* maxed out */
 					err = 1;
@@ -1059,6 +1108,7 @@ char name[256];
 			rip(m->line);		/* adds extra null at end */
 			if ((cp = strpbrk(m->line," \t")) != NULLCHAR)
 				*cp = '\0';
+
 			if(*m->line == '\0' || *m->line == '.' || *m->line == '+' || *m->line == '@')
 				continue;
 			/* get the optional destination field, cp will point
@@ -1093,7 +1143,7 @@ char name[256];
 		} else
 			fclose (fwd);
 	}
-	if (i != NOSUBCHANNEL)
+	if((m->state != MBX_FORWARD) && (i != NOSUBCHANNEL))
 		subchannelusage[i]--;
 	if(m->state == MBX_FORWARD)
 		return 0;
@@ -1332,7 +1382,7 @@ time_t t;
 			if((cp = strpbrk(m->line," \t")) != NULLCHAR)
 				*cp = '\0';
 			if(skip || *m->line == '\0' || *m->line == '.' || \
-				*m->line == '+' || *m->line == '@')
+				*m->line == '+' || *m->line == '@' || *m->line == '!')
 				continue;
 			pwait (NULL);
 			/* If we poll, there is no need to check message area, since this
@@ -1346,7 +1396,7 @@ time_t t;
 			}
 			skip = 1;
 			if (poll || !access (name, 0))	{
-				if (i != NOSUBCHANNEL || subchannelusage[i] == subchannels[i])	{	/* maxed out */
+				if (i != NOSUBCHANNEL && subchannelusage[i] == subchannels[i])	{	/* maxed out */
 					lastSessionSkipped = 1;
 					continue;
 				}
@@ -1355,8 +1405,9 @@ time_t t;
 				if (i != NOSUBCHANNEL)
 					subchannelusage[i]++;
 				newproc("Mbox forwarding", 3072,startfwd, (int)i, (void *)cc,(void *)strdup(m->name),0);
-			} else
+			} else	{
 				free (cc);
+			}
 			cc = NULLCHAR;
 		}
 		free(cc);
@@ -1373,7 +1424,11 @@ struct mbx *m;
 	int i;
 	for(i = 0; i < NUMMBX; ++i)
 		if(Mbox[i] != NULLMBX && Mbox[i] != m &&
+#if 0
 			(stricmp(m->name,Mbox[i]->name) == 0) && (m->state != MBX_TRYING))
+#else
+			(stricmp(m->name,Mbox[i]->name) == 0))
+#endif
 				return 1;
 	return 0;
 }
@@ -1571,14 +1626,17 @@ go_on:
     }
     else
 #endif
+	m->usecolor = FWDinreverse;	/* default to this, each entry can override */
 	dorevfwd(0,NULL,(void *)m);
+	/* if no incoming reverse, just disconnect, else */
 	/* ask for reverse forwarding or just disconnect */
-	if(((m->sid & MBX_SID) && tputs("F>\n") == -1) ||
+	if(m->usecolor == 0 || ((m->sid & MBX_SID) && tputs("F>\n") == -1) ||
 	   (m->sid & MBX_SID) == 0) {
 	   	fwdcleanup (a, m, NULLCHAR);
 		close_s(Curproc->output);
 		return;
 	}
+	m->usecolor = 0;
 	usflush(m->user);
 	/* parse the commands that are are received during reverse
 	 * forwarding.

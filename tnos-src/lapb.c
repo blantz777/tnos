@@ -69,9 +69,6 @@ struct mbuf *bp;		/* Rest of frame, starting with ctl */
 	int16 ns;		/* Seq number of incoming frame */
 	int16 tmp;
 #ifdef MAILBOX
-#ifdef NETROM
-    int ifnum;      /*used to find possible netrom connect*/
-#endif
     struct no_js *ep;   /*scan the 'exclude-calls' list */
 #endif
 

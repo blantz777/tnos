@@ -945,7 +945,8 @@ int32 dest;
     ph.dest = dest;
     ph.protocol = RSPF_PTCL;
     if((checksum = cksum(&ph,*bpp,ph.length)) == 0)
-	checksum = 0xffffffff;
+	/* was checksum = 0xffffffff - odd, since it is a int16! */
+	checksum = 0xffff;
     /* This assumes that the checksum really is at this position */
     put16((*bpp)->data+4,checksum);
 }

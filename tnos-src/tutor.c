@@ -21,8 +21,8 @@
 #include "commands.h"
 #endif
 
-#ifdef TUTOR
-static struct world	{
+
+struct world	{
 	int mode;
 	char color;
 	char colorblock;
@@ -58,15 +58,12 @@ static struct world	{
 int Tutored = 0;
 extern int Stutor, Sinfo, Snews, Tutorlogins[];
 extern char Tcall[AXALEN], Icall[AXALEN], Ncall[AXALEN];
-extern int rdaemon __ARGS((FILE *data,char *from, char *to, char *msg, char msgtype, int mode));
-#endif
 #endif
 
 extern int colorchange __ARGS((register char *input, register char *last));
 extern int colorprintf __ARGS((char *escapeflag, char usecolor, unsigned char *str));
 extern void colorfile __ARGS((char *filenm, char *last));
 extern int sockblock __ARGS((int s, int value));
-extern void parseheader __ARGS((FILE *fp,char *from, char *subject, char *buf,long *startat));
 
 static void mycolorchange __ARGS((struct world *here,char *input, char *last));
 static void mytprintf __ARGS((struct world *here,unsigned char *str));
@@ -148,6 +145,9 @@ char *cp;
 #ifdef TUTOR
 #ifndef STANDALONE
 #if 1
+int tutor_recvline __ARGS((int s,char *buf,unsigned size));
+
+
 int
 tutor_recvline(s, buf, size)
 int s;
@@ -522,7 +522,7 @@ FILE *fp;
 int done = 0, skipping = 0, k, disconexit = 1;
 long j, i, l;
 char buf[256], c, *cp, lastresponse = 'y', *label = 0;
-char *put;
+char *put, *replyto;
 long pos;
 
 	time (&here->starttime);
@@ -750,17 +750,36 @@ another:		case 'y':	/* on yes, goto label */
 					}
 					break;
 			case 'd':	/* deliver a mail file */
+					/* first check to see if this is a 'dr' command */
+					replyto = NULLCHAR;
+					if ((cp == &buf[2]) && (tolower(buf[2]) == 'r'))	{
+						/* this contains a reply-to string */
+						cp = skipwhite(++cp);
+						getnext(cp, &replyto, here);	/* allow ~c and ~# subs */
+						if (strlen (replyto) == 1)	{
+							char *cp2;
+							free (replyto);
+							replyto = strdup (cp);
+							cp2 = strchr (replyto, ' ');
+							*cp2++ = 0;
+							cp = cp2;
+						} else 	/* point to 'to' user's parameter */
+							cp = strchr (cp, ' ');
+						cp = skipwhite(cp);
+					}
 					getnext(cp, &put, here);	/* allow ~c and ~# subs */
 					if (strlen (put) == 1)	{
 						char *cp2;
 						free (put);
 						put = strdup (cp);
 						cp2 = strchr (put, ' ');
-						*cp2 = 0;
-					}
+						*cp2++ = 0;
+						cp = cp2;
+					} else
+						cp = strchr (cp, ' ');
+					cp = skipwhite(cp);
 					lastresponse = 'n';	/* default to fails */
 					/* get filename and open it */
-					cp = strchr (cp, ' ');
 					if (cp)		{	/* if filename given */
 						FILE *out2;
 						*cp++ = 0;
@@ -775,7 +794,7 @@ another:		case 'y':	/* on yes, goto label */
 						cp = skipwhite (buf);
 						rip (cp);
 						/* now mail the file */
-						rdaemon (out2, NULLCHAR, put, cp, 'P', 0);
+						rdaemon (out2, replyto, NULLCHAR, put, cp, 'P', 0);
 						lastresponse = 'y';
 						if (out2 != NULLFILE)
 							fclose (out2);
@@ -1200,7 +1219,7 @@ struct world here;
 	}
 
 	here.background = scriptmode;
-	if (!inherited || inherited == -1)	{
+	if (!inherited || inherited == (struct world *)-1)	{
 		here.ischild = 0;
 		here.user = 0;
 		here.whichsocket = 0;
@@ -1208,17 +1227,17 @@ struct world here;
 		here.goback = 0;
 		here.socket = calloc (10, sizeof(int));
 #ifndef STANDALONE
-		if (inherited == -1)	{
+		if (inherited == (struct world *)-1)	{
 			here.m = MbxCalling;
 			if (here.m)
 				here.call = here.m->name;
 			else
-				here.call = "NoName";
+				here.call = "noname";
 			MbxCalling = NULLMBX;
 		} else	{
 			here.m = NULLMBX;
 #endif
-			here.call = "NoName";
+			here.call = "noname";
 #ifndef STANDALONE
 		}
 #endif
@@ -1226,7 +1245,7 @@ struct world here;
 			here.indexes[k] = 0;
 			here.variables[k] = NULLCHAR;
 		}
-		if (inherited == -1)	{
+		if (inherited == (struct world *)-1)	{
 			for (k = 0; k < numCalling; k++)
 				here.variables[k] = strdup (argsCalling[k]);
 			here.indexes[0] = numCalling;
@@ -1395,7 +1414,7 @@ FILE *out;
 char *args[2];
 int oldin, oldout;
 
-	parseheader (fp, realfrom, subject, buf, &startat);
+	parseheader (fp, realfrom, subject, NULLCHAR, NULLCHAR, buf, &startat);
 	cp = strchr(realfrom, '@');
 	if (cp)
 		*cp = 0;

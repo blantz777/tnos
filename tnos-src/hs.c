@@ -753,6 +753,6 @@ msdelay()
 	for(i=Del_const;i !=0;i--)
 		;
 }
-
+
 #endif /* MSDOS */
 

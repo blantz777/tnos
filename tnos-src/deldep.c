@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdio.h>
 #include <string.h>
+#include "hardware.h"
 
 #ifdef __MSDOS__
 #define OBJ "obj"
@@ -10,9 +11,7 @@
 
 
 int
-main(argc,argv)
-int argc;
-char *argv[];
+main(int argc,char *argv[])
 {
 int i, found;
 FILE *fp;

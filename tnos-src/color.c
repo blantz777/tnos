@@ -19,12 +19,13 @@ tflush ()
 #else
 #include "usock.h"
 
+void myusflush __ARGS((int s));
+
 void
 myusflush (s)
 int s;
 {
 register struct usock *up;
-struct mbuf *bp;
 
 	if((up = itop(s)) == NULLUSOCK)
 		return;
@@ -37,6 +38,16 @@ struct mbuf *bp;
 }
 #endif
 
+int colorprintf __ARGS((char *escapeflag,char usecolor,unsigned char *str));
+static int getcolor __ARGS((unsigned char color));
+static int getone __ARGS((FILE *fp));
+static void getkeyword __ARGS((unsigned char *input,FILE *fp));
+void colorcls __ARGS((void));
+static int cmdmatch __ARGS((unsigned char *input));
+static int blinking __ARGS((unsigned char c));
+static int bold __ARGS((unsigned char c));
+int colorchange __ARGS((register char *input, register char *last));
+void colorfile __ARGS((char *filenm,char *last));
 
 int
 colorprintf (escapeflag, usecolor, str)
@@ -134,7 +145,7 @@ colorcls ()
 #else
 	myusflush(Curproc->output);
 #endif
-	tprintf ("\x1b[2J");
+	tprintf ("\033[2J");
 }
 
 
@@ -183,7 +194,7 @@ int retval = 0, putone = 0, temp, putall = 0;
 #else
 		myusflush(Curproc->output);
 #endif
-		tprintf ("\x1b[");
+		tprintf ("\033[");
 		retval = 2;
 		if (!*last)
 			putall++;

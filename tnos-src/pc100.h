@@ -105,4 +105,3 @@ void pcint __ARGS((int dev));
 INTERRUPT pc0vec __ARGS((void));
 
 #endif	/* _PC100_H */
-

@@ -12,23 +12,81 @@ int htob __ARGS((char c));
 
 char Whitespace[] = " \t\r\n";
 
+struct port_table {
+  char *name;
+  int port;
+};
+
+static struct port_table tcp_port_table[] = {
+  { "*",        0 },
+  { "convers",  IPPORT_CONVERS },
+  { "daytime",	IPPORT_DAYTIME },
+  { "discard",  IPPORT_DISCARD },       /* ARPA discard protocol */
+  { "domain",   IPPORT_DOMAIN },        /* ARPA domain nameserver */
+  { "echo",     IPPORT_ECHO },          /* ARPA echo protocol */
+  { "finger",   IPPORT_FINGER },        /* ARPA finger protocol */
+  { "ftp",      IPPORT_FTP },           /* ARPA file transfer protocol (cmd) */
+  { "ftp-data", IPPORT_FTPD },          /* ARPA file transfer protocol (data) */
+  { "info",	IPPORT_INFO },
+  { "netupds",  4715 },
+  { "news",	IPPORT_NEWS },
+  { "nntp",     IPPORT_NNTP },
+  { "pop2",     IPPORT_POP2 },          /* Post Office Prot. v2 */
+  { "pop3",     IPPORT_POP3 },          /* Post Office Prot. v3 */
+  { "quote",	IPPORT_QUOTE },
+  { "remote",	IPPORT_REMOTE },
+  { "rip",	IPPORT_RIP },
+  { "rlogin",	IPPORT_RLOGIN },
+  { "smtp",     IPPORT_SMTP },          /* ARPA simple mail transfer protocol */
+  { "telnet",   IPPORT_TELNET },        /* ARPA virtual terminal protocol */
+  { "tftpd",	IPPORT_TFTPD },
+  { "time",	IPPORT_TIME },
+  { "ttylink",  IPPORT_TTYLINK },
+  { "tutor",	IPPORT_TUTOR },
+  { 0,          0 }
+};
+ 
 /* convert a tcp port number or name to integer - WG7J */
 int
 atoip(s)
 char *s;
 {
-    int p,n;
+struct port_table *port = tcp_port_table;
+int p;
+size_t n;
 
     if((p=atoi(s)) == 0) {
         n = strlen(s);
-        if(!strncmp(s,"convers",(size_t)n))
+	for ( ; port->name; port++)	{
+		if (!strncmp(s, port->name, n))	{
+			p = port->port;
+			break;
+		}
+	}
+#if 0
+        if(!strncmp(s,"convers",n))
             p = IPPORT_CONVERS;
-        else if(!strncmp(s,"telnet",(size_t)n))
+        else if(!strncmp(s,"telnet",n))
             p = IPPORT_TELNET;
-        else if(!strncmp(s,"ttylink",(size_t)n))
+        else if(!strncmp(s,"ttylink",n))
             p = IPPORT_TTYLINK;
+#endif
     }
     return p;
+}
+
+char *
+tcp_port_name (int portnum)
+{
+struct port_table *port = tcp_port_table;
+static char buf[11];
+
+	for ( ; port->name; port++)	{
+		if (port->port == portnum)
+			return (port->name);
+	}
+	sprintf(buf,"%u",portnum);
+	return (buf);
 }
 
 /* Select from an array of strings, or return ascii number if out of range */

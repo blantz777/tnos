@@ -19,6 +19,7 @@ static int Rwaiting = 0;        /* Semaphore used when waiting for a reply */
 static int dorarpquery __ARGS((int argc,char *argv[],void *p));
 static void rarpstat __ARGS((void));
 static void rarp_output __ARGS((struct iface *iface,int16 hardware,char *hwaddr,char *target));
+int dorarp __ARGS((int argc,char **argv,void *p));
 
 static struct cmds Rarpcmds[] = {
 	"query", dorarpquery, 0, 3,

@@ -38,4 +38,3 @@ void clrscr(), free();
 char *malloc();
 char *strchr(), *strrchr(), *strstr(), *strpbrk();
 #endif	/* _TNOS_68K_H */
-

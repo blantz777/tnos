@@ -21,6 +21,7 @@ static int dotimer __ARGS((int argc,char *argv[],void *p));
 static int doroutes __ARGS((int argc,char *argv[],void *p));
 static int dostatus __ARGS((int argc,char *argv[],void *p));
 static int dosuspect __ARGS((int argc,char *argv[],void *p));
+int dorspf __ARGS((int argc,char **argv,void *p));
 static struct timer rrhtimer, rspftimer;
 
 static struct cmds Rspfcmds[] = {

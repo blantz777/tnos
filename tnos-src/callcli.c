@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "global.h"
+#ifdef CALLCLI
 #include "mbuf.h"
 #include "socket.h"
 #include "session.h"
@@ -39,7 +40,7 @@ struct session *sp;
 	sp->ttystate.echo = sp->ttystate.edit = 0;
 	sp->flowmode = 1;
 	sock.sin_family = AF_INET;
-#ifdef oldcode
+#ifndef newcode
 	sock.sin_port = IPPORT_CALLDB;
 #else
 	sock.sin_port = IPPORT_FINGER;
@@ -65,9 +66,6 @@ struct session *sp;
 			sp->s = -1;
 			continue;
 		}
-#ifdef SSVIDEO
-		update_trace_screen(sp);
-#endif
 		tprintf("\n");
 		usprintf(s,"%s\n",argv[i]);
 		usflush(Curproc->output);
@@ -81,3 +79,4 @@ struct session *sp;
 	freesession(sp);
 	return 0;
 }
+#endif /* CALLCLI */

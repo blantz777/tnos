@@ -26,6 +26,7 @@
 #include "pop.h"
 #include "dirutil.h"
 #include "commands.h"
+#include "hardware.h"
 
 extern char Nospace[];
 
@@ -45,6 +46,18 @@ static struct pop_scb *create_scb __ARGS((void));
 static void delete_scb __ARGS((struct pop_scb *scb));
 static void popserv __ARGS((int s,void *unused,void *p));
 static int poplogin __ARGS((char *pass,char *username));
+void rrip __ARGS((register char *s));
+void do_cleanup __ARGS((struct pop_scb *scb));
+void state_error __ARGS((struct pop_scb *scb,char *msg));
+void close_folder __ARGS((struct pop_scb *scb));
+void open_folder __ARGS((struct pop_scb  *scb));
+void read_message __ARGS((struct pop_scb  *scb));
+void retrieve_message __ARGS((struct pop_scb  *scb));
+void get_message __ARGS((struct pop_scb  *scb,int msg_no));
+void deletemsg __ARGS((struct pop_scb *scb,int msg_no));
+void print_message_length __ARGS((struct pop_scb *scb));
+int isdeleted __ARGS((struct pop_scb *scb,int msg_no));
+int newmail __ARGS((struct pop_scb *scb));
 
 /* I don't know why this isn't static, it isn't called anywhere else {was} */
 void pop_sm __ARGS((struct pop_scb *scb));
@@ -439,7 +452,6 @@ struct pop_scb	*scb;
 	char folder_pathname[64];
 	char line[BUF_LEN];
 	FILE *fd;
-	FILE *tmpfile();
 
 	sprintf(folder_pathname,"%s/%s.txt",Mailspool,scb->username);
 	scb->folder_len       = 0;
@@ -479,7 +491,7 @@ struct pop_scb	*scb;
 	    (scb->msg_status_size == 0))
 		scb->msg_status_size++;
 
-	if ((scb->msg_status = (unsigned int *) callocw(scb->msg_status_size,
+	if ((scb->msg_status = (unsigned int *) callocw((unsigned int)scb->msg_status_size,
 				sizeof(unsigned int))) == NULL) {
 		state_error(scb,"Unable to create message status array");
 		return;
@@ -542,7 +554,6 @@ struct pop_scb	*scb;
 int msg_no;
 {
 	char line[BUF_LEN];
-	long ftell();
 	void rrip __ARGS((char *));
 
 	if (scb == NULLSCB)	/* check for null -- wa6smn */
@@ -589,7 +600,7 @@ char *pass;
 char *username;
 {
 	char buf[80];
-	char *cp;
+	char *cp = NULLCHAR;
 	char *cp1;
 	FILE *fp;
 

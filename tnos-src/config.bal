@@ -65,6 +65,7 @@
 #define ENCAP		1	/* Include IP encapsulation code */
 #define AUTOROUTE	1	/* Include AX.25 IP auto-route code(causes problems when VC mode is used for ip) */
 #define HOPCHECK	1	/* IP path tracing command */
+#define TCPGATE		1	/* TCP gateway server */
 
 
 /* MSDOS Specific options - do not use with Linux! */

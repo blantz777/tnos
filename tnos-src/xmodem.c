@@ -55,7 +55,6 @@ extern int unlink __ARGS((const char *));
 
 static int recvfile __ARGS((char*,struct mbx *m));
 static int sendfile __ARGS((char*,struct mbx *m));
-static int truncate __ARGS((struct mbx *m,char *path,long length));
 static char getchar_t __ARGS((int socket));
 static void update_crc __ARGS((unsigned char c, unsigned char *crc1, unsigned char *crc2));
 static void error __ARGS((struct mbx *m));
@@ -63,6 +62,7 @@ static void print_text __ARGS((struct mbx *m,char *fmt, ...));
 static void rawmode __ARGS((struct mbx *));
 static void restoremode __ARGS((struct mbx *));
 
+int
 doxmodem(mode, filename, p)
 char mode, *filename;
 void *p;

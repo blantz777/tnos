@@ -41,6 +41,7 @@ static void nr4ackours __ARGS((struct nr4cb *, unsigned, int));
 static void nr4choke __ARGS((struct nr4cb *));
 static void nr4gotnak __ARGS((struct nr4cb *, unsigned));
 static void nr4rframe __ARGS((struct nr4cb *, unsigned, struct mbuf *));
+int donr4tdisc __ARGS((int argc,char **argv,void *p));
 
 #ifdef NR4TDISC
 

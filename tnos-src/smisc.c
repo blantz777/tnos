@@ -29,7 +29,24 @@ static void echoserv __ARGS((int s,void *unused,void *p));
 static void quoteserv __ARGS((int s,void *unused,void *p));
 static void timeserv __ARGS((int s,void *unused,void *p));
 static void daytimeserv __ARGS((int s,void *unused,void *p));
+static void handleserver __ARGS((int s,char *name,int type));
+int doquote __ARGS((int argc,char *argv[],void *p));
+
 char *getquote __ARGS((void));
+static void handleserver __ARGS((int s,char *name,int type));
+int doquote __ARGS((int argc,char *argv[],void *p));
+static void tutorserver __ARGS((int s,void *mode,void *p));
+int rlogin1 __ARGS((int argc,char *argv[],void *p));
+int rlogin0 __ARGS((int argc,char *argv[],void *p));
+int tutor1 __ARGS((int argc,char *argv[],void *p));
+int tutor0 __ARGS((int argc,char *argv[],void *p));
+int info1 __ARGS((int argc,char *argv[],void *p));
+int info0 __ARGS((int argc,char *argv[],void *p));
+int news1 __ARGS((int argc,char *argv[],void *p));
+int news0 __ARGS((int argc,char *argv[],void *p));
+int dotutor __ARGS((int argc,char *argv[],void *p));
+int doinfo __ARGS((int argc,char *argv[],void *p));
+int donews __ARGS((int argc,char *argv[],void *p));
 
 static int Rem = -1;
 
@@ -54,7 +71,7 @@ char *argv[];
 int *mysocket, defport;
 char *listener, *procname;
 void (*proc) __ARGS((int,void *,void *));
-int size;
+unsigned int size;
 void *parm;
 {
 struct sockaddr_in lsocket;
@@ -81,7 +98,7 @@ int s;
 
         /* Low mem check now done in tcpin.c - WG7J */
         /* Spawn a server */
-        newproc(procname,size,proc,s,parm,NULL,0);
+        newproc(procname,(unsigned int)size,proc,s,parm,NULL,0);
 	}
 	return 0;
 }
@@ -93,14 +110,20 @@ static int Stime = -1;
 static int Squote = -1;
 static int Sdaytime = -1;
 static int Secho = -1;
+#ifdef RLOGINSERV
 static int Srlogin = -1;
+#endif
 #ifdef TUTOR
 int Stutor = -1;
 int Sinfo = -1;
 int Snews = -1;
 #endif
 
+#ifdef __GNUC__
+#define DIFFTIME 2208988800LU
+#else
 #define DIFFTIME 2208988800
+#endif
 
 #define T_TIME 		0
 #define T_DAYTIME	1
@@ -129,9 +152,9 @@ char buf[20];
 					cp = getquote();
 					currtime = time (&currtime);
 					sprintf (buf2,"\nQuote-of-the-Day at '%s' on %s\n", Hostname, ctime(&currtime));
-					bp = qdata (buf2, strlen(buf2));
+					bp = qdata (buf2, (int)strlen(buf2));
 					send_mbuf (s, bp,0,NULLCHAR, 0);
-					bp = qdata (cp, strlen(cp));
+					bp = qdata (cp, (int)strlen(cp));
 					free (cp);
 					}
 					goto common;
@@ -144,7 +167,7 @@ char buf[20];
 						 * Change 1970 start time to 1900 start time,
 						 * and put it in network order
 						 */
-						put32(buf,time((time_t *)0)+DIFFTIME);
+						put32(buf,(int32)(time((time_t *)0) + DIFFTIME));
 
 						/* enqueue for transmission */
 						bp = qdata(buf,sizeof(int32));
@@ -482,9 +505,6 @@ int argc;
 char *argv[];
 void *p;
 {
-char buf[32], buf2[32], *cptr;
-int i = 0;
-
 	free (argv[0]);
 	argv[0] = strdup ("telnet");
 	if (argv[2])
@@ -529,7 +549,7 @@ int outsave, insave;
 	Curproc->output = s;
 	insave = Curproc->input;
 	Curproc->input = s;
-	tutorserv ("NoName", NULLMBX, (int) mode, 0, 1);
+	tutorserv ("noname", NULLMBX, (int) mode, 0, 1);
 	Curproc->input = insave;
 	Curproc->output = outsave;
 	log(s,"close %s server", tut[(int) mode]);

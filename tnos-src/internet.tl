@@ -5,6 +5,7 @@
 +tcpin.obj &
 +tcpsubr.obj &
 +tcphdr.obj &
++tcpgate.obj &
 +udpcmd.obj &
 +udp.obj &
 +udphdr.obj &
@@ -27,4 +28,5 @@
 +rarp.obj &
 +rspf.obj &
 +rspfcmd.obj &
-+rspfhdr.obj
++rspfhdr.obj &
++bldsaddr.obj

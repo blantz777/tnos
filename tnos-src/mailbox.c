@@ -97,19 +97,22 @@ extern char AXRosecall[AXALEN];
 extern char *Mbhaddress;
 extern time_t StartTime;
 extern char Myalias[];
-extern int Mbfullsvc;
 extern char stars[];
 extern int32 mbxMaxTimer;
 #ifdef TIPMAIL
 extern long Mbtipperms;
 #endif
+extern long Mbax25perms;
 #ifdef WPAGES
 extern int MbWpages;
 #endif
 extern int Mbconverse;
-extern int FWDlzw;
 extern int MbLogging;
+#ifdef MBFWD
+extern int Mbfullsvc;
+extern int FWDlzw;
 extern int Smtpheaders;
+#endif
 
 struct mbx *Mbox[NUMMBX];
 int BbsUsers = 0;
@@ -149,8 +152,10 @@ static char DFAR SMessageData[] = "%4d message%s - %4d new. (%4d on hold)\n";
 char DFAR MsgAborted[] = "*** Message aborted\n";
 static char DFAR sendthemail[] = "Send this message (N=no)?";
 
-static char DFAR Mbmenu[] = "Current msg# %-d of %-d.\n?,A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z ";
+static char DFAR Mbmenu[] = "Current msg# %-d of %-d.\n";
+static char DFAR Mbmenu2[] = "?,A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z ";
 
+extern char *Mbprompt;
 extern char Mbnrid[];
 
 #ifdef nope
@@ -209,7 +214,6 @@ extern char *nntp_name_expansion __ARGS((char *name));
 void wpageAdd __ARGS((char *entry, int bbs, int updateit));
 #endif
 extern char *host_or_wpage_exp __ARGS((char *to,int hier,int exphome));
-extern char *wpage_exp __ARGS((char *to,int hier,int exphome));
 extern FILE *subdir_fopen __ARGS((char *name, char *mode));
 
 extern int Usenrid;
@@ -247,7 +251,7 @@ void
 bbscolorcls(m)
 struct mbx *m;
 {
-    	if (m->usecolor)
+    	if (m->usecolor && !(m->sid & MBX_SID))
 	    	colorcls ();
 }
 
@@ -256,7 +260,7 @@ bbscolorchange (m, str)
 struct mbx *m;
 unsigned char *str;
 {
-    	if (m->usecolor)
+    	if (m->usecolor && !(m->sid & MBX_SID))
 	    	colorchange (str, m->colorset);
 }
 
@@ -272,7 +276,7 @@ struct mbx *m = (struct mbx *)p;
     tputs("Available ports:\n");
     for(ifp=Ifaces;ifp!=NULLIF;ifp=ifp->next)
         if(ifp->type == CL_AX25 && \
-           (!(ifp->flags & HIDE_PORT) || (m->privs & SYSOP_CMD)) ) {
+           (!(ifp->flags & HIDE_PORT) || (m && (m->privs & SYSOP_CMD))) ) {
             tprintf("%-7s",ifp->name);
             if(ifp->descr != NULLCHAR)
                 tprintf(":  %s",ifp->descr);
@@ -280,6 +284,13 @@ struct mbx *m = (struct mbx *)p;
                 tputc('\n');
         }
     tputc('\n');
+#ifdef TUTOR
+    if (m != NULLMBX)	{
+	sprintf (m->line, "port %s", m->name);
+	mbscripthook (m, "port.sys");
+    }
+#endif
+
     return 0;
 }
 
@@ -387,6 +398,8 @@ struct usock *up;
 	       ((flags & BBS_ONLY) && !(m->privs & IS_BBS)) ||
 	       ((flags & SYSOP_ONLY) && !(m->privs & SYSOP_CMD)))
 		return -1;
+		if (m->privs & WAS_ANONY)
+			m->privs = (Mbax25perms | WAS_ANONY);
 		return 0;
 #endif
 	case AF_LOCAL:
@@ -563,7 +576,12 @@ int inconf;
 	    }
         }
         bbscolorchange (m, "0B");        
-        tprintf((m->sid & MBX_EXPERT) ? (m->sid & MBX_AREA) ? "(%-d/%-d)" : "" : Mbmenu, m->current, m->nmsgs);
+        if (m->sid & MBX_EXPERT)
+		tprintf((m->sid & MBX_AREA) ? "(%-d/%-d)" : "",  m->current, m->nmsgs);
+	else	{
+	        tprintf(Mbmenu, m->current, m->nmsgs);
+        	tprintf((Mbprompt) ? Mbprompt : Mbmenu2);
+	}
         bbscolorchange (m, "0A");
         tprintf (">\n");
         bbscolorchange (m, "0E");
@@ -774,12 +792,16 @@ time_t newuser;
 	if (!(m->privs & IS_BBS) && (m->sid & MBX_GFX))
 		colorfile (ANSILogin, m->colorset);
 
+#ifdef MBFWD
 #ifdef FBBFWD
 	if(Mfbb)
 		tputs(FWDlzw ? MboxIdFwdFBB : MboxIdFBB);
 	else
 #endif // fbbfwd
 	tputs(FWDlzw ? MboxIdFwd : MboxId);
+#else
+	tputs(MboxId);
+#endif
 
 	/* Say 'hello' only if user is not a bbs - WG7J */
 /*	if(!(m->sid & MBX_SID))	{	*/
@@ -811,7 +833,11 @@ time_t newuser;
 			tprintf (Only);
 		else
 			tprintf(CurUsers,BbsUsers);
+#ifdef MBFWD
 		if(!ThirdParty || !Mbfullsvc)
+#else
+                if(!ThirdParty)
+#endif
 			tputs(Mbwarning);
 		if (!newuser)	{
 			DisplayFile (NEWUSERfile, s);
@@ -950,11 +976,11 @@ struct mbx *m;
 		free(m->stdoutbuf);
 	free((char *)m->mbox);
 	Mbox[m->mbnum] = NULLMBX;
+	if ((m->state != MBX_FORWARD) && m->name && *m->name)
+		log(Curproc->output,"close MBOX from '%s'", m->name);
 	free((char *)m);
 	if (BbsUsers)
 		BbsUsers--;
-	if ((m->state != MBX_FORWARD) && m->name && *m->name)
-		log(Curproc->output,"close MBOX from '%s'", m->name);
 }
 
 /**********************************************************************/
@@ -993,7 +1019,10 @@ int dombexpand __ARGS((int argc,char *argv[],void *p));
 int dombslip __ARGS((int argc,char *argv[],void *p));
 int dombjheard __ARGS((int argc,char *argv[],void *p));
 int dombiproute __ARGS((int argc,char *argv[],void *p));
-int dombroute __ARGS((int argc,char *argv[],void *p));
+static int dosecurity __ARGS((int argc,char *argv[],void *p));
+#ifdef MBFWD
+extern int dombroute __ARGS((int argc,char *argv[],void *p));
+#endif
 extern int dobbshome __ARGS((int argc,char *argv[],void *p));
 static void gw_alarm __ARGS((void *p));
 static void gw_input __ARGS((int s,void *notused,void *p));
@@ -1023,8 +1052,8 @@ struct cmds DFAR Mbcmds[] = {
 #ifdef CALLBOOK
 	"CAll",		dombcall,	0, 0, NULLCHAR,
 #endif
-#ifdef SAMCALLB
-	"CAll",		dombcallbook,	0, 2, "Call callsign\nMultiple callsigns allowed per line",
+#if defined(CALLCLI) || defined(SAMCALLB)
+	"CAll",		dombcallbook,	0, 0, NULLCHAR,
 #endif
 #ifdef TUTOR
 	"CMd",		dombscript,	0, 0, NULLCHAR,
@@ -1049,7 +1078,9 @@ struct cmds DFAR Mbcmds[] = {
 	"Get",		dombget,	0, 0, NULLCHAR,
 	"GRoup",	dombgroup,	0, 2, "GROUP action groupname",
 	"Help",		dombhelp,	0, 0, NULLCHAR,
+#if (defined(ASKHOME) || defined(WPAGES))
 	"HOme",         dobbshome,	0, 0, NULLCHAR,
+#endif
 	"Info",		dombhelp,	0, 0, NULLCHAR,
 /* next entry out of order DELIBERATELY, to make "I" info, not iheard! */
 	"IHeard",	doipheard,	0, 0, NULLCHAR,
@@ -1074,7 +1105,7 @@ struct cmds DFAR Mbcmds[] = {
 	"Quit",		domboxbye,	0, 0, NULLCHAR,
 /* next entry out of order DELIBERATELY, to make "Q" quit, not query! */
 #if defined(CALLCLI) || defined(SAMCALLB)
-	"QUEry",	dombcallbook,	0, 2, "Q callsign\nMultiple callsigns allowed per line",
+	"QUEry",	dombcallbook,	0, 0, NULLCHAR,
 #endif
 	"QUOte",	dombquote,	0, 0, NULLCHAR,
 	"Read",		doreadmsg,	0, 0, NULLCHAR,
@@ -1082,8 +1113,11 @@ struct cmds DFAR Mbcmds[] = {
 #ifdef RMAIL
 	"RMAil",	dombrmail,	0, 2, "RMAIL destbbs",
 #endif
+#ifdef MBFWD
 	"ROute",	dombroute,	0, 2, "ROute address",
+#endif
 	"Send",		dosend,		0, 0, NULLCHAR,
+	"SECurity",	dosecurity,	0, 0, NULLCHAR,
 	"SET",		dombset,	0, 2, "SET A|C|F|M|N|S|SI|X",
 #ifdef TIPMAIL
 	"SLip",		dombslip,	0, 0, NULLCHAR,
@@ -1144,10 +1178,19 @@ int i;
 char *newargv[2];
 unsigned char specialfound = 0;
 int inbid = 0, sendtype = 0;
+struct customcmd *cus;
 
 	/* Skip any spaces at the begining */
 	for(cp = m->line;isspace(*cp);++cp)
 		;
+
+	for(cus = Mbcustom; cus; cus = cus->next)
+		if(!strnicmp (cp, cus->name, strlen(cus->name)))	{
+			strcpy (m->line, cus->macro);
+			cp = m->line;
+			break;
+		}
+	
 	if (tolower (*cp) == 's')
 		sendtype = 1;		/* a 'send' command, of some form */
 
@@ -1428,7 +1471,7 @@ int argc;
 char *argv[];
 void *p;
 {
-char buf[8], *newargv[3];
+char *newargv[3];
 
 	if(InetCallserver!=NULLCHAR){
 		newargv[0] = "C";
@@ -1446,7 +1489,7 @@ char buf[8], *newargv[3];
 
 #endif /*CALLBOOK*/
 
-#if defined(CALLCLI)  || defined(SAMCALLB)
+#if defined(CALLCLI)  || defined(SAMCALLB) || defined(CALLSERVER)
 static int
 dombcallbook(argc,argv,p)
 int argc;
@@ -1458,8 +1501,8 @@ char buf[8], *newargv[3];
 extern char *Callserver;
 int req, ret = 0;
 
-	if(argc > 2){
-        tputs("Usage: Q callsign [callsign] [...]\n");
+	if(argc < 2){
+	        tprintf("Usage: %s callsign [callsign] [...]\n", (*argv[0] == 'q') ? "QUEry" : "CAll");
 		return -1;
 	}
 	m = (struct mbx *) p;
@@ -1477,12 +1520,15 @@ int req, ret = 0;
 		if (argv[req] == NULLCHAR) return ret;
 		log(m->user, "%s checking callbook: %s",m->name,argv[req]);
 		if (!Callserver || !*Callserver)	{
+#if (defined(SAMCALLB) || defined(CALLSERVER))
 #ifdef SAMCALLB
 			cb_lookup (Curproc->output, argv[req], (FILE *) 0);
 #else
 			cb_lookup (Curproc->output, argv[req]);
 #endif
-			ret = 0;
+#endif
+			tprintf ("Callbook Services Not Configured.\n");
+			return 0;
 		} else	{
 			m->startmsg = mallocw(80);  /* is freed each time by gw_connect() */
 			sprintf(m->startmsg,"%s\n", argv[req]);
@@ -1493,7 +1539,7 @@ int req, ret = 0;
 	}
 	return ret; /* It looks like all possible returns are zero anyway!    */
 }
-#endif
+#endif /* CALLCLI || SAMCALLB || CALLSERVER */
 
 
 extern int Mbloophold;
@@ -1524,6 +1570,10 @@ char returnreceipt = 0, nosig = 0;
 int foundCTLz = 0;
 int c;
 long here, datastart;
+int recvsize;
+int userlevelending = 0;
+register int i;
+long messagesize;
 
 #ifdef RLINE
 struct tm t;
@@ -1533,15 +1583,11 @@ char origdate[ODLEN];
 char origbbs[OBLEN];
 char fwdbbs[NUMFWDBBS][FWDBBSLEN+1];
 int myfwds = 0;
-register int i;
 int zulu = 0;
 int check_r = 0, check_r2 = 0;
 int found_r = 0, wrotedata = 0;
 int loops = 0;
 char Me[15];
-int recvsize;
-long messagesize;
-int userlevelending = 0;
 
 
 	origdate[0] = '\0';
@@ -1603,20 +1649,25 @@ int userlevelending = 0;
 		m->to = host_or_wpage_exp (m->to, 1, 0);
 
 
-#ifdef WPAGES
+#ifdef RLINE
 	check_r2 = 1;
 #endif
 #ifdef TUTOR
 	if (!(m->sid & MBX_SID))	{
+		char tmp[MBXLINE+1];
+		memcpy (tmp, m->line, MBXLINE+1);
 		sprintf (m->line, "%s - %s", m->origto, m->to);
 		mbscripthook (m, "dosend.sys");
+		memcpy (m->line, tmp, MBXLINE+1);
 	}
 #endif
 	if(m->stype == 'R' && !(m->sid & MBX_SID))
 		if (mbx_reply(argc,argv,m,&cclist,&rhdr) == -1)
 			return 0;
+#ifdef RLINE
 		else
 			check_r2 = 0;
+#endif
 	if((cp = rewrite_address(m->to)) != NULLCHAR)
 		if(stricmp(m->to,cp) != 0)	{
 			m->origto = m->to;
@@ -1644,7 +1695,11 @@ int userlevelending = 0;
 		return 0;
 	}
 
+#ifdef MBFWD
 	if( ((!Mbfullsvc || !ThirdParty) && !(m->privs & SYSOP_CMD)) || (m->privs & NO_3PARTY) )
+#else
+        if( ((!ThirdParty) && !(m->privs & SYSOP_CMD)) || (m->privs & NO_3PARTY) )
+#endif
 		if(thirdparty(m) == 0)	{
 			if (m->sid & MBX_SID)
 				tputs ("NO - ");
@@ -1777,7 +1832,7 @@ int userlevelending = 0;
 			}
 #endif
 			free (rhdr);
-			return 0;
+			return -1;
 		}
 	} else				/* Replying to a message */
 		tprintf("Subject: %s\n",m->line);
@@ -1788,8 +1843,8 @@ int userlevelending = 0;
 	if(!check_r) {
 #endif
 		mbx_data(m,cclist,rhdr, returnreceipt);
-		wrotedata = 1;
 #ifdef RLINE
+		wrotedata = 1;
 	}
 #endif
 	free(rhdr);
@@ -1832,9 +1887,9 @@ int userlevelending = 0;
 			tprintf("\007The system doesn't know where to route this message..\nSuggest you abort this message and re-enter!\n");
 		tprintf("Enter %smessage%s%s",(m->stype == 'F') ? "a personal " : "",
 			(m->stype == 'F') ? " to precede the forwarded message.\n" : ".  ", Howtoend);
+		bbscolorchange (m, "07");
 	}
 
-	bbscolorchange (m, "07");
 #if 0	/* now in mbx_data() */
 	/* Add a return receipt line, if requested */
 	if (returnreceipt)	{
@@ -1845,6 +1900,7 @@ int userlevelending = 0;
 #endif
 	datastart = ftell (m->tfile);
 	m->inmessage = 1;
+#ifdef RLINE
 	if(Rfwdcheck) {		/* checking sender here JUST IN CASE R: line is bad or missing */
 		for(i=0;i<Numfwds;i++) {
 			if(!stricmp(MyFwds[i],m->name)) {
@@ -1854,6 +1910,7 @@ int userlevelending = 0;
 			}
 		}
 	}
+#endif
 	while(!foundCTLz && ((recvsize = mbxrecvline(m)) != -1))	 {
 		pwait (NULL);		/* just in case sender is hosing us */
 		if ((cp = strchr (m->line, CTLZ)) != NULLCHAR)	{
@@ -2084,7 +2141,9 @@ int userlevelending = 0;
 				fprintf(m->tfile,"%s",m->line);
 				if (recvsize != - 2)
 					putc ('\n', m->tfile);
+#ifdef RLINE
 			}
+#endif
 		} else {	/* CTLZ or /ex */
 #ifdef RLINE
 			if(check_r) {
@@ -2121,7 +2180,7 @@ int userlevelending = 0;
 #endif
 		del_list(cclist);
 /*     	        free(rhdr); */	/*Just in case*/
-		return 0;
+		return -1;
 	}
 	m->inmessage = 0;
 	if (m->stype == 'F') {	/* type == 'F' */
@@ -2214,12 +2273,17 @@ int userlevelending = 0;
 		if((cp = strchr(buf,'.')) != NULLCHAR)
 			*cp = '\0';
 		strupr(buf);
-		tprintf ("\n*** Message forwarding to: %s\n*** MID: ", m->to);
+		tprintf ("\n*** Message forwarding to: %s\n", m->to);
+#ifdef MBFWD
+		tprintf ("*** MID: ");
 		if (m->tomsgid)
 			tprintf (m->tomsgid);
 		else
 			tprintf ("%ld_%s", lastsentid, buf);
-		tprintf ("    Size: %ld\n\n", messagesize);
+		tprintf ("    Size: %ld bytes\n\n", messagesize);
+#else
+                tprintf ("*** Size: %ld bytes\n\n", messagesize);
+#endif
 		/* Instead of kicking off the smtp now, let it happen in a short time.
 		 * That way the user gets the prompt back immediately, and the smtp kick
 		 * will run when the user most likely is working on typing the next command.
@@ -2405,6 +2469,7 @@ register int tnew, ttotal, thold;
 	m->lastread = 0;
 	strcpy (oldarea, m->area);
 	strcpy (m->area, area);
+	strlwr(m->area);
 	if (!lockit (m))		{
 		/* only read last read message-id if this is not a bbs,
 		 * current area is a public area and not 'help'
@@ -2413,7 +2478,7 @@ register int tnew, ttotal, thold;
 		 */
 
 		if(!(m->sid & MBX_SID))
-			if( (stricmp(area,"help") && isarea(area)) || !strnicmp(m->area,"sys",3) || (m->privs & SYSOP_CMD))
+			if( (stricmp(m->area,"help") && isarea(m->area)) || !strnicmp(m->area,"sys",3) || (m->privs & SYSOP_CMD))
 				getlastread(m);
 		pwait (NULL);
 		sprintf (buf, "%s/control/%s", Mailspool, m->area);
@@ -2668,6 +2733,7 @@ int setit;
 	closenotes(m);
 	m->nmsgs = m->newmsgs = m->current = 0;
 	strcpy(m->area,area);
+	strlwr(m->area);
 	nntp_name_expansion (m->area);
 
 #ifdef USERLOG
@@ -2677,7 +2743,7 @@ int setit;
 	 * read in all cases if a SYSOP
 	 */
 	if(!(m->sid & MBX_SID))
-		if( (stricmp(area,"help") && isarea(area)) || !strnicmp(m->area,"sys",3) || (m->privs & SYSOP_CMD))
+		if( (stricmp(m->area,"help") && isarea(m->area)) || !strnicmp(m->area,"sys",3) || (m->privs & SYSOP_CMD))
 			getlastread(m);
 #endif
 	scanmail(m);
@@ -2707,6 +2773,10 @@ struct nrroute_tab *rp;
     sockmode(s,SOCK_ASCII);
     child = newproc("gw supervisor",256,gw_superv,0,Curproc,m,0);
     tputs("Trying...");
+    if((fsocket->sa_family != AF_NETROM) && (fsocket->sa_family != AF_AX25))
+	m->privs &= ~NO_ESCAPE;
+
+
     if(m->privs & NO_ESCAPE)
         tputc('\n');
     else {
@@ -2766,7 +2836,10 @@ struct nrroute_tab *rp;
             m->startmsg = NULLCHAR;
         }
 
-        return 0;
+	if(m->privs & NO_ESCAPE)
+		return 2;
+	else
+	        return 0;
 	}
     /* The user did not type the escape character */
 	killproc(child);
@@ -2792,7 +2865,15 @@ struct nrroute_tab *rp;
 	gwa->t.func = gw_alarm;
 	gwa->t.arg = (void *) gwa;
 	start_timer(&gwa->t);
-	/* Fork off the receive process */
+        if(m->privs & NO_ESCAPE)        {
+	        seteol(s,"\r");
+        	seteol(Curproc->input,"\r");
+        	seteol(Curproc->output,"\r");
+                sockmode(s, SOCK_BINARY);
+                sockmode(Curproc->input, SOCK_BINARY);
+                sockmode(Curproc->output, SOCK_BINARY);
+        }
+ 	/* Fork off the receive process */
     child = newproc("gw in",1024,gw_input,s,m,Curproc,0);
 
 	for(;;){
@@ -2815,6 +2896,7 @@ struct nrroute_tab *rp;
 	free((char *)gwa);
 	close_s(s);
 	killproc(child); /* get rid of the receive process */
+	sockmode(Curproc->input,SOCK_ASCII);
     if(m->family == AF_INET)
 		tprintf("%c%c%c\n",IAC,WONT,TN_ECHO);
 #ifdef TTYCALL
@@ -2823,7 +2905,10 @@ struct nrroute_tab *rp;
 	    ismyaddr((int32)((struct sockaddr_in *) fsocket)->sin_addr.s_addr))
 	    return 2;		/* magic success code to avoid BBS chaining */
 #endif
-	return 0;
+	if(m->privs & NO_ESCAPE)
+		return 2;
+	else
+		return 0;
 }
 
 static void
@@ -2846,13 +2931,9 @@ char response[4];
 		*cp = '\0';
 	strupr(cp1);
 
-#ifdef notdef
-    while((c = recvchar(s)) != EOF)
-		tputc(c);
-#endif
     while((c = recvchar(s)) != EOF){
-		if(c != IAC){
-			tputc((char)c);
+                if((m->privs & NO_ESCAPE) || (c != IAC))        {
+ 			tputc((char)c);
 			continue;
 		}
 		/* IAC received, get command sequence */
@@ -3328,6 +3409,7 @@ char stype, *cp = NULLCHAR;
         /*Finish smtp headers*/
         fprintf(m->tfile,"\n");
 
+#ifdef MBFWD
 	/* RFC headers in data area, unless this is a "SC" message */
         if(m->stype != 'C' && Smtpheaders && m->origbbs == NULLCHAR)	{
         	char *cp;
@@ -3384,6 +3466,7 @@ char stype, *cp = NULLCHAR;
 		}
 		fputs("\n\n", m->tfile);
 	}
+#endif /* MBFWD */
 	return 0;
 }
 
@@ -3495,9 +3578,9 @@ int didrose = 0;
 
     if(MBSecure)
 #ifdef NETROM
-        if((m->family != AF_AX25) && (m->family != AF_NETROM)) {
+        if((m->family != AF_AX25) && (m->family != AF_NETROM) && (m->privs & WAS_ANONY)) {
 #else
-		if(m->family != AF_AX25) {
+	if((m->family != AF_AX25) && (m->privs & WAS_ANONY)) {
 #endif
             tputs(Noperm);
         mail_error("%s: gateway denied (secure mode): %s\n",m->name,cmd_line(argc,argv,m->stype));
@@ -3637,6 +3720,53 @@ int didrose = 0;
 #endif /* AX25 */
 
     return 0;
+}
+
+struct perms {
+	char  *label;
+	long  maskvalue;
+	short sense;
+} DFAR permlevels[] = {
+	{"Reading files",		0x00000001,		1},
+	{"Creating files",		0x00000002,		1},
+	{"Writing/deleting files",	0x00000004,		1},
+	{"AX25 Gateway usage",		0x00000008,		1},
+	{"Netrom gateway usage",	0x00000020,		1},
+	{"Ampr telnet usage",		0x00020000,		1},
+	{"Non-ampr telnet usage",	0x00000010,		1},
+	{"Conference Bridge access",	0x00008000,		0},
+	{"Sending email",		0x00000400,		0},
+	{"Reading email",		0x00000800,		0},
+	{"Sending non-sysop email",	0x00001000,		0},
+	{"BBS forwarding access",	0x00002000,		1},
+	{"Special gateway access",	0x00010000,		1},
+	{"SYSOP access",		0x00000040,		1},
+#ifdef TIPMAIL
+	{"SLIP access via TIPMAIL",	0x00100000,		0},
+#endif
+	NULLCHAR
+};
+
+static int
+dosecurity(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+struct mbx *m;
+struct perms *pm;
+char *isit;
+
+	m = (struct mbx *) p;
+	tprintf ("Your current security level profile:\n");
+	for (pm = permlevels; pm->label; pm++)	{
+		if (pm->sense)
+			isit = (m->privs & pm->maskvalue) ? "is" : "NOT";
+		else
+			isit = (!(m->privs & pm->maskvalue)) ? "is" : "NOT";
+		tprintf("     %-26.26s %3.3s enabled\n", pm->label, isit);
+	}
+	return 0;
 }
 
 #endif /* MAILBOX */

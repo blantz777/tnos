@@ -54,6 +54,8 @@
 #include "gps.h"
 #include "rip.h"
 
+void dump __ARGS((struct iface *iface,int direction,unsigned type,struct mbuf *bp));
+void raw_dump __ARGS((struct iface *iface,int direction,struct mbuf *bp));
 static int dostart __ARGS((int argc,char *argv[],void *p));
 static int dostop __ARGS((int argc,char *argv[],void *p));
 #ifdef WPAGES
@@ -90,9 +92,10 @@ int news0 __ARGS((int argc,char *argv[],void *p));
 int news1 __ARGS((int argc,char *argv[],void *p));
 #endif
 #if defined(TNOS_68K) || defined(UNIX)
-extern void screendaemon __ARGS((int i, char *v1, void *v2));
+extern void screendaemon __ARGS((int i, void *v1, void *v2));
 #endif
 
+extern int dosecurity __ARGS((int argc,char *argv[],void *p));
 extern int docolor __ARGS((int argc,char *argv[],void *p));
 extern int dostatline __ARGS((int argc,char *argv[],void *p));
 extern int doprompt __ARGS((int argc,char *argv[],void *p));
@@ -112,7 +115,11 @@ int conv0 __ARGS((int argc,char *argv[],void *p));
 int conv1 __ARGS((int argc,char *argv[],void *p));
 int doconvers __ARGS((int argc,char *argv[],void *p));
 int doconf __ARGS((int argc,char *argv[],void *p));
+#endif
 
+#ifdef TCPGATE
+int tcpgate1 __ARGS((int argc,char *argv[],void *p));
+int tcpgate0 __ARGS((int argc,char *argv[],void *p));
 #endif
 
 #ifdef  AX25
@@ -606,6 +613,7 @@ struct cmds DFAR Cmds[] = {
 	"rspf",		dorspf,		0, 0, NULLCHAR,
 #endif	/* RSPF */
 	"session",	dosession,	0, 0, NULLCHAR,
+	"security",	dosecurity,	0, 0, NULLCHAR,
 #ifdef UNIX
 	"sessmgr",	dosessmgr,	0, 0, NULLCHAR,
 #endif
@@ -1121,6 +1129,9 @@ static struct cmds DFAR Startcmds[] = {
 	"rlogin",	rlogin1,	256, 0, NULLCHAR,
 #endif
 	"smtp",		smtp1,		512, 0, NULLCHAR,
+#ifdef TCPGATE
+        "tcpgate",      tcpgate1,       256, 3, "start tcpgate <tcp port> <host:service>",
+#endif
 #ifdef MAILBOX
 	"telnet",	telnet1,	256, 0, NULLCHAR,
 #ifdef ALLSERV
@@ -1193,6 +1204,9 @@ static struct cmds DFAR Stopcmds[] = {
 	"rlogin",	rlogin0,	0, 0, NULLCHAR,
 #endif
 	"smtp",		smtp0,		0, 0, NULLCHAR,
+#ifdef TCPGATE
+        "tcpgate",      tcpgate0,       0, 2, "stop tcpgate <tcp port>",
+#endif
 #ifdef	MAILBOX
 	"telnet",	telnet0,	0, 0, NULLCHAR,
 #ifdef ALLSERV
@@ -1217,7 +1231,7 @@ int argc;
 char *argv[];
 void *p;
 {
-    int insave,outsave, swapped = 0;
+    int insave = 0,outsave = 0, swapped = 0;
 
     if(Curproc->input == Command->input)	{
 	    insave = Curproc->input;

@@ -28,6 +28,8 @@ char *cp, origchar = 0;
 	if (!searchlen)
 		searchlen = strlen (searchfor);
 	size = filelength (fileno(fp));
+	if (size < entrysize)
+		return (-1);
 	size /= entrysize;
 	high = size - 1;
 	index = start = size / 2;

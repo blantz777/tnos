@@ -46,7 +46,7 @@ int check;		/* 0 if checksum test is to be bypassed */
 
 	ntohtcp(&seg,bpp);
 
-	fprintf(fp,"TCP: %u->%u Seq x%lx",seg.source,seg.dest,seg.seq,seg.ack);
+	fprintf(fp,"TCP: %u->%u Seq x%lx",seg.source,seg.dest,seg.seq);
 	if(seg.flags.ack)
 		fprintf(fp," Ack x%lx",seg.ack);
 	if(seg.flags.congest)

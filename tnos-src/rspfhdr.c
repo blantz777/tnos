@@ -37,7 +37,8 @@ struct pseudo_header *ph;
  	 * all-zero checksum from no checksum at all
 	 */
 	if((checksum = cksum(ph,bp,ph->length)) == 0)
-		checksum = 0xffffffff;
+		/* was checksum = 0xffffffff - odd, since this is an int16! */
+		checksum = 0xffff;
 	put16(ck,checksum);
 	return bp;
 }

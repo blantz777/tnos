@@ -197,7 +197,11 @@ int s;
 #else
 	if (access(path,0x80)) {
 #endif
+#ifdef UNIX
+		if (mkdir(path, 0777)) {
+#else
 		if (mkdir(path)) {
+#endif
 			tprintf("Can't create %s: %s\n",path,sys_errlist[errno]);
 			if(s)
 				usprintf(s,fatal,path);
@@ -816,10 +820,12 @@ void *p;
 		if(check_system())
 			return;
 
+#ifndef UNIX
 	if(availmem() < Memthresh) {
 		start_timer(&sp->nntpt);
 		return;
 	}
+#endif
 
 	/* check connection window */
 	time(&currtime);
@@ -2629,6 +2635,7 @@ int t;
 	return f;
 }
 
+#if 0 /* now in cmdparse.c */
 /* Subroutine for setting and displaying int variables (with range check) */
 int
 setintrc(var, label, argc, argv, minval, maxval)
@@ -2653,5 +2660,6 @@ int16 maxval;
 	}
 	return 0;
 }
+#endif
 #endif /* NNTPS */
 

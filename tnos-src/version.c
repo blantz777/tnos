@@ -7,7 +7,7 @@
 #include "cmdparse.h"
 #include "commands.h"
 
-#define VERSION "1.10"
+#define VERSION "1.11"
 
 #ifdef UNIX
 char Version[] = "KO4KS-TNOS/Linux v"VERSION;
@@ -65,6 +65,11 @@ void *p;
 	DisplayFile (VersionFile,Curproc->output);
 #else
 int k;
+
+/* this is to quiet warnings when compiling as mkvers.c */
+    if (argc || argv || p)
+    	k = 0;
+
 
 #ifdef VERSION_ON_FILE
 #define tprintf printf
@@ -156,13 +161,9 @@ int k;
 #if (defined(SAMCALLB) || defined(CALLCLI) || defined(CONVERS) || defined(NNTP) || defined(NNTPS) || defined(POP2CLIENT) || defined(POP3CLIENT) || defined(RLOGINCLI) || defined(RDATE))
 	tputs("            ");
 
-#ifdef CALLCLI
-	tputs("  CALLBOOK (CD-ROM)");
-#endif /* CALLCLI */
-
-#ifdef SAMCALLB
-	tputs("  CALLBOOK (SAM)");
-#endif /* SAMCALLB */
+#if defined(CALLCLI) || defined(SAMCALLB)
+	tputs("  CALLBOOK");
+#endif /* CALLCLI || SAMCALLB */
 
 #ifdef CONVERS
 	tputs("  CONVERS");
@@ -335,6 +336,12 @@ int k;
 	tputs("     Virtual Memory storage routines   ");
 	k++;
 #endif
+#ifdef UMB
+	if (!(k % 2))
+		tputs("\n");
+	tputs("     DOS Upper Memory Block routines   ");
+	k++;
+#endif
 #ifdef TUTOR
 	if (!(k % 2))
 		tputs("\n");
@@ -488,7 +495,7 @@ int k;
 	tputs("EMS/Disk swapping when shelling out to MS-DOS\n");
 #endif
 #ifdef UNIX
-    tputs("Linux/Unix/POSIX modifications by Brandon S. Allbery\n");
+    tputs("Linux/Unix/POSIX modifications by Brandon S. Allbery & Brian A. Lantz\n");
 #endif
 
 #ifdef MONITOR

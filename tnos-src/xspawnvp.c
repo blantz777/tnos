@@ -15,4 +15,3 @@ char *argv[];                    /* array of pointers to arguments */
 {
     return( xspawnvpe( modeflag, path, argv, NULL ));
 }
-

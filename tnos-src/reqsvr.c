@@ -16,10 +16,8 @@
 #include "dirutil.h"
 #include "files.h"
 #include "smtp.h"
+#include "commands.h"
 
-static void rmailit __ARGS((FILE *fp,char *from, char *to, char *subject,long startat));
-static int handleError __ARGS((FILE *fp,char *from, char *str));
-void parseheader __ARGS((FILE *fp,char *from, char *subject, char *buf,long *startat));
 extern int mailuser __ARGS((FILE *data,char *from,char *to,char *origto));
 extern int groupcommand __ARGS((char *action,char *group,char *user,int local, FILE **out, FILE *in));
 extern char DAEMONSTR[], Version[];
@@ -27,13 +25,23 @@ extern char *skipwhite __ARGS((char *));
 extern char *skipnonwhite __ARGS((char *));
 extern char *Mbfwdinfo;
 extern char shortversion[], SysMessage[];
+#ifdef RMAIL
+static void rmailit __ARGS((FILE *fp,char *from, char *to, char *subject,long startat));
+#endif
+#if defined(REQSVR) || defined(RMAIL) || defined(DELEGATE)
+static int handleError __ARGS((FILE *fp,char *from, char *str));
+#endif
+static void getfield __ARGS((char *into, char *from, int fieldtype));
+
+char *reqsvr_filter_subject = NULLCHAR;
+
 
 static char DAEMONSTR[] = "%sREQSVR@%s (Mail Delivery Subsystem)\n";
 
 int
-rdaemon(data, from, to, msg, msgtype, mode)
+rdaemon(data, replyto, from, to, msg, msgtype, mode)
 FILE *data;		/* pointer to rewound data file */
-char *from, *to, *msg, msgtype;
+char *replyto, *from, *to, *msg, msgtype;
 int mode;
 {
 time_t t;
@@ -72,7 +80,9 @@ long mid;
 		fprintf(tfile,DAEMONSTR,Hdrs[FROM],Hostname);
 	else
 		fprintf(tfile,"%s%s\n",Hdrs[FROM],from);
-	fprintf(tfile,"%s%s\n",Hdrs[TO], orgto);
+	fprintf(tfile,"%s%s\n",Hdrs[TO], strlwr(orgto));
+	if (replyto != NULLCHAR)
+		fprintf(tfile, "%s%s\n", Hdrs[REPLYTO], replyto);
 	fprintf(tfile,"%s%s\n\n",Hdrs[SUBJECT], msg);
 	pwait (NULL);
 	
@@ -99,15 +109,42 @@ long mid;
 	pwait (NULL);
 	return 0;
 }
-#if defined(REQSVR) || defined(RMAIL) || defined(DELEGATE)
+
+#if defined(REQSVR) || defined(RMAIL) || defined(DELEGATE) || defined(MAILFILTER)
+
+
+static void
+getfield (into, from, fieldtype)
+char *into, *from;
+int fieldtype;
+{
+char *cp, *temp;
+
+	cp = &from[strlen(Hdrs[fieldtype])];
+	if (*cp == '"')	{
+		cp++;
+		if ((temp = strchr (cp, '"')) != NULLCHAR)
+			cp = temp+1;
+	}
+	if ((temp = strchr (cp, '<')) != NULLCHAR)	{
+		cp = temp+1;
+		if ((temp = strchr (cp, '>')) != NULLCHAR)
+			*temp = 0;
+	}
+	if ((temp = strpbrk (cp, " \t")) != NULLCHAR)
+		*temp = 0;
+	strcpy (into, cp);
+}
+
 
 void
-parseheader (fp, from, subject, buf, startat)
+parseheader (fp, from, subject, to, bid, buf, startat)
 FILE *fp;
-char *from, *subject, *buf;
+char *from, *subject, *to, *bid, *buf;
 long *startat;
 {
 char *cp, *temp;
+int fieldtype;
 
 	rewind (fp);
 	subject[0] = from[0] = 0;
@@ -115,23 +152,10 @@ char *cp, *temp;
 		if(buf[0] == '\n')
 			break;
 		rip (buf);
-		if (htype(buf) == FROM)		{
-			cp = &buf[strlen(Hdrs[FROM])];
-			if (*cp == '"')	{
-				cp++;
-				if ((temp = strchr (cp, '"')) != NULLCHAR)
-					cp = temp+1;
-			}
-			if ((temp = strchr (cp, '<')) != NULLCHAR)	{
-				cp = temp+1;
-				if ((temp = strchr (cp, '>')) != NULLCHAR)
-					*temp = 0;
-			}
-			if ((temp = strpbrk (cp, " \t")) != NULLCHAR)
-				*temp = 0;
-			strcpy (from, cp);
-		}
-		if (htype(buf) == SUBJECT)	{
+		fieldtype = htype(buf);
+		if (fieldtype == FROM)
+			getfield (from, buf, fieldtype);
+		if (fieldtype == SUBJECT)	{
 			cp = &buf[strlen(Hdrs[SUBJECT])];
 			cp = skipwhite(cp);
 			if (*cp == '"')	{
@@ -141,6 +165,10 @@ char *cp, *temp;
 			}
 			strcpy (subject, cp);
 		}
+		if ((to != NULLCHAR) && (fieldtype == TO))
+			getfield (to, buf, fieldtype);
+		if ((bid != NULLCHAR) && (fieldtype == MSGID))
+			getfield (bid, buf, fieldtype);
 	}
 	*startat = ftell (fp);
 	if (fgets(buf,128,fp) != NULLCHAR)	{
@@ -162,9 +190,9 @@ FILE *fp;
 char *from, *str;
 {
 	rewind (fp);
-	rdaemon (fp, NULLCHAR, from, str, 'P', 1);
+	rdaemon (fp, NULLCHAR, NULLCHAR, from, str, 'P', 1);
 	rewind (fp);
-	rdaemon (fp, NULLCHAR, NULLCHAR, str, 'P', 1);
+	rdaemon (fp, NULLCHAR, NULLCHAR, NULLCHAR, str, 'P', 1);
 	return 0;	/* pass the message back */
 }
 
@@ -194,7 +222,7 @@ char *thisto;
 			continue;
 		pwait (NULL);
 		fseek (fp, startat, SEEK_SET);
-		rdaemon (fp, from, thisto, subject, 'P', 0);
+		rdaemon (fp, NULLCHAR, from, thisto, subject, 'P', 0);
 	}
 }
 
@@ -207,7 +235,7 @@ char *from;
 char buf[512], subject[256], realfrom[128], *to = NULLCHAR;
 long startat;
 
-	parseheader (fp, realfrom, subject, buf, &startat);
+	parseheader (fp, realfrom, subject, NULLCHAR, NULLCHAR, buf, &startat);
 	if (realfrom[0] && subject[0])		{
 		while(fgets(buf,512,fp) != NULLCHAR)	{
 			if(buf[0] == '\n')
@@ -236,7 +264,7 @@ long startat;
 
 
 
-#ifdef REQSVR
+#if defined(REQSVR) || defined(MAILFILTER)
 int
 reqsvr (fp, from)
 FILE *fp;
@@ -248,11 +276,15 @@ char subject[LINELEN], *file, cmd, *cp = path, action = 'I', *ptr, *ptr2;
 int anony = 1, mode = RETR_CMD, found = 0, first = 0;
 FILE *out, *out2;
 long prev, msgdata, privs;
-unsigned attr;
+unsigned attr = 0;
 #ifdef SAMCALLB
 int err;
 #endif
-	parseheader (fp, realfrom, subject, buf, &prev);
+	parseheader (fp, realfrom, subject, NULLCHAR, NULLCHAR, buf, &prev);
+	if (reqsvr_filter_subject)	{
+		strcpy (subject, reqsvr_filter_subject);
+		reqsvr_filter_subject = NULLCHAR;
+	}
 	sprintf(buf,"%s/reqsvr.log",Spool);
 	if((out = fopen(buf,APPEND_TEXT)) != NULLFILE)	{
 		time_t t;
@@ -450,13 +482,13 @@ ioerror:						sprintf (buf, "IO Error %s", subject);
 									 	case 'S':
 									 		sprintf (buf, "Subscribe %s/%s", file, cp);
 									 		fseek (fp, msgdata, SEEK_SET);
-									 		rdaemon (fp, NULLCHAR, ptr, buf, 'P', 0);
+									 		rdaemon (fp, NULLCHAR, NULLCHAR, ptr, buf, 'P', 0);
 									 		break;
 									 	case 'I':
 									 		sprintf (buf, "Inform %s/%s", file, cp);
 											if (out2 != NULLFILE)
 												rewind (out2);
-									 		rdaemon (out2, NULLCHAR, ptr, buf, 'P', 0);
+									 		rdaemon (out2, NULLCHAR, NULLCHAR, ptr, buf, 'P', 0);
 									 		break;
 									}
 								}
@@ -468,6 +500,8 @@ complete:					if (out != NULLFILE)	{
 							fclose (out);
 							out = NULLFILE;
 						}
+						if (!strnicmp (subject, "uploadblind", 11) || !stricmp (subject, "ub"))
+							goto done;
 						goto okay;
 					case 'd':	/* download */
 						if ((out = fopen (file, READ_TEXT)) == NULLFILE)
@@ -475,7 +509,7 @@ complete:					if (out != NULLFILE)	{
 okay:						sprintf (buf, "Accepted %s", subject);
 						if (out != NULLFILE)
 							rewind (out);
-						rdaemon (out, NULLCHAR, realfrom, buf, 'P', 0);
+						rdaemon (out, NULLCHAR, NULLCHAR, realfrom, buf, 'P', 0);
 						if (out != NULLFILE)
 							fclose (out);
 				}

@@ -39,6 +39,13 @@ extern int Numrows,Numcols;
 
 #ifdef ALLSERV
 
+static void backspace __ARGS((void));
+static void space __ARGS((void));
+static void switchattr __ARGS((void));
+static void tochatline __ARGS((struct session *sp,int gothere));
+static void fromchatline __ARGS((struct session *sp));
+void clrchatline __ARGS((struct session *sp));
+
 static int  Lastsize = 1;
 static char Lastline[LINESIZE+1] = "\n";
 

@@ -42,6 +42,8 @@ void displayStatLine (int offset, int phase);
 void statLineToggle (void);
 int dostatline (int argc, char *argv[], void *p);
 int DisplayFile (char *fname,int socket);
+void _strtime (char *str);
+void screendaemon (int i,void *v1,void *v2);
 
 
 int SYSback = 40, SYSfore = 37;
@@ -162,7 +164,7 @@ time_t tm;
 void
 screendaemon (i,v1,v2)
 int i;		/* Args not used */
-char *v1;
+void *v1;
 void *v2;
 {
 	for(;;){
@@ -209,7 +211,7 @@ char mybuf[100];
 	if (offset != 1)		{
 		sprintf (mybuf, statversion, Nsessions);
 		cputs (mybuf);
-		stop = 20;
+		stop = 10;
 		if (Nsessions < stop)
 			stop = Nsessions;
 		for(sp=Sessions; sp < &Sessions[stop];sp++)	{
@@ -260,9 +262,9 @@ char mybuf[100];
  		window (1,2,SCREENwidth,SCREENlength);
  		window (1,2 + iscmd,SCREENwidth,SCREENlength - (ScreenOwner->split * 2) - iscmd - 1);
 #else
- 		window (1,2 + iscmd,SCREENwidth,SCREENlength - (ScreenOwner->split * 2));
+ 		window (1,(int)(2 + iscmd),SCREENwidth,SCREENlength - (ScreenOwner->split * 2));
 #endif
-		gotoxy (origx, origy + offset + (offset * iscmd));
+		gotoxy (origx, (int)(origy + offset + (offset * iscmd)));
 		}
 	else	{
 #if 0
@@ -270,9 +272,10 @@ char mybuf[100];
 #else
 		window(1,1,SCREENwidth,SCREENlength - (ScreenOwner->split * 2));
 #endif
-		gotoxy (origx, origy + 1 + iscmd);
+		gotoxy (origx, (int)(origy + 1 + iscmd));
 	}
 	normvideo();
+	rflush();
 }
 
 /* Set status line on/off */

@@ -109,7 +109,7 @@ static char *Dtypes[] = {
 
 /* Following array used by domain query for type field */
 
-static char DFAR *Dtypes1[] = {
+static char * DFAR Dtypes1[] = {
 
  "A",          "1",       /* Host address */
  "NS",         "2",       /* Name server */
@@ -141,8 +141,10 @@ static char delim[] = " \t\r\n";
 static char delim[] = " \t\r\l";
 #endif
 
+#ifdef DSERVER
 static int dodomresolve __ARGS((int argc,char *argv[],void *p));
 static int dodnsquery __ARGS((int argc,char *argv[],void *p));
+#endif /* DSERVER */
 static int docache __ARGS((int argc,char *argv[],void *p));
 static int dosuffix __ARGS((int argc,char *argv[],void *p));
 static int dotranslate __ARGS((int argc,char *argv[],void *p));
@@ -154,7 +156,6 @@ static int docachesize __ARGS((int argc,char *argv[],void *p));
 static int docachewait __ARGS((int argc,char *argv[],void *p));
 
 static int dofileupdate __ARGS((int argc,char *argv[],void *p)); 
-static int dodns_ttl __ARGS((int argc,char *argv[],void *p));
 static int docachedump __ARGS((int argc,char *argv[],void *p));
 static int dosubnet_translate __ARGS((int argc,char *argv[],void *p));
 
@@ -166,7 +167,6 @@ static int dodnslist __ARGS((int argc,char *argv[],void *p));
 static int dodnsmaxw __ARGS((int argc,char *argv[],void *p));
 static int dodnsretry __ARGS((int argc,char *argv[],void *p));
 static int dodnstrace __ARGS((int argc,char *argv[],void *p));
-static int dodnsserver __ARGS((int argc,char *argv[],void *p));
 static int dodomlook __ARGS((int argc,char *argv[],void *p));
 
 static int check_ttl __ARGS((struct rr *rrlp));
@@ -196,8 +196,13 @@ static int isaddr __ARGS((char *s));
 static struct rr *resolver __ARGS((struct rr *rrlp));
 
 static void free_dhdr __ARGS((struct dhdr *));
+
+#ifdef DSERVER
+static int dodns_ttl __ARGS((int argc,char *argv[],void *p));
+static int dodnsserver __ARGS((int argc,char *argv[],void *p));
 static void proc_query __ARGS((int,void *,void *));
 static void drx __ARGS((int,void *,void *));
+#endif
 
 /**
  **     Domain Resolver Commands
@@ -215,8 +220,10 @@ static struct cmds DFAR Dcmds[] = {
 	"look",		dodomlook,		512, 2, "domain look \"<search text>\"",
 #endif
 	"maxwait",	dodnsmaxw,		0, 0, NULLCHAR,
+#ifdef DSERVER
 	"query",	dodnsquery,		512, 3, "domain query <dns hostid> <hostid> [type] [maxtries] [timeout-ms]",
 	"resolve",	dodomresolve,		512, 2, "domain resolve <hostid>",
+#endif /* DSERVER */
 	"retry",	dodnsretry,		0, 0, NULLCHAR,
 	"subnet",	dosubnet_translate,     0, 0, NULLCHAR,
 	"suffix",	dosuffix,		0, 0, NULLCHAR,
@@ -2410,6 +2417,7 @@ void *p;
     }
     return 0;
 }
+#endif /* DSERVER */
 
 /* Resolves a name using local cache,
    local domain file or DNS if configured
@@ -2640,8 +2648,6 @@ struct dhdr *dp;
 	free_rr(dp->additional);
     free((char *)dp);
 }
-
-#endif /* DSERVER */
 
 #ifdef ALLCMD
 int

@@ -1,0 +1,11 @@
+gopher.c is the gopher server code from Jon Lewis' cjc5a.zip
+collection modified for JNOS 1.10g implementation. 
+It's difference from the one in jnosx1.zip is date & size display for
+the "on the fly" made directory listings, and also it does not hide
+files with .ftp extension.
+
+If you want this, take gopher.c from here, and replace the one in
+jnosx1.zip with it.
+
+Enjoy!
+Selcuk Ozturk

@@ -4,13 +4,13 @@
 #include "mbuf.h"
 #include "trace.h"
 
-static struct outmp {
+struct outmp {
 	char out_line[9];   /* tty name */
 	char out_name[9];   /* user id */
 	int32 out_time; /* time on */
 };
 
-static struct whod {
+struct whod {
 	char wd_vers;
 	char wd_type;
 	char wd_fill[2];
@@ -26,6 +26,7 @@ static struct whod {
 };
 
 static int ntohrwhod __ARGS((struct whod *wp,struct mbuf **bpp));
+void rwho_dump __ARGS((FILE *fp,struct mbuf **bpp));
 
 void
 rwho_dump(fp,bpp)

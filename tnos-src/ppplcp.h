@@ -33,7 +33,11 @@ struct lcp_value_s {
 };
 
 /* Other configuration option values */
+#ifdef __GNUC__
+#define LCP_ACCM_DEFAULT	0xffffffffLU
+#else
 #define LCP_ACCM_DEFAULT	0xffffffffL
+#endif
 #define LCP_MRU_DEFAULT	1500
 #define LCP_MRU_HI	4096		/* High MRU limit */
 #define LCP_MRU_LO	128		/* Lower MRU limit */

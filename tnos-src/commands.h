@@ -205,6 +205,9 @@ int dorepeat __ARGS((int, char **, void *));
 void mail_error __ARGS((char *fmt, ...));
 int dosystime __ARGS((int argc,char *argv[],void *p));
 
+/* In mbfilter.c */
+int mbfilter __ARGS((FILE *fp,char *from,char *to));
+
 /* In merge.c */
 FILE *fopennew __ARGS((char *fname, char *mode));
 int merge __ARGS((char *fname));
@@ -261,7 +264,7 @@ int pop3stop    __ARGS((int argc,char *argv[],void *p));
 int dorarp __ARGS((int argc,char *argv[],void *p));
 
 /* In reqsvr.c: */
-int rdaemon __ARGS((FILE *data,char *from, char *to, char *msg, char msgtype, int mode));
+int rdaemon __ARGS((FILE *data,char *replyto, char *from, char *to, char *msg, char msgtype, int mode));
 int rmail __ARGS((FILE *fp,char *from));
 #ifdef REQSVR
 int reqsvr __ARGS((FILE *fp,char *from));
@@ -286,7 +289,7 @@ int doripttl __ARGS((int argc,char *argv[],void *p));
 int dordate __ARGS((int argc,char *argv[],void *p));
 
 /* In reqsvr.c: */
-void parseheader __ARGS((FILE *fp,char *from, char *subject, char *buf,long *startat));
+void parseheader __ARGS((FILE *fp,char *from, char *subject, char *to, char *bid, char *buf,long *startat));
 
 /* In timed.c */
 int time0 __ARGS((int argc,char *argv[],void *p));
@@ -323,7 +326,7 @@ int deleteserver __ARGS((int *mysocket));
 int installserver __ARGS((int argc,char *argv[],int *mysocket,char *listener,
 	int defport, char *procname,
 	void (*proc) __ARGS((int,void *,void *)),
-	int size, void *parm));
+	unsigned int size, void *parm));
 int dis1 __ARGS((int argc,char *argv[],void *p));
 int dis0 __ARGS((int argc,char *argv[],void *p));
 int echo1 __ARGS((int argc,char *argv[],void *p));

@@ -196,7 +196,7 @@ extern struct axlink Axlink[];
 #define	AX_SERVER	2	/* Passive, clone on opening */
 
 /* Max number of fake AX.25 interfaces for RFC-1226 encapsulation */
-#define NAX25       16
+#define NAX25       32
 
 #define	AXHEARD_PASS	0	/* Log both src and dest callsigns */
 #define	AXHEARD_NOSRC	1	/* do not log source callsign */

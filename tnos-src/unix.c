@@ -7,6 +7,9 @@
  * Especially when LakeSW.ampr.org lets 350K of SMTP mail pile up...
  */
 
+#ifdef linux
+#undef LITTLE_ENDIAN
+#endif
 #include <stdio.h>
 #include <ctype.h>
 #include <sys/types.h>

@@ -15,6 +15,7 @@
 #ifdef AX25
 #ifdef AUTOROUTE
 
+void ax25eavesdrop __ARGS((struct iface *iface,char *source,char *dest,struct mbuf *bp));
 int ax25_check_corruption __ARGS((struct ax25 *header));
 int ax25_legal			  __ARGS((char *call_ssid));
 int Ax25_autoroute = 0; /*auto-routing on by default*/

@@ -33,4 +33,3 @@ extern int cdecl addvect( int, int );
 #ifdef  __cplusplus
 }
 #endif
-

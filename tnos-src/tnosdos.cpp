@@ -111,7 +111,9 @@ extern struct session *Sessions;	/* Session descriptors themselves */
 extern struct session *Current;
 extern struct session *Command;
 extern struct session *Lastcurr;	/* Last non-command session */
+#ifdef TRACE
 extern struct session *Trace;
+#endif
 struct session *ScreenOwner;		/* Session currently displayed */
 }
 
@@ -207,7 +209,7 @@ FILE *fp;
 int size = 0;
 char buf[100];
 
-	if(fp = fopen(fname,READ_TEXT)) {
+	if((fp = fopen(fname,READ_TEXT)) != (FILE *)0) {
 		sendfile(fp,socket,ASCII_TYPE,0);
 		size = ftell (fp);
 		fclose(fp);
@@ -392,7 +394,11 @@ static short lastbeep = 0;
 		iscmd = 1;
 	window (1,1,SCREENwidth,(iscmd) ? 2 : 1);
 	tochk = Current;
+#ifdef TRACE
 	if ((Current == Trace) || (Current == Command))
+#else
+	if (Current == Command)
+#endif
 		tochk = Lastcurr;
 	attr = ((tr.attribute & 0x0f) << 4) + ((tr.attribute & 0x70) >> 4);
 	textattr ((offset == 1) ? tr.attribute : attr);

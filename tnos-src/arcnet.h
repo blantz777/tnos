@@ -43,4 +43,3 @@ int anet_output __ARGS((struct iface *iface,char dest[],char source[],int16 type
 void aproc __ARGS((struct iface *iface,struct mbuf *bp));
 
 #endif	/* _ARCNET_H */
-

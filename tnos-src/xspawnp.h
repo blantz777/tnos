@@ -20,4 +20,3 @@ extern int xspawnvpe( int, char *, char **, char ** );
 extern int xsystem( char * );
 
 extern int addvect( int, int );
-

@@ -65,14 +65,17 @@ extern void sortit __ARGS((char *fname,int entrysize, int searchsize, int strsiz
 void exp_function __ARGS((char *funcname, char *filename, char *fname,int theage,struct timer *thetimer,int strsize, int sortsize));
 int dooldbids __ARGS((int argc,char **argv,void *p));
 int dooldwpages __ARGS((int argc,char *argv[],void *p));
-static void Oldbidprocess __ARGS((int a,void *v1, void *v2));
 void Oldbidtick __ARGS((void *p));
-static void Oldwpagesprocess __ARGS((int a,void *v1, void *v2));
 void Oldwpagestick __ARGS((void *p));
+#ifdef EXPIRY
+static void Oldbidprocess __ARGS((int a,void *v1, void *v2));
 static int dotimer __ARGS((int argc,char **argv,void *p));
 static int doexpkick __ARGS((int argc,char **argv,void *p));
 static int doage __ARGS((int argc,char **argv,void *p));
-
+#endif
+#ifdef WPAGES
+static void Oldwpagesprocess __ARGS((int a,void *v1, void *v2));
+#endif
 
 #ifndef __BORLANDC__
 
@@ -99,6 +102,9 @@ struct tm *t;
 
     /* time count start at jan 1, 1970, 00:00 hrs */
     years = t->tm_year - 70;
+    /* adjust in case year was passed in as 19xx, instead of xx */
+    if (years >= 1900)
+	 years -= 1900;
     /* adjust for leap-years */
     leapyears = (years + 2) / 4;
     if (!((years+70) & 3) && (t->tm_mon < 2))
@@ -108,11 +114,13 @@ struct tm *t;
     days = years*365L + leapyears + total[t->tm_mon] + (t->tm_mday-1);
     return( days*86400L + t->tm_hour*3600L + t->tm_min*60L + t->tm_sec);
 #else
-#endif
     days = years*365L + leapyears + total[t->tm_mon] + t->tm_mday;
     return( days*86400L + t->tm_hour*3600L + t->tm_min*60L - 19*3600L);
+#endif
 }
 #endif
+
+#if (defined(EXPIRY) || defined(DELEGATE))
 
 /* Default expiry values: */
 #define DEFAULT_AGE 21       /* 21 days from arrival date */
@@ -393,6 +401,10 @@ int didit;
     start_timer(thetimer);
     return;
 }
+#endif /* EXPIRY || DELEGATE */
+
+
+#if (defined(EXPIRY) || defined(WPAGES))
 
 /******************************************************************/
 /* This program will deleted old BID's from the history file,
@@ -414,8 +426,10 @@ int didit;
  */
 static struct timer Oldbidtimer;
 static int Oldbid_age = 30;
+#ifdef WPAGES
 static struct timer Oldwpagestimer;
 static int Oldwpages_age = 30;
+#endif
 
 static void
 Oldbidprocess(a,v1,v2)
@@ -433,6 +447,7 @@ void *p;
 		log (-1, "Couldn't start Oldbid process");
 }
 
+#ifdef WPAGES
 void
 RenewWPages ()
 {
@@ -457,6 +472,7 @@ void *p;
 	if (newproc("Oldwpages", 2048, Oldwpagesprocess, 0, NULL, NULL, 0) == NULLPROC)
 		log (-1, "Couldn't start Oldwpages process");
 }
+#endif /* WPAGES */
 
 static char *names[] = {"White Pages", "Bulletin ID"};
 
@@ -469,8 +485,13 @@ void *p;
 struct timer *thetimer;
 void (*thefunc) __ARGS((void *));	/* Function to call at expiration */
 
+#ifdef WPAGES
 	thetimer = (p) ? &Oldbidtimer : &Oldwpagestimer;
 	thefunc = (p) ? Oldbidtick : Oldwpagestick;
+#else
+        thetimer = (p) ? &Oldbidtimer;
+        thefunc = (p) ? Oldbidtick;
+#endif 
 	if(argc < 2){
 		tprintf("%s timer: %lu/%lu minutes\n", names[(int)p],
 			read_timer(thetimer)/MSPMINUTE,
@@ -494,7 +515,11 @@ void *p;
 {
 void (*thefunc) __ARGS((void *));	/* Function to call at expiration */
 
+#ifdef WPAGES
 	thefunc = (p) ? Oldbidtick : Oldwpagestick;
+#else
+        thefunc = (p) ? Oldbidtick;
+#endif
 	(*thefunc) (NULL);
 	return 0;
 }
@@ -508,7 +533,11 @@ void *p;
 {
 int *theage;
 
+#ifdef WPAGES
 	theage = (p) ? &Oldbid_age : &Oldwpages_age;
+#else
+        theage = (p) ? &Oldbid_age;
+#endif
 	if(argc < 2)
 		tprintf("%s age: %d days\n", names[(int)p], *theage);
 	else
@@ -540,7 +569,7 @@ void *p;
 	return (subcmd (OLDcmds, argc, argv, (void *)1));
 }
 
-
+#ifdef WPAGES
 int
 #ifdef PROTOTYPES
 dooldwpages(int argc,char *argv[],void *p)
@@ -553,4 +582,7 @@ void *p;
 {
 	return (subcmd (OLDcmds, argc, argv, (void *)0));
 }
+#endif /* WPAGES */
+
+#endif /* EXPIRY */
 

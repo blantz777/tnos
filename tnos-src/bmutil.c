@@ -40,6 +40,8 @@
 
 #ifndef UNIX
 #define		SETVBUF
+#else
+#include <sys/stat.h>
 #endif
 #if	defined(UNIX) || defined(MICROSOFT)
 #include	<sys/types.h>
@@ -60,7 +62,11 @@
 #define		MYBUF	1024
 #endif
 
-extern long ftell();
+extern int mbx_data __ARGS((struct mbx *m,struct list *cclist,char *extra, int returnreceipt));
+extern int colorprintf __ARGS((char *escapeflag, char usecolor, unsigned char *str));
+extern int dombroute __ARGS((int argc,char *argv[],void *p));
+extern void statusCtl __ARGS((char *who, char *extension,struct let *info,int entry, int readit));
+extern void updateCtl __ARGS((char *who,struct let *info));
 extern int makeBBSbid __ARGS((char *bid, char *line, int ours));
 extern char DFAR *cb_lookname __ARGS((char *));
 extern char *skipwhite __ARGS((char *ptr));
@@ -69,7 +75,6 @@ char Badmsg[] = "Invalid Message number %d\n";
 char Nomail[] = "No messages\n";
 static char NoMsgs[] = "No message numbers given\n";
 static char anymore[] = "More(N=no)? ";
-static char Noaccess[] = "Unable to access %s\n";
 static int readnotes __ARGS((struct mbx *m, int already));
 static long isnewmail __ARGS((struct mbx *m));
 static int initnotes __ARGS((struct mbx *m));
@@ -77,7 +82,18 @@ int lockit __ARGS((struct mbx *m));
 long fsize __ARGS((char *name));
 static void mfclose __ARGS((struct mbx *m));
 extern char *nntp_name_expansion __ARGS((char *name));
+FILE *subdir_open __ARGS((char *name,char *mode));
+void dodeleting __ARGS((struct mbx *m,int msg));
+static void close_notes __ARGS((int a,void *b,void *c));
+static int is_area __ARGS((char *name,char *listfile));
+int isarea __ARGS((char *name));
+int issysarea __ARGS((char *name));
+void leadingCaps __ARGS((char *str,int others));
+char *mblookname __ARGS((struct mbx *m,char *str));
+void notifynewmail __ARGS((struct mbx *m));
+void backEmUp __ARGS((int len));
 
+FILE *subdir_fopen __ARGS((char *name, char *mode));
 
 FILE *
 subdir_fopen (name, mode)
@@ -95,7 +111,11 @@ char *cp;
 		while ((cp = strpbrk (cp, "/\\")) != (char *)0)	{
 			*cp = 0;
 			if (access (name, 0))
+#ifdef UNIX
+				if (mkdir(name, 0777))
+#else
 				if (mkdir (name))
+#endif
 					return ((FILE *) 0);
 			*cp++ = '/';
 		}
@@ -114,7 +134,7 @@ struct mbx *m;
 {
 register struct	let *cmsg;
 char buf[256];
-int 	i, ret;
+int i;
 int wasit = 0;
 
 	if (m->mfile != NULLFILE)	{
@@ -817,7 +837,7 @@ int
 closenotes(m)
 struct mbx *m;
 {
-int i, nostatus, nodelete = 0;
+int nostatus, nodelete = 0;
 struct clparms *cl;
 
 	if (m->mfile == NULLFILE)
@@ -1031,7 +1051,7 @@ void *p;
 	register int c, col, lin;
 	unsigned char	buf[MAXBUF+2], *cp, *cp2;
 	char *subj = 0, *theto = 0;
-    int msg, cnt, i, usemore=0, verbose, mbxheader, pathcol;
+    int msg, cnt, i, usemore=0, verbose, mbxheader, pathcol = 5;
 	int	header, lastheader;
 	long 	size;
     char *myargv[NARG];
@@ -1051,8 +1071,10 @@ void *p;
         tputs(Noperm);
         return 0;
     }
+#ifdef MBFWD
     if (m->stype == 'O')
     	return (dombroute (argc, argv, p));
+#endif
     if ((m->mfile == NULLFILE) || (m->nmsgs == 0)) {
 		tprintf(Nomail);
 		return 0;
@@ -1105,7 +1127,7 @@ void *p;
         fgets(buf,MAXBUF+2,m->mfile);    /* the 'Received: ' line */
         fgets(buf,MAXBUF+2,m->mfile);    /* the ' ID' line */
         /* find id number */
-        if((cp=strstr(buf,"AA")) != NULLCHAR) {
+        if((cp=strstr(buf,"AA")) != (unsigned char *)0) {
         /*what follows is the message-number*/
             msgid = atol(cp+2);
 	    if((msgid > m->lastread) && (msgid > m->newlastread))
@@ -1184,7 +1206,7 @@ void *p;
 			if(mbxheader > 0) {
 			     /* Digest R: lines and display as a Path: line */
 			     if(strnicmp(buf,"R:",2) != 0 ||
-				(cp = strchr(buf,'@')) == NULLCHAR) {
+				(cp = strchr(buf,'@')) == (unsigned char *)0) {
 				  tputc('\n');
 				  bbscolorchange (m, "0B");
 				  mbxheader = -1; /* don't get here again */
@@ -1235,7 +1257,9 @@ void *p;
 				case SUBJECT:	subj = strdup (&buf[strlen(Hdrs[SUBJECT]) - 4]);
 						tputs(buf);
 						break;
-				case MSGID:	/* give a "traditional BBS" version to the user */
+				case MSGID:
+#ifdef MBFWD
+						/* give a "traditional BBS" version to the user */
 						{
 						char bid[30];
 
@@ -1244,6 +1268,7 @@ void *p;
 							tprintf ("%s%s\n", Hdrs[MSGID], bid);
 						}
 						break;
+#endif
 				case TO:        theto = strdup (&buf[strlen(Hdrs[TO])]);
 				case FROM:	{
 						char DFAR *nm;
@@ -1380,7 +1405,7 @@ long size;
 	if(msg < 1 || msg > m->nmsgs) {
 	     if(m->sid & MBX_SID)
 		  tputs("NO - ");
-	     tputs(Badmsg);
+	     tprintf(Badmsg, msg);
 	     return -1;
 	}
 	fseek(m->mfile,m->mbox[msg].start,0);
@@ -1742,7 +1767,7 @@ int linemode;	/* Negotiate line mode? */
 	sockmode(Curproc->output,oldomode);
 	sockmode(Curproc->input,oldimode);
 
-	backEmUp (strlen(prompt));
+	backEmUp ((int)strlen(prompt));
 	tprintf("%c%c%c",IAC,WONT,TN_ECHO);
 	if (linemode)
 	    tprintf("%c%c%c%c%c%c%c",IAC,SB,TN_LINEMODE,1,1,IAC,SE);

@@ -37,6 +37,7 @@
 #include "arp.h"
 #include "icmp.h"
 #include "rspf.h"
+#include "pktdrvr.h"
 
 extern int Maxarpq;
 
@@ -175,10 +176,10 @@ struct mbuf *bp;
 
 			if(iface->forw != NULLIF)
 				(*iface->forw->output)(iface->forw,
-				 arp.thwaddr,iface->forw->hwaddr,at->arptype,bp);
+				 arp.thwaddr,iface->forw->ipcall,at->arptype,bp);
 			else 
 				(*iface->output)(iface,arp.thwaddr,
-				 iface->hwaddr,at->arptype,bp);
+				 iface->ipcall,at->arptype,bp);
 			Arp_stat.inreq++;
 #ifdef  RSPF
 			/* Do an RSPF upcall */
@@ -206,10 +207,10 @@ struct mbuf *bp;
 			return;
 		if(iface->forw != NULLIF)
 			(*iface->forw->output)(iface->forw,
-			 arp.thwaddr,iface->forw->hwaddr,at->arptype,bp);
+			 arp.thwaddr,iface->forw->ipcall,at->arptype,bp);
 		else 
 			(*iface->output)(iface,arp.thwaddr,
-			 iface->hwaddr,at->arptype,bp);
+			 iface->ipcall,at->arptype,bp);
 		Arp_stat.inreq++;
 	} else if(arp.opcode == REVARP_REQUEST){
 		for(i=0;i<HASHMOD;i++)
@@ -225,14 +226,15 @@ struct mbuf *bp;
 				return;
 			if(iface->forw != NULLIF)
 				(*iface->forw->output)(iface->forw,
-				 arp.thwaddr,iface->forw->hwaddr,REVARP_TYPE,bp);
+				 arp.thwaddr,iface->forw->ipcall,REVARP_TYPE,bp);
 			else 
 				(*iface->output)(iface,arp.thwaddr,
-				 iface->hwaddr,REVARP_TYPE,bp);
+				 iface->ipcall,REVARP_TYPE,bp);
 			Arp_stat.inreq++;
 		}
 	}
 }
+
 /* Add an IP-addr / hardware-addr pair to the ARP table */
 struct arp_tab *
 arp_add(ipaddr,hardware,hw_addr,pub,iface)
@@ -346,29 +348,27 @@ char *hw_addr;
 	arp.hwalen = at->hwalen;
 	arp.pralen = sizeof(int32);
 	arp.opcode = ARP_REQUEST;
-#if 1
-	memcpy(arp.shwaddr,iface->ipcall,(size_t)at->hwalen);
-#else
-	memcpy(arp.shwaddr,iface->hwaddr,(size_t)at->hwalen);
-#endif
+
+	if (iface->type == CL_AX25)
+		memcpy(arp.shwaddr,iface->ipcall,(size_t)at->hwalen);
+	else
+		memcpy(arp.shwaddr,iface->hwaddr,(size_t)at->hwalen);
+
 	arp.sprotaddr = iface->addr;
 	memset(arp.thwaddr,0,(size_t)at->hwalen);
 	arp.tprotaddr = target;
 	if((bp = htonarp(&arp)) == NULLBUF)
 		return;
-    if(hw_addr == NULLCHAR)
-#if 1
-		(*iface->output)(iface,at->bdcst,iface->ipcall,at->arptype,bp);
-#else
-		(*iface->output)(iface,at->bdcst,iface->hwaddr,at->arptype,bp);
-#endif
-	else
-#if 1
-	(*iface->output)(iface,hw_addr,iface->ipcall,at->arptype,bp);
-#else
-	(*iface->output)(iface,hw_addr,iface->hwaddr,at->arptype,bp);
-#endif
-    Arp_stat.outreq++;
+	if(hw_addr == NULLCHAR)	{
+		if (iface->type == CL_AX25)
+			(*iface->output)(iface,at->bdcst,iface->ipcall,at->arptype,bp);
+		else
+			(*iface->output)(iface,at->bdcst,iface->hwaddr,at->arptype,bp);
+	} else if (iface->type == CL_AX25)
+			(*iface->output)(iface,hw_addr,iface->ipcall,at->arptype,bp);
+		else
+			(*iface->output)(iface,hw_addr,iface->hwaddr,at->arptype,bp);
+	Arp_stat.outreq++;
 }
 
 /* Called when an ARP entry times out. If an entry has been a valid

@@ -96,7 +96,7 @@ static char errtab[] =                 /* error table */
     ENOENT,
     -1
 };
-static VECTOR vectab1[] =
+static VECTOR far vectab1[] =
 {
     0,    1,     0,  0,
     1,    1,     0,  0,

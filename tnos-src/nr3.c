@@ -377,6 +377,7 @@ struct iface *ifp;
 	/* them to the header */
 	for(i = 0; i < NRNUMCHAINS; i++){
 		for(rp = Nrroute_tab[i]; rp != NULLNRRTAB; rp = rp->next){
+/*			pwait(NULL);	*/
 			/* look for best, non-obsolescent route */
 			if((bp = find_best(rp->routes,0)) == NULLNRBIND)
 				continue;	/* no non-obsolescent routes found */
@@ -405,6 +406,7 @@ struct iface *ifp;
 				free_p(savehdr);
 				return;
 			}
+/*			pwait(NULL);		*/
 			/* we now have a partially filled packet */
 			didsend = 0;	
 			append(&hbp,dbp);	/* append to header and others */
@@ -419,6 +421,7 @@ struct iface *ifp;
 				numdest = 0;
                 (*ifp->output)(ifp, Ax25multi[NODESCALL], Nr_iface->hwaddr,
 				 PID_NETROM,hbp);	/* send it */
+/*				pwait(NULL);	*/
 				/* new header */
 				hbp = copy_p(savehdr,NR3NODEHL);
 			}
@@ -435,6 +438,7 @@ struct iface *ifp;
 			free_p(hbp);
 	}
 
+/*	pwait(NULL);		*/
 	free_p(savehdr);
 }
 

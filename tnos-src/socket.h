@@ -38,19 +38,20 @@
 #define IPPORT_TELNET	23	/* Telnet port */
 #define IPPORT_SMTP	25	/* Mail port */
 #define	IPPORT_TIME	37	/* Time data port */
+#define IPPORT_TFTPD    69	/* TFTP data port */
 #define	IPPORT_FINGER	79	/* Finger port */
 #define	IPPORT_TTYLINK	87	/* Chat port */
 #define	IPPORT_POP	109	/* Pop port */
 #define	IPPORT_POP2	109	/* Pop port */
-#define IPPORT_POP3 110 /* Pop port */
-#define IPPORT_NNTP 119 /* Netnews port */
+#define IPPORT_POP3	110	/* Pop port */
+#define IPPORT_NNTP	119	/* Netnews port */
 #define	IPPORT_RLOGIN	513	/* Remote login */
+#define IPPORT_CALLDB	1235	/* Pulled out of the air GRACILIS */
 #define IPPORT_NEWS     3597    /* News Tutorial */
 #define IPPORT_INFO     3598    /* Info Tutorial */
 #define IPPORT_TUTOR    3599    /* Tutorial */
 #define	IPPORT_CONVERS	3600	/* Converse */
 #define IPPORT_XCONVERS 3601    /* LZW Convers */
-#define IPPORT_CALLDB 1235  /* Pulled out of the air GRACILIS */
 
 /* UDP port numbers */
 #define	IPPORT_DOMAIN	53

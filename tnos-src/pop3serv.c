@@ -339,7 +339,7 @@ struct pop_scb *scb;
                 else if (strncmp(scb->buf,dele_cmd,strlen(dele_cmd)) == 0)
                         dele_message(scb);
 
-                else if (strncmp(scb->buf,last_cmd,strlen(noop_cmd)) == 0)
+                else if (strncmp(scb->buf,noop_cmd,strlen(noop_cmd)) == 0)
                         noop_message(scb);
 
                 else if (strncmp(scb->buf,last_cmd,strlen(last_cmd)) == 0)
@@ -470,8 +470,11 @@ struct pop_scb *scb;
 
         /* now create the updated mail folder */
 
-        if ((fd = fopen(folder_pathname,"w")) == NULL){
+	 if(mlock(Mailspool,scb->username))
+		fatal_error(scb,"Can't lock the mailbox");
+         if ((fd = fopen(folder_pathname,"w")) == NULL){
                 fatal_error(scb,"Unable to update mail folder");
+		rmlock(Mailspool,scb->username);
                 return;
         }
 
@@ -528,6 +531,9 @@ struct pop_scb *scb;
 		updateCtl (scb->username, &lt);
 
         fclose(fd);
+	rmlock(Mailspool,scb->username);
+	if(fsize(folder_pathname) == 0L)                /* N1BEE */
+		unlink(folder_pathname);
         fclose(scb->wf);
         scb->wf = NULL;
         delete_msglist(scb->msg);
@@ -543,7 +549,7 @@ open_folder(scb)
 struct pop_scb *scb;
 #endif
 {
-        char folder_pathname[64];
+        char folder_pathname[FILE_PATH_SIZE];
         char line[TLINELEN];
         long pos;
         FILE *fd;
@@ -591,6 +597,7 @@ struct pop_scb *scb;
 
                 if (isSOM(line))
                 {
+			pwait(NULL); /* be nice to the others */
                         scb->folder_len++;
                         msg->next=calloc(sizeof(struct pop_msg),1);
                         if (msg->next==NULL)
@@ -654,7 +661,7 @@ struct pop_scb *scb;
 #endif
 {
         struct pop_msg *msg;
-        int msg_no=0;
+        int msg_no=0, oldf;
         long total=0;
 
         if (scb == NULLSCB) /* check for null -- wa6smn */
@@ -675,6 +682,7 @@ struct pop_scb *scb;
                                 if (!msg->deleted)
                 total += msg->len,++msg_no;
 
+		oldf = setflush(scb->socket,-1); /* we will flush it explicitely */
                 (void) usprintf(scb->socket,list_multi_rsp,
                                 msg_no,total);
 
@@ -685,8 +693,10 @@ struct pop_scb *scb;
                                         (void) usprintf(scb->socket,"%d %ld\n",
                                                 msg_no,msg->len);
                                 }
-                (void) usprintf(scb->socket,multi_end_rsp);
-        }
+                (void) usputs(scb->socket,multi_end_rsp);
+		usflush(scb->socket);
+		setflush(scb->socket,oldf);
+         }
 }
 
 static void
@@ -699,7 +709,7 @@ struct pop_scb *scb;
 {
         char line[TLINELEN];
         long cnt;
-        int msg_no;
+        int msg_no, oldf;
         struct pop_msg *msg;
         struct pop_msg *goto_msg __ARGS((struct pop_scb *,int ));
 
@@ -718,6 +728,7 @@ struct pop_scb *scb;
         }
 
         cnt  = msg->len;
+	oldf = setflush(scb->socket,-1); /* we will flush it explicitely */
         (void) usprintf(scb->socket,retr_rsp,cnt);
         fseek(scb->wf,msg->pos,SEEK_SET);  /* Go there */
 
@@ -732,6 +743,8 @@ struct pop_scb *scb;
                 cnt -= (strlen(line)+2); /* Compensate for CRLF */
         }
         (void) usprintf(scb->socket,".\n");
+	usflush(scb->socket);
+	setflush(scb->socket,oldf);
         if (msg_no >= scb->high_num)
                 scb->high_num=msg_no;     /* bump high water mark */
 }
@@ -789,7 +802,7 @@ struct pop_scb *scb;
         char *ptr;
         char line[TLINELEN];
         struct pop_msg *msg;
-        int msg_no=0,lines=0;
+        int msg_no=0,lines=0, oldf;
         long total=0;
 
         struct pop_msg *goto_msg __ARGS((struct pop_scb *,int ));
@@ -815,6 +828,7 @@ struct pop_scb *scb;
                 state_error(scb,"non existent or deleted message");
                 return;
         }
+	oldf = setflush(scb->socket,-1); /* we will flush it explicitely */
         fseek(scb->wf,msg->pos,SEEK_SET);  /* Go there */
         total=msg->len;  /* Length of current message */
         (void) usprintf(scb->socket,noop_rsp);  /* Give OK */
@@ -832,13 +846,16 @@ struct pop_scb *scb;
                 fgets(line,TLINELEN,scb->wf);
                 rrip(line);
                 if ( *line == '.' ) {
-                        (void) usprintf(scb->socket,".");
+                        (void) usputs(scb->socket,".");
                         total--;
                 }
                 total -= strlen(line)+2;
                 (void) usprintf(scb->socket,msg_line,line);
         }
-        (void) usprintf(scb->socket,multi_end_rsp);
+        (void) usputs(scb->socket,multi_end_rsp);
+	usflush(scb->socket);
+	setflush(scb->socket,oldf);
+  
 }
 
 static int

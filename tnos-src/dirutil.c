@@ -96,7 +96,7 @@ char *path2;
 	if((fp = tmpfile()) != NULLFILE){
 		if (!path)
 			path = Command->curdirs->dir;
-		if (full > 0)
+		if (full == 1)
 			fprintf(fp, "Directory of %s at %s\n\n", path, Hostname);
 		path2 = strdup(make_dir_path(2,path,Command->curdirs->dir));
 		getdir(path2,full,fp);
@@ -209,7 +209,7 @@ FILE *file;
 	/* Give back all the memory we temporarily needed... */
 	free_clist(head);
 
-	if(full > 0)
+	if(full == 1)
 		print_free_space(path, file, n);
 
 	if ((full == -1) && (n & 1))
@@ -503,13 +503,14 @@ int full, n;
 static char line_buf[1025];
 static char cbuf[1025];
 #else
-char line_buf[50];		/* for long dirlist */
+char line_buf[80];		/* for long dirlist */
 char cbuf[20];			/* for making line_buf */
 #endif
+char which;
 
 	strcpy(cbuf,sbuf->ff_name);
 	if(sbuf->ff_attrib & FA_DIREC) strcat(cbuf, "/");
-	if (full > 0) {
+	if (full == 1) {
 		/* Long form, give other info too */
 #if !defined(TNOS_68K) && !defined(UNIX)
 		sprintf(line_buf,"%-13s",cbuf);
@@ -547,6 +548,29 @@ char cbuf[20];			/* for making line_buf */
 #endif
 		  (full == 2) ? " | \n" : (n & 1) ? "   " : "\n");
 		fputs(line_buf,file);
+	} else if (full == 2)	{
+		  if (sbuf->ff_attrib & FA_DIREC)
+			cbuf[strlen(cbuf) - 1] = 0;	/* strip off the '/' */
+		  which  = (sbuf->ff_attrib & FA_RDONLY) ? '-' : 'w';
+		sprintf(line_buf, "%cr%cxr%cxr%cx   1 tnos     tnos     %8ld %3.3s %2d %2d:%02d %s\n", 
+		  (sbuf->ff_attrib & FA_DIREC) ? 'd' : '-', which, which, which, sbuf->ff_fsize,
+#ifdef UNIX
+		  Months[sbuf->ff_ftime.tm_mon],
+#else
+		  Months[(sbuf->ff_fdate >> 5) & 0xf],
+#endif
+
+#ifdef UNIX
+		  sbuf->ff_ftime.tm_mday,
+		  sbuf->ff_ftime.tm_hour, sbuf->ff_ftime.tm_min,
+#else
+		  (sbuf->ff_fdate ) & 0x1f,		/* day */
+		  (sbuf->ff_ftime >> 11) & 0x1f,	/* hour */
+		  (sbuf->ff_ftime >> 5) & 0x3f,	/* minute */
+#endif
+		  cbuf);
+		fputs(line_buf,file);
+log(-1, "dir: %s", line_buf);
 	} else {
 		if (!full)	{
 			fputs(cbuf,file);
@@ -730,8 +754,20 @@ static char new_name[128];
 #endif
 
 	strcpy(new_name,curdir);
-	undosify(fname);
+	if (fname)
+		undosify(fname);
 	if (fname && *fname)	{
+		if (*fname == '.')	{
+			if (*++fname == '/')
+				fname++;
+			else if (*fname == '.')	{
+				p = strrchr (new_name, '/');
+				if (p)
+					*p = 0;
+				if (*++fname == '/')
+					fname++;
+			}
+		}
 #if !defined(TNOS_68K) && !defined(UNIX)
 		if (fname[0]=='/' || (strchr(fname,':') != NULLCHAR) )
 #else

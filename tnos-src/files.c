@@ -1,11 +1,13 @@
 /* System-dependent definitions of various files, spool directories, etc */
 /* Mods by PA0GRI */
 #include <stdio.h>
+#include <ctype.h>
 #include "global.h"
 #include "config.h"
 #include "netuser.h"
 #include "files.h"
 #include "md5.h"
+#include "mailbox.h"
 
 #if defined(MSDOS) || defined(TNOS_68K)
 #ifdef MSDOS
@@ -103,6 +105,10 @@ char *ConfNews = "/spool/help/confnews.txt";	/* conference bridge news file */
 #ifdef DELEGATE
 char *DelegateFile = "/spool/mail/delegate";	/* delegation data file */
 #endif
+#ifdef MAILFILTER
+char *FilterFile = "/spool/mbfilter.dat";	/* Mail filter data file */
+#endif
+char *PublicDir = "/public";			/* Public directory */
 #define	SEPARATOR	"/"
 #define ROOTDIR "/"
 #endif
@@ -182,6 +188,10 @@ char *ConfNews = "./spool/help/confnews.txt";	/* conference bridge news file */
 #ifdef DELEGATE
 char *DelegateFile = "./spool/mail/delegate";	/* delegation data file */
 #endif
+#ifdef MAILFILTER
+char *FilterFile = "./spool/mbfilter.dat";	/* Mail filter data file */
+#endif
+char *PublicDir = "./public";			/* Public directory */
 #define	SEPARATOR	"/"
 #define ROOTDIR "."
 char *Command_sessmgr = "";
@@ -322,6 +332,14 @@ int Initroot;
 extern char *firstMsg;
 extern char Whitespace[];
 
+extern char *skipwhite __ARGS((char *));
+extern int readhex __ARGS((char *out, char *in,int size));
+void usercvt __ARGS((void));
+void setname __ARGS((char *name, char *file));
+void assign_filenames __ARGS((char *config,int verbose));
+void undosify __ARGS((char *s));
+char *getsecurity __ARGS((char *name, int32 *perms));
+
 /* Establish a root directory other than the default. Can only be called
  * once, at startup time
  */
@@ -423,6 +441,10 @@ char *root;
 #ifdef DELEGATE
 	DelegateFile = rootdircat(DelegateFile);
 #endif
+#ifdef MAILFILTER
+	FilterFile = rootdircat(FilterFile);
+#endif
+	PublicDir = rootdircat(PublicDir);
 	
     Initroot = 1;
 }
@@ -471,9 +493,10 @@ char **directory;
 long   *permission;
 int32 *ip_address;
 {
-	FILE *fp;
+	FILE *fp, *fpsave = NULLFILE;
 	char *buf;
 	char *cp;
+	int  wasanony = 0;
 	char *universal = NULLCHAR;
 
 	if((fp = fopen(Userfile,READ_TEXT)) == NULLFILE)
@@ -484,7 +507,26 @@ int32 *ip_address;
 #ifdef __GNUC__
 	cp = 0;			/* silence "uninitialized" warning */
 #endif
-	while ( fgets(buf,128,fp) != NULLCHAR ){
+	for ( ; ; )	{
+		if ( fgets(buf,128,fp) == NULLCHAR )	{
+			if (fpsave)	{
+				fclose(fp);
+				fp = fpsave;
+				fpsave = NULLFILE;
+				continue;
+			}
+			break;
+		}
+		if (!strnicmp(buf, "#include", 8))	{
+			rip (buf);
+			cp = skipwhite(&buf[8]);
+			fpsave = fp;
+			if((fp = fopen (cp, READ_TEXT)) == NULLFILE)	{
+				fp = fpsave;
+				fpsave = NULLFILE;
+			}
+			continue;
+		}
 		if(*buf == '#')
 			continue;	/* Comment */
 
@@ -500,6 +542,8 @@ int32 *ip_address;
 	}
 	if((universal == NULLCHAR) && (feof(fp))){
 		/* username not found in file, nor was univperm */
+		if (fpsave)
+			fclose(fpsave);
 		fclose(fp);
 		free(buf);
 		return NULLCHAR;
@@ -509,10 +553,13 @@ int32 *ip_address;
 		strcpy(cp = buf, universal);
 		free(universal);
 		universal = NULLCHAR;
+		wasanony = 1;
 	}
 	if(universal != NULLCHAR)
 		free(universal);
 	fclose(fp);
+	if (fpsave)
+		fclose(fpsave);
 
 	if ( password != NULL )
 		*password = cp;
@@ -525,6 +572,16 @@ int32 *ip_address;
 	}
 	*cp++ = '\0';	/* Now points to directory field */
 
+	if (*cp == '#')		{ /* using a security level entry */
+		char *cp2, *path;
+		int32 perm = 0;
+		rip(cp);
+		if((cp2 = strpbrk(++cp," \t")) != NULLCHAR)
+			*cp2++ = 0;
+		path = getsecurity (cp--, &perm);
+		if (path != NULLCHAR)
+			sprintf(cp, "%s %ld", path, perm);
+	}
 	if ( directory != NULL )
 		*directory = cp;
 
@@ -541,6 +598,8 @@ int32 *ip_address;
 		else
 			*permission = atol(cp);
 	}
+	if (wasanony)
+		*permission |= WAS_ANONY;
 
 	if((cp = strpbrk(cp," \t")) == NULLCHAR)	{
 		/* IP address missing */
@@ -637,27 +696,37 @@ int *pwdignore;
 	/* Finally return the permission bits */
 	return permission;
 }
-/* MD5 hash plaintext passwords in user file */
-void
-usercvt()
+
+/* MD5 hash plaintext passwords in a file */
+static void
+usercvtfile(char *file)
 {
 	FILE *fp,*fptmp;
-	char *buf;
+	char *buf, *cp;
 	char hexbuf[16];
 	int needsit = 0;
 	int len,nlen,plen,i;
 	char *pass;
 	MD5_CTX md;
 
-	if((fp = fopen(Userfile,READ_TEXT)) == NULLFILE)
-		return;		/* Userfile doesn't exist */
+	if((fp = fopen(file,READ_TEXT)) == NULLFILE)
+		return;		/* file doesn't exist */
 
+	tprintf ("Encoding passwords in %s\n", file);
 	buf = mallocw(BUFSIZ);
 	while(fgets(buf,BUFSIZ,fp) != NULLCHAR){
 		rip(buf);
 		len = strlen(buf);
-		if(len == 0 || *buf == '#')
-			continue;	/* Blank or comment line */
+		if(len == 0)
+			continue;	/* Blank line */
+
+		if (!strnicmp (buf, "#include", 8))	{
+			cp = skipwhite(&buf[8]);
+			usercvtfile (cp);
+			continue;
+		}
+		if(*buf == '#')
+			continue;	/* Comment line */
 
 		if((nlen = strcspn(buf,Whitespace)) == len)
 			continue;	/* No end to the name! */
@@ -706,10 +775,10 @@ usercvt()
 			continue;
 		}
 		MD5Init(&md);
-		MD5Update(&md,buf,nlen);	/* Hash name */
-		MD5Update(&md,pass,plen);	/* Hash password */
+		MD5Update(&md,buf,(unsigned int)nlen);	/* Hash name */
+		MD5Update(&md,pass,(unsigned int)plen);	/* Hash password */
 		MD5Final(&md);
-		fwrite(buf,1,nlen,fptmp);	/* Write name */
+		fwrite(buf,1,(unsigned int)nlen,fptmp);	/* Write name */
 		fputc(' ',fptmp);		/* and space */
 		for(i=0;i<16;i++)	/* Write hashed password */
 			fprintf(fptmp,"%02x",md.digest[i] & 0xff);
@@ -719,8 +788,8 @@ usercvt()
 	/* Now copy the temp file back into the userfile */
 	fclose(fp);
 	rewind(fptmp);
-	if((fp = fopen(Userfile,WRITE_TEXT)) == NULLFILE){
-		printf("Can't rewrite %s\n",Userfile);
+	if((fp = fopen(file,WRITE_TEXT)) == NULLFILE){
+		printf("Can't rewrite %s\n",file);
 		free(buf);
 		return;
 	}
@@ -731,7 +800,15 @@ usercvt()
 	free(buf);
 }
 
-static char *Files[] = {
+/* MD5 hash plaintext passwords in user file */
+void
+usercvt()
+{
+	usercvtfile (Userfile);
+}
+
+
+static char * DFAR Files[] = {
 	"Startup", "Userfile", "Hostfile", "Maillog", "Mailspool", "Mailqdir",
 	"Mailqueue", "Routeqdir", "Alias", "Group", "Dfile", "Fdir", "Fdbase",
 	"Quotes", "Tutor", "Info", "News", "Spool", "Arealist", "AreaSlist",
@@ -743,7 +820,8 @@ static char *Files[] = {
 	"Pointer", "NInfo", "Nhelp", "History", "Forward", "Poll",
 	"MBOXHelp", "CommandHelp", "GPSfile", "ANSIArea", "ANSILogin",
 	"SMILEYFile", "ConfNews", "VersionFile", "Command", "Trace",
-	"DelegateFile", "UserCmds", "UCmdsHelp", NULLCHAR
+	"DelegateFile", "UserCmds", "UCmdsHelp", "FilterFile",
+	"PublicDir", NULLCHAR
 };
 
 
@@ -851,6 +929,10 @@ int k;
 		case 61:	this = &UserCmds;	break;
 		case 62:	this = &UCmdsHelp;	break;
 #endif
+#ifdef MAILFILTER
+		case 63:	this = &FilterFile;	break;
+#endif
+		case 64:	this = &PublicDir;	break;
 	}
 	if (this != NULLCHARP)	{
 		if(Initroot)

@@ -60,10 +60,11 @@ extern void displayStatLine __ARGS((int offset, int phase));
 extern char vgaDesired;
 
 static unsigned long Sizes[16];
+static int Memreturn = 1;	/* 1 = normal, 0 = disable returns */
 
 int logstat __ARGS((void));
 
-static int dostat __ARGS((int argc,char *argv[],void *p));
+int domemstat __ARGS((int argc,char *argv[],void *p));
 static int dofreelist __ARGS((int argc,char *argv[],void *p));
 static int doibufsize __ARGS((int argc,char *argv[],void *p));
 static int donibufs __ARGS((int argc,char *argv[],void *p));
@@ -73,6 +74,14 @@ static int doefficient __ARGS((int argc,char *argv[],void *p));
 static int domemdebug __ARGS((int argc,char *argv[],void *p));
 static int dominheap __ARGS((int argc,char *argv[],void *p));
 static int dogcollect __ARGS((int argc,char *argv[],void *p));
+static int domemreturn __ARGS((int argc,char *argv[],void *p));
+#ifdef UMB
+static int dogetUMBs __ARGS((int argc,char *argv[],void *p));
+extern int dohighwater __ARGS((int argc,char *argv[],void *p));
+extern void getUMBs __ARGS((int verbose));
+extern void umbstat __ARGS((void));
+short noUMB;
+#endif
 
 struct cmds DFAR Memcmds[] = {
 	"debug",	domemdebug,	0, 0, NULLCHAR,
@@ -81,13 +90,20 @@ struct cmds DFAR Memcmds[] = {
 #endif
 	"freelist",	dofreelist,	0, 0, NULLCHAR,
 	"gcollect",	dogcollect,	0, 0, NULLCHAR,
+#ifdef UMB
+	"getumbs",	dogetUMBs,	0, 0, NULLCHAR,
+#if 0
+	"highwater",	dohighwater,	0, 0, NULLCHAR,
+#endif
+#endif
 	"ibufsize",	doibufsize,	0, 0, NULLCHAR,
 #ifdef MULTITASK
     "minheap",  dominheap,  0, 0, NULLCHAR,
 #endif
     "nibufs",   donibufs,   0, 0, NULLCHAR,
+	"return",	domemreturn,	0, 0, NULLCHAR,
 	"sizes",	dosizes,	0, 0, NULLCHAR,
-	"status",	dostat,		0, 0, NULLCHAR,
+	"status",	domemstat,	0, 0, NULLCHAR,
 	"thresh",	dothresh,	0, 0, NULLCHAR,
 	NULLCHAR,
 };
@@ -118,13 +134,38 @@ static HEADER HUGE *Allocp = NULLHDR;
 unsigned long Heapsize;
 static char HUGE *newbrk;
 
+#ifdef UMB
+extern int isaUMB __ARGS((HEADER HUGE *p));
+#endif
+
 #ifdef Kelvdebug
 #define MARKER		0x766c654bL /* Kelv in reverse */
 #endif
 
+
+void *_malloc __ARGS((unsigned nb));
+
 /* Allocate block of 'nb' bytes */
 void *
 malloc(nb)
+unsigned nb;
+{
+void * retval;
+
+#ifdef UMB
+	noUMB = 1;
+#endif
+	retval = _malloc (nb);
+#ifdef UMB
+	noUMB = 0;
+#endif
+	return (retval);
+}
+
+
+/* Allocate block of 'nb' bytes */
+void *
+_malloc(nb)
 unsigned nb;
 {
 	register HEADER HUGE *p, HUGE *q;
@@ -165,6 +206,9 @@ unsigned nb;
 
 	for (p = q->s.ptr; ; q = p, p = p->s.ptr){
 		if (p->s.size >= nu){
+#ifdef UMB
+			if (!noUMB || !isaUMB(p))	{
+#endif
 			/* This chunk is at least as large as we need */
 			if (p->s.size <= nu + 1){
 				/* This is either a perfect fit (size == nu)
@@ -201,6 +245,9 @@ unsigned nb;
 			}
 #endif
 			return (void *)p;
+#ifdef UMB
+			}
+#endif
 		}
 		if (p == Allocp && ((p = morecore(nu)) == NULLHDR)){
 			Memfail++;
@@ -326,7 +373,7 @@ unsigned size;
 	osize = (hp->s.size -1) * ABLKSIZE;
 
 	free(area);	/* Hopefully you have your interrupts off , Phil. */
-	if((cp = malloc(size)) != NULL && cp != area)
+	if((cp = _malloc(size)) != NULL && cp != area)
 		memcpy((char *)cp,(char *)area,size>osize? osize : size);
 	return cp;
 }
@@ -341,7 +388,7 @@ unsigned size;	/* Size of each element */
 	register char *cp;
 
 	i = nelem * size;
-	if((cp = malloc(i)) != NULL)
+	if((cp = _malloc(i)) != NULL)
 		memset(cp,0,i);
 	return cp;
 }
@@ -352,7 +399,7 @@ unsigned nb;
 {
 	register void *p;
 
-	while((p = malloc(nb)) == NULL){
+	while((p = _malloc(nb)) == NULL){
 		Memwait++;
 		pwait(&Memwait);
 		Memwait--;
@@ -411,8 +458,8 @@ mbmemory ()
 
 
 /* Print heap stats */
-static int
-dostat(argc,argv,envp)
+int
+domemstat(argc,argv,envp)
 int argc;
 char *argv[];
 void *envp;
@@ -424,6 +471,9 @@ void *envp;
     tputc('\n');
     tprintf(InterruptStr,Intalloc,Intfree);
         vmsstat();
+#ifdef UMB
+	umbstat();
+#endif
 	iqstat();
 	return 0;
 }
@@ -438,9 +488,9 @@ void *envp;
 	HEADER HUGE *p;
 	int i = 0;
 
-	for(p = Base.s.ptr;p != &Base;p = p->s.ptr){
-        tprintf("%4.4x %6lu",FP_SEG(p),p->s.size * ABLKSIZE);
-        if(++i == 5){
+	for(p = Base.s.ptr;p != (HEADER HUGE *)&Base;p = p->s.ptr){
+		tprintf("%4.4x %6lu",FP_SEG(p),p->s.size * ABLKSIZE);
+		if(++i == 5){
 			i = 0;
 			if(tprintf("\n") == EOF)
 				return 0;
@@ -529,7 +579,8 @@ void *v2;
 {
 void (**fp)();
 int red;
-HEADER HUGE *p, *last;
+HEADER HUGE *p;
+HEADER HUGE *last;
 char HUGE *calc;
 unsigned long backto, backcnt;
 int backed;
@@ -556,9 +607,16 @@ int backed;
 			for(fp = Gcollect;*fp != NULL;fp++)
 				(**fp)(red);
 		}
+		if (!Memreturn)
+			continue;
 		last = 0;
-		for (p = Base.s.ptr; p->s.ptr != &Base; p = p->s.ptr)
-			last = p;
+		for (p = Base.s.ptr; p->s.ptr != (HEADER HUGE *)&Base; p = p->s.ptr)	{
+#ifdef UMB
+			if (isaUMB(p->s.ptr))
+				break;
+#endif
+ 			last = p;
+		}
 		if (!last)
 			continue;
 		calc = (char HUGE *)(p + p->s.size);
@@ -572,11 +630,31 @@ int backed;
 			newbrk -= backto;
 			Heapsize -= backto;
 			Availmem -= p->s.size;
-			last->s.ptr = &Base;
+			last->s.ptr = p->s.ptr;
 			ReallocSys++;
 		}
 	}
 }
+
+static int
+domemreturn(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+	return setbool(&Memreturn,"Return memory to core",argc,argv);
+}
+
+
+#ifdef UMB
+static int dogetUMBs (int argc,char *argv[],void *p)
+{
+	getUMBs(1);
+	return 0;
+}
+
+#endif
+
 
 #ifdef notdef
 static int

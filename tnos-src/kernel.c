@@ -57,8 +57,8 @@ char *name;
 	pp->name = strdup(name);
 #ifdef UNIX
 #ifdef linux
-	pp->stksize = 0xC0000000;
-	pp->stack = (void *) 0xC0000000;
+	pp->stksize = 0xC0000000LU;
+	pp->stack = (void *) 0xC0000000LU;
 #else
 	pp->stksize = 0x80000000;
 	pp->stack = (void *) 0x80000000;

@@ -322,7 +322,7 @@ struct proc *pp;
 
 #ifdef UNIX
 #ifdef linux
-	if (FP_SEG(pp->stack) == 0xC0000000)
+	if (FP_SEG(pp->stack) == 0xC0000000LU)
 #else
 	if (FP_SEG(pp->stack) == 0x80000000)
 #endif
@@ -446,24 +446,30 @@ void (*pc)__ARGS((int,void*,void*));           /* Initial execution address */
 	 */
 	stktop = (int16 *)(pp->stack + pp->stksize); /* KF8NH as above */
 #ifdef UNIX
+#ifdef __GNUC__
+#define THEMASK 0xFFFF0000LU
+#else
+#define THEMASK 0xFFFF0000
+#endif
+
 #ifdef LITTLE_ENDIAN
-	*--stktop = (((unsigned long) parg2 & 0xFFFF0000) >> 16) & 0x0000FFFF;
+	*--stktop = (((unsigned long) parg2 & THEMASK) >> 16) & 0x0000FFFF;
 	*--stktop = ((unsigned long) parg2 & 0x0000FFFF);
-	*--stktop = (((unsigned long) parg1 & 0xFFFF0000) >> 16) & 0x0000FFFF;
+	*--stktop = (((unsigned long) parg1 & THEMASK) >> 16) & 0x0000FFFF;
 	*--stktop = ((unsigned long) parg1 & 0x0000FFFF);
-	*--stktop = (((unsigned long) iarg & 0xFFFF0000) >> 16) & 0x0000FFFF;
+	*--stktop = (((unsigned long) iarg & THEMASK) >> 16) & 0x0000FFFF;
 	*--stktop = ((unsigned long) iarg & 0x0000FFFF);
-	*--stktop = (((unsigned long) killself & 0xFFFF0000) >> 16) & 0x0000FFFF;
+	*--stktop = (((unsigned long) killself & THEMASK) >> 16) & 0x0000FFFF;
 	*--stktop = ((unsigned long) killself & 0x0000FFFF);
 #else
 	*--stktop = ((unsigned long) parg2 & 0x0000FFFF);
-	*--stktop = (((unsigned long) parg2 & 0xFFFF0000) >> 16) & 0x0000FFFF;
+	*--stktop = (((unsigned long) parg2 & THEMASK) >> 16) & 0x0000FFFF;
 	*--stktop = ((unsigned long) parg1 & 0x0000FFFF);
-	*--stktop = (((unsigned long) parg1 & 0xFFFF0000) >> 16) & 0x0000FFFF;
+	*--stktop = (((unsigned long) parg1 & THEMASK) >> 16) & 0x0000FFFF;
 	*--stktop = ((unsigned long) iarg & 0x0000FFFF);
-	*--stktop = (((unsigned long) iarg & 0xFFFF0000) >> 16) & 0x0000FFFF;
+	*--stktop = (((unsigned long) iarg & THEMASK) >> 16) & 0x0000FFFF;
 	*--stktop = ((unsigned long) killself & 0x0000FFFF);
-	*--stktop = (((unsigned long) killself & 0xFFFF0000) >> 16) & 0x0000FFFF;
+	*--stktop = (((unsigned long) killself & THEMASK) >> 16) & 0x0000FFFF;
 #endif
 #else
 #ifdef	LARGEDATA

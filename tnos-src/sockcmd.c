@@ -32,7 +32,7 @@ void *p;
 	char *cp;
 
 	if(argc < 2){
-#ifndef TNOS_68K
+#if !defined(TNOS_68K) && !defined(UNIX)
         tprintf("S#  Type    PCB  Remote socket         Owner\n");
 #else
         tprintf("S#  Type    PCB       Remote socket        Owner\n");

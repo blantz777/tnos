@@ -3,7 +3,7 @@
 
 /* This is the TNOS configuration as distributed by KO4KS */
 
-#undef BETA		1	/* beta-test version */
+#undef BETA		0	/* beta-test version */
 
 
 /* BBS Specific options */
@@ -21,22 +21,25 @@
 #define TIPMAIL		1	/* Include TIP mailbox server */
 #define XMODEM		1	/* xmodem file xfer for tipmail  */
 #define DELEGATE	1	/* Include mail forwarding "delegation" server */
+#undef  CALLBOOK	1	/* Simple (older) callbook server over Internet */
+#define CALLCLI		1	/* An improved, generic IP callbook client */
 
 
 /* Mail Specific options - SMTP, POP, POP2, POP3 or BBS */
 #define RMAIL		1	/* RMAIL support */
 #define REQSVR		1	/* REQSVR support */
-#undef POP		1	/* Include POP2 Post Office Protocol */
-#undef POP2CLIENT	1	/* POP2 client -- IAB not recommended */
-#undef POP2SERVER	1	/* POP2 server -- IAB not recommended */
+#undef  POP		1	/* Include POP2 Post Office Protocol */
+#undef  POP2CLIENT	1	/* POP2 client -- IAB not recommended */
+#undef  POP2SERVER	1	/* POP2 server -- IAB not recommended */
 #define	POP3CLIENT	1	/* POP3 client -- IAB draft standard */
 #define POP3SERVER	1	/* POP3 server -- IAB draft standard */
 #define TRANSLATE	1	/* incoming 'from' translation */
+#define MAILFILTER	1	/* enable mail filtering */
 
 
 /* Options related to assorted servers */
 #define SERVERS		1	/* Include TCP servers */
-#define  DSERVER	1	/* Include Domain Name Server */
+#define DSERVER	1	/* Include Domain Name Server */
 #define TUTOR		1	/* Tutorial Server */
 #define RDATE		1	/* Include the Time Protocol */
 
@@ -66,6 +69,7 @@
 #define ENCAP		1	/* Include IP encapsulation code */
 #define AUTOROUTE	1	/* Include AX.25 IP auto-route code(causes problems when VC mode is used for ip) */
 #define HOPCHECK	1	/* IP path tracing command */
+#define TCPGATE		1	/* TCP gateway server */
 
 
 /* MSDOS Specific options - do not use with Linux! */
@@ -73,22 +77,21 @@
 #undef STKTRACE		1	/* Include stack tracing code */
 #undef XSPAWN		1	/* Include swapping to ems or disk on spawning shell */
 #undef MULTITASK	1	/* Include Dos shell multi-tasker */
-#undef SAMCALLB		1	/* SAM callbook support */
-#undef CALLBOOK		1	/* Simple callbook server over Internet */
+#undef SAMCALLB		1	/* Include SAM callbook support */
 #undef CALLSERVER	1	/* Include BuckMaster CDROM server support */
-#undef CALLCLI		1	/* Include BuckMaster CDROM client code only  */
+#undef UMB		1	/* Include UMB access code */
 
 
 /* Linux Specific options - do not use with MSDOS! */
 #define SM_CURSES	1	/* curses session manager */
 #define SM_DUMB		1	/* dumb session manager */
-#undef SM_RAW		1	/* raw terminfo session manager */
+#undef  SM_RAW		1	/* raw terminfo session manager */
 
 
 /* Reserved for future use - probably not functional or soon to be removed */
 #define POOLED		1	/* use POOLED allocations where possible */
 #define DOS_GETFILEATTR	1	/* must be completed for unix version */
-#undef GPS		1	/* GPS position support */
+#undef  GPS		1	/* GPS position support */
 
 
 /* Assorted Software options */
@@ -97,10 +100,10 @@
 #define ESCAPE		1	/* Allow Unix style escape on PC */
 #define CONVERS		1	/* Conference bridge (babble-box :-) */
 	/* Use only ONE of the 2 news options below !!! */
-#undef NNTP		1	/* Netnews client */
-#undef NNTPS		1	/* Netnews client and server */
+#undef  NNTP		1	/* Netnews client */
+#undef  NNTPS		1	/* Netnews client and server */
 #define LZW		1	/* LZW-compressed sockets */
-#undef RLOGINCLI	1	/* Rlogin client code */
+#undef  RLOGINCLI	1	/* Rlogin client code */
 #define RLOGINSERV	1	/* Rlogin server code */
 #define ATCMD		1	/* Include timed 'at' execution */
 #define FTPTDISC	1	/* Include ftp-server timeout disconnect */
@@ -127,7 +130,7 @@
 #define NROWS		25	/* Number of rows on screen */
 #define NIBUFS		10	/* Number of interrupt buffers */
 #define IBUFSIZE	1024	/* Size of interrupt buffers */
-#define NSESSIONS	10	/* Number of interactive clients */
+#define NSESSIONS	20	/* Number of interactive clients */
 #define DEFNSOCK	40	/* Default number of sockets */
 
 
@@ -137,18 +140,18 @@
 
 
 /* MSDOS Specific Hardware driver options - do not use with Linux! */
-#undef ARCNET		1	/* ARCnet via PACKET driver */
-#undef PC_EC		1	/* 3-Com 3C501 Ethernet controller */
-#undef HS		1	/* High speed (56kbps) modem driver */
-#undef HAPN		1	/* Hamilton Area Packet Network driver code */
-#undef EAGLE		1	/* Eagle card driver */
-#undef PACKET		1	/* FTP Software's Packet Driver interface */
-#undef PC100		1	/* PAC-COM PC-100 driver code */
-#undef APPLETALK	1	/* Appletalk interface (Macintosh) */
-#undef DRSI		1	/* DRSI PCPA slow-speed driver */
-#undef SCC		1	/* PE1CHL generic scc driver */
-#undef PI		1	/* VE3IFB pi dma card scc driver */
-#undef SLFP		1	/* SLFP packet driver class supported */
+#undef  ARCNET		1	/* ARCnet via PACKET driver */
+#undef  PC_EC		1	/* 3-Com 3C501 Ethernet controller */
+#undef  HS		1	/* High speed (56kbps) modem driver */
+#undef  HAPN		1	/* Hamilton Area Packet Network driver code */
+#undef  EAGLE		1	/* Eagle card driver */
+#undef  PACKET		1	/* FTP Software's Packet Driver interface */
+#undef  PC100		1	/* PAC-COM PC-100 driver code */
+#undef  APPLETALK	1	/* Appletalk interface (Macintosh) */
+#undef  DRSI		1	/* DRSI PCPA slow-speed driver */
+#undef  SCC		1	/* PE1CHL generic scc driver */
+#undef  PI		1	/* VE3IFB pi dma card scc driver */
+#undef  SLFP		1	/* SLFP packet driver class supported */
 
 
 

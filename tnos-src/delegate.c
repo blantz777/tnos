@@ -29,7 +29,7 @@ FILE *reply, *msg = NULLFILE;
 char buf[1024];
 
 	strcpy (subject, "Re: ");
-	parseheader (fp, realfrom, &subject[4], buf, &startat);
+	parseheader (fp, realfrom, &subject[4], NULLCHAR, NULLCHAR, buf, &startat);
 	t = time ((time_t *)0);
 	if (!read_delegate (&del, to))
 		return (1);
@@ -79,13 +79,13 @@ char buf[1024];
 			}
 		}
 		rewind(reply);
-		rdaemon (reply, to, realfrom, subject, 'P', 0);
+		rdaemon (reply, NULLCHAR, to, realfrom, subject, 'P', 0);
 		fclose(reply);
 	}
 	if (del.forward)	{
 		fseek (fp, startat, SEEK_SET);
 		strcat (subject, " (delegated)");
-		rdaemon (fp, from, del.forward, &subject[4], 'P', 0);
+		rdaemon (fp, NULLCHAR, from, del.forward, &subject[4], 'P', 0);
 	}
 	return (del.hold);
 }
@@ -238,7 +238,7 @@ time_t t;
 		fseek (fpout, 0, SEEK_END);
 		fprintf (fpout, "\nLog completed: %s", ptime(&t));
 		rewind (fpout);
-		rdaemon (fpout, NULLCHAR, name, "Delegation log", 'P', 0);
+		rdaemon (fpout, NULLCHAR, NULLCHAR, name, "Delegation log", 'P', 0);
 		fclose (fpout);
 	}
 	unlink (buf);

@@ -35,7 +35,11 @@ struct pseudo_header *ph;
  	 * all-zero checksum from no checksum at all
 	 */
 	if((checksum = cksum(ph,bp,ph->length)) == 0)
+#ifdef __GNUC__
+		checksum = (int16)0xffffffffLU;
+#else
 		checksum = 0xffffffff;
+#endif
 	put16(cp,checksum);
 	return bp;
 }

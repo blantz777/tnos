@@ -84,7 +84,7 @@ void *p;
 
 static char nospace[] = "No space!!\n";
 
-struct tracecmd Tracecmd[] = {
+struct tracecmd DFAR Tracecmd[] = {
 	"input",	IF_TRACE_IN,	IF_TRACE_IN,
 	"-input",	0,		IF_TRACE_IN,
 	"output",	IF_TRACE_OUT,	IF_TRACE_OUT,
@@ -507,6 +507,8 @@ shuttrace()
 	}
 }
 
+#endif /*TRACE*/
+
 #ifdef PPP
 /* Log messages of the form
  * Tue Jan 31 00:00:00 1987 44.64.0.7:1003 open FTP
@@ -559,5 +561,4 @@ int arg1,arg2,arg3,arg4,arg5;
 #endif
 #endif /* PPP */
 
-#endif /*TRACE*/
 

@@ -53,9 +53,9 @@
 #include "daemon.h"
 #include "devparam.h"
 #include "domain.h"
+#include "mailbox.h"
 #include "files.h"
 #include "main.h"
-#include "mailbox.h"
 #include "remote.h"
 #include "trace.h"
 #ifdef fprintf
@@ -142,6 +142,9 @@ static char **origargv;
 #endif
 
 
+#ifdef UMB
+extern void getUMBs __ARGS((int verbose));
+#endif
 int chksession __ARGS((struct session *sp));
 extern void usercvt __ARGS((void));
 extern void setscreens __ARGS((int back, int fore, int clr));
@@ -156,6 +159,9 @@ extern void statlog __ARGS((char *buf));
 extern void assign_filenames __ARGS((char *, int));
 static void logcmd __ARGS((char *));
 static void freehistory __ARGS((void));
+#ifdef UMB
+extern void putUMBs __ARGS((void));
+#endif
 
 #ifdef MSDOS
 char cpuid[]={
@@ -268,9 +274,9 @@ char *argv[];
 #endif
     did_init = 0;
 #ifdef UNIX
-    while((c = getopt(argc,argv,"s:d:f:o:nbvDS:T:")) != EOF){
+    while((c = getopt(argc,argv,"s:d:f:o:nbvVDS:T:")) != EOF){
 #else
-    while((c = getopt(argc,argv,"k:g:s:f:x:d:o:nbvec")) != EOF){
+    while((c = getopt(argc,argv,"k:g:s:f:x:d:o:nbvVecu")) != EOF){
 #endif
 		switch(c){
 
@@ -319,10 +325,18 @@ char *argv[];
 		case 'v':
 			Verbose = 1;
 			break;
+		case 'V':
+			Verbose = 2;
+			break;
 #ifdef MSDOS
 		case 'e':	/* EGA/VGA 43/50 mode desired */
 			vgaDesired = 1;
 			break;
+#ifdef UMB
+		case 'u':	/* use UMBs from beginning */
+			getUMBs (0);
+			break;
+#endif
 #endif
 		case 'o':	/* override number of interactive sessions */
 			Nsessions = atoi (optarg);
@@ -481,9 +495,22 @@ char *argv[];
 		intmp = mallocw(BUFSIZ);
 		while(fgets(inbuf,BUFSIZ,fp) != NULLCHAR){
 			strcpy(intmp,inbuf);
-			if(Verbose){
+			if(Verbose == 1){
 				tprintf("%s",intmp);
-				rflush();
+				tflush();
+			}
+			else if (Verbose == 2)	{
+				tprintf("%s  Execute (*Y/n/all)", intmp);
+				tflush();
+				if(recv_mbuf(Command->input,&bp,0,NULLCHAR,0) != -1){
+					c = toupper (*bp->data);
+					free_p(bp);
+					if (c == 'N')
+						continue;
+					if (c == 'A')
+						Verbose = 1;
+				}
+				
 			}
 			if(cmdparse(Cmds,inbuf,NULL) != 0)	{
 				tprintf("input line: %s",intmp);
@@ -520,7 +547,11 @@ int
 chksession (sp)
 struct session *sp;
 {
+#ifdef TRACE
 	return (((sp->type != COMMAND) && (sp != Trace) && (sp->type != FREE)) ? 1 : 0);
+#else
+        return (((sp->type != COMMAND) && (sp->type != FREE)) ? 1 : 0);
+#endif
 }
 
 
@@ -918,6 +949,9 @@ int resetme;
 #endif
 #if defined(MSDOS)
     VMSterm ();
+#ifdef UMB
+    putUMBs();
+#endif
 #endif
     log(-1,"TNOS was stopped");
 	if(Logfp){
@@ -1000,7 +1034,9 @@ int argc;
 char *argv[];
 void *p;
 {
+#ifdef CONVERS
 char *cp;
+#endif
 
 	if(argc < 2)
 		tprintf("%s\n",Hostname);
@@ -1527,7 +1563,7 @@ mail_error(char *fmt, ...)
 	va_end(ap);
     fputc('\n',txt);
     rewind (txt);
-    rdaemon (txt, NULLCHAR, NULLCHAR, SysMessage, 'P', 0);
+    rdaemon (txt, NULLCHAR, NULLCHAR, NULLCHAR, SysMessage, 'P', 0);
 
     fclose(txt);
 
@@ -1550,7 +1586,7 @@ struct sockaddr fsocket;
 #ifdef	MSDOS
 int fd;
 #endif
-char buf[80];
+char buf[256];
 
 	va_start(ap,fmt);
 	vsprintf(buf,fmt,ap);
@@ -1590,7 +1626,7 @@ char *cp;
 long t;
 int fd,i;
 struct sockaddr fsocket;
-char buf[80];
+char buf[256];
 
 	sprintf(buf,fmt,arg1,arg2,arg3,arg4,arg5);
 	statlog (buf);

@@ -14,8 +14,10 @@ static int dn_expand __ARGS((char *msg,char *eom,char *compressed,char *full,
 	int fullen));
 static char *getq __ARGS((struct rr **rrpp,char *msg,char *cp));
 static char *ntohrr __ARGS((struct rr **rrpp,char *msg,char *cp));
+#ifdef DSERVER
 static char *dn_compress __ARGS((char *cp,char *name));
 static char *htonrr __ARGS((struct rr *rr,char *buffer));
+#endif
 
 int
 ntohdomain(dhdr,bpp)

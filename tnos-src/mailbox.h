@@ -93,20 +93,24 @@ struct mbx {
 	int user;		/* User linkage area */
 	char escape;		/* Escape character */
 	long privs;		/* Privileges (taken from Ftpusers file) */
-#define AX25_CMD	8	/* AX.25 gateway operation allowed */
-#define TELNET_CMD	16	/* Telnet gateway operation allowed */
-#define NETROM_CMD	32	/* NET/ROM gateway operation allowed */
-#define SYSOP_CMD	64	/* Remote sysop access allowed */
-#define EXCLUDED_CMD	128	/* This user is banned from the BBS */
+#ifndef AX25_CMD
+#define AX25_CMD     0x00000008	/* AX.25 gateway operation allowed */
+#define TELNET_CMD   0x00000010	/* Telnet gateway operation allowed to non-ampr */
+#define NETROM_CMD   0x00000020	/* NET/ROM gateway operation allowed */
+#define SYSOP_CMD    0x00000040	/* Remote sysop access allowed */
+#define EXCLUDED_CMD 0x00000080	/* This user is banned from the BBS */
+#endif
 /* 256 and 512 are used in PPP*/
-#define NO_SENDCMD  1024    /*Disallow send command*/
-#define NO_READCMD  2048    /*Disallow read command*/
-#define NO_3PARTY   4096    /*Disallow third-party mail*/
-#define IS_BBS      8192    /*This user is a bbs*/
-#define IS_EXPERT	16384	/*This user is an expert*/
-#define NO_CONVERS  32768   /*Disallow convers command */
-#define NO_ESCAPE   65536   /* Default is no escape */
-#define NO_SLIP    131072	/* This user can't exit tipmail to do IP */
+#define NO_SENDCMD   0x00000400	/*Disallow send command*/
+#define NO_READCMD   0x00000800	/*Disallow read command*/
+#define NO_3PARTY    0x00001000	/*Disallow third-party mail*/
+#define IS_BBS       0x00002000	/*This user is a bbs*/
+#define IS_EXPERT    0x00004000	/*This user is an expert*/
+#define NO_CONVERS   0x00008000	/*Disallow convers command */
+#define NO_ESCAPE    0x00010000	/* Default is no escape */
+#define AMPR_CMD     0x00020000	/* Ampr Telnet gateway operation allowed */
+#define NO_SLIP      0x00100000	/* This user can't exit tipmail to do IP */
+#define WAS_ANONY    0x40000000	/* User was anonymous 'univperm' */
     char *path;     /* Directory path */
     char *startmsg;     /* Message to be sent at connect through any
 				/* of the gateways */
@@ -184,6 +188,17 @@ struct fwd {
 };
 
 #endif
+
+
+/* BBS custom commands */
+struct customcmd {
+	char		 *name;
+	char		 *macro;
+	struct customcmd *next;
+};
+#define 	NULLCUSTOM		(struct customcmd *)0
+
+extern struct customcmd *Mbcustom;
 
 
 /* Log all gateway connects to the logfile - WG7J */

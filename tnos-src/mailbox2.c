@@ -75,6 +75,7 @@
 #include "delegate.h"
 extern int Mbdelegate;
 #endif
+extern int AMPRonly;
 extern int MAttended;
 extern char *MAttendedAt;
 extern char Mbpasswd[];
@@ -91,7 +92,9 @@ extern int doipheard __ARGS((int argc,char *argv[],void *p));
 extern void suspendTipMail __ARGS((struct mbx *m));
 extern void netPrompt __ARGS((void));
 extern void tutorserv __ARGS((char *call,struct mbx *m,int mode, int color, int ip));
+#ifdef MBFWD
 extern void forwardingSummary __ARGS((void));
+#endif
 extern int dombusers __ARGS((int argc,char *argv[],void *p));
 extern struct list *expandalias __ARGS((struct list **head,char *user,char *orig));
 extern char *Mbhaddress;
@@ -592,6 +595,7 @@ void *p;
 {
 struct mbx *m;
 int s, len, i;
+int nonampr = 0;
 char dsocket[MAXSOCKSIZE];
 struct sockaddr_in fsocket;
 
@@ -604,12 +608,27 @@ struct sockaddr_in fsocket;
 
 	if((fsocket.sin_addr.s_addr = resolve(argv[1])) == 0){
 		tprintf(Badhost,argv[1]);
-        /* Free m->startmsg if set ! - WG7J */
-        if(m->startmsg != NULLCHAR) {
-            free(m->startmsg);
-            m->startmsg = NULLCHAR;
-        }
-        return 0;
+	        /* Free m->startmsg if set ! - WG7J */
+        	if(m->startmsg != NULLCHAR) {
+			free(m->startmsg);
+			m->startmsg = NULLCHAR;
+	        }
+        	return 0;
+	}
+
+#ifdef __GNUC__
+	nonampr = (((fsocket.sin_addr.s_addr & 0xff000000LU) >> 24) != 44);
+#else
+	nonampr = (((fsocket.sin_addr.s_addr & 0xff000000) >> 24) != 44);
+#endif
+	if (AMPRonly && (m->privs & WAS_ANONY) && nonampr)	{
+		tprintf("Sorry, but only Amateur Radio IP stations can be reached from here!\n");
+	        /* Free m->startmsg if set ! - WG7J */
+        	if(m->startmsg != NULLCHAR) {
+			free(m->startmsg);
+			m->startmsg = NULLCHAR;
+	        }
+        	return 0;
 	}
 	/* Only local telnets are are allowed to the unprivileged user */
     /* The above is a security hole ! DO NOT allow this anymore ! - WG7J */
@@ -621,7 +640,7 @@ struct sockaddr_in fsocket;
      * but disable all other telnets - WG7J
      */
     if(SecureTelnet && *argv[0] != 'C') {
-        if(!(m->privs & TELNET_CMD) /* && !ismyaddr(fsocket.sin_addr.s_addr)*/ ){
+        if((nonampr && !(m->privs & TELNET_CMD)) || (!nonampr && !(m->privs & AMPR_CMD))){
             tputs(Noperm);
             mail_error("%s: Telnet denied: %s\n",m->name,cmd_line(argc,argv,m->stype));
             /* Free m->starmsg if set ! - WG7J */
@@ -751,10 +770,12 @@ struct mbx *m;
 
 	m = (struct mbx *)p;
 
+#ifdef MBFWD
 	if ((m->stype == 'F') && (m->privs & SYSOP_CMD))	{
 		forwardingSummary ();
 		return 0;
 	}
+#endif
 	if (m->stype == 'H')
 		return (doipheard (argc, argv, p));
 	if (m->stype == 'P')
@@ -965,6 +986,8 @@ int32 flag;
 		case 'G':	p = "Use ANSI color graphics";
 				flag = m->sid & MBX_GFX;
 				break;
+		case 'P':	tprintf("Permission level: %ld (0x%08lx)\n", m->privs, m->privs);
+				return 0;
 #ifdef DELEGATE
 		case 'D':	display_delegation(m->name);
 				p = "Forward delegation";
@@ -1003,6 +1026,7 @@ char *args[2];
 #ifdef LZW
 	m->stype = 'X';		expertstat (m);
 #endif
+	m->stype = 'P';		expertstat (m);
 	args[1] = "F";		dombget(2, args, m);
 	args[1] = "Si";		dombget(2, args, m);
 #ifdef DELEGATE
@@ -1094,7 +1118,9 @@ char *argv[];
 void *p;
 {
 struct mbx *m;
+#ifdef LZW
 struct usock *up;
+#endif
 
     m = (struct mbx *)p;
 
@@ -1203,7 +1229,7 @@ int loopindex;
 	return 0;
 }
 
-
+#ifdef MBFWD
 int
 dombroute(argc,argv,p)
 int argc;
@@ -1236,6 +1262,7 @@ int k, loopindex;
 	free (newaddr);
 	return 0;		
 }
+#endif
 
 
 #ifdef RMAIL
@@ -1471,7 +1498,7 @@ char subj[68], *cp;
 				*cp = 0;
 			if (in)
 				rewind (in);
-			rdaemon (in, NULLCHAR, &buf[1], subj, 'P', 0);
+			rdaemon (in, NULLCHAR, NULLCHAR, &buf[1], subj, 'P', 0);
 		}
 	}
 }
@@ -1547,7 +1574,7 @@ char which, buf[80], subj[68];
 		if (!local)	{
 			rewind (new);
 			strcpy (subj, "GROUP LISTING");
-			rdaemon (new, NULLCHAR, user, subj, 'P', 0);
+			rdaemon (new, NULLCHAR, NULLCHAR, user, subj, 'P', 0);
 		}
 		retval = 1;
 		goto confuzed;
@@ -1687,17 +1714,18 @@ struct mbx *m;
 }
 #endif
 
-
 char *
 wpage_exp (to, hier, exphome)
 char *to;
 int hier;
 int exphome;	/* append and expand home bbs name ? */
 {
+#if (defined(ASKHOME) || defined(WPAGES))
 char DFAR *cp;
 char DFAR *cp2;
 char origbbs[40], buf[12];
 
+#ifdef ASKHOME
 /* This section adds the HOME BBS to any messages to known users that do
    not have "@bbs" portions of the TO address, except when user is a BBS	*/
 
@@ -1711,6 +1739,7 @@ char origbbs[40], buf[12];
 	    	to = strdup (origbbs);
 	}
     }
+#endif /* ASKHOME */
 #ifdef WPAGES
 /* This section looks up the destination bbs in the White Pages file, if user not a BBS
    If found, the complete address is substituted	*/
@@ -1746,7 +1775,8 @@ char origbbs[40], buf[12];
 	free (to);
     	to = strdup (origbbs);
     }
-#endif
+#endif /* WPAGES */
+#endif /* ASKHOME || WPAGES */
     pwait (NULL);
     return (to); 
 }

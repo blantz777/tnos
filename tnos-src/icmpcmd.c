@@ -266,7 +266,7 @@ void *p;
         for(i=0;i<argc;i++)
             pargv[i] = strdup(argv[i]);
         pargv[i] = NULL;
-        newproc("ping",512,(void (*)())pingcmd,argc,(void *)pargv,p,1);
+        newproc("ping",512,(void (*)__ARGS((int,void *,void *)))pingcmd,argc,(void *)pargv,p,1);
     } else
         pingcmd(argc,argv,p);
     return 0;

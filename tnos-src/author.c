@@ -35,11 +35,11 @@ struct world *here;
 	fgets(buf, size, stdin);
 }
 
-rdaemon (FILE *out, char *from, char *to, char *subject, char msgtype)
+rdaemon (FILE *out, char *replyto, char *from, char *to, char *subject, char msgtype)
 {
 	puts ("------------------------------------------------------");
 	puts ("On a TNOS system, a mail message WOULD have been sent\nat this point:\n");
-	printf ("  From: %s\n  To: %s\n  Subject: %s\n  X-BBS-Msg-Type: %c\n", from, to, subject, msgtype);
+	printf ("  From: %s\n  To: %s\n  Reply-to: %s\n  Subject: %s\n  X-BBS-Msg-Type: %c\n", from, to, replyto, subject, msgtype);
 	puts ("------------------------------------------------------");
 }
 

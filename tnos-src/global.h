@@ -352,6 +352,14 @@ int wildmat __ARGS((char *s,char *p,char **argv));
 #define malloc mallocw
 #endif
 
+#ifdef UMB
+#ifdef malloc
+#undef malloc
+#endif
+#define malloc _malloc
+#endif
+
+
 #ifdef	AZTEC
 #define	rewind(fp)	fseek(fp,0L,0);
 #endif

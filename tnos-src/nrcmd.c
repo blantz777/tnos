@@ -67,8 +67,8 @@ static int doroutedrop __ARGS((int argc,char *argv[],void *p));
 static int donrqlimit __ARGS((int argc,char *argv[],void *p));
 static int donrreset __ARGS((int argc,char *argv[],void *p));
 static int donrretries __ARGS((int argc,char *argv[],void *p));
-static int donrroute __ARGS((int argc,char *argv[],void *p));
-static int donrstatus __ARGS((int argc,char *argv[],void *p));
+int donrroute __ARGS((int argc,char *argv[],void *p));
+int donrstatus __ARGS((int argc,char *argv[],void *p));
 static int donrsave __ARGS((int argc,char *argv[],void *p));
 static int donrload __ARGS((int argc,char *argv[],void *p));
 static int donrttl __ARGS((int argc,char *argv[],void *p));
@@ -90,7 +90,7 @@ extern int donr4tdisc __ARGS((int argc,char *argv[],void *p));
 extern struct nr_bind *find_best __ARGS((struct nr_bind *list,unsigned obso));
 extern void nrresetlinks(struct nrroute_tab *rp);
 
-static struct cmds Nrcmds[] = {
+static struct cmds DFAR Nrcmds[] = {
 	"acktime",      donracktime,    0, 0,   NULLCHAR,
     "alias",    donralias,  0, 0,   NULLCHAR,
     "bcnodes",  dobcnodes,  0, 2,   "netrom bcnodes <iface>",
@@ -160,7 +160,7 @@ static struct cmds Routecmds[] = {
 } ;
 
 /* Route command multiplexer */
-static int
+int
 donrroute(argc, argv,p)
 int argc ;
 char *argv[] ;
@@ -395,7 +395,7 @@ void *p;
 	    tprintf("%6s:%-9s  ",buf,pax25(destbuf,rp->call));
 	} else
 	    tputs("                  ");
-	tprintf("%6s:%-9s  %-3s    %3d      %d     %c\n",
+	tprintf("%6s:%-9s  %-5s  %3d      %d     %c\n",
 		 nb_alias,pax25(neighbor,np->call),
 		 np->iface->name,
 		 bp->quality,bp->obsocnt,
@@ -787,9 +787,11 @@ donodetick()
 {
     struct iface *ifp;
 
-    for(ifp=Ifaces;ifp;ifp=ifp->next)
+    for(ifp=Ifaces;ifp;ifp=ifp->next)	{
 	if(ifp->flags & IS_NR_IFACE)
 	    nr_bcnodes(ifp) ;
+	    pwait(NULL);
+	}
 
 	/* Restart timer */
 	start_timer(&Nodetimer) ;
@@ -1289,7 +1291,7 @@ void *p;
 
 /* Display the status of NET/ROM connections */
 
-static int
+int
 donrstatus(argc, argv,p)
 int argc ;
 char *argv[] ;

@@ -94,4 +94,3 @@ INTERRUPT ec2vec __ARGS((void));
 void ecint __ARGS((int dev));
 
 #endif /* _EC_H */
-

@@ -790,12 +790,21 @@ int16 protocol,port;
 int32 src,dest;
 {
 	int32 smask,tmask;
+	unsigned short stmp, ttmp;
 
 	for(;accptr != NULLACCESS;accptr = accptr->nxtbits) {
 		if ((accptr->protocol == 0) ||
 		     (accptr->protocol == protocol)) {
-			smask = ~0L << (32 - accptr->sbits);
-			tmask = ~0L << (32 - accptr->bits);
+			stmp = 32 - accptr->sbits;
+			if (stmp == 32)		/* to get around a GCC bug */
+				smask = 0;
+			else
+				smask = ~0L << stmp;
+			ttmp = 32 - accptr->bits;
+			if (ttmp == 32)		/* to get around a GCC bug */
+				tmask = 0;
+			else
+				tmask = ~0L << ttmp;
 			if ((accptr->source == (smask & src)) &&
 			    (accptr->target == (tmask & dest)) &&
 			    ((accptr->lowport == 0) ||

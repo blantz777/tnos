@@ -106,7 +106,11 @@ char from[256], to[256];
 			fseek(mfp,0L,0);
 			pwait (NULL);		/* just to be nice to others */
 			if (to[0] && from[0])
+#if 0
+				mailit(mfp,from,cclist);
+#else
 				queuejob(mfp,Hostname,cclist,from);
+#endif
 			del_list (cclist);
 			cclist = NULLLIST;
 			fclose (mfp);

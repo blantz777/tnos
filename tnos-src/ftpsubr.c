@@ -19,6 +19,7 @@
 
 #define	MD5BLOCK	64	/* Preferred MD5 block size */
 
+int md5hash __ARGS((FILE *fp,char hash[16],int ascii));
 static void hashit __ARGS((int hash,long total, long *hmark));
 
 static void
@@ -276,7 +277,7 @@ int ascii;
 			if(c == '\n'){
 				*cp++ = '\r';
 				if(++len == MD5BLOCK){
-					MD5Update(&md,buf,len);
+					MD5Update(&md,buf,(unsigned int)len);
 					pwait(NULL);
 					cp = buf;
 					len = 0;
@@ -284,19 +285,19 @@ int ascii;
 			}
 			*cp++ = c;
 			if(++len == MD5BLOCK){
-				MD5Update(&md,buf,len);
+				MD5Update(&md,buf,(unsigned int)len);
 				pwait(NULL);
 				cp = buf;
 				len = 0;
 			}
 		}
 		if(len != 0)
-			MD5Update(&md,buf,len);
+			MD5Update(&md,buf,(unsigned int)len);
 		free(buf);
 	} else {
 		buf = malloc(BUFSIZ);
 		while((len = fread(buf,1,BUFSIZ,fp)) != 0){
-			MD5Update(&md,buf,len);
+			MD5Update(&md,buf,(unsigned int)len);
 			pwait(NULL);
 		}
 		free(buf);

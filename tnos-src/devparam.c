@@ -7,7 +7,7 @@ struct param {
 	int number;
 	char *name;
 };
-static struct param Parms[] = {
+static struct param DFAR Parms[] = {
 	PARAM_DATA,	"Data",
 	PARAM_TXDELAY,	"TxDelay",
 	PARAM_PERSIST,	"Persist",

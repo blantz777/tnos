@@ -12,7 +12,9 @@
 #include "commands.h"
 #include "mailbox.h"
 
-extern int ShowConfUsers __ARGS((int s));
+static int Sfinger = -1;    /* Prototype socket for service */
+static void fingerd __ARGS((int s,void *unused,void *p));
+
 extern int Sconv;
 extern int Sftp;	/* Prototype socket for service */
 extern int BbsUsers, FtpUsers;
@@ -20,13 +22,26 @@ extern int BbsUsers, FtpUsers;
 extern int Tutored;
 #endif
 
-static int Sfinger = -1;    /* Prototype socket for service */
-static void fingerd __ARGS((int s,void *unused,void *p));
-extern int dombusers __ARGS((int argc,char *argv[],void *p));
+extern int ShowConfUsers __ARGS((int s));
+extern int ShowConfLinks __ARGS((int s, int full));
+extern int cb_lookup __ARGS((int, char *, FILE *));
+
+extern int donrroute __ARGS((int argc,char *argv[],void *p));
+extern int dotcpview __ARGS((int argc,char *argv[],void *p));
+extern int doripstat __ARGS((int argc,char *argv[],void *p));
+extern int doasystat __ARGS((int argc,char *argv[],void *p));
+extern int doaxstat __ARGS((int argc,char *argv[],void *p));
+extern int doaxheard __ARGS((int argc,char *argv[],void *p));
+extern int donrstatus __ARGS((int argc,char *argv[],void *p));
+extern int dombpast __ARGS((int argc,char *argv[],void *p));
+extern int dombuserinfo __ARGS((int argc,char *argv[],void *p));
+extern int dombmailfor __ARGS((int argc,char *argv[],void *p));
 extern int dombmailstats __ARGS((int argc,char *argv[],void *p));
+extern int dombstatus __ARGS((int argc,char *argv[],void *p));
+extern int domemstat __ARGS((int argc,char *argv[],void *p));
+extern int dosock __ARGS((int argc,char *argv[],void *p));
 extern char *skipwhite __ARGS((char *cp));
 
-extern int cb_lookup __ARGS((int, char *, FILE *));
 
 
 /* Start up finger service */
@@ -40,7 +55,68 @@ void *p;
 		"fingerd", fingerd, 1024, NULL));
 }
 
+
 #define FLINE 128
+#define FPT int (*)__ARGS((int argc,char *argv[],void *p))
+
+struct finger_cmds {
+	char *name;		/* Name of command */
+	char *description;	/* Brief description of command */
+	int (*func) __ARGS((int argc,char *argv[],void *p));
+				/* Function to execute command */
+	int savestate;		/* Whether to save state and send null args */
+	int arg;		/* numberic value to pass if non-savestate */
+} DFAR fingercmds[] = {
+#ifdef AX25
+	{"aheard",	"AX25 heard data",	doaxheard,	1,	0},
+#endif
+#ifdef ASY
+	{"asystat",	"Async port data",	doasystat,	1,	0},
+#endif
+#ifdef AX25
+	{"ax25",	"AX25 status",		doaxstat,	1,	0},
+#endif
+#ifdef MAILBOX
+	{"bbs",		"BBS users and status",	0,		0,	0},
+#endif
+#ifdef CONVERS
+	{"conf",	"Conference users",	0,		0,	0},
+#endif
+	{"iheard",	"IP heard data",	doipheard,	1,	0},
+	{"info",	"TNOS info",		doversion,	1,	0},
+#ifdef CONVERS
+	{"links",	"Conference Links", (FPT)ShowConfLinks,	0,	1},
+#endif
+#if defined(MAILFOR) && defined(AX25) && defined(MAILBOX)
+	{"mailfor",	"BBS mailfor data",	dombmailfor,	1,	0},
+#endif
+#if !defined(UNIX) && !defined(TNOS_68K)
+	{"memstat",	"TNOS memory data",	domemstat,	1,	0},
+#endif
+#ifdef MAILBOX
+	{"mpast",	"BBS past users",	dombpast,	1,	0},
+	{"mstat",	"BBS mailbox stats",	dombmailstats,	1,	0},
+#endif
+#ifdef NETROM
+	{"netrom",	"Netrom status",	donrstatus,	1,	0},
+	{"nodes",	"Netrom nodes",		donrroute,	1,	0},
+#endif
+	{"ports",	"Available ports",	dombports,	1,	0},
+#ifdef RIP
+	{"ripstat",	"RIP status data",	doripstat,	1,	0},
+#endif
+	{"socket",	"TNOS active sockets",	dosock,		1,	0},
+#if defined(MAILBOX) || defined (CONVERS)
+	{"stat",	"BBS/Conference status",0,		0,	0},
+#endif
+	{"tcpview",	"TCP view of bytes",	dotcpview,	1,	0},
+#ifdef MAILBOX
+	{"users",	"BBS users online",	dombstatus,	1,	0},
+#endif
+	{"version",	"TNOS version info",	doversion,	1,	0},
+	NULLCHAR
+};
+
 
 static void
 fingerd(s,unused,p)
@@ -58,6 +134,7 @@ int doconf = 0, dobbs = 0;
 int outsave;
 char *newargv[2];
 #endif
+struct finger_cmds *cmd;
 
 	sockmode(s,SOCK_ASCII);
 	sockowner(s,Curproc);
@@ -82,11 +159,21 @@ char *newargv[2];
 	    	if (!stricmp (uptr, "bbs") || !stricmp (uptr, "stat"))
     			dobbs = 1;
 	}
-	if(ulen && !strcmp(uptr,"iheard")) {
-		outsave = Curproc->output;
-		Curproc->output = s;
-		doipheard(0,NULL,NULL);
-		Curproc->output = outsave;
+
+	/* handle the pseudo users */
+	for (cmd = fingercmds; cmd->name; cmd++)	{
+		if (ulen && !strcmp(uptr, cmd->name))
+			break;
+	}
+	if (cmd->name && cmd->func)	{
+		usprintf(s, "%s at %s\n\n", cmd->description, Hostname);
+		if (cmd->savestate)	{
+			outsave = Curproc->output;
+			Curproc->output = s;
+			(*cmd->func)(1,NULLCHARP,NULL);
+			Curproc->output = outsave;
+		} else
+			(*cmd->func)(s, (char **)cmd->arg, (void *)0);
 	} else if (doconf || dobbs)	{
 		usprintf (s, "Current Status at %s\n\n", Hostname);
     		if (dobbs)	{
@@ -191,10 +278,14 @@ char *newargv[2];
 	}
 	if(!ulen)	{
 		usputs (s, "\n*** Additional information available by fingering:\n");
+		for (cmd = fingercmds; cmd->name; cmd++)
+			usprintf (s, "     %-10.10s - %s\n", cmd->name, cmd->description);
+#if 0
 #ifdef CONVERS
-		usputs (s, "    stat, conf, bbs, or iheard\n");
+		usputs (s, "    stat, conf, bbs, ports, users, or iheard\n");
 #else
-		usputs (s, "    stat, bbs, or iheard\n");
+		usputs (s, "    stat, bbs, ports, users, or iheard\n");
+#endif
 #endif
 		if(Listusers != NULL)	{
     			usputs (s, "\n");

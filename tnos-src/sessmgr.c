@@ -28,6 +28,9 @@ static int dosmcreate __ARGS((int, char **, void *));
 static int dosmreparent __ARGS((int, char **, void *));
 static int dosmoptions __ARGS((int, char **, void *));
 
+void sm_status __ARGS((int pos, char *str));
+extern void displayStatLine (int offset, int phase);
+
 /*
  * The session manager switch:  an array of pointers to session managers.
  */ 
@@ -751,8 +754,8 @@ swapscreen(struct session *old, struct session *new)
     if (new)
     {
 	new->screen->flags |= SMS_ACTIVE;
-	j_psignal(new->screen, 0);
 	displayStatLine (0, 1);
+	j_psignal(new->screen, 0);
     }
 }
 

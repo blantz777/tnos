@@ -161,4 +161,3 @@ INTERRUPT ha0vec __ARGS((void));
 
 #endif	/* _HAPN_H */
 
-

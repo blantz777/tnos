@@ -70,7 +70,7 @@ static int dodial_status	__ARGS((int argc,char *argv[],void *p));
 static int dodial_wait		__ARGS((int argc,char *argv[],void *p));
 
 
-static struct cmds dial_cmds[] = {
+static struct cmds DFAR dial_cmds[] = {
 	"",		dodial_nothing, 0, 0, "",
 	"begin",	dodial_begin,	0, 1, "begin",
 	"control",	dodial_control,	0, 2, "control up | down",
@@ -145,6 +145,8 @@ void *p;
 	free( ifn );
 	if ((argv[2][0] != '/') && (argv[2][0] != '\\'))
 		filename = rootdircat(argv[2]);
+	else
+		filename = argv[2];
 
 	/* handle minimal command (just thru filename) */
 	if ( argc < 4 ) {

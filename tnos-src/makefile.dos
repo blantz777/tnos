@@ -65,11 +65,13 @@ NOSDIR=c:\nos
 Tdebug=
 
 
-all:    ctlcheck.exe buildctl.exe mkvers.exe deldep.exe $(NOS).exe
+all:    ctlcheck.exe buildctl.exe deldep.exe basics
 	mkvers $(NOSDIR)
 	$(PACK) $(NOS).exe
 
 doeverything: clean dep all install
+
+basics: mkvers.exe $(NOS).exe
 
 mkvers.exe: mkvers.c version.c config.h
 	$(CC) mkvers.c
@@ -78,6 +80,8 @@ ctlcheck.exe: ctlcheck.c
 
 buildctl.exe: buildctl.c
 
+umb.exe: umb.obj umbglue.obj
+	$(CC) $(MODEL) $(Tdebug) umb.obj umbglue.obj
 
 # Define PC-specific include file
 hardware.h: pc.h
@@ -119,17 +123,18 @@ SERVERS= ttylink.obj ftpserv.obj smisc.obj smtpserv.obj convers.obj \
         nntpserv.obj fingerd.obj mboxcmd.obj mailbox.obj mailbox2.obj \
 	mailfor.obj bmutil.obj popserv.obj forward.obj tipmail.obj \
 	mailutil.obj expire.obj calldbd.obj buckbook.obj pop2serv.obj \
-	pop3serv.obj tutor.obj reqsvr.obj sam.obj samlib.obj delegate.obj
+	pop3serv.obj tutor.obj reqsvr.obj sam.obj samlib.obj delegate.obj \
+	security.obj mbfilter.obj
 
 BOOTP=	bootp.obj bootpd.obj bootpcmd.obj bootpdip.obj
 
 INTERNET= tcpcmd.obj tcpuser.obj tcptimer.obj tcpout.obj tcpin.obj \
-	tcpsubr.obj tcphdr.obj udpcmd.obj udp.obj udphdr.obj \
+	tcpsubr.obj tcphdr.obj tcpgate.obj udpcmd.obj udp.obj udphdr.obj \
 	domain.obj domhdr.obj ripcmd.obj rip.obj \
 	ipcmd.obj ip.obj iproute.obj iphdr.obj \
 	icmpcmd.obj icmp.obj icmpmsg.obj icmphdr.obj \
 	arpcmd.obj arp.obj arphdr.obj rarp.obj \
-	netuser.obj rspf.obj rspfcmd.obj rspfhdr.obj
+	netuser.obj rspf.obj rspfcmd.obj rspfhdr.obj bldsaddr.obj
 
 AX25=   ax25cmd.obj ax25user.obj ax25.obj axheard.obj ax25aar.obj \
 	lapbtime.obj lapb.obj kiss.obj ax25subr.obj ax25hdr.obj ax25mail.obj
@@ -164,7 +169,7 @@ PCOBJS= pc.obj dirutil.obj eccmd.obj ec.obj pktdrvr.obj enet.obj hapn.obj \
 	pc100vec.obj eaglevec.obj hapnvec.obj command.obj pivec.obj \
         scc.obj sccvec.obj pcgen.obj sw.obj stopwatch.obj arcnet.obj at.obj \
 	stktrace.obj help.obj ssaver.obj xmodem.obj merge.obj sort.obj \
-	search.obj
+	search.obj umb.obj umbglue.obj
 
 XSPAWN= XSPAWN.OBJ XSPAWNVP.OBJ XSPWNVPE.OBJ XSPAWNVE.OBJ
 
@@ -181,6 +186,9 @@ makelist.exe:	makelist.obj getopt.obj
 
 tnos.exe: $(REQUIRED) $(LIBS)
     $(CC) -c $(MODEL) $(CFLAGS) version.c
+    $(CC) $(MODEL) -ls -M -f- $(Tdebug) -e$(NOS) $(REQUIRED) *.lib
+
+link: main.obj
     $(CC) $(MODEL) -ls -M -f- $(Tdebug) -e$(NOS) $(REQUIRED) *.lib
 
 xref.out: main.obj config.obj version.obj session.obj tnos.obj clients.lib servers.lib internet.lib \

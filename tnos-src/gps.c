@@ -26,7 +26,7 @@
 
 #undef GPSDIAG 1
 
-static short GPStype = 0;
+static unsigned short GPStype = 0;
 struct iface *GPSactive;
 static struct proc *GPSproc;
 static int dev;
@@ -128,6 +128,10 @@ int response = 1;
 }
 
 
+#ifdef MSDOS
+#pragma warn -rch
+#endif
+
 /* Start GPS on serial line */
 int
 GPSstart(argc,argv,p)
@@ -207,6 +211,10 @@ int (*rawsave)__ARGS((struct iface *,struct mbuf *));
 	resume(ifp->rxproc);
 	return 0;
 }
+
+#ifdef MSDOS
+#pragma warn .rch
+#endif
 
 int
 GPSstop(argc,argv,p)

@@ -150,7 +150,11 @@ struct rr {
 	char *name;		/* Domain name, ascii form */
 	char *suffix;		/* Suffix name */
 	int32 ttl;		/* Time-to-live */
+#ifdef __GNUC__
+#define TTL_MISSING	0x80000000LU
+#else
 #define TTL_MISSING	0x80000000L
+#endif
 	int16 class;		/* IN, etc */
 #define CLASS_MISSING	0
 	int16 type;		/* A, MX, etc */

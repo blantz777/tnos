@@ -28,8 +28,10 @@
 
 static int axsend __ARGS((struct iface *iface,char *dest,char *source,
 	int cmdrsp,int ctl,struct mbuf *data));
+#ifdef AXIP
 static int axip_stop __ARGS((struct iface *iface));
 static int axip_raw __ARGS((struct iface *iface,struct mbuf *bp));
+#endif
 #ifdef AUTOROUTE
 extern int ax25_check_corruption __ARGS((struct ax25 *header));
 #endif /* AUTOROUTE */

@@ -36,4 +36,6 @@
 +ssaver.obj &
 +merge.obj &
 +sort.obj &
-+search.obj
++search.obj &
++umb.obj &
++umbglue.obj

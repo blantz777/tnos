@@ -10,6 +10,9 @@
 
 int Net_error;
 
+extern char *tcp_port_name (int portnum);
+
+
 /* Convert Internet address in ascii dotted-decimal format (44.0.0.1) to
  * binary IP address
  */
@@ -110,6 +113,16 @@ struct socket *s;
 	static char buf[80];
 	char port[11];
 
+#if 1
+	char *ptr;
+
+	ptr = tcp_port_name (s->port);
+	if (!strcmp (ptr, "0") && s->port)
+		sprintf(port,"%u",s->port);
+	else
+		sprintf(port, ptr);
+
+#else
 	switch(s->port) {
 		case 7:			/* Echo data port */
 			sprintf(port,"echo");
@@ -187,7 +200,7 @@ struct socket *s;
 			sprintf(port,"%u",s->port);
 			break;
 	}
-
+#endif
 	sprintf(buf,"%s:%s",inet_ntoa(s->address),port);
 	return buf;
 }

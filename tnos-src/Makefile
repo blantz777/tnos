@@ -72,9 +72,11 @@ DBGLIB = # -lg
 CFLAGS = -DUNIX -O2 $(DEBUG) $(PATCHES) $(WARNINGS) $(ICURSES)
 CDEPFLAGS = -DUNIX $(PATCHES) $(ICURSES)
 
-all:    ctlcheck buildctl mkvers deldep $(NOS) # u2j
+all:    ctlcheck buildctl deldep basics # u2j
 
-doeverything: clean dep all install
+doeverything: initial clean dep all install
+
+basics: mkvers $(NOS)
 
 mkvers: mkvers.c version.c config.h
 	$(CC) $(CFLAGS) mkvers.c -o mkvers
@@ -90,6 +92,7 @@ hardware.h: unix.h
 
 REQUIRED= main.o config.o version.o session.o tnos.o
 
+
 LIBS=	clients.a servers.a bootp.a internet.a ax25.a netrom.a \
 	ppp.a net.a dump.a gps.a misc.a unix.a
 
@@ -101,17 +104,17 @@ SERVERS= ttylink.o ftpserv.o smisc.o smtpserv.o convers.o \
         nntpserv.o fingerd.o mboxcmd.o mailbox.o mailbox2.o mailfor.o \
         bmutil.o popserv.o forward.o tipmail.o mailutil.o \
         expire.o calldbd.o buckbook.o pop2serv.o pop3serv.o timed.o \
-	tutor.o reqsvr.o sam.o samlib.o delegate.o
+	tutor.o reqsvr.o sam.o samlib.o delegate.o security.o mbfilter.o
 
 BOOTP=	bootp.o bootpd.o bootpcmd.o bootpdip.o
 
 INTERNET= tcpcmd.o tcpuser.o tcptimer.o tcpout.o tcpin.o \
-	tcpsubr.o tcphdr.o udpcmd.o udp.o udphdr.o \
+	tcpsubr.o tcphdr.o tcpgate.o udpcmd.o udp.o udphdr.o \
 	domain.o domhdr.o ripcmd.o rip.o \
 	ipcmd.o ip.o iproute.o iphdr.o \
 	icmpcmd.o icmp.o icmpmsg.o icmphdr.o \
 	arpcmd.o arp.o arphdr.o rarp.o \
-	netuser.o rspf.o rspfcmd.o rspfhdr.o
+	netuser.o rspf.o rspfcmd.o rspfhdr.o bldsaddr.o
 
 AX25=   ax25cmd.o ax25user.o ax25.o axheard.o ax25aar.o \
 	lapbtime.o lapb.o kiss.o ax25subr.o ax25hdr.o ax25mail.o
@@ -204,7 +207,7 @@ ctlcheck: ctlcheck.c
 depend dep: hardware.h
 	$(CC) -MM $(CDEPFLAGS) *.c >.depend
 
-install:
+initial:
 	$(MKDIR) --mode=777 $(NOSDIR)
 	$(MKDIR) --mode=777 $(NOSDIR)/spool
 	$(MKDIR) --mode=777 $(NOSDIR)/public
@@ -215,6 +218,8 @@ install:
 	$(MKDIR) --mode=777 $(NOSDIR)/spool/info
 	$(MKDIR) --mode=777 $(NOSDIR)/spool/news
 	$(MKDIR) --mode=777 $(NOSDIR)/spool/signatur
+	
+install:
 	cp -f $(NOS) $(NOSDIR)
 	cp -f ctlcheck $(NOSDIR)
 	cp -f buildctl $(NOSDIR)

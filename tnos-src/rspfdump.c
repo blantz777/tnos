@@ -5,6 +5,7 @@
 #include "internet.h"
 #include "socket.h"
 #include "ip.h"
+#include "trace.h"
 #include "rspf.h"
 
 #ifdef RSPF
@@ -91,7 +92,7 @@ int adjcnt;		/* number of links before first node header */
      for(;;) {
 	  if(*buf != '\0') {
 	       if(fp != NULLFILE)
-		    fputs(buf,fp);
+		    fprintf(fp,"%s",buf);
 	       else
 		    tputs(buf);
 	       *buf = '\0';

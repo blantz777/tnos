@@ -14,6 +14,7 @@
 #include "session.h"
 #include "mailbox.h"
 #include "ax25mail.h"
+#include "commands.h"
 
 extern int Mbjumpstart;
 

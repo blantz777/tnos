@@ -57,13 +57,12 @@ struct list *expandalias __ARGS((struct list **head,char *user,char *orig));
 static int  getmsgtxt __ARGS((struct smtpsv *mp));
 static struct smtpsv *mail_create __ARGS((void));
 static void mail_clean __ARGS((struct smtpsv *mp));
-static int mailit __ARGS((FILE *data,char *from,struct list *tolist));
+int mailit __ARGS((FILE *data,char *from,struct list *tolist));
 static int router_queue __ARGS((FILE *data,char *from,struct list *to));
 static void smtplog __ARGS((char *fmt,...));
 static void smtpserv __ARGS((int s,void *unused,void *p));
 int mailuser __ARGS((FILE *data,char *from,char *to,char *origto));
 extern int msgidcheck __ARGS((char *string));
-extern int rdaemon __ARGS((FILE *data,char *from,char *to,char *msg,char msgtype, int mode));
 #ifdef RMAIL
 extern int rmail __ARGS((FILE *fp, char *from));
 #endif
@@ -127,7 +126,9 @@ static char Help[] = "214-Commands:\n214-HELO NOOP MAIL QUIT RCPT HELP DATA RSET
 static char Help[] = "214-Commands:\n214-HELO NOOP MAIL QUIT RCPT HELP DATA RSET EXPN\n214 End\n";
 #endif
 static char Enter[] = "354 Enter mail, end with .\n";
+#ifdef MBFWD
 static char DupBidMsg[] = "550 Duplicate BID found in Message-Id line\n";
+#endif
 #if 0
 static char Lowmem[] = "421 System overloaded, try again later\n";
 #endif
@@ -145,7 +146,9 @@ extern char *Historyfile;
 #ifdef WPAGES
 extern int MbWpages;
 #endif
+#ifdef MBFWD
 extern int Smtpbidcheck;
+#endif
 
 #ifdef	MSDOS
 /* Valid characters in a DOS filename matrix */
@@ -429,12 +432,17 @@ struct smtpsv *mp;
 char buf[LINELEN];
 register char *p = buf;
 long t;
-#ifdef MBFWD
+#if (defined(MBFWD) || defined(WPAGES))
 char *cp, *cp2;
+#ifdef MBFWD
 char bid[LINELEN];
 time_t now;
 FILE *fp;
 int foundbid = 0;
+#endif
+#endif
+#ifdef MSDOS
+char *cp3;
 #endif
 
 	/* Add timestamp; ptime adds newline */
@@ -509,8 +517,8 @@ int foundbid = 0;
 
 #ifdef MSDOS
 	/* change suggested by "Erik Olson" <erik@marge.phys.washington.edu> */
-	while ((cp = strchr(p,CTLZ))!=NULL) /* Change control-Z's to \n */
-            *cp='\n';
+	while ((cp3 = strchr(p,CTLZ))!=NULL) /* Change control-Z's to \n */
+            *cp3='\n';
 #endif
 		if(fprintf(mp->data,"%s\n",p) < 0)	{
 			(void) usprintf(mp->s,Ioerr);
@@ -647,7 +655,7 @@ char mailbox[100];
 ** been verified and expanded for aliases. Base on the current mode the message
 ** is place in an mbox, the outbound smtp queue or the rqueue interface
 */
-static int
+int
 mailit(data,from,tolist)
 FILE *data;
 char *from;
@@ -729,7 +737,7 @@ int skipped = 0;
 		/* If local rewrite to CHECK, then tell SYSOP */
 		if (!stricmp (ap->val, "check"))	{
 			rewind (data);
-			rdaemon (data, NULLCHAR, NULLCHAR, "Unknown Routing", 'P', 1);
+			rdaemon (data, NULLCHAR, NULLCHAR, NULLCHAR, "Unknown Routing", 'P', 1);
 		}
 #ifdef RMAIL
 		/* If local RMAIL, then leave here */
@@ -760,6 +768,13 @@ int skipped = 0;
 		if (!delegate (data, from, ap->val))	{
 			skipped = 1;
 			continue;	/* if handled by delegate() */
+		}
+#endif
+#ifdef MAILFILTER
+		/* See if the local BBS needs to filter this message */
+		if (!mbfilter (data, from, ap->val))	{
+			skipped = 1;
+			continue;	/* if handled by mbfilter() */
 		}
 #endif
 		pwait (NULL);
@@ -905,7 +920,7 @@ int skipped = 0;
 							long here;
 							here = ftell (data);
 							rewind (data);
-							rdaemon (data, NULLCHAR, NULLCHAR, "Held Message - Forward Loop", 'P', 1);
+							rdaemon (data, NULLCHAR, NULLCHAR, NULLCHAR, "Held Message - Forward Loop", 'P', 1);
 							fseek (data, here, SEEK_SET);
 							Holdit = 1;
 							}
@@ -964,12 +979,14 @@ int skipped = 0;
 			updateCtl (realarea, &lt);
 #endif
 			pwait (NULL);
+#ifdef MBFWD
 			if (msgid)
 				for (k = 0; k < Numfwds; k++)
 					if ((!forwardto[k]) && AREAlookup (realarea, k))	{
 						updateFwd (MyFwds[k], realarea, lt.bid);
 						pwait (NULL);
 					}
+#endif
 
 /* If we use tprintf here, instead of printf, flowcontrol
  * in the command screen is used; if the system is unattended for
@@ -1289,7 +1306,6 @@ char *host;
 	return 0;
 }
 
-
 char *
 host_or_wpage_exp (to, hier, exphome)
 char *to;
@@ -1460,9 +1476,13 @@ char *user, *orig;
 				tp = addlist(head,s,NNTP_GATE, s);
 			else
 #endif
-			if (strchr(s,'@') != NULLCHAR)
-				tp = addlist(head,s,DOMAIN, s);
-			else	{
+			if ((t = strchr(s,'@')) != NULLCHAR)	{
+				if (!stricmp (t+1, Hostname))	{
+					*t = 0;
+					tp = addlist(head,s,LOCAL, s);
+				} else
+					tp = addlist(head,s,DOMAIN, s);
+			} else	{
 				t = wpage_exp (strdup (s), 0, 0);
 				tp = addlist(head,t,LOCAL, t);
 				free (t);

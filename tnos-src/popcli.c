@@ -43,6 +43,7 @@
 #include "netuser.h"
 #include "dirutil.h"
 #include "files.h"
+#include "hardware.h"
 
 extern char Badhost[];
 
@@ -86,6 +87,11 @@ static struct pop_ccb 	*new_ccb __ARGS((void));
 static void delete_ccb __ARGS((void));
 static void pop_send __ARGS((int unused,void *cb1,void *p));
 static int popkick __ARGS((int argc,char *argv[],void *p));
+int dopop __ARGS((int argc,char *argv[],void *p));
+void pop_csm __ARGS((struct pop_ccb *ccb));
+void quit_session __ARGS((struct pop_ccb  *ccb));
+extern void set_timer __ARGS((struct timer *t,int32 interval));
+extern void rrip __ARGS((register char *s));
 
 /* I don't know why this isn't static, it isn't called anywhere else {was} */
 int poptick __ARGS((void));
@@ -210,7 +216,7 @@ void *p;
 		return 0;
 	}
 
-	popcli_t.func  = (void (*)())poptick;  		/* what to call on timeout */
+	popcli_t.func  = (void (*)__ARGS((void *)))poptick;  		/* what to call on timeout */
 	popcli_t.arg   = NULL;				/* dummy value */
 	set_timer(&popcli_t, atol(argv[1])*1000L); 	/* set timer duration */
 	start_timer(&popcli_t);				/* and fire it up */

@@ -22,9 +22,9 @@ static int Scallbook = -1;	/* Prototype socket for service */
 static void calldbd __ARGS((int s,void *unused,void *p));
 
 #ifdef SAMCALLB
-int cb_lookup __ARGS((int s,char *call,FILE *fp));
+extern int cb_lookup __ARGS((int s,char *call,FILE *fp));
 #else
-void cb_lookup __ARGS((int s,char *call));  /* in buckbook.c  */
+extern void cb_lookup __ARGS((int s,char *call));  /* in buckbook.c  */
 #endif
 
 /* Start up callsign database service */
@@ -44,7 +44,9 @@ void *unused;
 void *p;
 {
 char user[80];
+#ifdef SAMCALLB
 int err;
+#endif
 
 	sockmode(s,SOCK_ASCII);
 	sockowner(s,Curproc);

@@ -1,6 +1,6 @@
 /* make executable with the command:
    DOS:
-        bcc -ms buildctl.c \borlandc\lib\wildargs.obj
+        bcc -ms -DMSDOS buildctl.c \borlandc\lib\wildargs.obj
    LINUX:
 	gcc buildctl.c -o buildctl
 */
@@ -14,6 +14,7 @@
 #include <dos.h>
 #include <io.h>
 #else
+#include <stdlib.h>
 #define stricmp strcasecmp
 #endif
 #define NULLFILE (FILE *) 0
@@ -27,6 +28,10 @@ char *dirname = "/nos";
 #endif
 
 typedef short int int16;
+
+void main (int argc,char *argv[]);
+static int isarea (char *name);
+void rebuild_one (char *str);
 
 /* a mailbox entry */
 struct let {
@@ -79,7 +84,7 @@ char *str;
 long msgid;
 char *cp;
 register FILE *fp, *cfp;
-int nextisBID, firstIDline, k;
+int nextisBID, firstIDline;
 char buf[256], buf2[512];
 int public, status, lines;
 long last, start, size;
@@ -111,7 +116,7 @@ long last, start, size;
 		strcat (buf, cp);
 	}
 #endif
-	if (!strstr (buf, ".txt") && !strstr (buf, ".txt"))
+	if (!strstr (buf, ".TXT") && !strstr (buf, ".txt"))
 		strcat (buf, ".txt");
 	if ((fp = fopen (buf, "rt")) == NULLFILE)	{
 		printf ("Can't open file '%s'\n", buf);
@@ -212,8 +217,9 @@ main (argc, argv)
 int argc;
 char *argv[];
 {
-int k = 1, doit, doall = 0;
+int k = 1; 
 #ifdef MSDOS
+int doit, doall = 0;
 char buf[128], *cp;
 struct ffblk ff;
 struct ftime txt, ctl;

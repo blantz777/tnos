@@ -215,10 +215,10 @@ struct ax25_cb *axp;
 		return -1;
     /* Be nice and send a DM - WG7J */
     disc_ax25(axp);
-	upcall = axp->s_upcall;
+	upcall = (void (*) __ARGS((struct ax25_cb *,int)))axp->s_upcall;
 	lapbstate(axp,LAPB_DISCONNECTED);
 	/* Clean up if the standard upcall isn't in use */
-	if(upcall != s_ascall)
+	if(upcall != (void (*) __ARGS((struct ax25_cb *,int)))s_ascall)
 		del_ax25(axp);
 	return 0;
 }

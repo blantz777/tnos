@@ -43,7 +43,9 @@
 #define NULL	0
 #endif
 #define EOF	(-1)
-/* extern int write __ARGS((int,void*,unsigned));	*/
+#ifndef MSDOS
+extern int write __ARGS((int,void*,unsigned));
+#endif
 #define ERR(s, c)	if(opterr){\
 	char errbuf[2];\
 	errbuf[0] = c; errbuf[1] = '\n';\
