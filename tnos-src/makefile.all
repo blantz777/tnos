@@ -137,7 +137,7 @@ INET=	arp.o arpcmd.o arphdr.o bldsaddr.o domain.o domhdr.o icmp.o \
 NET=	auth.o cmdparse.o devparam.o ftpsubr.o getline.o \
 	iface.o kernel.o ksubr.o lzw.o mbuf.o md5.o misc.o pathname.o \
 	pool.o session.o sockcmd.o sockuser.o socket.o sockutil.o timer.o \
-	ttydriv.o view.o
+	ttydriv.o view.o tun.o
 
 NETROM=	nr3.o nr4.o nr4hdr.o nr4mail.o nr4subr.o  nr4timer.o nr4user.o\
 	nrcmd.o nrhdr.o nrs.o 
