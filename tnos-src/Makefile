@@ -37,7 +37,7 @@ LEVEL = 0
 
 # This defines whether this is a beta-test version or not. Make it blank
 # for release level compiles
-BETA = -DBETA
+BETA = # -DBETA
 
 ifdef BETA
 # This is either 'a' for alpha, 'b' for beta, 'pl' for a interim patch
