@@ -1,0 +1,13 @@
+#
+# AX25 interface setup ...
+#
+
+attach asy ${D_PORT} - ax25 tnc 2048 256 19200
+ifconfig tnc description "${D_CALLSIGN} tnc radio port"
+# IP address for your radio port
+ifconfig tnc ipaddress $D_AMPRIP
+# Broadcast Address of the radio port
+ifconfig tnc broadcast $D_AMPR_BCAST
+# Netmask of the radio port
+ifconfig tnc netmask $D_AMPR_NMASK
+

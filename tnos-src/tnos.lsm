@@ -1,0 +1,17 @@
+Begin3
+Title:          tnos
+Version:        2.40
+Entered-date:   Mon, 14 May 2001
+Description:    KA9Q-variant TCP/IP program for Amateur Radio usage.
+Keywords:       TNOS NOS KA9Q radio
+Author:         brian@lantz.com (Brian A. Lantz)
+Maintained-by:  brian@lantz.com (Brian A. Lantz)
+Primary-site:   sunsite.unc.edu /pub/Linux/apps/ham
+                ~1189k Tnos-????-src.tar.gz
+		~1239k Tnos-???.tar.gz
+Original-site:  ftp.lantz.com /tnos/current/unix
+                ~1189k Tnos-????-src.tar.gz
+		~1239k Tnos-???.tar.gz
+Platforms:      LinuX, FreeBSD, BSDI, Sun, DOS
+Copying-policy: free for Amateur Radio and educational use; copyrighted
+End
