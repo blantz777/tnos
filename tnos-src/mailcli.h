@@ -25,7 +25,6 @@ struct mailservers {
 #define NULLMAIL	(struct mailservers *)NULL
 
 extern struct daemon Mailreaders[];
-extern struct mailservers *Mailservers;
 extern unsigned short Mailtrace;
 extern int Mailquiet;
 
@@ -34,10 +33,15 @@ int domsread (int argc,char *argv[],void *p);
 int mailresponse (int s, char *buf, const char *comment);
 int mailbusy (struct mailservers *np);
 
+#ifdef POP2CLIENT
 /* in pop2cli.c */
 void pop2_job (int unused,void *v1,void *p2);
+#endif
 
+
+#ifdef POP3CLIENT
 /* in pop3cli.c */
 void pop3_job (int unused,void *v1,void *p2);
+#endif
 
 #endif /* _MAILCLI_H */

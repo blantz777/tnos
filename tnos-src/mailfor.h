@@ -14,7 +14,6 @@ int domftimer (int argc,char *argv[],void *p);
 
 /* In mailfor.c */
 extern int Numfwds;
-extern int Checklock;
 extern int Rreturn;
 extern int Rfwdcheck;
 extern int Rdate;
@@ -25,7 +24,6 @@ struct no_mf {
     char area[9];
 };
 #define NULLMF (struct no_mf *)0
-extern struct no_mf *No_mf;
 
 
 #ifdef ALERTMONITOR
@@ -36,7 +34,6 @@ struct mfalert {
 };
 
 #define NULLMFA (struct mfalert *)0
-extern struct mfalert *mf_alerts;
 
 void alertarea (char *area);
 

@@ -4,17 +4,14 @@
 #include "mbuf.h"
 #include "netuser.h"
 #include "bldsaddr.h"
+#include "stats.h"
 static void tcpgateserv(int s,void *ds,void *p);
-void gate_output(int s1,void *s2,void *p);
+static void gate_output(int s1,void *s2,void *p);
 extern unsigned short getnextport (void);
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: tcpgate.c,v 1.14 1996/09/04 01:34:13 root Exp root $";
-#endif
-
-#ifdef STATS_USE
-extern long MiscUsers;
+static char rcsid[] OPTIONAL = "$Id: tcpgate.c,v 1.17 1997/01/19 21:13:05 root Exp root $";
 #endif
 
 
@@ -77,7 +74,7 @@ struct dest *dp;
 		name = argv[2];
 	for (dp = dests; dp && dp->port != port; dp = dp->next) ;
 	if (!dp) {
-		dp = (struct dest *) malloc(sizeof(struct dest));
+		dp = (struct dest *) mallocw(sizeof(struct dest));
 		dp->port = port;
 		dp->name = 0;
 		dp->next = dests;
@@ -161,7 +158,7 @@ int datalen;
 		if (rxproc == NULLPROC)
 			break;
 		if (!datalen)
-			mspause (200);
+			kpause (200);
 	}
 	killproc(rxproc);
 #ifdef STATS_USE
@@ -173,7 +170,7 @@ int datalen;
 }
 
 
-void
+static void
 gate_output(s1,s2,rx)
 int s1;
 void *s2;

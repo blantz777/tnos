@@ -17,23 +17,23 @@
  */
 
 #include "global.h"
+#ifdef POP3SERVER
 #include "ctype.h"
 #include "commands.h"
-#ifdef POP3SERVER
+#ifndef MSDOS
 #include <time.h>
-#include <sys/stat.h>
-#if     defined(__STDC__)
-#include <stdarg.h>
-#endif
 #include <setjmp.h>
+#include "dirutil.h"
+#endif
+#include <sys/stat.h>
+#include <stdarg.h>
 #include "mbuf.h"
 #include "socket.h"
 #include "files.h"
 #include "mailbox.h"
 #include "bm.h"
-#include "dirutil.h"
-#include "hardware.h"
 #include "md5.h"
+#include "stats.h"
 
 #if defined(LZW)
 #include "lzw.h"
@@ -46,11 +46,7 @@ static int poplzw = TRUE;	/* no way yet to reset this */
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pop3serv.c,v 1.18 1996/09/20 12:27:08 root Exp root $";
-#endif
-
-#ifdef STATS_USE
-extern long MiscUsers;
+static char rcsid[] OPTIONAL = "$Id: pop3serv.c,v 1.21 1997/01/19 21:13:05 root Exp root $";
 #endif
 
 
@@ -534,7 +530,7 @@ struct let lt;
 		(void) fgets (line, TLINELEN, scb->wf);
 		if (feof (scb->wf))
 			continue;
-		pwait (NULL);	/* give other processes time in long copy */
+		kwait (NULL);	/* give other processes time in long copy */
 
 		if (isSOM (line)) {
 			lt.size = last - lt.start - lines;
@@ -632,7 +628,7 @@ struct pop_msg *msg;
 		/* scan for begining of a message */
 
 		if (isSOM (line)) {
-			pwait (NULL);	/* be nice to the others */
+			kwait (NULL);	/* be nice to the others */
 			scb->folder_len++;
 			msg->next = calloc (sizeof (struct pop_msg), 1);
 

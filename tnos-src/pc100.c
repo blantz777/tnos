@@ -4,6 +4,7 @@
 /* currently only attempting to use the AMD7910 on Channel A */
 
 #include "global.h"
+#ifdef PC100
 #include <dos.h>
 #include "mbuf.h"
 #include "iface.h"
@@ -16,7 +17,7 @@
 #include "pc.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pc100.c,v 1.10 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: pc100.c,v 1.12 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 static void hspint (struct hdlc *hp);
@@ -29,7 +30,7 @@ static int pc_raw (struct iface *iface,struct mbuf *bp);
 static int pc_stop (struct iface *iface);
 
 static struct pc100 Pc100[NPC];
-static INTERRUPT (*Pchandle[])() = { pc0vec };
+static void (*Pchandle[])() = { pc0vec };
 static struct hdlc Hdlc[2*NPC];
 static int16 Npc;
 
@@ -170,7 +171,7 @@ register struct hdlc *hp;
 	char i_state;
 	int c;
 
-	i_state = dirps();
+	i_state = disable ();
 	hp->txints++;
 	base = hp->base;
 	while(read_scc(CTL+base,R0) & Tx_BUF_EMP){
@@ -258,7 +259,7 @@ register struct hdlc *hp;
 
 	/* Initialize 8530 channel for SDLC operation */
 	base = hp->base;
-	i_state = dirps();
+	i_state = disable ();
 
 	switch(base & 2){
 	case 0:
@@ -503,5 +504,6 @@ struct mbuf *bp;
 		htxint(&Hdlc[iface->dev]);
 	return 0;
 }
+#endif /* PC100 */
 #endif /* MSDOS */
 

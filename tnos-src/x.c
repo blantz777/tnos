@@ -5,16 +5,13 @@
 #include "tcp.h"
 #include "domain.h"
 #include "x.h"
+#include "stats.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: x.c,v 1.11 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: x.c,v 1.14 1997/01/19 21:13:05 root Exp root $";
 #endif
 
 #ifdef XSERVER
-
-#ifdef STATS_USE
-extern long MiscUsers;
-#endif
 
 #ifdef HOLDMONITOR
 extern int HOLDindicator;
@@ -31,14 +28,14 @@ extern int ScreenedCall;
 extern char *ScreenedCaller;
 #endif
 static int Sx = -1;
-static const char DFAR xlistener[] = "Xwindows listener";
-static const char DFAR xserver[] = "Xwindows server";
+static const char xlistener[] = "Xwindows listener";
+static const char xserver[] = "Xwindows server";
 void variable_expansion (struct mbuf **bp);
-extern int BbsUsers, FtpUsers, Tutored;
+
 #ifdef CONVERS
 int CountConfUsers (void);
 #endif
-extern struct cmds DFAR Cmds[];
+extern struct cmds Cmds[];
 extern char *NextCmdMsg;
 extern short NextCmd;
 
@@ -51,7 +48,7 @@ static int doxconnected (int argc,char *argv[],void *p);
 
 
 /* xwindows subcommand table */
-static struct cmds DFAR Xtab[] = {
+static struct cmds Xtab[] = {
 	{ "connected",		doxconnected,		0, 0, NULLCHAR },
 	{ "hosts",		doxhosts,		0, 0, NULLCHAR },
 	{ NULLCHAR,		NULL,			0, 0, NULLCHAR }
@@ -200,7 +197,7 @@ struct xcontrol x;
 			} else if(datalen < 0)
 				break;
 			if (!datalen)
-				(void) mspause (500);
+				(void) kpause (500);
 		}
 #ifdef STATS_USE
 		MiscUsers--;

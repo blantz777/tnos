@@ -12,19 +12,16 @@
 #include "mailbox.h"
 #include "files.h"
 #include "smtp.h"
-#ifdef MSDOS
-#include <dir.h>
-#endif
 #include "mailutil.h"
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: import.c,v 1.15 1996/09/29 14:20:24 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: import.c,v 1.17 1996/12/23 22:44:37 root Exp root $";
 #endif
 
 void importcmd (int mode, char *bbsname);
-void importtick (void *p);
-void parseimport (struct mbx *m);
+static void importtick (void *p);
+static void parseimport (struct mbx *m);
 
 static struct timer importtimer;
 #define MSPMINUTE (1000L*60L)
@@ -54,7 +51,7 @@ void *p OPTIONAL;
 	return 0;
 }
 
-void
+static void
 importtick(p)
 void *p OPTIONAL;
 {
@@ -88,14 +85,14 @@ int result = 0;
 	}
 	if (!result)	{
 		do	{
-			pwait(NULL);    /* Let others run */
+			kwait(NULL);    /* Let others run */
 			if (mode)
 				sprintf (tempname, "%s/import.txt", Mailspool);
 			else
 				sprintf (tempname, "%s/%s", IMPORTDir, ff.ff_name);
 			if ((m->quickfile = fopen (tempname, READ_TEXT)) != NULLFILE)	{
 				while (!feof(m->quickfile))	{
-					pwait (NULL);
+					kwait (NULL);
 					m->change = 0;
 					(void) fgets (m->line, MBXLINE, m->quickfile);
 					if (feof(m->quickfile))
@@ -139,7 +136,7 @@ int result = 0;
 	return;
 }
 
-void
+static void
 parseimport (m)
 struct mbx *m;
 {

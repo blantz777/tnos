@@ -2,7 +2,7 @@
 
 set NOSDIR "/nos"
 
-set RELEASE "2.10"
+set RELEASE "2.21"
 set TAB1 16
 set TAB2 8
 set AUTONOSDIR 0
@@ -190,8 +190,20 @@ proc label {indent description flag {default ""}} {
 }
 
 set AUTOMATIC 0
-if {[info exists argv] == 1 && [lindex $argv 0] == "auto"} {
-	set AUTOMATIC 1
+set FORCEDOS 0
+if [info exists argv] {
+	set findauto [lsearch $argv auto]
+	if {$findauto != -1} {
+		set AUTOMATIC 1
+		set temp [llength $argv]
+		if {($temp - 1) > $findauto}	{
+			set AUTOCONFIG [lindex $argv [expr $findauto + 1]]
+			puts "Autoconfig using: $AUTOCONFIG"
+		}
+	}
+	if {[lsearch $argv dos] != -1} {
+		set FORCEDOS 1
+	}
 }
 
 if [info exists env(NOSDIR)]	{
@@ -231,16 +243,18 @@ set fdh [open $TMPCONFIG_H w]
 puts $fdh "#ifndef _CONFIG_H\n#define _CONFIG_H\n"
 puts $fdh "/*\n * Automatically generated C config file: don't edit\n */"
 
-if [file exists $CONFIG] {
+if {[info exists AUTOCONFIG] && [file exists $AUTOCONFIG]}	{
+	catch {source $AUTOCONFIG}
+} elseif [file exists $CONFIG] {
 	catch {source $CONFIG}
-}
-
-if {$AUTOMATIC == 1 && [llength $argv] > 1} {
-	catch {source [lindex $argv 1]}
 }
 
 catch {source $CONFIG_HLP}
 source $CONFIG_IN
+
+if {$FORCEDOS == 1}	{
+	set ISUNIX y
+}
 
 puts $fdc "\n# configuration complete..."
 close $fdc

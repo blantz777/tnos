@@ -13,12 +13,9 @@
 #include "telnet.h"
 #include "netuser.h"
 #include "usock.h"
-#ifdef BSD
-#include <errno.h>
-#endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: telnet.c,v 1.18 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: telnet.c,v 1.20 1997/01/19 21:13:05 root Exp root $";
 #endif
 
 #if !defined(TNOS_68K) && !defined(UNIX)
@@ -30,15 +27,21 @@ extern unsigned char SCREENwidth, SCREENlength;
 extern char CConsole[];
 #endif
 
+static void dontopt (struct telnet *tn,int opt);
+static void tel_output (int unused,void *p1,void *p2);
+static void answer (struct telnet *tn,int r1,int r2);
 static int filemode (FILE * fp, int mode);
+static void doopt (struct telnet *tn,int opt);
+static void willopt (struct telnet *tn,int opt);
+static void wontopt (struct telnet *tn,int opt);
 
 #ifndef CTLZ
 #define	CTLZ	26
 #endif
 
-int Refuse_echo = 0;
-int Tn_cr_mode = 0;		/* if true turn <cr> to <cr-nul> */
-int usesplit = 0;		/* kludge for doconf */
+static int Refuse_echo = 0;
+static int Tn_cr_mode = 0;			/* if true turn <cr> to <cr-nul> */
+static int usesplit = 0;		/* kludge for doconf */
 
 static char *conversinit;
 
@@ -351,7 +354,7 @@ struct usock *up;
 
 
 /* User telnet output task, started by user telnet command */
-void
+static void
 tel_output (int unused OPTIONAL, void *tn1, void *p OPTIONAL)
 {
 struct session *sp;
@@ -511,7 +514,7 @@ wontopt (struct telnet *tn, int opt)
 
 
 
-void
+static void
 doopt (struct telnet *tn, int opt)
 {
 int ack;
@@ -538,7 +541,7 @@ int ack;
 
 
 
-void
+static void
 dontopt (struct telnet *tn, int opt)
 {
 #ifdef	DEBUG
@@ -559,7 +562,7 @@ dontopt (struct telnet *tn, int opt)
 
 
 
-void
+static void
 answer (struct telnet *tn, int r1, int r2)
 {
 char s[3];
@@ -593,42 +596,9 @@ char s[3];
 
 
 
-#ifdef	__TURBOC__
-/* Set end-of-line translation mode on file */
-static int
-filemode (fp, mode)
-FILE *fp;
-int mode;
-{
-	int omode;
-
-	if (fp == NULLFILE)
-		return -1;
-
-	if (fp->flags & _F_BIN)
-		omode = SOCK_BINARY;
-	else
-		omode = SOCK_ASCII;
-
-	switch (mode) {
-		case SOCK_BINARY:
-			fp->flags = _F_BIN;
-			setmode (fileno (fp), O_BINARY);
-			break;
-		case SOCK_ASCII:
-			fp->flags &= ~_F_BIN;
-			setmode (fileno (fp), O_TEXT);
-			break;
-	}
-	return omode;
-}
-
-#else
-
 static int
 filemode (FILE *fp OPTIONAL, int mode OPTIONAL)
 {
 	return 0;
 }
 
-#endif

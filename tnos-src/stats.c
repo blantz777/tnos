@@ -4,7 +4,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: stats.c,v 1.9 1996/09/03 22:10:49 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: stats.c,v 1.13 1997/01/19 21:13:05 root Exp root $";
 #endif
 
 static void updatestats (void);
@@ -13,37 +13,39 @@ static void newday (int hour);
 static void endmonthclear (int hour, int month);
 static void endday (int hour);
 static void eachcycle (time_t now);
+static int doSTATclear (int argc,char *argv[],void *p);
+static int doSTATload (int argc,char *argv[],void *p);
 
 
-time_t statslast;
+static time_t statslast = 0;
 
 
-const char DFAR dailyhdr[] = "\n%s per hour in the last 24 hours (excluding current hour)\n\n";
-const char DFAR weeklyhdr[] = "\n%s per day in the last 7 days (excluding current day)\n\n";
-const char DFAR monthlyhdr[] = "\n%s per day in the last month (excluding current day)\n\n";
-const char DFAR yearlyhdr[] = "\n%s per month in the last year (excluding current month)\n\n";
+const char dailyhdr[] = "\n%s per hour in the last 24 hours (excluding current hour)\n\n";
+const char weeklyhdr[] = "\n%s per day in the last 7 days (excluding current day)\n\n";
+const char monthlyhdr[] = "\n%s per day in the last month (excluding current day)\n\n";
+const char yearlyhdr[] = "\n%s per month in the last year (excluding current month)\n\n";
 
-const char DFAR STAT_emptystr[] = "";
-const char DFAR STAT_dailytrailer[] = 
+const char STAT_emptystr[] = "";
+const char STAT_dailytrailer[] = 
 	"------------------------           ------------------------\n"
 	"0 0 0 0 0 1 1 1 1 1 2 2  Hour      0 0 0 0 0 1 1 1 1 1 2 2  Hour\n"
 	"0 2 4 6 8 0 2 4 6 8 0 2            0 2 4 6 8 0 2 4 6 8 0 2\n\n";
-const char DFAR STAT_weeklytrailer[] = 
+const char STAT_weeklytrailer[] = 
 	"---------------------------------       ---------------------------------\n"
 	"SUN  MON  TUE  WED  THU  FRI  SAT       SUN  MON  TUE  WED  THU  FRI  SAT\n\n";
-const char DFAR STAT_monthlytrailer[] = 
+const char STAT_monthlytrailer[] = 
 	"-------------------------------           -------------------------------\n"
 	" 0 0 0 0 1 1 1 1 1 2 2 2 2 2 3  Days       0 0 0 0 1 1 1 1 1 2 2 2 2 2 3  Days\n"
 	" 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0             2 4 6 8 0 2 4 6 8 0 2 4 6 8 0\n\n";
-const char DFAR STAT_yearlytrailer[] = 
+const char STAT_yearlytrailer[] = 
 	"------------           ------------\n"
 	" 0 0 0 0 1 1  Month     0 0 0 0 1 1  Month\n"
 	" 2 4 6 8 0 2            2 4 6 8 0 2\n\n";
-const char DFAR STAT_cannotclear[] = "Sorry, stats can only be cleared from the console\n";
+const char STAT_cannotclear[] = "Sorry, stats can only be cleared from the console\n";
 
 
 
-static struct cmds DFAR STATScmds[] = {
+static struct cmds STATScmds[] = {
 #ifdef STATS_AREA
 	{ "area",	doSTATarea,	0,	0,	NULLCHAR },
 #endif
@@ -73,7 +75,7 @@ dostats (int argc, char *argv[], void *p)
 }
 
 
-int
+static int
 doSTATclear (int argc, char *argv[], void *p)
 {
 int c;
@@ -150,11 +152,11 @@ char buffer[256];
 
 
 
-int
+static int
 doSTATload (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 {
 	loadstats ("last", &statslast, &statslast);
-	pwait (NULL);
+	kwait (NULL);
 #ifdef STATS_USE
 	loadstats_use();
 #endif
@@ -211,7 +213,7 @@ FILE *fp;
 	fp = fopen (buffer, "r");
 	if (fp != NULLFILE)	{
 		while (!feof(fp))	{
-			pwait (NULL);
+			kwait (NULL);
 			(void) fgets (buffer, 79, fp);
 			if (feof(fp))
 				continue;
@@ -235,7 +237,7 @@ FILE *fp;
 		fclose (fp);
 	} else
 		log (-1, "Can't open stats file '%s/%s'", STATSDir, name);
-	pwait (NULL);
+	kwait (NULL);
 }
 #endif
 
@@ -511,7 +513,7 @@ int lastmin = -1, hour, day;
 	}
 
 	for(;;){
-		(void) mspause(6000L);	/* Run stats 10 times a minute, every 6 seconds */
+		(void) kpause(6000L);	/* Run stats 10 times a minute, every 6 seconds */
 		updatestats();
 		now = time((time_t *)0);
 		t = localtime(&now);

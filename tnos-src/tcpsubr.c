@@ -15,7 +15,7 @@
 #include "tcp.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: tcpsubr.c,v 1.9 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: tcpsubr.c,v 1.10 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 /* TCP connection states */
@@ -52,7 +52,7 @@ int Tcp_trace;			/* State change tracing flag */
 int Tcp_syndata;
 struct tcp_rtt Tcp_rtt[RTTCACHE];
 
-struct mib_entry DFAR Tcp_mib[] =
+struct mib_entry Tcp_mib[] =
 {
 	{NULLCHAR,		 {0}},
 	{"tcpRtoAlgorithm",	 {4}},			/* Van Jacobsen's algorithm */
@@ -193,7 +193,7 @@ register int32 x, y;
 }
 
 
-#ifdef	notdef
+#if 0
 int
 seq_le (x, y)
 register int32 x, y;
@@ -339,7 +339,7 @@ register struct tcp_rtt *tp;
 }
 
 
-#if !defined(TNOS_68K) && !defined(UNIX)
+#ifdef MSDOS
 /* TCP garbage collection - called by storage allocator when free space
  * runs low. The send and receive queues are crunched. If the situation
  * is red, the resequencing queue is discarded; otherwise it is

@@ -8,9 +8,8 @@
  * Copyright 1991 Phil Karn, KA9Q
  */
 
-#define	TIMER	20000	/* Timeout on transmissions */
-
 #include "global.h"
+#ifdef PC_EC
 #include <dos.h>
 #include "mbuf.h"
 #include "enet.h"
@@ -23,8 +22,10 @@
 #include "pc.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ec.c,v 1.9 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ec.c,v 1.10 1996/12/23 20:37:36 root Exp root $";
 #endif
+
+#define	TIMER	20000	/* Timeout on transmissions */
 
 static int ec_init (struct iface *iface,unsigned bufsize);
 static int ec_raw (struct iface *iface,struct mbuf *bp);
@@ -33,8 +34,8 @@ static void getecaddr (unsigned base,char *cp);
 static void rcv_fixup (unsigned base);
 static void setecaddr (unsigned base,char *cp);
 
-static INTERRUPT (*Ecvecsave[EC_MAX])();
-static INTERRUPT (*Ecvec[])() = {ec0vec,ec1vec,ec2vec};
+static void (*Ecvecsave[EC_MAX])();
+static void (*Ecvec[])() = {ec0vec,ec1vec,ec2vec};
 
 struct ec Ec[EC_MAX];		/* Per-controller info */
 int Nec = 0;
@@ -343,5 +344,6 @@ void *p;
 
 	return 0;
 }
+#endif /* PC_EC */
 #endif /* MSDOS */
 

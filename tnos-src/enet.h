@@ -24,7 +24,7 @@ struct ether {
 #define	ETHERLEN	14
 
 /* Ethernet broadcast address */
-extern char Ether_bdcst[];
+extern unsigned char Ether_bdcst[];
 
 /* Ethernet type fields */
 #define	IP_TYPE		0x800	/* Type field for IP */

@@ -18,7 +18,7 @@
 #include "pktdrvr.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ax25.c,v 1.20 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ax25.c,v 1.23 1997/01/18 16:13:20 root Exp root $";
 #endif
 
 static int axsend (struct iface * iface, const char *dest, char *source,
@@ -34,6 +34,9 @@ extern int ax25_check_corruption (struct ax25 * header);
 #endif /* AUTOROUTE */
 
 extern int AXSmartRoute;
+#ifdef AXUI
+extern int Axui_sock;
+#endif
 
 
 /* List of AX.25 multicast addresses in network format (shifted ascii).
@@ -85,16 +88,18 @@ char Tcall[AXALEN];
 char Icall[AXALEN];
 char Ncall[AXALEN];
 
-struct ax_route *Ax_routes;	/* Routing table header */
+struct ax_route *Ax_routes;		/* Routing table header */
+struct ax_route *Ax_setups;	/* Routing table header for setting up connections */
+static int Ax_setups_counter = 0;
 
 #ifdef AXIP
 uint32 *axipaddr;		/* table of IP addresses of AX.25 interfaces */
 int AXIPlinks = NAX25;
 
 #ifdef PPP
-extern int16 DFAR fcstab[];	/* table used when calculating FCS */
+extern int16 fcstab[];	/* table used when calculating FCS */
 #else
-int16 DFAR fcstab[256] =
+int16 fcstab[256] =
 {
 	0x0000, 0x1189, 0x2312, 0x329b, 0x4624, 0x57ad, 0x6536, 0x74bf,
 	0x8c48, 0x9dc1, 0xaf5a, 0xbed3, 0xca6c, 0xdbe5, 0xe97e, 0xf8f7,
@@ -153,7 +158,7 @@ char mode = AX_DEFMODE;	/* default to interface mode */
 		return 0;	/* Wait for address resolution */
 
 	/* If there's a defined route, get it */
-	axr = ax_lookup (hw_addr, iface);
+	axr = ax_lookup (NULLCHAR, hw_addr, iface, AX_NONSETUP);
 
 	if (axr == NULLAXR) {
 		if (iface->flags & CONNECT_MODE)
@@ -258,7 +263,7 @@ int rval;
 		source = iface->hwaddr;
 
 	/* If there's a digipeater route, get it */
-	axr = ax_lookup (dest, iface);
+	axr = ax_lookup (source, dest, iface, AX_NONSETUP);
 
 	memcpy (addr.dest, dest, AXALEN);
 	memcpy (addr.source, source, AXALEN);
@@ -392,7 +397,7 @@ void
 ax_recv (struct iface *iface, struct mbuf *bp)
 {
 struct mbuf *hbp;
-char control;
+unsigned char control;
 struct ax25 hdr;
 struct ax25_cb *axp = NULLAX25;
 struct ax_route *axr;
@@ -402,9 +407,6 @@ char (*mpp)[AXALEN];
 int mcast;
 char *isrc, *idest;	/* "immediate" source and destination */
 int To_us = 0;		/* Is this a link to us ? */
-#ifdef AXUISESSION
-extern int Axui_sock;
-#endif
 
 	/* Pull header off packet and convert to host structure */
 	if (ntohax25 (&hdr, &bp) < 0) {
@@ -564,20 +566,20 @@ extern int Axui_sock;
 					break;
 
 				/* this one handles a neighbor in dest if no digis or all digis done */
-				if ((!hdr.ndigis || (hdr.nextdigi == hdr.ndigis)) && ((ax_lookup (hdr.dest, cross) != NULLAXR) || ad_lookup (cross, hdr.dest, 1)))
+				if ((!hdr.ndigis || (hdr.nextdigi == hdr.ndigis)) && ((ax_lookup (NULLCHAR, hdr.dest, cross, AX_NONSETUP) != NULLAXR) || ad_lookup (cross, hdr.dest, 1)))
 					break;
 
 				/* this one handles a neighbor in the digi list as the next digi */
-				if (ax_lookup (idest, cross) != NULLAXR || al_lookup (cross, idest, 1))
+				if (ax_lookup (NULLCHAR, idest, cross, AX_NONSETUP) != NULLAXR || al_lookup (cross, idest, 1))
 					break;
 			}
 		}
 		nomark = (int) cross;	/* if not found here, then == 0 */
 	}
-#ifdef AXUISESSION		/* K5JB: for axui, mustn't discard other UI frames */
+#ifdef AXUI		/* K5JB: for axui, mustn't discard other UI frames */
 	if (Axui_sock != -1 && !mcast && !To_us) {	/* UI Session active? */
 		control = *bp->data & ~PF;
-		if (uchar (control) == UI)
+		if (control == UI)
 			mcast = 1;	/* will fake it */
 	}
 #endif
@@ -645,7 +647,7 @@ extern int Axui_sock;
 	 * this packet has digipeaters, create or update it. Leave
 	 * local routes alone.
 	 */
-	if (((axr = ax_lookup (hdr.source, iface)) == NULLAXR || axr->type == AX_AUTO) && hdr.ndigis > 0) {
+	if (((axr = ax_lookup (NULLCHAR, hdr.source, iface, AX_NONSETUP)) == NULLAXR || axr->type == AX_AUTO) && hdr.ndigis > 0) {
 		char digis[MAXDIGIS][AXALEN];
 		int i, j;
 
@@ -661,9 +663,9 @@ extern int Axui_sock;
 	 * sublayers; a control value of UI indicates that LAPB is to be
 	 * bypassed.
 	 */
-	control = (char) (*bp->data & ~PF);
+	control = (*bp->data & ~PF);
 
-	if (uchar (control) == UI) {
+	if (control == UI) {
 		int pid;
 		struct axlink *ipp;
 
@@ -705,6 +707,23 @@ extern int Axui_sock;
 			free_p (bp);
 			return;
 		}
+#if 1
+		/* add route to newly created connection block */
+		axp->route = (struct ax_route *) callocw (1, sizeof (struct ax_route));
+		hdr.source[AXALEN - 1] &= SSID;
+		memcpy (axp->route->target, hdr.source, AXALEN);
+		axp->route->ndigis = hdr.ndigis;
+		axp->route->iface = iface;
+		axp->route->mode = AX_DEFMODE;	/* set mode to default */
+		{
+		int i, j;
+			
+			for (i = hdr.ndigis - 1, j = 0; i >= 0; i--, j++) {
+				memcpy (axp->route->digis[j], hdr.digis[i], AXALEN);
+				axp->route->digis[j][ALEN] &= (char)(~(E | REPEATED));
+			}
+		}
+#endif
 #ifdef CONVERS
 		/* set a different T4 if conference link - WG7J */
 		if (To_us == CONF_LINK)
@@ -735,30 +754,60 @@ sendframe (struct ax25_cb *axp, int cmdrsp, int ctl, struct mbuf *data)
  */
 
 struct ax_route *
-ax_lookup (const char *target, struct iface *ifp)
+ax_lookup (const char *source, const char *target, struct iface *ifp, int type)
 {
 register struct ax_route *axr;
+struct ax_route **routetbl = &Ax_routes;
 struct ax_route *axlast = NULLAXR;
 char xtarget[AXALEN];
+char xsource[AXALEN];
+struct ax25_cb *axp;
+int onlysetup = 0;
+
+	if (type == AX_SETUP)
+		routetbl = &Ax_setups;
 
 	/* Remove C/R and E bits in local copy only */
 	memcpy (xtarget, target, AXALEN);
 	xtarget[AXALEN - 1] &= SSID;
 
-	for (axr = Ax_routes; axr != NULLAXR; axlast = axr, axr = axr->next) {
-		if (addreq (axr->target, xtarget) && axr->iface == ifp) {
-			if (axr != Ax_routes && axlast != NULLAXR) {
-				/* Move entry to top of list to speed
-				 * future searches
-				 */
-				axlast->next = axr->next;
-				axr->next = Ax_routes;
-				Ax_routes = axr;
-
-			}
-			return axr;
-		}
+	if (source == (char *)-1)	{
+		onlysetup = 1;
+		source = NULLCHAR;
 	}
+
+	/* if source address is present, then we set it up too, then
+	   see if this is part of an active connection. If so, we return
+	   the digis used to set up the connection, instead of the current
+	   ones */
+	if (source)	{
+		/* Remove C/R and E bits in local copy only */
+		memcpy (xsource, source, AXALEN);
+		xsource[AXALEN - 1] &= SSID;
+		if ((axp = find_ax25 (source, target, ifp)) != NULLAX25)
+			return axp->route;
+	}
+	   
+	do	{
+		for (axr = *routetbl; axr != NULLAXR; axlast = axr, axr = axr->next) {
+			if (addreq (axr->target, xtarget) && axr->iface == ifp) {
+				if (axr != *routetbl && axlast != NULLAXR) {
+					/* Move entry to top of list to speed
+					 * future searches
+					 */
+					axlast->next = axr->next;
+					axr->next = *routetbl;
+					*routetbl = axr;
+
+				}
+				return axr;
+			}
+		}
+		if (routetbl == &Ax_setups && !onlysetup)
+			routetbl = &Ax_routes;
+		else
+			routetbl = (struct ax_route **)0;
+	} while (routetbl != (struct ax_route **)0);
 	return axr;
 }
 
@@ -769,24 +818,30 @@ struct ax_route *
 ax_add (char *target, int type, char digis[][AXALEN], int ndigis, struct iface *ifp)
 {
 register struct ax_route *axr;
+struct ax_route **routetbl = &Ax_routes;
 char xtarget[AXALEN];
 
 	if (ndigis < 0 || ndigis > MAXDIGIS || addreq (target, ifp->hwaddr) || addreq (target, ifp->ipcall))
 		return NULLAXR;
 
+	if (type == AX_SETUP)
+		routetbl = &Ax_setups;
+
 	/* Remove C/R and E bits in local copy only */
 	memcpy (xtarget, target, AXALEN);
 	xtarget[AXALEN - 1] &= SSID;
 
-	if ((axr = ax_lookup (xtarget, ifp)) == NULLAXR) {
+	if ((axr = ax_lookup ((char *)-1, xtarget, ifp, type)) == NULLAXR) {
 		axr = (struct ax_route *) callocw (1, sizeof (struct ax_route));
 
-		axr->next = Ax_routes;
-		Ax_routes = axr;
+		axr->next = *routetbl;
+		*routetbl = axr;
 		memcpy (axr->target, xtarget, AXALEN);
 		axr->ndigis = ndigis;
 		axr->iface = ifp;
 		axr->mode = AX_DEFMODE;	/* set mode to default */
+		if (type == AX_SETUP)
+			Ax_setups_counter = 1100;
 	} else
 		/* don't allow an AUTO to override a LOCAL entry */
 		if ((axr->type == AX_LOCAL) && (type == AX_AUTO))
@@ -803,17 +858,21 @@ char xtarget[AXALEN];
 
 
 int
-ax_drop (char *target, struct iface *ifp)
+ax_drop (char *target, struct iface *ifp, int type)
 {
+struct ax_route **routetbl = &Ax_routes;
 register struct ax_route *axr;
 struct ax_route *axlast = NULLAXR;
 char xtarget[AXALEN];
+
+	if (type == AX_SETUP)
+		routetbl = &Ax_setups;
 
 	/* Remove C/R and E bits in local copy only */
 	memcpy (xtarget, target, AXALEN);
 	xtarget[AXALEN - 1] &= SSID;
 
-	for (axr = Ax_routes; axr != NULLAXR; axlast = axr, axr = axr->next)
+	for (axr = *routetbl; axr != NULLAXR; axlast = axr, axr = axr->next)
 		if (addreq (axr->target, xtarget) && axr->iface == ifp)
 			break;
 	if (axr == NULLAXR)
@@ -821,12 +880,31 @@ char xtarget[AXALEN];
 	if (axlast != NULLAXR)
 		axlast->next = axr->next;
 	else
-		Ax_routes = axr->next;
+		*routetbl = axr->next;
 
 	free ((char *) axr);
 	return 0;
 }
 
+
+
+/* This function gets called every clock tick, to elegantly remove
+   stale ax25 route in the Ax_setups queue */
+void
+axsetupflush (void)
+{
+struct ax_route *axr, *next = NULLAXR;
+
+	if (Ax_setups_counter)	{
+		if (--Ax_setups_counter == 0)	{
+			for (axr = Ax_setups; axr != NULLAXR; axr = next)	{
+				next = axr->next;
+				free (axr);
+			}
+			Ax_setups = NULLAXR;
+		}
+	}
+}
 
 
 /* Handle ordinary incoming data (no network protocol) */

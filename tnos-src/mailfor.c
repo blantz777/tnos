@@ -12,8 +12,6 @@
 #include "global.h"
 #include "commands.h"
 #ifdef MSDOS
-#include <dir.h>
-#include <dos.h>
 #include "socket.h"
 #endif
 #include "files.h"
@@ -23,7 +21,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: mailfor.c,v 1.23 1996/09/20 12:27:08 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: mailfor.c,v 1.27 1997/01/19 21:13:05 root Exp root $";
 #endif
 
 #ifdef MAILFOR
@@ -34,7 +32,7 @@ static struct timer Mftimer;
 static char ax_mftext[MAXMFLEN + 1] = "Mail for:";
 
 #define DEFMFLEN 9
-int mflen = DEFMFLEN;		/*Initial lenght of mail-for string*/
+static int mflen = DEFMFLEN;		/*Initial lenght of mail-for string*/
 
 #ifdef HOLDMONITOR
 char *HOLDsound;
@@ -42,28 +40,28 @@ int HOLDmode, HOLDindicator;
 #endif
 
 #ifdef ALERTMONITOR
-char *ALERTsound;
-int ALERTmode, ALERTindicator;
+#ifndef MSDOS
+static char *ALERTsound;
+#endif
+static int ALERTmode;
+int ALERTindicator;
 #endif
 
 extern int CountConfUsers (void);
-#ifndef MSDOS
-extern unsigned long filelength (int);
-#endif
-int checknewmail (char *area);
-int mf_exclude (char *name);
-void countMessages (void);
-int setmailfor (void);
-void ax_mf (struct iface * ifp);
+static int checknewmail (char *area);
+static int mf_exclude (char *name);
+static void countMessages (void);
+static int setmailfor (void);
+static void ax_mf (struct iface * ifp);
 static void Mftick (void *v);
 int dombmailfor (int argc, char **argv, void *p);
 int indexFwdBbs (char *name);
 
 
-struct no_mf *No_mf = NULLMF;
+static struct no_mf *No_mf = NULLMF;
 
 #ifdef ALERTMONITOR
-struct mfalert *mf_alerts = NULLMFA;
+static struct mfalert *mf_alerts = NULLMFA;
 #endif
 
 
@@ -71,7 +69,7 @@ struct mfalert *mf_alerts = NULLMFA;
  *this is indicated by the status int
  */
 
-int
+static int
 checknewmail (char *area)
 {
 FILE *fp;
@@ -85,11 +83,11 @@ int ret = 0;
 	sprintf (mailbox, "%s/control/%s.ctl", Mailspool, area);
 	if ((fp = fopen (mailbox, READ_BINARY)) != NULLFILE) {
 		size = (long) filelength (fileno (fp));
-		new = (struct let *) malloc ((unsigned int) size);
-		pwait (NULL);
+		new = (struct let *) mallocw ((unsigned int) size);
+		kwait (NULL);
 		(void) fread (new, (unsigned int) size, 1, fp);
 		fclose (fp);
-		pwait (NULL);
+		kwait (NULL);
 		nmsgs = (int) (size / (long) sizeof (struct let));
 
 		for (cmsg = new, i = 0; i < nmsgs; i++, cmsg++) {
@@ -107,7 +105,7 @@ int ret = 0;
 /* Check name with exclude list;
  * returns 1 if found, 0 if not
  */
-int
+static int
 mf_exclude (char *name)
 {
 struct no_mf *nm;
@@ -126,9 +124,9 @@ static char ActiveMessages[] = "Active Messages: %ld  (%s in conference sessions
 #else
 static char ActiveMessages[] = "Active Messages: %ld";
 #endif
-long ACTIVEMessages;
+static long ACTIVEMessages = 0;
 
-void
+static void
 countMessages (void)
 {
 char buf[128];
@@ -139,7 +137,7 @@ long size;
 	sprintf (buf, "%s/control/*.ctl", Mailspool);
 	if (findfirst (buf, &ff, 0) == 0) {
 		do {
-			pwait (NULL);	/* Let others run */
+			kwait (NULL);	/* Let others run */
 			sprintf (buf, "%s/control/%s", Mailspool, ff.ff_name);
 			size = fsize (buf);
 			ACTIVEMessages += (size / 14L);
@@ -148,7 +146,7 @@ long size;
 }
 
 
-int
+static int
 setmailfor (void)
 {
 char buf[80];
@@ -157,7 +155,7 @@ struct ffblk ff;
 	sprintf (buf, "%s/*.txt", Mailspool);
 	if (findfirst (buf, &ff, 0) == 0) {
 		do {
-			pwait (NULL);	/* Let others run */
+			kwait (NULL);	/* Let others run */
 			*(strrchr (ff.ff_name, '.')) = '\0';	/*lint !e613 */
 			/*must be private mail area, and not on exclude list !*/
 			if (!issysarea (ff.ff_name) && !mf_exclude (ff.ff_name)) {
@@ -177,7 +175,7 @@ struct ffblk ff;
 
 
 /*This is the low-level broadcast function.*/
-void
+static void
 ax_mf (struct iface *ifp)
 {
 struct mbuf *bp;
@@ -249,7 +247,7 @@ static int domfnow (int argc, char *argv[], void *p);
 int domflist (int argc, char *argv[], void *p);
 
 
-static struct cmds DFAR MFORtab[] =
+static struct cmds MFORtab[] =
 {
 #ifdef ALERTMONITOR
 	{ "alert",	domfalert,	0, 0, NULLCHAR },
@@ -358,7 +356,7 @@ static int domfhstatus (int argc, char *argv[], void *p);
 static int domfhsound (int argc, char *argv[], void *p);
 #endif
 
-static struct cmds DFAR MFHOLDtab[] =
+static struct cmds MFHOLDtab[] =
 {
 	{ "clear",	domfhclear,	0, 0, NULLCHAR },
 	{ "mode",	domfhmode,	0, 0, NULLCHAR },
@@ -424,7 +422,7 @@ static int domfasound (int argc, char *argv[], void *p);
 #endif
 
 
-static struct cmds DFAR MFALERTtab[] =
+static struct cmds MFALERTtab[] =
 {
 	{ "clear",	domfaclear,	0, 0, NULLCHAR },
 	{ "mbox",	domfambox,	0, 0, NULLCHAR },
@@ -561,7 +559,7 @@ int Rdate = 0;
 int Rreturn = 0;
 int Rfwdcheck = 1;
 
-static struct cmds DFAR Rlinetab[] =
+static struct cmds Rlinetab[] =
 {
 	{ "check",	dofwdcheck,	0, 0, NULLCHAR },
 	{ "date",	dobulrdate,	0, 0, NULLCHAR },
@@ -631,6 +629,10 @@ dombrline (int argc, char **argv, void *p)
 }
 
 
+#endif
+
+
+#if defined(RLINE) || defined(MBFWD)
 int
 indexFwdBbs (char *name)
 {

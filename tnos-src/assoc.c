@@ -1,7 +1,7 @@
 #include "assoc.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: assoc.c,v 1.7 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: assoc.c,v 1.9 1997/01/19 21:13:05 root Exp root $";
 #endif
 
 #ifdef TEST
@@ -14,6 +14,12 @@ static char rcsid[] OPTIONAL = "$Id: assoc.c,v 1.7 1996/08/29 12:11:16 root Exp 
 static char assocstr[] = "%-*.*s : %s\n";
 
 static AarrayPtr assoc_alloc (AarrayPPtr pool, int sorted, char *label);
+static int assoc_add (AarrayPPtr pool, char *label, char *value, int length, int sorted);
+#if 0	/* not used, yet */
+static void assoc_clr (AarrayPPtr pool);
+static void assoc_sort (AarrayPtr pool);
+
+
 
 void
 assoc_sort (AarrayPtr pool)
@@ -37,6 +43,7 @@ char *tmp;
 		}
 	} while (didone);
 }
+#endif
 
 
 unsigned char *
@@ -98,7 +105,7 @@ int len;
 }
 
 
-int
+static int
 assoc_add (AarrayPPtr pool, char *label, char *value, int length, int sorted)
 {
 AarrayPtr aa;
@@ -107,12 +114,12 @@ AarrayPtr aa;
 		aa = assoc_alloc (pool, sorted, label);
 		if (aa == NULLASSOC)
 			return 0;
-		aa->name = malloc (strlen (label) + 1);
+		aa->name = mallocw (strlen (label) + 1);
 		strcpy (aa->name, label);
 	}
 	if (aa->macro)
 		free (aa->macro);
-	aa->macro = (unsigned char *)malloc (strlen (value) + 1);
+	aa->macro = (unsigned char *)mallocw (strlen (value) + 1);
 	memcpy (aa->macro, value, (unsigned int)length);
 	return 1;
 }
@@ -157,12 +164,14 @@ AarrayPtr aa;
 }
 
 
-void
+#if 0
+static void
 assoc_clr (AarrayPPtr pool)
 {
 	while (*pool != NULLASSOC)
 		(void) assoc_free (pool, (*pool)->name);
 }
+#endif
 
 
 int

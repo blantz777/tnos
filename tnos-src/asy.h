@@ -13,11 +13,8 @@
 #include "iface.h"
 #endif
 
-#ifdef UNIX
-#define ASY_MAX 32		/* I could say 256, but let's not overdo it */
-#else
-#define ASY_MAX 5               /* Five asynch ports allowed on the PC */
-#endif
+#define _ASY_MAX 5               /* Five asynch ports allowed on the PC */
+extern int ASY_MAX;
 
 #define SLIP_MODE       0
 #define AX25_MODE       1
@@ -40,11 +37,20 @@ int get_asy (int dev);
 
 #ifndef UNIX
 /* In asyvec.asm: */
-INTERRUPT asy0vec (void);
-INTERRUPT asy1vec (void);
-INTERRUPT asy2vec (void);
-INTERRUPT asy3vec (void);
-INTERRUPT asy4vec (void);
+void asy0vec (void);
+void asy1vec (void);
+void asy2vec (void);
+void asy3vec (void);
+void asy4vec (void);
+#endif
+
+#ifdef TIPMAIL
+struct suspended {
+	struct iface *ifp;
+	unsigned timeout;
+	char modem;
+};
+extern struct suspended *Tipsuspended;
 #endif
 
 #endif  /* _ASY_H */

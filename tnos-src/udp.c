@@ -9,7 +9,7 @@
 #include "icmp.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: udp.c,v 1.13 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: udp.c,v 1.14 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 static struct udp_cb *lookup_udp (struct socket *thesocket);
@@ -288,7 +288,7 @@ struct udp_cb *uplast = NULLUDP;
 
 
 
-#if !defined(UNIX) && !defined(TNOS_68K)
+#ifdef MSDOS
 
 /* Attempt to reclaim unused space in UDP receive queues */
 void

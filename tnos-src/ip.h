@@ -150,7 +150,7 @@ struct rt_cache {
 	uint32 target;
 	struct route *route;
 };
-extern struct rt_cache Rt_cache;
+
 
 /* Reassembly descriptor */
 struct reasm {
@@ -187,7 +187,6 @@ struct raw_ip {
 	int user;		/* User linkage */
 };
 #define	NULLRIP	((struct raw_ip *)0)
-extern struct raw_ip *Raw_ip;
 
 /* Transport protocol link table */
 struct iplink {
@@ -205,11 +204,12 @@ struct iph {
     long time;
 };
 #define NULLIPH (struct iph *)0
-extern struct iph *Iph;
 #define MAXIPHEARD 16
 
 /* In ip.c: */
+#ifdef MSDOS
 void ip_garbage (int drastic);
+#endif
 void ip_recv (struct iface *iface,struct ip *ip,struct mbuf *bp,
 	int rxbroadcast);
 void ipip_recv (struct iface *iface,struct ip *ip,struct mbuf *bp,
@@ -232,8 +232,6 @@ struct route *rt_add (uint32 target,unsigned int bits,uint32 gateway,
 int rt_drop (uint32 target,unsigned int bits);
 struct route *rt_lookup (uint32 target);
 struct route *rt_blookup (uint32 target,unsigned int bits);
-int ip_check (struct rtaccess *accptr,int16 protocol,
-	uint32 src,uint32 dest,int16 port);
 void addaccess (int16 protocol,uint32 source,unsigned int sbits,
 	uint32 target,unsigned int tbits,struct iface *ifp,
 	int16 low,int16 high,int16 permit);

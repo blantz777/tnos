@@ -10,25 +10,23 @@
 #include "global.h"
 #include "commands.h"
 #include "files.h"
-#ifdef MSDOS
-#include <dir.h>
-#endif
 #ifdef UNIX
 #include <sys/stat.h>
-#ifdef BSD
-#include <errno.h>
-#endif
 #endif
 #include "mbuf.h"
 #include "session.h"
+#ifdef MSDOS
+#include "ctype.h"
+#else
 #include "socket.h"
+#endif
 #include "netuser.h"
 #ifdef LZW
 #include "lzw.h"
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ftpcli.c,v 1.21 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ftpcli.c,v 1.24 1997/01/18 16:13:20 root Exp root $";
 #endif
 
 #define	DIRBUF	256
@@ -75,7 +73,7 @@ static int dotype (int argc, char *argv[], void *p);
 static int doftpview (int argc, char *argv[], void *p);
 static int ftpgetline (struct session * sp, const char *prompt, char *buf, int n);
 static int getresp (struct ftpcli * ftp, int mincode);
-static int doupdate (int argc, char *argv[], void *p);
+static int doftpupdate (int argc, char *argv[], void *p);
 static long getsub (struct ftpcli * ftp, const char *command, const char *remotename,
 			    char *localname);
 static long putsub (struct ftpcli * ftp, char *remotename, char *localname, int putr);
@@ -84,12 +82,15 @@ static char *ftpcli_login (struct ftpcli * ftp, char *host);
 #ifdef LZW
 static int synclzw (register struct ftpcli * ftp);
 #endif
+#ifdef MSDOS
+extern void strrev (char *str);
+#endif
 
 static char Notsess[] = "Not an FTP session!\n";
 static int Ftp_type = ASCII_TYPE;
 static int Ftp_logbsize = 8;
 
-static struct cmds DFAR Ftpcmds[] =
+static struct cmds Ftpcmds[] =
 {
 	{ "",		donothing,	0, 0, NULLCHAR },
 	{ "?",		doftphelp,	0, 0, NULLCHAR },
@@ -135,7 +136,7 @@ static struct cmds DFAR Ftpcmds[] =
 	{ "rmdir",	dormdir,	0, 2, "rmdir <directory>" },
 	{ "rput",	dorput,		0, 2, "rput <localfile> <remotefile>" },
 	{ "type",	dotype,		0, 0, NULLCHAR },
-	{ "update",	doupdate,	0, 0, NULLCHAR },
+	{ "update",	doftpupdate,	0, 0, NULLCHAR },
 	{ "verbose",	doverbose,	0, 0, NULLCHAR },
 	{ "view",	doftpview,	0, 2, "view <remotefile>"},
 	{ NULLCHAR,	NULLFP ((int, char **, void *)),
@@ -168,6 +169,7 @@ char l[17];
 int control;
 static FILE *fp1 = NULLFILE;
 struct cur_dirs dirs;
+int pauseonexit = 0;
 
 	/*Make sure this comes from console - WG7J*/
 	if (Curproc->input != Command->input)
@@ -223,7 +225,7 @@ struct cur_dirs dirs;
 #ifdef UNIX
 	if ((un = getenv ("LOGNAME")) == NULLCHAR)
 #endif
-		un = getenv ("USER");
+		un = getenv ("USER");		/*lint !e539 */
 	if (un != NULLCHAR)
 		sprintf (prmt, "Enter user name (%s): ", un);
 	else
@@ -232,9 +234,14 @@ struct cur_dirs dirs;
 	buf = mallocw (LINELEN);
 
 	/*lint -esym(668, fp1) */
-	if (argc > 2)
+	if (argc > 2)	{
 		if ((fp1 = fopen (argv[2], READ_TEXT)) == NULLFILE)
 			goto quit1;
+		if (argc > 3 && tolower (argv[3][0]) == 'p')
+			pauseonexit = 1;
+	} else
+		pauseonexit = 1;
+
 	while (resp != -1) {
 		switch (resp) {
 			case 220:	/* Sign-on banner; prompt for and send USER command */
@@ -396,9 +403,9 @@ quit:	cp = sockerr (control);
 		close_s (ftp.data);
 	if (ftp.control != -1)
 		close_s (ftp.control);
-	if (argc < 3)
+	if (pauseonexit)
 		(void) keywait (NULLCHAR, 1);
-	else
+	if (fp1 != NULLFILE)
 		fclose (fp1);
 	if (ftp.session != NULLSESSION)
 		freesession (ftp.session);
@@ -433,7 +440,7 @@ register struct ftpcli *ftp;
 
 /* Enable/disable update flag */
 static int
-doupdate (int argc, char *argv[], void *p)
+doftpupdate (int argc, char *argv[], void *p)
 {
 register struct ftpcli *ftp;
 
@@ -853,7 +860,7 @@ long r;
 #ifdef	MSDOS
 			if (inlist) {
 				strrev (local);
-				strtok (local, "\\/[]<>,?#~()&%");
+				(void) strtok (local, "\\/[]<>,?#~()&%");
 				strrev (local);
 			}
 			if ((c = strstr (local, ".")) != NULLCHAR) {
@@ -1870,11 +1877,7 @@ char *buf;
 	}
 	/*	undosify(argv[1]);	done in make_fname	*/
 	buf = strdup (make_fname (ftp->curdirs->dir, argv[1]));
-#ifdef UNIX
 	if (mkdir (buf, 0777) == -1)
-#else
-	if (mkdir (buf) == -1)
-#endif
 		tprintf ("Can't make %s: %s\n", buf, sys_errlist[errno]);
 	else
 		tprintf ("Directory %s Created\n", buf);

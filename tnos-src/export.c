@@ -11,16 +11,13 @@
 #include "mailbox.h"
 #include "files.h"
 #include "smtp.h"
-#ifdef MSDOS
-#include <io.h>
-#endif
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: export.c,v 1.10 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: export.c,v 1.11 1996/12/23 20:37:36 root Exp root $";
 #endif
 
-void exporttick (void *p);
+static void exporttick (void *p);
 
 static struct timer exporttimer;
 #define MSPMINUTE (1000L*60L)
@@ -50,7 +47,7 @@ void *p OPTIONAL;
 	return 0;
 }
 
-void
+static void
 exporttick(p)
 void *p OPTIONAL;
 {

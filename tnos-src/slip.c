@@ -11,19 +11,18 @@
 #include "mbuf.h"
 #include "iface.h"
 #include "slhc.h"
-#include "asy.h"
 #include "slip.h"
 #include "trace.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: slip.c,v 1.15 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: slip.c,v 1.17 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 static struct mbuf *slip_decode (struct slip * sp, unsigned char c);
 static struct mbuf *slip_encode (struct mbuf * bp, int usecrc);
 
 /* Slip level control structure */
-struct slip Slip[ASY_MAX];
+struct slip *Slip;
 
 /* Send routine for point-to-point slip */
 int
@@ -164,7 +163,7 @@ struct mbuf *bp1;
 #ifdef POLLEDKISS
 			if (sp->polled) {
 				sp->rx = 0;
-				psignal (&sp->rx, 1);	/* tell the poller we're done */
+				ksignal (&sp->rx, 1);	/* tell the poller we're done */
 			}
 			if (sp->usecrc) {
 				if (bp) {

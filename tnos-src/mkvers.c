@@ -5,17 +5,11 @@ int doversion (int argc, char *argv[], void *p);
 #include "version.c"
 
 #if !defined(_lint)
-static char _rcsid[] OPTIONAL = "$Id: mkvers.c,v 1.20 1996/09/02 04:53:58 root Exp root $";
+static char _rcsid[] OPTIONAL = "$Id: mkvers.c,v 1.21 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 void
-#ifdef PROTOTYPES
 main (int argc, char *argv[])
-#else
-main (argc, argv)
-int argc;
-char *argv[];
-#endif
 {
 char file[256];
 

@@ -5,7 +5,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: stats_t.c,v 1.7 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: stats_t.c,v 1.9 1996/12/23 22:44:37 root Exp root $";
 #endif
 
 static struct tfc_stats	{
@@ -43,21 +43,21 @@ static struct tfc_stats	{
 } tfcstats;
 
 
-static const char DFAR tfcdailyhdr[] = "%8.8s%-35.35sPERSONAL\n\n";
-static const char DFAR tfcdailyhdr2[] = "%10.10s%-32.32sFORWARDED\n\n";
-static const char DFAR tfcweeklyhdr[] = "%12.12s%-41.41sPERSONAL\n\n";
-static const char DFAR tfcweeklyhdr2[] = "%15.15s%-37.37sFORWARDED\n\n";
-static const char DFAR *usagestr = "Traffic";
-static const char DFAR trafficstr[] = "TRAFFIC";
-static const char DFAR bulletinstr[] = "BULLETINS";
-static const char DFAR ntsstr[] = "NTS";
-static const char DFAR tfcmonthlyhdr[] = "%11.11s%-43.43sPERSONAL\n\n";
-static const char DFAR tfcmonthlyhdr2[] = "%14.14s%-39.39sFORWARDED\n\n";
-static const char DFAR tfcyearlyhdr[] = "%2.2s%-23.23sPERSONAL\n\n";
-static const char DFAR tfcyearlyhdr2[] = "%4.4s%-21.21sFORWARDED\n\n";
+static const char tfcdailyhdr[] = "%8.8s%-35.35sPERSONAL\n\n";
+static const char tfcdailyhdr2[] = "%10.10s%-32.32sFORWARDED\n\n";
+static const char tfcweeklyhdr[] = "%12.12s%-41.41sPERSONAL\n\n";
+static const char tfcweeklyhdr2[] = "%15.15s%-37.37sFORWARDED\n\n";
+static const char *usagestr = "Traffic";
+static const char trafficstr[] = "TRAFFIC";
+static const char bulletinstr[] = "BULLETINS";
+static const char ntsstr[] = "NTS";
+static const char tfcmonthlyhdr[] = "%11.11s%-43.43sPERSONAL\n\n";
+static const char tfcmonthlyhdr2[] = "%14.14s%-39.39sFORWARDED\n\n";
+static const char tfcyearlyhdr[] = "%2.2s%-23.23sPERSONAL\n\n";
+static const char tfcyearlyhdr2[] = "%4.4s%-21.21sFORWARDED\n\n";
 
 
-static struct cmds DFAR STATStrafficcmds[] = {
+static struct cmds STATStrafficcmds[] = {
 	{ "clear",	doSTATclear_tfc,0,	0,	NULLCHAR },
 	{ "daily",	STATdaily_tfc,	0,	0,	NULLCHAR },
 	{ "general",	STATgeneral_tfc,0, 	0,	NULLCHAR },
@@ -258,7 +258,7 @@ char buffer[256];
 	sprintf (buffer, "%s/traffic", STATSDir);
 	fp = fopen (buffer, "w");
 	if (fp != NULLFILE)	{
-		pwait (NULL);
+		kwait (NULL);
 		fprintf (fp, "Days: %ld\nMessages: %ld %ld\n",
 			tfcstats.days, tfcstats.messages[0], tfcstats.messages[1]);
 		fprintf (fp, "Messages2: %ld %ld\n", tfcstats.messages2[0], tfcstats.messages2[1]);

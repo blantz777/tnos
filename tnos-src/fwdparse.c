@@ -7,10 +7,12 @@
 #include "global.h"
 #include "commands.h"
 #endif
+#ifndef MSDOS
 #include <time.h>
+#endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: fwdparse.c,v 1.13 1996/10/05 18:51:43 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: fwdparse.c,v 1.14 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 
@@ -29,7 +31,6 @@ extern int FWDmode, FWDminidle, FWDlimittime;
 #define NULLCHAR ((char *)0)
 #define stricmp strcasecmp
 #define strnicmp strncasecmp
-#define DFAR
 #define NUMMBX	40
 #define MBFWD 1
 #define READ_TEXT "rt"
@@ -47,7 +48,7 @@ char *strlwr(char *s);
 #endif
 
 
-static const char DFAR *tokens[] = {
+static const char *tokens[] = {
 	"alttime", "areas", "bulletins", "clockoffset", "clockset",
 	"connect", "elif", "else", "endif", "fbbsize", "if", "limittime",
 	"limittype", "minidle", "personals", "poll", "revincoming",

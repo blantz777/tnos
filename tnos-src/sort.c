@@ -11,29 +11,18 @@
 #include "global.h"
 #include "commands.h"
 #include "hardware.h"
+#ifndef MSDOS
 #include "proc.h"
+#endif
 #endif
 
 #ifdef __MSDOS__
 #undef MSDOS
 #define MSDOS 1
 #endif
-#ifdef MSDOS
-#include <io.h>
-#endif
-#include <time.h>
-
-#ifdef __DJGPP__
-#define farmalloc j_malloc
-#define farfree j_free
-#endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: sort.c,v 1.15 1996/09/04 01:34:13 root Exp root $";
-#endif
-
-#if defined(MSDOS) && !defined(__DJGPP__)
-#define USEXMS 1
+static char rcsid[] OPTIONAL = "$Id: sort.c,v 1.17 1996/12/23 22:44:37 root Exp root $";
 #endif
 
 #define ENDING ((size_t) -1)
@@ -41,37 +30,26 @@ static char rcsid[] OPTIONAL = "$Id: sort.c,v 1.15 1996/09/04 01:34:13 root Exp 
 int expired;
 
 struct entries {
-#if defined(USEXMS)
-	char name[13];
-#else
 	char *name;
-#endif
 	long theindex;
 	size_t nextindex;
 };
 
 void sortit (const char *fname,int entrysize, int searchsize, int strsize,time_t age);
 
-#if !defined(USEXMS)
-struct entries *e;
-#else
-void VMSsortStow (char far *buf, size_t index);
-void VMSsortFetch (char far *buf, size_t index);
-int VMSsortInit (unsigned long size, unsigned long number);
-void VMSsortTerm (void);
-#endif
+static struct entries *e = ((struct entries *)0);
 static int count;
 static size_t current;
 static char name[16];
 static int result, same;
 static size_t theindex;
 static long currentindex;
-int sortdups, wassorted;
+static int sortdups = 0, wassorted = 0;
 static size_t sorthead;
 static size_t lastindex;
 
-struct entries far *temp;
-struct entries far *temp2;
+static struct entries *temp = (struct entries *) 0;
+static struct entries *temp2 = (struct entries *) 0;
 
 
 static void search (void);
@@ -84,14 +62,8 @@ search ()
 {
 	same = 0;
 	lastindex = ENDING;
-#if defined(USEXMS)
-	for (theindex = sorthead; theindex != ENDING; theindex = temp->nextindex)		{
-		VMSsortFetch((char far *)temp, theindex);
-		result = strnicmp (name, temp->name, strlen(name));
-#else
 	for (theindex = sorthead; theindex != ENDING; theindex = e[theindex].nextindex)		{
 		result = strnicmp (name, e[theindex].name, strlen(name));
-#endif
 		if (!result)	{
 			same = 1;
 			sortdups++;
@@ -108,26 +80,15 @@ search ()
 static void
 insert ()
 {
-#if defined(USEXMS)
-	VMSsortFetch((char far *)temp, current);
-#else
 	temp = &e[current];
-#endif
 	if (lastindex == ENDING)	{	/* at head of list */
 		temp->nextindex = sorthead;
 		sorthead = current;
 	} else 	{	/* in the midst or tail of file */
-#if defined(USEXMS)
-		VMSsortFetch((char far *)temp2, lastindex);
-#else
 		temp2 = &e[lastindex];
-#endif
 		if (theindex)		/* in midst of list */
 			temp->nextindex = temp2->nextindex;
 		temp2->nextindex = current;
-#if defined(USEXMS)
-		VMSsortStow((char far *)temp2, lastindex);
-#endif
 		if (!wassorted && !same && !theindex)
 			wassorted = 1;
 	}
@@ -138,11 +99,7 @@ insert ()
 		if (temp->nextindex == ENDING)
 			printf ("inserting last record %s\n", temp->name);
 		else	{
-#if defined(USEXMS)
-			VMSsortFetch((char far *)temp2, temp->nextindex);
-#else
 			temp2 = &e[e[current].nextindex];
-#endif
 			printf ("inserting - %s -> %s\n", temp->name, temp2->name);
 		}
 	} else
@@ -152,9 +109,6 @@ insert ()
 		temp->theindex = currentindex;
 	else
 		temp->theindex = -1;
-#if defined(USEXMS)
-	VMSsortStow((char far *)temp, current);
-#endif
 	current++;
 	count++;
 }
@@ -218,50 +172,21 @@ int newnum = 0;
 #else
 	log(-1,"Sort '%s' - %ld Entries originally", fname, size - 1);
 #endif
-#if defined(USEXMS)
-#ifdef DEMO
-	printf ("Using VMS storage....\n");
-#endif
-	current = VMSsortInit ((unsigned long) sizeof(struct entries), (unsigned long)size);
-#ifdef DEMO
-	printf ("VMS initialization: %s\n", (current) ? "succeeded" : "failed");
-#endif
-	if (!current)
-		return;
-	temp = farmalloc (sizeof(struct entries));
-	temp2 = farmalloc (sizeof(struct entries));
-	memset (temp->name, 0, 13);
-	temp->theindex = -1;
-	temp->nextindex = ENDING;
-	for (current = 0; current < size; current++)	{
-		VMSsortStow ((char far *)temp, (size_t)current);
-		pwait (NULL);
-	}
-	for (current = 0; current < size; current++)	{
-		VMSsortFetch ((char far *)temp, (size_t)current);
-		pwait (NULL);
-		if (temp->name[0] != 0 || temp->theindex != -1)
-			printf ("Error clearing entry #%d\n", current);
-	}
-#else
-#ifdef DEMO
-	printf ("Using Conventional memory storage....\n");
-#endif
-	e = (struct entries *) malloc ((unsigned)((unsigned long)size * sizeof(struct entries)));
+	e = (struct entries *) mallocw ((unsigned)((unsigned long)size * sizeof(struct entries)));
 	for (current = 0; current < (size_t) size; current++)	{
-		e[current].name = (char *)malloc ((unsigned)(searchsize + 1));
+		e[current].name = (char *)mallocw ((unsigned)(searchsize + 1));
 		e[current].name[0] = 0;
 		e[current].nextindex = ENDING;
 		e[current].theindex = -1;
-		pwait (NULL);
+		kwait (NULL);
 	}
-#endif
+
 	sorthead = ENDING;
 	current = count = 0;
 	expired = sortdups = wassorted = 0;
 	now = time(&now);
 	while (!feof (fp))	{
-		pwait (NULL);
+		kwait (NULL);
 		currentindex = ftell(fp);
 		if ((long)current == size)
 			break;
@@ -275,16 +200,16 @@ int newnum = 0;
 #endif
 			continue;
 		}
-		pwait (NULL);
+		kwait (NULL);
 		if (*buf > ' ' && ((int) strlen(buf) > (entrysize - 2)) && (*buf != '#'))	{
 			strncpy (name, buf, (unsigned)searchsize);
 			name[searchsize] = 0;
 			if ((cp = strpbrk (name, ".@ \t")) != 0)
 				*cp = 0;
 			search();
-			pwait (NULL);
+			kwait (NULL);
 			insert ();
-			pwait (NULL);
+			kwait (NULL);
 		} else	{	/* skip it! */
 #ifdef DEMO
 			putchar ('\n');
@@ -307,13 +232,7 @@ int newnum = 0;
 				printf ("Expiring: now=%ld, age=%ld, stamptime=%ld\n", now, date, stamptime);
 #endif
 				expired++;
-#if defined(USEXMS)
-				VMSsortFetch((char far *)temp, current);
-				temp->theindex = -2;
-				VMSsortStow((char far *)temp, current);
-#else
 				e[current].theindex = -2;
-#endif
 			}
 		}
 	}
@@ -323,16 +242,12 @@ int newnum = 0;
 	(void) fflush (stdout);		/*lint !e740 */
 	if (expired || wassorted || sortdups)		{
 		for (theindex = sorthead,k=0; k < (unsigned)count && theindex != ENDING; k++,theindex = temp->nextindex)	{
-#if defined(USEXMS)
-			VMSsortFetch((char far *)temp, theindex);
-#else
 			temp = &e[theindex];
-#endif
 			if (temp->theindex >= 0)	{
 #ifdef DEMO
 				printf ("Outputing record %d/%d\n", k, count);
 #endif
-				pwait (NULL);
+				kwait (NULL);
 				fseek (fp, (long) temp->theindex, 0);
 				(void) fgets (buf, entrysize, fp);
 
@@ -379,15 +294,13 @@ int newnum = 0;
 #endif	
 	fclose (fp);
 	fclose (out);
-#if defined(USEXMS)
-	VMSsortTerm();
-	farfree(temp);
-	farfree(temp2);
-#else
 	for (current = 0; (long)current < size; current++)
 		free(e[current].name);
-	free (e);
-#endif
+	if (e != ((struct entries *)0))	{
+		free (e);
+		e = ((struct entries *)0);
+	}
+
 	makesortname (buf, fname);
 	if (expired || wassorted || sortdups)	{
 		(void) remove (fname);
@@ -402,7 +315,7 @@ int newnum = 0;
 #define ENTRYSIZE 49
 
 int
-pwait (i)
+kwait (i)
 int i;
 {
 	return i;

@@ -7,14 +7,15 @@
 #include "proc.h"
 #include "daemon.h"
 #include "hardware.h"
+#ifndef MSDOS
 #include "socket.h"
-#ifdef BSD
-#include <errno.h>
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: timer.c,v 1.14 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: timer.c,v 1.17 1996/12/29 02:47:22 root Exp root $";
 #endif
+
+
 
 /* Head of running timer chain.
  * The list of running timers is sorted in increasing order of expiration;
@@ -30,22 +31,22 @@ static void t_alarm (void *x);
  * get handled at once... from Walt Corey, KZ1F
  */
 void
-timerproc (i, v1, v2)
-int i OPTIONAL;
-void *v1 OPTIONAL, *v2 OPTIONAL;
-{
+timerproc (
+int i OPTIONAL,
+void *v1 OPTIONAL,
+void *v2 OPTIONAL
+) {
 register struct timer *t, *p;
 register struct timer *expired;
 char i_state;
 int tmp;
-#ifndef UNIX
 void (**vf) (void);
-#endif
+int32 cur_clock;
 
 	for ( ; ; ) {
 		/* Atomic read and decrement of Tick */
 		for ( ; ; ) {
-			i_state = (char) dirps ();
+			i_state = (char) disable ();
 			tmp = Tick;
 			if (tmp != 0) {
 				Tick--;
@@ -53,27 +54,26 @@ void (**vf) (void);
 				break;
 			}
 			restore (i_state);
-			pwait (&Tick);
+			kwait (&Tick);
 		}
 #ifndef TNOS_68K
 		if (!istate ()) {
 			restore (1);
-			printf ("timer: ints were off!\n");
-			(void) fflush (stdout);	/*lint !e740 * make sure it gets out */
+			tcmdprintf ("timer: ints were off!\n");
 		}
 #endif
 
-#ifndef UNIX
 		/* Call the functions listed in config.c */
 		for (vf = Cfunc; *vf != NULL; vf++)
 			(*vf) ();
-#endif
 
+#if 0
 		tflush ();	/* Flush current session output */
-		pwait (NULL);	/* Let them all do their writes */
-#ifndef UNIX
+#endif
+		kwait (NULL);	/* Let them all do their writes */
+#if 0	/* ndef UNIX */
 		rflush ();	/* Flush out buffered console stuff */
-		fflush (stdout);/* And flush out stdout too */
+		(void) fflush (stdout);/* And flush out stdout too */
 #endif
 
 		if (Timers == NULLTIMER)
@@ -82,15 +82,16 @@ void (**vf) (void);
 		/* Initialize null expired timer list */
 		expired = NULLTIMER;
 
+
+		cur_clock = rdclock();
 		/* Move expired timers to expired list. Note use of
 		 * subtraction and comparison to zero rather than the
 		 * more obvious simple comparison; this avoids
 		 * problems when the clock count wraps around.
 		 */
-		while (Timers != NULLTIMER && (Clock - Timers->expiration) >= 0) {
+		while (Timers != NULLTIMER && (cur_clock - Timers->expiration) >= 0) {
 			if (Timers->next == Timers) {
-				printf ("PANIC: Timer loop at %lx\n",
-					(long) Timers);
+				tcmdprintf ("PANIC: Timer loop at %lx\n", (long) Timers);
 				iostop ();
 				exit (1);
 			}
@@ -101,7 +102,8 @@ void (**vf) (void);
 			if (expired == NULLTIMER) {
 				expired = t;
 			} else {
-				for (p = expired; p->next != NULLTIMER; p = p->next) ;
+				for (p = expired; p->next != NULLTIMER; p = p->next)
+					;
 				p->next = t;	/* place at end of chain */
 			}
 			t->next = NULLTIMER;
@@ -119,15 +121,15 @@ void (**vf) (void);
 					(*t->func) (t->arg);
 			}
 		}
-		pwait (NULL);	/* Let them run before handling more ticks */
+		kwait (NULL);	/* Let them run before handling more ticks */
 	}
 }
 
 
+
 /* Start a timer */
 void
-start_timer (t)
-struct timer *t;
+start_timer (struct timer *t)
 {
 register struct timer *tnext;
 struct timer *tprev = NULLTIMER;
@@ -140,7 +142,7 @@ struct timer *tprev = NULLTIMER;
 		return;		/* A duration value of 0 disables the timer */
 
 	t->next = NULLTIMER;	/* insure forward chain is NULL */
-	t->expiration = Clock + t->duration;
+	t->expiration = rdclock() + t->duration;
 	t->state = TIMER_RUN;
 
 	/* Find right place on list for this guy. Once again, note use
@@ -166,8 +168,7 @@ struct timer *tprev = NULLTIMER;
 
 /* Stop a timer */
 void
-stop_timer (timer)
-struct timer *timer;
+stop_timer (struct timer *timer)
 {
 register struct timer *t;
 struct timer *tlast = NULLTIMER;
@@ -193,16 +194,16 @@ struct timer *tlast = NULLTIMER;
 }
 
 
+
 /* Return milliseconds remaining on this timer */
 int32
-read_timer (t)
-struct timer *t;
+read_timer (struct timer *t)
 {
 int32 remaining;
 
 	if (t == NULLTIMER || t->state != TIMER_RUN)
 		return 0;
-	remaining = t->expiration - Clock;
+	remaining = t->expiration - rdclock();
 	if (remaining <= 0)
 		return 0;	/* Already expired */
 	else
@@ -210,10 +211,9 @@ int32 remaining;
 }
 
 
+
 void
-set_timer (t, interval)
-struct timer *t;
-int32 interval;
+set_timer (struct timer *t, int32 interval)
 {
 #ifndef TNOS_68K
 #define FUDGE 1
@@ -235,41 +235,40 @@ int32 interval;
 }
 
 
+
 /* Delay process for specified number of milliseconds.
  * Normally returns 0; returns -1 if aborted by alarm.
  */
 int
-mspause (ms)
-int32 ms;
+kpause (int32 ms)
 {
-int val;
+int val = 0;
 
 	if (Curproc == NULLPROC || ms == 0)
 		return 0;
-	alarm (ms);
+	kalarm (ms);
 	/* The actual event doesn't matter, since we'll be alerted */
-	val = 0;
 	while (Curproc->alarm.state == TIMER_RUN) {
-		if ((val = pwait (Curproc)) != 0)
+		if ((val = kwait (Curproc)) != 0)
 			break;
 	}
-	alarm (0L);		/* Make sure it's stopped, in case we were killed */
+	kalarm (0L);		/* Make sure it's stopped, in case we were killed */
 	return (val == EALARM) ? 0 : -1;
 }
 
 
+
 static void
-t_alarm (x)
-void *x;
+t_alarm (void *x)
 {
 	alert ((struct proc *) x, EALARM);
 }
 
 
+
 /* Send signal to current process after specified number of milliseconds */
 void
-alarm (ms)
-int32 ms;
+kalarm (int32 ms)
 {
 	if (Curproc != NULLPROC) {
 		set_timer (&Curproc->alarm, ms);
@@ -280,10 +279,10 @@ int32 ms;
 }
 
 
+
 /* Convert time count in seconds to printable days:hr:min:sec format */
 char *
-tformat (t)
-int32 t;
+tformat (int32 t)
 {
 static char buf[17];
 int days, hrs, mins, secs;
@@ -304,3 +303,22 @@ int minus = 0;
 	sprintf (buf, "%s%d:%02d:%02d:%02d", (minus) ? "-" : "", days, hrs, mins, secs);
 	return buf;
 }
+
+
+
+/* Read the Clock global variable, with interrupts off to avoid possible
+ * inconsistency on 16-bit machines
+ */
+int32
+rdclock(void)
+{
+int i_state;
+int32 rval;
+
+	i_state = disable ();
+	rval = Clock;
+	restore (i_state);
+	return rval;
+}
+
+  

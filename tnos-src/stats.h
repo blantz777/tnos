@@ -1,10 +1,21 @@
 #ifndef _STATS_H
 #define _STATS_H
 
+#ifndef _FILES_H
 #include "files.h"
+#endif
+
+#ifndef _COMMANDS_H
 #include "commands.h"
+#endif
+
+#ifndef _SOCKET_H
 #include "socket.h"
+#endif
+
+#ifndef _SESSION_H
 #include "session.h"
+#endif
 
 
 #define MSPHOUR (1000L*60L*60L)
@@ -22,7 +33,6 @@ void endmonthclear_area (int hour,int month);
 void endday_area (int hour);
 void eachcycle_area (time_t now);
 void init_area (time_t now);
-int STATlist_area (int argc,char *argv[],void *p);
 #endif
 
 #ifdef STATS_USE
@@ -54,7 +64,6 @@ void endmonthclear_fwd (int hour,int month);
 void endday_fwd (int hour);
 void eachcycle_fwd (time_t now);
 void init_fwd (time_t now);
-int STATlist_fwd (int argc,char *argv[],void *p);
 #endif
 
 #ifdef STATS_MSG
@@ -96,16 +105,16 @@ void loadstats (const char *name,void *beginning, void *ending);
 void saveastat (FILE *fp,int num,long *data,const char *str);
 void finishSavingStat (FILE *fp, time_t *data);
 
-extern const char DFAR dailyhdr[];
-extern const char DFAR weeklyhdr[];
-extern const char DFAR monthlyhdr[];
-extern const char DFAR yearlyhdr[];
-extern const char DFAR STAT_emptystr[];
-extern const char DFAR STAT_dailytrailer[];
-extern const char DFAR STAT_weeklytrailer[];
-extern const char DFAR STAT_monthlytrailer[];
-extern const char DFAR STAT_yearlytrailer[];
-extern const char DFAR STAT_cannotclear[];
+extern const char dailyhdr[];
+extern const char weeklyhdr[];
+extern const char monthlyhdr[];
+extern const char yearlyhdr[];
+extern const char STAT_emptystr[];
+extern const char STAT_dailytrailer[];
+extern const char STAT_weeklytrailer[];
+extern const char STAT_monthlytrailer[];
+extern const char STAT_yearlytrailer[];
+extern const char STAT_cannotclear[];
 
 extern const char *Months[12];
 

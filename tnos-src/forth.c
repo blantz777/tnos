@@ -3,8 +3,8 @@
  * non-commercial distribution only.
  */
 #include "global.h"
-#include "ctype.h"
 #ifdef FORTH
+#include "ctype.h"
 #include "mbuf.h"
 #include "proc.h"
 #include "forth.h"
@@ -15,6 +15,9 @@ static int goforth (struct forth *task);
 static int goword (struct forth *task, struct mbuf *bp);
 static int pop (struct mbuf **stack, int32 * valp);
 static int push (struct mbuf **stack, int32 val);
+#ifdef isnumber
+#undef isnumber
+#endif
 static int isnumber (char *word, char base);
 static int32 atoi32 (char *word, char base);
 static int errnostack (struct forth *task);
@@ -46,8 +49,8 @@ static int doemit (struct forth *task);
 static int dospaces (struct forth *task);
 static int dokey (struct forth *task);
 static int doifelse (struct forth *task);
-static int donothing (struct forth *task);
-static int dountil (struct forth *task);
+static int doforthnothing (struct forth *task);
+static int doforthuntil (struct forth *task);
 static int dodo (struct forth *task);
 static int doloop (struct forth *task);
 static int doload (struct forth *task);
@@ -60,7 +63,7 @@ static struct wordlist Vocabulary[] =
 	{ ".",		dodot,		0 },
 	{ ".\"",	doprint,	'"' },
 	{ "\"",		doprint,	'"' },
-	{ "(",		donothing,	')' },
+	{ "(",		doforthnothing,	')' },
 	{ ":",		docolon,	-1 },
 	{ "+",		doaritm,	0 },
 	{ "-",		doaritm,	0 },
@@ -114,13 +117,13 @@ static struct wordlist Vocabulary[] =
 	{ "FORGET",	doforget,	-1 },
 	{ "IF",		doifelse,	0 },
 	{ "ELSE",	doifelse,	0 },
-	{ "THEN",	donothing,	0 },
-	{ "BEGIN",	donothing,	0 },
-	{ "UNTIL",	dountil,	0 },
-	{ "END",	dountil,	0 },
-	{ "AGAIN",	dountil,	0 },
-	{ "WHILE",	dountil,	0 },
-	{ "REPEAT",	dountil,	0 },
+	{ "THEN",	doforthnothing,	0 },
+	{ "BEGIN",	doforthnothing,	0 },
+	{ "UNTIL",	doforthuntil,	0 },
+	{ "END",	doforthuntil,	0 },
+	{ "AGAIN",	doforthuntil,	0 },
+	{ "WHILE",	doforthuntil,	0 },
+	{ "REPEAT",	doforthuntil,	0 },
 	{ "DO",		dodo,		0 },
 	{ "LOOP",	doloop,		0 },
 	{ "+LOOP",	doloop,		0 },
@@ -143,7 +146,7 @@ static struct wordlist Vocabulary[] =
 };
 
 
-struct fvars Fixedvars[] =
+static struct fvars Fixedvars[] =
 {
 	{ "CLOCK",	FORTH_VARIABLE,	FORTH_READONLY + FORTH_INDIRECT, (int32) & Clock },
 	{ "MSPTICK",	FORTH_CONSTANT,	FORTH_READONLY, MSPTICK },
@@ -248,18 +251,18 @@ struct fvars *fv;
 	(*taskp)->delimiter = ' ';
 	(*taskp)->goaddr = -1;
 	while (((*taskp)->stack = alloc_mbuf (256)) == NULLBUF)
-		pwait (NULL);
+		kwait (NULL);
 	while (((*taskp)->retstack = alloc_mbuf (256)) == NULLBUF)
-		pwait (NULL);
+		kwait (NULL);
 	while (((*taskp)->pad = alloc_mbuf (256)) == NULLBUF)
-		pwait (NULL);
+		kwait (NULL);
 #if 0
 	(int32) & (*taskp)->base;
 #endif
 	(*taskp)->base = 10;
 	fv = Fixedvars;
 	while (fv->name != NULLCHAR) {
-		(*taskp)->word = fv->name;
+		(*taskp)->word = (char *) fv->name;
 		(void) dovariable (*taskp);
 		((struct vocentry *) (*taskp)->vocabulary->data)->type = fv->type;
 		*((*taskp)->vocabulary->data + sizeof (struct vocentry)) = uchar(FORTH_SYSTEM + fv->options);
@@ -348,7 +351,7 @@ int ret = 0;
 	task->final = 0;
 	/* now handling FORTH_WORD */
 	while (*p != FORTH_END) {
-		pwait (NULL);
+		kwait (NULL);
 		switch (*p++) {
 			case FORTH_LOCALENTRY:
 				task->word = ((struct vocentry *) (*(struct mbuf **) p)->data)->name;
@@ -357,7 +360,7 @@ int ret = 0;
 
 				break;
 			case FORTH_FIXEDENTRY:
-				task->word = (*(struct wordlist **) p)->name;
+				task->word = (char *) (*(struct wordlist **) p)->name;
 				if ((*(struct wordlist **) p)->args != 0)
 					task->nextfkn = (*(struct wordlist **) p)->fkn;
 				else
@@ -484,7 +487,7 @@ struct mbuf *bp;
 
 	if ((*stack)->cnt == 64) {
 		while ((bp = alloc_mbuf (256)) == NULLBUF)
-			pwait (NULL);
+			kwait (NULL);
 		bp->next = *stack;		/*lint !e794 */
 		*stack = bp;
 	}
@@ -810,7 +813,7 @@ struct vocentry *ve;
 struct mbuf *bp;
 
 	while ((bp = alloc_mbuf (sizeof (struct vocentry) + 1 + sizeof (int32))) == NULLBUF)
-		pwait (NULL);
+		kwait (NULL);
 
 	if (bp == NULLBUF)	/* shouldn't happen - to satisfy lint */
 		return 0;
@@ -1115,7 +1118,7 @@ int32 val;
 		*task->fc->p++ = FORTH_END;
 		while ((bp = alloc_mbuf ((int16) (sizeof (task->fc->v) + task->fc->p -
 					 task->fc->buf))) == NULLBUF)
-			pwait (NULL);
+			kwait (NULL);
 		if (bp == NULLBUF)
 			return 0;
 		bp->cnt = bp->size;
@@ -1207,7 +1210,7 @@ int32 val;
 								free ((char *) task->fc);
 								return -1;
 							}
-							*(int32 *) val = -1;	/* signal no ELSE */
+							val = -1;	/* signal no ELSE */
 							if (pop (&task->retstack, &val) == -1) {
 								tputs (synerr);
 								free ((char *) task->fc);
@@ -1219,7 +1222,7 @@ int32 val;
 						free ((char *) task->fc);
 						return -1;
 					}
-					*(int32 *) val = (int32) (task->fc->p - task->fc->buf)
+					val = (int32) (task->fc->p - task->fc->buf)
 						+ 1 + (int32) sizeof (wp);
 				}
 				*task->fc->p++ = FORTH_FIXEDENTRY;
@@ -1353,7 +1356,7 @@ int32 offset, val;
 
 
 static int
-donothing (struct forth *task OPTIONAL)
+doforthnothing (struct forth *task OPTIONAL)
 {
 	return 0;
 }
@@ -1361,7 +1364,7 @@ donothing (struct forth *task OPTIONAL)
 
 
 static int
-dountil (struct forth *task)
+doforthuntil (struct forth *task)
 {
 int32 val, offset;
 
@@ -1508,7 +1511,7 @@ int32 val, cnt = 1;
 	}
 	if (cnt == val) {
 		while ((bp = alloc_mbuf (256)) == NULLBUF)
-			pwait (NULL);
+			kwait (NULL);
 		if (bp == NULLBUF)
 			return -1;
 		*bp->data = FORTH_NORMAL;

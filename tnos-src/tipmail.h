@@ -19,7 +19,6 @@ struct tipcb {
 	unsigned timeout;
 };
 
-extern struct tipcb *Tiplist;
 #define NULLTIP (struct tipcb *)0
 
 #ifndef _COMMANDS_H

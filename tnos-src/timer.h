@@ -39,20 +39,16 @@ struct timer {
 #define	run_timer(t)	((t)->state == TIMER_RUN)
 
 extern volatile int Tick;
-#ifndef UNIX
 extern void (*Cfunc[]) (void);	/* List of clock tick functions */
-#endif
 
 /* In timer.c: */
-void alarm (int32 ms);
-/* declared in global.h
-	int mspause (int32 ms);
- */
+void kalarm (int32 ms);
 int32 read_timer (struct timer *t);
 void set_timer (struct timer *t,int32 x);
 void start_timer (struct timer *t);
 void stop_timer (struct timer *timer);
 char *tformat (int32 t);
+int32 rdclock (void);
 
 /* In hardware.c: */
 #ifdef MSDOS

@@ -252,7 +252,6 @@ extern struct rtaccess *TCPaccess;
 
 /* In tcpcmd.c: */
 extern int32 Tcp_irtt;
-extern int16 Tcp_limit;
 extern int16 Tcp_mss;
 extern int Tcp_retries;
 extern int Tcp_syndata;
@@ -261,7 +260,6 @@ extern int16 Tcp_window;
 
 void st_tcp (struct tcb *tcb);
 void init_iftcp(struct iftcp *);
-void init_tcbparms(struct iface *,struct iftcp *);
 int doiftcp (int argc,char *argv[],void *p);
 
 /* In tcphdr.c: */
@@ -285,7 +283,9 @@ void rtt_add (uint32 addr,int32 rtt);
 struct tcp_rtt *rtt_get (uint32 addr);
 int seq_ge (int32 x,int32 y);
 int seq_gt (int32 x,int32 y);
+#if 0
 int seq_le (int32 x,int32 y);
+#endif
 int seq_lt (int32 x,int32 y);
 int seq_within (int32 x,int32 low,int32 high);
 #undef setstate
@@ -293,7 +293,9 @@ int seq_within (int32 x,int32 low,int32 high);
 #define setstate j_setstate
 /*lint -restore */
 void setstate (struct tcb *tcb,int newstate);
+#ifdef MSDOS
 void tcp_garbage (int red);
+#endif
 
 /* In tcpout.c: */
 void tcp_output (struct tcb *tcb);
@@ -318,7 +320,6 @@ int recv_tcp (struct tcb *tcb,struct mbuf **bpp,int16 cnt);
 void reset_all (void);
 void reset_tcp (struct tcb *tcb);
 int send_tcp (struct tcb *tcb,struct mbuf *bp);
-char *tcp_port (int16 n);
 int tcpval (struct tcb *tcb);
 
 /* In tcpcmd.c */

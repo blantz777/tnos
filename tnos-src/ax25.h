@@ -65,7 +65,6 @@ extern char Ax25multi[][AXALEN];
 #define RMNCCALL 7
 #define ALLCALL 8
 
-extern int Digipeat;
 
 /* Number of chars in interface field. The involved definition takes possible
  * alignment requirements into account, since ax25_addr is of an odd size.
@@ -102,8 +101,10 @@ struct ax_route {
 	char digis[MAXDIGIS][AXALEN];
 	int ndigis;
     char type;
+#define AX_NONSETUP	0		/* used to request a non-setup route */
 #define	AX_LOCAL	1		/* Set by local ax25 route command */
 #define	AX_AUTO		2		/* Set by incoming packet */
+#define AX_SETUP	4		/* Used for overriding auto entries */
 	char mode;			/* Connection mode (G1EMM) */
 #define	AX_DEFMODE	0		/* Use default interface mode */
 #define	AX_VC_MODE	1		/* Try to use Virtual circuit */
@@ -112,7 +113,7 @@ struct ax_route {
 #define NULLAXR	((struct ax_route *)0)
 
 extern struct ax_route *Ax_routes;
-extern struct ax_route Ax_default;
+extern struct ax_route *Ax_setups;
 
 /* AX.25 Level 3 Protocol IDs (PIDs) */
 #define PID_X25		0x01	/* CCITT X.25 PLP */
@@ -237,8 +238,8 @@ struct ifax25 {
    
 /* In ax25.c: */
 struct ax_route *ax_add (char *,int,char digis[][AXALEN],int,struct iface *);
-int ax_drop (char *,struct iface *);
-struct ax_route *ax_lookup (const char *,struct iface *);
+int ax_drop (char *,struct iface *, int);
+struct ax_route *ax_lookup (const char *source, const char *dest,struct iface *ifp, int type);
 void axip_input (struct iface *iface,struct ip *ip,struct mbuf *bp,int rxbroadcast);
 void ax_recv (struct iface *,struct mbuf *);
 int ax_send (struct mbuf *bp,struct iface *iface,uint32 gateway,int prec,
@@ -248,6 +249,7 @@ int ax_output (struct iface *iface,const char *dest,char *source,int16 pid,
 int sendframe (struct ax25_cb *axp,int cmdrsp,int ctl,struct mbuf *data);
 void axnl3 (struct iface *iface,struct ax25_cb *axp,char *src,
 	char *dest,struct mbuf *bp,int mcast);
+void axsetupflush (void);
 
 /* In ax25cmd.c: */
 void st_ax25 (struct ax25_cb *axp);
@@ -260,12 +262,14 @@ struct mbuf *htonax25 (struct ax25 *hdr,struct mbuf *data);
 int ntohax25 (struct ax25 *hdr,struct mbuf **bpp);
 
 /* In axlink.c: */
-void getlqentry (struct lqentry *ep,struct mbuf **bpp);
-void getlqhdr (struct lqhdr *hp,struct mbuf **bpp);
 void logsrc (struct iface *iface,char *addr);
 void logdest (struct iface *iface,const char *addr);
+#if 0
+void getlqentry (struct lqentry *ep,struct mbuf **bpp);
+void getlqhdr (struct lqhdr *hp,struct mbuf **bpp);
 char *putlqentry (char *cp,char *addr,int32 count);
 char *putlqhdr (char *cp,int16 version,uint32 ip_addr);
+#endif
 struct lq *al_lookup (struct iface *ifp,char *addr,int sort);
 struct ld *ad_lookup (struct iface *ifp,const char *addr,int sort);
 
@@ -287,7 +291,7 @@ int send_ax25 (struct ax25_cb *axp,struct mbuf *bp,int pid);
 int addreq (const char *a,const char *b);
 struct ax25_cb *cr_ax25 (char *local,char *remote,struct iface *iface);
 void del_ax25 (struct ax25_cb *axp);
-struct ax25_cb *find_ax25 (char *local,char *remote,struct iface *iface);
+struct ax25_cb *find_ax25 (const char *local, const char *remote,struct iface *iface);
 char *pax25 (char *e,char *addr);
 int setcall (char *out,const char *call);
 
@@ -298,7 +302,9 @@ void axui_input (struct iface *iface,struct ax25_cb *axp,char *src,char *dest,st
 #endif
 
 /* In socket.c: */
+#if 0
 void beac_input (struct iface *iface,char *src,struct mbuf *bp);
+#endif
 void s_arcall (struct ax25_cb *axp,int cnt);
 void s_ascall (struct ax25_cb *axp,int old,int new);
 void s_atcall (struct ax25_cb *axp,int cnt);

@@ -6,7 +6,7 @@
 #include "config.h"
 #endif
 
-#if !defined(time_t) && !defined(_TIME_H)
+#if !defined(time_t) && !defined(_TIME_H) && !defined(__dj_include_time_h_)
 #include "time.h"
 #endif
 
@@ -126,6 +126,8 @@ extern struct usock *Usock;
 extern int Nusock;
 
 struct usock *itop (int s);
+#ifdef MSDOS
 void st_garbage (int red);
+#endif
 
 #endif /* _USOCK_H */

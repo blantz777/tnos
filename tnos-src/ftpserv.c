@@ -6,13 +6,10 @@
 #include "global.h"
 #include "ctype.h"
 #include "commands.h"
-#include <time.h>
 #ifdef UNIX
+#include <time.h>
 #include <sys/stat.h>
 #include <fcntl.h>
-#endif
-#if defined(BSD) || defined(MSDOS)
-#include <errno.h>
 #endif
 #include "mbuf.h"
 #include "socket.h"
@@ -34,7 +31,7 @@ extern char *CDROM;		/* buckbook.c: defines CDROM drive letter e.g. "s:"  */
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ftpserv.c,v 1.24 1996/09/29 14:20:24 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ftpserv.c,v 1.27 1997/01/19 21:13:05 root Exp root $";
 #endif
 
 #ifdef UNIX
@@ -66,7 +63,7 @@ extern char *defpath (struct cur_dirs *curdirs, char *path);
 
 
 /* Command table */
-static const char *DFAR commands[] =
+static const char *commands[] =
 {
 	"user",
 	"acct",
@@ -108,8 +105,8 @@ static const char *DFAR commands[] =
 
 
 #if 0
-static char DFAR challenge[] = "399 PASS challenge : %016lx\n";
-static char DFAR lowmem[] = "421 System overloaded, try again later\n";
+static char challenge[] = "399 PASS challenge : %016lx\n";
+static char lowmem[] = "421 System overloaded, try again later\n";
 #endif
 
 #ifdef CATALOG
@@ -163,58 +160,58 @@ static char DFAR lowmem[] = "421 System overloaded, try again later\n";
 #else
 
 /* Response messages */
-static char DFAR banner[] = "220 %s, KA9Q-NOS FTP version %s\n";
-static char DFAR banner1[] = "230- Ready on %s";
-static char DFAR banner2[] = "230- Total active FTP sessions at %s: %d out of %d maximum\n";
-static char DFAR badcmd[] = "500 Unknown command\n";
-static char DFAR binwarn[] = "150- Warning: type is ASCII and %s appears to be binary\n";
-static char DFAR unsupp[] = "500 Unsupported command or option\n";
-static char DFAR givepass[] = "331 Enter PASS command\n";
-static char DFAR anonokay[] = "331 Anonymous access, give email address as password\n";
-static char DFAR logged[] = "230 Logged in\n";
-static char DFAR loggeda[] = "230 Logged in as anonymous, restrictions apply\n";
-static char DFAR typeok[] = "200 Type %s OK\n";
-static char DFAR only8[] = "501 Only logical bytesize 8 supported\n";
-static char DFAR deleok[] = "250 File deleted\n";
-static char DFAR mkdok[] = "200 MKD ok\n";
-static char DFAR delefail[] = "550 Delete failed: %s\n";
-static char DFAR pwdmsg[] = "257 \"%s\" is current directory\n";
-static char DFAR badtype[] = "501 Unknown type \"%s\"\n";
-static char DFAR badport[] = "501 Bad port syntax\n";
-static char DFAR unimp[] = "502 Command not yet implemented\n";
-static char DFAR bye[] = "221 Goodbye!\n";
-static char DFAR nodir[] = "553 Can't read directory \"%s\": %s\n";
-static char DFAR cantopen[] = "550 Can't read file \"%s\": %s\n";
-static char DFAR sending[] = "150 Opening data connection for %s %s %s\n";	/*N1BEE*/
-static char DFAR cantmake[] = "553 Can't create \"%s\": %s\n";
-static char DFAR writerr[] = "552 Write error: %s\n";
-static char DFAR portok[] = "200 Port command okay\n";
-static char DFAR rxok[] = "226 File received OK\n";
-static char DFAR txok[] = "226 File sent OK\n";
-static char DFAR noperm[] = "550 Permission denied\n";
-static char DFAR noconn[] = "425 Data connection reset\n";
-static char DFAR badcheck[] = "425 Bad checksum\n";
-static char DFAR notlog[] = "530 Please log in with USER and PASS\n";
-static char DFAR userfirst[] = "503 Login with USER first.\n";
-static char DFAR okay[] = "200 Ok\n";
-static char DFAR syst[] = "215 %s Type: L%d Version: %s\n";
-static char DFAR pendingto[] = "350 Rename awaiting new name.\n";
-static char DFAR badseq[] = "503 No prior RNFR received - RNTO ignored\n";
-static char DFAR norename[] = "550 Can't rename: %s\n";
-static char DFAR help[] = "214-The following commands are recognized.\n";
-static char DFAR filesize[] = "213 %lu\n";
-static char DFAR notaplain[] = "550 %s: not a plain file\n";
-static char DFAR nosuchfile[] = "550 %s: No such file\n";
-static char DFAR pasvmodestr[] = "227 Entering Passive Mode. %u,%u,%u,%u,%u,%u\n";
+static char banner[] = "220 %s, KA9Q-NOS FTP version %s\n";
+static char banner1[] = "230- Ready on %s";
+static char banner2[] = "230- Total active FTP sessions at %s: %d out of %d maximum\n";
+static char badcmd[] = "500 Unknown command\n";
+static char binwarn[] = "150- Warning: type is ASCII and %s appears to be binary\n";
+static char unsupp[] = "500 Unsupported command or option\n";
+static char givepass[] = "331 Enter PASS command\n";
+static char anonokay[] = "331 Anonymous access, give email address as password\n";
+static char logged[] = "230 Logged in\n";
+static char loggeda[] = "230 Logged in as anonymous, restrictions apply\n";
+static char typeok[] = "200 Type %s OK\n";
+static char only8[] = "501 Only logical bytesize 8 supported\n";
+static char deleok[] = "250 File deleted\n";
+static char mkdok[] = "200 MKD ok\n";
+static char delefail[] = "550 Delete failed: %s\n";
+static char pwdmsg[] = "257 \"%s\" is current directory\n";
+static char badtype[] = "501 Unknown type \"%s\"\n";
+static char badport[] = "501 Bad port syntax\n";
+static char unimp[] = "502 Command not yet implemented\n";
+static char bye[] = "221 Goodbye!\n";
+static char nodir[] = "553 Can't read directory \"%s\": %s\n";
+static char cantopen[] = "550 Can't read file \"%s\": %s\n";
+static char sending[] = "150 Opening data connection for %s %s %s\n";	/*N1BEE*/
+static char cantmake[] = "553 Can't create \"%s\": %s\n";
+static char writerr[] = "552 Write error: %s\n";
+static char portok[] = "200 Port command okay\n";
+static char rxok[] = "226 File received OK\n";
+static char txok[] = "226 File sent OK\n";
+static char noperm[] = "550 Permission denied\n";
+static char noconn[] = "425 Data connection reset\n";
+static char badcheck[] = "425 Bad checksum\n";
+static char notlog[] = "530 Please log in with USER and PASS\n";
+static char userfirst[] = "503 Login with USER first.\n";
+static char okay[] = "200 Ok\n";
+static char syst[] = "215 %s Type: L%d Version: %s\n";
+static char pendingto[] = "350 Rename awaiting new name.\n";
+static char badseq[] = "503 No prior RNFR received - RNTO ignored\n";
+static char norename[] = "550 Can't rename: %s\n";
+static char help[] = "214-The following commands are recognized.\n";
+static char filesize[] = "213 %lu\n";
+static char notaplain[] = "550 %s: not a plain file\n";
+static char nosuchfile[] = "550 %s: No such file\n";
+static char pasvmodestr[] = "227 Entering Passive Mode. %u,%u,%u,%u,%u,%u\n";
 #endif
 
 
 int Sftp = -1;			/* Prototype socket for service */
 int FtpUsers = 0;
-int FtpMaxUsers = 255;
+static int FtpMaxUsers = 255;
 
 #ifdef FTPTDISC
-int32 Ftptdiscinit = 0;
+static int32 Ftptdiscinit = 0;
 
 
 
@@ -634,13 +631,13 @@ store2:
 				if (ftpsecuritycheck (file, ftp.perms, R_OK))	{
 
 #endif
-				cp = Command->curdirs->dir;
-				Command->curdirs->dir = ftp.curdirs->dir;
-				if ((ftp.fp = dir (file, ((cmdp - commands) == LIST_CMD) ? 2 : 0)) == NULLFILE)
-					usprintf (ftp.control, nodir, file, sys_errlist[errno]);
-				else
-					(void) sendit (&ftp, ((cmdp - commands) == LIST_CMD) ? "LIST" : "NLST", file);
-				Command->curdirs->dir = cp;
+					cp = Command->curdirs->dir;
+					Command->curdirs->dir = ftp.curdirs->dir;
+					if ((ftp.fp = dir (file, ((cmdp - commands) == LIST_CMD) ? 2 : 0)) == NULLFILE)
+						usprintf (ftp.control, nodir, file, sys_errlist[errno]);
+					else
+						(void) sendit (&ftp, ((cmdp - commands) == LIST_CMD) ? "LIST" : "NLST", file);
+					Command->curdirs->dir = cp;
 #ifdef UNIX
 				} else
 					usprintf (ftp.control, noperm);
@@ -655,7 +652,7 @@ store2:
 			/* if the requested path contains the CROM drive letter:  */
 			if (CDROM != NULLCHAR && strnicmp (CDROM, arg, 2) == 0) {
 				if (strchr (arg, '/') == NULLCHAR) {
-					file = (char *) malloc (strlen (arg) + 2);
+					file = (char *) mallocw (strlen (arg) + 2);
 					sprintf (file, "%s/", arg);
 				} else
 					file = strdup (arg);
@@ -780,11 +777,7 @@ store2:
 			file = addroot (ftp.curdirs->dir, arg);
 			if (!permcheck (ftp.path, ftp.perms, MKD_CMD, file))
 				usprintf (ftp.control, noperm);
-#ifdef	UNIX
 			else if (mkdir (file, (mode_t) 0777) == 0) {
-#else
-			else if (mkdir (file) == 0) {
-#endif
 				log (ftp.control, "MKD %s", file);
 				usprintf (ftp.control, mkdok);
 			} else
@@ -970,10 +963,6 @@ int anony = 0;
 		return;
 	}
 	/* Set up current directory and path prefix */
-#if defined(AMIGAGONE)
-	ftp->path = strdup (ftp->cd);
-	free (path);
-#else
 	ftp->path = strdup (path);
 	cp = strdup (path);
 	if ((cp1 = strchr (cp, ';')) != NULLCHAR)
@@ -981,7 +970,6 @@ int anony = 0;
 	if ((cp1 = strchr (cp, '=')) != NULLCHAR)
 		*cp1 = '\0';
 	ftp->root = strdup (cp);
-#endif
 
 	{
 	FILE *out;
@@ -1033,7 +1021,7 @@ int anony = 0;
 		log (ftp->control, "FTP anonymous login - '%s' (%s)", ftp->username, pass);
 	}
 	usflush (ftp->control);
-	pwait (NULL);
+	kwait (NULL);
 }
 
 

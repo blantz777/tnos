@@ -38,9 +38,6 @@
  *			status display
  */
 
-#ifdef MSDOS
-#include <mem.h>
-#endif
 #include "global.h"
 #include "mbuf.h"
 #include "internet.h"
@@ -52,7 +49,7 @@ static long decode (struct mbuf **bpp);
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: slhc.c,v 1.10 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: slhc.c,v 1.11 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 /* Initialize compression data structure

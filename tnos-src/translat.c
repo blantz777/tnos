@@ -1,12 +1,9 @@
 #include "global.h"
 #include "commands.h"
-#ifdef MSDOS
-#include <io.h>
-#endif
 #include "files.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: translat.c,v 1.9 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: translat.c,v 1.10 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 #ifdef TRANSLATE

@@ -68,6 +68,12 @@ extern const char *EXPORTDir;		/* Export directory */
 extern const char *IMPORTDir;		/* Import directory */
 #endif
 
+#ifdef BROWSER
+extern const char *Cookiejar;		/* cookies received by local browser */
+extern const char *IncomingURLs;	/* directory for files received by local browser */
+extern const char *CheckedURLs;		/* files with checked URL data */
+#endif
+
 #ifdef CATALOG
 extern const char *CATALOGfile;		/* String Catalog file */
 #endif
@@ -105,6 +111,8 @@ extern const char *WordHoldFile;	/* file w/words to hold mail if found in */
 #endif
 
 #ifdef HTTP
+extern const char *Cookiefile;		/* last cookie number assigned */
+extern const char *Cookiedata;		/* cookies assigned */
 extern const char *HTTPdir;		/* http root directory */
 #endif
 
@@ -169,10 +177,6 @@ extern const char *UCmdsHelp;		/* BBS CMD help file */
 extern const char *UserCmds;		/* BBS CMD directory */
 #endif
 
-#ifdef UNIX
-extern const char *Config;		/* Device configuration list */
-#endif
-
 #ifdef USERLOG
 extern const char *UDefaults;		/* User preference file */
 extern const char *UDefbak;		/* Backup of preference file */
@@ -190,21 +194,11 @@ extern const char *WPUpdateFile;	/* White Pages update temp file */
 /* Session manager defaults */
 extern const char *Trace_sessmgr;	/* Session manager for Trace session */
 extern const char *Command_sessmgr;	/* Session manager for Command session */
-
-/* Colors */
-extern char *trace_bg;
-extern char *trace_port_fg;
-extern char *trace_hdr_fg;
-extern char *trace_data_fg;
-extern char *command_bg;
-extern char *command_prompt;
-extern char *command_fg;
 #endif
 
 extern const char *rootdir;
 
 
-void setname (char *name,char *file);
 void assign_filenames (const char *config,int verbose);
 void initroot (char *root);
 long userlogin (const char *name,char *pass,char **path,int len,int *pwdignore);

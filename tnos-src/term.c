@@ -14,21 +14,23 @@
 #ifdef UNIX
 #include "unixasy.h"
 #else
-#include "i8250.h"
+#include "n8250.h"
 #endif
 #include "devparam.h"
+#ifndef MSDOS
 #include "telnet.h"
+#endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: term.c,v 1.8 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: term.c,v 1.11 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 static void termserv (int s,void *unused,void *p);
 static void termrx (int s,void *p1,void *p2);
 static int prompting_read (const char *prompt, int s, char *buf, int buflen);
 
-static const char DFAR termlistener[] = "TERM listener";
-static const char DFAR termserver[] = "TERM server";
+static const char termlistener[] = "TERM listener";
+static const char termserver[] = "TERM server";
 static int S_term = -1;
 
 static char *Termpass = NULLCHAR;
@@ -162,7 +164,7 @@ int i, saved = 0;
 		goto quit;
 	if (buf[0] == 'y' || buf[0] == 'Y')	{
 		(void) asy_ioctl (ifp, PARAM_DTR, 1, 0);    /* drop DTR */
-		(void) mspause (1000L);
+		(void) kpause (1000L);
 		(void) asy_ioctl (ifp, PARAM_DTR, 1, 1);    /* raise DTR */
 	}
 
@@ -194,7 +196,7 @@ int i, saved = 0;
 		(void) asy_send (ifp->dev,bp);
 	        ifp->lastsent = secclock();
         	if (i == '\r')
-			pwait(NULL);	/* give output buffers a chance to empty */
+			kwait(NULL);	/* give output buffers a chance to empty */
 	}
 
 quit:

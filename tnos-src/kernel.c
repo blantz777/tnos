@@ -2,15 +2,9 @@
  * Copyright 1991 Phil Karn, KA9Q
  */
 
-#define	SUSPEND_PROC	1
 #undef	PROCTRACE		/* kernel debugging */
-#undef	PROCLOG			/* debugging */
 
 #include "global.h"
-#ifdef MSDOS
-#include <dos.h>
-#endif
-#include <setjmp.h>
 #ifdef SETPSINFO
 #include "commands.h"
 #include "timer.h"
@@ -25,16 +19,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: kernel.c,v 1.15 1996/09/04 01:34:13 root Exp root $";
-#endif
-
-#ifdef	PROCLOG
-FILE *proclog;
-FILE *proctrace;
-#endif
-
-#if !defined(UNIX) && !defined(__DJGPP__)
-int Stkchk = 0;
+static char rcsid[] OPTIONAL = "$Id: kernel.c,v 1.20 1997/01/19 21:13:05 root Exp root $";
 #endif
 
 struct proc *Curproc;		/* Currently running process */
@@ -42,9 +27,6 @@ struct proc *Rdytab;		/* Processes ready to run (not including curproc) */
 struct proc *Waittab[PHASH];	/* Waiting process list */
 struct proc *Susptab;		/* Suspended processes */
 static struct mbuf *Killq;
-#ifdef MSDOS
-struct ksig Ksig;
-#endif
 
 #ifdef SETPSINFO
 extern char shortversion[];
@@ -52,12 +34,10 @@ extern char shortversion[];
 
 static void addproc (struct proc * entry);
 static void delproc (struct proc * entry);
-
-#ifdef MSDOS
-static void ksig(void *event,int n);
-static int procsigs(void);
-#endif
-
+static int procsigs (void);
+static void ksig (volatile void *event, int n);
+struct ksig Ksig;
+void volatile *lastkernelevent = (void *)0;
 
 /* Create a process descriptor for the main function. Must be actually
  * called from the main function!
@@ -67,10 +47,6 @@ struct proc *
 mainproc (const char *name)
 {
 register struct proc *pp;
-#if !defined(UNIX) && !defined(AMIGA)
-register unsigned k;
-register int16 *p;
-#endif
 
 	/* Create process descriptor */
 	pp = (struct proc *) callocw (1, sizeof (struct proc));
@@ -82,42 +58,24 @@ register int16 *p;
 #ifdef linux
 	pp->stksize = 0xC0000000LU;
 	pp->stack = (void *) 0xC0000000LU;
-
 #else
 	pp->stksize = 0x80000000LU;
 	pp->stack = (void *) 0x80000000LU;
+#endif	/* linux */
+#else	/* UNIX */
 
-#endif
-
-#else
-#ifndef	AMIGA
-#ifdef __DJGPP__
-	pp->stack = 0;
-	pp->stksize = 0;
-#else
+#ifdef TNOS_68K
 	pp->stksize = _stklen / sizeof (int16);
-#ifndef TNOS_68K
-	pp->stack = (p = MK_FP (_SS, 0));
-	k = _SP / sizeof (int16);
-	while (k-- > 0)
-		*p++ = STACKPAT;
-#else
-	pp->stack = 0;
+#endif
+#ifdef MSDOS
 	pp->stksize = 0;
 #endif
-#endif
-#else
-	init_psetup (pp);
-#endif
-#endif
+	pp->stack = 0;
+
+#endif	/* UNIX */
 	/* Make current */
 	pp->state = READY;
 	Curproc = pp;
-
-#ifdef	PROCLOG
-	proclog = fopen ("proclog", APPEND_TEXT);
-	proctrace = fopen ("proctrace", APPEND_TEXT);
-#endif
 	return pp;
 }
 
@@ -140,11 +98,6 @@ int freeargs;			/* If set, free arg list on parg1 at termination */
 register struct proc *pp;
 int i;
 
-#if !defined(UNIX) && !defined(__DJGPP__)
-	if (Stkchk)
-		chkstk ();
-#endif
-
 	/* Create process descriptor */
 	pp = (struct proc *) callocw (1, sizeof (struct proc));
 
@@ -152,29 +105,23 @@ int i;
 	pp->name = strdup (name);
 
 	/* Allocate stack */
-#ifdef	AMIGA
-	stksize += 2000;	/* DOS overhead */
-#endif
-#ifdef UNIX
-#if 1
+#if defined(UNIX) || defined(MSDOS)
 	if (stksize) {
 		stksize *= 2;
 		stksize = (stksize < 1024) ? 1024 : stksize;
 	}
 	stksize += 3072;
-#else
-	stksize += 1536;	/* curses (rflush()) overhead */
-#endif
 #endif
 #ifdef TNOS_68K
 	stksize += 128;
 #endif
-#ifdef __DJGPP__
+
+#if 0	/* was def __DJGPP__ */
 	pp->stksize = max(stksize,32768);/*****/
-	if ((pp->stack = (int16 *) malloc (sizeof (int32) * pp->stksize)) == NULL) {
+	if ((pp->stack = (int16 *) mallocw (sizeof (int32) * pp->stksize)) == NULL) {
 #else
 	pp->stksize = stksize;
-	if ((pp->stack = (int16 *) malloc (sizeof (int16) * pp->stksize)) == NULL) {
+	if ((pp->stack = (int16 *) mallocw (sizeof (int16) * pp->stksize)) == NULL) {
 #endif
 		free (pp->name);
 		free ((char *) pp);
@@ -248,18 +195,11 @@ char **argv;
 	stop_timer (&pp->alarm);
 
 	/* Alert everyone waiting for this proc to die */
-	psignal (pp, 0);
+	ksignal (pp, 0);
 
 	/* Remove from appropriate table */
 	delproc (pp);
 
-#ifdef	PROCLOG
-	fprintf (proclog, "id %lx name %s stack %u/%u\n", ptol (pp),
-		 pp->name, stkutil (pp), pp->stksize);
-	fclose (proclog);
-	proclog = fopen ("proclog", APPEND_TEXT);
-	proctrace = fopen ("proctrace", APPEND_TEXT);
-#endif
 	/* Free allocated memory resources */
 	if (pp->freeargs == 1) {
 		argv = pp->parg1;
@@ -292,7 +232,7 @@ register struct mbuf *bp;
 	}
 	/* "Wait for me; I will be merciful and quick." */
 	for (;;)
-		pwait (NULL);
+		kwait (NULL);
 }
 
 
@@ -304,9 +244,9 @@ killer (int i OPTIONAL, void *v1 OPTIONAL, void *v2 OPTIONAL)
 struct proc *pp;
 struct mbuf *bp;
 
-	for (;;) {
-		while (Killq == NULLBUF)
-			pwait (&Killq);
+	for ( ; ; ) {
+		while ((volatile struct mbuf *) Killq == NULLBUF)
+			kwait (&Killq);
 		bp = dequeue (&Killq);
 		(void) pullup (&bp, (unsigned char *) &pp, sizeof (pp));
 		free_p (bp);
@@ -317,7 +257,6 @@ struct mbuf *bp;
 
 
 
-#ifdef	SUSPEND_PROC
 /* Inhibit a process from running */
 void
 suspend (struct proc *pp)
@@ -328,9 +267,9 @@ suspend (struct proc *pp)
 		delproc (pp);	/* Running process isn't on any list */
 	pp->state |= SUSPEND;
 	if (pp != Curproc)
-		addproc (pp);	/* pwait will do it for us */
+		addproc (pp);	/* kwait will do it for us */
 	else
-		pwait (NULL);
+		kwait (NULL);
 }
 
 
@@ -345,25 +284,20 @@ resume (struct proc *pp)
 	pp->state &= ~SUSPEND;
 	addproc (pp);
 }
-#endif /* SUSPEND_PROC */
 
 
 
 /* Wakeup waiting process, regardless of event it's waiting for. The process
- * will see a return value of "val" from its pwait() call.
+ * will see a return value of "val" from its kwait() call.
  */
 void
 alert (struct proc *pp, int val)
 {
 	if (pp == NULLPROC)
 		return;
-#ifdef	notdef
-	if ((pp->state & WAITING) == 0)
-		return;
-#endif
+
 #ifdef	PROCTRACE
-	fprintf (stderr, "alert(%lx,%u) [%s]\n", ptol (pp), val, pp->name);
-	fflush (stderr);
+	tcmdprintf ("alert(%lx,%u) [%s]\n", ptol (pp), val, pp->name);
 #endif
 	if (pp != Curproc)
 		delproc (pp);
@@ -381,108 +315,103 @@ alert (struct proc *pp, int val)
  * somebody else run for a while". It can also mean that the present process
  * is terminating; in this case the wait never returns.
  *
- * Pwait() returns 0 if the event was signaled; otherwise it returns the
- * arg in an alert() call. Pwait must not be called from interrupt level.
+ * Kwait() returns 0 if the event was signaled; otherwise it returns the
+ * arg in an alert() call. Kwait must not be called from interrupt level.
  *
- * Note that pwait can run with interrupts enabled even though it examines
- * a few global variables that can be modified by psignal at interrupt time.
- * These *seem* safe.
+ * Before waiting and after giving up the CPU, kwait() processes the signal
+ * queue containing events signaled when interrupts were off. This means
+ * the process queues are no longer modified by interrupt handlers,
+ * so it is no longer necessary to run with interrupts disabled here. This
+ * greatly improves interrupt latencies.
  */
 int
-pwait (volatile void *event)
+kwait (volatile void *event)
 {
-register struct proc *oldproc;
+struct proc *oldprocptr;
 int tmp;
-#ifndef UNIX
-extern int WDTick;
-extern int WDCurr;
+int i_state;
 
-	WDCurr = WDTick;	/* reset watchdog timer value */
-#endif
-
-#ifdef __DJGPP__
 	Ksig.kwaits++;
-#endif
-	if (Curproc != NULLPROC) {	/* If process isn't terminating */
-#if !defined(UNIX) && !defined(__DJGPP__)
-		if (Stkchk)
-			chkstk ();
-#endif
 
-		if (event == NULL) {
-#ifdef __DJGPP__
+	/* Enable interrupts, after saving the current state.
+	 * This minimizes interrupt latency since we may have a lot
+	 * of work to do. This seems safe, since care has been taken
+	 * here to ensure that signals from interrupt level are not lost, e.g.,
+	 * if we're waiting on an event, we post it before we scan the
+	 * signal queue.
+	 */
+	i_state = istate();
+	if (!i_state)
+		Ksig.kwaitints++;
+	(void) enable ();
+	
+	if(event != NULL){
+		/* Post a wait for the specified event */
+		Curproc->event = event;
+		Curproc->state = WAITING;
+		addproc(Curproc);	/* Put us on the wait list */
+	}
+	/* If the signal queue contains a signal for the event that we're
+	 * waiting for, this will wake us back up
+	 */
+	(void) procsigs();
+	if(event == NULL){
+		/* We remain runnable */
+		if(Rdytab == NULL){
+			/* Nothing else is ready, so just return */
 			Ksig.kwaitnops++;
-#endif
-			/* Special case; just give up the processor.
-			 *
-			 * Optimization: if nothing else is ready, just return.
-			 */
-			if (Rdytab == NULLPROC)
-				return 0;
-		} else {
-			/* Post a wait for the specified event */
-			Curproc->event = event;
-			Curproc->state = WAITING;
+			restore(i_state);
+			return 0;
 		}
-		addproc (Curproc);
+		addproc(Curproc); /* Put us on the end of the ready list */
 	}
-#ifdef SOUNDS
-	/* this is to clean up zombie processes from playing sounds */
-	(void) waitpid (0, NULL, WNOHANG);
-#endif
-#ifdef SETPSINFO
-	{
-		char buf[64];
-
-		sprintf (buf, "%s (%sRegistered) - UP: %s", shortversion, (is_registered ())? "" : "Not ", tformat (secclock ()));
-		setprocname (buf);
-	}
-#endif
 	/* Look for a ready process and run it. If there are none,
 	 * loop or halt until an interrupt makes something ready.
 	 */
-	while (Rdytab == NULLPROC) {
+	while(Rdytab == NULL){
 		/* Give system back to upper-level multitasker, if any.
 		 * Note that this function enables interrupts internally
 		 * to prevent deadlock, but it restores our state
 		 * before returning.
 		 */
-#ifndef UNIX
+#if 0	/* !defined(UNIX) */	/* && !defined(__DJGPP__) */
 		kbint ();	/***/
 #endif
-		giveup ();
+		giveup();
+		/* Process signals that occurred during the giveup() */
+		(void) procsigs();
 	}
 	/* Remove first entry from ready list */
-	oldproc = Curproc;
+	oldprocptr = Curproc;
 	Curproc = Rdytab;
-	delproc (Curproc);
+	delproc(Curproc);
 
 	/* Now do the context switch.
 	 * This technique was inspired by Rob, PE1CHL, and is a bit tricky.
 	 *
-	 * If the old process has gone away, simply load the new process's
-	 * environment. Otherwise, save the current process's state. Then if
+	 * First save the current process's state. Then if
 	 * this is still the old process, load the new environment. Since the
 	 * new task will "think" it's returning from the setjmp() with a return
 	 * value of 1, the comparison with 0 will bypass the longjmp(), which
 	 * would otherwise cause an infinite loop.
 	 */
 #ifdef	PROCTRACE
-	if (strcmp (oldproc->name, Curproc->name) != 0) {
-		fprintf (stderr, "pwait -> %s(%d)\n", Curproc->name, !!Curproc->i_state);
-		fflush (stderr);
-	}
+	if (strcmp (oldprocptr->name, Curproc->name) != 0)
+		tcmdprintf ("kwait -> %s(%d)\n", Curproc->name, !!Curproc->i_state);
 #endif
-	/* Note use of comma operator to save old interrupt state only if
-	 * oldproc is non-null
-	 */
-	if (oldproc == NULLPROC || (oldproc->i_state = (char) istate (), setjmp (oldproc->env) == 0)) {
+	/* Save old state */
+	if (oldprocptr)	{
+		oldprocptr->i_state = 0;
+		if(i_state)
+			oldprocptr->i_state = 1;
+	}
+	if(!oldprocptr || setjmp(oldprocptr->env) == 0){
 		/* We're still running in the old task; load new task context.
 		 * The interrupt state is restored here in case longjmp
 		 * doesn't do it (e.g., systems other than Turbo-C).
 		 */
-		restore (Curproc->i_state);
-		longjmp (Curproc->env, 1);
+		restore(Curproc->i_state);
+		longjmp(Curproc->env,1);
 	}
 	/* At this point, we're running in the newly dispatched task */
 	tmp = Curproc->retval;
@@ -492,52 +421,152 @@ extern int WDCurr;
 	 * DOES restore the interrupt state saved at the time of the setjmp().
 	 * This is the case with Turbo-C's setjmp/longjmp.
 	 */
-	restore (Curproc->i_state);
+	restore(Curproc->i_state);
+
+#if 0
+	/* If an exception signal was sent and we're prepared, take it */
+	if((Curproc->flags.sset) && tmp == Curproc->signo)
+		longjmp(Curproc->sig,1);
+#endif
+
+	/* Otherwise return normally to the new task */
 	return tmp;
 }
 
 
 
-/* Make ready the first 'n' processes waiting for a given event. The ready
- * processes will see a return value of 0 from pwait().  Note that they don't
- * actually get control until we explicitly give up the CPU ourselves through
- * a pwait(). Psignal may be called from interrupt level. It returns the
- * number of processes that were woken up.
- */
 int
-psignal (event, n)
-volatile void *event;		/* Event to signal */
-int n;				/* Max number of processes to wake up */
+ksignal (volatile void *event, int n)
 {
-register struct proc *pp;
-struct proc *pnext;
+int cnt;
+
+	if(istate())	{
+		/* Interrupts are on, just call ksig directly after
+		 * processing the previously queued signals
+		 */
+		cnt = procsigs ();
+		ksig (event, n);
+		return cnt;
+	}
+
+	/* Interrupts are off, so quickly queue event */
+	Ksig.ksigsqueued++;
+
+ 	/* Ignore duplicate signals to protect against a mad device driver
+	 * overflowing the signal queue
+	 */
+	if(event == lastkernelevent && Ksig.nentries != 0){
+		Ksig.duksigs++;
+		return 0;
+	}
+	
+	if(Ksig.nentries == SIGQSIZE){
+		/* It's hard to handle this gracefully */
+		Ksig.lostsigs++;
+		return 0;
+	}
+	
+	lastkernelevent = Ksig.wp->event = event;
+	Ksig.wp->n = n;
+	if (++Ksig.wp > &Ksig.entry[SIGQSIZE - 1])
+		Ksig.wp = Ksig.entry;
+	Ksig.nentries++;
+	return 0;
+}
+
+
+
+static int
+procsigs(void)
+{
+int cnt = 0;
+int tmp;
 int i_state;
+#ifndef MSDOS
+static time_t nextsecond = 0;
+time_t thissecond;
+#endif
+
+	for ( ; ; )	{
+		/* Atomic read and decrement of entry count */
+		i_state = disable ();
+		tmp = Ksig.nentries;
+		if (tmp != 0)
+			Ksig.nentries--;
+		restore(i_state);
+		
+		if (tmp == 0)
+			break;
+		ksig (Ksig.rp->event, Ksig.rp->n);
+		if (++Ksig.rp > &Ksig.entry[SIGQSIZE - 1])
+			Ksig.rp = Ksig.entry;
+		cnt++;
+	}
+	
+	if (cnt > Ksig.maxentries)
+		Ksig.maxentries = cnt;	/* Record high water mark */
+
+#ifndef MSDOS
+	/* While this may NOT be the best place for these, this routine
+	   will NOT accidentally get killed or be omitted to be compiled
+	   in, so it makes the best place (for the time being). */
+	thissecond = time ((time_t *)0);
+	if (nextsecond < thissecond)	{
+#ifdef SOUNDS
+		/* this is to clean up zombie processes from playing sounds */
+		(void) waitpid (0, NULL, WNOHANG);
+#endif
+#ifdef SETPSINFO
+		{
+			char buf[64];
+
+			sprintf (buf, "%s (%sRegistered) - UP: %s", shortversion, (is_registered ())? "" : "Not ", tformat (secclock ()));
+			setprocname (buf);
+		}
+#endif
+		nextsecond = thissecond + 5;
+	}
+#endif
+	return cnt;
+}
+
+
+
+/* Make ready the first 'n' processes waiting for a given event. The ready
+ * processes will see a return value of 0 from kwait().  Note that they don't
+ * actually get control until we explicitly give up the CPU ourselves through
+ * a kwait(). ksig is now called from pwait, which is never called at
+ * interrupt time, so it is no longer necessary to protect the proc queues
+ * against interrupts. This also helps interrupt latencies considerably.
+ */
+static void
+ksig(
+volatile void *event,	/* Event to signal */
+int n		/* Max number of processes to wake up */
+){
+struct proc *pp;
+struct proc *pnext;
 unsigned int hashval;
 int cnt = 0;
 
-#if !defined(UNIX) && !defined(__DJGPP__)
-	if (Stkchk)
-		chkstk ();
-#endif
+	Ksig.ksigs++;
 
-	if (event == NULL)
-		return 0;	/* Null events are invalid */
+	if(event == NULL){
+		Ksig.ksignops++;
+		return;		/* Null events are invalid */
+	}
 
-	/* n = 0 means "signal everybody waiting for this event" */
-	if (n == 0)
+	/* n == 0 means "signal everybody waiting for this event" */
+	if(n == 0)
 		n = 65535;
 
-	hashval = phash (event);
-	i_state = dirps ();
-	for (pp = Waittab[hashval]; n != 0 && pp != NULLPROC; pp = pnext) {
+	hashval = phash(event);
+	for (pp = Waittab[hashval]; n != 0 && pp != NULLPROC; pp = pnext)	{
 		pnext = pp->next;
-		if (pp->event == event) {
+		if(pp->event == event){
 #ifdef	PROCTRACE
-			if (i_state) {
-				fprintf (stderr, "psignal(%lx,%u) wake %lx [%s]\n", ptol (event), n,
-					 ptol (pp), pp->name);
-				fflush (stderr);
-			}
+			tcmdprintf ("ksignal(%lx,%u) wake waiting %lx [%s]\n", ptol (event), n,
+				 ptol (pp), pp->name);
 #endif
 			delproc (pp);
 			pp->state &= ~WAITING;
@@ -548,16 +577,12 @@ int cnt = 0;
 			cnt++;
 		}
 	}
-#ifdef	SUSPEND_PROC
-	for (pp = Susptab; n != 0 && pp != NULLPROC; pp = pnext) {
+	for (pp = Susptab; n != 0 && pp != NULLPROC; pp = pnext)	{
 		pnext = pp->next;
-		if (pp->event == event) {
+		if(pp->event == event){
 #ifdef	PROCTRACE
-			if (i_state) {
-				fprintf (stderr, "psignal(%lx,%u) wake %lx [%s]\n", ptol (event), n,
-					 ptol (pp), pp->name);
-				fflush (stderr);
-			}
+			tcmdprintf ("ksignal(%lx,%u) wake suspended %lx [%s]\n", ptol (event), n,
+				 ptol (pp), pp->name);
 #endif /* PROCTRACE */
 			delproc (pp);
 			pp->state &= ~WAITING;
@@ -568,9 +593,10 @@ int cnt = 0;
 			cnt++;
 		}
 	}
-#endif /* SUSPEND_PROC */
-	restore (i_state);
-	return cnt;
+	if(cnt == 0)
+		Ksig.ksignops++;
+	else
+		Ksig.ksigwakes += (unsigned long) cnt;
 }
 
 
@@ -595,7 +621,7 @@ int i_state;
 	if (entry == NULLPROC)
 		return;
 
-	i_state = dirps ();
+	i_state = disable ();
 	if (entry->next != NULLPROC)
 		entry->next->prev = entry->prev;
 	if (entry->prev != NULLPROC)
@@ -608,12 +634,10 @@ int i_state;
 			case WAITING:
 				Waittab[phash (entry->event)] = entry->next;
 				break;
-#ifdef	SUSPEND_PROC
 			case SUSPEND:
 			case SUSPEND | WAITING:
 				Susptab = entry->next;
 				break;
-#endif
 			default:
 				break;
 		}
@@ -642,19 +666,17 @@ int i_state;
 		case WAITING:
 			head = &Waittab[phash (entry->event)];
 			break;
-#ifdef	SUSPEND_PROC
 		case SUSPEND:
 		case SUSPEND | WAITING:
 			head = &Susptab;
 			break;
-#endif
 		default:
 			head = 0;	/* silence warning */
 			break;
 	}
 	if (head) {
 		entry->next = NULLPROC;
-		i_state = dirps ();
+		i_state = disable ();
 		if (*head == NULLPROC) {
 			/* Empty list, stick at beginning */
 			entry->prev = NULLPROC;
@@ -669,3 +691,8 @@ int i_state;
 		restore (i_state);
 	}
 }
+
+
+#ifdef MSDOS
+END_OF_FUNCTION(ksignal)
+#endif

@@ -9,11 +9,11 @@
 #include "socket.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: help.c,v 1.14 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: help.c,v 1.15 1996/12/23 20:37:36 root Exp root $";
 #endif
 
-extern struct cmds DFAR Mbcmds[];
-extern struct cmds DFAR Cmds[];
+extern struct cmds Mbcmds[];
+extern struct cmds Cmds[];
 
 static int ours (const char *buf, const char *search);
 
@@ -116,6 +116,7 @@ void *p OPTIONAL;
 }
 
 
+#if 0
 int
 syntax(cmd)
 char *cmd;
@@ -123,7 +124,7 @@ char *cmd;
 	dohelper (NULLCHAR, &Cmds[1], "a:", CommandHelp, cmd);
 	return 0;
 }
-
+#endif
 
 int
 dombxhelp(argc, argv, p)
@@ -139,6 +140,7 @@ char buf[255];
 }
 
 
+#if 0
 int
 mbxsyntax(cmd)
 char *cmd;
@@ -146,6 +148,6 @@ char *cmd;
 	dohelper (NULLCHAR, &Mbcmds[1], "[", PBBSHelp, cmd);
 	return 0;
 }
-
+#endif
 
 

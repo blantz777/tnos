@@ -16,6 +16,7 @@
  */
 
 #include "global.h"
+#ifdef EAGLE
 #include <dos.h>
 #include "mbuf.h"
 #include "iface.h"
@@ -30,7 +31,7 @@
 #include <time.h>
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: eagle.c,v 1.10 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: eagle.c,v 1.12 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 static int32 eg_ctl (struct iface *iface,int cmd,int set,int32 val);
@@ -44,7 +45,7 @@ static void rts (struct egchan *hp,int16 x);
 static void waitmsec (int n);
 
 static struct EGTAB Eagle[EGMAX];	/* Device table - one entry per card */
-static INTERRUPT (*eghandle[])() = {	/* handler interrupt vector table */
+static void (*eghandle[])() = {	/* handler interrupt vector table */
 	eg0vec,	
 };
 static struct egchan Egchan[2*EGMAX];	/* channel table - 2 entries per card */
@@ -112,7 +113,7 @@ register struct egchan *hp;
 {
 	char st, i_state;
 
-	i_state = dirps();	    /* disable interrupts */
+	i_state = disable ();	    /* disable interrupts */
 	hp->exints++;
 	st = read_scc(hp->base+CTL,R0);     /* Fetch status */
 
@@ -166,7 +167,7 @@ register struct egchan *hp;
 	struct mbuf *bp;
 	struct phdr phdr;
 
-	i_state = dirps();	    /* disable interrupts */
+	i_state = disable ();	    /* disable interrupts */
 	hp->rxints++;
 	base = hp->base;
 
@@ -269,7 +270,7 @@ register struct egchan *hp;
 	char i_state;
 	int c;
 
-	i_state = dirps();
+	i_state = disable ();
 
 	if(hp->tstate != DEFER && hp->tstate)
 		hp->txints++;
@@ -442,7 +443,7 @@ register struct egchan *hp;
 #ifdef	notdef
 	tprintf("Initializing Channel %c - Base = %x\n",base&2?'A':'B',base);
 #endif
-	i_state = dirps();
+	i_state = disable ();
 
 	switch(base & 2){
 	case 2:
@@ -842,5 +843,6 @@ int32 val;
 	}
 	return -1;
 }
+#endif /* EAGLE */
 #endif /* MSDOS */
 

@@ -27,7 +27,7 @@
 struct dma {
 	uint8 *data;		/* current output pointer */
 	unsigned short cnt;	/* byte count remaining */
-	volatile uint8 busy;	/* transmitter active */
+	volatile uint8 flags;	/* transmitter active */
 };
 
 /* Read fifo control structure */
@@ -36,7 +36,7 @@ struct fifo {
 	unsigned bufsize;	/* Size of ring buffer */
 	uint8 *wp;		/* Write pointer */
 	uint8 *rp;		/* Read pointer */
-	volatile unsigned short cnt;	/* count of characters in buffer */
+	volatile unsigned cnt;	/* count of characters in buffer */
 	unsigned short hiwat;	/* High water mark */
 	long overrun;		/* count of sw fifo buffer overruns */
 };
@@ -48,6 +48,8 @@ struct asy {
 	int trigchar;		/* Fifo trigger character */
 
 	struct dma dma;
+
+	struct proc *monitor;
 
 	unsigned addr;		/* Base I/O address */
 	int vec;		/* Interrupt vector */
@@ -65,10 +67,26 @@ struct asy {
 	} save;
 	_go32_dpmi_seginfo vector;
 
+	struct proc *poller;    /* G8BPQ poll process */
+
 	uint8 is_16550a;		/* 16550A detected */
 	uint8 msr;		/* Copy of current modem status register */
+#define FOUND_DOWN      0x00
+#define FOUND_UP        0x01
+#define MOVED_DOWN      0x02
+#define MOVED_UP        0x03
+#define IGNORED         0x04
+#if 0
 	uint8 cts;		/* obey CTS lead for xmit flow control */
 	uint8 rlsd;		/* RLSD (CD) indicates line state */
+#else
+	char dtr_usage;
+	char rts_usage;
+
+	char cts_flow_control;
+	char rlsd_line_control; /* RLSD indicates physical layer up/down */
+
+#endif
 	uint8 chain;		/* Do interrupt vector chaining */
 
 	long fifotimeouts;	/* hw fifo character timeout int's */
@@ -83,8 +101,7 @@ struct asy {
 	long cdchanges;		/* Count of CD changes */
 };
 
-extern int Nasy;		/* Actual number of asynch lines */
-extern struct asy Asy[];
+extern struct asy *Asy;
 
 struct fport {
 	int base;
@@ -182,7 +199,11 @@ extern struct fport Fport[];
 #define FIFO_SIZE_MASK	0xC0
 
 #define FIFO_TRIGGER_LEVEL	FIFO_SIZE_4
-#define FIFO_SETUP	(FIFO_ENABLE|FIFO_CLR_RX|FIFO_CLR_TX|FIFO_TRIGGER_LEVEL)
+#define FIFO_SETUP	(FIFO_ENABLE|FIFO_CLR_RX|FIFO_CLR_TX)
+#define FIFO_SETUP1 (FIFO_SETUP|FIFO_SIZE_1)
+#define FIFO_SETUP4 (FIFO_SETUP|FIFO_SIZE_4)
+#define FIFO_SETUP8 (FIFO_SETUP|FIFO_SIZE_8)
+#define FIFO_SETUP14 (FIFO_SETUP|FIFO_SIZE_14)
 
 #define OUTPUT_FIFO_SIZE	16
 

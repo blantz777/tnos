@@ -1,3 +1,4 @@
+#ifdef UNIX
 /*
  * Timers and process delays work differently under POSIX.  The entire system
  * is driven on a single select() call, which uses the timeout to detect alarms
@@ -40,7 +41,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: unix.c,v 1.18 1996/09/20 12:27:08 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: unix.c,v 1.23 1997/01/19 21:13:05 root Exp root $";
 #endif
 
 #ifdef M_UNIX
@@ -75,7 +76,7 @@ struct io
 char Hashtab[256];
 volatile int Tick;
 int Keyboard;
-int32 Clock;
+volatile int32 Clock;
 extern struct timer *Timers;
 
 static int __istate = 1;
@@ -268,8 +269,8 @@ void *p;
 int waited = 0;
 
 	while ((p = malloc(size)) == (void *)0)	{
-		mspause (1000);
-		if (++waited > 60)
+		kpause (1000);
+		if (++waited > 150)
 			where_outta_here(1, "mallocw");
 	}
 #ifdef LMCHECK
@@ -305,39 +306,6 @@ j_free(IFLINT(const) void *p)
 	}
 }
 
-#if 0
-
-/*
- * these should by rights try to determine the available VM... oh, well
- */
-
-unsigned long
-availmem()
-{
-#ifdef linux
-	return 0xC0000000 - (unsigned long) sbrk(0);
-#else
-	return 0x80000000 - (unsigned long) sbrk(0);
-#endif
-}
-
-unsigned long
-farcoreleft()
-{
-#ifdef linux
-	return 0xC0000000 - (unsigned long) sbrk(0);
-#else
-	return 0x80000000 - (unsigned long) sbrk(0);
-#endif
-}
-
-unsigned long
-getss()
-{
-	return 0;
-}
-
-#endif
 
 
 /*****************************************************************************\
@@ -352,7 +320,7 @@ istate()
 
 
 int
-dirps()
+disable ()
 {
 sigset_t s;
 int ops;
@@ -367,6 +335,12 @@ int ops;
 	return ops;
 }
 
+int
+enable (void)
+{
+	restore (1);
+	return 0;
+}
 
 void
 restore(ps)
@@ -638,11 +612,11 @@ struct io *evp;
 	/* signal events for pending I/O */
 	for (evp = Events; evp; evp = evp->next)	{
 		if (FD_ISSET(evp->fd, &fds))
-			j_psignal (evp->event, 1);
+			ksignal (evp->event, 1);
 	}
 #endif
 	/* run any due timers */
-	j_psignal (&Tick, 1);
+	ksignal ((volatile void *) &Tick, 1);
 	/* and update the system time */
 	oclock = Clock;
 	Clock = msclock() / MSPTICK;
@@ -793,7 +767,7 @@ char const *av[4];
 			sa.sa_handler = SIG_IGN;
 			(void) sigaction (SIGINT, &sa, &old_int);
 			(void) sigaction (SIGQUIT, &sa, &old_quit);
-			pwait (&Shell);
+			kwait (&Shell);
 			(void) sigaction (SIGQUIT, &old_quit, 0);
 			(void) sigaction (SIGINT, &old_int, 0);
 			unregister_io (pi[0]);
@@ -808,4 +782,7 @@ char const *av[4];
 	return 0;
 }
 
-#endif
+#endif		/* SHELL */
+
+#endif		/* UNIX */
+

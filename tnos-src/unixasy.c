@@ -1,4 +1,4 @@
-
+#ifdef UNIX
 /*
  * File stolen from WAMPES 921229, modified for compatibility with JNOS and my
  * tastes, and left to sink or swim.  Blub!  ++bsa
@@ -16,10 +16,7 @@
 #include <fcntl.h>
 #include <termios.h>
 #include <sys/time.h>
-#ifdef BSD
-#include <errno.h>
 #include <signal.h>
-#endif
 #ifdef sun
 extern int printf();
 #endif
@@ -50,7 +47,7 @@ extern int printf();
 #include "kisspoll.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: unixasy.c,v 1.24 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: unixasy.c,v 1.28 1997/02/01 16:56:31 root Exp root $";
 #endif
 
 #undef CRTSCTS
@@ -71,13 +68,15 @@ extern int chmod (const char *, unsigned);
 #endif
 
 extern unsigned int sleep (unsigned int seconds);
-extern int mkdir (const char *pathname, unsigned short mode);
 
 static int find_speed (long speed);
-static void pasy (struct asy * asyp);
 static void asy_tx (int, void *, void *);
 static void asy_input (int, void *, void *);
-struct asy Asy[ASY_MAX];
+static int asy_vmin (int dev, long pktsize);
+static int asy_rts (int dev, unsigned long onoff);
+void pasy (struct asy *asyp);
+
+struct asy *Asy;	/* allocated in main.c */
 
 /*---------------------------------------------------------------------------*/
 
@@ -235,7 +234,11 @@ int (*pf) (const char *fmt,...);
 	pid = getpid ();
 	write (fd, &pid, sizeof (pid));
 #else
+#ifdef __FreeBSD__
+	sprintf (filename, "%10d\n", (int)getpid ());
+#else
 	sprintf (filename, "%10d\n", getpid ());
+#endif
 	write (fd, filename, 11);
 #endif
 	close (fd);
@@ -256,7 +259,7 @@ char *arg1;		/* Attach args for address and vector */
 char *arg2 OPTIONAL;
 int16 bufsize;
 int trigchar OPTIONAL;
-char monitor;
+char monitor OPTIONAL;
 long speed;
 int force OPTIONAL;
 int triglevel;
@@ -523,7 +526,7 @@ struct termios termios;
 		return -1;
 	if (cfsetospeed (&termios, speed_table[sp].flags))
 		return -1;
-#if !defined(linux) && !defined(BSD)	/* This is obsolete stuff! */
+#if !defined(linux) && !defined(BSD) && !defined(__FreeBSD__)	/* This is obsolete stuff! */
 	termios.c_cflag &= ~CBAUD;
 	termios.c_cflag |= speed_table[sp].flags;
 #endif
@@ -535,7 +538,7 @@ struct termios termios;
 
 
 /* Set termios VMIN (packet size) */
-int
+static int
 asy_vmin (int dev, long pktsize)
 {
 struct termios termios;
@@ -555,7 +558,7 @@ struct asy *asyp;
 
 
 /* Set or clear RTS/CTS flow control */
-int
+static int
 asy_rts (int dev, unsigned long onoff)
 {
 struct termios termios;
@@ -623,7 +626,7 @@ int i, c;
 
 	ap = &Asy[dev];
 	for (;;) {
-		if (pwait (&ap->fd) != 0)
+		if (kwait (&ap->fd) != 0)
 			return;
 		ap->rxints++;
 		buf = mallocw (ap->rxbuf);
@@ -645,7 +648,7 @@ int i, c;
 		}
 
 		if (i == -1) {
-			if (errno == EINTR) {
+			if (errno == EINTR || errno == ECHILD) {
 #if 0
 				tprintf ("asy_input(%d): read interrupted, retrying.\n", dev);
 #endif
@@ -685,7 +688,7 @@ int i, c;
 			i = read (ap->fd, buf, ap->rxbuf);
 		}
 		free (buf);
-		if (i == -1 && errno == EINTR) {
+		if (i == -1 && (errno == EINTR || errno == ECHILD)) {
 #if 0
 			tprintf ("asy_input(%d): read interrupted, retrying.\n", dev);
 #endif
@@ -711,56 +714,38 @@ int i, c;
 int
 get_asy (int dev)
 {
+#if 0
 struct asy *ap;
 
 	ap = &Asy[dev];
 	if (ap->iface == NULLIF)
 		return -1;
 	while (!ap->rcvq) {
-		if (pwait (&ap->rcvq) != 0)
+		if (kwait (&ap->rcvq) != 0)
 			return -1;	/* may not be dead, e.g. alarm in dialer */
 	}
+	ap = &Asy[dev];
 	return PULLCHAR (&ap->rcvq);
-}
-
-
-int
-doasystat (int argc, char **argv, void *p OPTIONAL)
-{
-register struct asy *asyp;
-struct iface *ifp;
-int i;
-int k;
-
-	if (argc < 2) {
-		for (k = 0, asyp = Asy; k < ASY_MAX; k++, asyp++) {
-			if (asyp->iface != NULLIF)
-				pasy (asyp);
-		}
-		return 0;
+#else
+	if (Asy[dev].iface == NULLIF)
+		return -1;
+	if (!Asy[dev].rcvq)	{
+		do	{
+			if (kwait (&Asy[dev].rcvq) != 0)
+				return -1;	/* may not be dead, e.g. alarm in dialer */
+		
+		} while (!Asy[dev].rcvq);
 	}
-	for (i = 1; i < argc; i++) {
-		if ((ifp = if_lookup (argv[i])) == NULLIF) {
-			tprintf ("Interface %s unknown\n", argv[i]);
-			continue;
-		}
-		for (k = 0, asyp = Asy; k < ASY_MAX; k++, asyp++) {
-			if (asyp->iface == ifp) {
-				pasy (asyp);
-				break;
-			}
-		}
-		if (k == ASY_MAX || !asyp)
-			tprintf ("Interface %s not asy\n", argv[i]);
-	}
+	return PULLCHAR (&Asy[dev].rcvq);
 
-	return 0;
+#endif
+
 }
 
 
 /*---------------------------------------------------------------------------*/
 
-static void
+void
 pasy (struct asy *asyp)
 {
 	tprintf ("%s: %lu bps, ", asyp->iface->name, asyp->speed);
@@ -804,7 +789,7 @@ int c, l, off;
 			c = asyp->txq;
 			if (!c)
 				c = 1;
-			if (pwait (&asyp->sndq) != 0)
+			if (kwait (&asyp->sndq) != 0)
 				return;
 			asyp->txints++;
 		}
@@ -813,7 +798,7 @@ int c, l, off;
 		off = 0;
 		while (bp != NULLBUF) {
 			l = write (asyp->fd, bp->data + off, (size_t) bp->cnt - (int16) off);
-			if (l == -1 && errno == EINTR) {
+			if (l == -1 && (errno == EINTR || errno == ECHILD)) {
 #if 0
 				tprintf ("asy_tx(%d): write interrupted, retrying.\n", dev);
 #endif
@@ -836,13 +821,13 @@ int c, l, off;
 				off = 0;
 			} else {
 				asyp->txblock++;
-				pwait (NULL);
+				kwait (NULL);
 				off += l;
 			}
 		}
 		if (--c < 1 && asyp->txq > 1) {
 			asyp->txovq++;
-			pwait (NULL);
+			kwait (NULL);
 		}
 	}
 }
@@ -934,3 +919,5 @@ dobufsize (int ac, char **av, void *d)
 {
 	return setuns (&((struct asy *) d)->rxbuf, "Receive buffer size", ac, av);
 }
+
+#endif		/* UNIX */

@@ -35,7 +35,6 @@
 #undef LINELEN
 #define LINELEN		256
 
-extern unsigned Maxlet;		/* max messages */
 #if 0
 extern char *fgets();
 #endif

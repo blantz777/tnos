@@ -13,7 +13,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ftpsubr.c,v 1.10 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ftpsubr.c,v 1.12 1996/12/23 22:44:37 root Exp root $";
 #endif
 
 #define	MD5BLOCK	64	/* Preferred MD5 block size */
@@ -67,13 +67,13 @@ register struct mbuf *bp;
 	up = itop (s);
 	if (mode != ASCII_TYPE && up->zout == NULLLZW) {	/* also, not lzw compressed */
 		for (;;) {
-			pwait (0);	/* be a good neighbor and share! */
+			kwait (0);	/* be a good neighbor and share! */
 			bp = ambufw (BLKSIZE);
 			if ((bp->cnt = (int16) fread (bp->data, 1, BLKSIZE, fp)) == 0) {
 				free_p (bp);
 				break;
 			}
-			pwait (0);	/* be a good neighbor and share! */
+			kwait (0);	/* be a good neighbor and share! */
 			total += bp->cnt;
 			if (send_mbuf (s, bp, 0, NULLCHAR, 0) == -1) {
 				total = -1;
@@ -110,7 +110,7 @@ register struct mbuf *bp;
 			total++;
 			hashit (hash, total, &hmark, 1);
 			if (!(total % 256))
-				pwait (0);	/* be a good neighbor and share! */
+				kwait (0);	/* be a good neighbor and share! */
 		}
 	}
 	if (mode == ASCII_TYPE) {
@@ -149,14 +149,14 @@ struct mbuf *bp;
 	up = itop (s);
 	if (mode != ASCII_TYPE && up->zout == NULLLZW) {	/* also, not lzw compressed */
 		while ((cnt = recv_mbuf (s, &bp, 0, NULLCHAR, 0)) != 0) {
-			pwait (0);	/* be a good neighbor and share! */
+			kwait (0);	/* be a good neighbor and share! */
 			if (cnt == -1) {
 				total = -1;
 				break;
 			}
 			total += cnt;
 			hashit (hash, total, &hmark, 0);
-			pwait (0);	/* be a good neighbor and share! */
+			kwait (0);	/* be a good neighbor and share! */
 			if (fp != NULLFILE) {
 				if (write_p (fp, bp) == -1) {
 					free_p (bp);
@@ -166,19 +166,19 @@ struct mbuf *bp;
 				free_p (bp);
 			} else
 				(void) send_mbuf (Curproc->output, bp, 0, NULLCHAR, 0);
-			pwait (0);	/* be a good neighbor and share! */
+			kwait (0);	/* be a good neighbor and share! */
 		}
 	} else {
 		while ((c = recvchar (s)) != EOF) {
 			if (fp != NULLFILE) {
-#if !defined(UNIX) && !defined(__TURBOC__) && !defined(AMIGA)
+#if !defined(UNIX) && !defined(__TURBOC__)
 				if (mode == ASCII_TYPE) {
 					if (c == '\n') {
 						/* Needed only if the OS uses a CR/LF
 						 * convention and putc doesn't do
 						 * an automatic translation
 						 */
-						putc ('\r', fp);
+						(void) putc ('\r', fp);
 					}
 				}
 #endif
@@ -191,7 +191,7 @@ struct mbuf *bp;
 			total++;
 			hashit (hash, total, &hmark, 0);
 			if (!(total % 256))
-				pwait (0);	/* be a good neighbor and share! */
+				kwait (0);	/* be a good neighbor and share! */
 		}
 	}
 	/* Detect an abnormal close */
@@ -279,14 +279,14 @@ int len;
 		char *cp;
 		int c;
 
-		cp = buf = malloc (MD5BLOCK);
+		cp = buf = mallocw (MD5BLOCK);
 		len = 0;
 		while ((c = fgetc (fp)) != EOF) {
 			if (c == '\n') {
 				*cp++ = '\r';
 				if (++len == MD5BLOCK) {
 					MD5Update (&md, (unsigned char *) buf, (unsigned int) len);
-					pwait (NULL);
+					kwait (NULL);
 					cp = buf;
 					len = 0;
 				}
@@ -294,7 +294,7 @@ int len;
 			*cp++ = (char) c;
 			if (++len == MD5BLOCK) {
 				MD5Update (&md, (unsigned char *) buf, (unsigned int) len);
-				pwait (NULL);
+				kwait (NULL);
 				cp = buf;
 				len = 0;
 			}
@@ -303,10 +303,10 @@ int len;
 			MD5Update (&md, (unsigned char *) buf, (unsigned int) len);
 		free (buf);
 	} else {
-		buf = malloc (BUFSIZ);
+		buf = mallocw (BUFSIZ);
 		while ((len = (int) fread (buf, 1, BUFSIZ, fp)) != 0) {
 			MD5Update (&md, (unsigned char *) buf, (unsigned int) len);
-			pwait (NULL);
+			kwait (NULL);
 		}
 		free (buf);
 	}

@@ -1,7 +1,7 @@
 #if defined(DELEGATE) && !defined(_DELEGATE_H)
 #define _DELEGATE_H
 
-#ifdef MSDOS
+#ifndef _HARDWARE_H
 #include "hardware.h"
 #endif
 
@@ -18,7 +18,6 @@ struct delegate {
 int delegate (FILE *fp, const char *from, const char *to);
 void setup_delegate (struct mbx *m);
 void clear_delegate (struct mbx *m);
-int read_delegate (struct delegate *del, const char *to);
 void display_delegation (char *to);
 void purge_delegate (void);
 

@@ -10,7 +10,7 @@
 #include "internet.h"
 #include "iface.h"
 #ifndef UNIX
-#include "i8250.h"
+#include "n8250.h"
 #endif
 #include "asy.h"
 #ifdef UNIX
@@ -20,13 +20,13 @@
 #include "files.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: gps.c,v 1.13 1996/09/29 14:20:24 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: gps.c,v 1.16 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 #define GPSDIAG 1
 
 static unsigned short GPStype = 0;
-struct iface *GPSactive;
+static struct iface *GPSactive = NULLIF;
 static struct proc *GPSproc;
 static int dev;
 static char incoming[1024];
@@ -36,14 +36,12 @@ static char *CmdStr, *InitStr, *TermStr;
 static char *TimeStr;
 #endif
 
-void GPSrawsend (unsigned char *str, int len);
-char *GPSgetstr (void);
+static void GPSrawsend (unsigned char *str, int len);
+static char *GPSgetstr (void);
 static int dogpsstr (int argc,char *argv[],const char *label, const char *description, char **str);
 
-extern struct asy Asy[ASY_MAX];
-
 #ifdef GPSDIAG
-void pprintf (const char *str, char *arg);
+static void pprintf (const char *str, char *arg);
 
 void
 pprintf (str, arg)
@@ -55,7 +53,7 @@ char *arg;
 }
 #endif
 
-unsigned char MAG[] = { 0,0,0 };
+static unsigned char MAG[] = { 0,0,0 };
 
 static gpstype Gtypes[] = {
 	{ "Standard", 0, (unsigned char *) 0	},
@@ -64,7 +62,7 @@ static gpstype Gtypes[] = {
 };
 
 
-void
+static void
 GPSrawsend (str, len)
 unsigned char *str;
 int len;
@@ -78,7 +76,7 @@ int len;
 }
 
 
-char *
+static char *
 GPSgetstr ()
 {
 char *cp;
@@ -96,9 +94,8 @@ int c;
 }
 
 
-char *
-GPSsendstr (str)
-char *str;
+static char *
+GPSsendstr (char *str)
 {
 char buf[256];
 int response = 1;
@@ -159,7 +156,7 @@ int (*rawsave)(struct iface *,struct mbuf *);
 		tcmdprintf("GPS session already active on %s\n",GPSactive->name);
 		return 1;
 	}
-	psignal(Curproc,0);	/* Don't keep the parser waiting */
+	ksignal(Curproc,0);	/* Don't keep the parser waiting */
 	chname(Curproc,"GPS tip");
 	GPSactive = ifp;
 	GPSproc = Curproc;

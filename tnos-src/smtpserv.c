@@ -6,23 +6,21 @@
 #include "global.h"
 #include "ctype.h"
 #include "commands.h"
+#ifndef MSDOS
 #include <time.h>
-#if	defined(__STDC__)
-#include <stdarg.h>
-#endif
 #include <setjmp.h>
-#include "mbuf.h"
+#include "session.h"
+#endif
+#include <stdarg.h>
 #include "socket.h"
 #ifdef	LZW
 #include "lzw.h"
 #endif
 #include "smtp.h"
-#include "dirutil.h"
 #include "mailbox.h"
 #include "mailutil.h"
 #include "bm.h"
 #include "domain.h"
-#include "session.h"
 #include "delegate.h"
 #ifdef  NNTPS
 #include "nntp.h"
@@ -31,9 +29,10 @@ void mail2news (FILE *fp, const char *from, const char *to, const char *area);
 #endif
 #include "x.h"
 #include "reject.h"
+#include "stats.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: smtpserv.c,v 1.33 1996/09/29 14:20:24 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: smtpserv.c,v 1.37 1997/02/01 16:56:31 root Exp root $";
 #endif
 
 const char *Days[7] = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
@@ -41,12 +40,10 @@ const char *Months[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
 	"Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
 
 #ifdef HOLDMONITOR
+#ifdef SOUNDS
 extern char *HOLDsound;
-extern int HOLDmode, HOLDindicator;
 #endif
-
-#ifdef STATS_USE
-extern long MiscUsers;
+extern int HOLDmode, HOLDindicator;
 #endif
 
 #if defined(__bsdi__) || defined(__FreeBSD__)
@@ -94,7 +91,7 @@ extern char *nntp_name_expansion (char *name);
 void updateCtl (const char *who, struct let * info);
 int makeBBSbid (char *bid, int bidlen, char *line, int ours);
 void updateFwd (char *who, char *area, long bid, long size);
-int isanIPhost (char *str);
+static int isanIPhost (char *str);
 static struct list *expandgroup (struct list ** head, const char *user, const char *orig);
 
 #ifdef TRANSLATE
@@ -170,7 +167,7 @@ static char Refused[] = "550 <%s> address refused\n";
 static char Noalias[] = "550 No alias for <%s>\n";
 static char ListNoUser[] = "550 That is a mailing list, not a user\n";
 static char VrfyName[] = "250 <%s@%s>\n";
-char DAEMONSTR[] = "%sMAILER-DAEMON@%s (Mail Delivery Subsystem)\n";
+static char DAEMONSTR[] = "%sMAILER-DAEMON@%s (Mail Delivery Subsystem)\n";
 
 static int Ssmtp = -1;		/* prototype socket for service */
 int MbHolding = 0;
@@ -258,7 +255,7 @@ int lzwbits, lzwmode;
 	usprintf (s, Banner, Hostname);
 
 loop:
-	pwait (NULL);
+	kwait (NULL);
 	if ((cnt = recvline (s, (unsigned char *) buf, sizeof (buf))) == -1)
 		/* He closed on us */
 		goto quit;
@@ -584,7 +581,7 @@ int firstfrom = 0;
 		usprintf (mp->s, Enter);
 
 	for ( ; ; ) {
-		pwait (NULL);
+		kwait (NULL);
 		p = buf;
 		if (recvline (mp->s, (unsigned char *) p, sizeof (buf)) == -1)
 			return 1;
@@ -655,7 +652,7 @@ int firstfrom = 0;
 			usprintf (mp->s, Ioerr);
 			return 1;
 		}
-		pwait (NULL);
+		kwait (NULL);
 #ifdef MBFWD
 		/* Check for Message-Id string - WG7J */
 		if (!foundbid && !strnicmp (p, Hdrs[MSGID], 11)) {
@@ -683,7 +680,7 @@ int firstfrom = 0;
 				/* Some bbs's send @bbs instead of @:bbs*/
 				if (*++cp == ':')
 					cp++;
-				pwait (NULL);	/* just to be nice to others */
+				kwait (NULL);	/* just to be nice to others */
 				wpageAdd (cp, 1, 1, 'I');
 			}
 		}
@@ -764,7 +761,7 @@ updateCtl (const char *who, struct let *info)
 register FILE *fp;
 char mailbox[100];
 
-	pwait (NULL);
+	kwait (NULL);
 	sprintf (mailbox, "%s/control/%s.ctl", Mailspool, who);
 	if ((fp = subdir_fopen (mailbox, APPEND_BINARY)) != NULLFILE) {
 		fwrite (info, sizeof (struct let), 1, fp);
@@ -784,7 +781,7 @@ register FILE *fp;
 char mailbox[100];
 time_t now;
 
-	pwait (NULL);
+	kwait (NULL);
 	sprintf (mailbox, "%s/%s.fwd", Mailspool, who);
 	(void) strlwr (mailbox);
 	fwdlockit (who);
@@ -798,7 +795,7 @@ time_t now;
 
 
 
-#ifdef HOLDMODS
+#if defined(HOLDMODS) || defined(NNTPFILTER)
 int holdscan (char *buf, char *badbuf, char *badwords[]);
 
 int
@@ -842,7 +839,7 @@ int fail = 0, k;
 time_t t;
 int lastWasCR = 0, wasForwarded;
 char *realnm, *realarea;
-int theindex, totalindex;
+int theindex;
 int Holdit = 0;
 int skipped = 0;
 char bbstype = 'P';
@@ -866,6 +863,7 @@ int firstIDline = 0;
 #ifdef HOLDMODS
 char *badwords[100];
 char badbuf[LINELEN];
+int totalindex;
 #endif
 #ifdef USERLOG
 long endedat;
@@ -884,7 +882,9 @@ char rejto[256];
 	if ((Smtpmode & QUEUE) != 0)
 		return (router_queue (data, from, tolist));
 
+#if defined(REJECT) || defined(NNTPS)
 	rejto[0] = 0;
+#endif
 #ifdef HOLDMODS
 	{
 		FILE *fpp;
@@ -907,7 +907,7 @@ char rejto[256];
 	do {
 		qhost = NULLCHAR;
 		for (ap = tolist; ap != NULLLIST; ap = ap->next) {
-			pwait (NULL);
+			kwait (NULL);
 			if (ap->type == DOMAIN) {
 				if ((host = strrchr (ap->val, '@')) != NULLCHAR)
 					host++;
@@ -927,7 +927,7 @@ char rejto[256];
 			del_list (dlist);
 			dlist = NULLLIST;
 		}
-		pwait (NULL);
+		kwait (NULL);
 	} while (qhost != NULLCHAR);
 
 #ifdef	NNTPS
@@ -942,7 +942,7 @@ char rejto[256];
 	theindex = 0;
 	for (ap = tolist; ap != NULLLIST; ap = ap->next, theindex++) {
 		skipped = 0;
-		pwait (NULL);
+		kwait (NULL);
 		if (ap->type != LOCAL) {
 			ap->type = DOMAIN;
 			continue;
@@ -972,7 +972,7 @@ char rejto[256];
 			if (reqsvr (data, from))
 				continue;	/* if handled by reqsvr() */
 		}
-		pwait (NULL);
+		kwait (NULL);
 #endif
 #ifdef TUTOR
 		/* If Proxy server, then call it */
@@ -981,7 +981,7 @@ char rejto[256];
 				continue;	/* if handled by reqsvr() */
 		}
 #endif
-		pwait (NULL);
+		kwait (NULL);
 
 #ifdef DELEGATE
 		/* See if the local BBS user has forwarding delegation enabled */
@@ -997,7 +997,7 @@ char rejto[256];
 			continue;	/* if handled by mbfilter() */
 		}
 #endif
-		pwait (NULL);
+		kwait (NULL);
 		/* strip off host name of LOCAL addresses */
 		if ((cp = strchr (ap->val, '@')) != NULLCHAR)
 			*cp = '\0';
@@ -1027,7 +1027,7 @@ char rejto[256];
 			else
 				realarea = strdup (ap->val);
 
-		pwait (NULL);
+		kwait (NULL);
 		/* if mail file is busy save it in our smtp queue
 		 * and let the smtp daemon try later.
 		 */
@@ -1045,23 +1045,19 @@ char rejto[256];
 			lt.size = 0;
 			if (destarea != (char **) 0)
 				*destarea = realarea;
-			pwait (NULL);
+			kwait (NULL);
 			sprintf (mailbox, "%s/%s", Mailspool, realarea);
 			(void) nntp_name_expansion (mailbox);
 			if (ExpireActive && ExpireArea && !stricmp (realarea, ExpireArea))
 				strcat (mailbox, ".bak");
 			else
 				strcat (mailbox, ".txt");
-#ifndef	AMIGA
 			if ((fp = subdir_fopen (mailbox, APPEND_TEXT)) != NULLFILE) {
-#else
-			if ((fp = subdir_fopen (mailbox, "r+")) != NULLFILE) {
-#endif
 #ifdef STATS_AREA
 				STATS_addarea (2, 1, realarea);
 #endif
 
-				pwait (NULL);
+				kwait (NULL);
 				(void) fseek (fp, 0L, 2);
 				(void) time (&t);
 #ifdef USERLOG
@@ -1086,7 +1082,7 @@ char rejto[256];
 				rejto[0] = 0;
 #endif
 				while (fgets (buf, sizeof (buf), data) != NULLCHAR) {
-					pwait (NULL);
+					kwait (NULL);
 #ifdef HOLDMODS
 					if (!Holdit) {
 						Holdit = holdscan (buf, badbuf, badwords);
@@ -1161,7 +1157,7 @@ char rejto[256];
 #endif
 					} else
 						fputs (buf, fp);
-					pwait (NULL);
+					kwait (NULL);
 #if defined(USERLOG) || defined(MBFWD)
 					if (!firstIDline && nextisBID && (cp = strstr (buf, "AA")) != NULLCHAR) {
 						/*what follows is the message-number*/
@@ -1257,10 +1253,10 @@ char rejto[256];
 					}
 #endif
 					fputc ('\n', fp);
-					pwait (NULL);
+					kwait (NULL);
 				}
 				while (fgets (buf, sizeof (buf), data) != NULLCHAR) {
-					pwait (NULL);
+					kwait (NULL);
 #ifdef HOLDMODS
 					if (!Holdit) {
 						Holdit = holdscan (buf, badbuf, badwords);
@@ -1373,13 +1369,13 @@ char rejto[256];
 				} else if (newproc ("BBS import", (unsigned) 1024, (void (*)(int, void *, void *)) importcmd, 1, (void *) 0, (void *) 0, 0) == NULLPROC)
 					log (-1, "Couldn't start Import process");
 #endif
-				pwait (NULL);
+				kwait (NULL);
 #ifdef MBFWD
 				if (msgid)
 					for (k = 0; k < Numfwds; k++)
 						if ((!forwardto[k]) && AREAlookup (realarea, k)) {
 							updateFwd (MyFwds[k].name, realarea, msgid, lt.size);
-							pwait (NULL);
+							kwait (NULL);
 						}
 #endif
 
@@ -1416,7 +1412,7 @@ char rejto[256];
 #ifdef STATS_TFC
 			STATS_addtfc ((bbstype == 'B') ? 0 : (bbstype == 'T') ? 2 : 1, 1);
 #endif
-			pwait (NULL);
+			kwait (NULL);
 #if 0
 			free (realarea);
 #endif
@@ -1518,14 +1514,14 @@ int type			/* is this a sequence number (0) or a MID (1)? */
 ) {
 char sfilename[LINELEN];
 char s[20];
-register long sequence = 0;
+long sequence = 0;
 FILE *sfile;
 
 	sprintf (sfilename, "%s/%s.seq", Mailqdir, (type) ? "message" : "sequence");
 	sfile = fopen (sfilename, READ_TEXT);
 
 	/* if sequence file exists, get the value, otherwise set it */
-	if (sfile != NULL) {
+	if (sfile != NULLFILE) {
 		(void) fgets (s, sizeof (s), sfile);
 		sequence = atol (s);
 		if (type) {	/* use 1-65535, only */
@@ -1541,7 +1537,8 @@ FILE *sfile;
 	}
 	/* increment sequence number, and write to sequence file */
 	sfile = fopen (sfilename, WRITE_TEXT);
-	if (sfile)	{
+	if (sfile != NULLFILE)	{
+		setbuf (sfile, NULL);
 		fprintf (sfile, "%ld", ++sequence);
 		fclose (sfile);
 	}
@@ -1641,7 +1638,7 @@ long totalcnt = 0;
 	}
 	while ((cnt = (int) fread (buf, 1, LINELEN, dfile)) > 0) {
 		totalcnt += cnt;
-		pwait (NULL);
+		kwait (NULL);
 		if ((int) fwrite (buf, 1, (unsigned) cnt, fp) != cnt)
 			break;
 	}
@@ -1656,7 +1653,7 @@ long totalcnt = 0;
 		rmlock (Mailqdir, prefix);
 		return 1;
 	}
-	pwait (NULL);
+	kwait (NULL);
 	fprintf (fp, "%s\n%s\n", host, from);
 	for (ap = to; ap != NULLLIST; ap = ap->next) {
 		fprintf (fp, "%s\n", ap->val);
@@ -1690,11 +1687,11 @@ char prefix[9];
 		return 1;
 	}
 	rewind (data);
-	pwait (NULL);
+	kwait (NULL);
 	while ((c = getc (data)) != EOF)
 		if (putc (c, fp) == EOF)
 			break;
-	pwait (NULL);
+	kwait (NULL);
 	if (ferror (fp)) {
 		fclose (fp);
 		rmlock (Routeqdir, prefix);
@@ -1751,7 +1748,7 @@ register struct list *tp;
 
 
 
-int
+static int
 isanIPhost (char *str)
 {
 char *host;
@@ -1868,7 +1865,7 @@ char buf[LINELEN], *t;
 	/* no group file found */
 	if ((fp = fopen (Group, READ_TEXT)) != NULLFILE) {
 		while (fgets (buf, LINELEN, fp) != NULLCHAR) {
-			pwait (NULL);
+			kwait (NULL);
 			p = buf;
 			if (*p == '#' || *p == '\n')
 				continue;
@@ -1915,7 +1912,7 @@ char buf[LINELEN], *t;
 			}
 		}
 	}
-	pwait (NULL);
+	kwait (NULL);
 	if (fp)
 		(void) fclose (fp);
 	if (ingroup && foundone)/* found and processed an group. */
@@ -2147,7 +2144,7 @@ int cnt;
 		fputc ('\n', tfile);
 		while ((cnt = (int) fread (buf, 1, sizeof (buf), data)) > 0) {
 			fwrite (buf, 1, (unsigned) cnt, tfile);
-			pwait (NULL);
+			kwait (NULL);
 		}
 	}
 	fseek (tfile, 0L, 0);

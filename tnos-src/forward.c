@@ -9,20 +9,15 @@
 #include "files.h"
 #include "ctype.h"
 #include "commands.h"
+#ifndef MSDOS
 #include <time.h>
-#ifdef MSDOS
-#include <io.h>
+#include "ftp.h"
 #endif
 #include "bm.h"
 #include "usock.h"
-#include "hardware.h"
-#include "ftp.h"
-#ifdef BSD
-#include <errno.h>
-#endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: forward.c,v 1.35 1996/09/20 12:27:08 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: forward.c,v 1.41 1997/02/08 15:57:59 root Exp root $";
 #endif
 
 #ifdef MBFWD
@@ -44,7 +39,7 @@ extern int MbBID, MbMID;
 
 #define ISPROMPT(s) (strlen(s) > 1 && s[strlen(s)-2] == '>')
 static struct timer fwdtimer;
-int lastSessionSkipped;
+static int lastSessionSkipped;
 extern int FWDmode, FWDpersonal, FWDbulletins, FWDreverse, FWDinreverse;
 extern int FWDctlz;
 extern char FWDCall[AXALEN];
@@ -61,18 +56,18 @@ extern int MBXMaintMode;
 
 struct subchan *subchannels;
 
-#ifdef FBBCMP
+#if defined(FBBCMP) && defined(UNIX)
 extern int Mfbbcmp;
 #endif
 
 #ifdef STRICT_CALL
-extern int iscall (char *call);
+extern int PBBSstrict;
 #endif
 
 static void sendtempfile (FILE * newfile, struct mbx * m, int sendit);
 
 static int uselessconnect (struct mbx * m, char *filename);
-void sendwithcorrectNL (struct mbx * m, char *str);
+static void sendwithcorrectNL (struct mbx * m, char *str);
 void checkforALTs (void);
 static void checkoneALT (char *name);
 extern void updateFwd (char *who, char *area, long bid, long size);
@@ -93,7 +88,7 @@ extern char *nntp_name_expansion (char *name);
 extern void bid_delete (register char *string);
 int forwardreset (int argc, char *argv[], void *p);
 static int checkone (char *line, const char *str, const char *sub);
-int adaptaddress (char *line);
+static int adaptaddress (char *line);
 static int fwdthisarea (struct mbx * m, FILE * fwd, char *area, char *newto);
 static void fwdcleanup (struct mbx * m, const char *string);
 static int fwd_clockset (struct mbx * m);
@@ -129,41 +124,43 @@ extern int indexFwdBbs (char *name);
 #define badax25iface	__STR(21)
 
 #else /* CATALOG */
-static const char DFAR forwardingtimer[] = "Forwarding timer: %lu/%lu\n";
-static const char DFAR nostart[] = "Couldn't start Forwarding process";
-static const char DFAR defering[] = "fwd: Deferring large message to %s, allowed=%ld, size=%ld\n";
-static const char DFAR queueing[] = "fwd: queueing message %ld from BBS %s, to alternate: %s\n";
-static const char DFAR delayedmaintenance[] = "fwd: forward delayed - maintenance mode\n";
-static const char DFAR started[] = "fwd: forward started\n";
-static const char DFAR unabletostart[] = "fwd: unable to start new maibox\n";
-static const char DFAR examining[] = "fwd: examining '%s'\n";
-static const char DFAR alreadyconnected[] = "fwd: '%s' already connected\n";
-static const char DFAR checkingforfile[] = "fwd: checking for file '%s'\n";
-static const char DFAR forwardingcomplete[] = "PBBS forwarding complete to: %s\n";
-static const char DFAR connectionfailed[] = "fwd: Connection failed to %s, TRY = %d\n";
-static const char DFAR scriptdone[] = "fwd: %s, script done\n";
-static const char DFAR waitingfor[] = "fwd: %s, wait %ld -  waiting for %s\n";
-static const char DFAR Netromunavailable[] = "fwd: Netrom route unavailable - %s\n";
-static const char DFAR Netromsocket[] = "fwd: unable to open Netrom socket - %s\n";
-static const char DFAR mailsent[] = "PBBS mail sent: %s ";
-static const char DFAR mailrefused[] = "PBBS mail refused: %s\n     %s";
-static const char DFAR unexpectedresponse[] = "PBBS mail - unexpected response: %s\n     %s";
-static const char DFAR forwardingmailto[] = "PBBS %sforwarding mail to: %s ";
-static const char DFAR forwardfailed[] = "PBBS forward failed: %s errno %d";
-static const char DFAR badax25iface[] = "Invalid forwarding interface '%s' for %s";
+static const char forwardingtimer[] = "Forwarding timer: %lu/%lu\n";
+static const char nostart[] = "Couldn't start Forwarding process";
+static const char defering[] = "fwd: Deferring large message to %s, allowed=%ld, size=%ld\n";
+static const char queueing[] = "fwd: queueing message %ld from BBS %s, to alternate: %s\n";
+static const char delayedmaintenance[] = "fwd: forward delayed - maintenance mode\n";
+static const char started[] = "fwd: forward started\n";
+static const char unabletostart[] = "fwd: unable to start new maibox\n";
+static const char examining[] = "fwd: examining '%s'\n";
+static const char alreadyconnected[] = "fwd: '%s' already connected\n";
+static const char checkingforfile[] = "fwd: checking for file '%s'\n";
+static const char forwardingcomplete[] = "PBBS forwarding complete to: %s\n";
+static const char connectionfailed[] = "fwd: Connection failed to %s, TRY = %d\n";
+static const char scriptdone[] = "fwd: %s, script done\n";
+static const char waitingfor[] = "fwd: %s, wait %ld -  waiting for %s\n";
+static const char Netromunavailable[] = "fwd: Netrom route unavailable - %s\n";
+static const char Netromsocket[] = "fwd: unable to open Netrom socket - %s\n";
+static const char mailsent[] = "PBBS mail sent: %s ";
+static const char mailrefused[] = "PBBS mail refused: %s\n     %s";
+static const char unexpectedresponse[] = "PBBS mail - unexpected response: %s\n     %s";
+static const char forwardingmailto[] = "PBBS %sforwarding mail to: %s ";
+static const char forwardfailed[] = "PBBS forward failed: %s errno %d";
+static const char badax25iface[] = "Invalid forwarding interface '%s' for %s";
 #endif /* CATALOG */
 
 
 
-char *ltoa (long value, char *string, int radix OPTIONAL);
+#ifdef FBBFWD
+static char *ltoa (long value, char *string, int radix OPTIONAL);
 
-char *
+static char *
 ltoa (long value, char *string, int radix OPTIONAL)
 {
 	/* assume radix of 10, since only called with that value */
 	sprintf (string, "%ld", value);
 	return (string);
 }
+#endif
 
 
 
@@ -231,7 +228,7 @@ char *cp;
 
 
 
-int
+static int
 adaptaddress (char *line)
 {
 char buf[60], *cp;
@@ -253,7 +250,7 @@ char buf[60], *cp;
 
 
 
-void
+static void
 sendwithcorrectNL (struct mbx *m, char *str)
 {
 #if defined(UNIX) && defined(FBBCMP)
@@ -302,7 +299,7 @@ long endofmsg = 0L;
 		/* read a line */
 		if (fgets (buf, sizeof (buf), m->mfile) == NULLCHAR)
 			break;
-		pwait (NULL);
+		kwait (NULL);
 
 		if (rec == 1) {	/* We are on the line with the MID */
 			/* look at the line following Received:
@@ -387,7 +384,7 @@ long endofmsg = 0L;
 	for (;;) {
 		if (fgets (buf, sizeof (buf), m->mfile) == NULLCHAR)
 			break;
-		pwait (NULL);
+		kwait (NULL);
 		if (*buf == '\n')	/* last header line */
 			break;
 		if (adaptaddress (buf)) {	/* check for headers always sent */
@@ -514,7 +511,7 @@ long endofmsg = 0L;
 		else
 #endif
 			usputs (m->user, buf);
-		pwait (NULL);
+		kwait (NULL);
 	}			/* while */
 }
 
@@ -858,7 +855,7 @@ char tmp[40];
 		return -2;
 
 #ifdef STRICT_CALL
-	if (!iscall (from))
+	if (PBBSstrict && !iscall (from))
 		return -2;
 #endif
 
@@ -1081,7 +1078,7 @@ char *cp;
 struct let *cmsg;
 char line[80];
 
-	pwait (NULL);
+	kwait (NULL);
 	bulletin = isarea (area);	/* public area */
 	if (bulletin && (!FWDbulletins || !m->fwdbbs->bulletins))
 		return err;
@@ -1090,7 +1087,7 @@ char line[80];
 	rewind (fwd);
 	while (!err && fgets (line, sizeof (line), fwd) != NULLCHAR) {
 		(void) fflush (fwd);
-		pwait (NULL);
+		kwait (NULL);
 		if (*line == ' ') {	/* if not already done or blocked */
 			if ((cp = strpbrk (&line[1], " \t")) == NULLCHAR)
 				continue;
@@ -1220,7 +1217,7 @@ struct arealist *a;
 		if (!err && thesize == theend) {
 			rewind (fwd);
 			while (newsize = ftell (fwd), fgets (m->line, MBXLINE, fwd) != NULLCHAR) {
-				pwait (NULL);
+				kwait (NULL);
 				if (*m->line == '=') {
 					mark_forwarded (fwd, newsize, '!');
 					err = 1;
@@ -1472,7 +1469,7 @@ dombkick (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 
 
 
-/* MDMII: fwdproc is the old fwdtick.   But, since it can call mspause, which is
+/* MDMII: fwdproc is the old fwdtick.   But, since it can call kpause, which is
  * very very bad for timer functions :-( this has been converted to a server.
  */
 static void
@@ -1639,14 +1636,14 @@ int skip;
 
 		if (Mtrace)
 			tcmdprintf (examining, m->name);
-		pwait (NULL);
+		kwait (NULL);
 		if (isconnbbs (m)) {
 			/* already connected to this BBS, skip it */
 			if (Mtrace)
 				tcmdprintf (alreadyconnected, m->name);
 			goto skipped;
 		}
-		pwait (NULL);
+		kwait (NULL);
 		if (bbsname && stricmp (m->name, bbsname))
 			goto skipped;
 
@@ -1662,7 +1659,7 @@ int skip;
 		skip = 0;
 		k = indexFwdBbs (m->name);
 #if 1
-		if (!poll && m->fwdbbs->minidle && k != NUMFWDBBS && MyFwds[k].lastactivity && (MyFwds[k].lastactivity + (time_t) m->fwdbbs->minidle) > t)
+		if (!m->special && m->fwdbbs->minidle && k != NUMFWDBBS && MyFwds[k].lastactivity && (MyFwds[k].lastactivity + (time_t) m->fwdbbs->minidle) > t)
 			skip = 1;
 #endif
 		/* This section keeps a dead BBS from blocking other in a subchannel */
@@ -1700,7 +1697,7 @@ int skip;
 
 			(void) newproc ("PBBS forwarding", 3072, startfwd, (int) m->subchannel | (m->special << 8), (void *) 0, (void *) strdup (m->name), 0); /*lint !e701 */
 			m->subchannel = NOSUBCHANNEL;
-			pwait (NULL);
+			kwait (NULL);
 		} else {
 			/* not polling and we have nothing, mark us as done */
 			if (k != NUMFWDBBS)
@@ -1767,7 +1764,7 @@ struct tm *t;
 
 
 /* possible commands on the command line in the forwarding file */
-static struct cmds DFAR cfwdcmds[] =
+static struct cmds cfwdcmds[] =
 {
 #ifdef AX25
 	{ "ax25",	openconn,	0, 0, NULLCHAR },
@@ -1824,7 +1821,7 @@ cutofffwding (struct mbx *m)
 time_t now;
 
 	/* if not initialized, or limittime disabled, return okay */
-	if (!m || !m->fwdbbs || !m->fwdbbs->limittime)
+	if (!m || m->quickfile || !m->fwdbbs || !m->fwdbbs->limittime)
 		return 0;
 
 	/* if no starttime (incoming session), initialize it, and return okay */
@@ -1874,8 +1871,7 @@ char export[7];
 	m->logontime = (long) t;
 	strcpy (m->name, (char *) v2);
 
-	if (poll == 2)
-		strcpy (export, "export");
+	strcpy (export, "export");
 
 	free ((char *) v2);
 	m->state = MBX_TRYING;
@@ -1886,8 +1882,10 @@ char export[7];
 			fwdcleanup (m, "fwd: error in forward.bbs for %s\n");
 			return;
 		}
+		if (poll == 1 && !stricmp (m->fwdbbs->conn, export))
+			poll = 2;
 		if (Mtrace)
-			tcmdprintf ("fwd: Attempting connect #%d to %s: '%s'\n", connectnum, m->name, m->fwdbbs->conn);
+			tcmdprintf ("fwd: Attempting connect #%d to %s: '%s'\n", connectnum, m->name, (poll == 2) ? export : m->fwdbbs->conn);
 
 		/* open the connection, m->user will be the new socket */
 		if (cmdparse (cfwdcmds, (poll == 2) ? export : m->fwdbbs->conn, (void *) m) != -1)
@@ -1970,11 +1968,10 @@ char export[7];
 				tcmdprintf ("fwd: %s, wait %d < %s\n", m->name, s->timeout, s->string);
 
 			/* Now do the actual response interpretations */
-			alarm (timeout);
+			kalarm (timeout);
 			for (;;) {
 
 				rval = recvline (m->user, (unsigned char *) m->line, MBXLINE);
-				/* Did we timeout, or connection disappear ? */
 				if (Mtrace) {
 					tcmdprintf ("fwd: %s, rx %d", m->name, rval);
 					if (rval >= 0)
@@ -1982,6 +1979,7 @@ char export[7];
 					else
 						tcmdprintf ("\n");
 				}
+				/* Did we timeout, or connection disappear ? */
 				if (rval < 0) {
 					fwdcleanup (m, "fwd: %s, aborted!\n");
 					return;
@@ -1993,7 +1991,7 @@ char export[7];
 					return;
 				}
 			}
-			alarm (0L);
+			kalarm (0L);
 		} else		/* must be the end of the script */
 			goto go_on;
 
@@ -2010,9 +2008,9 @@ go_on:
 		timeout = 120 * 1000L;	/* wait up to 2 minutes for each response line */
 		if (Mtrace)
 			tcmdprintf (waitingfor, m->name, timeout / 1000, ">");
-		alarm (timeout);
+		kalarm (timeout);
 		rval = recvline (m->user, (unsigned char *) m->line, MBXLINE);
-		alarm (0L);
+		kalarm (0L);
 		if (rval == -1) {
 			fwdcleanup (m, NULLCHAR);
 			return;
@@ -2124,7 +2122,7 @@ adjust:
 		smtptick (NULL);/* wake SMTP to send that mail */
 	fwdcleanup (m, NULLCHAR);
 	usflush (Curproc->output);
-	mspause (500L);
+	kpause (500L);
 	close_s (Curproc->output);
 }
 
@@ -2388,7 +2386,7 @@ void
 fwdlockit (char *name)
 {
 	while (mlock (Mailspool, name))
-		mspause (1000L / MSPTICK);	/* Wait one second and try again */
+		kpause (1000L / MSPTICK);	/* Wait one second and try again */
 }
 
 

@@ -8,8 +8,9 @@
  comments translated by Haruhiko Okumura 4/7/1989
  ************************************************************
  */
+#ifndef MSDOS
 #include "ctype.h"
-
+#endif
 #ifndef STANDALONE
 #include "global.h"
 #include <time.h>
@@ -23,13 +24,15 @@
 #endif
 
 #if defined(LZHUF) || defined(FBBCMP)
+#ifndef MSDOS
 #include "session.h"
+#endif
 
 #undef  DEBUG
 #undef  DEBUG2
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: lzhuf.c,v 1.12 1996/09/03 22:10:49 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: lzhuf.c,v 1.15 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 #if defined(CATALOG) && !defined(STANDALONE)
@@ -45,18 +48,18 @@ static char rcsid[] OPTIONAL = "$Id: lzhuf.c,v 1.12 1996/09/03 22:10:49 root Exp
 #define DECODEratio	__STR(5)
 
 #else /* CATALOG */
-static const char DFAR ErrorEncode[] = "FWDCMP: Error from Encode() rc = %d";
-static const char DFAR lostremote[] = "FBBFWD: Lost the remote connection in recv_yapp()";
-static const char DFAR ErrorDecode[] = "FWDCMP: Error from Decode() rc = %d";
-static const char DFAR Erroropening[] = "FBBFWD: Error opening %s in %s\n";
-static const char DFAR ENCODEratio[] = "FWDCMP: ENCODE:  In: %-8ld  Out: %-8ld (%ld%%)\n";
-static const char DFAR DECODEratio[] = "FWDCMP: DECODE:  In: %-8ld  Out: %-8ld (%ld%%)\n";
+static const char ErrorEncode[] = "FWDCMP: Error from Encode() rc = %d";
+static const char lostremote[] = "FBBFWD: Lost the remote connection in recv_yapp()";
+static const char ErrorDecode[] = "FWDCMP: Error from Decode() rc = %d";
+static const char Erroropening[] = "FBBFWD: Error opening %s in %s\n";
+static const char ENCODEratio[] = "FWDCMP: ENCODE:  In: %-8ld  Out: %-8ld (%ld%%)\n";
+static const char DECODEratio[] = "FWDCMP: DECODE:  In: %-8ld  Out: %-8ld (%ld%%)\n";
 
 #endif /* CATALOG */
 
 
-static const char DFAR Encodestr[] = "Encode()";
-static const char DFAR Decodestr[] = "Decode()";
+static const char Encodestr[] = "Encode()";
+static const char Decodestr[] = "Decode()";
 
 #ifdef STANDALONE
 #undef free
@@ -67,7 +70,7 @@ int FBBtrace = 1;
 
 
 
-void 
+static void 
 AllocDataBuffers (struct fwd *f)
 {
 	f->lzhuf = mallocw (sizeof (struct lzhufstruct));
@@ -76,7 +79,7 @@ AllocDataBuffers (struct fwd *f)
 #endif
 
 	f->lzhuf->data_type = 0;		/* 0 means not allocated yet. */
-	f->lzhuf->data = malloc (sizeof (struct lzhufdata));
+	f->lzhuf->data = mallocw (sizeof (struct lzhufdata));
 
 	if (f->lzhuf->data != NULLLZHUFDATA)
 		f->lzhuf->data_type = 2;	/* 2 means big buffer + lower memory. */
@@ -111,7 +114,7 @@ AllocDataBuffers (struct fwd *f)
 
 
 
-void 
+static void 
 FreeDataBuffers (struct fwd *f)
 {
 #if 0
@@ -137,31 +140,31 @@ FreeDataBuffers (struct fwd *f)
 
 
 
-int Encode (int, char *, char *, struct lzhufstruct *, int trace);
-int Decode (int, char *, char *, struct lzhufstruct *, int addex, int trace);
-int GetBit (struct lzhufstruct *);
-unsigned short GetByte (struct lzhufstruct *);
-void Putcode (struct lzhufstruct *, int, unsigned);
-void EncodeEnd (struct lzhufstruct *);
-int DecodeChar (struct lzhufstruct *);
+static int Encode (int, char *, char *, struct lzhufstruct *, int trace);
+static int Decode (int, char *, char *, struct lzhufstruct *, int addex, int trace);
+static int GetBit (struct lzhufstruct *);
+static unsigned short GetByte (struct lzhufstruct *);
+static void Putcode (struct lzhufstruct *, int, unsigned);
+static void EncodeEnd (struct lzhufstruct *);
+static int DecodeChar (struct lzhufstruct *);
 
 
-void InitTree (struct lzhufstruct *);
-void InsertNode (struct lzhufstruct *, int);
-void StartHuff (struct lzhufstruct *);
-void reconst (struct lzhufstruct *);
+static void InitTree (struct lzhufstruct *);
+static void InsertNode (struct lzhufstruct *, int);
+static void StartHuff (struct lzhufstruct *);
+static void reconst (struct lzhufstruct *);
 static void lzhuf_update (struct lzhufstruct *, int);
-void EncodeChar (struct lzhufstruct *, unsigned);
-void EncodePosition (struct lzhufstruct *, unsigned);
-int DecodePosition (struct lzhufstruct *);
-void DeleteNode (struct lzhufstruct *, int);
+static void EncodeChar (struct lzhufstruct *, unsigned);
+static void EncodePosition (struct lzhufstruct *, unsigned);
+static int DecodePosition (struct lzhufstruct *);
+static void DeleteNode (struct lzhufstruct *, int);
 static int recvbuf (int, char *, unsigned);
 
 /********** LZSS compression **********/
 
 
 
-void 
+static void 
 InitTree (struct lzhufstruct *lzhuf)
 {			/* initialize trees */
 int i;
@@ -174,7 +177,7 @@ int i;
 
 
 
-void 
+static void 
 InsertNode (struct lzhufstruct *lzhuf, int r)
 {			/* insert to tree */
 int i, p, cmp;
@@ -233,7 +236,7 @@ unsigned c;
 
 
 
-void 
+static void 
 DeleteNode (struct lzhufstruct *lzhuf, int p)
 {			/* remove from tree */
 int q;
@@ -274,7 +277,7 @@ int q;
 
 /* for encoding */
 #define MAX_P_LEN 64
-uint8 p_len[MAX_P_LEN] =
+static uint8 p_len[MAX_P_LEN] =
 {
 	0x03, 0x04, 0x04, 0x04, 0x05, 0x05, 0x05, 0x05,
 	0x05, 0x05, 0x05, 0x05, 0x06, 0x06, 0x06, 0x06,
@@ -286,7 +289,7 @@ uint8 p_len[MAX_P_LEN] =
 	0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08
 };
 
-uint8 p_code[MAX_P_LEN] =
+static uint8 p_code[MAX_P_LEN] =
 {
 	0x00, 0x20, 0x30, 0x40, 0x50, 0x58, 0x60, 0x68,
 	0x70, 0x78, 0x80, 0x88, 0x90, 0x94, 0x98, 0x9C,
@@ -300,7 +303,7 @@ uint8 p_code[MAX_P_LEN] =
 
 /* for decoding */
 #define MAX_D_LEN 256
-uint8 d_code[MAX_D_LEN] =
+static uint8 d_code[MAX_D_LEN] =
 {
 	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
@@ -336,7 +339,7 @@ uint8 d_code[MAX_D_LEN] =
 	0x38, 0x39, 0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F,
 };
 
-uint8 d_len[MAX_D_LEN] =
+static uint8 d_len[MAX_D_LEN] =
 {
 	0x03, 0x03, 0x03, 0x03, 0x03, 0x03, 0x03, 0x03,
 	0x03, 0x03, 0x03, 0x03, 0x03, 0x03, 0x03, 0x03,
@@ -374,7 +377,7 @@ uint8 d_len[MAX_D_LEN] =
 
 
 
-int 
+static int 
 GetBit (struct lzhufstruct *lzhuf)
 {			/* get one bit */
 register unsigned i;
@@ -395,7 +398,7 @@ register unsigned char glen = lzhuf->getlen;
 
 
 
-unsigned short 
+static unsigned short 
 GetByte (struct lzhufstruct *lzhuf)
 {			/* get one byte */
 register unsigned i;
@@ -416,7 +419,7 @@ register unsigned char glen = lzhuf->getlen;
 
 
 
-void 
+static void 
 Putcode (struct lzhufstruct *lzhuf, int l, unsigned c)
 {			/* output c bits of code */
 	lzhuf->putbuf |= c >> lzhuf->putlen;
@@ -425,7 +428,7 @@ Putcode (struct lzhufstruct *lzhuf, int l, unsigned c)
 			return;
 
 		if ((lzhuf->putlen -= 8) >= 8) {
-			if (putc (lzhuf->putbuf, lzhuf->oFile) == EOF)
+			if (putc ((int) lzhuf->putbuf, lzhuf->oFile) == EOF)
 				return;
 
 			lzhuf->codesize += 2;
@@ -442,7 +445,7 @@ Putcode (struct lzhufstruct *lzhuf, int l, unsigned c)
 
 /* initialization of tree */
 
-void 
+static void 
 StartHuff (struct lzhufstruct *lzhuf)
 {
 int i, j;
@@ -470,7 +473,7 @@ int i, j;
 
 
 /* reconstruction of tree */
-void 
+static void 
 reconst (struct lzhufstruct *lzhuf)
 {
 int i, j, k;
@@ -560,7 +563,7 @@ int i, j, k, l;
 
 
 
-void 
+static void 
 EncodeChar (struct lzhufstruct *lzhuf, unsigned c)
 {
 unsigned i;
@@ -588,7 +591,7 @@ int j, k;
 
 
 
-void 
+static void 
 EncodePosition (struct lzhufstruct *lzhuf, unsigned c)
 {
 unsigned i;
@@ -607,7 +610,7 @@ unsigned i;
 
 
 
-void 
+static void 
 EncodeEnd (struct lzhufstruct *lzhuf)
 {
 	if (lzhuf->putlen) {
@@ -619,7 +622,7 @@ EncodeEnd (struct lzhufstruct *lzhuf)
 
 
 
-int 
+static int 
 DecodeChar (struct lzhufstruct *lzhuf)
 {
 unsigned c;
@@ -640,7 +643,7 @@ unsigned c;
 
 
 
-int 
+static int 
 DecodePosition (struct lzhufstruct *lzhuf)
 {
 unsigned j, c;
@@ -666,7 +669,7 @@ unsigned short i;
 
 
 /* compression */
-int 
+static int 
 Encode (int usock OPTIONAL, char *txtFileName, char *binFileName, struct lzhufstruct *lzhuf, int trace)
 {
 int i, c, len, r, s, last_match_length;
@@ -713,7 +716,7 @@ unsigned long int filesize = 0;
 		InsertNode (lzhuf, r - i);
 	InsertNode (lzhuf, r);
 	do {
-		pwait (NULL);
+		kwait (NULL);
 		if (lzhuf->match_length > len)
 			lzhuf->match_length = len;
 		if (lzhuf->match_length <= THRESHOLD) {
@@ -755,7 +758,7 @@ unsigned long int filesize = 0;
 
 
 
-int 
+static int 
 Decode (int usock OPTIONAL, char *iFile, char *oFile, struct lzhufstruct *lzhuf, int addex, int trace)
 {
 int i = 0;
@@ -799,7 +802,7 @@ long int filesize = 0;
 
 	r = N - F;
 	for (count = 0; count < (unsigned long) filesize;) {
-		pwait (NULL);
+		kwait (NULL);
 		c = DecodeChar (lzhuf);
 		if (c < 256) {
 			if (putc (c, lzhuf->oFile) == EOF)
@@ -879,11 +882,11 @@ FILE *debug;
 
 	Error = FALSE;
 
-	pwait (NULL);
+	kwait (NULL);
 	AllocDataBuffers (f);
 	rc = Encode (usock, txtFileName, binFileName, f->lzhuf, FBBtrace);
 	FreeDataBuffers (f);
-	pwait (NULL);
+	kwait (NULL);
 	if (!rc) {
 		if (FBBtrace)
 			tcmdprintf (ErrorEncode, rc);
@@ -1125,11 +1128,11 @@ int usock;
 	}			/* End while !NoteDone */
 
 	if (!NoteError) {
-		pwait (NULL);
+		kwait (NULL);
 		AllocDataBuffers (f);
 		rc = Decode (usock, f->iFile, f->oFile, f->lzhuf, 1, FBBtrace);
 		FreeDataBuffers (f);
-		pwait (NULL);
+		kwait (NULL);
 		if (!rc) {
 			if (FBBtrace)
 				tcmdprintf (ErrorDecode, rc);
@@ -1196,11 +1199,11 @@ int16 newchecksum = 0;
 
 	Error = FALSE;
 
-	pwait (NULL);
+	kwait (NULL);
 	AllocDataBuffers (f);
 	rc = Encode (usock, txtFileName, binFileName, f->lzhuf, Xtrace);
 	FreeDataBuffers (f);
-	pwait (NULL);
+	kwait (NULL);
 	if (!rc) {
 		if (Xtrace)
 			tcmdprintf (ErrorEncode, rc);
@@ -1217,21 +1220,21 @@ int16 newchecksum = 0;
 	/* open the compressed data file. */
 	/* Now... we're going to read from the file and close it when we exit. */
 
-	pwait (NULL);
+	kwait (NULL);
 
 	/* Open the input file. */
 	binFile = fopen (binFileName, "rb");
 	if (binFile == NULLFILE)
 		return 0;
 
-	pwait (NULL);
+	kwait (NULL);
 
 	/* Calculate checksum */
 	while ((c = fgetc (binFile)) != EOF)
 		newchecksum += (int16) c;
 
 	rewind (binFile);
-	pwait (NULL);
+	kwait (NULL);
 
 	tprintf ("SS %ld %u\n", filelength (fileno (binFile)), newchecksum);
 	if (Xtrace)
@@ -1298,7 +1301,7 @@ int usock;
 	/* delete compressed file. */
 	unlink (f->iFile);
 
-	pwait (NULL);
+	kwait (NULL);
 
 	/* Set the socket back to it's orginal mode. */
 	(void) sockmode (usock, oldmode);
@@ -1313,7 +1316,7 @@ int usock;
 
 #ifdef STANDALONE
 int 
-pwait (volatile void *event)
+kwait (volatile void *event)
 {
 }
 

@@ -14,7 +14,7 @@
 #include "cmdparse.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: nr4.c,v 1.13 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: nr4.c,v 1.14 1997/01/19 21:13:05 root Exp root $";
 #endif
 
 #undef NR4DEBUG
@@ -49,7 +49,7 @@ int donr4tdisc (int argc, char **argv, void *p);
 
 #ifdef NR4TDISC
 
-int32 Nr4tdiscinit = 0UL;	/* Inactivity timeout - WG7J */
+static int32 Nr4tdiscinit = 0UL;	/* Inactivity timeout - WG7J */
 
 
 int

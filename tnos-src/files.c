@@ -10,7 +10,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: files.c,v 1.21 1996/09/20 12:27:08 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: files.c,v 1.25 1997/02/08 15:57:59 root Exp root $";
 #endif
 
 const char *Alias	  = "etc/alias";		/* the alias file */
@@ -62,6 +62,12 @@ const char *EXPORTDir	  = "spool/export";		/* Export directory */
 const char *IMPORTDir	  = "spool/import";		/* Import directory */
 #endif
 
+#ifdef BROWSER
+const char *Cookiejar	  = "spool/cookie.jar";		/* cookies received by local browser */
+const char *IncomingURLs  = "spool/incoming";		/* directory for files received by local browser */
+const char *CheckedURLs	  = "spool/checked.url";	/* files with checked URL data */
+#endif
+
 #ifdef CATALOG
 const char *CATALOGfile   = "etc/catalog.cat";		/* String Catalog file */
 #endif
@@ -99,6 +105,8 @@ const char *WordHoldFile  = "etc/wordhold.dat";		/* file w/words to hold mail if
 #endif
 
 #ifdef HTTP
+const char *Cookiefile	  = "spool/cookie.cnt";		/* last cookie number assigned */
+const char *Cookiedata	  = "spool/cookies.dat";	/* cookies assigned */
 const char *HTTPdir	  = "http";			/* http root directory */
 #endif
 
@@ -163,10 +171,6 @@ const char *UCmdsHelp	  = "etc/help/usercmds.hlp";	/* BBS CMD help file */
 const char *UserCmds	  = "spool/cmds";		/* BBS CMD directory */
 #endif
 
-#ifdef UNIX
-const char *Config	  = "config.nos";		/* Device configuration list */
-#endif
-
 #ifdef USERLOG
 const char *UDefaults	  = "spool/users.dat";		/* User preference file */
 const char *UDefbak	  = "spool/users.bak";
@@ -213,8 +217,8 @@ extern char Whitespace[];
 extern long btol (char *s);
 
 void usercvt (void);
-void undosify (char *s);
 char *getsecurity (char *name, int32 *perms);
+static void setname (char *name,char *file);
 
 
 /* Establish a root directory other than the default. Can only be called
@@ -284,6 +288,12 @@ char *root;
 	rootdircat(&IMPORTDir);
 #endif
 
+#ifdef BROWSER
+	rootdircat (&Cookiejar);
+	rootdircat (&IncomingURLs);
+	rootdircat (&CheckedURLs);
+#endif
+
 #ifdef CATALOG
 	rootdircat(&CATALOGfile);
 #endif
@@ -322,6 +332,8 @@ char *root;
 
 #ifdef HTTP
 	rootdircat(&HTTPdir);
+	rootdircat(&Cookiefile);
+	rootdircat(&Cookiedata);
 #endif
 
 #ifdef MAILBOX
@@ -380,10 +392,6 @@ char *root;
 	rootdircat(&Tutor);
 	rootdircat(&UCmdsHelp);
 	rootdircat(&UserCmds);
-#endif
-
-#ifdef UNIX
-	rootdircat(&Config);
 #endif
 
 #ifdef USERLOG
@@ -618,28 +626,13 @@ MD5_CTX md;
 		return -1;
 	}
 
-#if   defined(AMIGA)
-	/*
-	 * Well, on the Amiga, a file can be referenced by many names:
-	 * device names (DF0:) or volume names (My_Disk:).  This hunk of code
-	 * passed the pathname specified in the ftpusers file, and gets the
-	 * absolute path copied into the user's buffer.  We really should just
-	 * allocate the buffer and return a pointer to it, since the caller
-	 * really doesn't have a good idea how long the path string is..
-	 */
-	if ((directory = pathname ("", directory)) != NULLCHAR) {
-		strcpy (*path, directory);
-		free (directory);
-	} else
-		**path = '\0';
-#else
 	strcpy (*path, directory);
 	/* Convert any backslashes to forward slashes, for backward
 	 * compatibility with the old NET
 	 */
 	while ((cp = strchr (*path, '\\')) != NULLCHAR)
 		*cp = '/';
-#endif
+
 	free (buf);
 	*pwdignore = anonymous;
 	/* Finally return the permission bits */
@@ -766,7 +759,7 @@ usercvt()
 
 
 
-static const char * DFAR Files[] = {
+static const char * Files[] = {
 	"Startup", "Userfile", "Hostfile", "Maillog", "Mailspool", "Mailqdir",
 	"Mailqueue", "Routeqdir", "Alias", "Group", "Dfile", "Fdir", "Fdbase",
 	"Quotes", "Tutor", "Info", "News", "Spool", "Arealist", "AreaSlist",
@@ -783,12 +776,12 @@ static const char * DFAR Files[] = {
 	"WordHoldFile", "IMPORTDir", "EXPORTDir", "STATSDir", "WPUpdateFile",
 	"CATALOGfile", "ETCdir", "LOGdir", "CRONTABFile", "HTTPdir",
 	"MANdir", "REJECTFile", "Naccess", "NEWS2Mail",
-	"FIFO_IN", "FIFO_OUT", NULLCHAR
+	"FIFO_IN", "FIFO_OUT", "Cookiejar", "Cookiefile", "Cookiedata",
+	"IncomingURLs", "CheckedURLs", NULLCHAR
 };
 
 
-void setname(name, file)
-char *name, *file;
+static void setname (char *name, char *file)
 {
 const char **this = (const char **)0;
 int k;
@@ -944,6 +937,17 @@ int k;
 		case 82:	this = &FIFO_IN;	break;
 		case 83:	this = &FIFO_OUT;	break;
 #endif
+#ifdef BROWSER
+		case 84:	this = &Cookiejar;	break;
+#endif
+#ifdef HTTP
+		case 85:	this = &Cookiefile;	break;
+		case 86:	this = &Cookiedata;	break;
+#endif
+#ifdef BROWSER
+		case 87:	this = &IncomingURLs;	break;
+		case 88:	this = &CheckedURLs;	break;
+#endif
 		default:	break;
 	}
 	if (this != (const char **)0)	{
@@ -968,7 +972,9 @@ char buf[BUFLEN+1];
 char buf2[BUFLEN+1];
 
 	strcpy (buf, config);
+#ifdef MSDOS
 	undosify (buf);
+#endif
 	if ((fp = fopen (buf, "r")) == NULL) {
 		if (verbose)	{
 			sprintf (buf2, "Cannot open '%s'\n", buf);

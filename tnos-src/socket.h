@@ -6,7 +6,7 @@
 #include "global.h"
 #endif
 
-#if defined(ANSIPROTO) && !defined(_STDARG_H)
+#if !defined(_STDARG_H) && !defined(__dj_include_stdarg_h_)
 #include <stdarg.h>
 #endif
 
@@ -173,12 +173,13 @@ int socketpair (int af,int type,int protocol,int sv[]);
 int socketalive (int s);
 
 /* In sockuser.c: */
-void flushsocks (void);
 int keywait (const char *prompt,int flush);
 int recv (int s,char *buf,int len,int flags);
 int recvchar (int s);
 int recvfrom (int s,char *buf,int len,int flags,char *from,int *fromlen);
+#if 0
 int nb_recvline (int s,unsigned char *buf,unsigned len);
+#endif
 int recvline (int s,unsigned char *buf,unsigned len);
 int rrecvchar (int s);
 int send (int s,char *buf,int len,int flags);

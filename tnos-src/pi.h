@@ -9,7 +9,7 @@
 #define INTMASK 0x21		/* Intel 8259 interrupt controller mask */
 
 struct PITAB {
-	INTERRUPT (*oldvec) (void);	/* Original interrupt vector contents */
+	void (*oldvec) (void);	/* Original interrupt vector contents */
 	int16 addr;				/* Base I/O address */
 	unsigned vec;				/* Vector */
 	long ints;				/* Interrupt count */
@@ -127,8 +127,8 @@ void piint (int dev);
 void mloop (void);
 void wrtscc (int16 cbase,int16 ctl,int16 reg,int16 word);
 char rdscc (int16 cbase,int16 word,char byte);
-INTERRUPT pi0vec (void);
-INTERRUPT pi1vec (void);
-INTERRUPT pi2vec (void);
+void pi0vec (void);
+void pi1vec (void);
+void pi2vec (void);
 
 #endif	/* PIMAX */

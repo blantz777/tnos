@@ -1,19 +1,18 @@
 /* Stuff generic to all Ethernet controllers
  * Copyright 1991 Phil Karn, KA9Q
  */
-#include <stdio.h>
+#ifdef MSDOS
 #include "global.h"
 #include "mbuf.h"
 #include "iface.h"
 #include "arp.h"
-#include "ip.h"
 #include "enet.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: enet.c,v 1.8 1996/09/29 14:19:47 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: enet.c,v 1.9 1996/12/23 20:37:36 root Exp root $";
 #endif
 
-char Ether_bdcst[] = { 0xff, 0xff, 0xff, 0xff, 0xff, 0xff };
+unsigned char Ether_bdcst[] = { 0xff, 0xff, 0xff, 0xff, 0xff, 0xff };
 
 
 
@@ -29,13 +28,13 @@ struct mbuf *bp;
 	if(data == NULL || (bp = pushdown (data, ETHERLEN)) == NULLBUF)
 		return NULLBUF;
 
-	cp = bp->data;
+	cp = (char *) bp->data;
 
 	memcpy (cp, ether->dest, EADDR_LEN);
 	cp += EADDR_LEN;
 	memcpy (cp, ether->source, EADDR_LEN);
 	cp += EADDR_LEN;
-	put16 (cp, ether->type);
+	(void) put16 ((unsigned char *) cp, (int16) ether->type);
 
 	return bp;
 }
@@ -48,8 +47,8 @@ ntohether(
 struct ether *ether,
 struct mbuf **bpp
 ){
-	pullup (bpp, ether->dest, EADDR_LEN);
-	pullup (bpp, ether->source, EADDR_LEN);
+	(void) pullup (bpp, ether->dest, EADDR_LEN);
+	(void) pullup (bpp, ether->source, EADDR_LEN);
 	ether->type = pull16 (bpp);
 	return ETHERLEN;
 }
@@ -74,13 +73,14 @@ char *addr
 /* Convert an Ethernet address from Hex/ASCII to binary */
 int
 gether(
-register char *out,
+register char *outorig,
 register const char *cp
 ){
 register int i;
+unsigned char *out = (unsigned char *) outorig;
 
 	for (i = 6; i != 0; i--)	{
-		*out++ = htoi (cp);
+		*out++ = uchar(htoi (cp));
 		if ((cp = strchr (cp, ':')) == NULL)	/* Find delimiter */
 			break;
 		cp++;			/* and skip over it */
@@ -104,7 +104,7 @@ int rel
 char *egate;
 
 	if (gateway == iface->broadcast) /* This is a broadcast IP datagram */
-		return (*iface->output) (iface, Ether_bdcst, iface->hwaddr, IP_TYPE, bp);
+		return (*iface->output) (iface, (char *) Ether_bdcst, iface->hwaddr, IP_TYPE, bp);
 
 	egate = res_arp (iface, ARP_ETHER, gateway, bp);
 	if(egate != NULLCHAR)
@@ -147,7 +147,7 @@ struct mbuf *bp
 struct ether hdr;
 
 	/* Remove Ethernet header and kick packet upstairs */
-	ntohether(&hdr,&bp);
+	(void) ntohether(&hdr,&bp);
 
 	if(memcmp (hdr.dest, iface->hwaddr, EADDR_LEN) && memcmp (hdr.dest, Ether_bdcst, EADDR_LEN))	{
 		free_p(bp);
@@ -160,7 +160,7 @@ struct ether hdr;
 			arp_input (iface, bp);
 			break;
 		case IP_TYPE:
-			ip_route (iface, bp, hdr.dest[0] & 1);
+			(void) ip_route (iface, bp, hdr.dest[0] & 1);
 			break;
 		default:
 			free_p (bp);
@@ -168,3 +168,4 @@ struct ether hdr;
 	}
 }
 
+#endif		/* MSDOS */

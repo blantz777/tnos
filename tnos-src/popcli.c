@@ -21,21 +21,22 @@
  *	this notice is retained.
  */
 #include "global.h"
+#ifdef POP
+#ifndef MSDOS
 #include <setjmp.h>
-#ifdef	ANSIPROTO
 #include <stdarg.h>
-#endif
 #include "mbuf.h"
-#include "cmdparse.h"
 #include "proc.h"
 #include "socket.h"
+#endif
+#include "hardware.h"
+#include "cmdparse.h"
 #include "netuser.h"
 #include "files.h"
-#include "hardware.h"
 #include "mailutil.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: popcli.c,v 1.13 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: popcli.c,v 1.16 1997/01/19 21:13:05 root Exp root $";
 #endif
 
 #define BUF_LEN		257
@@ -54,7 +55,8 @@ struct pop_ccb {
 	int folder_len;		/* number of msgs in current folder */
 	long msg_len;		/* length of current msg */
 	int msg_num;		/* current message number */
-} *ccb;
+};
+static struct pop_ccb *ccb;
 
 #define NULLCCB		(struct pop_ccb *)0
 
@@ -75,12 +77,12 @@ static void delete_ccb (void);
 static void pop_send (int unused, void *cb1, void *p);
 static int popkick (int argc, char *argv[], void *p);
 int dopop (int argc, char *argv[], void *p);
-void pop_csm (struct pop_ccb * theccb);
-void quit_session (struct pop_ccb * theccb);
+static void pop_csm (struct pop_ccb * theccb);
+static void quit_session (struct pop_ccb * theccb);
 extern void rrip (register char *s);
 
 /* I don't know why this isn't static, it isn't called anywhere else {was} */
-int poptick (void);
+static int poptick (void);
 
 static struct cmds Popcmds[] =
 {
@@ -111,7 +113,7 @@ static char nack_cmd[] = "NACK\n";	/* Not implemented */
 #endif
 
 
-FILE *fd;
+static FILE *fd;
 
 
 
@@ -210,7 +212,7 @@ popkick (int argc OPTIONAL, char *argv[]OPTIONAL, void *p OPTIONAL)
 
 
 
-int
+static int
 poptick ()
 {
 	if (ccb == NULLCCB) {
@@ -323,7 +325,7 @@ register struct pop_ccb *theccb;
 
 /* ---------------------- pop client code starts here --------------------- */
 
-void
+static void
 pop_csm (struct pop_ccb *theccb)
 {
 FILE *mf;
@@ -432,10 +434,12 @@ FILE *mf;
 
 
 
-void
+static void
 quit_session (struct pop_ccb *theccb)
 {
 	(void) usprintf (theccb->socket, quit_cmd);
 
 	theccb->state = EXIT;
 }
+
+#endif /* POP */

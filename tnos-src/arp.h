@@ -65,7 +65,7 @@ struct arp_type {
 	int (*scan) (char *,const char *);
 				/* Reverse of format */
 };
-extern struct arp_type far Arp_type[];
+extern struct arp_type Arp_type[];
 #define	NULLATYPE	(struct arp_type *)0
 
 /* Format of an ARP request or reply packet. From p. 3 */
@@ -115,15 +115,12 @@ struct arp_stat {
 	unsigned replies;	/* Replies sent */
 	unsigned outreq;	/* Outoging requests sent */
 };
-extern struct arp_stat Arp_stat, Rarp_stat;
+extern struct arp_stat Arp_stat;
 
 /* In arp.c: */
 struct arp_tab *arp_add (uint32 ipaddr,int16 hardware,char *hw_addr,
     int pub,struct iface *iface);
 void arp_drop (void *p);
-int arp_init (unsigned int hwtype,int hwalen,int iptype,int arptype,
-	int pendtime,char *bdcst,char *(*format) (char *,char *),
-	int  (*scan) (char *,char *) );
 void arp_input (struct iface *iface,struct mbuf *bp);
 struct arp_tab *arp_lookup (int16 hardware,uint32 ipaddr,struct iface *iface);
 char *res_arp (struct iface *iface,int16 hardware,uint32 target,struct mbuf *bp);

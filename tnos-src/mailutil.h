@@ -1,7 +1,7 @@
 #ifndef _MAILUTIL_H
 #define _MAILUTIL_H
 
-#ifndef _STDIO_H
+#if !defined(_STDIO_H) && !defined(__dj_include_stdio_h_)
 #include <stdio.h>
 #endif
 
@@ -32,7 +32,7 @@
 #define XBID		22
 #define DISTRIBUTION    23
 #define POSTHOST        24
-#define LINES           25
+#define LINECNT         25
 #define REFERENCES      26
 #define DATERXD         27
 #define XMSGID          28

@@ -23,7 +23,7 @@
 #define	INTMASK	0x21		/* Intel 8259 interrupt controller mask */
 
 struct pc100 {
-	INTERRUPT (*oldvec) (void);/* Original interrupt vector contents */
+	void (*oldvec) (void);/* Original interrupt vector contents */
 	int16 addr;	/* Base I/O address */
 	unsigned vec;	/* Vector */
 	long ints;	/* Interrupt count */
@@ -102,6 +102,6 @@ struct baudrate {
 void pcint (int dev);
 
 /* In pc100vec.asm: */
-INTERRUPT pc0vec (void);
+void pc0vec (void);
 
 #endif	/* _PC100_H */

@@ -1,3 +1,4 @@
+#ifdef UNIX
 /*
  * A "raw console" session manager.  This is sort of a high-speed version of
  * "curses" --- but uses the current terminal type, instead of either a dumb
@@ -6,12 +7,7 @@
  */
 
 /*lint -save -e10 -e19 -e36 -e18 -e652 */
-#ifdef __FreeBSD__
 #include <ncurses.h>
-#else
-#include <curses.h>
-#endif
-#include <term.h>
 #undef FALSE
 #undef TRUE
 #include "global.h"
@@ -21,10 +17,11 @@
 #undef tputs
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: rawcons.c,v 1.12 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: rawcons.c,v 1.15 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 #ifdef SM_RAW
+#include <term.h>
 
 /*
  * ought to share these... they're going to be identical between raw and curses
@@ -322,14 +319,14 @@ kbchar(int ir)
     int i;
 
     if (ir)
-	j_alarm(500);
+	kalarm(500);
     do
     {
-	if (pwait(&Keyboard) != 0 && ir)
+	if (kwait(&Keyboard) != 0 && ir)
 	    return -1;
     }
     while ((i = read(0, &ch, 1)) == 0 || (i == -1 && errno == EWOULDBLOCK));
-    j_alarm(0);
+    kalarm(0);
     if (i < 0)
     {
 	tputs("NOS PANIC: Lost keyboard\n");
@@ -416,3 +413,5 @@ struct sessmgr_sw raw_sessmgr =
 };
 
 #endif
+
+#endif		/* UNIX */

@@ -1,12 +1,12 @@
 #include "global.h"
+#ifdef RLOGINCLI
 #include "mbuf.h"
 #include "socket.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: rlogin.c,v 1.13 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: rlogin.c,v 1.14 1996/12/23 20:37:36 root Exp root $";
 #endif
 
-#ifdef RLOGINCLI
 static char *username = "guest";
 static char terminal[] = "ansi";
 static char *termspeed = "/38400";

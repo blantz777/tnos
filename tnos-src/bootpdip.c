@@ -24,13 +24,14 @@
  *   Reassignment to same machine if possible.
  */     
 #include "global.h"
+#ifdef BOOTPSERVER
 #include <time.h>	
 #include "arp.h"
 #include "bootpd.h"
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: bootpdip.c,v 1.11 1996/09/20 12:27:08 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: bootpdip.c,v 1.14 1997/01/19 21:13:05 root Exp root $";
 #endif
 
 /*lint -e740 */
@@ -141,7 +142,7 @@ struct drange_desc {
  * Globals.
  */
 
-int ifaceToArpMap[] = {
+static int ifaceToArpMap[] = {
         0, 		                        /* CL_NONE */
         ARP_ETHER, 	                        /* CL_ETHERNET */
         ARP_PRONET, 	                        /* CL_PRONET_10 */
@@ -165,11 +166,11 @@ int ifaceToArpMap[] = {
 
 
 static struct q                 rtabq;
-struct timer			da_timer;
+static struct timer		da_timer;
 char				bp_ascii[128];
 
 static void da_runtask (void *arg);
-struct q_elt *q_dequeue (struct q *queue);
+static struct q_elt *q_dequeue (struct q *queue);
 static void da_closeup (struct drange_desc *dr);
 static void dprint_addresses (struct drange_desc *dr);
 static int q_remove (struct q *source_queue,struct q_elt *qel);
@@ -373,7 +374,7 @@ da_task()
 			 * the next lookup. */
 
 			if(dr->dr_vstate == V_VERIFY){
-				if(now - dr->dr_rtime > arpPendtime){
+				if(now - dr->dr_rtime > (time_t) arpPendtime){
 					da_do_verify(dr, arpPendtime); /* Verify address. */
 					dr->dr_rtime = time(NULL); /* Set time stamp. */
 					if(dr->dr_raddr == NULLDADDR){ /* If at end... */
@@ -461,11 +462,11 @@ da_do_verify (struct drange_desc *dr, int pendtime)
 {
 	struct daddr *da, *dn;
 	struct iface *iface;
-	long now;
+	time_t now;
 	struct arp_tab *ap;
 	int16 arpType;
 	
- 	now = time(NULL);
+ 	now = time((time_t *)0);
  	iface = dr->dr_iface;
 	arpType = (int16) ifaceToArpMap[iface->type];
 
@@ -503,7 +504,7 @@ da_do_verify (struct drange_desc *dr, int pendtime)
 			/* Host did not respond to ARP.  If addr on reclaim
 			 * queue long enough, move it to the free queue.
 			 */
-			if(now - da->da_time >= pendtime){
+			if(now - da->da_time >= (time_t) pendtime){
 				(void) q_remove(&dr->dr_reclaimq, (struct q_elt *)da);
 				--dr->dr_rcount;
 				q_enqueue(&dr->dr_freeq,(struct q_elt *)da);
@@ -540,16 +541,16 @@ static int
 da_fill_reclaim (struct drange_desc *dr)
 {
         struct daddr *da;
-        long now;
+        time_t now;
 
-        now = time(NULL);
+        now = time((time_t *)0);
 
         while(dr->dr_rcount < RECLAIM_QUEUE_MAX){
 		/* Look at first address on used queue. */
                 da = (struct daddr *) dr->dr_usedq.head;
                 if(da == NULLDADDR)
 			return 0;    /* If used queue is empty, done filling. */
-                if(now - da->da_time < dr->dr_time_addrretry)
+                if(now - da->da_time < (time_t) dr->dr_time_addrretry)
                         return 0;
 
 		/* If the first element has responded to in ARP recently.
@@ -912,7 +913,7 @@ q_enqueue (struct q *queue, struct q_elt *elem)
  *      q_dequeue       ()
  *      Pull an element off of the head of a Q.
  */
-struct q_elt *
+static struct q_elt *
 q_dequeue (struct q *queue)
 {
         struct q_elt *elem;
@@ -1000,3 +1001,4 @@ build_hex_string (char *fromstr, int  len, char *tostr)
 #endif
 
 /*lint +e740 */
+#endif	/* BOOTPSERVER */

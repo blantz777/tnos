@@ -1,10 +1,11 @@
+#ifdef UNIX
 #include <stdio.h>
 #include <time.h>
 #include <sys/stat.h>
 #include "dirutil.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: glob.c,v 1.8 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: glob.c,v 1.9 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 
@@ -202,6 +203,7 @@ findfirst(const char *pat, struct ffblk *ff, int attr)
 		 ff, attr);
 }
 
+#if 0
 void
 findlast(struct ffblk *ff)
 {
@@ -211,3 +213,6 @@ findlast(struct ffblk *ff)
     j_free(ff->ff_pat);
     j_free(ff->ff_pfx);
 }
+#endif
+
+#endif	/* UNIX */

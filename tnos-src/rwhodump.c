@@ -4,7 +4,7 @@
 #include "trace.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: rwhodump.c,v 1.9 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: rwhodump.c,v 1.10 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 struct outmp {
@@ -57,7 +57,7 @@ struct mbuf **bpp;
 	cp = ctime(&rwhod.wd_sendtime);
 	cp[24] = '\0';
 	traceprintf(fp,"send %s  ",cp);
-	t = rwhod.wd_recvtime;
+	t = (int32) rwhod.wd_recvtime;
 	if(t / 86400)
 		traceprintf(fp,"%ld:",t/86400);
 	t %= 86400;

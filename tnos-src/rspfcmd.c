@@ -4,12 +4,9 @@
 #include "iface.h"
 #include "cmdparse.h"
 #include "rspf.h"
-#ifdef MSDOS
-#include "socket.h"
-#endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: rspfcmd.c,v 1.13 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: rspfcmd.c,v 1.14 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 #ifdef RSPF
@@ -36,7 +33,7 @@ extern int Ax25_autoroute;
 #endif
 
 
-static struct cmds DFAR Rspfcmds[] =
+static struct cmds Rspfcmds[] =
 {
 	{ "interface",		dointerface,	0, 0, NULLCHAR},
 	{ "message",		domessage,	0, 0, NULLCHAR},

@@ -5,84 +5,11 @@
  */
 
 #include "global.h"
-#ifdef MSDOS
-#include <dos.h>		/* TEMP */
-#endif
 #include "mbuf.h"
 #include "proc.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: mbuf.c,v 1.9 1996/08/29 12:11:16 root Exp root $";
-#endif
-
-#if !defined(TNOS_68K) && !defined(UNIX)
-/* Interrupt buffer pool */
-int Intqlen;			/* Number of free mbufs on Intq */
-struct mbuf *Intq;		/* Mbuf pool for interrupt handlers */
-struct mbuf *Garbq;		/* List of buffers freed at interrupt time */
-long Ibuffail;			/* Allocate failures */
-int Iminfree = -1;		/* minimum free buffers */
-
-
-void
-refiq ()
-{
-register struct mbuf *bp;
-char i_state;
-#ifdef	PI			/* Temp hack to satisfy PI DMA requirements */
-int32 dma_abs;		/* TEMP */
-int16 dma_page;		/* TEMP */
-#endif
-
-	/* Empty the garbage */
-	if (Garbq != NULLBUF) {
-		i_state = dirps ();
-		bp = Garbq;
-		Garbq = NULLBUF;
-		restore (i_state);
-		free_p (bp);
-	}
-	/* Replenish interrupt buffer pool *//* G1EMM and HB9RWM fix */
-	while ((Intqlen < Nibufs) && (Memthresh < availmem ())) {
-		if ((bp = alloc_mbuf (Ibufsize)) == NULLBUF)
-			break;
-#ifdef	PI	/* Temp hack to satisfy PI DMA requirements */
-		dma_abs = ((long) FP_SEG (bp->data) << 4) + (long) FP_OFF (bp->data);
-		dma_page = dma_abs >> 16;
-		if (((dma_abs + Ibufsize) >> 16) != dma_page) {
-			i_state = dirps ();
-			bp->next = Garbq;
-			Garbq = bp;
-			restore (i_state);
-			continue;
-		}
-#endif
-		i_state = dirps ();
-		bp->next = Intq;
-		Intq = bp;
-		Intqlen++;
-		restore (i_state);
-	}
-	if (Iminfree == -1)
-		Iminfree = Intqlen;
-}
-
-
-void
-iqstat ()
-{
-	tprintf ("Intqlen %u Ibufsize %u Iminfree %u Ibuffail %lu\n",
-		 Intqlen, Ibufsize, Iminfree, Ibuffail);
-}
-
-
-void
-iqclear ()
-{
-	Ibuffail = 0;
-	Iminfree = -1;
-}
-
+static char rcsid[] OPTIONAL = "$Id: mbuf.c,v 1.12 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 
@@ -95,38 +22,17 @@ alloc_mbuf (register int16 size)
 {
 register struct mbuf *bp;
 
-#ifndef UNIX
-	if (istate ()) {
-#endif
-		/* Interrupts are enabled, use the heap normally */
-		bp = (struct mbuf *) malloc ((unsigned) (size + sizeof (struct mbuf)));
+	/* Interrupts are enabled, use the heap normally */
+	bp = (struct mbuf *) malloc ((unsigned) (size + sizeof (struct mbuf)));
 
-		if (bp == NULLBUF)
-			return NULLBUF;
-		/* Clear just the header portion */
-		memset ((char *) bp, 0, sizeof (struct mbuf));
+	if (bp == NULLBUF)
+		return NULLBUF;
+	/* Clear just the header portion */
+	memset ((char *) bp, 0, sizeof (struct mbuf));
 
-		if ((bp->size = size) != 0)
-			bp->data = (unsigned char *) (bp + 1);
-		bp->refcnt++;
-#ifndef UNIX
-	}
-#endif
-#if !defined(TNOS_68K) && !defined(UNIX)
-	else {
-		/* Interrupts are off, use special interrupt buffer pool */
-		if (size > Ibufsize || Intq == NULLBUF) {
-			Ibuffail++;
-			return NULLBUF;
-		}
-		bp = Intq;
-		Intq = bp->next;
-		bp->next = NULLBUF;
-		Intqlen--;
-	}
-	if (Intqlen < Iminfree)
-		Iminfree = Intqlen;
-#endif
+	if ((bp->size = size) != 0)
+		bp->data = (unsigned char *) (bp + 1);
+	bp->refcnt++;
 	return bp;
 }
 
@@ -167,39 +73,8 @@ struct mbuf *bpnext;
 		bp->dup = NULLBUF;
 	}
 	/* Decrement reference count. If it has gone to zero, free it. */
-	if (--bp->refcnt <= 0) {
-#ifndef UNIX
-		if (istate ())
-#endif
-			free ((char *) bp);
-#if !defined(TNOS_68K) && !defined(UNIX)
-		else {
-			/* If the interrupt pool isn't full and this buffer
-			 * appears to have come from it, put it back.
-			 * Otherwise put it on the garbage list where it
-			 * will be freed by refiq() later with interrupts
-			 * enabled.
-			 *
-			 * This test handles the common special case of
-			 * an interrupt handler allocating a buffer and
-			 * then freeing it before returning (e.g., due to
-			 * a receive abort or CRC failure).
-			 */
-			bp->refcnt = 1;	/* Adjust */
-			if (bp->size == Ibufsize && Intqlen < Nibufs) {
-				bp->next = Intq;
-				bp->anext = NULLBUF;
-				bp->data = (unsigned char *) (bp + 1);
-				bp->cnt = 0;
-				Intq = bp;
-				Intqlen++;
-			} else {
-				bp->next = Garbq;
-				Garbq = bp;
-			}
-		}
-#endif
-	}
+	if (--bp->refcnt <= 0)
+		free ((char *) bp);
 	return bpnext;
 }
 
@@ -255,6 +130,7 @@ register int16 cnt;
 	for (cnt = 0; bp != NULLBUF; cnt++, bp = bp->anext) ;
 	return cnt;
 }
+
 
 /* Trim mbuf to specified length by lopping off end */
 void
@@ -424,7 +300,7 @@ char i_state;
 	if (bph == NULLBUFP || bp == NULLBUF)
 		return;
 
-	i_state = (char) dirps ();
+	i_state = (char) disable ();
 	if (*bph == NULLBUF) {
 		/* First one on chain */
 		*bph = bp;
@@ -433,7 +309,7 @@ char i_state;
 		p->next = bp;
 	}
 	restore (i_state);
-	psignal (bph, 1);
+	ksignal (bph, 1);
 }
 
 
@@ -477,7 +353,7 @@ char i_state;
 
 	if (q == NULLBUFP || bp == NULLBUF)
 		return;
-	i_state = (char) dirps ();
+	i_state = (char) disable ();
 	if (*q == NULLBUF) {
 		/* List is empty, stick at front */
 		*q = bp;
@@ -486,7 +362,7 @@ char i_state;
 		p->anext = bp;
 	}
 	restore (i_state);
-	psignal (q, 1);
+	ksignal (q, 1);
 }
 
 
@@ -499,7 +375,7 @@ char i_state;
 
 	if (q == NULLBUFP)
 		return NULLBUF;
-	i_state = (char) dirps ();
+	i_state = (char) disable ();
 	if ((bp = *q) != NULLBUF) {
 		*q = bp->anext;
 		bp->anext = NULLBUF;

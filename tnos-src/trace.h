@@ -22,7 +22,6 @@ struct tracecmd {
 	int val;		/* New setting for these bits */
 	int mask;		/* Mask of bits affected in trace word */
 };
-extern struct tracecmd Tracecmd[];	/* Defined in trace.c */
 
 /* List of address testing and tracing functions for each interface.
  * Entries are placed in this table by conditional compilation in main.c.
@@ -32,7 +31,7 @@ struct trace {
 	void (*tracef) (FILE *,struct mbuf **,int);
 };
 
-extern struct trace DFAR Tracef[];
+extern struct trace Tracef[];
 
 /* In trace.c: */
 void dump (struct iface *ifp,int direction,unsigned type,struct mbuf *bp);
@@ -40,9 +39,11 @@ void raw_dump (struct iface *ifp,int direction, struct mbuf *bp);
 void trace_log (struct iface *ifp,const char *fmt, ...);
 void shuttrace (void);
 
+#ifdef ARCNET
 /* In arcdump.c: */
 void arc_dump (FILE *fp,struct mbuf **bpp,int check);
 int arc_forus (struct iface *iface,struct mbuf *bp);
+#endif
 
 /* In arpdump.c: */
 void arp_dump (FILE *fp,struct mbuf **bpp);
@@ -51,9 +52,11 @@ void arp_dump (FILE *fp,struct mbuf **bpp);
 void ax25_dump (FILE *fp,struct mbuf **bpp,int check);
 int ax_forus (struct iface *iface,struct mbuf *bp);
 
+#ifdef PACKET
 /* In enetdump.c: */
 void ether_dump (FILE *fp,struct mbuf **bpp,int check);
 int ether_forus (struct iface *iface,struct mbuf *bp);
+#endif
 
 /* In icmpdump.c: */
 void icmp_dump (FILE *fp,struct mbuf **bpp,uint32 source,uint32 dest,int check);

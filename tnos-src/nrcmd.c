@@ -8,25 +8,23 @@
 #ifdef NETROM
 #include "ctype.h"
 #include "commands.h"
-#include <time.h>
-#ifdef MSDOS
-#include <dos.h>
-#endif
 #include "mbuf.h"
 #include "ax25.h"
 #include "mailbox.h"
 #include "netrom.h"
 #include "pktdrvr.h"
-#include "session.h"
 #include "files.h"
+#ifndef MSDOS
+#include "session.h"
+#endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: nrcmd.c,v 1.15 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: nrcmd.c,v 1.17 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 /*lint -esym(534,pax25) */
-int Nr_hidden = 1;
-unsigned Nr_sorttype = 1;
+static int Nr_hidden = 1;
+static unsigned Nr_sorttype = 1;
 char Nr4user[AXALEN];
 extern unsigned Nr_sorttype;
 extern int Nr_derate;
@@ -89,7 +87,7 @@ static int donrderate (int argc, char *argv[], void *p);
 static int doroutesort (int argc, char *argv[], void *p);
 static int donrhidden (int argc, char *argv[], void *p);
 static void doallinfo (void);
-struct iface *FindNrIface (char *name);
+static struct iface *FindNrIface (char *name);
 
 int donrneighbour (int argc, char *argv[], void *p);
 
@@ -97,7 +95,7 @@ extern int donr4tdisc (int argc, char *argv[], void *p);
 extern struct nr_bind *find_best (struct nr_bind * list, unsigned obso);
 extern void nrresetlinks (struct nrroute_tab *rp);
 
-static struct cmds DFAR Nrcmds[] =
+static struct cmds Nrcmds[] =
 {
 	{ "acktime",	 donracktime,	0,	0, NULLCHAR },
 	{ "alias",	 donralias,	0,	0, NULLCHAR },
@@ -338,7 +336,7 @@ int i, j, k, flow_tmp;
 
 
 /* Find the interface, and check if it is active for netrom */
-struct iface *
+static struct iface *
 FindNrIface (char *name)
 {
 struct iface *ifp;
@@ -743,7 +741,7 @@ donodetimer (int argc, char *argv[], void *p OPTIONAL)
 }
 
 
-/* nodetickproc is the old donodetick.   But, since it can call mspause, which is
+/* nodetickproc is the old donodetick.   But, since it can call kpause, which is
  * very very bad for timer functions :-( this has been converted to a server.
  */
 void
@@ -764,7 +762,7 @@ struct iface *ifp;
 			nr_bcnodes (ifp);
 		/* we want to delay after VERBOSE NETROM interfaces (except the last one) */
 		if ((ifp->flags & NR_VERBOSE) && (ifp->next))
-			mspause (5000);	/* this is needed to keep things hopping */
+			(void) kpause (5000);	/* this is needed to keep things hopping */
 	}
 
 	/* Restart timer */

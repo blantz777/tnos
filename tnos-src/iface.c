@@ -8,7 +8,9 @@
 #include "commands.h"
 #include "mbuf.h"
 #include "proc.h"
+#ifndef MSDOS
 #include "iface.h"
+#endif
 #ifdef ETHER
 #include "enet.h"
 #endif
@@ -16,12 +18,9 @@
 #include "pktdrvr.h"
 #include "nr4.h"
 #include "mailbox.h"
-#ifdef MSDOS
-#include "socket.h"
-#endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: iface.c,v 1.19 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: iface.c,v 1.22 1997/01/19 21:13:05 root Exp root $";
 #endif
 
 #ifdef NETROM
@@ -46,34 +45,34 @@ static int ifrxecho (int argc, char *argv[], void *p);
 #endif
 
 
-static const char DFAR subcommands[] = "valid subcommands:\n";
-static const char DFAR nochangeIP[] = "Cannot change IP address !\n";
-static const char DFAR setIPcall[] = "Can't set IP call\n";
-static const char DFAR setlinkaddr[] = "Can't set link address\n";
-static const char DFAR encaperr[] = "Encapsulation mode '%s' unknown\n";
-static const char DFAR notsametype[] = "'%s not the same type!\n";
-static const char DFAR showfmt[] = "%-10s IP addr %s MTU %u Metric %d Link encap ";
-static const char DFAR notset[] = "not set\n";
-static const char DFAR showlink[] = "           Link addr %s";
-static const char DFAR showsent[] = "           sent: ip %lu tot %lu idle %s\n";
-static const char DFAR showrecv[] = "           recv: ip %lu tot %lu idle %s\n";
-static const char DFAR showdescr[] = "           descr: %s";
-static const char DFAR detnope[] = "Can't detach loopback or encap interface\n";
-static const char DFAR showflags[] = "           flags 0x%lx trace 0x%x netmask 0x%08lx broadcast %s\n";
-static const char DFAR showforw[] = "           output forward to %s\n";
+static const char subcommands[] = "valid subcommands:\n";
+static const char nochangeIP[] = "Cannot change IP address !\n";
+static const char setIPcall[] = "Can't set IP call\n";
+static const char setlinkaddr[] = "Can't set link address\n";
+static const char encaperr[] = "Encapsulation mode '%s' unknown\n";
+static const char notsametype[] = "'%s not the same type!\n";
+static const char showfmt[] = "%-10s IP addr %s MTU %u Metric %d Link encap ";
+static const char notset[] = "not set\n";
+static const char showlink[] = "           Link addr %s";
+static const char showsent[] = "           sent: ip %lu tot %lu idle %s\n";
+static const char showrecv[] = "           recv: ip %lu tot %lu idle %s\n";
+static const char showdescr[] = "           descr: %s";
+static const char detnope[] = "Can't detach loopback or encap interface\n";
+static const char showflags[] = "           flags 0x%lx trace 0x%x netmask 0x%08lx broadcast %s\n";
+static const char showforw[] = "           output forward to %s\n";
 
 #ifdef AX25
-static const char DFAR showIPcall[] = "   IP call %s";
-static const char DFAR showlenirtt[] = "   Paclen %d   Irtt %lu\n";
-static const char DFAR showbctext[] = "           BCText: %s\n";
-static const char DFAR showremote[] = "           Remote call %s";
+static const char showIPcall[] = "   IP call %s";
+static const char showlenirtt[] = "   Paclen %d   Irtt %lu\n";
+static const char showbctext[] = "           BCText: %s\n";
+static const char showremote[] = "           Remote call %s";
 #ifdef AXIP
-static const char DFAR showremoteIP[] = "   Remote IP addr %s\n";
+static const char showremoteIP[] = "   Remote IP addr %s\n";
 #endif
 #endif
 
 #ifdef RXECHO
-static const char DFAR showrxecho[] = "         rx packets echoed to %s\n";
+static const char showrxecho[] = "         rx packets echoed to %s\n";
 #endif
 
 
@@ -89,7 +88,7 @@ extern uint32 *axipaddr;	/* table of IP addresses of AX.25 interfaces */
 
 
 /* Loopback pseudo-interface */
-struct iface DFAR Loopback =
+struct iface Loopback =
 {
 #ifdef ENCAP
 	&Encap,			/* Link to next entry */
@@ -152,7 +151,7 @@ struct iface DFAR Loopback =
 
 #ifdef ENCAP
 /* Encapsulation pseudo-interface */
-struct iface DFAR Encap =
+struct iface Encap =
 {
 	NULLIF,
 	"encap",		/* name		*/
@@ -211,9 +210,11 @@ struct iface DFAR Encap =
 
 
 
+#if defined(DRSI) || defined(EAGLE) || defined(PC_EC) || defined(HAPN) || defined(PC100)
 char Noipaddr[] = "IP address field missing, and ip address not set\n";
+#endif
 
-struct cmds DFAR Ifcmds[] =
+static struct cmds Ifcmds[] =
 {
 #ifdef AX25
 	{ "ax25",		ifax25,		0, 0, NULLCHAR },
@@ -290,6 +291,24 @@ struct iface *ifp;
 
 
 
+static int
+ishexaddr (char *str)
+{
+int k;
+int l = (int) strlen (str);
+
+	if (l < 8 || l > 10)
+		return 0;
+	if (!strncasecmp (str, "0x", 2))
+		return 1;
+	for (k = 0; k < 8; k++)	{
+		if (!isxdigit (str[k]))
+			return 0;
+	}
+	return 1;
+}
+
+
 /* Set interface IP address */
 static int
 ifipaddr (int argc OPTIONAL, char *argv[], void *p)
@@ -301,7 +320,7 @@ struct iface *ifp = p;
 		tputs (nochangeIP);
 		return 0;
 	}
-	ifp->addr = resolve (argv[1]);
+	ifp->addr = (ishexaddr (argv[1])) ? (uint32) htol (argv[1]) : resolve (argv[1]);
 	return 0;
 }
 
@@ -361,7 +380,8 @@ struct route *rp;
 	rp = rt_blookup (ifp->broadcast, 32);
 	if (rp != NULLROUTE && rp->iface == ifp)
 		(void) rt_drop (ifp->broadcast, 32);
-	ifp->broadcast = resolve (argv[1]);
+
+	ifp->broadcast = (ishexaddr (argv[1])) ? (uint32) htol (argv[1]): resolve (argv[1]);
 	(void) rt_add (ifp->broadcast, 32, 0L, ifp, 1L, 0L, 1);
 	return 0;
 }
@@ -382,7 +402,7 @@ struct route *rp;
 	if (rp != NULLROUTE)
 		(void) rt_drop (rp->target, rp->bits);
 
-	ifp->netmask = (uint32) htol (argv[1]);
+	ifp->netmask = (ishexaddr (argv[1])) ? (uint32) htol (argv[1]) : resolve (argv[1]);
 	(void) rt_add (ifp->addr, (unsigned) mask2width (ifp->netmask), 0L, ifp, 0L, 0L, 0);
 	return 0;
 }
@@ -640,7 +660,7 @@ struct arp_tab *ap, *ap1;
 	for (axr = Ax_routes; axr != NULLAXR; axr = axr1) {
 		axr1 = axr->next;	/* Save the next pointer */
 		if (axr->iface == ifp)
-			(void) ax_drop (axr->target, ifp);
+			(void) ax_drop (axr->target, ifp, AX_NONSETUP);
 		/* axr will be undefined after ax_drop() */
 	}
 #endif

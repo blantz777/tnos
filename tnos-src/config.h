@@ -6,7 +6,7 @@
  */
 
 /*
- * TNOS configuration for release 2.10
+ * TNOS configuration for release 2.21
  */
 #define ISUNIX		1	/* Compiling on a Unix-based machine */
 
@@ -32,7 +32,8 @@
 #define NNTPS		1	/* Include NNTP Server and client */
 #define NNTPFILTER	1	/* Include NNTP Bad word filtering support */
 #define RLOGINSERV	1	/* Include Rlogin server */
-#define FORTH		1	/* Include FORTH server/interpreter */
+#define BOOTPSERVER	1	/* Include BOOTP server */
+#define BOOTPCLIENT	1	/* Include BOOTP client */
 
 /*
  * Do you wish these assorted Servers?
@@ -140,7 +141,6 @@
 /*
  * Callbook Support
  */
-#undef  CALLBOOK		/* Simple (obsolete) IP callbook server */
 #define CALLCLI		1	/* An improved, generic IP callbook client */
 #define QRZCALLB	1	/* Include QRZ callbook support */
 
@@ -165,6 +165,8 @@
 /*
  * Assorted Software options
  */
+#define BROWSER		1	/* Include HTTP Browser client */
+#define FORTH		1	/* Include FORTH interpreter */
 #define SCRIPTING	1	/* Include Command Session scripting commands */
 #define CATALOG		1	/* Include cataloged strings on disk support */
 #define VERSION_ON_FILE	1	/* Include version string on disk support */
@@ -175,7 +177,7 @@
 #define SHELL		1	/* Include shell command support */
 #undef  LOG_GMT_TZ		/* Use GMT time for logfiles, not localtime */
 #define USE_TZOFFSET	1	/* Use a timezone offset timezone name */
-#undef  STRICT_CALL		/* Enforce valid calls for login & PBBS fwd */
+#define STRICT_CALL	1	/* Enforce valid calls for login & PBBS fwd */
 #define POOLED		1	/* Use POOLED memory allocs where possible */
 
 /*

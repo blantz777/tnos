@@ -18,7 +18,9 @@
 /* SLIP definitions */
 #define	NRS_ALLOC	40	/* Receiver allocation increment */
 
+#ifndef STX
 #define STX	0x02		/* frame start */
+#endif
 #define ETX 0x03		/* frame end */
 #define DLE	0x10		/* data link escape */
 #define NUL 0x0			/* null character */
@@ -45,7 +47,7 @@ struct nrs {
 	int (*get) (int);/* Routine to fetch input chars */
 };
 
-extern struct nrs Nrs[];
+extern struct nrs *Nrs;
 /* In nrs.c: */
 int nrs_raw (struct iface *iface,struct mbuf *bp);
 void nrs_recv (int dev,void *v1,void *v2);

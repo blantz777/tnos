@@ -23,7 +23,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pppipcp.c,v 1.11 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: pppipcp.c,v 1.12 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 /* These defaults are defined in the PPP RFCs, and must not be changed */
@@ -119,7 +119,7 @@ static struct fsm_constant_s ipcp_constants =
 /************************************************************************/
 
 /* "ppp <iface> ipcp" subcommands */
-static struct cmds DFAR IPcpcmds[] =
+static struct cmds IPcpcmds[] =
 {
 	{ "close",	doppp_close,	0, 0, NULLCHAR },
 	{ "listen",	doppp_passive,	0, 0, NULLCHAR },
@@ -134,7 +134,7 @@ static struct cmds DFAR IPcpcmds[] =
 
 
 /* { "ppp <iface> ipcp {local | remote}" subcommands */
-static struct cmds DFAR IPcpside_cmds[] =
+static struct cmds IPcpside_cmds[] =
 {
 	{ "address",	doipcp_address,		0, 0, NULLCHAR },
 	{ "compress",	doipcp_compress,	0, 0, NULLCHAR },

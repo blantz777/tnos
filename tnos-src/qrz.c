@@ -7,41 +7,38 @@
  only processes callsigns.
 */
 #include "global.h"
+#ifdef QRZCALLB
 #include "ctype.h"
-#include "commands.h"
-#ifdef MSDOS
-#include <io.h>
-#endif
 
 #define RECLEN 200
-#ifdef QRZCALLB
 #include "mbuf.h"
 #include "socket.h"
+#ifndef MSDOS
 #include "session.h"
-#ifdef XMS
-#include <dos.h>
+#else
+#include "hardware.h"
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: qrz.c,v 1.11 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: qrz.c,v 1.13 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 int cb_lookup (int s,char *,FILE *);
 
 /* does the actual lookup.   */
-int  qrzfind(char *,int s, FILE *);
+static int  qrzfind(char *,int s, FILE *);
 /* Parse QRZ data record.    */
-void parse_record(char *, int s);
+static void parse_record(char *, int s);
 /* Format QRZ Database Date. */
-void formatdate(char *);
+static void formatdate(char *);
 /* Scan a QRZ record for the next field */
 static char *scan_field(char *cp, char fieldbuf[], int fieldlen);
 
 /* Gobal variables. */
-char pretty_date[12];
-char prettycall[7];
-char *qrzdir = NULLCHAR;
-char *qrzdrv = NULLCHAR;
+static char pretty_date[12];
+static char prettycall[7];
+static char *qrzdir = NULLCHAR;
+static char *qrzdrv = NULLCHAR;
 
 /*     Taken from the QRZ CD-ROM disk.
  *     This block is located at the start of each index
@@ -86,7 +83,7 @@ FILE *fp;
 }
 
 /*lint -esym(550,numkeys) */
-int qrzfind(char *call_in, int s, FILE *fpout OPTIONAL)
+static int qrzfind(char *call_in, int s, FILE *fpout OPTIONAL)
 {
 index_header     idxhdr;
 old_index_header oldidxhdr;
@@ -228,7 +225,7 @@ char         call[8];
    bufptr      = MK_FP((unsigned int)fpos&0xFFFF, 0);
    if ((int)(fpos>>16) != size)  /* err, or not enough paras avail, so use malloc */
 #endif
-   bufptr      = malloc((unsigned) workbufsize);           /* Get space for buffer */
+   bufptr      = mallocw((unsigned) workbufsize);           /* Get space for buffer */
    if (bufptr == NULL) {     /* no space */
       usprintf(s,"No space for %d byte buffer.\n",workbufsize);
       fclose(fp);
@@ -372,7 +369,7 @@ scan_field(char *cp, char fieldbuf[], int fieldlen)
   return(cp);
 }
 
-void parse_record(char *record, int s) {
+static void parse_record(char *record, int s) {
 /*
  *    Standard Record Format
  */
@@ -464,7 +461,7 @@ int  rc;
   return;
 }
 
-void formatdate(char *date){
+static void formatdate(char *date){
 char year[5];
 char rest[4];
 int  mon = 0;

@@ -27,11 +27,8 @@
 #include "iface.h"
 #ifdef UNIX
 #include "unixasy.h"
-#ifdef BSD
-#include <errno.h>
-#endif
 #else
-#include "i8250.h"
+#include "n8250.h"
 #endif
 #include "asy.h"
 #include "tty.h"
@@ -42,7 +39,7 @@
 #include "trace.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: dialer.c,v 1.17 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: dialer.c,v 1.20 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 #define MIN_INTERVAL	5L
@@ -70,7 +67,7 @@ static int dodial_status (int argc, char *argv[], void *p);
 static int dodial_wait (int argc, char *argv[], void *p);
 
 
-static struct cmds DFAR dial_cmds[] =
+static struct cmds dial_cmds[] =
 {
 	{ "",		dodial_nothing,		0, 0, ""},
 	{ "begin",	dodial_begin,		0, 1, "begin"},
@@ -124,7 +121,7 @@ int s;
 	if (ifp->supv != NULLPROC) {
 		while (ifp->supv != NULLPROC) {
 			alert (ifp->supv, EABORT);
-			pwait (NULL);
+			kwait (NULL);
 		}
 		tprintf ("dialer terminated on %s\n", argv[1]);
 	}
@@ -200,10 +197,10 @@ int s;
 		}
 		last_wait = secclock ();
 		if (wait_for != 0L) {
-			alarm (wait_for * 1000L);
-			if (pwait (&(ifp->supv)) == EABORT)
+			kalarm (wait_for * 1000L);
+			if (kwait (&(ifp->supv)) == EABORT)
 				break;
-			alarm (0L);	/* clear alarm */
+			kalarm (0L);	/* clear alarm */
 		}
 	}
 
@@ -274,7 +271,7 @@ int save_output = Curproc->output;
 		LineCounter++;
 		strcpy (intmp, inbuff);
 		rip (intmp);
-#if DIALDEBUG
+#ifdef DIALDEBUG
 		log (-1, "%s dialer: %s", ifp->name, intmp);
 #endif
 		if ((result = cmdparse (dial_cmds, inbuff, ifp)) != 0) {
@@ -312,7 +309,7 @@ int save_output = Curproc->output;
 	/* Wait for awhile, so the user can read the screen,
 	 * AND to give it time to send some packets on the new connection!
 	 */
-	mspause (10000L);
+	(void) kpause (10000L);
 	freesession (sp);
 	Curproc->input = save_input;
 	Curproc->output = save_output;
@@ -369,7 +366,7 @@ struct mbuf *bp;
 		for (cp = argv[1]; *cp != '\0'; cp++) {
 			bp = qdata ((unsigned char *) cp, 1);
 			(void) asy_send (ifp->dev, bp);
-			mspause (cdelay);
+			(void) kpause (cdelay);
 		}
 	} else {
 		bp = qdata ((unsigned char *) argv[1], (int16) strlen (argv[1]));
@@ -439,7 +436,7 @@ register int c = -1;
 	if (Skip[(int) Depth])
 		return 0;
 
-	alarm (atol (argv[1]));
+	kalarm (atol (argv[1]));
 
 	if (argc == 2) {
 		tprintf ("wait %ld\nimsg <", atol (argv[1]));
@@ -447,7 +444,7 @@ register int c = -1;
 			tputc (c &= 0x7F);
 			tflush ();
 		}
-		alarm (0L);
+		kalarm (0L);
 		tputs (">\n");
 		return 0;
 	} else {
@@ -476,7 +473,7 @@ register int c = -1;
 						speed *= 10;
 						speed += (int16) (c - '0');
 					} else {
-						alarm (0L);
+						kalarm (0L);
 						tputs ("> ok\n");
 						return asy_speed (ifp->dev, speed);
 					}
@@ -487,7 +484,7 @@ register int c = -1;
 			}
 		}
 	}
-	alarm (0L);
+	kalarm (0L);
 	tprintf ("> %s\n", (c == -1 ? "failed" : "ok"));
 	return (c == -1);
 }

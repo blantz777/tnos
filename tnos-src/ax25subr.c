@@ -12,7 +12,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ax25subr.c,v 1.10 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ax25subr.c,v 1.12 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 struct ax25_cb *Ax25_cb;
@@ -37,8 +37,8 @@ int32 Blimit = 30;		/* Retransmission backoff limit */
  */
 struct ax25_cb *
 find_ax25 (local, theremote, iface)
-char *local;
-char *theremote;
+const char *local;
+const char *theremote;
 struct iface *iface;
 {
 register struct ax25_cb *axp;
@@ -102,6 +102,8 @@ struct ax25_cb *axlast = NULLAX25;
 	free_q (&axp->txq);
 	free_q (&axp->rxasm);
 	free_q (&axp->rxq);
+	if (axp->route)
+		free (axp->route);
 	free ((char *) axp);
 }
 
@@ -122,6 +124,7 @@ struct iface *iface;
 {
 register struct ax25_cb *axp;
 struct ifax25 *ifax;
+struct ax_route *axr;
 
 	if ((theremote == NULLCHAR) || (local == NULLCHAR))
 		return NULLAX25;
@@ -135,6 +138,14 @@ struct ifax25 *ifax;
 	/*fill in 'defaults'*/
 	memcpy (axp->local, local, AXALEN);
 	memcpy (axp->remote, theremote, AXALEN);
+
+	if ((axr = ax_lookup (NULLCHAR, theremote, iface, AX_SETUP)) != NULLAXR)	{
+		axp->route = (struct ax_route *) callocw (1, sizeof (struct ax_route));
+		memcpy (axp->route, axr, sizeof (struct ax_route));
+		if (axr->type == AX_SETUP)
+			(void) ax_drop (theremote, iface, AX_SETUP);
+	}
+
 #ifdef AXNEGOTIATION
 	if (AXNegotiation)
 		axp->local[AXALEN - 1] &= ~AXN;
@@ -310,7 +321,7 @@ register int control;
 }
 
 
-#if !defined(TNOS_68K) && !defined(UNIX)
+#ifdef MSDOS
 void
 lapb_garbage (red)
 int red;

@@ -19,12 +19,9 @@
 #include "ppppap.h"
 #include "pppipcp.h"
 #include "cmdparse.h"
-#ifdef MSDOS
-#include "socket.h"
-#endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pppcmd.c,v 1.14 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: pppcmd.c,v 1.15 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 
@@ -45,7 +42,7 @@ static int dotry_terminate (int argc, char *argv[], void *p);
 
 
 /* "ppp" subcommands */
-static struct cmds DFAR Pppcmds[] =
+static struct cmds Pppcmds[] =
 {
 	{ "ipcp",	doppp_ipcp,	0, 0, NULLCHAR },
 	{ "lcp",	doppp_lcp,	0, 0, NULLCHAR },
@@ -57,7 +54,7 @@ static struct cmds DFAR Pppcmds[] =
 
 
 /* { "ppp <iface> <ncp> try" subcommands */
-static struct cmds DFAR PppTrycmds[] =
+static struct cmds PppTrycmds[] =
 {
 	{ "configure",	dotry_req,	0, 0, NULLCHAR },
 	{ "failure",	dotry_nak,	0, 0, NULLCHAR },
@@ -66,7 +63,7 @@ static struct cmds DFAR PppTrycmds[] =
 };
 
 
-static const char *DFAR PPPStatus[] =
+static const char *PPPStatus[] =
 {
 	"Physical Line Dead",
 	"Establishment Phase",
@@ -76,7 +73,7 @@ static const char *DFAR PPPStatus[] =
 };
 
 
-static const char *DFAR NCPStatus[] =
+static const char *NCPStatus[] =
 {
 	"Closed",
 	"Listening -- waiting for remote host to attempt open",
@@ -100,39 +97,39 @@ static const char *DFAR NCPStatus[] =
 
 #else /* CATALOG */
 
-static const char DFAR ifaceunk[] = "%s: Interface unknown\n";
-static const char DFAR notPPP[] = "%s: not a PPP interface\n";
-static const char DFAR syntaxPPP[] = "ppp <iface> required\n";
-static const char DFAR PPPtracing[] = "PPP tracing";
+static const char ifaceunk[] = "%s: Interface unknown\n";
+static const char notPPP[] = "%s: not a PPP interface\n";
+static const char syntaxPPP[] = "ppp <iface> required\n";
+static const char PPPtracing[] = "PPP tracing";
 
 #endif /* CATALOG */
 
-static const char DFAR stat1[] = "%10lu In,  %10lu Flags,%6u ME, %6u FE, %6u CSE, %6u other\n";
-static const char DFAR stat2[] = "\t\t%6u Lcp,%6u Pap,%6u IPcp,%6u Unknown\n";
-static const char DFAR stat3[] = "%10lu Out, %10lu Flags,%6u ME, %6u Fail\n";
-static const char DFAR stat4[] = "\t\t%6u Lcp,%6u Pap,%6u IPcp\n";
-static const char DFAR PAPstr[] = "PAP %s\n";
-static const char DFAR LCPstr[] = "LCP %s\n";
-static const char DFAR header[] = "\t\t MRU\t ACCM\t\t AP\t PFC  ACFC Magic\n\tLocal:\t";
-static const char DFAR yes[] = "Yes ";
-static const char DFAR no[] = "No  ";
-static const char DFAR unused[] = "unused\n";
-static const char DFAR none[] = "None\t";
-static const char DFAR none2[] = "none";
-static const char DFAR papmessage[] = "\tMessage: '%s'\n";
-static const char DFAR IPCPstr[] = "IPCP %s\n";
-static const char DFAR localaddr[] = "\tlocal IP address: %s";
-static const char DFAR remoteaddr[] = "  remote IP address: %s\n";
-static const char DFAR ipcpstatstr[] = "   %s\tTCP header compression enabled: slots = %d, flag = 0x%02x\n";
-static const char DFAR badval[] = "Value %s (%d) must be > 0\n";
-static const char DFAR intstr[] = "%d\n";
-static const char DFAR longstr[] = "%d\n";
-static const char DFAR openfor[] = "\t(open for %s)";
-static const char DFAR hexstr[] = "0x%08lx%c";
-static const char DFAR hexstr2[] = "0x%04x\t";
-static const char DFAR paptab[] = "Pap\t";
-static const char DFAR remotestr[] = "\tRemote:\t";
-static const char DFAR int4str[] = "%4d\t";
+static const char stat1[] = "%10lu In,  %10lu Flags,%6u ME, %6u FE, %6u CSE, %6u other\n";
+static const char stat2[] = "\t\t%6u Lcp,%6u Pap,%6u IPcp,%6u Unknown\n";
+static const char stat3[] = "%10lu Out, %10lu Flags,%6u ME, %6u Fail\n";
+static const char stat4[] = "\t\t%6u Lcp,%6u Pap,%6u IPcp\n";
+static const char PAPstr[] = "PAP %s\n";
+static const char LCPstr[] = "LCP %s\n";
+static const char header[] = "\t\t MRU\t ACCM\t\t AP\t PFC  ACFC Magic\n\tLocal:\t";
+static const char yes[] = "Yes ";
+static const char no[] = "No  ";
+static const char unused[] = "unused\n";
+static const char none[] = "None\t";
+static const char none2[] = "none";
+static const char papmessage[] = "\tMessage: '%s'\n";
+static const char IPCPstr[] = "IPCP %s\n";
+static const char localaddr[] = "\tlocal IP address: %s";
+static const char remoteaddr[] = "  remote IP address: %s\n";
+static const char ipcpstatstr[] = "   %s\tTCP header compression enabled: slots = %d, flag = 0x%02x\n";
+static const char badval[] = "Value %s (%d) must be > 0\n";
+static const char intstr[] = "%d\n";
+static const char longstr[] = "%d\n";
+static const char openfor[] = "\t(open for %s)";
+static const char hexstr[] = "0x%08lx%c";
+static const char hexstr2[] = "0x%04x\t";
+static const char paptab[] = "Pap\t";
+static const char remotestr[] = "\tRemote:\t";
+static const char int4str[] = "%4d\t";
 
 
 int PPPtrace;

@@ -41,6 +41,7 @@
  */
 
 #include "global.h"
+#ifdef DRSI
 #include <dos.h>
 #include <time.h>
 #include "mbuf.h"
@@ -55,7 +56,7 @@
 #include "devparam.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: drsi.c,v 1.10 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: drsi.c,v 1.12 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 static int32 dr_ctl (struct iface *iface,int cmd,int set,int32 val);
@@ -81,7 +82,7 @@ static void tx_fsm (struct drchan *hp);
 static void write_ctc (unsigned port,unsigned reg,unsigned val);
 
 struct DRTAB Drsi[DRMAX];	/* Device table - one entry per card */
-INTERRUPT (*Drhandle[]) (void) = { dr0vec };  /* handler interrupt vector table */
+void (*Drhandle[]) (void) = { dr0vec };  /* handler interrupt vector table */
 struct drchan Drchan[2*DRMAX];	 /* channel table - 2 entries per card */
 int16 Drnbr;
 
@@ -188,7 +189,7 @@ register struct drchan *hp;
 	register int base = hp->base;
 	char st, i_state;
 
-	i_state = dirps();	 /* disable interrupts */
+	i_state = disable ();	 /* disable interrupts */
 	hp->exints++;
 
 	st = read_scc(base+CTL,R0);     /* Fetch status */
@@ -247,7 +248,7 @@ static void
 rx_fsm(hp)
 struct drchan *hp;
 {
-	char i_state = dirps();
+	char i_state = disable ();
 
 	hp->rxints++;
 	(*hp->rx_state)(hp);
@@ -381,7 +382,7 @@ static void
 tx_fsm(hp)
 struct drchan *hp;
 {
-	char i_state = dirps();
+	char i_state = disable ();
 	if(hp->tstate != DEFER && hp->tstate)
 		hp->txints++;
 	(*hp->tx_state)(hp);
@@ -602,7 +603,7 @@ unsigned port,reg,val;
 	char i_state;
 	int16 base = port;
 	
-	i_state = dirps();
+	i_state = disable ();
 	/* Select register */
 	outportb(base+Z8536_MASTER,(char)reg);
 	outportb(base+Z8536_MASTER,(char)val);
@@ -617,7 +618,7 @@ unsigned port, reg;
 	char c,i_state;
 	int16 i,base = port;
 	
-	i_state = dirps();
+	i_state = disable ();
 	/* Select register */
         outportb(base+Z8536_MASTER,(char)(reg&0xFF));
 	/* Delay for a short time to allow 8536 to settle */
@@ -639,7 +640,7 @@ register struct drchan *hp;
 
 	/* Initialize 8530 channel for SDLC operation */
 	base = hp->base;
-	i_state = dirps();
+	i_state = disable ();
 
 	switch(base & 2){
 	case 2:
@@ -799,9 +800,10 @@ unsigned port;
  * argv[10]: Second IP address, optional (defaults to Ip_addr)
  */
 int
-dr_attach(argc,argv)
+dr_attach(argc,argv,p)
 int argc;
 char *argv[];
+void *p;
 {
 	register struct iface *if_pca,*if_pcb;
 	struct drchan *hp;
@@ -1016,7 +1018,7 @@ struct mbuf *bp;
 {
 	char kickflag;
 	struct drchan *hp;
-	char i_st = dirps();
+	char i_st = disable ();
 	
 	dump(iface,IF_TRACE_OUT,CL_AX25,bp);
 	iface->rawsndcnt++;
@@ -1111,4 +1113,5 @@ int32 val;
 	return -1;
 }
 
+#endif /* DRSI */
 #endif /* MSDOS */

@@ -17,7 +17,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: lzw.c,v 1.12 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: lzw.c,v 1.13 1996/12/23 22:44:37 root Exp root $";
 #endif
 
 static void fastencode (struct usock * up, char data);
@@ -209,7 +209,7 @@ register unsigned int i, j;
 			}
 			++j;
 		}
-		pwait (NULL);
+		kwait (NULL);
 		++i;
 		j = 0;
 	}
@@ -284,7 +284,7 @@ register int16 cnt, h;
 		addtobuffer (up, ZCC);
 		cleartbl (lzw);
 	}
-	pwait (NULL);
+	kwait (NULL);
 }
 
 

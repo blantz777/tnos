@@ -13,7 +13,7 @@
 #include "icmp.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ip.c,v 1.12 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ip.c,v 1.14 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 static struct mbuf *fraghandle (struct ip * ip, struct mbuf * bp);
@@ -50,7 +50,7 @@ struct mib_entry Ip_mib[20] =
 
 
 struct reasm *Reasmq;
-struct raw_ip *Raw_ip;
+static struct raw_ip *Raw_ip = NULLRIP;
 
 #define	INSERT	0
 #define	APPEND	1
@@ -540,7 +540,7 @@ freefrag (struct frag *fp)
 
 
 
-#if !defined(UNIX) && !defined(TNOS_68K)
+#ifdef MSDOS
 /* In red alert mode, blow away the whole reassembly queue. Otherwise crunch
  * each fragment on each reassembly descriptor
  */

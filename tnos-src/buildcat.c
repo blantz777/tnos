@@ -1,10 +1,11 @@
 #include <stdio.h>
 #include <time.h>
 #include <string.h>
+#include <stdlib.h>
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: buildcat.c,v 1.11 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: buildcat.c,v 1.13 1997/01/19 21:13:05 root Exp root $";
 #endif
 
 #define DATFILE		"catalog.dat"
@@ -17,8 +18,11 @@ static char rcsid[] OPTIONAL = "$Id: buildcat.c,v 1.11 1996/09/04 01:34:13 root 
 #define CTL		'@'
 #define DOSEOF		('Z' - CTL)
 
+int CATALOGPADDING = 10;
+
+
 int
-main (void)
+main (int argc, char *argv[])
 {
 int theindex = 1;
 int firstfile = 1;
@@ -27,11 +31,30 @@ char input[1024];
 char *cp, *cp2;
 FILE *in, *cat, *header;
 time_t now;
+int padding;
+long originalsize = 0;
 
+	/* check to see if an optional padding override is being given */
+	if (argc > 1)	{
+		CATALOGPADDING = atoi (argv[1]);
+		if (!CATALOGPADDING)
+			CATALOGPADDING = 1;
+	}
+	if (CATALOGPADDING != 1)
+		printf ("--- buildcat: Using padding offset of %d...\n", CATALOGPADDING);
+	
 	/* open the input data file */
 	if ((in = fopen (DATFILE, "rt")) == NULLFILE)	{
 		printf ("buildcat: can't open '%s'\n", DATFILE);
 		return (1);
+	}
+
+	/* now, look for an existing file. If found, save it's size */
+	if ((cat  = fopen (NOSDIR CATFILE, "rb")) != NULLFILE)	{
+		fseek (cat, 0, SEEK_END);
+		originalsize = ftell (cat);
+		fclose (cat);
+		originalsize /= 256;
 	}
 
 	/* open the output catalog file */
@@ -52,6 +75,9 @@ time_t now;
 		" * Catalog header file for TNOS %s\n *\n * Built on %s *\n * Do NOT modify this file!\n *\n"
 		" * Instead, properly modify the '%s' file and execute 'buildcat'\n *\n */\n\n",
 		LABEL, LABEL, VERSION, ctime (&now), DATFILE);
+
+	if (CATALOGPADDING != 1)
+		fprintf (header, "/* Padding each file to a multiple of %d */\n\n", CATALOGPADDING);
 
 	/* and place an identification record as the first one in the cat file */
 	memset (buffer, 0, 256);
@@ -77,7 +103,20 @@ time_t now;
 			if ((cp = strchr(&input[1], '.')) != NULLCHAR)
 				*cp = 0;
 			/* add it to the header file */
+			padding = 0;
+			if (theindex != 1)	{
+				while (theindex % CATALOGPADDING)	{
+					memset (buffer, 0, 256);
+					strcpy (buffer, "Undefined catalog string!\n");
+					fwrite (buffer, 1, 256, cat);
+					theindex++;
+					padding++;
+				}
+			}
 			fprintf (header, "#define %s_catalog %d\n", &input[1], theindex);
+			if (padding)
+				fprintf (header, "\t/* There are %d available strings in %s.c - filled with padding */\n",
+					padding, &input[1]);
 			firstfile = 0;
 			continue;
 		}
@@ -136,7 +175,9 @@ time_t now;
 	fclose (in);
 
 	/* tell the user all is well */
-	printf ("-- buildcat: catalog file building complete! --\n");
+	if (originalsize && originalsize != theindex)
+		printf ("--- buildcat: new catalog file size differs from previous one!\n");
+	printf ("--- buildcat: catalog file building complete!\n");
 	return 0;
 }
 

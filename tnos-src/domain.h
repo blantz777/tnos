@@ -55,8 +55,6 @@ struct dserver {
 	int32 timeouts;		/* Query timeouts (misses) */
 };
 #define	NULLDOM	(struct dserver *)0
-extern struct dserver *Dlist;
-extern int Dsocket;		/* Socket to use for domain queries */
 
 /* Round trip timing parameters */
 #ifndef AGAIN
@@ -89,7 +87,9 @@ struct dhdr {
 	char rd;		/* Recursion desired */
 	char ra;		/* Recursion available */
 	char rcode;		/* Response code */
+#ifndef NO_ERROR
 #define	NO_ERROR	0
+#endif
 #define	FORMAT_ERROR	1
 #define	SERVER_FAIL	2
 #define	NAME_ERROR	3
@@ -183,7 +183,6 @@ extern int DVerbose;
 /* In domain.c */
 void free_rr (struct rr *rrlp);
 struct rr *inverse_a (uint32 ip_address);
-struct rr *resolve_rr (const char *dname,int16 dtype,int recurse);
 char *resolve_a (uint32 ip_address, int shorten);
 struct rr *resolve_mailb (const char *name);
 int add_nameserver (uint32 address,int timeout);

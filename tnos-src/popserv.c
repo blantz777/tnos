@@ -7,9 +7,9 @@
  */
 
 #include "global.h"
+#ifdef POP
 #include <sys/stat.h>
 #include <setjmp.h>
-#ifdef POP
 #include "mbuf.h"
 #include "socket.h"
 #include "proc.h"
@@ -20,7 +20,7 @@
 #include "commands.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: popserv.c,v 1.16 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: popserv.c,v 1.17 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 extern char Nospace[];

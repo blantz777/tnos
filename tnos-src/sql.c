@@ -1,14 +1,13 @@
 #include "global.h"
+#ifdef SQL
 #include "commands.h"
 #include "socket.h"
 #include "sql.h"
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: sql.c,v 1.9 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: sql.c,v 1.11 1996/12/29 02:47:22 root Exp root $";
 #endif
-
-#ifdef SQL
 
 static char *SQL_HOST;
 static char *SQL_DATABASE;
@@ -174,7 +173,7 @@ int retries;
 	for (retries = 0; retries < SQLRETRIES; retries++) {
 		if (msqlQuery (sock, query) != -1)
 			break;
-		(void) mspause (500);
+		(void) kpause (500);
 	}
 	if (retries == SQLRETRIES)	{
 		sql_error ();
@@ -331,7 +330,7 @@ int retries;
 	for (retries = 0; retries < SQLRETRIES; retries++)	{
 		if ((sock = sql_open (SQL_DATABASE)) != -1)
 			break;
-		(void) mspause (500);
+		(void) kpause (500);
 	}
 	if (retries == SQLRETRIES)	{
 		sql_error ();

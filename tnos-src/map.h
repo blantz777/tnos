@@ -32,6 +32,12 @@
 #define BBSEXPORT_VAL		0x08
 #define BBSIMPORT_OFF		5
 #define BBSIMPORT_VAL		0x10
+#define BOOTPCLIENT_OFF		13
+#define BOOTPCLIENT_VAL		0x40
+#define BOOTPSERVER_OFF		11
+#define BOOTPSERVER_VAL		0x02
+#define BROWSER_OFF		13
+#define BROWSER_VAL		0x80
 #define CALLBOOK_OFF		12
 #define CALLBOOK_VAL		0x80
 #define CALLCLI_OFF		12
@@ -74,6 +80,8 @@
 #define FILECMDS_VAL		0x40
 #define FOQ_CMDS_OFF		3
 #define FOQ_CMDS_VAL		0x08
+#define FORTH_OFF		17
+#define FORTH_VAL		0x08
 #define FTPTDISC_OFF		17
 #define FTPTDISC_VAL		0x40
 #define GATECMDS_OFF		3
@@ -124,8 +132,6 @@
 #define MBXTDISC_VAL		0x02
 #define MONITOR_OFF		17
 #define MONITOR_VAL		0x10
-#define MULTITASK_OFF		13
-#define MULTITASK_VAL		0x40
 #define NETROM_OFF		10
 #define NETROM_VAL		0x04
 #define NNTPFILTER_OFF		2
@@ -228,14 +234,10 @@
 #define STATS_TFC_VAL		0x04
 #define STATS_USE_OFF		11
 #define STATS_USE_VAL		0x40
-#define STKTRACE_OFF		11
-#define STKTRACE_VAL		0x01
 #define STRICT_CALL_OFF		16
 #define STRICT_CALL_VAL		0x02
 #define STRICT_HTTPCALL_OFF	1
 #define STRICT_HTTPCALL_VAL	0x20
-#define SWATCH_OFF		11
-#define SWATCH_VAL		0x02
 #define TCPACCESS_OFF		7
 #define TCPACCESS_VAL		0x01
 #define TCPGATE_OFF		1
@@ -254,8 +256,6 @@
 #define TTYCALL_VAL		0x40
 #define TUTOR_OFF		0
 #define TUTOR_VAL		0x10
-#define UMB_OFF			13
-#define UMB_VAL			0x20
 #define UNIX_SOCKETS_OFF	15
 #define UNIX_SOCKETS_VAL	0x20
 #define USEPOP3_OFF		7
@@ -276,8 +276,12 @@
 #define XMODEM_VAL		0x10
 #define XSERVER_OFF		0
 #define XSERVER_VAL		0x04
-#define XSPAWN_OFF		13
-#define XSPAWN_VAL		0x80
+
+/* The following are unused - use these next */
+#define UNUSED1_OFF		11	/* was STKTRACE */
+#define UNUSED1_VAL		0x01
+#define UNUSED2_OFF		13	/* was UMB */
+#define UNUSED2_VAL		0x20
 
 #define MAPLENGTH 18
 

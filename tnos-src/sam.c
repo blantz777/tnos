@@ -1,31 +1,32 @@
+#ifdef MSDOS
 #include "global.h"
+#ifdef SAMCALLB
 #include "commands.h"
 #include "mbuf.h"
 #include "socket.h"
 #include "session.h"
-#include "proc.h"
 #include "netuser.h"
+#include "proc.h"
 #include "tty.h"
 #include "samapi.h"			/* samapi interface spec */
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: sam.c,v 1.9 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: sam.c,v 1.10 1996/12/23 20:37:36 root Exp root $";
 #endif
 
-#ifdef SAMCALLB
 /*
  * functions in samlib.c
  */
 
 int LocateSam(void);
-int CallSam(int cmd, void far *cmdbuf, void far *rspbuf);
+int CallSam(int cmd, void *cmdbuf, void *rspbuf);
 extern char *Callserver;  /* buckbook.c */
 extern int usesplit;
 int cb_lookup (int s,char *str,FILE *fp);
 static char Nofind[] = "*** Call not found in SAM database of %s as of %s\n\n";
 static char callhdr[] = "Amateur Radio Callsign: %s  (%s Class)  born in 19%s\n";
 int SAMoutbytes = 0;
-extern void *malloc (unsigned nb);
+extern void *mallocw (unsigned nb);
 extern void leadingCaps (char *str, int mode);
 
 
@@ -138,7 +139,7 @@ char *name, from[8], *cp;
 	if (cb_look (from, &sam_in, &sam_out, &err) || err == SerrNotFound)
 		return ((char *) 0);
 	 
-	name = malloc(strlen(sam_out.d.FirstName) + strlen(sam_out.d.LastName) + 7);
+	name = mallocw(strlen(sam_out.d.FirstName) + strlen(sam_out.d.LastName) + 7);
 	if (name)	{
 		leadingCaps (&sam_out.d.FirstName[1], 1);
 		leadingCaps (&sam_out.d.LastName[1], 0);
@@ -232,3 +233,4 @@ char *class;
 #endif
 
 
+#endif	/* MSDOS */

@@ -19,13 +19,10 @@
 #include "ctype.h"
 #include "commands.h"
 #include "files.h"
-#ifdef BSD
-#include <errno.h>
-#endif
-#include <time.h>
 #ifdef MSDOS
 #include <io.h>
-#include <dir.h>
+#else
+#include <time.h>
 #endif
 #include "ftpserv.h"
 #include "smtp.h"
@@ -37,7 +34,7 @@
 #include "color.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: bmutil.c,v 1.30 1996/09/20 12:27:08 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: bmutil.c,v 1.36 1997/02/01 16:56:31 root Exp root $";
 #endif
 
 #ifndef UNIX
@@ -51,9 +48,9 @@ static char rcsid[] OPTIONAL = "$Id: bmutil.c,v 1.30 1996/09/20 12:27:08 root Ex
 #define		MYBUF	1024
 #endif
 
-void readareas (const char *name);
+static void readareas (const char *name);
 void freeareas (void);
-int is_area2 (const char *name);
+static int is_area2 (const char *name);
 
 extern int mbx_data (struct mbx * m, struct list * cclist, char *extra, int returnreceipt);
 extern int dombroute (int argc, char *argv[], void *p);
@@ -61,12 +58,12 @@ extern void updateCtl (const char *who, struct let * info);
 extern int makeBBSbid (char *bid, int bidlen, char *line, int ours);
 
 #ifdef SAMCALLB
-extern char DFAR *cb_lookname (char *);
+extern char *cb_lookname (char *);
 #endif
 
 #ifdef MAILCMDS
 char Badmsg[] = "Invalid Message number %d\n";
-char Badrange[] = "Invalid Message range '%d - %d'\n";
+static char Badrange[] = "Invalid Message range '%d - %d'\n";
 char Nomail[] = "No messages\n";
 static char NoMsgs[] = "No message numbers given\n";
 static char anymore[] = "More(N=no)? ";
@@ -80,12 +77,14 @@ static void mfclose (struct mbx * m);
 
 int lockit (struct mbx * m);
 extern char *nntp_name_expansion (char *name);
-void dodeleting (struct mbx * m, int msg);
+static void dodeleting (struct mbx * m, int msg);
 static int is_area (const char *name, const char *listfile);
-void leadingCaps (char *str, int others);
 char *mblookname (struct mbx * m, char *str);
 void notifynewmail (struct mbx * m);
 void backEmUp (int len);
+#ifdef SAMCALLB
+void leadingCaps (char *str, int others);
+#endif
 
 static char logdelmsg[] = "Msg %d in area '%s' made %s by '%s'";
 
@@ -112,11 +111,7 @@ char *cp;
 		while ((cp = strpbrk (cp, "/\\")) != (char *) 0) {
 			*cp = 0;
 			if (access (name, 0))
-#ifdef UNIX
 				if (mkdir (name, 0777))
-#else
-				if (mkdir (name))
-#endif
 					return ((FILE *) 0);
 			*cp++ = '/';
 		}
@@ -199,7 +194,7 @@ struct let *new;
 		(void) setvbuf (fp, m->stdoutbuf, _IOFBF, MYBUF);
 #endif
 		size = (long) filelength (fileno (fp));
-		new = (struct let *) malloc ((unsigned long) size + sizeof (struct let));
+		new = (struct let *) mallocw ((unsigned long) size + sizeof (struct let));
 
 		(void) fread (&new[1], (unsigned) size, 1, fp);
 		fclose (fp);
@@ -373,7 +368,7 @@ long msgid;
 		fseek (m->mfile, cmsg->start, 0);
 		size = cmsg->size;
 		/* Be a little less selfish - WG7J */
-		pwait (NULL);
+		kwait (NULL);
 
 #ifdef USERLOG
 		/* We need to get the id from the last message listed !
@@ -412,7 +407,7 @@ long msgid;
 #endif
 
 		while (size > 0 && fgets (tstring, sizeof (tstring), m->mfile) != NULLCHAR) {
-			pwait (NULL);
+			kwait (NULL);
 			if (*tstring == '\n')	/* end of header */
 				break;
 			size -= (long) strlen (tstring);
@@ -590,14 +585,14 @@ int lineno = 0;
 		/* skip header */
 		while (size > 0 && fgets (tstring, sizeof (tstring) - 1, m->mfile) != NULLCHAR) {
 			size -= (long) strlen (tstring);
-			pwait (NULL);
+			kwait (NULL);
 			if (*tstring == '\n')
 				break;
 		}
 	}
 	while (size > 0 && fgets (tstring, sizeof (tstring) - 1, m->mfile)
 	       != NULLCHAR) {
-		pwait (NULL);
+		kwait (NULL);
 		size -= (long) strlen (tstring);
 		if (numbered)
 			fprintf (tfile, "%02d) ", ++lineno);
@@ -613,7 +608,7 @@ int lineno = 0;
 
 
 
-void
+static void
 dodeleting (struct mbx *m, int msg)
 {
 	switch (m->stype) {
@@ -702,6 +697,7 @@ int start, end;
 		else {
 			for (; myargc <= i; myargc++) {
 				m->mbox[myargc].status |= BM_DELETE;
+				m->mbox[myargc].status &= ~BM_ONHOLD;
 				statusCtl (m->area, "ctl", &m->mbox[myargc], myargc, 0);
 			}
 			if (!issysarea (m->area))
@@ -855,7 +851,7 @@ long msgid;
 	/* copy tmp file back to notes file */
 	for (cmsg = &cl->mbox[1], i = 1; i <= cl->nmsgs; i++, cmsg++) {
 		fseek (cl->mfile, cmsg->start, 0);
-		pwait (NULL);
+		kwait (NULL);
 		cmsg->start = ftell (nfile);
 		size = cmsg->size;
 		diff = 0;
@@ -867,7 +863,7 @@ long msgid;
 		firstIDline = 0;
 		/* copy the header */
 		while (size > 0 && fgets (line, LINELEN, cl->mfile) != NULLCHAR) {
-			pwait (NULL);	/* can cause problems if exiting NOS */
+			kwait (NULL);	/* can cause problems if exiting NOS */
 #if 0
 			if (!firstIDline && nextisBID && (cp = strstr (line, "AA")) != NULLCHAR) {
 				/*what follows is the message-number*/
@@ -899,11 +895,11 @@ long msgid;
 				break;
 			}
 			fputs (line, nfile);
-			pwait (NULL);	/* can cause problems if exiting NOS */
+			kwait (NULL);	/* can cause problems if exiting NOS */
 		}
-		pwait (NULL);
+		kwait (NULL);
 		while (size > 0 && fgets (line, LINELEN, cl->mfile) != NULLCHAR) {
-			pwait (NULL);	/* can cause problems if exiting NOS */
+			kwait (NULL);	/* can cause problems if exiting NOS */
 			if (!cl->nostatus && !strncmp (line, Hdrs[RRECEIPT], strlen (Hdrs[RRECEIPT]))
 			    && !strcmp (cl->name, cl->area) && (cmsg->status & BM_RRECEIPT)) {
 				fputs ("Return-Receipt-Sent\n", nfile);
@@ -912,7 +908,7 @@ long msgid;
 			} else
 				fputs (line, nfile);
 			size -= (long) strlen (line);
-			pwait (NULL);	/* dont want no damaged files */
+			kwait (NULL);	/* dont want no damaged files */
 			if (ferror (nfile)) {
 				(void) fclose (nfile);
 				fclose (cl->mfile);
@@ -941,7 +937,7 @@ long msgid;
 	rmlock (Mailspool, cl->area);
 	free (cl->mbox);
 	free (cl);
-	pwait (NULL);
+	kwait (NULL);
 	return;
 }
 
@@ -954,7 +950,7 @@ closenotes (struct mbx *m)
 int nostatus, nodelete = 0;
 struct clparms *cl;
 
-	if (m->mfile == NULLFILE)
+	if (m->mfile == NULLFILE || !*m->area)
 		return 0;
 	nostatus = issysarea (m->area);
 
@@ -992,7 +988,7 @@ struct clparms *cl;
 	scanmail (m);
 	if (lockit (m))
 		return -1;
-	cl = (struct clparms *) malloc (sizeof (struct clparms));
+	cl = (struct clparms *) mallocw (sizeof (struct clparms));
 
 	cl->nodelete = nodelete;
 	cl->nostatus = nostatus;
@@ -1004,7 +1000,7 @@ struct clparms *cl;
 	cl->nmsgs = m->nmsgs;
 	cl->mbox = m->mbox;
 	(void) newproc ("Closing notefile", 2560, close_notes, 0, cl, 0, 0);
-	pwait (NULL);
+	kwait (NULL);
 	m->mfile = NULLFILE;
 	m->mbox = (struct let *) 0;
 	mfclose (m);
@@ -1068,7 +1064,7 @@ lockit (struct mbx *m)
 int c, cnt = 0;
 
 	while (mlock (Mailspool, m->area)) {
-		mspause (1000L / MSPTICK);	/* Wait one second */
+		(void) kpause (1000L / MSPTICK);	/* Wait one second */
 		if (++cnt == 10) {
 			char buf[80];
 
@@ -1117,6 +1113,7 @@ char buf[14], *newargv[2], buf2[6];
 
 
 
+#ifdef SAMCALLB
 void
 leadingCaps (char *str, int others)
 {
@@ -1137,7 +1134,7 @@ char *cp;
 		}
 	} while (cp);
 }
-
+#endif
 
 
 char *
@@ -1394,7 +1391,7 @@ long msgid;
 						theto = strdup ((char *) &buf[strlen (Hdrs[TO])]);	/*lint !e616 */
 					case FROM:
 						{
-							char DFAR *nm;
+							char *nm;
 
 							rip ((char *) buf);
 							tputs ((char *) buf);
@@ -1459,7 +1456,7 @@ long msgid;
 			m->mbox[msg].status |= BM_RRECEIPT;
 			rip (returnreceipt);	/* strip off <CR> */
 			tprintf ("[Sending return receipt to '%s']\n", returnreceipt);
-			mm = (struct mbx *) malloc (sizeof (struct mbx));
+			mm = (struct mbx *) mallocw (sizeof (struct mbx));
 
 			mm->tomsgid = mm->date = mm->origbbs = mm->tofrom = NULLCHAR;
 			mm->origto = returnreceipt;
@@ -1743,7 +1740,7 @@ int doit = 0;
 		strncpy (tmpname, buf, 75);
 		strcat (tmpname, ".bak");
 #else
-		tmpnam (tmpname);
+		(void) tmpnam (tmpname);
 #endif
 		if (rename (buf, tmpname))
 			/* Can't rename ??? */
@@ -1970,11 +1967,11 @@ struct areas {
 	struct areas *next;
 	char *name;
 };
-struct areas *Areas = NULL;
+static struct areas *Areas = NULL;
 
 
 
-void
+static void
 readareas (const char *name)
 {
 FILE *fp;
@@ -1997,7 +1994,7 @@ char *cp, buf[FILE_PATH_SIZE];
 			cp++;
 		}
 		if (*buf) {
-			na = (struct areas *) malloc (sizeof (struct areas));
+			na = (struct areas *) mallocw (sizeof (struct areas));
 
 			na->name = strdup (buf);
 			na->next = NULL;
@@ -2013,7 +2010,7 @@ char *cp, buf[FILE_PATH_SIZE];
 
 
 
-int
+static int
 is_area2 (const char *name)
 {
 #ifdef MAILCMDS

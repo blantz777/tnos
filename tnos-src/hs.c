@@ -10,14 +10,13 @@
  * Copyright 1991 Phil Karn, KA9Q
  */
 #include "global.h"
+#ifdef HS
 #include <dos.h>
 #include "mbuf.h"
 #include "iface.h"
 #include "pktdrvr.h"
-#include "netuser.h"
 #include "hs.h"
 #include "z8530.h"
-#include "ax25.h"
 #include "trace.h"
 #include "pc.h"
 #include "proc.h"
@@ -25,7 +24,7 @@
 #include "timer.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: hs.c,v 1.12 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: hs.c,v 1.15 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 static void flushrx (int16 data);
@@ -43,7 +42,7 @@ static void init_delay (void);
 static void msdelay (void);
 
 static struct hs Hs[NHS];
-static INTERRUPT (*Hshandle[])() = { hs0vec };
+static void (*Hshandle[])() = { hs0vec };
 static struct hdlc Hdlc[2*NHS];
 static int16 Nhs;
 
@@ -196,7 +195,7 @@ register struct hdlc *hp;
 
 	/* Initialize 8530 channel for SDLC operation */
 	ctl = hp->ctl;
-	i_state = dirps();
+	i_state = disable ();
 
 #ifdef	foo
 	switch(ctl & 2){
@@ -207,7 +206,7 @@ register struct hdlc *hp;
 		write_scc(ctl,R9,CHRB);	/* Reset channel B */
 		break;
 	}
-	mspause(1L);	/* Allow plenty of time for resetting */
+	kpause(1L);	/* Allow plenty of time for resetting */
 #endif
 
 	/* Deselect interrupts for now */
@@ -483,7 +482,7 @@ void *a;	/* Unused */
 				 */
 				hp->deftime = msclock() + hp->txdelay + 500;
 			}
-			pwait(&hp->txq);
+			kwait(&hp->txq);
 		}
 		bp = dequeue(&hp->txq);
 		cnt = len_p(bp);
@@ -557,12 +556,12 @@ struct hdlc *hp;
 		t = msclock();
 		ca = hp->deftime - t;
 		if(ca > 0){
-			mspause(ca);
+			kpause(ca);
 			continue;
 		}
 		hp->deftime = t;	/* Keep from getting too old */
 		if((rand() & 0xff) > uchar(hp->p)){
-			mspause((long)MSPTICK);
+			kpause((long)MSPTICK);
 			continue;
 		}
 		break;
@@ -570,11 +569,11 @@ struct hdlc *hp;
 	/* Prevent distractions. In particular, block off the DCD interrupt
 	 * so we don't hear our own carrier and hang in the interrupt handler!
 	 * Note that simply disabling CPU interrupts isn't enough since
-	 * the call to mspause will block and the kernel will re-enable
+	 * the call to kpause will block and the kernel will re-enable
 	 * them.
 	 */
 	write_scc(ctl,R9,0);	/* Disable all SCC interrupts */
-	(void)dirps();		/* Return value is always 1 */
+	(void)disable ();		/* Return value is always 1 */
 
 	/* Turn on carrier, enable transmitter */
 	write_scc(ctl,R5,TxCRC_ENAB | RTS | TxENAB | Tx8 | DTR);
@@ -762,5 +761,6 @@ msdelay()
 		;
 }
 
+#endif /* HS */
 #endif /* MSDOS */
 

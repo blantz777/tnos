@@ -9,7 +9,7 @@
 #include "mailbox.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: fingerd.c,v 1.18 1996/09/20 12:27:08 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: fingerd.c,v 1.19 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 static int Sfinger = -1;    /* Prototype socket for service */
@@ -59,14 +59,14 @@ void *p OPTIONAL;
 #define FLINE 128
 #define FPT int (*)(int argc,char *argv[],void *p)
 
-struct finger_cmds {
+static struct finger_cmds {
 	const char *name;		/* Name of command */
 	const char *description;	/* Brief description of command */
 	int (*func) (int argc,char *argv[],void *p);
 				/* Function to execute command */
 	int savestate;		/* Whether to save state and send null args */
 	int arg;		/* numberic value to pass if non-savestate */
-} DFAR fingercmds[] = {
+} fingercmds[] = {
 #ifdef AX25
 	{ "aheard",	"AX25 heard data",	doaxheard,	1,	0},
 #endif
@@ -158,6 +158,15 @@ struct finger_cmds {
 #endif
 #ifdef STATS_USE
 	{ "weekly_use",	"Weekly Usage stats",	STATweekly_use,	1,	0},
+#endif
+#ifdef STATS_MSG
+	{ "yearly_msg",	"Yearly Message stats",	STATyearly_msg,1,	0},
+#endif
+#ifdef STATS_TFC
+	{ "yearly_tfc",	"Yearly Traffic stats",	STATyearly_tfc,1,	0},
+#endif
+#ifdef STATS_USE
+	{ "yearly_use",	"Yearly Usage stats",	STATyearly_use,1,	0},
 #endif
 	{ NULLCHAR,	"",			NULL,		0,	0}
 };

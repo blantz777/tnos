@@ -2,19 +2,19 @@
 
 #include <sys/types.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: base64.c,v 1.6 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: base64.c,v 1.8 1997/01/18 16:13:20 root Exp root $";
 #endif
 
-#if defined(HTTP) || defined(TEST)
+#if defined(HTTP) || defined(BROWSER) || defined(TEST)
 
 char *strToBase64 (char *str);
 char *base64ToStr (char *b64);
 static int findBase64 (char c);
+extern void *mallocw (unsigned nb);
 
 #define NULLCHAR ((char *)0)
 
@@ -46,7 +46,7 @@ int val;
 	multiple = len / 3;
 	remainder = len % 3;
 
-	out = b64 = malloc ((unsigned int)(((multiple + 1) * 4) + 1));
+	out = b64 = mallocw ((unsigned int)(((multiple + 1) * 4) + 1));
 	if (out == NULLCHAR)
 		return out;
 
@@ -106,7 +106,7 @@ int val, temp;
 	}
 	if (pad)
 		multiple--;
-	out = str = malloc ((unsigned int)((multiple * 3) + 1));
+	out = str = mallocw ((unsigned int)((multiple * 3) + 1));
 	if (out == NULLCHAR)
 		return out;
 

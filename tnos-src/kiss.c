@@ -14,12 +14,18 @@
 #include "slip.h"
 #include "asy.h"
 #include "pktdrvr.h"
+#include "kisspoll.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: kiss.c,v 1.15 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: kiss.c,v 1.17 1997/01/19 21:13:05 root Exp root $";
 #endif
 
-int kiss_stop (struct iface * iface);
+static int kiss_stop (struct iface * iface);
+
+#ifdef POLLEDKISS
+/* this line is to fake out the linker */
+void *polledkiss_fakeit = (void *) kiss_poller;		/*lint !e611 */
+#endif
 
 
 /* Send raw data packet on KISS TNC */
@@ -150,7 +156,7 @@ int32 rval = 0L;
 
 
 
-int
+static int
 kiss_stop (struct iface *iface)
 {
 	Slip[iface->xdev].kiss[iface->port] = NULLIF;

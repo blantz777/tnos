@@ -2,9 +2,11 @@
 
 set NOSDIR "/nos"
 
-set RELEASE "2.10"
+set RELEASE "2.21"
 set TAB1 16
 set TAB2 8
+set SOUNDS n
+
 proc getdir {} {
 	global AUTOMATIC NOSDIR
 	if {$AUTOMATIC != 1} {
@@ -51,6 +53,24 @@ proc bool {description command {default "y"}} {
 		}
 	}
 	bool2 "$description" "$command" "$ans"
+}
+
+proc boollocal {description command {default "y"}} {
+	global ans
+	set choices "Y/n"
+	if {$default != "y"} {
+		set choices "y/N"
+	}
+	set done 0
+	while {$done == 0} {
+		readln "$description \[$choices] " "$default"
+		set ans [string tolower $ans]
+		if {$ans == "y" || $ans == "n"} {
+			set done 1
+		} else	{
+			puts ">> Enter either 'y' or 'n'....."
+		}
+	}
 }
 
 proc comment {description} {
@@ -127,6 +147,16 @@ proc label {description flag {default ""}} {
 	puts $fdh "$flag $ans"
 }
 
+
+proc labellocal {description flag {default ""}} {
+	global ans
+	set prompt "$description ($flag) "
+	if {$default != ""} {
+		set prompt "${prompt} \[$default] "
+	}
+	readln "$prompt" "$default"
+}
+
 set AUTOEXEC autoexec.tst
 set CONFIG_IN setup.in
 
@@ -146,9 +176,11 @@ getdir
 set NOSDIR "[string trimleft [string trimright $NOSDIR " \t\n\r"] " \t\n\r"]"
 puts "mksetup.tcl: Using installation directory of: '$NOSDIR'"
 
-if [catch (source $NOSDIR/etc/config.cfg}]	{
+if [catch {source $NOSDIR/etc/config.cfg}]	{
 	puts "mksetup.tcl: No $NOSDIR/etc/config.cfg found!"
+	exit 1
 }
+
 
 source $CONFIG_IN
 

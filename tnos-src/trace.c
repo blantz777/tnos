@@ -8,10 +8,10 @@
 #include "global.h"
 #include "ctype.h"
 #include "commands.h"
+#ifndef MSDOS
 #include <time.h>
-#ifdef ANSIPROTO
-#include <stdarg.h>
 #endif
+#include <stdarg.h>
 #include "mbuf.h"
 #include "iface.h"
 #include "pktdrvr.h"
@@ -20,10 +20,10 @@
 #include "usock.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: trace.c,v 1.18 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: trace.c,v 1.20 1996/12/23 22:44:37 root Exp root $";
 #endif
 
-/* this variable and the patch to traceprintf assumes that no pwaits
+/* this variable and the patch to traceprintf assumes that no kwaits
    will be placed in any of the files used for tracing. */
 
 int tracesock;
@@ -37,17 +37,12 @@ static void hex_dump (FILE * fp, struct mbuf ** bpp, int iftype);
 static void showtrace (struct iface * ifp);
 static void plain_dump (FILE * fp, register struct mbuf ** bpp);
 
-#ifdef MULTITASK
-extern int Nokeys;
-#endif
-
 extern int Tracesession;
 extern struct session *Trace;
 
 #include "slip.h"
 
 #ifdef MONITOR
-int Trace_compact_header = 0;
 static const char *kissname (struct iface * ifp, struct mbuf * bp, unsigned type);
 
 
@@ -85,7 +80,7 @@ dostrace (int argc, char *argv[], void *p OPTIONAL)
 
 static char nospace[] = "No space!!\n";
 
-struct tracecmd DFAR Tracecmd[] =
+static struct tracecmd Tracecmd[] =
 {
 	{ "input",	IF_TRACE_IN,	IF_TRACE_IN },
 	{ "-input",	0,		IF_TRACE_IN },
@@ -142,19 +137,11 @@ char *cp;
 	if (Tracesession) {
 		/* Disable trace if this is not Trace-sessions,
 	         * or when shelled out, and not tracing to file */
-#ifdef MULTITASK
-		if ((Current != Trace || Nokeys) && (ifp->trfp == stdout))
-#else
 		if ((Current != Trace) && (ifp->trfp == stdout))
-#endif /* MULTITASK */
 			return;	/* Nothing to trace */
 	} else {
 		/* Disable trace on non-command sessions or when shelled out */
-#ifdef MULTITASK
-		if ((Current != Command || Nokeys) && (ifp->trfp == stdout))
-#else
 		if ((Current != Command) && (ifp->trfp == stdout))
-#endif
 			return;	/* Nothing to trace */
 	}
 #endif
@@ -208,9 +195,6 @@ char *cp;
 		traceprintf (ifp->trfp, nospace);
 		return;
 	}
-#ifdef MONITOR
-	Trace_compact_header = ((ifp->trace & IF_TRACE_PLAIN) == IF_TRACE_PLAIN);
-#endif
 	if (func != NULLVFP ((FILE *, struct mbuf **, int)))
 		(*func) (ifp->trfp, &tbp, 1);
 #ifdef MONITOR
@@ -536,10 +520,8 @@ struct iface *ifp;
 /* Log messages of the form
  * Tue Jan 31 00:00:00 1987 44.64.0.7:1003 open FTP
  */
-#if defined(ANSIPROTO)
 #if defined(SCREENSAVER) && defined(UNIX)
 extern int16 intrace;
-
 #endif
 
 void
@@ -573,30 +555,4 @@ time_t t;
 	traceprintf (ifp->trfp, "\n");
 }
 
-#else
-
-/* VARARGS2 */
-void
-trace_log (ifp, fmt, arg1, arg2, arg3, arg4, arg5)
-struct iface *ifp;
-const char *fmt;
-int arg1, arg2, arg3, arg4, arg5;
-{
-char *cp;
-long t;
-
-	if (ifp->trfp == NULLFILE)
-		return;
-
-	time (&t);
-	cp = ctime (&t);
-	rip (cp);
-	traceprintf (ifp->trfp, "%s", cp);
-
-	traceprintf (ifp->trfp, " - ");
-	traceprintf (ifp->trfp, fmt, arg1, arg2, arg3, arg4, arg5);
-	traceprintf (ifp->trfp, "\n");
-}
-
-#endif
 #endif /* PPP */

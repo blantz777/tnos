@@ -14,19 +14,16 @@
 #include "timer.h"
 #include "internet.h"
 #include "ip.h"
-#ifdef ETHER
-#include "enet.h"
-#endif
 #include "arp.h"
 #include "rspf.h"
 #include "domain.h"
 #include "session.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: arpcmd.c,v 1.15 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: arpcmd.c,v 1.16 1996/12/23 20:37:36 root Exp root $";
 #endif
 
-int Arp_Sort = 1;		/* set Initial sort mode */
+static int Arp_Sort = 1;		/* set Initial sort mode */
 int Maxarpq = 5;
 char ArpDupcall[AXALEN];
 int ArpExpire = ARPLIFE;
@@ -58,26 +55,26 @@ static void dumparp (void);
 #define dumpheader	__STR(5)
 
 #else /* CATALOG */
-static const char DFAR addusage[] = "Usage: arp %s <hostid> ether|ax25|netrom|arcnet|mac <hardware addr> <iface>\n";
-static const char DFAR noiface[] = "No such interface %s\n";
-static const char DFAR exptime[] = "Expire time for arp entries (in sec.)";
-static const char DFAR dropusage[] = "Usage: arp drop <hostid> ether|ax25|netrom|arcnet|mac <iface>\n";
-static const char DFAR dumpstr[] = "received %u badtype %u bogus addr %u reqst in %u replies %u reqst out %u\n";
-static const char DFAR dumpheader[] = "IP addr         Type           Time Q Address           Interface\n";
+static const char addusage[] = "Usage: arp %s <hostid> ether|ax25|netrom|arcnet|mac <hardware addr> <iface>\n";
+static const char noiface[] = "No such interface %s\n";
+static const char exptime[] = "Expire time for arp entries (in sec.)";
+static const char dropusage[] = "Usage: arp drop <hostid> ether|ax25|netrom|arcnet|mac <iface>\n";
+static const char dumpstr[] = "received %u badtype %u bogus addr %u reqst in %u replies %u reqst out %u\n";
+static const char dumpheader[] = "IP addr         Type           Time Q Address           Interface\n";
 
 #endif /* CATALOG */
 
 
-static const char DFAR publishstr[] = "publish";
-static const char DFAR addstr[] = "add";
-static const char DFAR netromstr[] = "netrom";
-static const char DFAR strCR[] = "%s\n";
-static const char DFAR maxqueue[] = "Max queue";
-static const char DFAR unknownstr[] = "[unknown]         ";
-static const char DFAR publishedstr[] = "(published)";
+static const char publishstr[] = "publish";
+static const char addstr[] = "add";
+static const char netromstr[] = "netrom";
+static const char strCR[] = "%s\n";
+static const char maxqueue[] = "Max queue";
+static const char unknownstr[] = "[unknown]         ";
+static const char publishedstr[] = "(published)";
 
 
-static struct cmds DFAR Arpcmds[] =
+static struct cmds Arpcmds[] =
 {
 	{ "add",	doarpadd,	0, 4, "arp add <hostid> ether|ax25|netrom|arcnet|mac <hardware addr> <iface>"},
 	{ "drop",	doarpdrop,	0, 3, "arp drop <hostid> ether|ax25|netrom|arcnet|mac <iface>"},
@@ -93,7 +90,7 @@ static struct cmds DFAR Arpcmds[] =
 };
 
 
-const char *DFAR Arptypes[] =
+const char *Arptypes[] =
 {
 	"NET/ROM",
 	"10 Mb Ethernet",

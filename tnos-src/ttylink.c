@@ -3,15 +3,18 @@
  */
 #include "global.h"
 #include "commands.h"
+#ifndef MSDOS
 #include <time.h>
+#endif
 #include "mbuf.h"
 #include "socket.h"
 #include "telnet.h"
 #include "mailbox.h"
 #include "x.h"
+#include "stats.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ttylink.c,v 1.16 1996/09/21 18:38:12 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ttylink.c,v 1.20 1997/01/19 21:13:05 root Exp root $";
 #endif
 
 #ifdef ALLSERV
@@ -26,7 +29,7 @@ extern char *Motd;
 
 int ScreenedCall;
 char *ScreenedCaller;
-int SCREENretries = 60;
+static int SCREENretries = 60;
 #ifdef SOUNDS
 static char *SCREENsound;
 static char *CONNECTsound;
@@ -36,13 +39,6 @@ static char *DENYstr;
 int CHAToneshotBypass = 0;
 
 
-#ifdef STATS_USE
-extern long MiscUsers;
-#endif
-
-#ifndef UNIX
-extern int Numrows, Numcols;
-#endif
 
 int
 ttylstart(argc,argv,p)
@@ -59,7 +55,7 @@ time_t nowtime;
 	if (Sttylink != -1)
 		return 0;
 
-	psignal (Curproc, 0);	/* Don't keep the parser waiting */
+	ksignal (Curproc, 0);	/* Don't keep the parser waiting */
 	chname (Curproc, "TTYlink listener");
 
 	lsocket.sin_family = AF_INET;
@@ -83,7 +79,7 @@ close:			(void) shutdown (s, 1);
 		} else {
 			if (Screening && !CHAToneshotBypass)	{
 				while (ScreenedCall == -1)
-					mspause (1000);
+					kpause (1000);
 				usprintf (s, "Paging SYSOP, stand by....\n");
 				usflush (s);
 				ScreenedCall = -1;
@@ -104,7 +100,7 @@ close:			(void) shutdown (s, 1);
 				for (i = 0; i < SCREENretries; i++)	{
 					if (ScreenedCall != -1)
 						break;
-					mspause (1000);
+					kpause (1000);
 				}
 				free (ScreenedCaller);
 				ScreenedCaller = NULLCHAR;
@@ -227,7 +223,7 @@ static int doconnectsound (int argc,char *argv[],void *p);
 #endif
 
 /* chat subcommand table */
-static struct cmds DFAR CHATtab[] = {
+static struct cmds CHATtab[] = {
 	{ "accept",		doaccept,		0, 0, NULLCHAR },
 	{ "attended",		doattended,		0, 0, NULLCHAR },
 #ifdef SOUNDS

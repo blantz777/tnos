@@ -197,10 +197,8 @@ struct ppp_s {
 #define NULLPPP	(struct ppp_s *)0
 
 
-extern const char *fsmStates[];
 extern const char *fsmCodes[];
 
-struct mbuf *htoncnf (struct config_hdr *cnf, struct mbuf *data);
 int ntohcnf (struct config_hdr *cnf, struct mbuf **bpp);
 int ntohopt (struct option_hdr *opt, struct mbuf **bpp);
 

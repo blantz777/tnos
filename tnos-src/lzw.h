@@ -48,15 +48,8 @@ struct lzw {
 extern int Lzwmode;
 extern int16 Lzwbits;
 
-/*lint -save -e612 */
-#ifdef ANSIPROTO
-#ifdef __GNUC__
 struct usock;
-#else
-extern struct usock;		/* To please Turbo C++ */
-#endif
-#endif
-/*lint -restore */
+
 void lzwencode (int s,char c);
 void lzwinit (int s,int bits,int mode);
 void lzwfree (struct usock *up);

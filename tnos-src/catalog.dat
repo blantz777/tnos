@@ -210,22 +210,21 @@
 06 - pingaborted = "%s: ping aborted by user after %d seconds\n"
 07 - pingtimeout = "%s: no response after 120 seconds\n"
 08 - pinghdrstr1 = "Pinging %s (%s); data %d interval %lu ms:\n    since %s"
-09 - pinghdrstr2 = "      sent      rcvd    %%       rtt   avg rtt      mdev     received\n"
+09 - pinghdrstr2 = "      sent       rcvd     %%        rtt    avg rtt       mdev     received\n"
 
 
 [ipcmd.c]
-00 - encapstr = "Encapsulation using packet type 4"
-01 - accesshdr = "Source Address  Len Dest Address    Len Interface    Proto Low   High  State\n"
-02 - accesssyntax = " Format: ip access <permit|deny|delete> <proto> <src addr>[/<bits>] <dest addr>[/<bits>] <if name> [low [high]]\n"
-03 - rtimerstr = "IP reasm timeout (sec)"
-04 - ttlstr = "IP Time-to-live"
-05 - iplookstr = "Host %s (%s) unreachable\n"
-06 - reassembly = "Reassembly fragments:\n"
-07 - notfound = "Not found.\n"
-08 - noaddroute = "Can't add route\n"
-09 - heardhdr = "Tcp/Ip systems heard:\nAddress                Port       Since       Pkts\n"
-10 - sortstr = "Route Sort flag"
-11 - iphsizestr = "Max ip-heard"
+00 - accesshdr = "Source Address  Len Dest Address    Len Interface    Proto Low   High  State\n"
+01 - accesssyntax = " Format: ip access <permit|deny|delete> <proto> <src addr>[/<bits>] <dest addr>[/<bits>] <if name> [low [high]]\n"
+02 - rtimerstr = "IP reasm timeout (sec)"
+03 - ttlstr = "IP Time-to-live"
+04 - iplookstr = "Host %s (%s) unreachable\n"
+05 - reassembly = "Reassembly fragments:\n"
+06 - notfound = "Not found.\n"
+07 - noaddroute = "Can't add route\n"
+08 - heardhdr = "Tcp/Ip systems heard:\nAddress                Port       Since       Pkts\n"
+09 - sortstr = "Route Sort flag"
+10 - iphsizestr = "Max ip-heard"
 
 
 [lzhuf.c]
@@ -463,6 +462,8 @@
 53 - enforce_str = "Enforce that all bulletins are sent with a '@host'"
 54 - maildomain_str = "Force user@host to use DNS hostname rather than WPages"
 55 - norreceipt_str = "Disable responses to Return Receipt requests"
+56 - mbmore_str = "New users get this value for 'more after' lines"
+57 - ackfilter_str = "Filter out all '/ack' lines in email messages"
 
 
 [pc.c]

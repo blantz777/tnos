@@ -9,7 +9,7 @@
 #include "iface.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: tcpuser.c,v 1.12 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: tcpuser.c,v 1.13 1996/12/23 22:44:37 root Exp root $";
 #endif
 
 int16 Tcp_window = DEF_WND;
@@ -375,7 +375,7 @@ struct tcb *tcb, *tcb1;
 		reset_tcp (tcb);
 	}
 
-	pwait (NULL);	/* Let the RSTs go forth */
+	kwait (NULL);	/* Let the RSTs go forth */
 }
 
 

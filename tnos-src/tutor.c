@@ -4,33 +4,31 @@
 #ifdef MSDOS
 #include <dir.h>
 #include <dos.h>
-#include <io.h>
+#else
+#include <time.h>
 #endif
 #ifndef _lint
 #define SKIP_HACK 1		/* a quick hack to get around a compiler warning */
 #endif
 #include "commands.h"
-#if defined(BSD) || defined(MSDOS)
-#include <errno.h>
-#endif
-#include <time.h>
 #include "files.h"
 #include "mailbox.h"
-#include "ftp.h"
-#include "session.h"
 #include "usock.h"
 #include "pktdrvr.h"
 #include "color.h"
 #include "x.h"
+#ifdef SQL
 #include "sql.h"
-#ifdef MSDOS
-void *_malloc (unsigned nb);
+#endif
+#ifndef MSDOS
+#include "ftp.h"
+#include "session.h"
 #endif
 #endif
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: tutor.c,v 1.20 1996/09/20 12:27:08 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: tutor.c,v 1.23 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 struct world {
@@ -104,7 +102,7 @@ void tutorserv (const char *call, struct mbx *m, int mode, int color, int ip);
 void tutorserv (const char *call, int mode, int color, int ip);
 #endif
 
-int scriptcmd (struct world *inherited, FILE * fp, const char *name);
+static int scriptcmd (struct world *inherited, FILE * fp, const char *name);
 
 #ifndef STANDALONE
 int dombscript (int argc, char *argv[], void *p);
@@ -179,10 +177,10 @@ trimrightCR (char *cp)
 
 #ifdef TUTOR
 #ifndef STANDALONE
-int tutor_recvline (int s, char *buf, unsigned size);
+static int tutor_recvline (int s, char *buf, unsigned size);
 
 
-int
+static int
 tutor_recvline (int s, char *buf, unsigned size)
 {
 char *origbuf = buf;
@@ -202,7 +200,7 @@ int c, cnt = 0, opt, cl;
 				continue;
 			break;
 		}
-		pwait (NULL);
+		kwait (NULL);
 		if (c == IAC) {	/* Telnet command escape */
 			if ((c = recvchar (s)) == EOF)
 				break;
@@ -239,7 +237,7 @@ int c, cnt = 0, opt, cl;
 						break;
 				}
 				usflush (Curproc->output);
-				pwait (NULL);
+				kwait (NULL);
 				continue;
 			}
 			if (c != IAC && (c = recvchar (s)) == EOF)
@@ -475,11 +473,11 @@ time_t tm;
 		cp[10] = cp[19] = 0;
 		switch (c) {
 			case 'l':	/* elapsed time of script */
-				*put = (char *) malloc (20);
+				*put = (char *) mallocw (20);
 				sprintf (*put, "%-ld", (tm - here->starttime));
 				break;
 			case 'p':	/* current data file position */
-				*put = (char *) malloc (20);
+				*put = (char *) mallocw (20);
 				if (here->out)
 					sprintf (*put, "%-ld", ftell (here->out));
 				else
@@ -533,7 +531,7 @@ time_t tm;
 				break;
 			case 'i':
 				if (retval[1] >= '0' && retval[1] <= '9') {
-					*put = (char *) malloc (20);
+					*put = (char *) mallocw (20);
 					sprintf (*put, "%-ld", here->indexes[*(++retval) - '0']);
 					break;
 				}
@@ -611,7 +609,7 @@ long pos;
 		if (here->m != NULLMBX)
 			start_timer (&here->m->tdisc);
 #endif
-		pwait (NULL);
+		kwait (NULL);
 		if (buf[0] != '~' || ((buf[1] == '~') || isdigit (buf[1]))) {
 			if (!skipping) {
 				cp = buf;
@@ -697,7 +695,7 @@ long pos;
 				mygets (buf, 256, here);
 				if (here->lostconnection)
 					goto lost;
-				pwait (NULL);
+				kwait (NULL);
 				if (tolower (buf[0]) != 'n')
 					break;
 			case 'x':	/* exit at this point *//*lint !e616 */
@@ -712,7 +710,7 @@ long pos;
 				mygets (buf, 256, here);
 				if (here->lostconnection)
 					goto lost;
-				pwait (NULL);
+				kwait (NULL);
 				lastresponse = (tolower (buf[0]) == 'n') ? 'n' : 'y';
 				break;
 			case 'j':	/* just compare first characters */
@@ -761,7 +759,7 @@ long pos;
 					l = (long) (strlen (here->variables[j]) - (unsigned long) i);
 				l++;	/* allow room for zero byte */
 				free (here->variables[k]);
-				here->variables[k] = (char *) malloc ((unsigned) l);
+				here->variables[k] = (char *) mallocw ((unsigned) l);
 				strncpy (here->variables[k], &here->variables[j][i], (unsigned) l);
 				here->variables[k][l - 1] = 0;
 				break;
@@ -783,7 +781,7 @@ long pos;
 						cp = skipwhite (++cp);
 						if (*cp) {
 							l = *cp - '0';
-							cp = (char *) malloc (strlen (here->variables[k]) +
+							cp = (char *) mallocw (strlen (here->variables[k]) +
 									      strlen (here->variables[l]) + 1);
 							strcpy (cp, here->variables[k]);
 							strcat (cp, here->variables[l]);
@@ -810,7 +808,7 @@ long pos;
 					mygets (buf, 256, here);
 					if (here->lostconnection)
 						goto lost;
-					pwait (NULL);
+					kwait (NULL);
 					here->variables[k] = strdup (buf);
 				}
 				break;
@@ -1131,7 +1129,7 @@ struct ffblk ff;
 	sprintf (buf, "%s/%s*.tut", (here->mode == 1) ? Info : (here->mode) ? News : Tutor, (here->subdir) ? here->subdir : "");
 	if (findfirst (buf, &ff, 0) == 0) {
 		do {
-			pwait (NULL);	/* Let others run */
+			kwait (NULL);	/* Let others run */
 			cp2 = strrchr (ff.ff_name, '.');
 			if (cp2)
 				*cp2 = '\0';
@@ -1228,7 +1226,7 @@ char tmp[AXBUF];
 			mygets (selection, 10, &here);
 			if (here.lostconnection)
 				goto lost;
-			pwait (NULL);
+			kwait (NULL);
 			if (toupper (*selection) == 'E') {
 				free (here.subdir);
 				here.subdir = NULLCHAR;
@@ -1278,7 +1276,7 @@ char tmp[AXBUF];
 			selection[k++] = '/';
 			selection[k] = 0;
 			k += (int) ((here.subdir) ? strlen (here.subdir) : 0);
-			cp = (char *) malloc ((unsigned) ++k);
+			cp = (char *) mallocw ((unsigned) ++k);
 			*cp = 0;
 			if (here.subdir)
 				strcpy (cp, here.subdir);
@@ -1342,7 +1340,7 @@ static short proxyServer = 0;
 
 
 
-int
+static int
 scriptcmd (
 struct world *inherited,	/* non-zero, inherited world */
 FILE *fp,

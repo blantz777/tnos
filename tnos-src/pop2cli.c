@@ -18,14 +18,14 @@
  *	See that code for applicable copyright notices.
  */
 #include "global.h"
+#ifdef POP2CLIENT
 #include "timer.h"
 #include "proc.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pop2cli.c,v 1.9 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: pop2cli.c,v 1.10 1996/12/23 20:37:36 root Exp root $";
 #endif
 
-#ifdef POP2CLIENT
 extern char Badhost[];
 
 /* Response string keys */

@@ -13,11 +13,10 @@
 #include "timer.h"
 #endif
 
-#if !defined(_SESSION_H) && !defined(_HARDWARE_H)
+#if !defined(_SESSION_H) && !defined(_HARDWARE_H) && !defined(_GLOBAL_H)
 struct session;			/* forward declaration */
 #endif
 
-#define	SIGQSIZE	200	/* Entries in ksignal queue */
 #define	OUTBUFSIZE	512	/* Size to be malloc'ed for outbuf */
 
 
@@ -27,15 +26,6 @@ struct proc {
 	struct proc *prev;	/* Process table pointers */
 	struct proc *next;	
 
-#ifdef __DJGPP__
-	struct {
-		unsigned int suspend:1;		/* Process is suspended */
-		unsigned int waiting:1;		/* Process is waiting */
-		unsigned int istate:1;		/* Process has interrupts enabled */
-		unsigned int sset:1;		/* Process has set sig */
-		unsigned int freeargs:1;	/* Free args on termination */
-	} flags;
-#endif
 	jmp_buf env;		/* Process register state */
 	char i_state;		/* Process interrupt state */
 
@@ -43,10 +33,7 @@ struct proc {
 #define	READY	0
 #define	WAITING	1
 #define	SUSPEND	2
-#ifdef __STDC__
-	volatile
-#endif
-	void *event;		/* Wait event */
+	volatile void *event;	/* Wait event */
 	int16 *stack;		/* Process stack */
 	unsigned stksize;	/* Size of same */
 	char *name;		/* Arbitrary user-assigned name */
@@ -76,11 +63,12 @@ extern struct proc *Waittab[];	/* Head of wait list */
 extern struct proc *Rdytab;	/* Head of ready list */
 extern struct proc *Curproc;	/* Currently running process */
 extern struct proc *Susptab;	/* Suspended processes */
-extern int Stkchk;		/* Stack checking flag */
 
-#ifdef __DJGPP__
+
+#define	SIGQSIZE	200	/* Entries in ksignal queue */
+
 struct sigentry {
-	void *event;
+	volatile void *event;
 	int n;
 };
 struct ksig {
@@ -91,13 +79,13 @@ struct ksig {
 	int maxentries;
 	int32 duksigs;
 	int lostsigs;
-	int32 ksigs;		/* Count of ksignal calls */
-	int32 ksigwakes;	/* Processes woken */
-	int32 ksignops;		/* ksignal calls that didn't wake anything */
-	int32 ksigsqueued;	/* ksignal calls queued with ints off */
-	int32 kwaits;		/* Count of kwait calls */
-	int32 kwaitnops;	/* kwait calls that didn't block */
-	int32 kwaitints;	/* kwait calls from interrupt context (error) */
+	uint32 ksigs;		/* Count of ksignal calls */
+	uint32 ksigwakes;	/* Processes woken */
+	uint32 ksignops;	/* ksignal calls that didn't wake anything */
+	uint32 ksigsqueued;	/* ksignal calls queued with ints off */
+	uint32 kwaits;		/* Count of kwait calls */
+	uint32 kwaitnops;	/* kwait calls that didn't block */
+	uint32 kwaitints;	/* kwait calls from interrupt context (error) */
 };
 extern struct ksig Ksig;
 
@@ -112,14 +100,6 @@ extern struct ksig Ksig;
 #define	SETSIG(val)	(Curproc->flags.sset=1,\
 	Curproc->signo = (val),setjmp(Curproc->sig))
 
-#endif
-
-#ifdef UNIX
-/*lint -save -e652 */
-#define psignal j_psignal
-/*lint -restore */
-int j_psignal (volatile void *event,int n);
-#endif
 
 
 /* In  kernel.c: */
@@ -131,15 +111,12 @@ struct proc *mainproc (const char *name);
 struct proc *newproc (const char *name,unsigned int stksize,
 	void (*pc) (int,void *,void *),
 	int iarg,void *parg1,void *parg2,int freeargs);
-#ifndef UNIX
-int psignal (volatile void *event,int n);
-#endif
-int pwait (volatile void *event);
+int ksignal (volatile void *event, int n);
+int kwait (volatile void *event);
 void resume (struct proc *pp);
 void suspend (struct proc *pp);
 
 /* In ksubr.c: */
-void chkstk (void);
 void kinit (void);
 unsigned phash (volatile void *event);
 void psetup (struct proc *pp,int iarg,void *parg1,void *parg2,

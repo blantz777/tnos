@@ -4,7 +4,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: stats_m.c,v 1.7 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: stats_m.c,v 1.8 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 static struct msg_stats	{
@@ -32,15 +32,15 @@ static struct msg_stats	{
 } msgstats;
 
 
-static const char DFAR msgdailyhdr[] = "%8.8s%-35.35sOUTGOING\n\n";
-static const char DFAR msgweeklyhdr[] = "%12.12s%-40.40sOUTGOING\n\n";
-static const char DFAR incomingstr[] = "INCOMING";
-static const char DFAR messagesstr[] = "Messages";
-static const char DFAR msgmonthlyhdr[] = "%12.12s%-42.42sOUTGOING\n\n";
-static const char DFAR msgyearlyhdr[] = "%2.2s%-23.23sOUTGOING\n\n";
+static const char msgdailyhdr[] = "%8.8s%-35.35sOUTGOING\n\n";
+static const char msgweeklyhdr[] = "%12.12s%-40.40sOUTGOING\n\n";
+static const char incomingstr[] = "INCOMING";
+static const char messagesstr[] = "Messages";
+static const char msgmonthlyhdr[] = "%12.12s%-42.42sOUTGOING\n\n";
+static const char msgyearlyhdr[] = "%2.2s%-23.23sOUTGOING\n\n";
 
 
-static struct cmds DFAR STATSmsgcmds[] = {
+static struct cmds STATSmsgcmds[] = {
 	{ "clear",	doSTATclear_msg,0,	0,	NULLCHAR },
 	{ "daily",	STATdaily_msg,	0,	0,	NULLCHAR },
 	{ "general",	STATgeneral_msg,0, 	0,	NULLCHAR },

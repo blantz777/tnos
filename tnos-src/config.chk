@@ -69,12 +69,6 @@
 # undef  POP
 #endif
 
-#ifdef XSPAWN
-# undef  SHELL
-# define SHELL 1
-# undef  MULTITASK
-#endif
-
 #ifndef MAILBOX
 # undef  FILECMDS
 # undef  GATECMDS
@@ -127,19 +121,14 @@
 # undef  EAGLE
 # undef  PACKET
 # undef  PC100
-# undef  APPLETALK
 # undef  DRSI
 # undef  SCC
 # undef  PI
 # undef  SLFP
-# undef  SWATCH
-# undef  STKTRACE
-# undef  XSPAWN
-# undef  MULTITASK
 # undef  SAMCALLB
 # undef  CALLSERVER
-# undef  UMB
 # undef  USEXMS
+# undef  SM_RAW
 # ifndef SM_CURSES
 #  ifndef SM_DUMB
 #   ifndef SM_RAW

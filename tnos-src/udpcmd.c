@@ -4,15 +4,15 @@
 #include "global.h"
 #include "commands.h"
 #ifdef MSDOS
-#include <dos.h>
 #include "socket.h"
-#endif
+#else
 #include "mbuf.h"
+#endif
 #include "netuser.h"
 #include "udp.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: udpcmd.c,v 1.13 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: udpcmd.c,v 1.14 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 static int doudpstat (int argc,char *argv[],void *p);

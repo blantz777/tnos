@@ -1,11 +1,21 @@
 #include "global.h"
 #ifdef STATS_AREA
 #include "stats.h"
+#ifdef MSDOS
+#include "ctype.h"
+#endif
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: stats_a.c,v 1.7 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: stats_a.c,v 1.10 1996/12/29 02:47:22 root Exp root $";
 #endif
+
+static int STATdaily_area (int argc,char *argv[],void *p);
+static int STATgeneral_area (int argc,char *argv[],void *p);
+static int STATlist_area (int argc,char *argv[],void *p);
+static int STATmonthly_area (int argc,char *argv[],void *p);
+static int STATweekly_area (int argc,char *argv[],void *p);
+static int STATyearly_area (int argc,char *argv[],void *p);
 
 struct area_data	{
 
@@ -57,20 +67,20 @@ static struct area_data *find_entry (char *name);
 static struct area_data *create_entry (char *name);
 
 
-static const char DFAR areadailyhdr[] = "%7.7s%-36.36sMSG READ\n\n";
-static const char DFAR areadailyhdr2[] = "%8.8s%-35.35sAREA CHG\n\n";
-static const char DFAR areaweeklyhdr[] = "%12.12s%-40.40sMSG READ\n\n";
-static const char DFAR areaweeklyhdr2[] = "%12.12s%-40.40sAREA CHG\n\n";
-static const char DFAR listedstr[] = "MSG LISTED";
-static const char DFAR receivedstr[] = "MSG RECV";
-static const char DFAR inareastr[] = "%s usage";
-static const char DFAR areamonthlyhdr[] = "%10.10s%-44.44sMSG READ\n\n";
-static const char DFAR areamonthlyhdr2[] = "%12.12s%-42.42sAREA CHG\n\n";
-static const char DFAR areayearlyhdr[] = "%1.1s%-24.24sMSG READ\n\n";
-static const char DFAR areayearlyhdr2[] = "%2.2s%-23.23sAREA CHG\n\n";
+static const char areadailyhdr[] = "%7.7s%-36.36sMSG READ\n\n";
+static const char areadailyhdr2[] = "%8.8s%-35.35sAREA CHG\n\n";
+static const char areaweeklyhdr[] = "%12.12s%-40.40sMSG READ\n\n";
+static const char areaweeklyhdr2[] = "%12.12s%-40.40sAREA CHG\n\n";
+static const char listedstr[] = "MSG LISTED";
+static const char receivedstr[] = "MSG RECV";
+static const char inareastr[] = "%s usage";
+static const char areamonthlyhdr[] = "%10.10s%-44.44sMSG READ\n\n";
+static const char areamonthlyhdr2[] = "%12.12s%-42.42sAREA CHG\n\n";
+static const char areayearlyhdr[] = "%1.1s%-24.24sMSG READ\n\n";
+static const char areayearlyhdr2[] = "%2.2s%-23.23sAREA CHG\n\n";
 
 
-static struct cmds DFAR STATSareacmds[] = {
+static struct cmds STATSareacmds[] = {
 	{ "clear",	doSTATclear_area,	0,	0,	NULLCHAR },
 	{ "daily",	STATdaily_area,		0,	0,	NULLCHAR },
 	{ "general",	STATgeneral_area,	0, 	0,	NULLCHAR },
@@ -174,7 +184,7 @@ struct area_data *fd, *temp;
 
 
 
-int
+static int
 STATlist_area (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 {
 struct area_data *fd;
@@ -195,7 +205,7 @@ int theindex = 0;
 }
 
 
-int
+static int
 STATgeneral_area (int argc, char *argv[], void *p)
 {
 char buf1[45], buf2[26], buf3[36];
@@ -245,7 +255,7 @@ struct area_data *fd;
 
 
 
-int
+static int
 STATdaily_area (int argc, char *argv[], void *p)
 {
 char buf[45];
@@ -266,7 +276,7 @@ struct area_data *fd;
 
 
 
-int
+static int
 STATweekly_area (int argc, char *argv[], void *p)
 {
 char buf[45];
@@ -286,7 +296,7 @@ struct area_data *fd;
 }
 
 
-int
+static int
 STATmonthly_area (int argc, char *argv[], void *p)
 {
 char buf[45];
@@ -306,7 +316,7 @@ struct area_data *fd;
 }
 
 
-int
+static int
 STATyearly_area (int argc, char *argv[], void *p)
 {
 char buf[45];
@@ -371,7 +381,7 @@ FILE *fp;
 	sprintf (buffer, "%s/%s", STATSDir, name);
 	fp = fopen (buffer, "r");
 	if (fp != NULLFILE)	{
-		pwait (NULL);
+		kwait (NULL);
 		(void) fgets (buffer, 79, fp);
 		if (feof(fp))
 			goto done;
@@ -383,7 +393,7 @@ FILE *fp;
 		}
 		areastats.days = atol (++cp);
 		while (!feof(fp))	{
-			pwait (NULL);
+			kwait (NULL);
 			(void) fgets (buffer, 79, fp);
 			if (feof(fp))
 				continue;
@@ -393,7 +403,7 @@ FILE *fp;
 			fd = create_entry (&buffer[6]);
 			lp = (long *)&fd->usage;	/*lint !e545 !e740 */
 			while (!feof(fp))	{
-				pwait (NULL);
+				kwait (NULL);
 				(void) fgets (buffer, 79, fp);
 				if (feof(fp))
 					continue;
@@ -422,7 +432,7 @@ FILE *fp;
 			}
 			areastats.start = atol (++cp);
 
-			pwait (NULL);
+			kwait (NULL);
 			(void) fgets (buffer, 79, fp);
 			if (feof(fp))
 				goto done;
@@ -437,7 +447,7 @@ FILE *fp;
 done:		fclose (fp);
 	} else
 		log (-1, "Can't open stats file '%s/%s'", STATSDir, name);
-	pwait (NULL);
+	kwait (NULL);
 }
 
 

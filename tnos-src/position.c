@@ -14,7 +14,7 @@
 #include "files.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: position.c,v 1.13 1996/09/29 14:20:24 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: position.c,v 1.15 1996/12/23 22:44:37 root Exp root $";
 #endif
 
 static uint32 PosHost = 0xffffffffU;
@@ -26,7 +26,7 @@ static int docurrent (int argc,char *argv[],void *p);
 static int doposhostname (int argc,char *argv[],void *p);
 static int dolist (int argc,char *argv[],void *p);
 static int dotimer (int argc,char *argv[],void *p);
-void POStick (void *v);
+static void POStick (void *v);
 static void gps_rx (struct iface *iface,struct udp_cb *sock,int16 cnt);
 static int gps_tx (void);
 static int doPOSkick (int argc,char *argv[],void *p);
@@ -169,14 +169,14 @@ void *p OPTIONAL;
 	return 0;
 }
 
-void
+static void
 POStick (v)
 void *v OPTIONAL;
 {
 #ifdef nope
 	if (GPSactive != NULLIF)		{	/* GPS must be started */
-		psignal (GPSactive, 0);	/* wake up the GPS daemon */
-		pwait (CurrentPos);	/* wait until it's update is complete */
+		ksignal (GPSactive, 0);	/* wake up the GPS daemon */
+		kwait (CurrentPos);	/* wait until it's update is complete */
 	}
 #endif
 	if (CurrentPos && *CurrentPos)	/* not if nothing there */

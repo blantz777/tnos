@@ -13,12 +13,9 @@
 #ifndef UNIX
 #include "main.h"
 #endif
-#ifdef BSD
-#include <errno.h>
-#endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: session.c,v 1.16 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: session.c,v 1.20 1997/01/19 21:13:05 root Exp root $";
 #endif
 
 struct session *Sessions;
@@ -28,14 +25,15 @@ struct session *Lastcurr;
 #ifndef UNIX
 extern unsigned char SCREENlength;
 #endif
-int Row;
-int Morewait;
+#ifdef UNIX
 extern int Numrows;
+#endif
 
-#if defined(UNIX)
 extern int INStatline, BLOCKStatline;
+#if defined(UNIX)
 extern void statLineToggle (void);
 #endif
+static void upload (int unused,void *sp1,void *p);
 
 char Notval[] = "Not a valid control block\n";
 static char Badsess[] = "Invalid session\n";
@@ -200,7 +198,7 @@ struct session *sp;
 		return 0;
 	Current = sp;
 	swapscreen (Command, sp);
-	psignal (sp, 0);
+	ksignal (sp, 0);
 	return 0;
 }
 
@@ -268,7 +266,9 @@ struct session *sp;
 }
 
 
+#ifdef UNIX
 extern int STATLINE;
+#endif
 
 
 
@@ -348,7 +348,7 @@ freesession (struct session *sp)
 {
 	if (sp == NULLSESSION)
 		return;
-	pwait (NULL);		/* Wait for any pending output to go */
+	kwait (NULL);		/* Wait for any pending output to go */
 	rflush ();
 
 	if (sp->proc1 != NULLPROC)
@@ -386,11 +386,11 @@ freesession (struct session *sp)
 	sp->proc->output = -1;
 
 	sp->screen->statline = 0;
-#ifdef UNIX
+
 	while (INStatline)
-		pwait (NULL);
+		kwait (NULL);
 	BLOCKStatline += 1;
-#endif
+
 	freescreen (sp);
 	if (Current == sp) {
 		Current = Command;
@@ -402,8 +402,8 @@ freesession (struct session *sp)
 #ifdef UNIX
 	/* reparent process to command session */
 	sp->proc->session = Command;
-	BLOCKStatline -= 1;
 #endif
+	BLOCKStatline -= 1;
 	if (Lastcurr == sp)
 		Lastcurr = NULLSESSION;
 }
@@ -500,7 +500,7 @@ char fname[128];
 
 
 /* File uploading task */
-void
+static void
 upload (int unused OPTIONAL, void *sp1, void *p OPTIONAL)
 {
 struct session *sp;
@@ -527,3 +527,15 @@ char *buf;
 	sp->proc2 = NULLPROC;
 }
 #endif /*ALLCMD*/
+
+
+
+/* Flush the current session's standard output. Called on every clock tick */
+void
+sesflush(void)
+{
+	if (Current != NULL)
+		usflush (Current->output);
+}
+
+ 

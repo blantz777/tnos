@@ -3,22 +3,19 @@
 #include "global.h"
 #include "commands.h"
 #include "session.h"
-#include "socket.h"
 #ifdef MSDOS
-#include <dos.h>
 #include <conio.h>
-#endif
-#ifdef BSD
-#include <errno.h>
+#else
+#include "socket.h"
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: view.c,v 1.15 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: view.c,v 1.17 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 
 static long lineseek (FILE *fp,long offset,int nlines,int width);
-void view (int s, void *p1, void*p2);
+static void view (int s, void *p1, void*p2);
 extern char NoRead[];
 extern char readmeFile[];
 #ifdef UNIX
@@ -55,7 +52,7 @@ FILE *fp;
  * files with the "view" command, and by the FTP client to view
  * directory listings, temporary copies of read files, etc.
  */
-void
+static void
 view (s, p1, p2)
 int s;		/* If non-zero, poll interval for a changing file */
 void *p1;	/* Open file pointer to read from */
@@ -124,9 +121,9 @@ struct text_info text_info;
 		 */
 		do {
 			if (feof(fp) && polldelay != 0)
-				alarm (polldelay);
+				kalarm (polldelay);
 			c = recvchar (Curproc->input);
-			alarm (0L);		/* Cancel alarm */
+			kalarm (0L);		/* Cancel alarm */
 			if (c != EOF || errno != EALARM)
 				break;		/* User hit key */
 			/* Alarm timeout; see if more data arrived by

@@ -22,9 +22,11 @@ struct time
 
 extern void getdate (struct date *);
 extern void gettime (struct time *);
-extern long dostounix (struct date *, struct time *);
 extern long secclock (void);
 extern long msclock (void);
+#ifndef _HARDWARE_H
+extern long dostounix (struct date *, struct time *);
+#endif
 
 #define _UNIXTM_H
 #endif

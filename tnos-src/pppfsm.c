@@ -18,12 +18,12 @@
 #include "trace.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pppfsm.c,v 1.9 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: pppfsm.c,v 1.10 1997/01/19 21:13:05 root Exp root $";
 #endif
 
 #ifdef PPP
 
-const char *fsmStates[] =
+static const char *fsmStates[] =
 {
 	"Closed",
 	"Listen",
@@ -55,13 +55,14 @@ static int fsm_sendtermack (struct fsm_s * fsm_p, byte_t id);
 static void fsm_timeout (void *vp);
 static void fsm_reset (struct fsm_s * fsm_p);
 static void fsm_opening (struct fsm_s * fsm_p);
+static struct mbuf *htoncnf (struct config_hdr *cnf, struct mbuf *data);
 
 
 
 /************************************************************************/
 /* Convert header in host form to network form */
 
-struct mbuf *
+static struct mbuf *
 htoncnf (struct config_hdr *cnf, struct mbuf *data)
 {
 struct mbuf *bp;

@@ -11,22 +11,22 @@
 #include "ctype.h"
 #include "commands.h"
 #ifdef MSDOS
-#include <dos.h>
 #include "socket.h"
-#endif
+#else
 #include "timer.h"
 #include "mbuf.h"
+#endif
 #include "netuser.h"
 #include "internet.h"
 #include "iface.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: tcpcmd.c,v 1.15 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: tcpcmd.c,v 1.16 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 #ifdef  TCPACCESS
 static int doaccess (int argc, char *argv[], void *p);
-void addtaccess (uint32 target, unsigned int bits, int16 low, int16 high, int16 permit);
+static void addtaccess (uint32 target, unsigned int bits, int16 low, int16 high, int16 permit);
 #endif
 
 static int tcpirtt (int argc, char *argv[], void *p);
@@ -53,7 +53,7 @@ static int tcpsyndata (int argc, char *argv[], void *p);
 int dotcpview (int argc, char *argv[], void *p);
 static int dotcpblimit (int argc, char *argv[], void *p);
 static int tcpblimit (int argc, char *argv[], void *p);
-void rxtx_data_compute (struct tcb * tcb, int32 * sent, int32 * recvd);
+static void rxtx_data_compute (struct tcb * tcb, int32 * sent, int32 * recvd);
 static int tstat (int flag);
 static int tstat2 (int flag);
 
@@ -98,71 +98,71 @@ extern int Tcp_blimit;
 #define notfound	__STR(25)
 
 #else /* CATALOG */
-static const char DFAR tracingstr[] = "TCP state tracing";
-static const char DFAR irttstr[] = "TCP default irtt";
-static const char DFAR irttdisp[] = "%s: srtt %lu mdev %lu\n";
-static const char DFAR mssstr[] = "TCP MSS";
-static const char DFAR windowstr[] = "TCP window";
-static const char DFAR syndatastr[] = "TCP syn+data piggybacking";
-static const char DFAR retriesstr[] = "max. retries";
-static const char DFAR maxwaitstr[] = "max. retry wait (ms)";
-static const char DFAR backoffstr[] = "backoff limit";
-static const char DFAR cbheader[] = "      Init seq    Unack     Next Resent CWind Thrsh  Wind  MSS Queue      Total\nSend:";
-static const char DFAR reassembly[] = "Reassembly queue:\n";
-static const char DFAR reassstr[] = "  seq x%lx %u bytes\n";
-static const char DFAR retrying[] = "Retrying ";
-static const char DFAR backoffval[] = "Backoff %u ";
-static const char DFAR timerstopped[] = "Timer stopped ";
-static const char DFAR timerrunning[] = "Timer running (%ld/%ld ms) ";
-static const char DFAR timerexp[] = "Timer expired ";
-static const char DFAR rttval[] = "SRTT %ld ms Mean dev %ld ms\n";
-static const char DFAR viewsyntax[] = "Use: tcp view <bytes|timers>\n";
-static const char DFAR viewhdr1[] = "                                               Send  Send       Receive Receive\nRemote Socket:Port:Local Port/State   &TCB     Bytes Retries      Bytes Retries\n";
-static const char DFAR viewhdr2[] = "Remote Socket:Port:Local Port/State   &TCB Boff State      Timer          SRTT\n";
-static const char DFAR timeris[] = "Tcp timer type is %s\n";
-static const char DFAR timertypesyntax[] = "use: tcp timertype [linear|exponential]\n";
-static const char DFAR accesshdr[] = "IP Address      Mask  Low Port High Port State\n";
-static const char DFAR accesssyntax[] = " Format: tcp access <permit|deny|delete> <dest addr>[/<bits>] [lowport [highport]]\n";
-static const char DFAR notfound[] = "Not found.\n";
+static const char tracingstr[] = "TCP state tracing";
+static const char irttstr[] = "TCP default irtt";
+static const char irttdisp[] = "%s: srtt %lu mdev %lu\n";
+static const char mssstr[] = "TCP MSS";
+static const char windowstr[] = "TCP window";
+static const char syndatastr[] = "TCP syn+data piggybacking";
+static const char retriesstr[] = "max. retries";
+static const char maxwaitstr[] = "max. retry wait (ms)";
+static const char backoffstr[] = "backoff limit";
+static const char cbheader[] = "      Init seq    Unack     Next Resent CWind Thrsh  Wind  MSS Queue      Total\nSend:";
+static const char reassembly[] = "Reassembly queue:\n";
+static const char reassstr[] = "  seq x%lx %u bytes\n";
+static const char retrying[] = "Retrying ";
+static const char backoffval[] = "Backoff %u ";
+static const char timerstopped[] = "Timer stopped ";
+static const char timerrunning[] = "Timer running (%ld/%ld ms) ";
+static const char timerexp[] = "Timer expired ";
+static const char rttval[] = "SRTT %ld ms Mean dev %ld ms\n";
+static const char viewsyntax[] = "Use: tcp view <bytes|timers>\n";
+static const char viewhdr1[] = "                                               Send  Send       Receive Receive\nRemote Socket:Port:Local Port/State   &TCB     Bytes Retries      Bytes Retries\n";
+static const char viewhdr2[] = "Remote Socket:Port:Local Port/State   &TCB Boff State      Timer          SRTT\n";
+static const char timeris[] = "Tcp timer type is %s\n";
+static const char timertypesyntax[] = "use: tcp timertype [linear|exponential]\n";
+static const char accesshdr[] = "IP Address      Mask  Low Port High Port State\n";
+static const char accesssyntax[] = " Format: tcp access <permit|deny|delete> <dest addr>[/<bits>] [lowport [highport]]\n";
+static const char notfound[] = "Not found.\n";
 
 #endif /* CATALOG */
 
-static const char DFAR tstat2hdr[] =
+static const char tstat2hdr[] =
 #if !defined(TNOS_68K) && !defined(UNIX)
 "&TCB Rcv-Q Snd-Q  Local socket           Remote socket          State\n";
 #else
 "&TCB     Rcv-Q Snd-Q  Local socket           Remote socket          State\n";
 #endif
 
-static const char DFAR tstat2fmt[] =
+static const char tstat2fmt[] =
 #if !defined(TNOS_68K) && !defined(UNIX)
 "%4.4x%6u%6u  ";
 #else
 "%-8.8lx%6u%6u  ";
 #endif
 
-static const char DFAR str23[] = "%-23s";
-static const char DFAR tstatmib[] = "(%2u)%-20s%10lu";
-static const char DFAR str9lx[] = "%9lx";
-static const char DFAR str6u[] = "%6u";
-static const char DFAR spaces6[] = "      ";
-static const char DFAR spaces5[] = "     ";
-static const char DFAR linearstr[] = "linear";
-static const char DFAR exponentialstr[] = "exponential";
-static const char DFAR permitstr[] = "permit";
-static const char DFAR denystr[] = "deny";
-static const char DFAR allstr[] = "all";
-static const char DFAR deletestr[] = "delete";
-static const char DFAR viewretrystr[] = " Retry ";
-static const char DFAR viewtrystr[] = "  Try  ";
-static const char DFAR viewstopped[] = "      Stopped";
-static const char DFAR viewrun[] = " Run (";
-static const char DFAR view9999[] = ">9999/9999)s";
-static const char DFAR viewexp[] = "      Expired";
+static const char str23[] = "%-23s";
+static const char tstatmib[] = "(%2u)%-20s%10lu";
+static const char str9lx[] = "%9lx";
+static const char str6u[] = "%6u";
+static const char spaces6[] = "      ";
+static const char spaces5[] = "     ";
+static const char linearstr[] = "linear";
+static const char exponentialstr[] = "exponential";
+static const char permitstr[] = "permit";
+static const char denystr[] = "deny";
+static const char allstr[] = "all";
+static const char deletestr[] = "delete";
+static const char viewretrystr[] = " Retry ";
+static const char viewtrystr[] = "  Try  ";
+static const char viewstopped[] = "      Stopped";
+static const char viewrun[] = " Run (";
+static const char view9999[] = ">9999/9999)s";
+static const char viewexp[] = "      Expired";
 
 
 /* TCP subcommand table */
-static struct cmds DFAR Tcpcmds[] =
+static struct cmds Tcpcmds[] =
 {
 #ifdef  TCPACCESS
 	{ "access",		doaccess,	0, 0, NULLCHAR},
@@ -634,7 +634,7 @@ int32 sent, recvd;
 }
 
 
-void
+static void
 rxtx_data_compute (tcb, sent, recvd)
 struct tcb *tcb;
 int32 *sent;
@@ -958,7 +958,7 @@ struct rtaccess *prev;
 /*lint -esym(18,addtaccess) */
 /* add an entry to the access control list */
 /* not a lot of error checking 8-) */
-void
+static void
 addtaccess (target, bits, low, high, permit)
 uint32 target;			/* Target IP address prefix */
 unsigned int bits;		/* Size of target address prefix in bits (0-32) */
@@ -1031,7 +1031,7 @@ static int doiftcpsyndata (int argc, char *argv[], void *p);
 static int doiftcpmss (int argc, char *argv[], void *p);
 
 
-struct cmds DFAR Iftcpcmds[] =
+static struct cmds Iftcpcmds[] =
 {
 	{ "blimit",	doiftcpblimit,		0, 0, NULLCHAR},
 	{ "irtt",	doiftcpirtt,		0, 0, NULLCHAR},

@@ -6,18 +6,17 @@
 #include "global.h"
 #include "ctype.h"
 #include "commands.h"
-#include <time.h>
 #include "bm.h"
 #ifdef MSDOS
-#include <dos.h>
 #undef FA_DIREC
 #define FA_DIREC 0x10
+#else
+#include "dirutil.h"
 #endif
 #include "ftpserv.h"
-#include "dirutil.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: reqsvr.c,v 1.21 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: reqsvr.c,v 1.23 1996/12/23 22:44:37 root Exp root $";
 #endif
 
 extern int mailuser (FILE *data,const char *from,const char *to,const char *origto);
@@ -35,13 +34,14 @@ static int handleError (FILE *fp,char *from, char *str);
 #if defined(REQSVR) || defined(RMAIL) || defined(DELEGATE) || defined(MAILFILTER)
 static void getfield (char *into, char *from, int fieldtype);
 #endif
+static void rdaemon_str (char *str,const char *replyto, const char *from, const char *to, const char *msg, const char msgtype, int mode);
 
 char *reqsvr_filter_subject = NULLCHAR;
 int reqsvr_bypass_permissions = 0;
 
 static char DAEMONSTR[] = "%sREQSVR@%s (Mail Delivery Subsystem)\n";
 
-void
+static void
 rdaemon_str(str, replyto, from, to, msg, msgtype, mode)
 char *str;
 const char *replyto;
@@ -109,7 +109,7 @@ long mid;
 	if (replyto != NULLCHAR)
 		fprintf(tfile, "%s%s\n", Hdrs[REPLYTO], replyto);
 	fprintf(tfile,"%s%s\n\n",Hdrs[SUBJECT], msg);
-	pwait (NULL);
+	kwait (NULL);
 	
 	if (data != NULLFILE)	{
 		if (mode)
@@ -117,7 +117,7 @@ long mid;
 		while(fgets(buf,sizeof(buf),data) != NULLCHAR)	{
 			if(mode && buf[0] == '\n')
 				break;
-			pwait (NULL);
+			kwait (NULL);
 			fputs(buf,tfile);
 		}
 /*		if (mode && (msg != SysMessage))
@@ -131,7 +131,7 @@ long mid;
 	free (to);
 	free (orgto);
 	fclose(tfile);
-	pwait (NULL);
+	kwait (NULL);
 	return 0;
 }
 
@@ -248,7 +248,7 @@ int fieldtype;
 			*startat = ftell (fp);
 		}
 	}
-	pwait (NULL);
+	kwait (NULL);
 }
 
 
@@ -288,7 +288,7 @@ char *thisto;
 		}
 		if (!strnicmp (thisto, "rmail@", 6))
 			continue;
-		pwait (NULL);
+		kwait (NULL);
 		fseek (fp, startat, SEEK_SET);
 		(void) rdaemon (fp, NULLCHAR, from, thisto, subject, 'P', 0);
 	}
@@ -373,7 +373,7 @@ struct mbx *mb;
 	}
 	if (!*subject)
 		return 0;	/* we are konfuzd! No subject!?!? */
-	pwait (NULL);
+	kwait (NULL);
 
 #if 0
 	/*
@@ -428,7 +428,7 @@ struct mbx *mb;
 	file = pathname (cp1, file);
 	free (cp1);
 #ifdef DOS_GETFILEATTR
-	_dos_getfileattr (file, &attr);
+	(void) _dos_getfileattr (file, &attr);
 #endif
 	if (!strnicmp (subject, "infor", 5))
 		cmd = 'f';	/* inform */
@@ -507,6 +507,7 @@ struct mbx *mb;
 								sprintf(mb->startmsg,"%s\n", ptr);
 								SecureTelnet = 0;
 								strcpy (mb->name, "reqsvr");
+								mb->stype = '+';
 								(void) dombtelnet(3,newargv,mb);
 								free (mb);
 							} else
@@ -534,7 +535,7 @@ struct mbx *mb;
 		case 'n':	/* uninform of changes to a file */
 		case 'w':	/* send a directory */
 		case 'd':	/* download a file */
-				if (!overrideperm && ((privs == -1) || (!permcheck(path, privs, mode, file))))	{
+				if ((!overrideperm && privs == -1) || !permcheck(path, privs, mode, file))	{
 denied:					sprintf (buf, "Denied %s", subject);
 					goto error;
 				}
@@ -565,7 +566,7 @@ denied:					sprintf (buf, "Denied %s", subject);
 							if((out = fopen(buf,UPDATE_TEXT)) != NULLFILE)	{
 								while(fgets(buf,128,out) != NULLCHAR)	{
 									char *tmp1;
-									pwait (NULL);
+									kwait (NULL);
 									rip (buf);
 									if (cp && !strnicmp (buf, cp, strlen (cp)))	{
 										tmp1 = strchr (buf, ' ');
@@ -591,7 +592,7 @@ ioerror:						sprintf (buf, "IO Error %s", subject);
 							goto error;
 						}
 						while(fgets(buf,128,fp) != NULLCHAR)	{
-							pwait (NULL);
+							kwait (NULL);
 							fputs(buf,out);
 						}
 						fclose (out);
@@ -603,7 +604,7 @@ ioerror:						sprintf (buf, "IO Error %s", subject);
 							if((out2 = tmpfile()) != NULLFILE)
 								fprintf (out2, "File changed by %s\n", realfrom);
 							while(fgets(name,128,out) != NULLCHAR)	{
-								pwait (NULL);
+								kwait (NULL);
 								if (!cp)
 									goto confuzed;
 								if (*name == '/' || !strnicmp (name, cp, strlen (cp)))	{

@@ -5,14 +5,8 @@
  */
 #include "global.h"
 #include <time.h>
-#ifdef  __STDC__
+#ifndef MSDOS
 #include <stdarg.h>
-#endif
-#if defined(BSD) || defined(MSDOS)
-#include <errno.h>
-#endif
-#ifdef MSDOS
-#include <dos.h>
 #endif
 #include "mbuf.h"
 #include "netuser.h"
@@ -22,7 +16,7 @@
 #include "lzw.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: socket.c,v 1.18 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: socket.c,v 1.21 1997/02/01 16:56:31 root Exp root $";
 #endif
 
 /* In connect(), accept() and recv_mbuf()
@@ -76,7 +70,7 @@ int Nusock = DEFNSOCK;		/* Number of socket entries */
 #ifdef	AX25
 int Axi_sock = -1;		/* Socket number listening for AX25 connections */
 
-#ifdef notdef
+#if 0
 int Axui_sock = -1;		/* Socket number listening for AX25 UI frames */
 static struct mbuf *Bcq;	/* Queue of incoming UI frames */
 
@@ -477,7 +471,7 @@ struct iface *iface;
 					return -1;
 				} else
 #endif
-				if ((errno = pwait (up)) != 0)
+				if ((errno = kwait (up)) != 0)
 					return -1;
 			}
 			if (cb.tcb == NULLTCB) {
@@ -537,7 +531,7 @@ struct iface *iface;
 					return -1;
 				} else
 #endif
-				if ((errno = pwait (up)) != 0)
+				if ((errno = kwait (up)) != 0)
 					return -1;
 			}
 			if (cb.ax25 == NULLAX25) {
@@ -564,7 +558,7 @@ struct iface *iface;
 					return -1;
 				} else
 #endif
-				if ((errno = pwait (up)) != 0)
+				if ((errno = kwait (up)) != 0)
 					return -1;
 			}
 			if (cb.nr4 == NULLNR4CB) {
@@ -628,7 +622,7 @@ register struct usock *up;
 			return -1;
 		} else
 #endif
-		if ((errno = pwait (up)) != 0)
+		if ((errno = kwait (up)) != 0)
 			return -1;
 	}
 	if (up->cb.p == NULLCHAR) {
@@ -703,7 +697,7 @@ struct nr3hdr n3hdr;
 					return -1;
 				} else
 #endif
-				if ((errno = pwait (up)) != 0)
+				if ((errno = kwait (up)) != 0)
 					return -1;
 			}
 			if (up->cb.local == NULLLOC) {
@@ -721,7 +715,7 @@ struct nr3hdr n3hdr;
 			bp = dequeue (&up->cb.local->q);
 			if (up->cb.local->q == NULLBUF && (up->cb.local->flags & LOC_SHUTDOWN))
 				close_s (s);
-			psignal (up, 0);
+			ksignal (up, 0);
 			cnt = len_p (bp);
 			break;
 		case TYPE_TCP:
@@ -734,7 +728,7 @@ struct nr3hdr n3hdr;
 					return -1;
 				} else
 #endif
-				if ((errno = pwait (up)) != 0)
+				if ((errno = kwait (up)) != 0)
 					return -1;
 			}
 			if (cb.tcb == NULLTCB) {
@@ -755,7 +749,7 @@ struct nr3hdr n3hdr;
 					return -1;
 				} else
 #endif
-				if ((errno = pwait (up)) != 0)
+				if ((errno = kwait (up)) != 0)
 					return -1;
 			}
 			if (cb.udp == NULLUDP) {
@@ -779,7 +773,7 @@ struct nr3hdr n3hdr;
 					return -1;
 				} else
 #endif
-				if ((errno = pwait (up)) != 0)
+				if ((errno = kwait (up)) != 0)
 					return -1;
 			}
 			if (cb.rip == NULLRIP) {
@@ -808,7 +802,7 @@ struct nr3hdr n3hdr;
 					return -1;
 				} else
 #endif
-				if ((errno = pwait (up)) != 0)
+				if ((errno = kwait (up)) != 0)
 					return -1;
 			}
 			if (cb.ax25 == NULLAX25) {
@@ -829,7 +823,7 @@ struct nr3hdr n3hdr;
 					return -1;
 				} else
 #endif
-				if ((errno = pwait (&Bcq)) != 0)
+				if ((errno = kwait (&Bcq)) != 0)
 					return -1;
 			}
 			if (s != Axui_sock) {
@@ -858,7 +852,7 @@ struct nr3hdr n3hdr;
 					return -1;
 				} else
 #endif
-				if ((errno = pwait (up)) != 0)
+				if ((errno = kwait (up)) != 0)
 					return -1;
 			}
 			if (cb.rnr == NULLRNR) {
@@ -887,7 +881,7 @@ struct nr3hdr n3hdr;
 					return -1;
 				} else
 #endif
-				if ((errno = pwait (up)) != 0)
+				if ((errno = kwait (up)) != 0)
 					return -1;
 			}
 			if (cb.nr4 == NULLNR4CB) {
@@ -987,7 +981,7 @@ int cnt;
 				return -1;
 			}
 			enqueue (&up->cb.local->peer->cb.local->q, bp);
-			psignal (up->cb.local->peer, 0);
+			ksignal (up->cb.local->peer, 0);
 			/* If high water mark has been reached, block */
 			while (up->cb.local->peer != NULLUSOCK &&
 			       len_q (up->cb.local->peer->cb.local->q) >=
@@ -995,7 +989,7 @@ int cnt;
 				if (up->noblock & SOCK_NOTXBLOCK) {
 					errno = EWOULDBLOCK;
 					return -1;
-				} else if ((errno = pwait (up->cb.local->peer)) != 0) {
+				} else if ((errno = kwait (up->cb.local->peer)) != 0) {
 					return -1;
 				}
 			}
@@ -1011,7 +1005,7 @@ int cnt;
 				return -1;
 			}
 			append (&up->cb.local->peer->cb.local->q, bp);
-			psignal (up->cb.local->peer, 0);
+			ksignal (up->cb.local->peer, 0);
 			/* If high water mark has been reached, block */
 			while (up->cb.local->peer != NULLUSOCK &&
 			       len_p (up->cb.local->peer->cb.local->q) >=
@@ -1019,7 +1013,7 @@ int cnt;
 				if (up->noblock & SOCK_NOTXBLOCK) {
 					errno = EWOULDBLOCK;
 					return -1;
-				} else if ((errno = pwait (up->cb.local->peer)) != 0) {
+				} else if ((errno = kwait (up->cb.local->peer)) != 0) {
 					return -1;
 				}
 			}
@@ -1042,7 +1036,7 @@ int cnt;
 				if (up->noblock & SOCK_NOTXBLOCK) {
 					errno = EWOULDBLOCK;
 					return -1;
-				} else if ((errno = pwait (up)) != 0) {
+				} else if ((errno = kwait (up)) != 0) {
 					return -1;
 				}
 			}
@@ -1094,7 +1088,7 @@ int cnt;
 				if (up->noblock & SOCK_NOTXBLOCK) {
 					errno = EWOULDBLOCK;
 					return -1;
-				} else if ((errno = pwait (up)) != 0) {
+				} else if ((errno = kwait (up)) != 0) {
 					return -1;
 				}
 			}
@@ -1163,7 +1157,7 @@ int cnt;
 				if (up->noblock & SOCK_NOTXBLOCK) {
 					errno = EWOULDBLOCK;
 					return -1;
-				} else if ((errno = pwait (up)) != 0) {
+				} else if ((errno = kwait (up)) != 0) {
 					errno = EINTR;
 					return -1;
 				}
@@ -1549,7 +1543,7 @@ register struct usock *up;
 			errno = EOPNOTSUPP;
 			return -1;
 	}
-	psignal (up, 0);
+	ksignal (up, 0);
 	return 0;
 }
 
@@ -1580,7 +1574,7 @@ register struct usock *up;
 		case TYPE_LOCAL_DGRAM:
 			if (up->cb.local->peer != NULLUSOCK) {
 				up->cb.local->peer->cb.local->peer = NULLUSOCK;
-				psignal (up->cb.local->peer, 0);
+				ksignal (up->cb.local->peer, 0);
 			}
 			free_q (&up->cb.local->q);
 			free (up->cb.local);
@@ -1610,7 +1604,7 @@ register struct usock *up;
 		case TYPE_AX25UI:
 			Axui_sock = -1;
 			free_q (&Bcq);
-			psignal (&Bcq, 0);	/* Unblock any reads */
+			ksignal (&Bcq, 0);	/* Unblock any reads */
 			break;
 #endif /* notdef */
 #endif
@@ -1643,7 +1637,7 @@ register struct usock *up;
 	up->cb.p = NULLCHAR;
 	up->name = up->peername = NULLCHAR;
 	up->type = NOTUSED;
-	psignal (up, 0);	/* Wake up anybody doing an accept() or recv() */
+	ksignal (up, 0);	/* Wake up anybody doing an accept() or recv() */
 #ifdef LOOKSESSION
 	if (up->look)		/* Alert the process looking at us */
 		alert (up->look, ENOTCONN);
@@ -1691,40 +1685,40 @@ register int i;
 static void
 rip_recv (struct raw_ip *rp)
 {
-	psignal (itop (rp->user), 1);
-	pwait (NULL);
+	ksignal (itop (rp->user), 1);
+	kwait (NULL);
 }
 
 
 
 /* UDP receive upcall routine */
 static void
-s_urcall (struct iface *iface OPTIONAL, struct udp_cb *udp, int16 cnt)
+s_urcall (struct iface *iface OPTIONAL, struct udp_cb *udp, int16 cnt OPTIONAL)
 {
-	psignal (itop (udp->user), 1);
-	pwait (NULL);
+	ksignal (itop (udp->user), 1);
+	kwait (NULL);
 }
 
 
 
 /* TCP receive upcall routine */
 static void
-s_trcall (struct tcb *tcb, int16 cnt)
+s_trcall (struct tcb *tcb, int16 cnt OPTIONAL)
 {
 	/* Wake up anybody waiting for data, and let them run */
-	psignal (itop (tcb->user), 1);
-	pwait (NULL);
+	ksignal (itop (tcb->user), 1);
+	kwait (NULL);
 }
 
 
 
 /* TCP transmit upcall routine */
 static void
-s_ttcall (struct tcb *tcb, int16 cnt)
+s_ttcall (struct tcb *tcb, int16 cnt OPTIONAL)
 {
 	/* Wake up anybody waiting to send data, and let them run */
-	psignal (itop (tcb->user), 1);
-	pwait (NULL);
+	ksignal (itop (tcb->user), 1);
+	kwait (NULL);
 }
 
 
@@ -1808,13 +1802,13 @@ union sp sp;
 			up->peernamelen = SOCKSIZE;
 
 			/* Wake up the guy accepting it, and let him run */
-			psignal (oup, 1);
-			pwait (NULL);
+			ksignal (oup, 1);
+			kwait (NULL);
 			break;
 		default:	/* Ignore all other state transitions */
 			break;
 	}
-	psignal (up, 0);	/* In case anybody's waiting */
+	ksignal (up, 0);	/* In case anybody's waiting */
 }
 
 
@@ -1897,13 +1891,13 @@ union sp sp;
 		up->peernamelen = sizeof (struct sockaddr_ax);
 
 		/* Wake up the guy accepting it, and let him run */
-		psignal (oup, 1);
-		pwait (NULL);
+		ksignal (oup, 1);
+		kwait (NULL);
 		return;
 	}
 	/* Wake up anyone waiting, and let them run */
-	psignal (up, 1);
-	pwait (NULL);
+	ksignal (up, 1);
+	kwait (NULL);
 }
 
 
@@ -1913,8 +1907,8 @@ void
 s_atcall (struct ax25_cb *axp, int cnt OPTIONAL)
 {
 	/* Wake up anyone waiting, and let them run */
-	psignal (itop (axp->user), 1);
-	pwait (NULL);
+	ksignal (itop (axp->user), 1);
+	kwait (NULL);
 }
 
 
@@ -1948,7 +1942,7 @@ struct usock *up;
 		default:	/* Other transitions are ignored */
 			break;
 	}
-	psignal (up, 0);	/* In case anybody's waiting */
+	ksignal (up, 0);	/* In case anybody's waiting */
 }
 #endif
 
@@ -1957,24 +1951,24 @@ struct usock *up;
 #ifdef NETROM
 /* NET/ROM receive upcall routine */
 static void
-s_nrcall (struct nr4cb *cb, int16 cnt)
+s_nrcall (struct nr4cb *cb, int16 cnt OPTIONAL)
 {
 	/* Wake up anybody waiting for data, and let them run */
-	psignal (itop (cb->user), 1);
-	pwait (NULL);
+	ksignal (itop (cb->user), 1);
+	kwait (NULL);
 }
 
 
 
 /* NET/ROM transmit upcall routine */
 static void
-s_ntcall (struct nr4cb *cb, int16 cnt)
+s_ntcall (struct nr4cb *cb, int16 cnt OPTIONAL)
 {
 	/* Wake up anybody waiting to send data, and let them run */
-	/*    psignal(itop(cb->user),1); */
+	/*    ksignal(itop(cb->user),1); */
 	/* Quick-fix for sending wait problem - Dave Perry, VE3IFB */
-	psignal (itop (cb->user), 0);
-	pwait (NULL);
+	ksignal (itop (cb->user), 0);
+	kwait (NULL);
 }
 
 
@@ -2048,11 +2042,11 @@ union sp sp;
 		up->peernamelen = sizeof (struct sockaddr_nr);
 
 		/* Wake up the guy accepting it, and let him run */
-		psignal (oup, 1);
-		pwait (NULL);
+		ksignal (oup, 1);
+		kwait (NULL);
 	}
 	/* Ignore all other state transitions */
-	psignal (up, 0);	/* In case anybody's waiting */
+	ksignal (up, 0);	/* In case anybody's waiting */
 }
 #endif
 
@@ -2144,6 +2138,7 @@ getnextport (void)
 
 
 
+#ifdef UNIX	/* used by pipe.c */
 int
 socketalive (int s OPTIONAL)
 {
@@ -2163,7 +2158,7 @@ register struct usock *up;
 
 	return 1;
 }
-
+#endif
 
 
 /* this is called by tipmail only ! - WG7J */

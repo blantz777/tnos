@@ -1,13 +1,15 @@
-/* Copyright (C) 1996 DJ Delorie, see COPYING.DJ for details */
 /* Copyright (C) 1995 DJ Delorie, see COPYING.DJ for details */
 #ifdef MSDOS
 #include <dpmi.h>
 #include <go32.h>
 #include <stdlib.h>
+#include <string.h>
 #include <sys/exceptn.h>
 
+/*lint -save -e717 */
+
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: gormcb.c,v 1.2 1996/10/05 18:50:14 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: gormcb.c,v 1.4 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 /* This code really can't be nested since the RMCB structure isn't copied,
@@ -91,8 +93,8 @@ static int setup_rmcb(unsigned char *wrapper, _go32_dpmi_seginfo *info,
 #define	MALLOC_STACK()					\
   do {							\
       if (!stack_length) {				\
-	  stack_length = _go32_rmcb_stack_size;	\
-	  stack = (char *)malloc(stack_length);		\
+	  stack_length = _go32_rmcb_stack_size;		\
+	  stack = (unsigned char *)malloc(stack_length);\
 	  if (stack == 0) {				\
 	    free(wrapper);				\
 	    return 0x8015;				\
@@ -110,18 +112,18 @@ static int setup_rmcb(unsigned char *wrapper, _go32_dpmi_seginfo *info,
   if( _go32_dpmi_lock_data(regs, sizeof(__dpmi_regs)))
     return 0x8015;
 
-  *(short *)(wrapper+0x06) = __djgpp_ds_alias;
+  *(unsigned short *)(wrapper+0x06) = __djgpp_ds_alias;
   *(long  *)(wrapper+0x0c) = (long) stack + 8;
   *(long  *)(wrapper+0x12) = (long) stack + 4;
   *(long  *)(wrapper+0x1b) = (long) stack + 4;
-  *(long  *)(wrapper+0x27) = (long) stack + stack_length;
-  *(long  *)(wrapper+0x39) = info->pm_offset - ((long)wrapper + 0x3d);
+  *(long  *)(wrapper+0x27) = (long) stack + (long) stack_length;
+  *(long  *)(wrapper+0x39) = (long) info->pm_offset - ((long)wrapper + 0x3d);
   *(long  *)(wrapper+0x47) = (long) stack + 4;
 
-  info->size = (int)wrapper;
+  info->size = (unsigned long) wrapper;
 
   return __dpmi_allocate_real_mode_callback((void *)wrapper, regs,
-                                            (__dpmi_raddr *)&info->rm_offset);
+                                            (__dpmi_raddr *)&info->rm_offset);	/*lint !e740 */
 }
 
 
@@ -192,13 +194,14 @@ int _go32_dpmi_free_real_mode_callback(_go32_dpmi_seginfo *info)
 {
   unsigned char *stack;
 
-  stack = (char *)(*(long *)((long) info->size+0x12) - 4); /* fix prk */
+  stack = (unsigned char *)(*(long *)((long) info->size+0x12) - 4); /* fix prk */
   if (*(long *) stack & STACK_WAS_MALLOCED)
       free(stack);
 
   free((char *)info->size);
-  return __dpmi_free_real_mode_callback((__dpmi_raddr *)&info->rm_offset);
+  return __dpmi_free_real_mode_callback((__dpmi_raddr *)&info->rm_offset);	/*lint !e740 */
 }
 
 
+/*lint -restore */
 #endif

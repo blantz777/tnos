@@ -1,12 +1,12 @@
 #include "global.h"
+#ifdef SOUNDS
 #include "commands.h"
 #include "socket.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: sounds.c,v 1.9 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: sounds.c,v 1.10 1996/12/23 20:37:36 root Exp root $";
 #endif
 
-#ifdef SOUNDS
 struct sounds {
 	const char *name;		/* name of the sound */
 	char *cmd;			/* command to be executed to produce the sound */
@@ -198,7 +198,7 @@ struct sounds *s;
 	if ((s = findsound (name)) != NULLSOUND)	{
 		if (s->cmd == NULLCHAR || !*s->cmd)
 			return 0;
-		buf = malloc (strlen(s->cmd) + 18);
+		buf = mallocw (strlen(s->cmd) + 18);
 		sprintf (buf, "(%s &) 2>/dev/null", s->cmd);
 		(void) system (buf);
 		return 1;

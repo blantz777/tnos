@@ -8,13 +8,16 @@
 #define x      ()
 #endif
 
+#ifndef OPTIONAL
+#define OPTIONAL
+#endif
 
 #include <string.h>
 #include "md5.c"
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: hasher.c,v 1.7 1996/09/04 01:34:13 root Exp root $";
+static char hashrcsid[] OPTIONAL = "$Id: hasher.c,v 1.8 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 char* basename(char*);

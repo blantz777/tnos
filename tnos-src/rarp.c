@@ -8,18 +8,12 @@
 #include "arp.h"
 #include "cmdparse.h"
 #include "pktdrvr.h"
-#ifdef MSDOS
-#include "hardware.h"
-#endif
-#ifdef BSD
-#include <errno.h>
-#endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: rarp.c,v 1.16 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: rarp.c,v 1.20 1997/01/19 21:13:05 root Exp root $";
 #endif
 
-struct arp_stat Rarp_stat;
+static struct arp_stat Rarp_stat = {0, 0, 0, 0, 0, 0, 0};
 static int Rwaiting = 0;	/* Semaphore used when waiting for a reply */
 
 static int dorarpquery (int argc, char *argv[], void *p);
@@ -95,9 +89,9 @@ static const char *errmsg = "Illegal hardware address\n";
 	++Rwaiting;
 	tprintf ("Trying...   %2d", t);
 	while (t--) {
-		alarm (1000L);
-		if (pwait (&Rwaiting) != EALARM) {
-			alarm (0);
+		kalarm (1000L);
+		if (kwait (&Rwaiting) != EALARM) {
+			kalarm (0);
 			--Rwaiting;
 			return 0;
 		}
@@ -176,7 +170,7 @@ char shwaddr[MAXHWALEN];
 	} else {
 		Rarp_stat.replies++;
 		if (Rwaiting) {
-			psignal (&Rwaiting, 1);
+			ksignal (&Rwaiting, 1);
 			tprintf ("\nRARP Reply: %s %s\n",
 				 (*at->format) (shwaddr, rarp.thwaddr),
 				 inet_ntoa (rarp.tprotaddr));

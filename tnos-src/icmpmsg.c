@@ -5,7 +5,7 @@
 #include "global.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: icmpmsg.c,v 1.6 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: icmpmsg.c,v 1.7 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 /* ICMP message types */
@@ -30,7 +30,7 @@ const char *Icmptypes[] = {
 };
 
 /* ICMP unreachable messages */
-const char DFAR *Unreach[] = {
+const char *Unreach[] = {
 	"Network",
 	"Host",
 	"Protocol",

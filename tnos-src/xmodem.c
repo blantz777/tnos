@@ -10,12 +10,7 @@
  */
 
 
-#include <stdio.h>
-#ifdef MSDOS
-#include <io.h>
-#endif
-#include <errno.h>
-#include <sys/types.h>
+#include "global.h"
 #include <sys/stat.h>
 #include <stdarg.h>
 #include "dirutil.h"
@@ -24,22 +19,13 @@
 #include "mailbox.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: xmodem.c,v 1.12 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: xmodem.c,v 1.14 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 #if defined(TIPMAIL) && defined(XMODEM)
 
 #ifdef min
 #undef min
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-	extern int access (const char *, int);
-	extern int unlink (const char *);
-#ifdef __cplusplus
-}
 #endif
 
 
@@ -107,7 +93,7 @@ static int
 xm_sendfile (char *tfile, struct mbx *m)
 {
 FILE *fp;
-unsigned char chr, checksum, block, sector[SECSIZE];
+unsigned char chr, thechecksum, block, sector[SECSIZE];
 unsigned char crc1, crc2, mode, errcount, errcount2, two_can;
 int i, nbytes, speed = SPEED;
 long size, min, sec;
@@ -129,7 +115,7 @@ long size, min, sec;
 	print_text (m, "To cancel: use CTRL-X numerous times\n");
 	print_text (m, "Waiting receive ready signal\n");
 
-	mspause (3000L);
+	kpause (3000L);
 	rawmode (m);
 	errcount = 0;
 	mode = 0;
@@ -146,7 +132,7 @@ long size, min, sec;
 		}
 		if (chr == CAN) {
 			if (two_can) {
-				mspause (3000L);
+				kpause (3000L);
 				print_text (m, "\nxmodem: Abort request received\n");
 				fclose (fp);
 				return (1);
@@ -158,7 +144,7 @@ long size, min, sec;
 		errcount++;
 	}
 	if (errcount >= MAXERRORS) {
-		mspause (3000L);
+		kpause (3000L);
 		print_text (m, "xmodem: Timed out on acknowledge\n");
 		fclose (fp);
 		return (1);
@@ -175,7 +161,7 @@ long size, min, sec;
 			usputc (m->user, block);	/* the block number */
 			chr = ~block;
 			usputc (m->user, chr);	/* it's complement */
-			checksum = 0;
+			thechecksum = 0;
 			crc1 = 0;
 			crc2 = 0;
 			for (i = 0; i < SECSIZE; i++) {
@@ -183,7 +169,7 @@ long size, min, sec;
 				if (mode)
 					update_crc (sector[i], &crc1, &crc2);
 				else
-					checksum += sector[i];
+					thechecksum += sector[i];
 			}
 			if (mode) {
 				update_crc (0, &crc1, &crc2);
@@ -192,7 +178,7 @@ long size, min, sec;
 				usputc (m->user, crc2);
 
 			} else
-				usputc (m->user, checksum);
+				usputc (m->user, thechecksum);
 
 			usflush (m->user);
 			errcount2 = 0;
@@ -201,7 +187,7 @@ rec_loop:
 			chr = getchar_t (m->user);
 			if (chr == CAN) {
 				if (two_can) {
-					mspause (3000L);
+					kpause (3000L);
 					print_text (m, "\nxmodem: Abort request received\n");
 					fclose (fp);
 					return (1);
@@ -237,7 +223,7 @@ rec_loop:
 		usflush (m->user);
 		if (getchar_t (m->user) == ACK) {
 			fclose (fp);
-			mspause (6000L);
+			kpause (6000L);
 			log (m->user, "Xmodem: Download - %s", tfile);
 			print_text (m, "Xmodem: File sent OK\n");
 			return (0);
@@ -245,7 +231,7 @@ rec_loop:
 		errcount++;
 	}
 	fclose (fp);
-	mspause (3000L);
+	kpause (3000L);
 	error (m);
 	return (1);
 }
@@ -272,14 +258,14 @@ int i;
 	}
 	print_text (m, "File open - ready to receive\n");
 	print_text (m, "To cancel: use CTRL-X numerous times\n");
-	mspause (3000L);
+	kpause (3000L);
 	rawmode (m);
 	errcount = 0;
 	block = 1;
 	first = 0;
 	two_can = 0;
 
-	mspause (3000L);
+	kpause (3000L);
 	while (errcount < MAXERRORS) {
 		if (errcount < (MAXERRORS / 2)) {
 			usputc (m->user, 'C');	/* try CRC mode first */
@@ -296,7 +282,7 @@ int i;
 		}
 		if (hdr == CAN) {
 			if (two_can) {
-				mspause (3000L);
+				kpause (3000L);
 				print_text (m, "\nxmodem: Abort request received\n");
 				fclose (fp);
 				unlink (tfile);
@@ -308,7 +294,7 @@ int i;
 		errcount++;
 	}
 	if (errcount >= MAXERRORS) {
-		mspause (3000L);
+		kpause (3000L);
 		print_text (m, "\nxmodem: Timed out on acknowledge\n");
 		fclose (fp);
 		unlink (tfile);
@@ -326,7 +312,7 @@ int i;
 
 		if (hdr == CAN) {
 			if (two_can) {
-				mspause (3000L);
+				kpause (3000L);
 				print_text (m, "\nxmodem: Abort request received\n");
 				fclose (fp);
 				unlink (tfile);
@@ -341,10 +327,10 @@ int i;
 			break;
 
 		if (hdr != SOH) {	/* read in junk for 6 seconds */
-			alarm (6000L);
+			kalarm (6000L);
 			while (errno != EALARM)
 				(void) rrecvchar (m->user);
-			alarm (0L);	/* cancel alarm */
+			kalarm (0L);	/* cancel alarm */
 			first = 0;
 			goto nak;
 		}
@@ -409,7 +395,7 @@ nak:
 	}
 	usputc (m->user, ACK);
 	usflush (m->user);
-	mspause (3000L);
+	kpause (3000L);
 	fclose (fp);
 	log (m->user, "Xmodem: Upload - %s", tfile);
 	print_text (m, "Xmodem: File received OK\n");
@@ -428,12 +414,12 @@ int i;
 		usputc (m->user, CAN);
 
 	usflush (m->user);
-	mspause (1000L);
+	kpause (1000L);
 	for (i = 0; i < 9; i++)
 		usputc (m->user, BS);
 
 	usflush (m->user);
-	mspause (3000L);
+	kpause (3000L);
 	print_text (m, "\nxmodem: Exceeded error limit...aborting\n");
 	return;
 }
@@ -476,10 +462,10 @@ getchar_t (int s)
 unsigned char c;
 
 	/* only have 5 sec... */
-	alarm (5000L);
+	kalarm (5000L);
 	/* Wait for something to happen */
 	c = uchar(rrecvchar (s));
-	alarm (0L);
+	kalarm (0L);
 	return (c);
 }
 

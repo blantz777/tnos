@@ -12,7 +12,12 @@ commentlocal "If you are unsure of an option and the prompt contains a '?',"
 commentlocal "typing '?' will get you a brief description of the option."
 commentlocal ""
 #
-bool 0 "Compiling on a Unix-based machine" ISUNIX y
+global FORCEDOS
+if {$FORCEDOS == 0 && [file exists /dev/null]}	{
+	setbool 0 "Compiling on a Unix-based machine" ISUNIX y
+} else {
+	setbool 0 "Compiling on a Unix-based machine" ISUNIX n
+}
 #
 #
 comment "Options related to assorted servers"
@@ -22,9 +27,9 @@ bool 0 "Include Tutorial Server" TUTOR y
 bool 0 "Include Time Protocol Server" RDATE y
 bool 0 "Include X-windows Server" XSERVER y
 bool 0 "Include Term Server" TERMSERVER y
-bool 0 "Include HTTP Server" HTTP n
+bool 0 "Include HTTP Server" HTTP y
 if {$HTTP == "y"} {
-  bool 0 "Include HTTP PBBS Server" HTTPPBBS n
+  bool 0 "Include HTTP PBBS Server" HTTPPBBS y
   bool 0 "Enforce valid calls for HTTP PBBS access" STRICT_HTTPCALL y
 }
 bool 0 "Include Cron Server" CRONTAB y
@@ -36,7 +41,7 @@ if {$ISUNIX == "y"} {
 bool 0 "Include trace server" TRACESERVER y
 bool 0 "Include GPS position support" GPS y
 bool 0 "Include enhanced Conference Server" CONVERS y
-bool 0 "Include NNTP Server and client" NNTPS n
+bool 0 "Include NNTP Server and client" NNTPS y
 if {$NNTPS == "n"} {
   bool 1 "Include NNTP Client only" NNTP n
 } else {
@@ -46,7 +51,8 @@ bool 0 "Include Rlogin server" RLOGINSERV y
 if {$RLOGINSERV == "n"} {
   bool 1 "Include Rlogin client" RLOGINCLI n
 }
-bool 0 "Include FORTH server/interpreter" FORTH n
+bool 0 "Include BOOTP server" BOOTPSERVER n
+bool 0 "Include BOOTP client" BOOTPCLIENT n
 commentstart "Do you wish these assorted Servers?"
 commentmiddle "daytime, discard, echo, quote, time, and ttylink"
 commentend "Undefining this also removes ttylink client code"
@@ -193,9 +199,9 @@ if {$STATS == "y"} {
 #
 #
 comment "Callbook Support"
-bool 0 "Simple (obsolete) IP callbook server" CALLBOOK n
-if {$CALLBOOK == "n"} {
-  bool 1 "An improved, generic IP callbook client" CALLCLI y
+bool 0 "An improved, generic IP callbook client" CALLCLI y
+if {$CALLCLI == "n"} {
+  bool 1 "Simple (obsolete) IP callbook server" CALLBOOK n
 }
 bool 0 "Include QRZ callbook support" QRZCALLB y
 if {$ISUNIX == "n"} {
@@ -214,24 +220,17 @@ bool 0 "Include Asynch driver support" ASY y
 #
 commentstart "Operating System Specific Options"
 if {$ISUNIX == "n"} {
-  commentend "MSDOS Specific options - do not use with Linux!"
-  bool 0 "Include debugging stopwatch support" SWATCH n
-  bool 0 "Include stack tracing support" STKTRACE n
-  bool 0 "Include swapping to ems/disk w/shell" XSPAWN n
-  if {$XSPAWN == "n"} {
-    bool 0 "Include Dos shell multi-tasker support" MULTITASK n
-  }
-  bool 0 "Include UMB access support" UMB n
-  bool 0 "Include local screen saver support" SCREENSAVER n
-  comment "MSDOS Specific Hardware driver options - do not use with Linux!"
+  commentend "MSDOS Specific Hardware driver options - do not use with Linux!"
+  bool 0 "Include FTP Software's Packet Driver interface" PACKET y
+  commentstart "The following device drivers have NOT been ported to DJGPP,"
+  commentmiddle "and probably won't even compile, at the present."
+  commentend "Feel free to port them, and submit the changes!"
   bool 0 "Include ARCnet via PACKET driver" ARCNET n
   bool 0 "Include 3-Com 3C501 Ethernet controller driver" PC_EC n
   bool 0 "Include High speed (56kbps) modem driver" HS n
   bool 0 "Include Hamilton Area Packet Network driver" HAPN n
   bool 0 "Include Eagle card driver" EAGLE n
-  bool 0 "Include FTP Software's Packet Driver interface" PACKET n
   bool 0 "Include PAC-COMM PC-100 driver" PC100 n
-# bool 0 "Include Appletalk interface (Macintosh)" APPLETALK n
   bool 0 "Include DRSI PCPA slow-speed driver" DRSI n
   bool 0 "Include PE1CHL generic scc driver" SCC n
   bool 0 "Include VE3IFB pi dma card scc driver" PI n
@@ -239,7 +238,7 @@ if {$ISUNIX == "n"} {
 } else {
   commentend "Unix Specific options - do not use with MSDOS!"
   bool 0 "Include dumb session manager" SM_DUMB y
-  bool 0 "Include raw terminfo session manager" SM_RAW n
+  setbool 0 "Include raw terminfo session manager" SM_RAW n
   if {$SM_DUMB == "n" && $SM_RAW == "n"} {
     setbool 0 "Include curses session manager" SM_CURSES y
   } else {
@@ -252,6 +251,11 @@ if {$ISUNIX == "n"} {
 #
 #
 comment "Assorted Software options"
+if {$ISUNIX == "n"} {
+  bool 0 "Include local screen saver support" SCREENSAVER y
+}
+bool 0 "Include HTTP Browser client" BROWSER y
+bool 0 "Include FORTH interpreter" FORTH n
 bool 0 "Include Command Session scripting commands" SCRIPTING y
 bool 0 "Include cataloged strings on disk support" CATALOG y
 bool 0 "Include version string on disk support" VERSION_ON_FILE y

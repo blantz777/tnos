@@ -16,7 +16,7 @@
 #include "trace.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: nrs.c,v 1.11 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: nrs.c,v 1.12 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 
@@ -24,7 +24,7 @@ static struct mbuf *nrs_encode (struct mbuf * bp);
 static struct mbuf *nrs_decode (int dev, char c);
 
 /* control structures, sort of overlayed on async control blocks */
-struct nrs Nrs[ASY_MAX];
+struct nrs *Nrs;
 
 
 /* Send a raw net/rom serial frame */

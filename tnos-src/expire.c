@@ -24,29 +24,23 @@
  *
  */
 #include "global.h"
-#include "ctype.h"
 #include "commands.h"
 #include "files.h"
 #ifdef MSDOS
 #include <dir.h>
 #include <dos.h>
-#endif
-#include <sys/stat.h>
+#else
+#include "ctype.h"
 #include <time.h>
+#include <sys/stat.h>
+#endif
 #include "timer.h"
 #include "proc.h"
 #include "bm.h"
-#include "hardware.h"
 #include "delegate.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: expire.c,v 1.19 1996/09/20 12:27:08 root Exp root $";
-#endif
-
-#ifdef UNIX
-/*lint -save -e652 */
-#define mktime j_mktime
-/*lint -restore */
+static char rcsid[] OPTIONAL = "$Id: expire.c,v 1.23 1997/01/19 21:13:05 root Exp root $";
 #endif
 
 int ExpireActive = 0;
@@ -57,9 +51,7 @@ extern void updateCtl (const char *who, struct let * info);
 extern int expired;
 
 
-#ifndef __BORLANDC__
-
-time_t j_mktime (struct tm *);
+static time_t j_mktime (struct tm *);
 
 /* If you're using BC++ 2.0 or higher, you don't need this,
  * but TCC 2.0 doesn't have it...
@@ -99,7 +91,6 @@ struct tm *t;
 	return (days * 86400L + t->tm_hour * 3600L + t->tm_min * 60L - 19 * 3600L);
 #endif
 }
-#endif
 
 
 
@@ -169,7 +160,7 @@ FILE *ctl;
 		(void) time (&ExpireLast);
 		/* read lines from the control file */
 		while (fgets (line, sizeof (line), ctl) != NULLCHAR) {
-			pwait (NULL);	/* be nice */
+			kwait (NULL);	/* be nice */
 			if ((*line == '#') || (*line == '\n'))	/* comment or blank line */
 				continue;
 			rip (line);
@@ -182,7 +173,7 @@ FILE *ctl;
 				if (age <= 0)
 					age = DEFAULT_AGE;
 			}
-			pwait (NULL);	/* be nice */
+			kwait (NULL);	/* be nice */
 			ExpireArea = line;	/*lint !e789 */
 			(void) nntp_name_expansion (line);
 			expire (line, age);
@@ -247,7 +238,7 @@ int entrynum = 1;
 		rmlock (Mailspool, filename);
 		return;
 	}
-	pwait (NULL);
+	kwait (NULL);
 	/* open the backup file and the new txt file */
 	if ((old = fopen (bckfile, READ_TEXT)) == NULLFILE) {
 		rmlock (Mailspool, filename);
@@ -257,19 +248,19 @@ int entrynum = 1;
 		rmlock (Mailspool, filename);
 		return;
 	}
-	pwait (NULL);
+	kwait (NULL);
 	(void) time (&now);
 	copy = expired = 0;
 	pos = ftell (old);
 	while (fgets (buf, sizeof (buf), old) != NULLCHAR) {
-		pwait (NULL);
+		kwait (NULL);
 		if (!strncmp (buf, "From ", 5)) {
 			/* start of next message; at this point
 			 * pos has the offset of the start of this line
 			 */
 			keep = copy = 0;
 			while (fgets (buf, sizeof (buf), old) != NULLCHAR) {
-				pwait (NULL);
+				kwait (NULL);
 				if (*buf == '\n')
 					break;	/* end of headers */
 				if (htype (buf) == DATE) {
@@ -325,10 +316,10 @@ int entrynum = 1;
 					t.tm_min = atoi (cp + 10);
 					t.tm_sec = atoi (cp + 13);
 #endif
-					if ((then = mktime (&t)) == -1)
+					if ((then = j_mktime (&t)) == (time_t) -1)
 						break;	/* invalid, delete */
 					/* Now check against age */
-					if (now - then < (age * 86400L))
+					if (now - then < (time_t) (age * 86400L))
 						keep = 1;
 					break;
 				}
@@ -340,7 +331,7 @@ int entrynum = 1;
 				/* rewind to start of this message,
 				 * write from-line and copy the rest
 				 */
-				pwait (NULL);
+				kwait (NULL);
 				if (lt.status & BM_DELETE)
 					expired++;
 				else {
@@ -359,12 +350,12 @@ int entrynum = 1;
 				/* we're in the middle of copying a message */
 				fputs (buf, new);
 		}
-		pwait (NULL);
+		kwait (NULL);
 		pos = ftell (old);
 	}
 	fclose (new);
 	fclose (old);
-	pwait (NULL);
+	kwait (NULL);
 	unlink (bckfile);
 	unlink (bckctl);
 	rmlock (Mailspool, filename);

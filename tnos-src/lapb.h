@@ -131,6 +131,7 @@ struct ax25_cb {
 #ifdef AXNEGOTIATION
 	struct ax_neg *facilities; /* AX25 negotiable facilities */
 #endif
+	struct ax_route *route;	/* route connection was created with */
 };
 #define	NULLAX25	((struct ax25_cb *)0)
 extern struct ax25_cb *Ax25_cb;
@@ -153,7 +154,9 @@ void redundant (void *p);
 
 /* In ax25subr.c: */
 int16 ftype (int control);
+#ifdef MSDOS
 void lapb_garbage (int drastic);
+#endif
 
 /* In nr3.c: */
 void nr_derate ( struct ax25_cb *axp);

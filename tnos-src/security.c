@@ -3,7 +3,7 @@
 #include "netuser.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: security.c,v 1.15 1996/09/20 12:27:08 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: security.c,v 1.17 1997/02/01 16:56:31 root Exp root $";
 #endif
 
 #ifdef TIPMAIL
@@ -12,6 +12,9 @@ int32 Mbtipperms = 0;		/* disabled */
 int32 Mbax25perms = 0;		/* disabled */
 int32 MbAmprPerms = 0;		/* disabled */
 int32 MbNonAmprPerms = 0;	/* disabled */
+#ifdef HTTPPBBS
+int32 MbHttpPerms = 0;		/* disabled */
+#endif
 int MBSecure = 0;
 int AMPRonly = 0;
 uint32 NonSecureAmpr;
@@ -34,6 +37,9 @@ static int dononsecureampr (int argc,char *argv[],void *p);
 static int dononamprsecurity (int argc,char *argv[],void *p);
 static int doamprsecurity (int argc,char *argv[],void *p);
 static int doax25security (int argc,char *argv[],void *p);
+#ifdef HTTPPBBS
+static int dohttpsecurity (int argc,char *argv[],void *p);
+#endif
 #if defined(TIPMAIL) && defined (ALLSERV)
 static int dotipsecurity (int argc,char *argv[],void *p);
 #endif
@@ -46,7 +52,7 @@ char *getsecurity (char *name, int32 *perms);
 
 
 /* security subcommand table */
-static struct cmds DFAR SECtab[] = {
+static struct cmds SECtab[] = {
 #ifdef UNIX
 	{ "accessgid",		doaccessgid,		0, 0, NULLCHAR },
 	{ "accessuid",		doaccessuid,		0, 0, NULLCHAR },
@@ -61,6 +67,9 @@ static struct cmds DFAR SECtab[] = {
 	{ "createuid",		docreateuid,		0, 0, NULLCHAR },
 #endif
 	{ "encode",		doencode,		0, 0, NULLCHAR },
+#ifdef HTTPPBBS
+	{ "httpperms",		dohttpsecurity,		0, 0, NULLCHAR },
+#endif
 	{ "level",		dolevel,		0, 0, NULLCHAR },
 	{ "mbsecure",		dombsecure,		0, 0, NULLCHAR },
 	{ "nonamprperms",	dononamprsecurity,	0, 0, NULLCHAR },
@@ -79,7 +88,7 @@ struct securitylevel {
 
 #define MAXLEVELS 10
 
-struct securitylevel seclevel[MAXLEVELS];
+static struct securitylevel seclevel[MAXLEVELS];
 
 
 static void
@@ -198,6 +207,18 @@ char *argv[];
 void *p OPTIONAL;
 {
 	return setlong(&Mbtipperms,"Tip security permission (for anonymous)",argc,argv);
+}
+#endif
+
+
+#ifdef HTTPPBBS
+static int
+dohttpsecurity(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+	return setlong(&MbHttpPerms,"HTTP security permission (for anonymous)",argc,argv);
 }
 #endif
 

@@ -6,7 +6,9 @@
  */
 #include "global.h"
 #ifdef NETROM
+#ifndef MSDOS
 #include "ctype.h"
+#endif
 #include "commands.h"
 #include "proc.h"
 #include "netrom.h"
@@ -15,7 +17,7 @@
 #include "nr4mail.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: nr4mail.c,v 1.10 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: nr4mail.c,v 1.12 1996/12/23 22:44:37 root Exp root $";
 #endif
 
 static int Nrsocket = -1;
@@ -29,7 +31,7 @@ int s;
 	if (Nrsocket != -1)
 		return -1;
 
-	psignal (Curproc, 0);	/* Don't keep the parser waiting */
+	ksignal (Curproc, 0);	/* Don't keep the parser waiting */
 	chname (Curproc, "NETROM listener");
 	Nrsocket = socket (AF_NETROM, SOCK_SEQPACKET, 0);
 	/* bind() is done automatically */

@@ -1,11 +1,20 @@
 #include "global.h"
 #ifdef STATS_FWD
 #include "stats.h"
-
+#ifdef MSDOS
+#include "ctype.h"
+#endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: stats_f.c,v 1.7 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: stats_f.c,v 1.10 1996/12/29 02:47:22 root Exp root $";
 #endif
+
+static int STATdaily_fwd (int argc,char *argv[],void *p);
+static int STATweekly_fwd (int argc,char *argv[],void *p);
+static int STATmonthly_fwd (int argc,char *argv[],void *p);
+static int STATyearly_fwd (int argc,char *argv[],void *p);
+static int STATgeneral_fwd (int argc,char *argv[],void *p);
+static int STATlist_fwd (int argc,char *argv[],void *p);
 
 struct fwd_data	{
 
@@ -47,15 +56,15 @@ static struct fwd_data *find_entry (char *name);
 static struct fwd_data *create_entry (char *name);
 
 
-static const char DFAR fwddailyhdr[] = "%8.8s%-35.35sOUTGOING\n\n";
-static const char DFAR fwdweeklyhdr[] = "%12.12s%-40.40sOUTGOING\n\n";
-static const char DFAR incomingstr[] = "INCOMING";
-static const char DFAR fwdwithstr[] = "Forwarding with %s";
-static const char DFAR fwdmonthlyhdr[] = "%12.12s%-42.42sOUTGOING\n\n";
-static const char DFAR fwdyearlyhdr[] = "%2.2s%-23.23sOUTGOING\n\n";
+static const char fwddailyhdr[] = "%8.8s%-35.35sOUTGOING\n\n";
+static const char fwdweeklyhdr[] = "%12.12s%-40.40sOUTGOING\n\n";
+static const char incomingstr[] = "INCOMING";
+static const char fwdwithstr[] = "Forwarding with %s";
+static const char fwdmonthlyhdr[] = "%12.12s%-42.42sOUTGOING\n\n";
+static const char fwdyearlyhdr[] = "%2.2s%-23.23sOUTGOING\n\n";
 
 
-static struct cmds DFAR STATSfwdcmds[] = {
+static struct cmds STATSfwdcmds[] = {
 	{ "clear",	doSTATclear_fwd,0,	0,	NULLCHAR },
 	{ "daily",	STATdaily_fwd,	0,	0,	NULLCHAR },
 	{ "general",	STATgeneral_fwd,0, 	0,	NULLCHAR },
@@ -169,7 +178,7 @@ struct fwd_data *fd, *temp;
 }
 
 
-int
+static int
 STATlist_fwd(argc,argv,p)
 int argc OPTIONAL;
 char *argv[] OPTIONAL;
@@ -193,7 +202,7 @@ int theindex = 0;
 }
 
 
-int
+static int
 STATgeneral_fwd(argc,argv,p)
 int argc;
 char *argv[];
@@ -243,7 +252,7 @@ struct fwd_data *fd;
 
 
 
-int
+static int
 STATdaily_fwd(argc,argv,p)
 int argc;
 char *argv[];
@@ -263,7 +272,7 @@ struct fwd_data *fd;
 }
 
 
-int
+static int
 STATweekly_fwd(argc,argv,p)
 int argc;
 char *argv[];
@@ -283,7 +292,7 @@ struct fwd_data *fd;
 }
 
 
-int
+static int
 STATmonthly_fwd(argc,argv,p)
 int argc;
 char *argv[];
@@ -303,7 +312,7 @@ struct fwd_data *fd;
 }
 
 
-int
+static int
 STATyearly_fwd(argc,argv,p)
 int argc;
 char *argv[];
@@ -357,7 +366,7 @@ FILE *fp;
 	sprintf (buffer, "%s/%s", STATSDir, name);
 	fp = fopen (buffer, "r");
 	if (fp != NULLFILE)	{
-		pwait (NULL);
+		kwait (NULL);
 		(void) fgets (buffer, 79, fp);
 		if (feof(fp))
 			goto done;
@@ -369,7 +378,7 @@ FILE *fp;
 		}
 		fwdstats.days = atol (++cp);
 		while (!feof(fp))	{
-			pwait (NULL);
+			kwait (NULL);
 			(void) fgets (buffer, 79, fp);
 			if (feof(fp))
 				continue;
@@ -379,7 +388,7 @@ FILE *fp;
 			fd = create_entry (&buffer[6]);
 			lp = (long *)&fd->messages;	/*lint !e545 !e740 */
 			while (!feof(fp))	{
-				pwait (NULL);
+				kwait (NULL);
 				(void) fgets (buffer, 79, fp);
 				if (feof(fp))
 					continue;
@@ -408,7 +417,7 @@ FILE *fp;
 			}
 			fwdstats.start = atol (++cp);
 
-			pwait (NULL);
+			kwait (NULL);
 			(void) fgets (buffer, 79, fp);
 			if (feof(fp))
 				goto done;
@@ -423,7 +432,7 @@ FILE *fp;
 done:		fclose (fp);
 	} else
 		log (-1, "Can't open stats file '%s/%s'", STATSDir, name);
-	pwait (NULL);
+	kwait (NULL);
 }
 
 
@@ -440,7 +449,7 @@ struct fwd_data *fd;
 		fprintf (fp, "Days: %ld\n", fwdstats.days);
 		fd = fwdstats.head;
 		while (fd)	{
-			pwait (NULL);
+			kwait (NULL);
 			fprintf (fp, "Name: %s\n", fd->name);
 			fprintf (fp, "Messages: %ld %ld\n", fd->messages[0], fd->messages[1]);
 			saveastat (fp, 24, &fd->hourly[0][0], "Hourly");

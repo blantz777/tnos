@@ -6,9 +6,27 @@
 #include "global.h"
 #endif
 
-#define	NSW	10	/* Number of stopwatch "memories" */
+#ifndef _SESSION_H
+#include "session.h"
+#endif
 
-#define	KBIRQ	1	/* IRQ for PC keyboard */
+#ifndef _SOCKET_H
+#include "socket.h"
+#endif
+
+#if !defined(_TIME_H) && !defined(__dj_include_time_h_)
+#include <time.h>
+#endif
+
+#if !defined(_IO_H) && !defined(__dj_include_io_h_)
+#include <io.h>
+#endif
+
+#if !defined(_DOS_H) && !defined(__dj_include_dos_h_)
+#include <dos.h>
+#endif
+
+#define	NSW	10	/* Number of stopwatch "memories" */
 
 /* Extended keyboard codes for function keys */
 #define	F1	59	/* Function key 1 */
@@ -46,55 +64,108 @@
 
 struct stopwatch {
 	long calls;
-	uint maxval;
-	uint minval;
-	int32 totval;
+	int16 maxval;
+	int16 minval;
 };
+struct screen {
+#ifndef TNOS_68K
+	char *save;		/* Screen save buffer */
+	int row;		/* Saved cursor location */
+	int col;
+#else
+	WINDOW *win;		/* active WINDOW */
+	WINDOW *textwin;	/* text area WINDOW */
+	WINDOW *splitwin;	/* split screen input WINDOW */
+	WINDOW *statwin;	/* status area WINDOW */
+#endif
+	unsigned char attr;
+	unsigned char statline;
+};
+#define	NULLSCREEN	(struct screen *)0
+
 extern struct stopwatch Sw[];
-extern uint Intstk[];	/* Interrupt stack defined in pcgen.asm */
-extern uint Stktop[];	/* Top of interrupt stack */
-extern void (*Shutdown[])();	/* List of functions to call at shutdown */
-extern int Mtasker;	/* Type of multitasker, if any */
+extern int16 Intstk[];				/* Interrupt stack defined in pcgen.asm */
+extern void (*Shutdown[])(void);	/* List of functions to call at shutdown */
+extern char Mtasker;				/* Type of multitasker, if any */
 
-/* In n8250.c: */
-void asytimer(void);
+#if !defined(_ERRNO_H) && !defined(__dj_include_errno_h_)
+extern int errno;
+extern char * sys_errlist[];
+#endif
 
+extern long dostounix (struct date *, struct time *);
+#if !defined(_SYS_STAT_H) && !defined(__dj_include_sys_stat_h_)
+extern int mkdir (const char *pathname, mode_t mode);
+#endif
+#include <unistd.h>
+#if 0
+extern off_t lseek (int, off_t, int);
+extern int unlink (const char *);
+extern int rmdir (const char *);
+extern int access (const char *, int);
+extern int close (int);
+extern char *getcwd (char *, int);
+#endif
 
-/* In random.c: */
-void rtype(uint c);
+/* In 8250.c: */
+void asytimer (void);
 
 /* In scc.c: */
-void scctimer(void);
-void sccstop(void);
+void scctimer (void);
+void sccstop (void);
 
 /* In pc.c: */
-long bioscnt(void);
-uint clockbits(void);
-void clrbit(uint port,uint8 bits);
-void ctick(int);
 int freevect(uint irq);
-int getmask(unsigned irq);
-int intcontext(void);
-void ioinit(int);
-void iostop(void);
-void kbint(int);
-void kbsave(int c);
-int kbread(void);
-int maskoff(unsigned irq);
-int maskon(unsigned irq);
-void pctick(void);
-void setbit(uint port,uint8 bits);
 int setvect(uint irq, int chain, void (*func)(int),int arg);
-void sysreset(void);
-void systick(void);
-void writebit(uint port,uint8 mask,int val);
+void ctick (void);
+void  (*getirq (unsigned int) ) (void);
+void freescreen (struct session *sp);
+int getmask (unsigned irq);
+void ioinit (int hinit);
+void setbit (uint port,uint8 bits);
+void clrbit (uint port,uint8 bits);
+void writebit (uint port,uint8 mask,int val);
+void iostop (void);
+void kbint (void);
+int kbread (void);
+int maskoff (unsigned irq);
+int maskon (unsigned irq);
+void newscreen (struct session *sp);
+void pctick (void);
+int setirq (unsigned irq,void (*handler(void)));
+void sysreset (void);
+void systick (void);
+long bioscnt (void);
+
+/* In pcgen.asm: */
+void btick (void);
+void chktasker (void);
+void chtimer (void (*(void)));
+unsigned long divrem (int32 dividend,int16 divisor);
+int16 getss (void);
+void giveup (void);
+int kbraw (void);
+int16 longdiv (int16 divisor,int n,int16 *dividend);
+int16 longmul (int16 multiplier,int n,int16 *multiplicand);
+void nullvec (void);
+void uchtimer (void);
+int16 clockbits (void);
 
 /* In stopwatch.asm: */
-void swstart(void);
-uint stopval(void);
+void swstart (void);
+int16 stopval (void);
 
 /* In sw.c: */
-void swstop(int n);
+void swstop (int n);
+
+/* In command.asm: */
+int start_back (void);
+int stop_back (void);
+
+
+#define LOCK_FUNCTION(x) { void x##_end(void); (void) _go32_dpmi_lock_code(x, (long)x##_end - (long) x);}
+#define LOCK_VARIABLE(x) (void) _go32_dpmi_lock_data((void *)&x, sizeof(x))
+#define LOCK_ARRAY(x) (void) _go32_dpmi_lock_data((void *)x, sizeof(x))
+#define END_OF_FUNCTION(x) void x##_end(void) {}
 
 #endif	/* _PC_H */
-

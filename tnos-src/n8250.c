@@ -10,90 +10,81 @@
  * Apr '92	Control signals redone again by Phil Karn
  */
 #ifdef MSDOS
-#include <stdio.h>
-#include <dos.h>
-#include <errno.h>
 #include "global.h"
+#include <dos.h>
 #include "mbuf.h"
 #include "proc.h"
 #include "iface.h"
 #include "n8250.h"
 #include "asy.h"
 #include "devparam.h"
-#include "nospc.h"
-#if 0
-#include "dialer.h"
-#endif
+#include "hardware.h"
+#include "kisspoll.h"
+
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: n8250.c,v 1.2 1996/10/05 18:50:14 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: n8250.c,v 1.5 1996/12/29 02:47:22 root Exp root $";
 #endif
 
-static int asyrxint(struct asy *asyp);
-static void asytxint(struct asy *asyp);
-static void asymsint(struct asy *asyp);
-static void pasy(struct asy *asyp);
-static void asycom(struct asy *);
-
-struct asy Asy[ASY_MAX];
-
-#ifndef FPORT_MAX
-#define FPORT_MAX 1
+#if 0 	/* was def TIPMAIL */
+#include "cmdparse.h"
+extern struct cmds Cmds[];
 #endif
 
-struct fport Fport[FPORT_MAX];
 
-void asyint(int dev);
+static void asyrxint (struct asy *asyp, unsigned base);
+static void asytxint (struct asy *asyp, unsigned base);
+static void asymsint (struct asy *asyp);
+static void asycom (struct asy *);
+static void asy_monitor (int dev, void *p1, void *p2);
+void pasy (struct asy *asyp);
+
+struct asy *Asy;	/* allocated in main.c */
+static unsigned char fifo_setup;
+#ifdef DEBUGASY
+static unsigned long ierints = 0;
+#endif
+
+void asyint (int dev);
+extern int arddec (volatile int *p);
+
+
 
 /* Initialize asynch port "dev" */
-#if 0 /* this was */
 int
-asy_init(
+asy_init (
 int dev,
 struct iface *ifp,
-int base,
-int irq,
-uint bufsize,
-int trigchar,
-long speed,
-int cts,		/* Use CTS flow control */
-int rlsd,		/* Use Received Line Signal Detect (aka CD) */
-int chain		/* Chain interrupts */
-){
-#else /* and it temporarily */
-int
-asy_init(
-int dev,
-struct iface *ifp,
-char * arg1,
-char * arg2,
+char *arg1,
+char *arg2,
 int16 bufsize,
 int trigchar,
-char unused,
+char monitor,
 long speed,
-int cts,		/* Use CTS flow control */
-int rlsd,		/* Use Received Line Signal Detect (aka CD) */
-int chain		/* Chain interrupts */
-){
-#endif
-	struct fifo *fp;
-	struct asy *ap;
+int force,
+int triglevel,
+int polled
+)
+{
+struct fifo *fp;
+struct asy *ap;
+int chain = 0;
+char *ifn;
+long interval;
+unsigned int base;
 
-#if 1
-	int base, irq;
-#endif
-
-	base = htoi(arg1);
-	irq = htoi(arg2);
 	ap = &Asy[dev];
 	ap->iface = ifp;
-	ap->addr = base;
-	ap->vec = irq;
+	ap->addr = htoi (arg1);
+	ap->vec = htoi (arg2);
+#ifdef POLLEDKISS
+	ap->poller = NULL;
+#endif
 	ap->chain = chain;
 
 	/* Set up receiver FIFO */
 	fp = &ap->fifo;
-	fp->buf = mallocw(bufsize);
+	fp->buf = mallocw (bufsize);
 	fp->bufsize = bufsize;
 	fp->wp = fp->rp = fp->buf;
 	fp->cnt = 0;
@@ -103,38 +94,55 @@ int chain		/* Chain interrupts */
 	ap->trigchar = trigchar;
 
 	/* Purge the receive data buffer */
-	(void)inportb(base+RBR);
+	(void) inportb (base + RBR);
 
 	/* Save original mask state, force off interrupts for now */
-	if(ap->vec != -1){
-		ap->save.mask = getmask(ap->vec);
-		maskoff(ap->vec);
+	if (ap->vec != -1) {
+		ap->save.mask = getmask (ap->vec);
+		(void) maskoff (ap->vec);
 	}
-	ap->save.lcr = inportb(base+LCR);
-	ap->save.ier = inportb(base+IER);
-	ap->save.mcr = inportb(base+MCR);
-	ap->msr = ap->save.msr = inportb(base+MSR);
-	ap->save.iir = inportb(base+IIR);
+	ap->save.lcr = inportb (base + LCR);
+	ap->save.ier = inportb (base + IER);
+	ap->save.mcr = inportb (base + MCR);
+	ap->msr = ap->save.msr = inportb (base + MSR);
+	ap->save.iir = inportb (base + IIR);
 
 	/* save speed bytes */
-	setbit(base+LCR,LCR_DLAB);
-	ap->save.divl = inportb(base+DLL);
-	ap->save.divh = inportb(base+DLM);
-	clrbit(base+LCR,LCR_DLAB);
+	setbit (base + LCR, LCR_DLAB);
+	ap->save.divl = inportb (base + DLL);
+	ap->save.divh = inportb (base + DLM);
+	clrbit (base + LCR, LCR_DLAB);
 
-	/* save modem control flags */
-	ap->cts = cts;
-	ap->rlsd = rlsd;
+	/* save some information on the starting state */
+	ap->cts_flow_control = (ap->save.msr & MSR_CTS) ? FOUND_UP : FOUND_DOWN;
+	ap->rlsd_line_control = (ap->save.msr & MSR_RLSD) ? FOUND_UP : FOUND_DOWN;
+	ap->dtr_usage = (ap->save.mcr & MCR_DTR) ? FOUND_UP : FOUND_DOWN;
+	ap->rts_usage = (ap->save.mcr & MCR_RTS) ? FOUND_UP : FOUND_DOWN;
 
 	/* Set interrupt vector to SIO handler */
-	if(ap->vec != -1)
-		setvect(ap->vec,chain,asyint,dev);
+	if (ap->vec != -1)	{
+		LOCK_FUNCTION(asyint);
+		LOCK_VARIABLE(Asy);
+		(void) setvect (ap->vec, chain, asyint, dev);
+	}
 
 	/* Set line control register: 8 bits, no parity */
-	outportb(base+LCR,LCR_8BITS);
-	
+	outportb (base + LCR, LCR_8BITS);
+
+	/* Set the fifo trigger level according to the user's wishes :-) - WG7J */
+	if (triglevel == 1)
+		fifo_setup = FIFO_SETUP1;
+	else if (triglevel == 4)
+		fifo_setup = FIFO_SETUP4;
+	else if (triglevel == 8)
+		fifo_setup = FIFO_SETUP8;
+	else if (triglevel == 14)
+		fifo_setup = FIFO_SETUP14;
+	else
+		fifo_setup = FIFO_SETUP4;	/* default to 4 */
+
 	/* determine if 16550A, turn on FIFO mode and clear RX and TX FIFOs */
-	outportb(base+FCR,FIFO_ENABLE);
+	outportb (base + FCR, FIFO_ENABLE);
 
 	/* According to National ap note AN-493, the FIFO in the 16550 chip
 	 * is broken and must not be used. To determine if this is a 16550A
@@ -142,258 +150,301 @@ int chain		/* Chain interrupts */
 	 * and 6 of the IIR are 1 after setting the fifo enable bit. If
 	 * not, don't try to use the FIFO.
 	 */
-	if ((inportb(base+IIR) & IIR_FIFO_ENABLED) == IIR_FIFO_ENABLED) {
+
+	if ((inportb (base + IIR) & IIR_FIFO_ENABLED) == IIR_FIFO_ENABLED || force) {
 		ap->is_16550a = TRUE;
-		outportb(base+FCR,FIFO_SETUP);
+		outportb (base + FCR, fifo_setup);
 	} else {
 		/* Chip is not a 16550A. In case it's a 16550 (which has a
 		 * broken FIFO), turn off the FIFO bit.
 		 */
-		outportb(base+FCR,0);
+		outportb (base + FCR, 0);
 		ap->is_16550a = FALSE;
 	}
 
-	/* Turn on receive interrupts and optionally modem interrupts;
+	/* Turn on receive interrupts and modem interrupts;
 	 * leave transmit interrupts off until we actually send data.
 	 */
-	if(ap->rlsd || ap->cts)
-		outportb(base+IER,IER_MS|IER_DAV);
-	else
-		outportb(base+IER,IER_DAV);
+	outportb (base + IER, IER_RLS | IER_DAV | IER_MS);
 
 	/* Turn on 8250 master interrupt enable (connected to OUT2) */
-	setbit(base+MCR,MCR_OUT2);
+	setbit (base + MCR, MCR_OUT2);
 
 	/* Enable interrupt */
-	if(ap->vec != -1)
-		maskon(ap->vec);
+	if (ap->vec != -1)
+		(void) maskon (ap->vec);
 
-	asy_speed(dev,speed);
+	(void) asy_speed (dev, speed);
 
+	if (monitor) {
+		/* set up to monitor line signals */
+		ap->monitor = newproc (ifn = if_name (ifp, " monitor"),
+				  256, asy_monitor, ifp->dev, ifp, NULL, 0);
+		free (ifn);
+		kwait (NULL);	/* let hooks get set up */
+	}
+	if ((ap->dtr_usage & FOUND_UP) && (ap->rlsd_line_control & FOUND_UP) || ap->monitor == NULL) {
+		if (ifp->iostatus != NULL)
+			(void) (*ifp->iostatus) (ifp, PARAM_UP, 0L);
+	}
+#ifdef POLLEDKISS
+	if (polled) {
+		/* Calculate the poll interval: some processing time +
+		 * the packet duration for a mtu size packet.
+		 */
+		interval = (((long) ifp->mtu * 10000L) / speed);
+		ap->poller = newproc (ifn = if_name (ifp, " poller"),
+		   384, kiss_poller, ifp->xdev, (void *) interval, NULL, 0);
+		free (ifn);
+	}
+#endif
 	return 0;
 }
 
 
+
 int
-asy_stop(struct iface *ifp)
+asy_stop (struct iface *ifp)
 {
-	unsigned base;
-	struct asy *ap;
-#if 0
-	struct asydialer *dialer;
-#endif
+unsigned base;
+struct asy *ap;
 
 	ap = &Asy[ifp->dev];
 
-	if(ap->iface == NULL)
-		return -1;	/* Not allocated */		
+#ifdef POLLEDKISS
+	if (ap->poller)
+		killproc (ap->poller);
+#endif
+	if (ap->monitor != NULL) {
+		ap->rlsd_line_control = IGNORED;
+		killproc (ap->monitor);
+		ap->monitor = NULL;
+	}
+	if (ap->iface == NULL)
+		return -1;	/* Not allocated */
 	ap->iface = NULL;
 
 	base = ap->addr;
 
-#if 0
-	if(ifp->dstate != NULL){
-		dialer = (struct asydialer *)ifp->dstate;
-		stop_timer(&dialer->idle);	/* Stop the idle timer, if running */		
-		free(dialer);
-		ifp->dstate = NULL;
-	}
-#endif
-	(void)inportb(base+RBR); /* Purge the receive data buffer */
+	(void) inportb (base + RBR);	/* Purge the receive data buffer */
 
-	if(ap->is_16550a){
+	if (ap->is_16550a) {
 		/* Purge hardware FIFOs and disable if we weren't already
 		 * in FIFO mode when we entered. Apparently some
 		 * other comm programs can't handle 16550s in
 		 * FIFO mode; they expect 16450 compatibility mode.
 		 */
-		outportb(base+FCR,FIFO_SETUP);
-		if((ap->save.iir & IIR_FIFO_ENABLED) != IIR_FIFO_ENABLED)
-			outportb(base+FCR,0);
+		outportb (base + FCR, fifo_setup);
+		if ((ap->save.iir & IIR_FIFO_ENABLED) != IIR_FIFO_ENABLED)
+			outportb (base + FCR, 0);
 	}
 	/* Restore original interrupt vector and 8259 mask state */
-	if(ap->vec != -1){
-		freevect(ap->vec);
-		maskoff(ap->vec);
+	if (ap->vec != -1) {
+		(void) freevect (ap->vec);
+		(void) maskoff (ap->vec);
 	}
 	/* Restore speed regs */
-	setbit(base+LCR,LCR_DLAB);
-	outportb(base+DLL,ap->save.divl);	/* Low byte */
-	outportb(base+DLM,ap->save.divh);	/* Hi byte */
-	clrbit(base+LCR,LCR_DLAB);
+	setbit (base + LCR, LCR_DLAB);
+	outportb (base + DLL, ap->save.divl);	/* Low byte */
+	outportb (base + DLM, ap->save.divh);	/* Hi byte */
+	clrbit (base + LCR, LCR_DLAB);
 
 	/* Restore control regs */
-	outportb(base+LCR,ap->save.lcr);
-	outportb(base+IER,ap->save.ier);
-	outportb(base+MCR,ap->save.mcr);
+	outportb (base + LCR, ap->save.lcr);
+	outportb (base + IER, ap->save.ier);
+	outportb (base + MCR, ap->save.mcr);
 
-	if(ap->save.mask)
-		maskon(ap->vec);
+	if (ap->save.mask)
+		(void) maskon (ap->vec);
 	else
-		maskoff(ap->vec);
+		(void) maskoff (ap->vec);
 
-	free(ap->fifo.buf);
+	free (ap->fifo.buf);
 	return 0;
 }
 
 
+
 /* Set asynch line speed */
 int
-asy_speed(
-int dev,
-int32 bps
-){
-	unsigned base;
-	long divisor;
-	struct asy *asyp;
-	int i_state;
+asy_speed (int dev, int32 bps)
+{
+unsigned base;
+long divisor;
+struct asy *asyp;
+int i_state;
 
-	if(dev >= ASY_MAX)
+	if (dev >= ASY_MAX)
 		return -1;
 	asyp = &Asy[dev];
-	if(asyp->iface == NULL)
+	if (asyp->iface == NULL)
 		return -1;
 
-	if(bps == 0)
+	if (bps == 0)
 		return -1;
 	asyp->speed = bps;
 
 	base = asyp->addr;
 	divisor = BAUDCLK / bps;
 
-	i_state = disable();
+	i_state = disable ();
 
 	/* Purge the receive data buffer */
-	(void)inportb(base+RBR);
-	if (asyp->is_16550a)		/* clear tx+rx fifos */
-		outportb(base+FCR,FIFO_SETUP);
+	(void) inportb (base + RBR);
+	if (asyp->is_16550a)	/* clear tx+rx fifos */
+		outportb (base + FCR, FIFO_SETUP);
 
 	/* Turn on divisor latch access bit */
-	setbit(base+LCR,LCR_DLAB);
+	setbit (base + LCR, LCR_DLAB);
 
 	/* Load the two bytes of the register */
-	outportb(base+DLL,divisor);		/* Low byte */
-	outportb(base+DLM,divisor >> 8);	/* Hi byte */
+	outportb (base + DLL, divisor);	/* Low byte */
+	outportb (base + DLM, divisor >> 8);	/*lint !e704 * Hi byte */
 
 	/* Turn off divisor latch access bit */
-	clrbit(base+LCR,LCR_DLAB);
+	clrbit (base + LCR, LCR_DLAB);
 
-	restore(i_state);
+	restore (i_state);
 	return 0;
 }
+
 
 
 /* Asynchronous line I/O control */
 int32
-asy_ioctl(
-struct iface *ifp,
-int cmd,
-int set,
-int32 val
-){
-	struct asy *ap = &Asy[ifp->dev];
-	uint base = ap->addr;
+asy_ioctl (struct iface * ifp, int cmd, int set, int32 val)
+{
+struct asy *ap = &Asy[ifp->dev];
+uint base = ap->addr;
 
-	switch(cmd){
-	case PARAM_SPEED:
-		if(set)
-			asy_speed(ifp->dev,val);
-		return ap->speed;
-	case PARAM_DTR:
-		if(set) {
-			writebit(base+MCR,MCR_DTR,(int)val);
-		}
-		return (inportb(base+MCR) & MCR_DTR) ? TRUE : FALSE;
-	case PARAM_RTS:
-		if(set) {
-			writebit(base+MCR,MCR_RTS,(int)val);
-		}
-		return (inportb(base+MCR) & MCR_RTS) ? TRUE : FALSE;
-	case PARAM_DOWN:
-		clrbit(base+MCR,MCR_RTS);
-		clrbit(base+MCR,MCR_DTR);
-		return FALSE;
-	case PARAM_UP:
-		setbit(base+MCR,MCR_RTS);
-		setbit(base+MCR,MCR_DTR);
-		return TRUE;
+	switch (cmd) {
+		case PARAM_SPEED:
+			if (set)
+				(void) asy_speed (ifp->dev, val);
+			return ap->speed;
+		case PARAM_DTR:
+			if (set) {
+				writebit (base + MCR, MCR_DTR, (int) val);
+				ap->dtr_usage = (val) ? MOVED_UP : MOVED_DOWN;
+			}
+			return (inportb (base + MCR) & MCR_DTR) ? TRUE : FALSE;
+		case PARAM_RTS:
+			if (set) {
+				writebit (base + MCR, MCR_RTS, (int) val);
+				ap->rts_usage = (val) ? MOVED_UP : MOVED_DOWN;
+			}
+			return (inportb (base + MCR) & MCR_RTS) ? TRUE : FALSE;
+		case PARAM_DOWN:
+			clrbit (base + IER, (char) IER_DAV);
+			clrbit (base + MCR, MCR_RTS);
+			clrbit (base + MCR, MCR_DTR);
+			ap->rts_usage = MOVED_DOWN;
+			ap->dtr_usage = MOVED_DOWN;
+			return FALSE;
+		case PARAM_UP:
+			setbit (base + IER, (char) IER_DAV);
+			setbit (base + MCR, MCR_RTS);
+			setbit (base + MCR, MCR_DTR);
+			ap->rts_usage = MOVED_UP;
+			ap->dtr_usage = MOVED_UP;
+			return TRUE;
+		case PARAM_BLIND:
+			setbit (base + IER, (char) IER_DAV);
+			ap->rlsd_line_control = IGNORED;
+
+			if (ap->monitor != NULL) {
+				killproc (ap->monitor);
+				ap->monitor = NULL;
+			}
+			/* can't see what we are doing, so pretend we're up */
+			if (ifp->iostatus != NULL) {
+				(void) (*ifp->iostatus) (ifp, PARAM_UP, 0L);
+			}
+			return TRUE;
+		default:
+			return -1;
 	}
-	return -1;
 }
+
+
+
 /* Open an asynch port for direct I/O, temporarily suspending any
  * packet-mode operations. Returns device number for asy_write and get_asy
  */
 int
-asy_open(char *name)
+asy_open (char *name)
 {
-	struct iface *ifp;
-	int dev;
+struct iface *ifp;
+int dev;
 
-	if((ifp = if_lookup(name)) == NULL){
+	if ((ifp = if_lookup (name)) == NULL) {
 		errno = ENODEV;
 		return -1;
 	}
-	if((dev = ifp->dev) >= ASY_MAX || Asy[dev].iface != ifp){
+	if ((dev = ifp->dev) >= ASY_MAX || Asy[dev].iface != ifp) {
 		errno = EINVAL;
 		return -1;
 	}
 	/* Suspend the packet drivers */
-	suspend(ifp->rxproc);
-	suspend(ifp->txproc);
+	suspend (ifp->rxproc);
+	suspend (ifp->txproc);
 
 	/* bring the line up (just in case) */
-	if(ifp->ioctl != NULL)
-		(*ifp->ioctl)(ifp,PARAM_UP,TRUE,0L);
+	if (ifp->ioctl != NULL)
+		(void) (*ifp->ioctl) (ifp, PARAM_UP, TRUE, 0L);
 	return dev;
 }
-int
-asy_close(int dev)
-{
-	struct iface *ifp;
 
-	if(dev < 0 || dev >= ASY_MAX){
+
+
+int
+asy_close (int dev)
+{
+struct iface *ifp;
+
+	if (dev < 0 || dev >= ASY_MAX) {
 		errno = EINVAL;
 		return -1;
 	}
 	/* Resume the packet drivers */
-	if((ifp = Asy[dev].iface) == NULL){
+	if ((ifp = Asy[dev].iface) == NULL) {
 		errno = EINVAL;
 		return -1;
 	}
-	resume(ifp->rxproc);
-	resume(ifp->txproc);
+	resume (ifp->rxproc);
+	resume (ifp->txproc);
 	return 0;
 }
 
+
+
 /* Send a buffer on the serial transmitter and wait for completion */
 int
-asy_write(
-int dev,
-const void *buf,
-unsigned short cnt
-){
-	struct dma *dp;
-	unsigned base;
-	struct asy *asyp;
-	int tmp;
-	int i_state;
-	struct iface *ifp;
+asy_write (int dev, const void *buf, unsigned short cnt)
+{
+struct dma *dp;
+unsigned base;
+struct asy *asyp;
+char ier;
+int tmp;
+int i_state;
+struct iface *ifp;
 
-	if(dev < 0 || dev >= ASY_MAX)
+	if (dev < 0 || dev >= ASY_MAX)
 		return -1;
 	asyp = &Asy[dev];
-	if((ifp = asyp->iface) == NULL)
+	if ((ifp = asyp->iface) == NULL)
 		return -1;
 
 	base = asyp->addr;
 	dp = &asyp->dma;
 
-	if(dp->busy)
+	if (dp->flags)
 		return -1;	/* Already busy */
 
-	dp->data = (uint8 *)buf;
+	dp->data = (uint8 *) buf;
 	dp->cnt = cnt;
-	dp->busy = 1;
+	dp->flags = 1;
 
 	/* If CTS flow control is disabled or CTS is true,
 	 * enable transmit interrupts here so we'll take an immediate
@@ -404,169 +455,147 @@ unsigned short cnt
 	 * setting the interrupt enable bit doesn't cause an interrupt
 	 */
 
-	if(!asyp->cts || (asyp->msr & MSR_CTS)){
-		setbit(base+IER,IER_TxE);
-		asytxint(asyp);
+	if (asyp->cts_flow_control & MOVED_DOWN) {
+		/* CTS flow control is enabled; let the modem control
+		 * interrupt enable transmit interrupts if CTS is off
+		 */
+		ier = IER_MS;
+		if (inportb (base + MSR) & MSR_CTS)
+			ier |= IER_TxE;
+	} else {
+		/* Enable transmit interrupts; this will cause an immediate
+		 * interrupt that will start things going
+		 */
+		ier = IER_TxE;
 	}
+	setbit (base + IER, ier);
+
 	/* Wait for completion */
-	for(;;){
-		i_state = disable();
-		tmp = dp->busy;
-		restore(i_state);
-		if(tmp == 0)
+	for ( ; ; ) {
+		i_state = disable ();
+		tmp = dp->flags;
+		restore (i_state);
+		if (tmp == 0)
 			break;
-		pwait(&asyp->dma);
+		kwait (&asyp->dma);
 	}
-	ifp->lastsent = secclock();
+	ifp->lastsent = secclock ();
 	return cnt;
 }
 
-/* Read data from asynch line
- * Blocks until at least 1 byte of data is available.
- * returns number of bytes read, up to 'cnt' max
- */
-int
-asy_read(
-int dev,
-void *buf,
-unsigned short cnt
-){
-	struct fifo *fp;
-	int i_state,tmp;
-	uint8 c,*obp;
 
-	if(cnt == 0)
-		return 0;
 
-	if(dev < 0 || dev >= ASY_MAX){
-		errno = EINVAL;
-		return -1;
-	}
-	fp = &Asy[dev].fifo;
-	obp = (uint8 *)buf;
-	for(;;){
-		/* Atomic read of and subtract from fp->cnt */
-		i_state = disable();
-		tmp = fp->cnt;
-		if(tmp != 0){
-			if(cnt > tmp)
-				cnt = tmp;	/* Limit to data on hand */
-			fp->cnt -= cnt;
-			restore(i_state);
-			break;
-		}
-		restore(i_state);
-		if((errno = pwait(fp)) != 0)
-			return -1;
-	}		
-	tmp = cnt;
-	while(tmp-- != 0){
-		/* This can be optimized later if necessary */
-		c = *fp->rp++;
-		if(fp->rp >= &fp->buf[fp->bufsize])
-			fp->rp = fp->buf;
-		*obp++ = c;
-	}
-	return cnt;
-}
 /* Blocking read from asynch line
  * Returns character or -1 if aborting
  */
 int
-get_asy(int dev)
+get_asy (int dev)
 {
-	uint8 c;
-	int tmp;
+struct fifo *fp;
+uint8 c;
 
-	if((tmp = asy_read(dev,&c,1)) == 1)
-		return c;
-	else
-		return tmp;
+	if (dev < 0 || dev >= ASY_MAX) {
+		errno = EINVAL;
+		return -1;
+	}
+
+	fp = &Asy[dev].fifo;
+
+	while (fp->cnt == 0)	{
+		if (kwait (fp) != 0)
+			return -1;
+	}		
+
+	(void) arddec ((volatile int *)&fp->cnt);
+
+	c = *fp->rp++;
+	if (fp->rp >= &fp->buf[fp->bufsize])
+		fp->rp = fp->buf;
+
+	return c;
 }
+
+
 
 /* Interrupt handler for 8250 asynch chip (called from asyvec.asm) */
 void
-asyint(int dev)
+asyint (int dev)
 {
-	asycom(&Asy[dev]);
+#ifdef DEBUGASY
+	ierints++;
+#endif
+	asycom (&Asy[dev]);
 }
-/* Interrupt handler for AST 4-port board (called from fourport.asm) */
-void fpint(int dev)
-{
-	int iv;
-	struct fport *fport;
-	int i;
 
-	fport = &Fport[dev];
-	/* Read special interrupt demux register to see which port is active */
-	while(((iv = inportb(fport->iv)) & 0xf) != 0xf){
-		for(i=0;i<4;i++){
-			if((iv & (1 << i)) == 0 && fport->asy[i] != NULL)
-				asycom(fport->asy[i]);
-		}
-	}
-}
+
+
 /* Common interrupt handler code for 8250/16550 port */
 static void
-asycom(struct asy *asyp)
+asycom (struct asy *asyp)
 {
-	unsigned base;
-	char iir;
+unsigned base;
+unsigned char iir;
 
 	base = asyp->addr;
-	while(((iir = inportb(base+IIR)) & IIR_IP) == 0){
-		switch(iir & IIR_ID_MASK){
-		case IIR_RDA:	/* Receiver interrupt */
-			asyrxint(asyp);
-			break;
-		case IIR_THRE:	/* Transmit interrupt */
-			asytxint(asyp);
-			break;
-		case IIR_MSTAT:	/* Modem status change */
-			asymsint(asyp);
-			asyp->msint_count++;
-			break;
+	while (((iir = inportb (base + IIR)) & IIR_IP) == 0) {
+		switch (iir & IIR_ID_MASK) {
+			case IIR_RLS:
+				if (inportb (base + LSR) & LSR_OE)
+					asyp->overrun++;
+				break;
+			case IIR_RDA:	/* Receiver interrupt */
+				asyrxint (asyp, base);
+				break;
+			case IIR_THRE:	/* Transmit interrupt */
+				asytxint (asyp, base);
+				break;
+			case IIR_MSTAT:	/* Modem status change */
+				asymsint (asyp);
+				asyp->msint_count++;
+				break;
+			default:
+				break;
 		}
 		/* should happen at end of a single packet */
-		if(iir & IIR_FIFO_TIMEOUT)
+		if (iir & IIR_FIFO_TIMEOUT)
 			asyp->fifotimeouts++;
 	}
 }
 
 
+
 /* Process 8250 receiver interrupts */
-static int
-asyrxint(struct asy *asyp)
+static void
+asyrxint (struct asy *asyp, unsigned base)
 {
-	struct fifo *fp;
-	unsigned base;
-	uint8 c,lsr;
-	int cnt = 0;
-	int trigseen = FALSE;
+struct fifo *fp;
+uint8 c, lsr;
+int cnt = 0;
+int trigseen = FALSE;
 
 	asyp->rxints++;
-	base = asyp->addr;
 	fp = &asyp->fifo;
-	for(;;){
-		lsr = inportb(base+LSR);
-		if(lsr & LSR_OE)
+
+	for ( ; ; ) {
+		lsr = inportb (base + LSR);
+		if (lsr & LSR_OE)
 			asyp->overrun++;
 
-		if(lsr & LSR_DR){
+		if (lsr & LSR_DR) {
 			asyp->rxchar++;
-			c = inportb(base+RBR);
-			if(asyp->trigchar == -1 || asyp->trigchar == c)
+			c = inportb (base + RBR);
+			if (asyp->trigchar == -1 || asyp->trigchar == c)
 				trigseen = TRUE;
 			/* If buffer is full, we have no choice but
 			 * to drop the character
 			 */
-			if(fp->cnt != fp->bufsize){
+			if (fp->cnt != fp->bufsize) {
 				*fp->wp++ = c;
-				if(fp->wp >= &fp->buf[fp->bufsize])
+				if (fp->wp >= &fp->buf[fp->bufsize])
 					/* Wrap around */
 					fp->wp = fp->buf;
 				fp->cnt++;
-				if(fp->cnt > fp->hiwat)
+				if (fp->cnt > fp->hiwat)
 					fp->hiwat = fp->cnt;
 				cnt++;
 			} else
@@ -574,43 +603,46 @@ asyrxint(struct asy *asyp)
 		} else
 			break;
 	}
-	if(cnt > asyp->rxhiwat)
+	if (cnt > asyp->rxhiwat)
 		asyp->rxhiwat = cnt;
-	if(trigseen)
-		psignal(fp,1);
-	return cnt;
+	if (trigseen)
+		ksignal (fp, 1);
 }
+
 
 
 /* Handle 8250 transmitter interrupts */
 static void
-asytxint(struct asy *asyp)
+asytxint (struct asy *asyp, unsigned base)
 {
-	struct dma *dp;
-	unsigned base;
-	int count;
+struct dma *dp;
+int count;
+uint8 lsr;
 
-	base = asyp->addr;
 	dp = &asyp->dma;
 	asyp->txints++;
-	if(!dp->busy || (asyp->cts && !(asyp->msr & MSR_CTS))){
+	if (!dp->flags || !(asyp->msr & MSR_CTS)) {
 		/* These events "shouldn't happen". Either the
 		 * transmitter is idle, in which case the transmit
 		 * interrupts should have been disabled, or flow control
 		 * is enabled but CTS is low, and interrupts should also
 		 * have been disabled.
 		 */
-		clrbit(base+IER,IER_TxE);
-		return;	/* Nothing to send */
+		clrbit (base + IER, IER_TxE);
+		return;		/* Nothing to send */
 	}
-	if(!(inportb(base+LSR) & LSR_THRE))
-		return;	/* Not really ready */
+	lsr = inportb (base + LSR);
+	if (lsr & LSR_OE)
+		asyp->overrun++;
+
+	if ((lsr & LSR_THRE) == 0)
+		return;		/* Not really ready */
 
 	/* If it's a 16550A, load up to 16 chars into the tx hw fifo
 	 * at once. With an 8250, it can be one char at most.
 	 */
-	if(asyp->is_16550a){
-		count = min(dp->cnt,OUTPUT_FIFO_SIZE);
+	if (asyp->is_16550a) {
+		count = (int) min (dp->cnt, OUTPUT_FIFO_SIZE);
 
 		/* 16550A: LSR_THRE will drop after the first char loaded
 		 * so we can't look at this bit to determine if the hw fifo is
@@ -620,244 +652,309 @@ asytxint(struct asy *asyp)
 		 */
 		asyp->txchar += count;
 		dp->cnt -= count;
-#ifdef	notdef	/* This is apparently too fast for some chips */
-		dp->data = outbuf(base+THR,dp->data,count);
-#else
-		while(count-- != 0)
-			outportb(base+THR,*dp->data++);
-#endif
-	} else {	/* 8250 */
+
+		while (count-- != 0)
+			outportb (base + THR, *dp->data++);
+	} else {		/* 8250 */
 		do {
 			asyp->txchar++;
-			outportb(base+THR,*dp->data++);
-		} while(--dp->cnt != 0 && (inportb(base+LSR) & LSR_THRE));
+			outportb (base + THR, *dp->data++);
+		} while (--dp->cnt != 0 && (inportb (base + LSR) & LSR_THRE));
 	}
-	if(dp->cnt == 0){
-		dp->busy = 0;
+	if (dp->cnt == 0) {
+		dp->flags = 0;
 		/* Disable further transmit interrupts */
-		clrbit(base+IER,IER_TxE);
-		psignal(&asyp->dma,1);
+		clrbit (base + IER, IER_TxE);
+		ksignal (&asyp->dma, 1);
 	}
+	return;
 }
+
+
 
 /* Handle 8250 modem status change interrupt */
 static void
-asymsint(struct asy *asyp)
+asymsint (struct asy *ap)
 {
-	unsigned base = asyp->addr;
+unsigned base = ap->addr;
 
-	asyp->msr = inportb(base+MSR);
+	ap->msr = inportb(base+MSR);
 
-	if(asyp->cts && (asyp->msr & MSR_DCTS)){
-		/* CTS has changed and we care */
-		if(asyp->msr & MSR_CTS){
-			/* CTS went up */
-			if(asyp->dma.busy){
-				/* enable transmit interrupts and kick */
-				setbit(base+IER,IER_TxE);
-				asytxint(asyp);
-			}
-		} else {
-			/* CTS now dropped, disable Transmit interrupts */
-			clrbit(base+IER,IER_TxE);
-		}
+	if ( ap->msr & MSR_CTS ) {
+		switch ( ap->cts_flow_control ) {
+			case FOUND_DOWN:
+			case MOVED_DOWN:
+				ap->cts_flow_control = MOVED_UP;
+
+				/* CTS now asserted, enable Transmit interrupts */
+				if(ap->dma.flags)
+					setbit(base+IER,IER_TxE);
+				break;
+			default:
+				break;
+			
+		};
+	} else {
+		switch ( ap->cts_flow_control ) {
+			case FOUND_UP:
+			case MOVED_UP:
+				ap->cts_flow_control = MOVED_DOWN;
+
+				/* CTS now dropped, disable Transmit interrupts */
+				clrbit(base+IER,IER_TxE);
+				break;
+			default:
+				break;
+		};
 	}
-	if(asyp->rlsd && (asyp->msr & MSR_DRLSD)){
-		/* RLSD just changed and we care, signal it */
-		psignal( &(asyp->rlsd), 1 );
-		/* Keep count */
-		asyp->cdchanges++;
+
+	if ( ap->msr & MSR_RLSD ) {
+		switch ( ap->rlsd_line_control ) {
+			case FOUND_DOWN:
+			case MOVED_DOWN:
+				ap->rlsd_line_control = MOVED_UP;
+
+				/* RLSD just went up */
+				ksignal( &(ap->rlsd_line_control), 1 );
+				break;
+			default:
+				break;
+		};
+	} else {
+		switch ( ap->rlsd_line_control ) {
+			case FOUND_UP:
+			case MOVED_UP:
+				ap->rlsd_line_control = MOVED_DOWN;
+
+				/* RLSD just went down */
+				ksignal( &(ap->rlsd_line_control), 1 );
+				break;
+			default:
+				break;
+		};
 	}
-	psignal(&asyp->msr,0);
+
+	if ( ap->msr & (MSR_TERI | MSR_RI) )
+		(void) asy_ioctl( ap->iface, PARAM_UP, TRUE, 0L );
 }
+
+END_OF_FUNCTION(asyint)
+
 
 /* Wait for a signal that the RLSD modem status has changed */
 int
-get_rlsd_asy(dev, new_rlsd)
+get_rlsd_asy (dev, new_rlsd)
 int dev;
 int new_rlsd;
 {
-	struct asy *ap = &Asy[dev];
+struct asy *ap = &Asy[dev];
 
-	if(ap->rlsd == 0)
-		return -1;
+	struct iface *ifp = ap->iface;
+	int result;
 
-	for(;;){
-		if(new_rlsd && (ap->msr & MSR_RLSD))
-			return 1;
-		if(!new_rlsd && !(ap->msr & MSR_RLSD))
-			return 0;
+	if ( ap->rlsd_line_control & IGNORED )
+		return IGNORED;
 
-		/* Wait for state change to requested value */
-		mspause(2L);
-		pwait( &(ap->rlsd) );
+
+	switch ( new_rlsd ) {
+		case IGNORED:
+			/* Just return the current value */
+			return(ap->rlsd_line_control);
+
+		case MOVED_DOWN:
+			if ( !(ap->rlsd_line_control & FOUND_UP) ) {
+				/* Already at requested value */
+				return(new_rlsd);
+			}
+			break;
+		case MOVED_UP:
+			if ( ap->rlsd_line_control & FOUND_UP ) {
+				/* Already at requested value */
+				return(new_rlsd);
+			}
+			break;
+		default:
+			break;
 	}
+
+	/* Wait for state change to requested value */
+	while (ap->rlsd_line_control != new_rlsd) {
+		kpause(2L);
+		kwait( &(ap->rlsd_line_control) );
+	}
+
+	if ( ap->rlsd_line_control & FOUND_UP )
+		result = PARAM_UP;
+	else /* DOWN or IGNORED */
+		result = PARAM_DOWN;
+
+	/* set our control signals to follow RLSD */
+	if ( ifp->ioctl != NULL )
+		(void) (*ifp->ioctl)( ifp, result, TRUE, 0L );
+	if ( ifp->iostatus != NULL )
+		(void) (*ifp->iostatus)( ifp, result, 0L );
+	return(ap->rlsd_line_control);
+
 }
+
+
+
+/* Monitor RLSD signal, and report status changes */
+static void
+asy_monitor (dev, p1, p2)
+int dev;
+void *p1;
+void *p2;
+{
+int save_rlsd = Asy[dev].rlsd_line_control;
+
+	while (save_rlsd != IGNORED) {
+		save_rlsd = get_rlsd_asy (dev, (save_rlsd ^ FOUND_UP) | MOVED_DOWN);
+		kpause (2);
+	}
+	Asy[dev].monitor = NULL;
+}
+
+
 
 /* Poll the asynch input queues; called on every clock tick.
  * This helps limit the interrupt ring buffer occupancy when long
  * packets are being received.
  */
 void
-asytimer(void)
+asytimer (void)
 {
-	struct asy *asyp;
-	struct fifo *fp;
-	int i;
-	int i_state;
+struct asy *asyp;
+struct fifo *fp;
+int i, i_state;
 
-	for(i=0;i<ASY_MAX;i++){
+	for (i = 0; i < ASY_MAX; i++) {
 		asyp = &Asy[i];
-		fp = &asyp->fifo;
-		if(fp->cnt != 0)
-			psignal(fp,1);
-		if(asyp->dma.busy
-		 && (inportb(asyp->addr+LSR) & LSR_THRE)
-		 && (!asyp->cts || (asyp->msr & MSR_CTS))){
-			asyp->txto++;
-			i_state = disable();
-			asytxint(asyp);
-			restore(i_state);
-		}
-	}
-}
-int
-doasystat(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
-{
-	struct asy *asyp;
-	struct iface *ifp;
-	int i;
-
-	if(argc < 2){
-		for(asyp = Asy;asyp < &Asy[ASY_MAX];asyp++){
-			if(asyp->iface != NULL)
-				pasy(asyp);
-		}
-		return 0;
-	}
-	for(i=1;i<argc;i++){
-		if((ifp = if_lookup(argv[i])) == NULL){
-			tprintf("Interface %s unknown\n",argv[i]);
+		if (asyp->iface == NULLIF)
 			continue;
+
+		fp = &asyp->fifo;
+		if (fp->cnt != 0)
+			ksignal (fp, 1);
+		if (asyp->dma.flags && (inportb (asyp->addr + LSR) & LSR_THRE) &&
+			(inportb(asyp->addr+IER) & IER_TxE))	{
+				asyp->txto++;
+				i_state = disable ();
+				asytxint (asyp, asyp->addr);
+				restore (i_state);
 		}
-		for(asyp = Asy;asyp < &Asy[ASY_MAX];asyp++){
-			if(asyp->iface == ifp){
-				pasy(asyp);
-				break;
+#if 0 /* was def TIPMAIL */
+		if (Tipsuspended[i].ifp)	{
+			if (!carrier_detect(i))	{
+				char buf[40];
+				sprintf (buf, "start tip %s %s %d\n", Tipsuspended[i].ifp->name, (Tipsuspended[i].modem) ? "m" : "t", Tipsuspended[i].timeout);
+				cmdparse(Cmds,buf,NULL);
+				Tipsuspended[i].ifp = 0;
+				Tipsuspended[i].modem = 0;
+				Tipsuspended[i].timeout = 0;
 			}
 		}
-		if(asyp == &Asy[ASY_MAX])
-			tprintf("Interface %s not asy\n",argv[i]);
+#endif
 	}
-
-	return 0;
 }
 
-static void
-pasy(struct asy *asyp)
+
+
+void
+pasy (struct asy *asyp)
 {
-	int mcr;
+#ifdef DEBUGASY
+int mcr, ier, iir;
+#endif
 
-	tprintf("%s:",asyp->iface->name);
-	if(asyp->is_16550a)
-		tprintf(" [NS16550A]");
-	if(asyp->trigchar != -1)
-		tprintf(" [trigger 0x%02x]",asyp->trigchar);
-	if(asyp->cts)
-		tprintf(" [cts flow control]");
-	if(asyp->rlsd)
-		tprintf(" [rlsd line control]");
+	tprintf ("%s:", asyp->iface->name);
+	if (asyp->is_16550a)
+		tprintf (" [NS16550A]");
+	if (asyp->trigchar != -1)
+		tprintf (" [trigger 0x%02x]", asyp->trigchar);
 
-	tprintf(" %lu bps\n",asyp->speed);
+	switch (asyp->cts_flow_control) {
+		case MOVED_DOWN:
+		case MOVED_UP:
+			tputs (" [cts flow control]");
+			break;
+		default:
+			break;
+	};
+	switch (asyp->rlsd_line_control) {
+		case MOVED_DOWN:
+		case MOVED_UP:
+			tputs (" [rlsd line control]");
+			break;
+		case IGNORED:
+			tputs (" [blind]");
+			break;
+		default:
+			break;
+	};
 
-	mcr = inportb(asyp->addr+MCR);
-	tprintf(" MC: int %lu DTR %s  RTS %s  CTS %s  DSR %s  RI %s  CD %s\n",
-	 asyp->msint_count,
-	 (mcr & MCR_DTR) ? "On" : "Off",
-	 (mcr & MCR_RTS) ? "On" : "Off",
-	 (asyp->msr & MSR_CTS) ? "On" : "Off",
-	 (asyp->msr & MSR_DSR) ? "On" : "Off",
-	 (asyp->msr & MSR_RI) ? "On" : "Off",
-	 (asyp->msr & MSR_RLSD) ? "On" : "Off");
-	
-	tprintf(" RX: int %lu chars %lu hw over %lu hw hi %lu",
-	 asyp->rxints,asyp->rxchar,asyp->overrun,asyp->rxhiwat);
+	tprintf (" %lu bps - bufsize %d\n", asyp->speed, asyp->fifo.bufsize);
+
+#ifdef DEBUGASY
+	ier = inportb (asyp->addr + IER);
+	tprintf (" IE: int %lu  DAV %s  TxE %s  RLS %s  MS %s\n",
+		ierints,
+		(ier & IER_DAV) ? "On" : "Off",
+		(ier & IER_TxE) ? "On" : "Off",
+		(ier & IER_RLS) ? "On" : "Off",
+		(ier & IER_MS) ? "On" : "Off");
+
+	iir = inportb (asyp->addr + IIR);
+	tprintf (" IR: int %s  MS %s  THRE %s  RDA %s  RLS %s\n",
+		!(iir & IIR_IP) ? "On" : "Off",
+		(((iir & IIR_ID_MASK) == IIR_MSTAT) && !(iir & IIR_IP)) ? "On" : "Off",
+		((iir & IIR_ID_MASK) == IIR_THRE) ? "On" : "Off",
+		((iir & IIR_ID_MASK) == IIR_RDA) ? "On" : "Off",
+		((iir & IIR_ID_MASK) == IIR_RLS) ? "On" : "Off");
+
+	mcr = inportb (asyp->addr + MCR);
+	tprintf (" MC: int %lu  DTR %s  RTS %s  CTS %s  DSR %s  RI %s  CD %s\n",
+		 asyp->msint_count,
+		 (mcr & MCR_DTR) ? "On" : "Off",
+		 (mcr & MCR_RTS) ? "On" : "Off",
+		 (asyp->msr & MSR_CTS) ? "On" : "Off",
+		 (asyp->msr & MSR_DSR) ? "On" : "Off",
+		 (asyp->msr & MSR_RI) ? "On" : "Off",
+		 (asyp->msr & MSR_RLSD) ? "On" : "Off");
+
+#endif
+	tprintf (" RX: int %lu  chars %lu  hw over %lu  hw hi %lu\n     ",
+		 asyp->rxints, asyp->rxchar, asyp->overrun, asyp->rxhiwat);
 	asyp->rxhiwat = 0;
-	if(asyp->is_16550a)
-		tprintf(" fifo TO %lu",asyp->fifotimeouts);
-	tprintf(" sw over %lu sw hi %u\n",
-	 asyp->fifo.overrun,asyp->fifo.hiwat);
+	if (asyp->is_16550a)
+		tprintf ("fifo TO %lu  ", asyp->fifotimeouts);
+	tprintf ("sw over %lu  sw hi %u\n",
+		 asyp->fifo.overrun, asyp->fifo.hiwat);
 	asyp->fifo.hiwat = 0;
 
-	tprintf(" TX: int %lu chars %lu THRE TO %lu%s\n",
-	 asyp->txints,asyp->txchar,asyp->txto,
-	 asyp->dma.busy ? " BUSY" : "");
+	tprintf (" TX: int %lu chars %lu THRE TO %lu%s\n",
+		 asyp->txints, asyp->txchar, asyp->txto,
+		 asyp->dma.flags ? " BUSY" : "");
 }
+
+
+
 /* Send a message on the specified serial line */
 int
-asy_send(dev,bpp)
+asy_send (dev, bpp)
 int dev;
 struct mbuf *bpp;
 {
-	if(dev < 0 || dev >= ASY_MAX)
+	if (dev < 0 || dev >= ASY_MAX)
 		return -1;
 
-	while(bpp != NULL){
+	while (bpp != NULL) {
 		/* Send the buffer */
-		asy_write(dev,bpp->data,bpp->cnt);
+		(void) asy_write (dev, bpp->data, bpp->cnt);
 		/* Now do next buffer on chain */
-		bpp = free_mbuf(bpp);
+		bpp = free_mbuf (bpp);
 	}
 	return 0;
 }
-/* Attach an AST 4-port serial interface (or clone) to the system
- * argv[0]: hardware type, must be "4port"
- * argv[1]: I/O address, e.g., "0x2a0"
- * argv[2]: vector, e.g., "5",
- */
-int
-fp_attach(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
-{
-	int i;
-	struct fport *fp;
-
-	for(i=0;i<FPORT_MAX;i++){
-		if(Fport[i].base == 0)
-			break;
-	}
-	if(i == FPORT_MAX){
-		tprintf("Too many 4port devices\n");
-		return 1;
-	}
-	fp = &Fport[i];
-	fp->base = htoi(argv[1]);
-	fp->irq = atoi(argv[2]);
-	fp->iv = fp->base + 0x1f;
-	setvect(fp->irq,0,fpint,i);
-	maskon(fp->irq);
-	outportb(fp->iv,0x80);	/* Enable global interrupts */
-	return 0;
-}
-void
-fp_stop(void)
-{
-	int i;
-	struct fport *fp;
-
-	for(i=0;i<FPORT_MAX;i++){
-		if(Fport[i].base == 0)
-			continue;
-		fp = &Fport[i];
-		outportb(fp->iv,0);	/* Disable global interrupts */
-		maskoff(fp->irq);
-	}
-}
-
 
 #endif

@@ -25,7 +25,7 @@ struct vocentry {
 #define FORTH_ARGUMENT		5
 
 struct fvars {
-	const char *name;
+	char const *name;
 	char type;
 	char options;
 	int32 value;

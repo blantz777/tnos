@@ -14,7 +14,7 @@
 #ifndef _TIPMAIL_H
 #include "tipmail.h"
 #endif
-#ifndef _TIME_H
+#if !defined(_TIME_H) && !defined(__dj_include_time_h_)
 #include <time.h>
 #endif
 #include "mailfor.h"
@@ -130,6 +130,7 @@ struct mbx {
 #define NO_ESCAPE    0x00010000 /* Default is no escape */
 #define AMPR_CMD     0x00020000 /* Ampr Telnet gateway operation allowed */
 #define NO_LINKEDTO  0x00040000	/* No '*** LINKED TO' allowed */
+#define NO_NON23     0x00080000 /* No telnet to non-default telnet port */
 #define NO_SLIP      0x00100000 /* This user can't exit tipmail to do IP */
 #define NO_PBBSMAIL  0x00200000 /* Disallow PBBS mail addresses */
 #define NO_INETMAIL  0x00400000 /* Disallow non-ampr mail addresses */
@@ -170,7 +171,7 @@ struct mbx {
         char *stdinbuf;         /* the stdio buffer for the mail file */
         char *stdoutbuf;        /* the stdio file io buffer for the temp file */
         char *home;             /* the HOME BBS for this user */
-        long logontime;         /* time of this login */
+        time_t logontime;         /* time of this login */
         struct tipcb *tip;       /* tip structure if tip mail incoming */
         char colorset[2];       /* current colorset */
         char usecolor;          /* use color this login ? */
@@ -211,13 +212,11 @@ extern int Mtrace;
 extern int FBBtrace;
 extern int Xtrace;
 
-int dombescape (int argc,char *argv[],void *p);
 int mbxrecvline (struct mbx *m);
 int gw_connect (struct mbx *m,int s,struct sockaddr *fsocket,int len);
 void mbx_SendSid (struct mbx *m);
 
 void pbbs_incom (int s,void *t,void *p);
-int domboxdisplay (int argc,char *argv[],void *p);
 struct mbx *newmbx (int fwding);
 void exitbbs (struct mbx *m);
 int domboxbye (int argc,char *argv[],void *p);
@@ -227,7 +226,6 @@ char *rewrite_address (const char *addr, int recursionlevel);
 void listusers (int s);
 void bbscolorcls (struct mbx *m);
 void bbscolorchange (struct mbx *m,const char *str);
-void putprompt (struct mbx *m);
 int doxmodem (char mode,char *filename,void *p);
 int dombtelnet (int argc,char *argv[],void *p);
 int dombports (int argc,char *argv[],void *p);
@@ -241,7 +239,6 @@ extern char Mbnrid[];
 int dombuserinfo (int argc,char *argv[],void *p);
 time_t loguser (struct mbx *m);
 void setmbnrid (void);
-void listnewmail(struct mbx *m);
 
 /* In tipmail.c */
 extern unsigned Tiptimeout;

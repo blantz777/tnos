@@ -4,7 +4,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: stats_u.c,v 1.7 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: stats_u.c,v 1.9 1996/12/23 22:44:37 root Exp root $";
 #endif
 
 long MiscUsers = 0;
@@ -37,15 +37,15 @@ static struct use_stats	{
 } usestats;
 
 
-static const char DFAR usedailyhdr[] = "%10.10s%-34.34sSERVERS\n\n";
-static const char DFAR useweeklyhdr[] = "%15.15s%-38.38sSERVERS\n\n";
-static const char DFAR *BBSstr = "BBS";
-static const char DFAR usagestr[] = "Usage";
-static const char DFAR usemonthlyhdr[] = "%14.14s%-40.40sSERVERS\n\n";
-static const char DFAR useyearlyhdr[] = "%4.4s%-21.21sSERVERS\n\n";
+static const char usedailyhdr[] = "%10.10s%-34.34sSERVERS\n\n";
+static const char useweeklyhdr[] = "%15.15s%-38.38sSERVERS\n\n";
+static const char *BBSstr = "BBS";
+static const char usagestr[] = "Usage";
+static const char usemonthlyhdr[] = "%14.14s%-40.40sSERVERS\n\n";
+static const char useyearlyhdr[] = "%4.4s%-21.21sSERVERS\n\n";
 
 
-static struct cmds DFAR STATSusagecmds[] = {
+static struct cmds STATSusagecmds[] = {
 	{ "clear",	doSTATclear_use,0,	0,	NULLCHAR },
 	{ "daily",	STATdaily_use,	0,	0,	NULLCHAR },
 	{ "general",	STATgeneral_use,0, 	0,	NULLCHAR },
@@ -254,7 +254,7 @@ char buffer[256];
 	sprintf (buffer, "%s/usage", STATSDir);
 	fp = fopen (buffer, "w");
 	if (fp != NULLFILE)	{
-		pwait (NULL);
+		kwait (NULL);
 		fprintf (fp, "Days: %ld\nConnects: %ld %ld\n",
 			usestats.days, usestats.connects[0], usestats.connects[1]);
 		fprintf (fp, "Dailyconnects: %ld %ld\n",

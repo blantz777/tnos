@@ -1,7 +1,7 @@
 #ifndef	_FTPSERV_H
 #define	_FTPSERV_H
 
-#ifndef _STDIO_H
+#if !defined(_STDIO_H) && !defined(__dj_include_stdio_h_)
 #include <stdio.h>
 #endif
 

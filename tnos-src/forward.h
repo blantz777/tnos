@@ -112,9 +112,10 @@ struct subchan {
 
 extern struct subchan *subchannels;
 
-
 #ifdef FBBCMP
 #include "lzhuf.h"
+#else
+#include "hardware.h"
 #endif
 
 #if defined(XFWD) || defined(FBBFWD)

@@ -9,7 +9,7 @@
 #include "smtp.h"
 #endif
 
-#ifdef MSDOS
+#if defined(MSDOS) && !defined(_DOS_H) && !defined(__dj_include_dos_h_)
 #include <dos.h>
 #endif
 
@@ -92,14 +92,6 @@ struct search {
 	struct g_list	*group;
 };
 #define NULLSEARCH (struct search *)0
-
-
-struct DFREE {
-	unsigned char	 drive;
-	unsigned long	 bytes;
-	struct DFREE	*next;
-};
-#define NULLDRV (struct DFREE *)0
 
 
 struct Servers {

@@ -23,7 +23,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ppplcp.c,v 1.10 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ppplcp.c,v 1.12 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 /* These defaults are defined in the PPP RFCs, and must not be changed */
@@ -124,7 +124,7 @@ static struct fsm_constant_s lcp_constants =
 /************************************************************************/
 
 /* "ppp <iface> lcp" subcommands */
-static struct cmds DFAR Lcpcmds[] =
+static struct cmds Lcpcmds[] =
 {
 	{ "close",	doppp_close,	0, 0, NULLCHAR },
 	{ "listen",	doppp_passive,	0, 0, NULLCHAR },
@@ -138,7 +138,7 @@ static struct cmds DFAR Lcpcmds[] =
 
 
 /* { "ppp <iface> lcp [local | remote]" subcommands */
-static struct cmds DFAR Lcpside_cmds[] =
+static struct cmds Lcpside_cmds[] =
 {
 	{ "accm",		dolcp_accm,	0, 0, NULLCHAR },
 	{ "acfc",		dolcp_acfc,	0, 0, NULLCHAR },
@@ -276,6 +276,7 @@ dolcp_magic (int argc, char *argv[], void *p)
 {
 struct lcp_side_s *side_p = p;
 int result = 0;
+int32 clock;
 
 	if (argc < 2)
 		tprintf ("%ld\n", side_p->want.magic_number);
@@ -291,8 +292,10 @@ int result = 0;
 			/* Check for keyword */
 			result = setbool (&test, "Magic Number", argc, argv);
 
-			if (test) 	/* Make a non-zero random number */
-				x = Clock << ((Clock & 0xf) + 8);	/*lint !e703 */
+			if (test) 	{	/* Make a non-zero random number */
+				clock = rdclock();
+				x = clock << ((clock & 0xf) + 8);	/*lint !e703 !e564 */
+			}
 		}
 		if (x)
 			side_p->want.negotiate |= LCP_N_MAGIC;
@@ -577,7 +580,7 @@ int option_result = CONFIG_ACK;	/* Assume good values */
 			/* Ensure that magic numbers are different */
 			if (side_p->work.magic_number == 0L
 			    || lcp_p->remote.work.magic_number == lcp_p->local.work.magic_number) {
-				side_p->work.magic_number += (uint32) Clock;
+				side_p->work.magic_number += (uint32) rdclock();
 				option_result = CONFIG_NAK;
 			}
 			break;
@@ -893,7 +896,7 @@ struct lcp_s *lcp_p = fsm_p->pdv;
 	PPP_DEBUG_ROUTINES ("lcp_reset()");
 
 	if (lcp_p->local.want.negotiate & LCP_N_MAGIC)
-		lcp_p->local.want.magic_number += (uint32) Clock;
+		lcp_p->local.want.magic_number += (uint32) rdclock();
 
 	ASSIGN (lcp_p->local.work, lcp_p->local.want);
 	lcp_p->local.will_negotiate |= lcp_p->local.want.negotiate;

@@ -22,37 +22,28 @@
 #ifdef UNIX
 #include "unixasy.h"
 #else
-#include "i8250.h"
+#include "n8250.h"
 #endif
 #include "asy.h"
 #include "usock.h"
 #include "telnet.h"
 #include "mailbox.h"
 #include "devparam.h"
-#ifdef BSD
-#include <errno.h>
-#endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: tipmail.c,v 1.17 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: tipmail.c,v 1.21 1997/01/19 21:13:05 root Exp root $";
 #endif
 
 #if defined(TIPMAIL) && defined(ALLSERV)
 
-struct tipcb *Tiplist;
+static struct tipcb *Tiplist;
+struct suspended *Tipsuspended;
 
 static void tip_in (int dev, void *n1, void *n2);
 static void tipidle (void *t);
 void suspendTipMail (struct mbx * m);
 
 unsigned Tiptimeout = 180;	/* Default tip inactivity timeout (seconds) */
-
-struct suspended {
-	struct iface *ifp;
-	unsigned timeout;
-	char modem;
-} Tipsuspended[ASY_MAX];
-
 
 
 /* Input process */
@@ -169,7 +160,7 @@ struct fifo *fp;
 		tprintf ("Tip session already active on %s\n", argv[1]);
 		return 1;
 	}
-	psignal (Curproc, 0);	/* Don't keep the parser waiting */
+	ksignal (Curproc, 0);	/* Don't keep the parser waiting */
 	chname (Curproc, "PBBS tip");
 	tip = (struct tipcb *) callocw (1, sizeof (struct tipcb));
 
@@ -204,11 +195,11 @@ struct fifo *fp;
 		(void) ifp->ioctl (ifp, PARAM_UP, TRUE, 0L);
 		/* Wait for DCD to be asserted if modem */
 		if (tip->modem) {
-			mspause (1000);
+			kpause (1000);
 #ifndef __DJGPP__
 			while (!carrier_detect (tip->asy_dev))
-				pwait (NULL);
-			mspause (1000L);
+				kwait (NULL);
+			kpause (1000L);
 #endif
 		}
 		if (socketpair (AF_LOCAL, SOCK_STREAM, 0, s) == -1) {
@@ -318,20 +309,20 @@ struct fifo *fp;
 
 			ifp->lastsent = secclock ();
 
-			pwait (NULL);
+			kwait (NULL);
 		}
 		stop_timer (&tip->timer);
-		mspause (2000L);
+		kpause (2000L);
 		close_s (tip->s);
 		killproc (tip->in);
 		tip->in = NULLPROC;
 
-		pwait (itop (s[1]));	/* let mailbox terminate, if necessary */
+		kwait (itop (s[1]));	/* let mailbox terminate, if necessary */
 
 		if (!tip->keep && tip->modem) {
 			/* Tell line to go down */
 			(void) ifp->ioctl (ifp, PARAM_DOWN, TRUE, 0L);
-			mspause (5000);
+			kpause (5000);
 		}
 	}
 }

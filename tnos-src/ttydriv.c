@@ -13,7 +13,7 @@
 #include "tty.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ttydriv.c,v 1.13 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ttydriv.c,v 1.15 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 #ifdef TNOS_68K
@@ -31,10 +31,10 @@ extern short UseCurses;
 #define	CTLB	02		/* use as F3 in dos but no editing */
 #endif
 
-extern int Numrows, Numcols;
 #ifdef MSDOS
 extern unsigned char SCREENwidth, SCREENlength;
-extern FILE *Rawterm;
+#else
+extern int Numrows, Numcols;
 #endif
 
 #ifdef ALLSERV
@@ -333,7 +333,7 @@ int cnt;
 							cprintf ("^R%s", Eol);
 #endif
 #endif
-							rp = bp->data;
+							rp = (char *) bp->data;
 							while (rp < cp)
 #if defined(TNOS_68K) || defined(UNIX)
 								putch (*rp++);
@@ -457,9 +457,7 @@ int cnt;
 							 * around other people's bugs like this!!!
 							 */
 					if (sp->ttystate.echo &&
-#ifndef	AMIGA
 					    c != CTLZ &&
-#endif
 					    bp->cnt < LINESIZE - 1) {
 						if (sp->split) {
 							tochatline (sp, 1);
@@ -628,9 +626,7 @@ char *cp, *rp;
 					 * around other people's bugs like this!!!
 					 */
 					if (sp->ttystate.echo &&
-#ifndef	AMIGA
 					    c != CTLZ &&
-#endif
 					    bp->cnt < LINESIZE - 1) {
 #if defined(TNOS_68K) || defined(UNIX)
 						putch (c);

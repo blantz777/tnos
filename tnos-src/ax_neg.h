@@ -14,9 +14,11 @@ typedef struct {
 	char param;
 } neg_classA ;
 
+#ifndef _lint
 typedef struct {
 	char param[2];
 } neg_classB;
+#endif
 
 typedef struct {
 	char param[3];

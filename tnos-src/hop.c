@@ -17,12 +17,9 @@
 #include "session.h"
 #include "domain.h"
 #include "icmp.h"
-#ifdef BSD
-#include <errno.h>
-#endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: hop.c,v 1.16 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: hop.c,v 1.19 1997/02/01 16:56:31 root Exp root $";
 #endif
 
 #define HOPMAXQUERY	5		/* Max# queries each TTL value */
@@ -51,9 +48,9 @@ static int hopnum (int argc, char *argv[], void *p);
 static int geticmp (int s, int16 lport, int16 fport,
 			    uint32 * sender, char *type, char *code);
 
-static struct cmds DFAR Hopcmds[] =
+static struct cmds Hopcmds[] =
 {
-	{ "check",	hopcheck,    2048, 2, "check <host>" },
+	{ "check",	hopcheck,    2048, 2, "check [-n] <host>" },
 	{ "maxttl",	hopttl,		0, 0, NULLCHAR },
 	{ "maxwait",	hopwait,	0, 0, NULLCHAR },
 	{ "queries",	hopnum,		0, 0, NULLCHAR },
@@ -156,24 +153,28 @@ register struct sockaddr_in *sinp;
 unsigned char sndttl, q;
 int tracedone = 0;
 int ilookup = 1;	/* Control of inverse domain lookup */
-int c;
 char *hostname;
 int trans;		/* Save IP address translation state */
 int save_trace;
+int useind = 1;
 #ifdef g1emmx
 char *sname;		/* Used in resolve_a() call */
 #endif
-
+		
 	/*Make sure this comes from console - WG7J*/
 	if (Curproc->input != Command->input)
 		return 0;
 
-	optind = 1;
-	while ((c = getopt (argc, argv, "n")) != EOF) {
-		if (c == 'n')
-			ilookup = 0;
+	if (!strcasecmp (argv[1], "-n"))	{
+		ilookup = 0;
+		useind = 2;
+		if (argc < 3)	{
+			tprintf ("Usage: hop check [-n] <host>");
+			return 1;
+		}
 	}
-	hostname = argv[optind];
+		
+	hostname = argv[useind];
 	/* Allocate a session descriptor */
 	if ((sp = newsession (hostname, HOP, 0)) == NULLSESSION) {
 		tputs (TooManySessions);
@@ -237,12 +238,12 @@ char *sname;		/* Used in resolve_a() call */
 		for (q = 0; (q < Hopquery); ++q) {
 			(void) send_udp (&lsocket, &rsocket, 0, (char) sndttl, NULLBUF, 0, 0, 0);
 			cticks = msclock ();
-			alarm (((long) Hopmaxwait * 1000L));
+			kalarm (((long) Hopmaxwait * 1000L));
 
 			/* Wait for a reply to our query */
 			if (geticmp (s1, lsocket.port, rsocket.port, &icsource, &ictype, &iccode) == -1) {
 				if (errno != EALARM) {
-					alarm ((long) 0);	/* cancel alarm */
+					kalarm ((long) 0);	/* cancel alarm */
 					goto done;	/* User reset */
 				}
 				/* Alarm rang, give up waiting for replies */
@@ -332,7 +333,7 @@ char *sname;		/* Used in resolve_a() call */
 			}
 		}
 		/* Done with this round of queries */
-		alarm ((long) 0);
+		kalarm ((long) 0);
 		tputc ('\n');
 		/* Check if we reached remote host this round */
 		if (tracedone != 0)

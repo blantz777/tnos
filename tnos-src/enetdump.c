@@ -8,7 +8,7 @@
 #include "trace.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: enetdump.c,v 1.9 1996/09/29 14:19:47 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: enetdump.c,v 1.10 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 void
@@ -20,9 +20,9 @@ int check;	/* Not used */
 	struct ether ehdr;
 	char s[20],d[20];
 
-	ntohether(&ehdr,bpp);
-	pether(s,ehdr.source);
-	pether(d,ehdr.dest);
+	(void) ntohether(&ehdr,bpp);
+	(void) pether(s,(char *) ehdr.source);
+	(void) pether(d,(char *) ehdr.dest);
 	traceprintf(fp,"Ether: len %u %s->%s",ETHERLEN + len_p(*bpp),s,d);
 
 	switch(ehdr.type){

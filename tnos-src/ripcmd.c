@@ -25,17 +25,25 @@
 #include "rip.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ripcmd.c,v 1.12 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ripcmd.c,v 1.14 1997/01/19 21:13:05 root Exp root $";
 #endif
 
-int doripproxy (int argc, char *argv[], void *p);
-int doripauthadd (int argc, char *argv[], void *p);
-int doripauthdrop (int argc, char *argv[], void *p);
-int doripreject (int argc, char *argv[], void *p);
-int doripfilter (int argc, char *argv[], void *p);
+static int doripproxy (int argc, char *argv[], void *p);
+static int doripauthadd (int argc, char *argv[], void *p);
+static int doripauthdrop (int argc, char *argv[], void *p);
+static int doripreject (int argc, char *argv[], void *p);
+static int doripfilter (int argc, char *argv[], void *p);
+static int doaddrefuse (int argc,char *argv[],void *p);
+static int doripmerge (int argc,char *argv[],void *p);
+static int dodroprefuse (int argc,char *argv[],void *p);
+static int doripadd (int argc,char *argv[],void *p);
+static int doripdrop (int argc,char *argv[],void *p);
+static int doripkick (int argc,char *argv[],void *p);
+static int doripreq (int argc,char *argv[],void *p);
+static int doriptrace (int argc,char *argv[],void *p);
+static int doripttl (int argc,char *argv[],void *p);
 
-
-static struct cmds DFAR Ripcmds[] =
+static struct cmds Ripcmds[] =
 {
 	{ "accept",	dodroprefuse,	0, 2, "rip accept <gateway> " },
 	{ "add",	doripadd,	0, 3, "rip add <dest> <interval> [<flags>] [<ripver>] [AUTH <password>] [RD <routing domain>]" },
@@ -78,7 +86,7 @@ dorip (int argc, char *argv[], void *p)
 
 
 /* Add an entry to the RIP output list */
-int
+static int
 doripadd (int argc, char *argv[], void *p OPTIONAL)
 {
 int x;
@@ -119,7 +127,7 @@ uint32 dest;
 
 
 /* Add a proxy entry to the RIP output list */
-int
+static int
 doripproxy (int argc, char *argv[] OPTIONAL, void *p OPTIONAL)
 {
 int x;
@@ -167,7 +175,7 @@ doaddrefuse (int argc OPTIONAL, char *argv[], void *p OPTIONAL)
 
 
 /* Drop an entry from the RIP output list */
-int
+static int
 doripdrop (int argc, char *argv[], void *p OPTIONAL)
 {
 int16 domain = 0;
@@ -181,7 +189,7 @@ int16 domain = 0;
 
 
 /* Add an entry to the RIP authentication list */
-int
+static int
 doripauthadd (int argc, char *argv[], void *p OPTIONAL)
 {
 	return ripauthadd (argv[1], (int16) atoi (argv[2]), (argc > 3) ? argv[3] : RIP_NO_AUTH);
@@ -190,7 +198,7 @@ doripauthadd (int argc, char *argv[], void *p OPTIONAL)
 
 
 /* Drop an entry from the RIP authentication list */
-int
+static int
 doripauthdrop (int argc OPTIONAL, char *argv[], void *p OPTIONAL)
 {
 	return ripauthdrop (argv[1], (int16) atoi (argv[2]));
@@ -198,7 +206,7 @@ doripauthdrop (int argc OPTIONAL, char *argv[], void *p OPTIONAL)
 
 
 
-int
+static int
 doripkick (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 {
 register struct rip_list *rl;
@@ -213,7 +221,7 @@ register struct rip_list *rl;
 
 
 /* Drop an entry from the RIP refuse list */
-int
+static int
 dodroprefuse (int argc OPTIONAL, char *argv[], void *p OPTIONAL)
 {
 	return riprefdrop (resolve (argv[1]));
@@ -240,7 +248,7 @@ doripstop (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 
 
 
-int
+static int
 doripreq (int argc, char *argv[], void *p OPTIONAL)
 {
 int16 replyport;
@@ -313,7 +321,7 @@ int cnt;
 
 
 
-int
+static int
 doriptrace (int argc, char *argv[], void *p OPTIONAL)
 {
 	if (argc > 1) {
@@ -345,7 +353,7 @@ doriptrace (int argc, char *argv[], void *p OPTIONAL)
 
 
 
-int
+static int
 doripttl (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setlong (&Rip_ttl, "RIP route ttl", argc, argv);
@@ -353,7 +361,7 @@ doripttl (int argc, char *argv[], void *p OPTIONAL)
 
 
 
-int
+static int
 doripreject (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setshort (&Rip_ver_refuse, "RIP version refusal level", argc, argv);
@@ -361,7 +369,7 @@ doripreject (int argc, char *argv[], void *p OPTIONAL)
 
 
 
-int
+static int
 doripmerge (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setbool ((int *) &Rip_merge, "RIP merging", argc, argv);

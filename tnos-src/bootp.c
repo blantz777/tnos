@@ -12,8 +12,11 @@
 
 
 #include "global.h"
+#ifdef BOOTPCLIENT
 #include "commands.h"
+#ifndef MSDOS
 #include <time.h>
+#endif
 #include "mbuf.h"
 #include "netuser.h"
 #include "udp.h"
@@ -21,7 +24,7 @@
 #include "bootp.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: bootp.c,v 1.14 1996/09/02 04:53:58 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: bootp.c,v 1.17 1997/01/19 21:13:05 root Exp root $";
 #endif
 
 static int bootp_rx (struct iface *ifp, struct mbuf *bp);
@@ -142,7 +145,7 @@ int i;
 			lastsendtime = now;
 		}
 		/* Give other tasks a chance to run. */
-		pwait (NULL);
+		kwait (NULL);
 
 		/* Test for and process any replies */
 		if (recv_udp (bootp_cb, &fsock, &bp) > -1) {
@@ -367,3 +370,5 @@ int width, i;
 }
 
 #endif
+
+#endif	/* BOOTPCLIENT */

@@ -10,7 +10,7 @@
 #include "pool.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: axheard.c,v 1.12 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: axheard.c,v 1.13 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 #define iscallsign(c) ((isupper(c)) || (isdigit(c)) || (c ==' '))
@@ -29,7 +29,7 @@ struct mempool ld_pool = {NULLPOOLBLK, NULLPOOLBLK, 0, sizeof (struct ld), 50};
 #endif
 
 
-#ifdef	notdef
+#if 0
 /* Send link quality reports to interface */
 void
 genrpt (ifp)

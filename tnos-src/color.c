@@ -2,13 +2,13 @@
 #include "ctype.h"
 #include "color.h"
 #include "socket.h"
-
-#if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: color.c,v 1.13 1996/09/04 01:34:13 root Exp root $";
+#include "session.h"
+#ifdef MSDOS
+#include "conio.h"
 #endif
 
-#ifndef DEMO
-#undef DEMO
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: color.c,v 1.15 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 #ifdef DEMO
@@ -25,9 +25,9 @@ tflush ()
 #else
 #include "usock.h"
 
-void myusflush (int s);
+static void myusflush (int s);
 
-void
+static void
 myusflush (s)
 int s;
 {
@@ -50,6 +50,23 @@ static void getkeyword (unsigned char *input,FILE *fp);
 static int cmdmatch (unsigned char *input);
 static int blinking (unsigned char c);
 static int bold (unsigned char c);
+extern int chksession (struct session *sp);
+int getcolor (char *str);
+int docolor (int argc, char *argv[], void *p);
+void setscreens (int back, int fore, int clr);
+#ifdef MSDOS
+extern void displayStatLine (int offset, int phase);
+#endif
+
+
+#ifdef MSDOS
+int SYSback = 40, SYSfore = 37;
+extern int STATLINE;
+#endif
+static char nope[] = "Color '%s' unknown!\nAvailable colors: black, red, green, cyan, blue, magenta, and white\n";
+static int backs[8] = {0, 4, 2, 0, 1, 5, 3, 7};
+static int fores[8] = {0, 4, 2, 0, 1, 5, 3, 7};
+
 
 
 int
@@ -262,6 +279,98 @@ char invalid = 0;
 		last[0] = 0;
 }
 
+
+
+int
+getcolor (char *str)
+{
+char *ptr;
+
+	for (ptr = str; *ptr; ptr++)
+		*ptr = (char) tolower (*ptr);
+	switch (*str) {
+		case 'r':	return 31;
+		case 'g':	return 32;
+		case 'm':	return 35;
+		case 'c':	return 36;
+		case 'w':	return 37;
+		case 'b':	if (str[1] != 'l')
+					return 0;
+				switch (str[2]) {
+					case 'a':	return 30;
+					case 'u':	return 34;
+					default:	return 0;
+				}
+		default:	return 0;
+	}
+}
+
+
+
+/* Set terminal colors */
+int
+docolor (int argc, char *argv[], void *p OPTIONAL)
+{
+int temp;
+int back, fore;
+struct session *sp = NULLSESSION;
+
+	temp = getcolor (argv[1]);
+	if (!temp)
+		tprintf (nope, argv[1]);
+	else {
+		back = temp + 10;
+		temp = getcolor (argv[2]);
+		if (!temp)
+			tprintf (nope, argv[2]);
+		else {
+			fore = temp;
+			if (argc > 3) {
+				temp = atoi (argv[3]);
+				if (temp) {
+					sp = &Sessions[temp];
+					if (chksession (sp))
+						sp->screen->attr = (((backs[back - 40] << 4) + (fores[fore - 30])) | 0x80);	/*lint !e701 !e734 */
+				}
+			} else	{
+#ifdef MSDOS
+				SYSback = back;
+				SYSfore = fore;
+#endif
+				setscreens (0, 0, 1);
+			}
+		}
+	}
+	return 0;
+}
+
+
+
+void
+setscreens (int back OPTIONAL, int fore OPTIONAL, int clr OPTIONAL)
+{
+#ifdef MSDOS
+int resetstatline = 0;
+
+	if (!back && !fore)	{	// if both black, use system colors
+		back = SYSback;
+		fore = SYSfore;
+		back = backs[back - 40];
+		fore = fores[fore - 30];
+		resetstatline = 1;
+		}
+	textbackground (back);
+	textcolor (fore);
+	textattr ((back << 4) | fore);		/*lint !e701 */
+	if (clr)	{
+		clrscr ();
+		if (resetstatline && STATLINE)	{
+			displayStatLine (1, 1);
+			displayStatLine (-1, 1);
+		}
+	}
+#endif
+}
 
 
 #ifdef DEMO

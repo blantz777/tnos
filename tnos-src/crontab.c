@@ -3,15 +3,14 @@
 #include "commands.h"
 #include "mbuf.h"
 #include "netuser.h"
+#ifndef MSDOS
 #include "tcp.h"
 #include "usock.h"
-#include "files.h"
-#ifdef MSDOS
-#include "socket.h"
 #endif
+#include "files.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: crontab.c,v 1.11 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: crontab.c,v 1.16 1997/01/19 21:13:05 root Exp root $";
 #endif
 
 #ifdef CRONTAB
@@ -30,8 +29,11 @@ struct crontab {
 static struct crontab *CRON;
 static int CRONactive = -1;
 
-extern struct cmds DFAR Cmds[];
+extern struct cmds Cmds[];
 extern const char *Days[7], *Months[12];	/*lint !e15 */
+#ifdef LOCK
+extern int Kblocked;
+#endif
 
 
 static void processcrontab (void);
@@ -46,7 +48,7 @@ static int docrondel (int argc,char *argv[],void *p);
 
 
 /* crontab subcommand table */
-static struct cmds DFAR CRONtab[] = {
+static struct cmds CRONtab[] = {
 	{ "add",		docronadd,		0, 7, "cron add min hour day month dayofweek \"cmd\"" },
 	{ "clear",		docronclear,		0, 0, NULLCHAR },
 	{ "delete",		docrondel,		0, 2, "cron delete entry#" },
@@ -191,13 +193,13 @@ void *p OPTIONAL;
 	if (CRONactive != -1)
 		return 0;
 
-	(void) psignal (Curproc, 0);   /* Don't keep the parser waiting */
+	(void) ksignal (Curproc, 0);   /* Don't keep the parser waiting */
 	chname (Curproc, "Cron server");
 	CRONactive = Curproc->output;
 	(void) docronload (1, (char **)0, (void *)0);
 	while (CRONactive != -1)	{
 		processcrontab ();
-		(void) mspause (60000);
+		(void) kpause (60000);
 	}
 	return 0;
 }
@@ -349,6 +351,9 @@ struct crontab *c;
 time_t now;
 struct tm *tmp, t;
 char *cmd;
+#ifdef LOCK
+int lockedstate;
+#endif
 
 	now = time ((time_t *)0);
 	tmp = localtime (&now);
@@ -367,7 +372,14 @@ char *cmd;
 		if (!c->month[t.tm_mon])
 			continue;
 		cmd = _variable_expansion (strdup (c->cmd));
+#ifdef LOCK
+		lockedstate = Kblocked;
+		Kblocked = 0;
+#endif
 		(void) cmdparse (Cmds, cmd, NULL);
+#ifdef LOCK
+		Kblocked = lockedstate;
+#endif
 		free (cmd);
 	}
 }

@@ -12,14 +12,16 @@
 #include "commands.h"
 #include "mbuf.h"
 #include "socket.h"
-#include "session.h"
 #include "netuser.h"
-#if defined(BSD) || defined(sun)
+#if defined(BSD) || defined(sun) || defined(__FreeBSD__)
 #include <sys/time.h>
+#endif
+#ifndef MSDOS
+#include "session.h"
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: rdate.c,v 1.14 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: rdate.c,v 1.17 1997/02/01 16:56:31 root Exp root $";
 #endif
 
 #ifdef __GNUC__
@@ -66,7 +68,7 @@ struct mbuf *bp;
 struct timer *t;
 time_t rtime, raw_time, ltime;
 
-#if defined(BSD) || defined(sun)
+#if defined(BSD) || defined(sun) || defined(__FreeBSD__)
 struct timeval tv;
 #endif
 
@@ -114,8 +116,8 @@ struct timeval tv;
 		raw_time = rtime;
 		rtime += (rdate_offset * 3600L);
 		/* Set the system time */
-		i_state = dirps ();
-#if defined(BSD) || defined(sun)
+		i_state = disable ();
+#if defined(BSD) || defined(sun) || defined(__FreeBSD__)
 		tv.tv_sec = rtime;
 		tv.tv_usec = 0;
 		settimeofday (&tv, NULL);

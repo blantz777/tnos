@@ -15,19 +15,15 @@
 #include "pool.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ipcmd.c,v 1.17 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ipcmd.c,v 1.19 1997/01/18 16:13:20 root Exp root $";
 #endif
 
 uint32 Ip_addr;
-int Route_Sort = 1;
+static int Route_Sort = 1;
 
 
 static int doadd (int argc, char *argv[], void *p);
 
-#ifdef ENCAP
-static int doencap (int argc, char *argv[], void *p);
-int Encapnew = 0;
-#endif
 #ifdef  IPACCESS
 static int doaccess (int argc, char *argv[], void *p);
 #endif
@@ -47,7 +43,7 @@ static int doroutesort (int argc, char *argv[], void *p);
 /* IP heard logging - WG7J */
 static struct iph *iph_create (uint32 addr);
 static struct iph *iph_lookup (uint32 addr);
-struct iph *Iph;
+static struct iph *Iph = NULLIPH;
 
 static int Maxipheard = MAXIPHEARD;
 
@@ -57,55 +53,53 @@ static int Maxipheard = MAXIPHEARD;
 
 #define CAT ipcmd_catalog
 
-#define encapstr	__STR(0)
-#define accesshdr	__STR(1)
-#define accesssyntax	__STR(2)
-#define rtimerstr	__STR(3)
-#define ttlstr		__STR(4)
-#define iplookstr	__STR(5)
-#define reassembly	__STR(6)
-#define notfound	__STR(7)
-#define noaddroute	__STR(8)
-#define heardhdr	__STR(9)
-#define sortstr		__STR(10)
-#define iphsizestr	__STR(11)
+#define accesshdr	__STR(0)
+#define accesssyntax	__STR(1)
+#define rtimerstr	__STR(2)
+#define ttlstr		__STR(3)
+#define iplookstr	__STR(4)
+#define reassembly	__STR(5)
+#define notfound	__STR(6)
+#define noaddroute	__STR(7)
+#define heardhdr	__STR(8)
+#define sortstr		__STR(9)
+#define iphsizestr	__STR(10)
 
 #else /* CATALOG */
-static const char DFAR encapstr[] = "Encapsulation using packet type 4";
-static const char DFAR accesshdr[] = "Source Address  Len Dest Address    Len Interface    Proto Low   High  State\n";
-static const char DFAR accesssyntax[] = " Format: ip access <permit|deny|delete> <proto> <src addr>[/<bits>] <dest addr>[/<bits>] <if name> [low [high]]\n";
-static const char DFAR rtimerstr[] = "IP reasm timeout (sec)";
-static const char DFAR ttlstr[] = "IP Time-to-live";
-static const char DFAR iplookstr[] = "Host %s (%s) unreachable\n";
-static const char DFAR reassembly[] = "Reassembly fragments:\n";
-static const char DFAR notfound[] = "Not found.\n";
-static const char DFAR noaddroute[] = "Can't add route\n";
-static const char DFAR heardhdr[] = "Tcp/Ip systems heard:\nAddress                Port       Since       Pkts\n";
-static const char DFAR sortstr[] = "Route Sort flag";
-static const char DFAR iphsizestr[] = "Max ip-heard";
+static const char accesshdr[] = "Source Address  Len Dest Address    Len Interface    Proto Low   High  State\n";
+static const char accesssyntax[] = " Format: ip access <permit|deny|delete> <proto> <src addr>[/<bits>] <dest addr>[/<bits>] <if name> [low [high]]\n";
+static const char rtimerstr[] = "IP reasm timeout (sec)";
+static const char ttlstr[] = "IP Time-to-live";
+static const char iplookstr[] = "Host %s (%s) unreachable\n";
+static const char reassembly[] = "Reassembly fragments:\n";
+static const char notfound[] = "Not found.\n";
+static const char noaddroute[] = "Can't add route\n";
+static const char heardhdr[] = "Tcp/Ip systems heard:\nAddress                Port       Since       Pkts\n";
+static const char sortstr[] = "Route Sort flag";
+static const char iphsizestr[] = "Max ip-heard";
 #endif /* CATALOG */
 
 
-static const char DFAR allstr[] = "all";
-static const char DFAR anystr[] = "any";
-static const char DFAR icmpstr[] = "icmp";
-static const char DFAR tcpstr[] = "tcp";
-static const char DFAR udpstr[] = "udp";
-static const char DFAR denystr[] = "deny";
-static const char DFAR permitstr[] = "permit";
-static const char DFAR deletestr[] = "delete";
-static const char DFAR strCR[] = "%s\n";
-static const char DFAR defaultstr[] = "default";
-static const char DFAR rspfstr[] = "rspf   ";
-static const char DFAR manstr[] = "man    ";
-static const char DFAR directstr[] = "direct";
-static const char DFAR statdata[] = "(%2u)%-20s%10lu";
-static const char DFAR re_src[] = "src %s";
-static const char DFAR re_dest[] = " dest %s";
-static const char DFAR re_id[] = " id %u pctl %u time %lu len %u\n";
-static const char DFAR re_off[] = " offset %u last %u\n";
-static const char DFAR hearddata[] = "%-22s %-8s %12s %5ld\n";
-const char DFAR RouteHeader[] = "Destination      Len Interface Gateway          Metric P Timer  Use\n";
+static const char allstr[] = "all";
+static const char anystr[] = "any";
+static const char icmpstr[] = "icmp";
+static const char tcpstr[] = "tcp";
+static const char udpstr[] = "udp";
+static const char denystr[] = "deny";
+static const char permitstr[] = "permit";
+static const char deletestr[] = "delete";
+static const char strCR[] = "%s\n";
+static const char defaultstr[] = "default";
+static const char rspfstr[] = "rspf   ";
+static const char manstr[] = "man    ";
+static const char directstr[] = "direct";
+static const char statdata[] = "(%2u)%-20s%10lu";
+static const char re_src[] = "src %s";
+static const char re_dest[] = " dest %s";
+static const char re_id[] = " id %u pctl %u time %lu len %u\n";
+static const char re_off[] = " offset %u last %u\n";
+static const char hearddata[] = "%-22s %-8s %12s %5ld\n";
+const char RouteHeader[] = "Destination      Len Interface Gateway          Metric P Timer  Use\n";
 
 
 #ifdef POOLED
@@ -115,15 +109,12 @@ static struct mempool iph_pool = {NULLPOOLBLK, NULLPOOLBLK, 0, sizeof (struct ip
 
 
 
-static struct cmds DFAR Ipcmds[] =
+static struct cmds Ipcmds[] =
 {
 #ifdef  IPACCESS
 	{ "access",	doaccess,	0, 0, NULLCHAR },
 #endif
 	{ "address",	doipaddr,	0, 0, NULLCHAR },
-#ifdef ENCAP
-	{ "encapnew",	doencap,	0, 0, NULLCHAR },
-#endif
 	{ "heard",	doipheard,	0, 0, NULLCHAR },
 	{ "hport",	doiphport,	0, 0, NULLCHAR },
 	{ "hsize",	doiphsize,	0, 0, NULLCHAR },
@@ -136,7 +127,7 @@ static struct cmds DFAR Ipcmds[] =
 
 
 /* "route" subcommands */
-static struct cmds DFAR Rtcmds[] =
+static struct cmds Rtcmds[] =
 {
 	{ "add",	doadd,		0, 3, "route add <dest addr>[/<bits>] <if name> [<gateway> | direct [metric]]" },
 	{ "addprivate",	doadd,		0, 3, "route addprivate <dest addr>[/<bits>] <if name> [<gateway> | direct [metric]]"},
@@ -146,16 +137,6 @@ static struct cmds DFAR Rtcmds[] =
 	{ "sort",	doroutesort,	0, 0, NULLCHAR },
 	{ NULLCHAR,	NULL,		0, 0, NULLCHAR }
 };
-
-
-
-#ifdef ENCAP
-int
-doencap (int argc, char *argv[], void *p OPTIONAL)
-{
-	return setbool (&Encapnew, encapstr, argc, argv);
-}
-#endif
 
 
 

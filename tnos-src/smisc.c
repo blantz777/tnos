@@ -3,9 +3,8 @@
  */
 #include "global.h"
 #include "commands.h"
+#ifndef MSDOS
 #include <time.h>
-#ifdef MSDOS
-#include <dos.h>
 #endif
 #include "netuser.h"
 #include "remote.h"
@@ -13,13 +12,10 @@
 #include "tcp.h"
 #include "nr4.h"
 #include "mailbox.h"
+#include "stats.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: smisc.c,v 1.21 1996/09/20 12:27:08 root Exp root $";
-#endif
-
-#ifdef STATS_USE
-extern long MiscUsers;
+static char rcsid[] OPTIONAL = "$Id: smisc.c,v 1.25 1997/01/19 21:13:05 root Exp root $";
 #endif
 
 char const *Rempass = "";	/* Remote access password */
@@ -46,55 +42,55 @@ char *getquote (void);
 static void tutorserver (int s, void *mode, void *p);
 #endif
 
-static const char DFAR deletenone[] = "The server is not active - nothing to stop!\n";
-static const char DFAR openstr[] = "open %s";
-static const char DFAR quotehdr[] = "\nQuote-of-the-Day at '%s' on %s\n";
-static const char DFAR failedstr[] = "%s failed";
-static const char DFAR closestr[] = "close %s";
-static const char DFAR discardlistener[] = "Discard listener";
-static const char DFAR discardserver[] = "Discard server";
-static const char DFAR discardstr[] = "discard";
-static const char DFAR timelistener[] = "Time listener";
-static const char DFAR timeserver[] = "Time server";
-static const char DFAR timestr[] = "time";
-static const char DFAR daytimelistener[] = "Daytime listener";
-static const char DFAR daytimeserver[] = "Daytime server";
-static const char DFAR daytimestr[] = "daytime";
-static const char DFAR echolistener[] = "Echo listener";
-static const char DFAR echoserver[] = "Echo server";
-static const char DFAR echostr[] = "echo";
-static const char DFAR tracelistener[] = "Trace listener";
-static const char DFAR traceserver[] = "Trace server";
-static const char DFAR opentrace[] = "open trace";
-static const char DFAR remotelistener[] = "Remote listener";
-static const char DFAR passwdfail[] = "PASSWORD FAIL";
-static const char DFAR remoteexit[] = "Remote exit %s %s";
-static const char DFAR remotekick[] = "Remote kick by %s for host %s";
-static const char DFAR quotelistener[] = "Quote listener";
-static const char DFAR quoteserver[] = "Quote server";
-static const char DFAR quotestr[] = "quote";
-static const char DFAR noopen[] = "Couldn't open '%s'\n";
-static const char DFAR telnetstr[] = "telnet";
+static const char deletenone[] = "The server is not active - nothing to stop!\n";
+static const char openstr[] = "open %s";
+static const char quotehdr[] = "\nQuote-of-the-Day at '%s' on %s\n";
+static const char failedstr[] = "%s failed";
+static const char closestr[] = "close %s";
+static const char discardlistener[] = "Discard listener";
+static const char discardserver[] = "Discard server";
+static const char discardstr[] = "discard";
+static const char timelistener[] = "Time listener";
+static const char timeserver[] = "Time server";
+static const char timestr[] = "time";
+static const char daytimelistener[] = "Daytime listener";
+static const char daytimeserver[] = "Daytime server";
+static const char daytimestr[] = "daytime";
+static const char echolistener[] = "Echo listener";
+static const char echoserver[] = "Echo server";
+static const char echostr[] = "echo";
+static const char tracelistener[] = "Trace listener";
+static const char traceserver[] = "Trace server";
+static const char opentrace[] = "open trace";
+static const char remotelistener[] = "Remote listener";
+static const char passwdfail[] = "PASSWORD FAIL";
+static const char remoteexit[] = "Remote exit %s %s";
+static const char remotekick[] = "Remote kick by %s for host %s";
+static const char quotelistener[] = "Quote listener";
+static const char quoteserver[] = "Quote server";
+static const char quotestr[] = "quote";
+static const char noopen[] = "Couldn't open '%s'\n";
+static const char telnetstr[] = "telnet";
 
 #ifdef MSDOS
-static const char DFAR remotereset[] = "Remote reset %s %s";
+static const char remotereset[] = "Remote reset %s %s";
 #endif
 
 #ifdef RLOGINSERV
-static const char DFAR RLoginlistener[] = "RLogin listener";
-static const char DFAR RLoginserver[] = "RLogin server";
+static const char RLoginlistener[] = "RLogin listener";
+static const char RLoginserver[] = "RLogin server";
 #endif
 
 #ifdef TUTOR
-static const char DFAR tutopen[] = "open %s server";
-static const char DFAR nonamestr[] = "noname";
-static const char DFAR tutclose[] = "close %s server";
-static const char DFAR tutorlistener[] = "Tutor listener";
-static const char DFAR Tutorserver[] = "Tutor server";
-static const char DFAR infolistener[] = "Info listener";
-static const char DFAR Infoserver[] = "Info server";
-static const char DFAR newslistener[] = "News listener";
-static const char DFAR Newsserver[] = "News server";
+static const char tutopen[] = "open %s server";
+static const char nonamestr[] = "noname";
+static const char tutclose[] = "close %s server";
+static const char tutorlistener[] = "Tutor listener";
+static const char Tutorserver[] = "Tutor server";
+static const char infolistener[] = "Info listener";
+static const char Infoserver[] = "Info server";
+static const char newslistener[] = "News listener";
+static const char Newsserver[] = "News server";
 #endif
 
 
@@ -133,7 +129,7 @@ int s;
 	if (*mysocket != -1)
 		return 0;
 
-	psignal (Curproc, 0);	/* Don't keep the parser waiting */
+	ksignal (Curproc, 0);	/* Don't keep the parser waiting */
 	chname (Curproc, listener);
 
 	lsocket.sin_family = AF_INET;
@@ -378,7 +374,7 @@ echo0 (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 
 
 #ifdef TRACESERVER
-extern struct cmds DFAR Cmds[];
+extern struct cmds Cmds[];
 
 /* Start up TCP trace server */
 int
@@ -452,7 +448,7 @@ char temp[20];
 
 	if (Rem != -1)
 		return 0;
-	psignal (Curproc, 0);
+	ksignal (Curproc, 0);
 	chname (Curproc, remotelistener);
 	lsocket.sin_family = AF_INET;
 	lsocket.sin_addr.s_addr = INADDR_ANY;
@@ -474,7 +470,7 @@ char temp[20];
 #ifdef	MSDOS			/* Only present on PCs running MSDOS */
 			case SYS_RESET:
 				i = chkrpass (bp);
-				log (Rem, remotereset, psocket ((struct sockaddr *) &fsock),
+				log (Rem, remotereset, psocket ((struct sockaddr *) &fsock),	/*lint !e740 */
 				     i == 0 ? passwdfail : "");
 				if (i != 0) {
 					/*Indicate a hardware reset*/
@@ -740,7 +736,7 @@ news0 (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 
 
 
-char WhichTutor = 0;
+static char WhichTutor = 0;
 
 
 

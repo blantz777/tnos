@@ -6,10 +6,9 @@
  *  Adapted back into 871225.9 by KA9Q 15 Feb 1988
  */
 #include "global.h"
+#ifdef HAPN
 #include <dos.h>
-#ifdef	ANSIPROTO
 #include <stdarg.h>
-#endif
 #include "timer.h"
 #include "mbuf.h"
 #include "iface.h"
@@ -22,7 +21,7 @@
 #include "proc.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: hapn.c,v 1.9 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: hapn.c,v 1.11 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 static void cmd_8273 (int16 base,int cmd,int np,...);
@@ -35,7 +34,7 @@ static void hrxgo (struct hapn *hp);
 static void htxint (void *p);
 
 static struct hapn Hapn[NHAPN];
-static INTERRUPT (*H_handle[])() = { ha0vec };
+static void (*H_handle[])() = { ha0vec };
 static int16 Nhapn;
 
 /*  send command to the 8273
@@ -44,7 +43,6 @@ static int16 Nhapn;
  *  "np"   = number of parameter bytes
  *  "p1"   = first parameter (parameters are int)
  */
-#ifdef	ANSIPROTO
 static void
 cmd_8273(int16 base, int cmd, int np, ...)
 {
@@ -64,26 +62,7 @@ cmd_8273(int16 base, int cmd, int np, ...)
 	}
 	va_end(ap);
 }
-#else
-/*VARARGS3*/
-static void
-cmd_8273(base, cmd, np, p1)
-int16 base;
-int cmd, np, p1;
-{
-	int *p;
 
-	while(inportb(base+STA) & CBSY)
-		;
-	outportb(base+CMD, cmd);
-	p = &p1;
-	while(np--){
-		while(inportb(base+STA) & CPBF)
-			;
-		outportb(base+PAR, *p++);
-	}
-}
-#endif
 /*  Start receiver of 8273 */
 static void
 hrxgo(hp)
@@ -240,7 +219,7 @@ int16 base;
 {
 	char isav;
 
-	isav = dirps();
+	isav = disable ();
 	cmd_8273(base, READ_A, 0);
 	while(!(inportb(base+STA) & CRBF))
 		;
@@ -263,7 +242,7 @@ void *p;
 	int c;
 
 	hp = (struct hapn *)p;
-	isav = dirps();
+	isav = disable ();
 	hp->txints++;
 	base = hp->base;
 
@@ -422,7 +401,7 @@ void *p;
 			hp->mode = ch_access[i].type;
 
 	/*  Initialize the hardware  */
-	isav = dirps();
+	isav = disable ();
 	hapn_init(hp);
 
 	/* Initialize the defer timer */
@@ -445,7 +424,7 @@ register struct hapn *hp;
 	register int16 base;
 	char isav;
 
-	isav = dirps();
+	isav = disable ();
 	base = hp->base;
 
 	/*  Reset the 8273 */
@@ -535,5 +514,6 @@ struct mbuf *bp;
 		htxint(hp);
 	return 0;
 }
+#endif /* HAPN */
 #endif /* MSDOS */
 

@@ -7,14 +7,10 @@
 #include <time.h>
 #endif
 
-/* In 8250.c, amiga.c */
-int doasystat (int argc,char *argv[],void *p);
-
+#ifdef MSDOS
 /* In alloc.c */
 int domem (int argc,char *argv[],void *p);
-
-/* In amiga.c */
-int doamiga (int argc,char *argv[],void *p);
+#endif
 
 /* In arpcmd.c */
 int doarp (int argc,char *argv[],void *p);
@@ -22,6 +18,7 @@ int doarp (int argc,char *argv[],void *p);
 /* In asy.c */
 int asy_attach (int argc,char *argv[],void *p);
 int doasycomm (int argc,char *argv[],void *p);
+int doasystat (int argc,char *argv[],void *p);
 
 /* In at.c */
 int doat (int argc,char *argv[],void *p);
@@ -36,7 +33,6 @@ int doax25autoroute (int argc,char *argv[],void *p);
 int doax25 (int argc,char *argv[],void *p);
 int doaxstat (int argc,char *argv[],void *p);
 int doaxheard (int argc,char *argv[],void *p);
-int doaxdest (int argc,char *argv[],void *p);
 int doconnect (int argc,char *argv[],void *p);
 int donralias (int argc, char *argv[], void *p);
 int ifax25 (int argc,char *argv[],void *p);
@@ -56,24 +52,33 @@ int dobootp (int argc,char *argv[],void *p);
 /* In bootpcmd.c */
 int bootpdcmd (int argc,char *argv[],void *p);
 
+/* In browser.c */
+int dobrowser (int argc,char *argv[],void *p);
+int dobrowsercheck (int argc,char *argv[],void *p);
+int dobrowseremail (int argc,char *argv[],void *p);
+
+#ifdef CALLSERVER
 /* In buckbook.c  */
-int docallserver (int argc,char *argv[],void *p);
 int docdrom (int argc, char *argv[], void *p);
+#endif
+#if defined(CALLCLI) || defined(SAMCALLB) || defined(QRZCALLB)
+int docallserver (int argc,char *argv[],void *p);
+#endif
 
 /* In calldbd.c */
 int cdbstart (int argc,char *argv[],void *p);
 int cdb0 (int argc,char *argv[],void *p);
 int docallbook (int argc,char *argv[],void *p);
 
+/* In color.c */
+int docolor (int argc, char *argv[], void *p);
+
 /* In convers.c */
-int DisplayFile (const char *fname,int thesocket);
 #ifdef CONVERS
 int doconvers (int argc, char **argv, void *p);
 int conv1 (int argc, char **argv, void *p);
 int conv0 (int argc, char **argv, void *p);
 #endif
-void conv_randomize (void);
-int conv_random (int num, int base);
 
 /* In crontab.c */
 #ifdef CRONTAB
@@ -97,18 +102,24 @@ extern int dodrive (int argc, char *argv[], void *p);
 /* In domain.c */
 int dodomain (int argc,char *argv[],void *p);
 
+#ifdef DRSI
 /* In drsi.c */
 int dodrstat (int argc,char *argv[],void *p);
 int dr_attach (int argc,char *argv[],void *p);
 int dodr (int argc,char *argv[],void *p);
+#endif
 
+#ifdef EAGLE
 /* In eagle.c */
 int eg_attach (int argc,char *argv[],void *p);
 int doegstat (int argc,char *argv[],void *p);
+#endif
 
+#ifdef PC_EC
 /* In ec.c */
 int doetherstat (int argc,char *argv[],void *p);
 int ec_attach (int argc,char *argv[],void *p);
+#endif
 
 /* In expire.c */
 int doexpire (int argc,char *argv[],void *p);
@@ -134,8 +145,6 @@ int finstart (int argc,char *argv[],void *p);
 int fin0 (int argc,char *argv[],void *p);
 
 /* In forward.c */
-int fwdstart (int argc,char *argv[],void *p);
-int fwd0 (int argc,char *argv[],void *p);
 void netPrompt (void);
 int AREAlookup (char *area,int theindex);
 void fwdlockit (char *name);
@@ -163,9 +172,11 @@ extern int doforward (int argc, char *argv[], void *p);
 /* In getline.c */
 char * getline (FILE *fp);
 
+#ifdef HAPN
 /* In hapn.c */
 int dohapnstat (int argc,char *argv[],void *p);
 int hapn_attach (int argc,char *argv[],void *p);
+#endif
 
 /* In help.c */
 void dohelper (const char *title,register struct cmds *cmdp,const char *stopstr,const char *filename,const char *search);
@@ -178,9 +189,11 @@ int httpstart (int argc,char *argv[],void *p);
 int http0 (int argc, char *argv[], void *p);
 int dohttp (int argc,char *argv[],void *p);
 
+#ifdef HS
 /* In hs.c */
 int dohs (int argc,char *argv[],void *p);
 int hs_attach (int argc,char *argv[],void *p);
+#endif
 
 /* In icmpcmd.c */
 int doicmp (int argc,char *argv[],void *p);
@@ -206,10 +219,7 @@ int kiss_attach (int argc,char **argv,void *p);
 
 /* In ksubr.c */
 int ps (int argc,char *argv[],void *p);
-int dostackcheck (int argc,char *argv[],void *p);
-
-/* In lapb.c */
-int dorose (int argc,char *argv[],void *p);
+int dokstat (int argc,char *argv[],void *p);
 
 /* In look.c */
 int dolook (int argc,char *argv[],void *p);
@@ -219,7 +229,9 @@ int dolzw (int argc,char *argv[],void *p);
 
 /* In mailbox.c */
 int dopbbs (int argc,char *argv[],void *p);
+#ifdef CALLBOOK
 int doinetcallserver (int argc,char *argv[],void *p);
+#endif
 void setMaintenance (void);
 void clearMaintenance (void);
 
@@ -242,12 +254,12 @@ int donothing (int argc,char *argv[],void *p);
 int donrstat (int argc,char *argv[],void *p);
 int doescape (int argc,char *argv[],void *p);
 int doremote (int argc,char *argv[],void *p);
-int doboot (int argc,char *argv[],void *p);
 int dosource (int argc,char *argv[],void *p);
+#if defined(ALLCMD) && !defined(UNIX)
 int domdump (int argc,char *argv[],void *p);
+#endif
 int dostatus (int argc,char *argv[],void *p);
 int domotd (int argc,char *argv[],void *p);
-int dofmotd (int argc,char *argv[],void *p);
 int dothirdparty (int argc,char *argv[],void *p);
 int dotail (int argc,char *argv[],void *p);
 int dolock (int argc,char *argv[],void *p);
@@ -262,6 +274,7 @@ int dohistory (int, char **, void *);
 int dorepeat (int, char **, void *);
 void mail_error (const char *fmt, ...);
 int dosystime (int argc,char *argv[],void *p);
+int DisplayFile (const char *fname,int thesocket);
 #ifdef SETPSINFO
 void setprocname (char *str);
 #endif
@@ -294,72 +307,74 @@ int nr_attach (int argc,char *argv[],void *p);
 int douptime (int, char **, void *);
 int dombchat (int, char **, void *);
 
+#ifdef MSDOS
 /* In pc.c */
 int doshell (int argc,char *argv[],void *p);
 int dofkey (int argc,char *argv[],void *p);
 int doisat (int argc,char *argv[],void *p);
+#if defined(ALLCMD) && !defined(UNIX)
 int dobmail (int argc,char *argv[],void *p);
-int dobackg (int argc,char *argv[],void *p);
+#endif
 int dowatchdog (int argc,char *argv[],void *p);
-#ifdef XSPAWN
-extern int doxspawn (int argc, char *argv[], void *p);
 #endif
 
+#ifdef PC100
 /* In pc100.h: */
 int pc_attach (int argc,char *argv[],void *p);
+#endif
 
+#ifdef PACKET
 /* In pktdrvr.c */
 int pk_attach (int argc,char *argv[],void *p);
+#endif
 
+#ifdef PI
 /* In pi.c */
 int pi_attach (int argc,char *argv[],void *p);
 int dopistat (int argc,char *argv[],void *p);
+#endif
 
-/* In pipe.c */
 #ifdef UNIX
+/* In pipe.c */
 extern int dopipe (int argc, char *argv[], void *p);
 #endif
 
 /* In popcli.c */
 int dopop (int argc,char *argv[],void *p);
 
+#ifdef POP
 /* In popserv.c */
 int pop1 (int argc,char *argv[],void *p);
 int pop0 (int argc,char *argv[],void *p);
+#endif
 
+#ifdef POP2SERVER
 /* in pop2serv.c */
 int pop2start   (int argc,char *argv[],void *p);
 int pop2stop    (int argc,char *argv[],void *p);
+#endif
 
+#ifdef POP3SERVER
 /* in pop3serv.c */
 int pop3start   (int argc,char *argv[],void *p);
 int pop3stop    (int argc,char *argv[],void *p);
+#endif
 
 /* In rarp.c */
 int dorarp (int argc,char *argv[],void *p);
 
 /* In reqsvr.c */
 int rdaemon (FILE *data,const char *replyto, const char *from, const char *to, const char *msg, const char msgtype, int mode);
-void rdaemon_str (char *str,const char *replyto, const char *from, const char *to, const char *msg, const char msgtype, int mode);
 int rmail (FILE *fp,const char *from);
 #ifdef REQSVR
 int reqsvr (FILE *fp,const char *from);
 #endif
 
 /* In ripcmd.c */
-int doaddrefuse (int argc,char *argv[],void *p);
-int dodroprefuse (int argc,char *argv[],void *p);
 int dorip (int argc,char *argv[],void *p);
-int doripadd (int argc,char *argv[],void *p);
-int doripdrop (int argc,char *argv[],void *p);
-int doripkick (int argc,char *argv[],void *p);
 int doripinit (int argc,char *argv[],void *p);
-int doripmerge (int argc,char *argv[],void *p);
-int doripreq (int argc,char *argv[],void *p);
 int doripstat (int argc,char *argv[],void *p);
 int doripstop (int argc,char *argv[],void *p);
-int doriptrace (int argc,char *argv[],void *p);
-int doripttl (int argc,char *argv[],void *p);
 
 /* In rdate.c */
 int dordate (int argc,char *argv[],void *p);
@@ -383,9 +398,11 @@ int dorlogin (int argc,char *argv[],void *p);
 /* In rspfcmd.c */
 int dorspf (int argc,char **argv,void *p);
 
+#ifdef SCC
 /* In scc.c */
 int scc_attach (int argc,char *argv[],void *p);
 int dosccstat (int argc,char *argv[],void *p);
+#endif
 
 /* In script.c */
 int dogone (int argc,char *argv[],void *p);
@@ -412,7 +429,6 @@ int doifndef (int argc,char *argv[],void *p);
 
 
 /* In search.c */
-int searchfileFP (register char *searchfor,register FILE *fp,register char *buf,int entrysize, int *passes, int searchlen);
 int searchfile (register char *searchfor,const char *fname,register char *buf,int entrysize, int *passes, int searchlen);
 
 /* In security.c */
@@ -426,6 +442,7 @@ int doreset (int argc,char *argv[],void *p);
 int dokick (int argc,char *argv[],void *p);
 int dorecord (int argc,char *argv[],void *p);
 int doupload (int argc,char *argv[],void *p);
+void sesflush(void);
 
 /* In smisc.c */
 int deleteserver (int *mysocket);
@@ -501,14 +518,16 @@ int ssenabled (void);
 extern int dossaver (int argc, char *argv[], void *p);
 #endif
 
+/* In statline.c */
+extern int dostatline (int argc, char *argv[], void *p);
+extern int dostatmode (int argc, char *argv[], void *p);
+extern void screendaemon (int i, void *v1, void *v2);
 
 /* In stats.c */
 #ifdef STATS
 extern void statsdaemon (int i, void *v1, void *v2);
 int dostats (int argc,char *argv[],void *p);
-int doSTATclear (int argc,char *argv[],void *p);
 int doSTATsave (int argc,char *argv[],void *p);
-int doSTATload (int argc,char *argv[],void *p);
 #ifdef STATS_USE
 void STATS_adduse (int which);
 int STATdaily_use (int argc,char *argv[],void *p);
@@ -535,24 +554,11 @@ int STATgeneral_tfc (int argc,char *argv[],void *p);
 #endif
 #ifdef STATS_AREA
 void STATS_addarea (int which, int amount, char *name);
-int STATdaily_area (int argc,char *argv[],void *p);
-int STATweekly_area (int argc,char *argv[],void *p);
-int STATmonthly_area (int argc,char *argv[],void *p);
-int STATyearly_area (int argc,char *argv[],void *p);
-int STATgeneral_area (int argc,char *argv[],void *p);
 #endif
 #ifdef STATS_FWD
 void STATS_addfwd (int which, int amount, char *name);
-int STATdaily_fwd (int argc,char *argv[],void *p);
-int STATweekly_fwd (int argc,char *argv[],void *p);
-int STATmonthly_fwd (int argc,char *argv[],void *p);
-int STATyearly_fwd (int argc,char *argv[],void *p);
-int STATgeneral_fwd (int argc,char *argv[],void *p);
 #endif
 #endif
-
-/* In sw.c */
-int doswatch (int argc,char *argv[],void *p);
 
 /* In tcpcmd.c */
 int dotcp (int argc,char *argv[],void *p);
@@ -567,7 +573,6 @@ int tcpgate0 (int argc, char *argv[], void *p);
 int doechomode (int argc,char *argv[],void *p);
 int doeol (int argc,char *argv[],void *p);
 int dotelnet (int argc,char *argv[],void *p);
-int dottylink (int argc,char *argv[],void *p);
 int dobbs (int argc,char *argv[],void *p);
 int doconf (int argc,char *argv[],void *p);
 
@@ -587,13 +592,6 @@ int telnet1 (int argc, char *argv[], void *p);
 #ifdef TIPMAIL
 int tipstart (int argc, char *argv[], void *p);
 int tip0 (int argc, char const *argv[], void *p);
-#endif
-
-/* In tnos.c */
-extern int docolor (int argc, char *argv[], void *p);
-extern int dostatline (int argc, char *argv[], void *p);
-#if defined(TNOS_68K) || defined(UNIX)
-extern void screendaemon (int i, void *v1, void *v2);
 #endif
 
 /* In trace.c */
@@ -620,18 +618,16 @@ void trimrightCR (char *ptr);
 extern int doscript (int argc, char *argv[], void *p);
 #endif
 
-/* In twin_dr.c/twin_at.c  - Gracilis PackeTwin */
-int tsync_attach (int argc,char *argv[],void *p);
-int do_tsync_stat (int argc,char *argv[],void *p);
-int do_tsync_dump (int argc,char *argv[],void *p);
-
 /* In udpcmd.c */
 int doudp (int argc,char *argv[],void *p);
 
+#ifdef UNIX
+/* In unix.c */
+int doshell (int argc,char *argv[],void *p);
+
 /* In unixasy.c */
 int Unixlockfile (char const *name, int dev, char const *_basename);
-int asy_vmin (int dev, long pktsize);
-int asy_rts (int dev, unsigned long onoff);
+#endif
 
 /* In version.c */
 int doversion (int argc,char *argv[],void *p);

@@ -7,7 +7,7 @@
 #include "mbuf.h"
 #include "proc.h"
 #include "iface.h"
-#include "i8250.h"
+#include "n8250.h"
 #include "asy.h"
 #include "devparam.h"
 #include "pc.h"
@@ -15,7 +15,7 @@
 #include <modes.h>
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: osk_asy.c,v 1.7 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: osk_asy.c,v 1.9 1996/12/23 22:44:37 root Exp root $";
 #endif
 
 extern int _gs_opt();
@@ -233,7 +233,7 @@ char c;
 	fp = &Asy[dev].fifo;
 
 	while(fp->cnt == 0){
-		if(pwait(fp) != 0)
+		if(kwait(fp) != 0)
 			return -1;
 	}
 	fp->cnt--;
@@ -285,7 +285,7 @@ int trigseen = FALSE;
 	if(cnt > asyp->rxhiwat)
 		asyp->rxhiwat = cnt;
 	if(trigseen)
-		psignal(fp,1);
+		ksignal(fp,1);
 	if (doneone)
 		asyp->rxints++;
 	return cnt;
@@ -308,7 +308,7 @@ register int i;
 		asyrxint (asyp);
 		fp = &asyp->fifo;
 		if(fp->cnt != 0)
-			psignal(fp,1);
+			ksignal(fp,1);
 #ifdef notyet TIPMAIL
 		if (Tipsuspended[i].ifp)	{
 			if (!carrier_detect(i))	{
@@ -402,7 +402,7 @@ struct asy *asyp;
 	for(;;){
 		/* Fetch a buffer for transmission */
 		while(asyp->sndq == NULLBUF)
-			pwait(&asyp->sndq);
+			kwait(&asyp->sndq);
 
 		bp = dequeue(&asyp->sndq);
 

@@ -5,17 +5,19 @@
 #include "global.h"
 #include "commands.h"
 #include "hardware.h"
+#ifndef MSDOS
 #include "proc.h"
 #endif
-#ifdef MSDOS
-#include <io.h>
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: search.c,v 1.12 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: search.c,v 1.14 1996/12/23 22:44:37 root Exp root $";
 #endif
 
-int searchfileFP (searchfor, fp, buf, entrysize, passes, searchlen)
+static int searchfileFP (register char *searchfor,register FILE *fp,register char *buf,int entrysize, int *passes, int searchlen);
+
+
+static int searchfileFP (searchfor, fp, buf, entrysize, passes, searchlen)
 register char *searchfor;
 register FILE *fp;
 register char *buf;
@@ -39,7 +41,7 @@ char *cp, origchar = 0;
 	high = size - 1;
 	theindex = start = size / 2;
 	for ( ; ; )	{
-		pwait (NULL);
+		kwait (NULL);
 		fseek (fp, (long) ((long)theindex * (long)entrysize), 0);
 		(void) fread (buf, 1, (unsigned)entrysize, fp);
 		if (feof(fp))
@@ -101,7 +103,7 @@ FILE *fp;
 #define ENTRYSIZE 49
 
 int
-pwait (i)
+kwait (i)
 int i;
 {
 	return i;

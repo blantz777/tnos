@@ -1,23 +1,20 @@
+#ifdef MSDOS
 #include "global.h"
-#include "ctype.h"
-#include <time.h>
-#include <sys/timeb.h>
-#ifdef MSDOS
-#include  <dos.h>
-#endif
-#include <fcntl.h>
-#ifdef MSDOS
-#include <io.h>
-#endif
 #ifndef QRZCALLB
 #if defined CALLSERVER || defined ICALL || defined CALLCLI
+#include "ctype.h"
+#include <time.h>
+#include <fcntl.h>
+#include <sys/timeb.h>
+#include <dos.h>
+#include <io.h>
 #include "files.h"
 #include "socket.h"
 #include "cmdparse.h"
 #include "ftp.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: buckbook.c,v 1.11 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: buckbook.c,v 1.13 1996/12/23 22:44:37 root Exp root $";
 #endif
 
 /*
@@ -92,16 +89,14 @@ static char rcsid[] OPTIONAL = "$Id: buckbook.c,v 1.11 1996/08/29 12:11:16 root 
   needed if CALLCLI is defined, for the callserver client code.
 
  */
+#if defined(ICALL) && !defined(CALLSERVER)
+#define CALLSERVER 1
+#endif    /* #ifdef ICALL */
+
 struct months {
     char *m;  /* name of month  */
     int  d;   /* days in month  */
 };
-
-#ifdef ICALL
-#ifndef CALLSERVER
-#define CALLSERVER 1
-#endif    /* #ifndef CALLSERVER */
-#endif    /* #ifdef ICALL */
 
 char  *Callserver = NULLCHAR;
 
@@ -312,7 +307,7 @@ int s;
         usputs(s,Db_Unavail);
         return -1;
     }
-    for (i = 0; i < 50; i++)  pwait(NULL);
+    for (i = 0; i < 50; i++)  kwait(NULL);
   /* The CD-ROM is a slow device!! - give other processes lots of slack */
 
     tmp = filelength(db->handle);
@@ -324,7 +319,7 @@ int s;
 */
     records[type] = tmp/((long) record_size[type]);
 
-    db->record_buf = (char *)malloc(record_size[type]);
+    db->record_buf = (char *)mallocw(record_size[type]);
     if (db->record_buf == NULL) {
         usputs(s,Db_Unavail);  /* No memory to allocate, actually  */
         return -1;
@@ -498,7 +493,7 @@ char *callsign;
     while (ret != 0)  {
         readrec(db);  /* read in the data pointed to by db->record  */
         for (i=0; i < 50; i++)
-            pwait(NULL);  /* sit back and let other processes run for a while.
+            kwait(NULL);  /* sit back and let other processes run for a while.
       The CD-ROM is a slow-access device so lots of other processes may
       be waiting or trying to run - like the keyboard!!! */
 
@@ -1205,4 +1200,5 @@ void *p;
 #endif  /* #ifdef CALLSERVER  */
 #endif /* BUCKBOOK */
 #endif /* QRZCALLB */
+#endif /* MSDOS */
 

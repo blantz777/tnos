@@ -10,7 +10,7 @@
 #ifdef UNIX
 #include "unixasy.h"
 #else
-#include "i8250.h"
+#include "n8250.h"
 #endif
 #include "asy.h"
 #include "kiss.h"
@@ -21,12 +21,14 @@
 #include "ctype.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: asy.c,v 1.14 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: asy.c,v 1.16 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 int SLIP_MAX = _SLIP_MAX;
+int ASY_MAX = _ASY_MAX;
 
 static int asy_detach (struct iface * ifp);
+extern void pasy (struct asy *asyp);
 
 
 /* Attach a serial interface to the system
@@ -145,129 +147,128 @@ struct nrs *np = (struct nrs *)0;
 	} else
 #endif
 #ifdef	AX25
-		if (stricmp (argv[3], "AX25") == 0
+	    if (stricmp (argv[3], "AX25") == 0
 #ifdef POLLEDKISS
-		    || stricmp (argv[3], "PKISS") == 0
+	      || stricmp (argv[3], "PKISS") == 0
 #endif
-		) {
-			/* Set up a SLIP link to use AX.25 */
-			for (xdev = 0; xdev < SLIP_MAX; xdev++) {
-				sp = &Slip[xdev];
-				if (sp->iface == NULLIF)
-					break;
-			}
-			if (!sp || xdev >= SLIP_MAX) {
-				tputs ("Too many ax25"
+	      ) {
+		/* Set up a SLIP link to use AX.25 */
+		for (xdev = 0; xdev < SLIP_MAX; xdev++) {
+			sp = &Slip[xdev];
+			if (sp->iface == NULLIF)
+				break;
+		}
+		if (!sp || xdev >= SLIP_MAX) {
+			tputs ("Too many ax25"
 #ifdef POLLEDKISS
-				       "or pkiss"
+			       "or pkiss"
 #endif
-				       " devices\n");
-				free (ifp->name);
-				free ((char *) ifp);
-				return -1;
-			}
-			(void) setencap (ifp, "AX25");
-			ifp->ioctl = kiss_ioctl;
-			ifp->raw = kiss_raw;
-			ifp->show = slip_status;
-			ifp->port = 0;	/* G1EMM */
-			if (ifp->hwaddr == NULLCHAR)
-				ifp->hwaddr = mallocw (AXALEN);
-			memcpy (ifp->hwaddr, Mycall, AXALEN);
-			if (ifp->ipcall == NULLCHAR)
-				ifp->ipcall = mallocw (AXALEN);
-			memcpy (ifp->ipcall, Mycall, AXALEN);
-			ifp->xdev = xdev;
-
-			sp->iface = ifp;
-			sp->send = asy_send;
-			sp->kiss[ifp->port] = ifp;	/* G1EMM */
-			sp->get = get_asy;
-			sp->type = CL_KISS;
-			sp->polled = sp->usecrc = sp->tracepoll = 0;
-			trigchar = FR_END;
-			ifp->rxproc = newproc (ifn = if_name (ifp, " rx"), 256, asy_rx, xdev, NULL, NULL, 0);
-#ifdef POLLEDKISS
-			if (toupper (*argv[3]) == 'P') {
-				polled = 1;
-				sp->polled = sp->usecrc = 1;	/* PKISS => usecrc (for compatibility) */
-				if ((argc > 8) && strchr (argv[8], 't') != NULLCHAR)
-					sp->tracepoll = 1;
-			}
-			if ((argc > 8) && (strchr (argv[8], 'c') != NULLCHAR))
-				sp->usecrc = 1;
-#endif
-			free (ifn);
-		} else
-#endif
-#ifdef	NRS
-		if (stricmp (argv[3], "NRS") == 0) {
-			/* Set up a net/rom serial iface */
-			for (xdev = 0; xdev < SLIP_MAX; xdev++) {
-				np = &Nrs[xdev];
-				if (np->iface == NULLIF)
-					break;
-			}
-			if (!np || xdev >= SLIP_MAX) {
-				tputs ("Too many nrs devices\n");
-				free (ifp->name);
-				free ((char *) ifp);
-				return -1;
-			}
-			/* no call supplied? */
-			(void) setencap (ifp, "AX25");
-			ifp->ioctl = asy_ioctl;
-			ifp->raw = nrs_raw;
-			/*		ifp->show = nrs_status; */
-			ifp->hwaddr = mallocw (AXALEN);
-			memcpy (ifp->hwaddr, Mycall, AXALEN);
-			ifp->ipcall = mallocw (AXALEN);
-			memcpy (ifp->ipcall, Mycall, AXALEN);
-			ifp->xdev = xdev;
-			np->iface = ifp;
-			np->send = asy_send;
-			np->get = get_asy;
-			trigchar = ETX;
-			ifp->rxproc = newproc (ifn = if_name (ifp, " nrs"), 256, nrs_recv, xdev, NULL, NULL, 0);
-			free (ifn);
-		} else
-#endif
-#ifdef	PPP
-		if (stricmp (argv[3], "PPP") == 0) {
-			/* Setup for Point-to-Point Protocol */
-			trigchar = HDLC_FLAG;
-			monitor = TRUE;
-			(void) setencap (ifp, "PPP");
-			ifp->ioctl = asy_ioctl;
-			ifp->flags = FALSE;
-			/* Initialize parameters for various PPP phases/protocols */
-			if (ppp_init (ifp) != 0) {
-				tputs ("Cannot allocate PPP control block\n");
-				free (ifp->name);
-				free ((char *) ifp);
-				return -1;
-			}
-		} else
-#endif /* PPP */
-		{
-			tprintf ("Mode %s unknown for interface %s\n",
-				 argv[3], argv[4]);
+			       " devices\n");
 			free (ifp->name);
 			free ((char *) ifp);
 			return -1;
 		}
+		(void) setencap (ifp, "AX25");
+		ifp->ioctl = kiss_ioctl;
+		ifp->raw = kiss_raw;
+		ifp->show = slip_status;
+		ifp->port = 0;	/* G1EMM */
+		if (ifp->hwaddr == NULLCHAR)
+			ifp->hwaddr = mallocw (AXALEN);
+		memcpy (ifp->hwaddr, Mycall, AXALEN);
+		if (ifp->ipcall == NULLCHAR)
+			ifp->ipcall = mallocw (AXALEN);
+		memcpy (ifp->ipcall, Mycall, AXALEN);
+		ifp->xdev = xdev;
 
-		/* Link in the interface */
-		ifp->next = Ifaces;
-		Ifaces = ifp;
+		sp->iface = ifp;
+		sp->send = asy_send;
+		sp->kiss[ifp->port] = ifp;	/* G1EMM */
+		sp->get = get_asy;
+		sp->type = CL_KISS;
+		sp->polled = sp->usecrc = sp->tracepoll = 0;
+		trigchar = FR_END;
+		ifp->rxproc = newproc (ifn = if_name (ifp, " rx"), 256, asy_rx, xdev, NULL, NULL, 0);
+#ifdef POLLEDKISS
+		if (toupper (*argv[3]) == 'P') {
+			polled = 1;
+			sp->polled = sp->usecrc = 1;	/* PKISS => usecrc (for compatibility) */
+			if ((argc > 8) && strchr (argv[8], 't') != NULLCHAR)
+				sp->tracepoll = 1;
+		}
+		if ((argc > 8) && (strchr (argv[8], 'c') != NULLCHAR))
+			sp->usecrc = 1;
+#endif
+		free (ifn);
+	    } else
+#endif
+#ifdef	NRS
+	    if (stricmp (argv[3], "NRS") == 0) {
+		/* Set up a net/rom serial iface */
+		for (xdev = 0; xdev < SLIP_MAX; xdev++) {
+			np = &Nrs[xdev];
+			if (np->iface == NULLIF)
+				break;
+		}
+		if (!np || xdev >= SLIP_MAX) {
+			tputs ("Too many nrs devices\n");
+			free (ifp->name);
+			free ((char *) ifp);
+			return -1;
+		}
+		/* no call supplied? */
+		(void) setencap (ifp, "AX25");
+		ifp->ioctl = asy_ioctl;
+		ifp->raw = nrs_raw;
+		/*		ifp->show = nrs_status; */
+		ifp->hwaddr = mallocw (AXALEN);
+		memcpy (ifp->hwaddr, Mycall, AXALEN);
+		ifp->ipcall = mallocw (AXALEN);
+		memcpy (ifp->ipcall, Mycall, AXALEN);
+		ifp->xdev = xdev;
+		np->iface = ifp;
+		np->send = asy_send;
+		np->get = get_asy;
+		trigchar = ETX;
+		ifp->rxproc = newproc (ifn = if_name (ifp, " nrs"), 256, nrs_recv, xdev, NULL, NULL, 0);
+		free (ifn);
+	    } else
+#endif
+#ifdef	PPP
+	    if (stricmp (argv[3], "PPP") == 0) {
+		/* Setup for Point-to-Point Protocol */
+		trigchar = HDLC_FLAG;
+		monitor = TRUE;
+		(void) setencap (ifp, "PPP");
+		ifp->ioctl = asy_ioctl;
+		ifp->flags = FALSE;
+		/* Initialize parameters for various PPP phases/protocols */
+		if (ppp_init (ifp) != 0) {
+			tputs ("Cannot allocate PPP control block\n");
+			free (ifp->name);
+			free ((char *) ifp);
+			return -1;
+		}
+	    } else
+#endif /* PPP */
+	    {
+		tprintf ("Mode %s unknown for interface %s\n", argv[3], argv[4]);
+		free (ifp->name);
+		free ((char *) ifp);
+		return -1;
+	    }
+
+	/* Link in the interface */
+	ifp->next = Ifaces;
+	Ifaces = ifp;
 #ifdef UNIX
-		/* *ix version can fail (e.g. "device locked"). Detach if it does. */
-		if (asy_init (dev, ifp, argv[1], argv[2], (int16) atol (argv[5]),
-		    trigchar, monitor, (int16) atol (argv[7]), force, triglevel, polled) == -1)
-			(void) if_detach (ifp);
+	/* *ix version can fail (e.g. "device locked"). Detach if it does. */
+	if (asy_init (dev, ifp, argv[1], argv[2], (int16) atol (argv[5]),
+	    trigchar, monitor, (int16) atol (argv[7]), force, triglevel, polled) == -1)
+		(void) if_detach (ifp);
 #else
-	asy_init (dev, ifp, argv[1], argv[2], (int16) atol (argv[5]),
-	trigchar, monitor, (int16) atol (argv[7]), force, triglevel, polled);
+	(void) asy_init (dev, ifp, argv[1], argv[2], (int16) atol (argv[5]),
+		trigchar, monitor, (int16) atol (argv[7]), force, triglevel, polled);
 #endif
 	return 0;
 }
@@ -343,3 +344,40 @@ struct mbuf *bp;
 	(void) asy_send (dev, bp);
 	return 0;
 }
+
+
+int
+doasystat (int argc, char **argv, void *p OPTIONAL)
+{
+register struct asy *asyp;
+struct iface *ifp;
+int i;
+int k;
+
+	if (argc < 2) {
+		for (k = 0, asyp = Asy; k < ASY_MAX; k++, asyp++) {
+			if (asyp->iface != NULLIF)
+				pasy (asyp);
+		}
+		return 0;
+	}
+	for (i = 1; i < argc; i++) {
+		if ((ifp = if_lookup (argv[i])) == NULLIF) {
+			tprintf ("Interface %s unknown\n", argv[i]);
+			continue;
+		}
+		for (k = 0, asyp = Asy; k < ASY_MAX; k++, asyp++) {
+			if (asyp->iface == ifp) {
+				pasy (asyp);
+				break;
+			}
+		}
+		if (k == ASY_MAX || !asyp)
+			tprintf ("Interface %s not asy\n", argv[i]);
+	}
+
+	return 0;
+}
+
+
+

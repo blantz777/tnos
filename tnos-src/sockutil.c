@@ -5,15 +5,9 @@
 #include "mbuf.h"
 #include "netuser.h"
 #include "usock.h"
-#ifdef MSDOS
-#include "hardware.h"
-#endif
-#ifdef BSD
-#include <errno.h>
-#endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: sockutil.c,v 1.13 1996/09/20 12:27:08 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: sockutil.c,v 1.14 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 /* Convert a socket (address + port) to an ascii string of the form
@@ -147,7 +141,7 @@ register int s;	/* Socket index */
 	return up;
 }
 
-#if !defined(TNOS_68K) && !defined(UNIX)
+#ifdef MSDOS
 void
 st_garbage(red)
 int red;

@@ -25,7 +25,7 @@
 #include "timer.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: i8250.c,v 1.11 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: i8250.c,v 1.14 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 #ifdef TIPMAIL
@@ -35,7 +35,7 @@ extern struct suspended {
 	char modem;
 } Tipsuspended[ASY_MAX];
 #include "cmdparse.h"
-extern struct cmds far Cmds[];
+extern struct cmds Cmds[];
 #endif
 
 static void asy_monitor (int dev,void *p1,void *p2);
@@ -50,7 +50,7 @@ static void asy_tx (int dev,void *p1,void *p2);
 struct asy Asy[ASY_MAX];
 
 /* ASY interrupt handlers */
-static INTERRUPT (*Handle[])() = {asy0vec,asy1vec,asy2vec,asy3vec,asy4vec};
+static void (*Handle[])() = {asy0vec,asy1vec,asy2vec,asy3vec,asy4vec};
 static unsigned char fifo_setup;
 
 
@@ -98,7 +98,7 @@ int polled;
 	/* Purge the receive data buffer */
 	(void)inportb(base+RBR);
 
-	i_state = dirps();
+	i_state = disable ();
 
 	/* Save original interrupt vector, mask state, control bits */
 	ap->save.vec = getirq(ap->vec);
@@ -178,7 +178,7 @@ int polled;
 		ap->monitor = newproc( ifn = if_name( ifp, " monitor" ),
 				256, asy_monitor, ifp->dev, ifp, NULL, 0);
 		free(ifn);
-		pwait(NULL);	/* let hooks get set up */
+		kwait(NULL);	/* let hooks get set up */
 	}
 
 	ifp->txproc = newproc( ifn = if_name(ifp," tx"),
@@ -243,7 +243,7 @@ struct iface *ifp;
     }
 
 	/* Restore original interrupt vector and 8259 mask state */
-	i_state = dirps();
+	i_state = disable ();
 	setirq(ap->vec,ap->save.vec);
 	if(ap->save.mask)
 		maskon(ap->vec);
@@ -310,7 +310,7 @@ long bps;
 	base = asyp->addr;
 	divisor = BAUDCLK / bps;
 
-	i_state = dirps();
+	i_state = disable ();
 
 	/* Purge the receive data buffer */
 	(void)inportb(base+RBR);
@@ -414,7 +414,7 @@ unsigned short cnt;
 
 	base = asyp->addr;
 	dp = &asyp->dma;
-	i_state = dirps();
+	i_state = disable ();
 
 	if(dp->flags){
 		restore(i_state);
@@ -462,9 +462,9 @@ int dev;
 
 	fp = &Asy[dev].fifo;
 
-	i_state = dirps();
+	i_state = disable ();
 	while(fp->cnt == 0){
-		if(pwait(fp) != 0){
+		if(kwait(fp) != 0){
 			restore(i_state);
 			return -1;
 		}
@@ -555,7 +555,7 @@ struct asy *asyp;
 	if(cnt > asyp->rxhiwat)
 		asyp->rxhiwat = cnt;
 	if(trigseen)
-		psignal(fp,1);
+		ksignal(fp,1);
 	return cnt;
 }
 
@@ -608,7 +608,7 @@ int dev;
 			dp->flags = 0;
 			/* Disable transmit interrupts */
 			clrbit(base+IER,IER_TxE);
-			psignal(asyp,1);
+			ksignal(asyp,1);
 		}
 	} else {	/* 8250 */
 		do {
@@ -625,7 +625,7 @@ int dev;
 				dp->flags = 0;
 				/* Disable transmit interrupts */
 				clrbit(base+IER,IER_TxE);
-				psignal(asyp,1);
+				ksignal(asyp,1);
 				break;
 			}
 		} while(inportb(base+LSR) & LSR_THRE);
@@ -676,7 +676,7 @@ int dev;
 			ap->rlsd_line_control = MOVED_UP;
 
 			/* RLSD just went up */
-			psignal( &(ap->rlsd_line_control), 1 );
+			ksignal( &(ap->rlsd_line_control), 1 );
 			break;
 		};
 	} else {
@@ -686,7 +686,7 @@ int dev;
 			ap->rlsd_line_control = MOVED_DOWN;
 
 			/* RLSD just went down */
-			psignal( &(ap->rlsd_line_control), 1 );
+			ksignal( &(ap->rlsd_line_control), 1 );
 			break;
 		};
 	}
@@ -732,8 +732,8 @@ int new_rlsd;
 
 	/* Wait for state change to requested value */
 	while (ap->rlsd_line_control != new_rlsd) {
-		mspause(2L);
-		pwait( &(ap->rlsd_line_control) );
+		kpause(2L);
+		kwait( &(ap->rlsd_line_control) );
 	}
 
 	if ( ap->rlsd_line_control & FOUND_UP )
@@ -782,7 +782,7 @@ register int i;
 		asyp = &Asy[i];
 		fp = &asyp->fifo;
 		if(fp->cnt != 0)
-			psignal(fp,1);
+			ksignal(fp,1);
 		if(asyp->dma.flags != 0 && (inportb(asyp->addr+LSR) & LSR_THRE) \
                                 /* transmit interrupt should be on !,
                                  * ie no flow control */
@@ -893,7 +893,7 @@ void *p2;
 	for(;;){
 		/* Fetch a buffer for transmission */
 		while(asyp->sndq == NULLBUF)
-			pwait(&asyp->sndq);
+			kwait(&asyp->sndq);
 
 		bp = dequeue(&asyp->sndq);
 
@@ -902,9 +902,9 @@ void *p2;
 			asy_output(dev,bp->data,bp->cnt);
 
 			/* Wait for completion */
-			i_state = dirps();
+			i_state = disable ();
 			while(dp->flags == 1)
-				pwait(asyp);
+				kwait(asyp);
 			restore(i_state);
 
 			/* Now do next buffer on chain */

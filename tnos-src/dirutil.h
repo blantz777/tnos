@@ -36,15 +36,20 @@ struct ffblk
 
 extern int findfirst (const char *pat, struct ffblk *ff, int attr);
 extern int findnext (struct ffblk *ff);
+#if 0
 extern void findlast (struct ffblk *ff);
+#endif
 #endif
 
 #ifdef MSDOS
-#include <dir.h>
-#include <dos.h>
+# ifndef __dj_include_dir_h_
+#  include <dir.h>
+# endif
+# ifndef __dj_include_dos_h_
+#  include <dos.h>
+# endif
 #endif
 
-extern char const *wildcardize (char const *path);
 extern int nextname (int command, const char *name, struct ffblk * sbuf);
 
 struct cur_dirs {
@@ -65,14 +70,10 @@ extern char * make_fname (const char * curdir, const char * fname);
 extern const char * init_dirs (struct cur_dirs * dirs);
 extern void free_dirs (struct cur_dirs * dirs);
 extern int dir_ok (char * path,struct cur_dirs * dirs);
-extern int dircmd (int argc,char *argv[],void *p);
 
 
 /* In pathname.c: */
 char *pathname (const char *cd,const char *path);
-
-/* In pc.c: */
-char *Tmpnam (char *name);
 
 /* In bmutil.c */
 long fsize (char *name);

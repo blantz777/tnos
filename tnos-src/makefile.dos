@@ -1,4 +1,4 @@
-
+#
 # Makefile for Tampa Network Operating System (TNOS)
 #
 
@@ -33,11 +33,11 @@
 
 VERSION = 2
 RELEASE = 2
-LEVEL = 0
+LEVEL = 1
 
 # This defines whether this is a beta-test version or not. Make it blank
 # for release level compiles
-BETA = #-DBETA
+BETA = # -DBETA
 
 ifdef BETA
 # This is either 'a' for alpha, 'b' for beta, 'pl' for a interim patch
@@ -45,7 +45,7 @@ ifdef BETA
 SUBTYPE = b
 
 # This will be ignored for release level compiles
-SUBLEVEL = 2
+SUBLEVEL = 4
 endif
 
 VSTR = $(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)
@@ -73,11 +73,12 @@ COPY		= copy
 TOUCH		= touch
 STRIP		= strip
 COFF2EXE	= coff2exe
+RANLIB		= ranlib
 MKVERS		= mkvers
 TCL		= tclsh
 CONFIG_TARGETS	= mkconfig.tcl config.in
 CATALOG_TARGETS	= catalog.dat buildcat
-
+CATALOGPADDING  = 0
 
 
 #######################
@@ -184,11 +185,17 @@ NOS = tnos
 #
 # This defines the root directory that you want TNOS installed into. You
 # *WILL* want to override this in 'make.inc', if you wish to install TNOS
-# anywhere else but '/nos'. The NOSDIRSTR *MUST* be the same thing, but with
-# forward slashes. NOSDIR *MUST* be backslashes. Thanks, DOS!
+# anywhere else but '/nos'. The NOSDIRCMD *MUST* be the same thing, but with
+# backslashes. NOSDIRCMD is used for commands passed to COMMAND.COM.
+# NOSDIR *MUST* be forward slashes. Thanks, DOS!
 #
-NOSDIR=c:\nos
-NOSDIRSTR=c:/nos
+# To make this easier to customize (and harder to goof up), use the ROOTDRIVE
+# and ROOTDIR variables, instead, to change the path.
+#
+ROOTDRIVE=c
+ROOTDIR=nos
+NOSDIR=$(ROOTDRIVE):/$(ROOTDIR)
+NOSDIRCMD=$(ROOTDRIVE):\$(ROOTDIR)
 
 
 
@@ -215,12 +222,8 @@ endif
 ####################################################
 
 
-MISCEXE1 = buildcat buildctl checkcat ctlcheck 
-MISCEXE2 = deldep cnvfwd tnosmap
-MISCEXE  = $(MISCEXE1) $(MISCEXE2)
-# MSDOS
-CFLAGS = -DMSDOS $(OPTIMIZE) $(DEBUG) $(PATCHES) $(WARNINGS) $(VERS)
-CDEPFLAGS = -DMSDOS $(PATCHES)
+KBRAW = kbraw.o
+CDEPFLAGS = -DMSDOS
 
 
 
@@ -231,71 +234,20 @@ CDEPFLAGS = -DMSDOS $(PATCHES)
 ############################
 
 
-all:    config.h hardware.h $(MISCEXE) basics
-
-doeverything: initial most
-
-most: realclean dep all install
-
-basics: mkvers $(NOS)
-
-
-
-REQUIRED= main.o config.o version.o session.o tnosdos.o
-
-
-# for MSDOS
-LIBS=	clients.a servers.a bootp.a stats.a internet.a ax25.a \
-	fwding.a gps.a netrom.a ppp.a dump.a various.a net.a pc.a
-
+include makefile.all
 
 $(NOS): catalog.h $(REQUIRED) $(LIBS)
+	echo --- Indexing All Archives
+	$(RANLIB) $(LIBS)
 	echo --- Linking: $(NOS)
 	$(CC) $(CFLAGS) -o $(NOS) $(REQUIRED) $(LIBS) $(LCURSES) $(DBGLIB) $(LSQL) -lpc
-	-$(MKVERS) $(NOSDIRSTR)
+	-$(MKVERS) $(NOSDIR)
 
 
 $(NOS).exe: $(NOS)
 	echo --- Striping symbols from $(NOS).exe
 	$(STRIP) $(NOS)
 	$(COFF2EXE) $(NOS)
-
-
-
-###################################
-#                                 #
-# Targets for support executables #
-#                                 #
-###################################
-
-
-mkvers: mkvers.c version.c config.h
-	echo --- Compiling: $@
-	$(CC) $(CFLAGS) $< -o $@
-
-
-buildctl: buildctl.c
-buildcat: buildcat.c
-checkcat: checkcat.c
-ctlcheck: ctlcheck.c
-cleanup : cleanup.c
-
-$(MISCEXE1) cleanup:
-	echo --- Compiling: $@
-	$(CC) $(CFLAGS) -DNOSDIR=\"$(NOSDIRSTR)\" $^ -o $@ $(DBGLIB)
-	$(STRIP) $@
-	$(COFF2EXE) $@
-
-deldep    : deldep.c
-cnvfwd    : cnvfwd.c
-tnosmap   : tnosmap.c
-nos_remote: nos_remote.c
-
-$(MISCEXE2):
-	echo --- Compiling: $@
-	$(CC) $(CFLAGS) $^ -o $@ $(DBGLIB)
-	$(STRIP) $@
-	$(COFF2EXE) $@
 
 
 
@@ -306,101 +258,19 @@ $(MISCEXE2):
 ##############################################
 
 
-hardware.h: pc.h
-	$(COPY) pc.h hardware.h
+hardware.h: nospc.h
+	$(COPY) nospc.h hardware.h
 
 config.h: $(CONFIG_TARGETS)
-	echo $(NOSDIRSTR) >nosdir
+	echo $(NOSDIR) >nosdir
 	$(TCL)
 	-$(RM) nosdir
 
 catalog.h: $(CATALOG_TARGETS)
-	buildcat
+	buildcat $(CATALOGPADDING)
 
-
-
-#######################################
-#                                     #
-# Definition of the various libraries #
-#                                     #
-#######################################
-
-
-AX25=   ax25.o ax25aar.o ax25cmd.o ax25hdr.o ax25mail.o ax25subr.o \
-	ax25user.o axheard.o axui.o ax_neg.o kiss.o lapb.o \
-	lapbtime.o
-
-BOOTP=	bootp.o bootpcmd.o bootpd.o bootpdip.o
-
-CLIENT= callcli.o dialer.o export.o finger.o ftpcli.o hop.o import.o \
-	look.o mailcli.o nntpcli.o pop2cli.o pop3cli.o popcli.o rdate.o \
-	rdate.o rlogin.o smtpcli.o telnet.o tip.o
-
-DUMP= 	arpdump.o ax25dump.o enetdump.o icmpdump.o ipdump.o kissdump.o \
-	nrdump.o ripdump.o rspfdump.o rwhodump.o tcpdump.o trace.o udpdump.o 
-
-FWDING=	fbbfwd.o forward.o fwdcmd.o fwdparse.o lzhuf.o xfwd.o
-
-GPS=	gps.o position.o
-
-INET=	arp.o arpcmd.o arphdr.o bldsaddr.o domain.o domhdr.o icmp.o \
-	icmpcmd.o icmphdr.o icmpmsg.o ip.o ipcmd.o iphdr.o iproute.o \
-	netuser.o rarp.o rip.o ripcmd.o rspf.o rspfcmd.o rspfhdr.o \
-	tcpcmd.o tcpgate.o tcphdr.o tcpin.o tcpout.o tcpsubr.o tcptimer.o \
-	tcpuser.o udp.o udpcmd.o udphdr.o
-
-NET=	cmdparse.o devparam.o files.o ftpsubr.o getline.o getopt.o \
-	iface.o kernel.o ksubr.o lzw.o mbuf.o md5.o misc.o pathname.o \
-	pool.o sockcmd.o sockuser.o socket.o sockutil.o timer.o ttydriv.o \
-	view.o
-
-NETROM=	nr3.o nr4.o nr4hdr.o nr4mail.o nr4subr.o  nr4timer.o nr4user.o\
-	nrcmd.o nrhdr.o nrs.o 
-
-PC=	alloc.o arcnet.o dirutil.o dma.o enet.o gopint.o gormcb.o \
-	kbraw.o n8250.o pc.o # pktdrvr.o sim.o
-
-PPP=	asy.o ppp.o pppcmd.o pppdump.o pppfsm.o pppipcp.o ppplcp.o \
-	ppppap.o slhc.o slhcdump.o slip.o
-
-SERVER= base64.o bid_wp.o bmutil.o buckbook.o calldbd.o convers.o \
-	delegate.o expire.o fingerd.o forth.o ftpserv.o http.o mailbox.o \
-	mailbox2.o mailfor.o mailutil.o mbfilter.o nntpserv.o \
-	pbbscmd.o pop2serv.o pop3serv.o popserv.o qrz.o reject.o reqsvr.o \
-	security.o smisc.o smtpserv.o term.o tipmail.o ttylink.o tutor.o x.o
-
-STATS=	stats.o stats_a.o stats_f.o stats_m.o stats_t.o stats_u.o
-
-UNIX=	curses.o dirutil.o dumbcons.o glob.o kisspoll.o lcsum.o pipe.o\
-	rawcons.o sessmgr.o sounds.o unix.o unixasy.o
-
-VARIED= assoc.o at.o catalog.o color.o crontab.o help.o map.o merge.o \
-	register.o script.o search.o sort.o sql.o translat.o warnings.o \
-	wildmat.o xmodem.o
-
-
-
-ax25.a	  : $(AX25)
-bootp.a	  : $(BOOTP)
-clients.a : $(CLIENT)
-dump.a	  : $(DUMP)
-fwding.a  : $(FWDING)
-gps.a	  : $(GPS)
-internet.a: $(INET)
-net.a	  : $(NET)
-netrom.a  : $(NETROM)
-pc.a	  : $(PC)
-ppp.a	  : $(PPP)
-servers.a : $(SERVER)
-stats.a	  : $(STATS)
-unix.a	  : $(UNIX)
-various.a : $(VARIED)
-
-
-$(LIBS):
-	echo --- Completing Archive: $@
-	-$(RM) $@
-	$(AR) $@ $^
+make.inc:
+	echo "No make.inc file found"
 
 
 
@@ -410,8 +280,6 @@ $(LIBS):
 #                        #
 ##########################
 
-
-Version: zapVersion all
 
 zapVersion:
 	echo --- Removing Version-specific object files
@@ -451,39 +319,36 @@ realclean: clean
 
 depend dep: hardware.h config.h
 	echo --- Determining Dependencies
-	$(DEP) $(CC) -MM $(CDEPFLAGS) *.c >depend
+	$(DEP) $(CC) -MM $(CDEPFLAGS) $(PATCHES) *.c >depend
 
 initial:
-	$(MKDIR) $(NOSDIR)
-	$(MKDIR) $(NOSDIR)\spool
-	$(MKDIR) $(NOSDIR)\public
-	$(MKDIR) $(NOSDIR)\finger
-	$(MKDIR) $(NOSDIR)\etc
-	$(MKDIR) $(NOSDIR)\spool\mail
-	$(MKDIR) $(NOSDIR)\spool\mail\control
-	$(MKDIR) $(NOSDIR)\spool\mail\users
-	$(MKDIR) $(NOSDIR)\spool\mqueue
-	$(MKDIR) $(NOSDIR)\etc\help
-	$(MKDIR) $(NOSDIR)\spool\info
-	$(MKDIR) $(NOSDIR)\spool\news
-	$(MKDIR) $(NOSDIR)\spool\signatur
-	$(MKDIR) $(NOSDIR)\spool\cmds
+	$(MKDIR) $(NOSDIRCMD)
+	$(MKDIR) $(NOSDIRCMD)\spool
+	$(MKDIR) $(NOSDIRCMD)\public
+	$(MKDIR) $(NOSDIRCMD)\finger
+	$(MKDIR) $(NOSDIRCMD)\etc
+	$(MKDIR) $(NOSDIRCMD)\spool\mail
+	$(MKDIR) $(NOSDIRCMD)\spool\mail\control
+	$(MKDIR) $(NOSDIRCMD)\spool\mail\users
+	$(MKDIR) $(NOSDIRCMD)\spool\mqueue
+	$(MKDIR) $(NOSDIRCMD)\etc\help
+	$(MKDIR) $(NOSDIRCMD)\spool\info
+	$(MKDIR) $(NOSDIRCMD)\spool\news
+	$(MKDIR) $(NOSDIRCMD)\spool\signatur
+	$(MKDIR) $(NOSDIRCMD)\spool\cmds
 	
 install:
-	$(COPY) $(NOS).exe $(NOSDIR)
-	$(COPY) ctlcheck.exe $(NOSDIR)
-	$(COPY) buildctl.exe $(NOSDIR)
+	$(COPY) $(NOS).exe $(NOSDIRCMD)
+	$(COPY) ctlcheck.exe $(NOSDIRCMD)
+	$(COPY) buildctl.exe $(NOSDIRCMD)
 
 touch:
 	-$(TOUCH) config.h catalog.h
 	-$(TOUCH) *.o
 	-$(TOUCH) *.a
-	-$(TOUCH) ctlcheck.exe buildctl.exe deldep.exe mkvers.exe mkdep.exe
-	-$(TOUCH) ctlcheck buildctl deldep mkvers mkdep
+	-$(TOUCH) ctlcheck.exe buildctl.exe deldep.exe mkvers.exe
+	-$(TOUCH) ctlcheck buildctl deldep mkvers
 
-
-vertest:
-	echo VERSION = $(VERS)
 
 applypatch:
 	-patch -p1 -s -l <patchkit.*
@@ -502,6 +367,7 @@ cleanpatch:
 
 
 kbraw.o: kbraw.s
+
 
 
 

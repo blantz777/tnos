@@ -14,7 +14,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: version.c,v 1.22 1996/10/05 18:51:23 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: version.c,v 1.23 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 #ifdef MAKEELF
@@ -55,7 +55,7 @@ char Version2[] = "This version by Brian A. Lantz, KO4KS\n";
 #define STATE "  release"
 #define TRAILER ""
 #endif
-char DFAR Tnosversion[] = "               T  N  O  S    -  Tampa Network Operating System\n                           "STATE" version "VERSION""ELF"\n"TRAILER"\n";
+char Tnosversion[] = "               T  N  O  S    -  Tampa Network Operating System\n                           "STATE" version "VERSION""ELF"\n"TRAILER"\n";
 
 #if defined(ALLCMD) || defined(VERSION_ON_FILE)
 int
@@ -356,12 +356,6 @@ int k;
 	tputs("     Virtual Memory storage routines   ");
 	k++;
 #endif
-#ifdef UMB
-	if (!(k % 2))
-		tputs("\n");
-	tputs("     DOS Upper Memory Block routines   ");
-	k++;
-#endif
 #ifdef TUTOR
 	if (!(k % 2))
 		tputs("\n");
@@ -468,10 +462,6 @@ int k;
 	tputs("FTP Software's PACKET driver interface\n");
 #endif /* PACKET */
 
-#ifdef APPLETALK
-	tputs("Appletalk interface for MacIntosh\n");
-#endif /* APPLETALK */
-
 #ifdef ARCNET
 	tputs("ARCnet via PACKET driver\n");
 #endif /* ARCNET */
@@ -528,17 +518,6 @@ int k;
 	tputs("\n");
 #endif /* TRACE */
 
-#ifdef STKTRACE
-	tputs("Stack tracing code\n");
-#endif /* STKTRACE */
-
-#ifdef MULTITASK
-	tputs("Multitasking capability when shelling out to MS-DOS\n");
-#endif /* MULTITASK */
-
-#ifdef XSPAWN
-	tputs("EMS/Disk swapping when shelling out to MS-DOS\n");
-#endif
 #ifdef UNIX
     tputs("Linux/Unix/POSIX modifications by Brandon S. Allbery & Brian A. Lantz\n");
 #endif

@@ -13,7 +13,7 @@
 #ifdef UNIX
 #include "unixasy.h"
 #else
-#include "i8250.h"
+#include "n8250.h"
 #endif
 #include "asy.h"
 #include "tty.h"
@@ -21,7 +21,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: tip.c,v 1.14 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: tip.c,v 1.15 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 static void tip_out (int dev,void *n1,void *n2);

@@ -22,7 +22,9 @@
 #include "global.h"
 #include "ctype.h"
 #include "commands.h"
+#ifndef MSDOS
 #include <time.h>
+#endif
 #include <sys/stat.h>
 #include "mbuf.h"
 #include "netuser.h"
@@ -30,12 +32,9 @@
 #include "domain.h"
 #include "files.h"
 #include "session.h"
-#ifdef BSD
-#include <errno.h>
-#endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: domain.c,v 1.25 1996/10/05 19:51:15 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: domain.c,v 1.29 1997/02/08 15:57:59 root Exp root $";
 #endif
 
 #ifdef UNIX
@@ -54,8 +53,8 @@ extern int Mprunning;		/* from main program (flag) */
 extern int Mprunning_err;	/* from main program (flag) */
 int DTranslate;			/* do IP address to domain name translation */
 int DVerbose;			/* Use all of resolved name or first element */
-int DTransing;			/* flag that says we are translating        */
-int DLTranslate;		/* translate using LOCAL domain.txt ONLY    */
+static int DTransing;		/* flag that says we are translating        */
+static int DLTranslate;		/* translate using LOCAL domain.txt ONLY    */
 
 
 static struct rr *Dcache;	/* Cache of resource records */
@@ -115,7 +114,7 @@ static const char *Dtypes[] =
 #ifdef DSERVER
 /* Following array used by domain query for type field */
 
-static const char *DFAR Dtypes1[] =
+static const char *Dtypes1[] =
 {
 
 	"A",		"1",		/* Host address */
@@ -154,6 +153,7 @@ static int dodomresolve (int argc, char *argv[], void *p);
 static int dodnsquery (int argc, char *argv[], void *p);
 #endif /* DSERVER */
 
+static struct rr *resolve_rr (const char *dname,int16 dtype,int recurse);
 static int docache (int argc, char *argv[], void *p);
 static int dosuffix (int argc, char *argv[], void *p);
 static int dotranslate (int argc, char *argv[], void *p);
@@ -210,7 +210,7 @@ static void drx (int, void *, void *);
  **     Domain Resolver Commands
  **/
 
-static struct cmds DFAR Dcmds[] =
+static struct cmds Dcmds[] =
 {
 	{ "addserver",	dodnsadd,	0, 2, "domain addserver <hostid>" },
 	{ "cache",	docache,	0, 0, NULLCHAR },
@@ -1427,7 +1427,7 @@ struct stat dstat;
 				break;
 		}
 		if (!main_exit && Mprunning)
-			pwait (NULL);	/* run multiple sessions */
+			kwait (NULL);	/* run multiple sessions */
 	}
 	free_rr (oldrrp);
 	*rrpp = NULLRR;
@@ -1452,14 +1452,14 @@ struct rr *result_rrlp;
 #endif
 
 	while (Dfile_writing > 0)
-		pwait (&Dfile_reading);
+		kwait (&Dfile_reading);
 	Dfile_reading++;
 
 	result_rrlp = dfile_search_file (rrlp, Dfile);
 
 	if (--Dfile_reading <= 0) {
 		Dfile_reading = 0;
-		psignal (&Dfile_writing, 0);
+		ksignal (&Dfile_writing, 0);
 	}
 	return result_rrlp;
 }
@@ -1495,9 +1495,9 @@ struct stat old_stat, new_stat;
 			elapsed = Dfile_wait_absolute - secclock ();
 			Dfile_wait_absolute = 0L;
 			if (elapsed > 0L && !main_exit) {
-				alarm (elapsed * 1000L);
-				pwait (&Dfile_wait_absolute);
-				alarm (0L);
+				kalarm (elapsed * 1000L);
+				kwait (&Dfile_wait_absolute);
+				kalarm (0L);
 			}
 		}
 
@@ -1513,7 +1513,7 @@ struct stat old_stat, new_stat;
 			fclose (new_fp);
 			break;
 		}
-		pwait (NULL);	/* file operations can be slow */
+		kwait (NULL);	/* file operations can be slow */
 
 		/* timeout the cache one last time before writing */
 		(void) dcache_search (NULLRR);
@@ -1575,7 +1575,7 @@ struct stat old_stat, new_stat;
 			}
 			oldrrp = frrp;
 			if (!main_exit)
-				pwait (NULL);	/* run in background */
+				kwait (NULL);	/* run in background */
 		}
 		free_rr (oldrrp);
 		fclose (new_fp);
@@ -1585,13 +1585,13 @@ struct stat old_stat, new_stat;
 		/* wait for everyone else to finish reading */
 		Dfile_writing++;
 		while (Dfile_reading > 0)
-			pwait (&Dfile_writing);
+			kwait (&Dfile_writing);
 
 		unlink (Dfile);
 		(void) rename (newname, Dfile);
 
 		Dfile_writing = 0;
-		psignal (&Dfile_reading, 0);
+		ksignal (&Dfile_reading, 0);
 	}
 	free (newname);
 
@@ -1626,7 +1626,7 @@ struct rr *rrp;
 	for (rrp = dhp->additional; rrp != NULLRR; rrp = rrp->next)
 		put_rr (stdout, rrp);			/*lint !e740 */
 #ifndef UNIX
-	fflush (stdout);
+	(void) fflush (stdout);
 #endif
 }
 
@@ -1731,10 +1731,10 @@ int tried = 0;		/* server list has been retried (count) */
 		len = dns_makequery (0, rrlp, buf, 512);
 		(void) sendto (s, buf, len, 0, (char *) &server_in, sizeof (server_in));
 		free (buf);
-		alarm (max (dp->timeout, 100));
+		kalarm (max (dp->timeout, 100));
 		/* Wait for something to happen */
 		rval = recv_mbuf (s, &bp, 0, NULLCHAR, 0);
-		alarm (0L);
+		kalarm (0L);
 		close_s (s);
 
 		if (Dtrace) {
@@ -1942,7 +1942,7 @@ char pname[34];
    This makes it a better DNS server.
    */
 
-struct rr *
+static struct rr *
 resolve_rr (const char *dname, int16 dtype, int recurse)
 {
 struct rr *prrp,*qrrp,*xrrp = NULLRR,*lrrp = NULLRR;
@@ -2366,7 +2366,7 @@ int l;
  * v0.90  06/20/92   Only supports a single type 'A' request per frame
  */
 
-int Dsocket = -1;
+static int Dsocket = -1;
 
 /* Process a query received by the DNS server */
 static void
@@ -2455,6 +2455,7 @@ struct rr *qp;
 	dhdr->authority = NULLRR;
 	dhdr->arcount = 0;
 	dhdr->additional = NULLRR;
+	dhdr->ra = 0;  /* recursion NOT available */
 
 	if (Dtrace) {
 		tcmdprintf ("DNS: replying");
@@ -2463,7 +2464,10 @@ struct rr *qp;
 	/* Maximum reply size is 512, see rfc1034/1035 */
 	/*    buf = mallocw(512);	*/
 	buf = mallocw (5120);	/* quick patch */
-	len = htondomain (dhdr, buf, 4096);
+	len = htondomain (dhdr, buf, 5120);
+	if (len > 5120)  /* insufficient buffer space, we've trashed the arena */
+		where_outta_here (1, "proc_query");
+
 	free_dhdr (dhdr);
 
 	server.sin_family = AF_INET;
@@ -2746,11 +2750,11 @@ FILE *fp;
 	for (x = 0; x < maxtries; x++) {
 		(void) sendto (s, buf, len, 0, (char *) &server_in, sizeof (server_in));
 
-		alarm (timeout);
+		kalarm (timeout);
 
 		/* Wait for something to happen */
 		rval = recv_mbuf (s, &bp, 0, NULLCHAR, 0);
-		alarm (0L);
+		kalarm (0L);
 
 		if (Dtrace)
 			tcmdprintf ("DNS_Query: Received message length %d, errno %d\n", rval, errno);

@@ -1,4 +1,3 @@
-/* Copyright (C) 1996 DJ Delorie, see COPYING.DJ for details */
 /* Copyright (C) 1995 DJ Delorie, see COPYING.DJ for details */
 #ifdef MSDOS
 #include <dpmi.h>
@@ -7,8 +6,10 @@
 #include <string.h>
 #include <sys/exceptn.h>
 
+/*lint -save -e717 */
+
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: gopint.c,v 1.2 1996/10/05 18:50:14 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: gopint.c,v 1.4 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 /* We enter with only CS known, and SS on a locked 4K stack which
@@ -149,7 +150,7 @@ static int _go32_dpmi_chain_protected_mode_interrupt_vector_with_stack(int vecto
   do {							\
       if (!stack_length) {				\
 	  stack_length = _go32_interrupt_stack_size;	\
-	  stack = (char *)malloc(stack_length);		\
+	  stack = (unsigned char *)malloc(stack_length);\
 	  if (stack == 0) {				\
 	    free(wrapper);				\
 	    return 0x8015;				\
@@ -161,34 +162,34 @@ static int _go32_dpmi_chain_protected_mode_interrupt_vector_with_stack(int vecto
 	  ((long *)stack)[0] = 0;			\
       ((long *)stack)[1] = 0;				\
       ((long *)stack)[2] = 0;				\
-  } while (0)
+  } while (0)	
 
   MALLOC_STACK();
 
-  __dpmi_get_protected_mode_interrupt_vector(vector, &pm_int);
+  (void) __dpmi_get_protected_mode_interrupt_vector(vector, &pm_int);
 
   memcpy(wrapper, wrapper_intcommon, sizeof(wrapper_intcommon));
   memcpy(wrapper+sizeof(wrapper_intcommon), wrapper_intchain,
 						     sizeof(wrapper_intchain));
 
 #define	FILL_INT_WRAPPER()						\
-  *(short *)(wrapper+0x09) = __djgpp_ds_alias;				\
+  *(unsigned short *)(wrapper+0x09) = __djgpp_ds_alias;			\
   *(long  *)(wrapper+0x0F) = (long) stack + 8;				\
   *(long  *)(wrapper+0x15) = (long) stack + 4;				\
   *(long  *)(wrapper+0x1E) = (long) stack + 4;				\
-  *(long  *)(wrapper+0x2A) = (long) stack + stack_length;		\
-  *(long  *)(wrapper+0x3A) = info->pm_offset - ((long)wrapper + 0x3E);	\
+  *(long  *)(wrapper+0x2A) = (long) stack + (long) stack_length;	\
+  *(long  *)(wrapper+0x3A) = (long) info->pm_offset - ((long)wrapper + 0x3E);	\
   *(long  *)(wrapper+0x46) = (long) stack + 4
 
   FILL_INT_WRAPPER();
 
   *(long  *)(wrapper+0x56) = (long) wrapper + 0x5B;
-  *(long  *)(wrapper+0x5B) = pm_int.offset32;
-  *(short *)(wrapper+0x5F) = pm_int.selector;
+  *(unsigned long  *)(wrapper+0x5B) = pm_int.offset32;
+  *(unsigned short *)(wrapper+0x5F) = pm_int.selector;
 
-  pm_int.offset32 = (int)wrapper;
-  pm_int.selector = _my_cs();
-  __dpmi_set_protected_mode_interrupt_vector(vector, &pm_int);
+  pm_int.offset32 = (unsigned long) wrapper;
+  pm_int.selector = (unsigned short) _my_cs();
+  (void) __dpmi_set_protected_mode_interrupt_vector(vector, &pm_int);
   return 0;
 }
 
@@ -223,8 +224,8 @@ static int _go32_dpmi_allocate_iret_wrapper_with_stack(_go32_dpmi_seginfo *info,
 
   FILL_INT_WRAPPER();
 
-  info->pm_offset = (int)wrapper;
-  info->pm_selector = _my_cs();
+  info->pm_offset = (unsigned long) wrapper;
+  info->pm_selector = (unsigned short) _my_cs();
   return 0;
 }
 
@@ -246,4 +247,5 @@ int _go32_dpmi_free_iret_wrapper(_go32_dpmi_seginfo *info)
   return 0;
 }
 
+/*lint -restore */
 #endif

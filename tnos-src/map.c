@@ -395,12 +395,12 @@ static unsigned char map[] = {
 		| STATS_TFC_VAL
 #endif
 
-#ifdef SWATCH
-		| SWATCH_VAL
+#ifdef BOOTPSERVER
+		| BOOTPSERVER_VAL
 #endif
 
-#ifdef STKTRACE
-		| STKTRACE_VAL
+#ifdef UNUSED1
+		| UNUSED1_VAL
 #endif
 	, 0			/* byte 12 */
 
@@ -437,16 +437,16 @@ static unsigned char map[] = {
 #endif
 	, 0			/* byte 13 */
 
-#ifdef XSPAWN
-		| XSPAWN_VAL
+#ifdef BROWSER
+		| BROWSER_VAL
 #endif
 
-#ifdef MULTITASK
-		| MULTITASK_VAL
+#ifdef BOOTPCLIENT
+		| BOOTPCLIENT_VAL
 #endif
 
-#ifdef UMB
-		| UMB_VAL
+#ifdef UNUSED2
+		| UNUSED2_VAL
 #endif
 
 #ifdef SCREENSAVER
@@ -585,6 +585,10 @@ static unsigned char map[] = {
 		| MONITOR_VAL
 #endif
 	
+#ifdef FORTH
+		| FORTH_VAL
+#endif
+
 };
 
 
@@ -595,5 +599,5 @@ int k;
 	printf ("Features map: ");
 	for (k = 0; k < MAPLENGTH; k++)
 		printf ("%02x", map[k]);
-	putchar ('\n');
+	(void) putchar ('\n');		/*lint !e740 !e415 */
 }

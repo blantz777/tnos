@@ -4,14 +4,13 @@
 /* Mods by PA0GRI */
 #include "global.h"
 #include "commands.h"
+#ifndef MSDOS
 #include <time.h>
-#include "icmp.h"
-#ifdef MSDOS
-#include "timer.h"
 #endif
+#include "icmp.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: icmpcmd.c,v 1.15 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: icmpcmd.c,v 1.18 1997/01/18 16:13:20 root Exp root $";
 #endif
 
 static int pingcmd (int argc, char *argv[], void *p);
@@ -39,29 +38,29 @@ static void pinghdr (struct session * sp, struct ping * ping, time_t * start);
 #define pinghdrstr2	__STR(9)
 
 #else /* CATALOG */
-static const char DFAR tracingis[] = "ICMP Tracing is %d\n";
-static const char DFAR tracemodes[] = "Trace modes are: 0|1|2\n";
-static const char DFAR echostr[] = "ICMP echo response accept";
-static const char DFAR ttlstr[] = "Ttl time exceed reply";
-static const char DFAR resolving[] = "Resolving %s... ";
-static const char DFAR pinging[] = "Pinging %s... Press <CR> to abort...\n";
-static const char DFAR pingaborted[] = "%s: ping aborted by user after %d seconds\n";
-static const char DFAR pingtimeout[] = "%s: no response after 120 seconds\n";
-static const char DFAR pinghdrstr1[] = "Pinging %s (%s); data %d interval %lu ms:\n    since %s";
-static const char DFAR pinghdrstr2[] = "      sent      rcvd    %%       rtt   avg rtt      mdev     received\n";
+static const char tracingis[] = "ICMP Tracing is %d\n";
+static const char tracemodes[] = "Trace modes are: 0|1|2\n";
+static const char echostr[] = "ICMP echo response accept";
+static const char ttlstr[] = "Ttl time exceed reply";
+static const char resolving[] = "Resolving %s... ";
+static const char pinging[] = "Pinging %s... Press <CR> to abort...\n";
+static const char pingaborted[] = "%s: ping aborted by user after %d seconds\n";
+static const char pingtimeout[] = "%s: no response after 120 seconds\n";
+static const char pinghdrstr1[] = "Pinging %s (%s); data %d interval %lu ms:\n    since %s";
+static const char pinghdrstr2[] = "      sent       rcvd     %%        rtt    avg rtt       mdev     received\n";
 
 #endif /* CATALOG */
 
 
-static const char DFAR statstr1[] = "(%2u)%-20s%10lu";
-static const char DFAR statstr2[] = "     (%2u)%-20s%10lu\n";
-static const char DFAR pingfmt[] = "%10lu%10lu%5lu%10lu%10lu%10lu     %8.8s\n";
-static const char DFAR pingrtt[] = "%s: rtt %lu\n";
+static const char statstr1[] = "(%2u)%-20s%10lu";
+static const char statstr2[] = "     (%2u)%-20s%10lu\n";
+static const char pingfmt[] = "%10lu %10lu %5lu %10lu %10lu %10lu     %8.8s\n";
+static const char pingrtt[] = "%s: rtt %lu\n";
 
-int currentPing;
+static int currentPing = 0;
 
 
-static struct cmds DFAR Icmpcmds[] =
+static struct cmds Icmpcmds[] =
 {
 	{ "echo",	doicmpec,		0, 0, NULLCHAR},
 	{ "status",	doicmpstat,		0, 0, NULLCHAR},
@@ -72,7 +71,6 @@ static struct cmds DFAR Icmpcmds[] =
 
 
 int Icmp_trace;
-int Icmp_SQ = 1;
 static int Icmp_echo = 1;
 
 
@@ -198,7 +196,9 @@ int usesession = 0;
 	}
 	if (usesession)
 		sp->s = s;	/*lint !e613 */
+
 	tprintf (resolving, argv[1]);
+
 	if ((ping.target = resolve (argv[1])) == 0) {
 		tprintf (Badhost, argv[1]);
 		if (usesession) {
@@ -243,7 +243,7 @@ int usesession = 0;
 					tprintf (pingaborted, argv[1], k);
 					break;
 				}
-				mspause (1000L);
+				(void) kpause (1000L);
 			}
 			currentPing = 0;
 			if (k == 120)
@@ -375,12 +375,12 @@ struct ping *ping;
 		for (;;) {
 			pingem (s, ping->target++, 0, MAXINT16, ping->len);
 			ping->sent++;
-			mspause (ping->interval);
+			(void) kpause (ping->interval);
 		}
 	} else {
 		for (;;) {
 			pingem (s, ping->target, (int16) ping->sent++, (int16) s, ping->len);
-			mspause (ping->interval);
+			(void) kpause (ping->interval);
 		}
 	}
 }

@@ -9,11 +9,11 @@
 #include "files.h"
 
 #if !defined(_lint)
-static char _rcsid[] OPTIONAL = "$Id: reject.c,v 1.8 1996/08/29 12:11:16 root Exp root $";
+static char _rcsid[] OPTIONAL = "$Id: reject.c,v 1.9 1996/12/23 22:44:37 root Exp root $";
 #endif
 
 #ifdef TEST
-void pwait (void *v)
+void kwait (void *v)
 {
 }
 
@@ -126,7 +126,7 @@ int xfwd = 0;
 			break;
 	}	
 	while (fgets (buf, sizeof (buf), fp) != NULLCHAR) {
-		pwait (NULL);
+		kwait (NULL);
 		if(*buf == '#')		/* skip commented lines */
 			continue;
 		rip (buf);

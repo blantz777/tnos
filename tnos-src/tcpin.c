@@ -16,7 +16,7 @@
 #include "icmp.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: tcpin.c,v 1.16 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: tcpin.c,v 1.17 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 static void update (struct tcb * tcb, struct tcp * seg, int16 length);
@@ -802,7 +802,7 @@ add_reseq (struct tcb *tcb, char tos, struct tcp *seg, struct mbuf *bp, int16 le
 register struct reseq *rp, *rp1;
 
 	/* Allocate reassembly descriptor */
-	if ((rp = (struct reseq *) malloc (sizeof (struct reseq))) == NULLRESEQ) {
+	if ((rp = (struct reseq *) mallocw (sizeof (struct reseq))) == NULLRESEQ) {
 		/* No space, toss on floor */
 		free_p (bp);
 		return;

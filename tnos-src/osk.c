@@ -26,7 +26,7 @@
 #include "dirutil.h"
 #include "pc.h"
 #include <modes.h>
-#include "i8250.h"
+#include "n8250.h"
 #include <sgstat.h>
 #include <time.h>
 
@@ -34,7 +34,7 @@
 #define	DEL	0x7f
 
 #ifndef MSDOS
-static char rcsid[] OPTIONAL = "$Id: osk.c,v 1.8 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: osk.c,v 1.11 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 static int kbchar (void);
@@ -228,7 +228,7 @@ int c;
 #endif
 	}
 	if(sig){
-		psignal(&Keyboard,0);
+		ksignal(&Keyboard,0);
 	}
 }
 
@@ -238,7 +238,7 @@ kbchar()
 int c;
 
 	while(Keyboard.cnt == 0)
-		pwait(&Keyboard);
+		kwait(&Keyboard);
 	Keyboard.cnt--;
 	c = *Keyboard.rp++;
 	if(Keyboard.rp == &Keyboard.buf[KBSIZE])
@@ -586,7 +586,7 @@ ctick()
 		if(WDCurr-- == 0)
 			sysreset();	
 	Tick++;
-	psignal(&Tick,1);
+	ksignal(&Tick,1);
 }
 /* Called from the timer process on every tick. NOTE! This function
  * can NOT be called at interrupt time because it calls the BIOS
@@ -704,14 +704,14 @@ void *v2;
 	struct session *sp;
 
 	/* This is very tricky code. Because the value of "Current" can
-	 * change any time we do a pwait, we have to be careful to detect
+	 * change any time we do a kwait, we have to be careful to detect
 	 * any change and go back and start again.
 	 */
 	for(;;){
 		sp = Current;
 
 		if(sp->morewait){
-			pwait(&sp->row);
+			kwait(&sp->row);
 			if(sp != Current || sp->row <= 0){
 				/* Current changed value, or the user
 				 * hasn't really hit a key
@@ -733,7 +733,7 @@ void *v2;
 			/* the alert() in swapscreen will cause this to
 			 * return EOF when current changes
 			 */
-			pwait(NULL);	/* Prevent a nasty loop */
+			kwait(NULL);	/* Prevent a nasty loop */
 			continue;
 		}
 #ifdef SCREENSAVER
@@ -1026,7 +1026,7 @@ char *cp;
 	timep->ti_hund = *cp;
 }
 
-int dirps ()
+int disable ()
 {
 }
 
@@ -1230,9 +1230,9 @@ void *v2;
 	if (!UseCurses)
 		return;
 	for(;;){
-		mspause(500L);	/* Run displayStatLine every 1/2 second */
+		kpause(500L);	/* Run displayStatLine every 1/2 second */
 		displayStatLine (0, 1);
-		mspause(500L);	/* and run the rest every second */
+		kpause(500L);	/* and run the rest every second */
 		displayStatLine (0, 0);
 #ifdef SCREENSAVER
 		screensaver ();

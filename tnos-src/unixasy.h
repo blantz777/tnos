@@ -46,8 +46,7 @@ struct asy
     struct proc *poller;	/* G8BPQ poll process */
 };
 
-extern int Nasy;		/* Actual number of asynch lines */
-extern struct asy Asy[];
+extern struct asy *Asy;
 
 extern int carrier_detect (int);
 

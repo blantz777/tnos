@@ -1,4 +1,5 @@
 #include "global.h"
+#ifdef TCPGATE
 #include "ctype.h"
 
 #ifdef UNIX
@@ -8,10 +9,9 @@
 #include "bldsaddr.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: bldsaddr.c,v 1.8 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: bldsaddr.c,v 1.9 1996/12/23 20:37:36 root Exp root $";
 #endif
 
-#ifdef TCPGATE
 static union {
 	struct sockaddr sa;
 	struct sockaddr_in si;

@@ -8,8 +8,10 @@
 #include "iface.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ax25user.c,v 1.9 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ax25user.c,v 1.11 1997/01/18 16:13:20 root Exp root $";
 #endif
+
+void reset_all_ax25 (void);
 
 
 /*lint -esym(18,open_ax25) */
@@ -37,10 +39,7 @@ char remtmp[AXALEN];
 		return NULLAX25;/* Only one to a customer */
 	if (axp == NULLAX25 && (axp = cr_ax25 (local, theremote, iface)) == NULLAX25)
 		return NULLAX25;
-#if 0
-	memcpy(axp->theremote,theremote,AXALEN);
-	memcpy(axp->local,local,AXALEN);
-#endif
+
 	axp->iface = iface;
 	axp->window = window;
 	axp->r_upcall = r_upcall;
@@ -229,6 +228,16 @@ struct ax25_cb *axp;
 	if (upcall != (void (*)(struct ax25_cb *, int)) s_ascall)
 		del_ax25 (axp);
 	return 0;
+}
+
+
+
+/* Display AX.25 link level control blocks */
+void
+reset_all_ax25 (void)
+{
+	while (Ax25_cb != NULLAX25)
+		(void) reset_ax25 (Ax25_cb);
 }
 
 #endif

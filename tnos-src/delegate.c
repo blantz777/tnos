@@ -2,18 +2,20 @@
 #ifdef DELEGATE
 #include "ctype.h"
 #include "commands.h"
+#ifndef MSDOS
 #include <time.h>
+#endif
 #include "mailbox.h"
 #include "files.h"
 #include "delegate.h"
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: delegate.c,v 1.14 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: delegate.c,v 1.16 1996/12/23 22:44:37 root Exp root $";
 #endif
 
-extern int unlink (const char *);
 static void send_delegate_log (char *name);
+static int read_delegate (struct delegate *del, const char *to);
 
 
 int
@@ -61,7 +63,7 @@ int notified = 0;
 		fclose (reply);
 	}
 
-	pwait (NULL);
+	kwait (NULL);
 	if (del.notify)	{
 		if (!notified)	{
 			reply = tmpfile();
@@ -91,7 +93,7 @@ int notified = 0;
 					sprintf(buf,"%s/%s.sig",Signature,to);
 					if((msg = fopen(buf,READ_TEXT)) != NULLFILE)		{
 						while(fgets(buf,1020,msg) != NULLCHAR)	{
-							pwait (NULL);		/* just to be nice to others */
+							kwait (NULL);		/* just to be nice to others */
 							fputs(buf,reply);
 						}
 						fclose (msg);
@@ -309,7 +311,7 @@ int intheentry = 0;
 }
 
 
-int
+static int
 read_delegate (del, to)
 struct delegate *del;
 const char *to;

@@ -7,9 +7,6 @@
  * Mods by PA0GRI
  */
 #include "global.h"
-#if defined(MSDOS) || defined(BSD)
-#include <errno.h>
-#endif
 #include "mbuf.h"
 #include "proc.h"
 #include "netuser.h"
@@ -20,7 +17,7 @@
 #include "rspf.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: rspf.c,v 1.16 1996/09/21 18:38:12 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: rspf.c,v 1.19 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 #ifdef RSPF
@@ -117,7 +114,7 @@ int cmd;
 
 	for ( ; ; ) {
 		if (Rspfinq == NULLBUF)
-			pwait (&Rspfinq);
+			kwait (&Rspfinq);
 		bp = dequeue (&Rspfinq);	/* at least 5 bytes */
 		cmd = PULLCHAR (&bp);	/*lint !e506 * get internal event indicator */
 		(void) pullup (&bp, (unsigned char *) &source, sizeof (source));
@@ -464,7 +461,7 @@ struct rspfadj *adj;
 struct sockaddr_in from;
 struct mbuf *bp;
 
-	mspause (((ptol (p) & 7) + 1) * 1000L);	/* Pause for 1 to 8 seconds */
+	(void) kpause (((ptol (p) & 7) + 1) * 1000L);	/* Pause for 1 to 8 seconds */
 	adj = (struct rspfadj *) p;
 	adj->timer.func = rspfevent;	/* Fill in timer values */
 	adj->timer.arg = (void *) &adj->timer;
@@ -479,13 +476,13 @@ struct mbuf *bp;
 	for (pcnt = 0; pcnt < Rspfpingmax; ++pcnt) {
 		pingem (s, adj->addr, 0, (int16) s, 0);
 		/* Now collect the reply */
-		alarm (60 * 1000L);	/* Let each ping timeout after 60 seconds */
+		kalarm (60 * 1000L);	/* Let each ping timeout after 60 seconds */
 		for ( ; ; ) {
 			if (recv_mbuf (s, &bp, 0, (char *) &from, &fromlen) == -1) {
 				if (errno == EALARM) {	/* We timed out */
 					break;
 				}
-				alarm (0);
+				kalarm (0);
 				adj->state = (char) oldstate;
 				close_s (s);
 				--Nrspfproc;
@@ -498,7 +495,7 @@ struct mbuf *bp;
 			(unsigned long) adj->addr || icmp.args.echo.id != s)
 				/* Ignore other people's responses */
 				continue;
-			alarm (0);
+			kalarm (0);
 			if (++adj->okcnt == 1)
 				goodbadnews (adj);	/* Good news */
 			close_s (s);
@@ -719,10 +716,10 @@ int nodecnt = 1;
 	if (adj->seq == 0 && rr_lookup (adj->addr) == NULLRROUTER) {
 		if (adj->state != RSPF_SUSPECT)	/* running in RSPF process, give up */
 			return;
-		alarm (15 * 1000);	/* wait for an Update */
-		if (pwait (adj) == EALARM)
+		kalarm (15 * 1000);	/* wait for an Update */
+		if (kwait (adj) == EALARM)
 			return;	/* still no sign of RSPF activity from the adjacency */
-		alarm (0);
+		kalarm (0);
 	}
 	++adj->okcnt;		/* we don't want to get here again */
 	if ((bp = makeownupdate (adj->addr, 1)) == NULLBUF)
@@ -883,7 +880,7 @@ struct rspfnodeh nodeh;
 struct rspflinkh linkh;
 struct rspfpacketh pkth;
 struct mbuf *tbp, *tmp, *bpq = NULLBUF;
-int n, nodecnt, linkcnt, adjcnt, nodemax, sync;
+int n, nodecnt, linkcnt, adjcnt, nodemax, thesync;
 char *cp = NULLCHAR, fragn = 1;
 
 	if (mtu < RSPFPKTLEN + RSPFNODELEN || bp == NULLBUF) {
@@ -901,7 +898,7 @@ char *cp = NULLCHAR, fragn = 1;
 		n = min (mtu, tmpint);	/* length of this packet */
 		n -= RSPFPKTLEN;
 		tbp = NULLBUF;
-		sync = 0;
+		thesync = 0;
 		if (adjcnt) {
 			tbp = ambufw ((int16) min (adjcnt * 5, n / 5 * 5));
 			tbp->cnt = tbp->size;
@@ -934,7 +931,7 @@ char *cp = NULLCHAR, fragn = 1;
 				if ((n -= RSPFNODELEN) < 0)
 					break;
 				if (nodecnt == nodes)	/* Set the sync octet */
-					sync = len_p (tbp) + 4;
+					thesync = len_p (tbp) + 4;
 				(void) ntohrspfnode (&nodeh, &bp);
 				linkcnt = nodeh.links;
 				tmp = htonrspfnode (&nodeh, NULLBUF);
@@ -947,7 +944,7 @@ char *cp = NULLCHAR, fragn = 1;
 		pkth.fragn = uchar(fragn++);	/* The fragment number */
 		pkth.fragtot = 0;	/* The total number of fragments */
 		pkth.csum = 0;	/* The checksum */
-		pkth.sync = uchar(sync < 256 ? sync : 0);	/* The sync octet */
+		pkth.sync = uchar(thesync < 256 ? thesync : 0);	/* The sync octet */
 		pkth.nodes = uchar(nodemax);	/* The number of nodes in envelope */
 		pkth.envid = Envelopeid;	/* The envelope-ID */
 		tmp = htonrspf (&pkth, tbp);	/* add packet header */
@@ -1426,7 +1423,7 @@ int16 offset = 0;
 		++Rspf_stat.noadjupdate;
 		Keeprouter += 2;
 	} else
-		psignal (adj, 1);	/* alert anyone waiting for the update */
+		ksignal (adj, 1);	/* alert anyone waiting for the update */
 	while (offset < len_p (bp)) {
 		if (adjcnt) {
 			if (dup_p (&tmp, bp, offset, 5) == 5) {

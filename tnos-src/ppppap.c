@@ -23,12 +23,9 @@
 #include "files.h"
 #include "trace.h"
 #include "main.h"
-#ifdef BSD
-#include <errno.h>
-#endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ppppap.c,v 1.13 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ppppap.c,v 1.16 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 #ifdef PPP
@@ -179,7 +176,7 @@ int wait_code = 0;
 		}
 		/* send pap request */
 		(void) fsm_sendreq (fsm_p);
-		wait_code = pwait (pap_p);
+		wait_code = kwait (pap_p);
 
 		/* show ack/nak reply */
 		if (wait_code != EABORT && pap_p->message != NULLCHAR)
@@ -192,7 +189,7 @@ int wait_code = 0;
 
 	/* clean up */
 	if (wait_code != EABORT)
-		mspause (10000L);
+		(void) kpause (10000L);
 
 	freesession (sp);
 	pap_p->pp = NULLPROC;
@@ -507,7 +504,7 @@ struct config_hdr hdr;
 				free (pap_p->password);
 				pap_p->password = NULLCHAR;
 
-				psignal (pap_p, 1);
+				ksignal (pap_p, 1);
 			}
 			break;
 
@@ -537,12 +534,12 @@ struct pap_s *pap_p = fsm_p->pdv;
 	if (fsm_p->retry > 0) {
 		free (pap_p->message);
 		pap_p->message = strdup ("Request timeout");
-		psignal (pap_p, 1);
+		ksignal (pap_p, 1);
 	} else {
 		free (pap_p->message);
 		pap_p->message = strdup ("Request retry exceeded");
-		psignal (pap_p, 1);
-		pwait (NULL);
+		ksignal (pap_p, 1);
+		kwait (NULL);
 		fsm_log (fsm_p, "Request retry exceeded");
 		pap_shutdown (fsm_p);
 	}

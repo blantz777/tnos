@@ -15,9 +15,10 @@
 #include "ctype.h"
 #endif
 
-#ifndef _PROC_H
-struct session;
+#ifndef _TIME_H
+#include <time.h>
 #endif
+
 
 struct screen {
     struct sessmgr_sw *sessmgr;	/* session manager */
@@ -103,6 +104,15 @@ extern void detach_all_asy (void);
 extern "C" {
 #endif
 
+#ifndef _UNIXTM_H
+extern long dostounix (struct date *, struct time *);
+#endif
+#ifndef _SYS_STAT_H
+extern int mkdir (const char *pthname, mode_t mode);
+#endif
+#ifdef __FreeBSD__
+#include <unistd.h>
+#else
 extern int getpid (void);
 extern int unlink (const char *);
 extern int fork (void);
@@ -113,10 +123,10 @@ extern int close (int);
 extern int access (const char *, int);
 extern int write (int, const void *, unsigned);
 extern char *getcwd (char *, int);
-extern void *sbrk (unsigned long);
 extern int pipe (int *);
 extern int execv (const char *, const char **);
 extern int rmdir (const char *);
+#endif
 #if 0
 extern int kill (pid_t, int);
 extern char *strdup (const char *);

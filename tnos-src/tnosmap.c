@@ -7,10 +7,16 @@
 #include "map.h"
 
 
-#define CHECKFOR(y)	if (string[y##_OFF] & y##_VAL)	puts (#y)
+#define CHECKFOR(y)	if (string[y##_OFF] & y##_VAL)	printf (format, #y)
+
+#define PLAIN	0
+#define HEADER	1
+#define CONFIG	2
 
 unsigned char string[MAPLENGTH + 1];
 
+char const *format = "%s\n";
+char const *format2 = "%s\t%d\n";
 
 void
 main (int argc, char *argv[])
@@ -20,7 +26,21 @@ char *tmp;
 unsigned char *cp;
 char buf[3];
 int ch;
+int mode = PLAIN;
 
+	if (argc > 1 && !strcmp (argv[1], "-c"))	{
+		format = "set %s\t1\n";
+		format2 = "set %s\t%d\n";
+		argc--;
+		++argv;
+		mode = CONFIG;
+	} else if (argc > 1 && !strcmp (argv[1], "-h"))	{
+		format = "#define %s\t1\n";
+		format2 = "#define %s\t%d\n";
+		argc--;
+		++argv;
+		mode = HEADER;
+	}
 	if (argc == 4 && !strcmp (argv[1], "Features") && !strcmp (argv[2], "map:"))
 		index = 3;
 	tmp = argv[index];
@@ -50,6 +70,9 @@ int ch;
 	CHECKFOR(AXUI);
 	CHECKFOR(BBSEXPORT);
 	CHECKFOR(BBSIMPORT);
+	CHECKFOR(BOOTPCLIENT);
+	CHECKFOR(BOOTPSERVER);
+	CHECKFOR(BROWSER);
 	CHECKFOR(CALLBOOK);
 	CHECKFOR(CALLCLI);
 	CHECKFOR(CALLSERVER);
@@ -71,6 +94,7 @@ int ch;
 	CHECKFOR(FIFOSERVER);
 	CHECKFOR(FILECMDS);
 	CHECKFOR(FOQ_CMDS);
+	CHECKFOR(FORTH);
 	CHECKFOR(FTPTDISC);
 	CHECKFOR(GATECMDS);
 	CHECKFOR(GPS);
@@ -96,7 +120,6 @@ int ch;
 	CHECKFOR(MBFWD);
 	CHECKFOR(MBXTDISC);
 	CHECKFOR(MONITOR);
-	CHECKFOR(MULTITASK);
 	CHECKFOR(NETROM);
 	CHECKFOR(NNTPFILTER);
 	CHECKFOR(NNTPS);
@@ -148,10 +171,8 @@ int ch;
 	CHECKFOR(STATS);
 	CHECKFOR(STATS_TFC);
 	CHECKFOR(STATS_USE);
-	CHECKFOR(STKTRACE);
 	CHECKFOR(STRICT_CALL);
 	CHECKFOR(STRICT_HTTPCALL);
-	CHECKFOR(SWATCH);
 	CHECKFOR(TCPACCESS);
 	CHECKFOR(TCPGATE);
 	CHECKFOR(TERMSERVER);
@@ -161,7 +182,6 @@ int ch;
 	CHECKFOR(TRANSLATE);
 	CHECKFOR(TTYCALL);
 	CHECKFOR(TUTOR);
-	CHECKFOR(UMB);
 	CHECKFOR(UNIX_SOCKETS);
 	CHECKFOR(USEPOP3);
 	CHECKFOR(USERLOG);
@@ -172,5 +192,16 @@ int ch;
 	CHECKFOR(XFWD);
 	CHECKFOR(XMODEM);
 	CHECKFOR(XSERVER);
-	CHECKFOR(XSPAWN);
+
+	CHECKFOR(UNUSED1);
+	CHECKFOR(UNUSED2);
+
+	if (mode != PLAIN)	{
+		printf (format2, "MTHRESH", 16384);
+		printf (format2, "NROWS", 25);
+		printf (format2, "NIBUFS", 10);
+		printf (format2, "IBUFSIZE", 1024);
+		printf (format2, "NSESSIONS", 20);
+		printf (format2, "DEFNSOCK", 40);
+	}
 }

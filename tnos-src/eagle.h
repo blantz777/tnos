@@ -21,7 +21,7 @@
 #define INTMASK 0x21		/* Intel 8259 interrupt controller mask */
 
 struct EGTAB {
-	INTERRUPT (*oldvec) (void);	/* Original interrupt vector contents */
+	void (*oldvec) (void);	/* Original interrupt vector contents */
 	int16 addr;		/* Base I/O address */
 	unsigned vec;		/* Vector */
 	long ints;		/* Interrupt count */
@@ -124,6 +124,6 @@ struct baudrate {
 void egint (int dev);
 
 /* In eaglevec.asm: */
-INTERRUPT eg0vec (void);
+void eg0vec (void);
 
 #endif	/* _EAGLE_H */

@@ -114,7 +114,6 @@ extern struct session *Command;		/* Pointer to command session */
 void freesession (struct session *sp);
 struct session *sessptr (char *cp);
 struct session *newsession (const char *name,int type,int split);
-void upload (int unused,void *sp1,void *p);
 extern char TooManySessions[];
 
 /* In pc.c: */
@@ -122,7 +121,6 @@ extern char TooManySessions[];
 void swapscreen (struct session *old,struct session *new);
 #endif
 
-extern int16 Lport;
 #define	ALERT_EOF	1
 
 

@@ -11,12 +11,9 @@
 #include "smtp.h"
 #include "usock.h"
 #include "mailbox.h"
-#ifdef BSD
-#include <errno.h>
-#endif
   
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: look.c,v 1.14 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: look.c,v 1.15 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 static void look_input (int unused,void *p1,void *p2);

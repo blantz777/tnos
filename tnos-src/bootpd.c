@@ -18,6 +18,7 @@
 
 
 #include "global.h"
+#ifdef BOOTPSERVER
 #include <sys/stat.h>
 #include <time.h>
 #include "bootp.h"
@@ -26,7 +27,7 @@
 #include "udp.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: bootpd.c,v 1.11 1996/09/02 04:53:58 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: bootpd.c,v 1.13 1997/01/19 21:13:05 root Exp root $";
 #endif
 
 void bootpd (struct iface *iface, struct udp_cb *sock, int16 cnt);	/*lint !e15 */
@@ -40,8 +41,6 @@ struct host hosts[MHOSTS + 1];
 int Nhosts = 0;			/* current number of hosts */
 
 uint32 bp_DefaultDomainNS[BP_MAXDNS] = { 0 };
-
-struct bootpd_stat Bootpd_stat;
 
 const char *ArpNames[] =
 {
@@ -60,9 +59,10 @@ const char *ArpNames[] =
 static int bootpd_recv (struct udp_cb *sock, struct bootp *bootp);
 static void sendreply (struct bootp *bp, struct iface *iface);
 static void vend_fill (char *vend, struct iface *iface, struct host *hp);
-static void vend_print (char *vend);
 static void bootpd_request (struct bootp *rq, struct iface *iface);
-
+#if 0
+static void vend_print (char *vend);
+#endif
 
 
 /* The bootp server. */
@@ -100,9 +100,6 @@ struct socket fsock;
 struct mbuf *bp;
 int len;
 
-	/* increment the rcvd cnt */
-	Bootpd_stat.rcvd++;
-
 	/* receive the packet */
 	len = recv_udp (sock, &fsock, &bp);
 	if (len == -1)
@@ -111,7 +108,6 @@ int len;
 
 	/* check length of packet */
 	if (len < (int) sizeof (struct bootp)) {
-		Bootpd_stat.bad_size++;
 		bootp->op = 0;
 		free_p (bp);
 		return -1;
@@ -122,7 +118,6 @@ int len;
 	free_p (bp);
 
 	if (bootp->op != BOOTREPLY && bootp->op != BOOTREQUEST) {
-		Bootpd_stat.bad_op++;
 		bootp->op = 0;
 		return -1;
 	}
@@ -266,8 +261,11 @@ struct arp_type *at;
 
 
 
+#if 0
+static void bootp_print_packet (struct bootp *bp);
+
 /* Print the bootp structure. */
-void
+static void
 bootp_print_packet (struct bootp *bp)
 {
 	bp_log ("Packet op code........................%d\n", bp->op);
@@ -354,6 +352,7 @@ int i;
 		}
 
 }
+#endif
 
 
 
@@ -483,3 +482,5 @@ unsigned char *cp;
 
 	(void) ip_send (iface->addr, faddr, UDP_PTCL, 0, 0, buf, length, 0, 0);
 }
+
+#endif	/* BOOTPSERVER */

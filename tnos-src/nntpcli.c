@@ -46,7 +46,7 @@
 #include "hardware.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: nntpcli.c,v 1.16 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: nntpcli.c,v 1.18 1996/12/23 22:44:37 root Exp root $";
 #endif
 
 #define NNTPMAXLEN	512
@@ -64,9 +64,7 @@ struct nntpservers {
 #define MAXGROUPDIRS 10
 
 extern int Smtpquiet;
-#ifndef MSDOS
 extern int mkdir (const char *pathname, mode_t mode);
-#endif
 
 struct grouploc {
 	char *prefix;        /* e.g. comp, rec, net, talk, alt ... */
@@ -110,7 +108,7 @@ static int dondir (int argc,char *argv[],void *p);
 	4 - actual received articles displayed
  */
 
-static struct cmds DFAR Nntpcmds[] = {
+static struct cmds Nntpcmds[] = {
 	{ "addserver",	doadds,		0, 3, "nntp addserver <nntpserver> <interval>" },
 	{ "directory",	dondir,		0, 0, NULLCHAR },
 	{ "dropserver",	dodrops,	0, 2, "nntp dropserver <nntpserver>" },
@@ -521,7 +519,7 @@ void *v1 OPTIONAL;
 				i = 1;
 				break;
 			}
-			pwait(NULL);
+			kwait(NULL);
 		}
 		if(i == 0) {		/* not found, get the article */
 			if(getarticle(s,tbuf) == -1) {
@@ -670,10 +668,10 @@ char *msgid;
 	newgl[0] = '\0';
 	while(fgets(buf,NNTPMAXLEN,tmpf) != NULLCHAR) {
 		if(strncmp(buf,Hdrs[FROM],6) == 0) {
-			struct timeb tb;
-			ftime(&tb);
+			struct time_t t;
+			(void) time(&t);
 			rip(&buf[6]);
-			sprintf(froml,"From %s %ld\n",&buf[6], tb.time);
+			sprintf(froml,"From %s %ld\n",&buf[6], t);
 			if(newgl[0] != '\0')
 				break;
 		}

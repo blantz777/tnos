@@ -4,7 +4,7 @@
 #include "ctype.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: cleanup.c,v 1.5 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: cleanup.c,v 1.6 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 int main (int argc, char *argv[]);
@@ -25,6 +25,8 @@ char buf[256], *cp, *cp2, *cp3;
 int nope;
 int didone;
 char c;
+char *name, *bbs, *realname, *date, *more, *options;
+char outgoing[256], tempstr[2];
 
 	/* Save old defaults file to backup */
 	unlink(UDefbak);
@@ -36,12 +38,16 @@ char c;
         		return 0;
         	}
        	        while(fgets(buf,sizeof(buf),tfile) != NULLCHAR)	{
+			printf ("< %s", buf);
 			cp = strchr (buf, ' ');
+			if (!cp)
+				continue;
 			*cp++ = 0;
-			cp2 = buf;
+			bbs = cp;
+			cp2 = name = buf;
 			nope = 0;
 			while (*cp2)	{
-				if (!isalnum (*cp2))	{
+				if (!isalnum (*cp2) || !isascii(*cp2))	{
 					nope = 1;
 					break;
 				}
@@ -50,56 +56,148 @@ char c;
 			if (nope)
 				continue;
 
+			if (strlen (name) == 1)
+				continue;
+
 			/* write user name */
-			fputs (buf, Ufile);
-			fputc (' ', Ufile);
-			cp2 = strchr (cp, ' ');
+			strcpy (outgoing, name);
+			strcat (outgoing, " ");
+
+			if (*bbs != '@')
+				continue;
+
+			cp2 = strchr (bbs, ' ');
+			if (!cp2)
+				continue;
 			*cp2++ = 0;
-			cp3 = strchr (&cp[1], '@');
+			realname = cp2;
+
+			/* look for a second '@' */
+			cp3 = strchr (&bbs[1], '@');
 			if (cp3)
 				*cp3 = 0;
-			cp3 = strchr (cp, '.');
+
+			/* look for a '.' (haddress) */
+			cp3 = strchr (bbs, '.');
 			if (cp3)
 				*cp3 = 0;
+
+			nope = 0;
+			cp2 = &bbs[1];
+			if (*cp2 == '-')
+				cp2[1] = 0;
+			else	{
+				while (*cp2)	{
+					if (!isalnum (*cp2))	{
+						nope = 1;
+						break;
+					}
+					cp2++;
+				}
+				if (nope)
+					continue;
+			}
 
 			/* write home bbs */
-			fputs (cp, Ufile);
-			fputc (' ', Ufile);
-			while (*cp2 != '(')
-				cp2++;
-			cp = strchr (cp2, ')');
+			strcat (outgoing, bbs);
+			strcat (outgoing, " ");
+
+			if (*realname != '(')
+				continue;
+
+			cp = strchr (realname, ')');
+			if (!cp)
+				continue;
+
 			cp++;
 			c = *cp;
+			if (c != ' ')
+				continue;
 			*cp++ = 0;
+			date = cp;
+
+			cp2 = realname;
+			nope = 0;
+			while (*cp2)	{
+				if (!isascii(*cp2))	{
+					nope = 1;
+					break;
+				}
+				cp2++;
+			}
+			if (nope)
+				continue;
 
 			/* write realname */
-			fputs (cp2, Ufile);
-			fputc (' ', Ufile);
-			if (c != ' ')
-				*--cp = c;
-			cp2 = strchr (cp, ' ');
+			strcat (outgoing, realname);
+			strcat (outgoing, " ");
+
+			cp2 = strchr (date, ' ');
+			if (!cp2)
+				continue;
 			*cp2++ = 0;
+			more = cp2;
+
+			nope = 0;
+			cp2 = date;
+			while (*cp2)	{
+				if (!isdigit (*cp2))	{
+					nope = 1;
+					break;
+				}
+				cp2++;
+			}
+			if (nope)
+				continue;
 
 			/* write timestamp */
-			fputs (cp, Ufile);
-			fputc (' ', Ufile);
-			cp = strchr (cp2, ' ');
+			strcat (outgoing, date);
+			strcat (outgoing, " ");
+
+			cp = strchr (more, ' ');
+			if (!cp)
+				continue;
 			*cp++ = 0;
+			options = cp;
+
+			nope = 0;
+			cp2 = &more[1];
+			while (*cp2)	{
+				if (!isdigit (*cp2))	{
+					nope = 1;
+					break;
+				}
+				cp2++;
+			}
+			if (nope)
+				continue;
 
 			/* write more lines */
-			fputs (cp2, Ufile);
-			fputc (' ', Ufile);
+			strcat (outgoing, more);
+			strcat (outgoing, " ");
 
 			didone = 0;
+			cp = options;
+			tempstr[1] = 0;
+			nope = 0;
 			while (*cp)	{
 				if (*cp != ' ')	{
 					if (*cp == 'C' && didone)
-						fputc (' ', Ufile);
-					fputc (*cp, Ufile);
+						strcat (outgoing, " ");
+					*tempstr = *cp;
+					if (*cp != '\n' && !isupper (*cp))	{
+						nope = 1;
+						break;
+					}
+					strcat (outgoing, tempstr);
 					didone = 1;
 				}
 				cp++;
 			}
+			if (nope)
+				continue;
+			fputs (outgoing, Ufile);
+			printf ("> %s", outgoing);
                	}
                	fclose(tfile);
                	fclose(Ufile);

@@ -70,7 +70,9 @@ int recv_udp (struct udp_cb *up,struct socket *fsocket,struct mbuf **bp);
 int send_udp (struct socket *lsocket,struct socket *fsocket,char tos, char ttl,struct mbuf *data,int16 length,int16 id,char df);
 void udp_input (struct iface *iface,struct ip *ip,struct mbuf *bp,
 	int rxbroadcast);
+#ifdef MSDOS
 void udp_garbage (int drastic);
+#endif
 
 /* In udpcmd.c: */
 int st_udp (struct udp_cb *udp,int n);

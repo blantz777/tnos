@@ -1,4 +1,4 @@
-
+#
 # Makefile for Tampa Network Operating System (TNOS)
 #
 
@@ -33,11 +33,11 @@
 
 VERSION = 2
 RELEASE = 2
-LEVEL = 0
+LEVEL = 1
 
 # This defines whether this is a beta-test version or not. Make it blank
 # for release level compiles
-BETA = #-DBETA
+BETA = # -DBETA
 
 ifdef BETA
 # This is either 'a' for alpha, 'b' for beta, 'pl' for a interim patch
@@ -45,7 +45,7 @@ ifdef BETA
 SUBTYPE = b
 
 # This will be ignored for release level compiles
-SUBLEVEL = 3
+SUBLEVEL = 4
 endif
 
 VSTR = $(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)
@@ -126,12 +126,15 @@ CO		= co
 CI		= ci
 RCS		= rcs
 COFLAGS		= -q -M
+STRIP		= true
+COFF2EXE	= true
 TCL		= tclsh
 C2MAN		= c2man ${VERS} ${PATCHES} -DOPTIONAL="" -DUNIX -oman/man3 \
 		    -DNOSDIR=\"$(NOSDIR)\" ${ICURSES} ${ISQL} \
 		    "-MTNOS Development Manual"
 C2MAN_AUTO	= ${C2MAN}
 POSTPROCESS	= true
+CATALOGPADDING  = 0
 
 
 #######################
@@ -230,7 +233,7 @@ ISQL = -I/usr/local/Minerva/include
 # TNOS/Linux is much cleaner in this area, but there are some portability
 # warnings still (-Wtraditional) and some non-globally-prototyped functions.
 #
-WARNINGS = -W -Wall -Wpointer-arith -Wcast-qual -Wcast-align -Wtraditional \
+WARNINGS = -W -Wall -Wpointer-arith -Wcast-align -Wtraditional \
 	-Waggregate-return -Wstrict-prototypes -Wmissing-prototypes \
 	-Wnested-externs -Wcomment -Winline -Wid-clash-31 \
 	-Wwrite-strings $(TOUGHWARNINGS) $(OPTIONAL) # -Wconversion
@@ -310,11 +313,12 @@ NOS = tnos
 ###############
 
 #
-# This defines the root directory that you want TNOS installed into. You
-# *WILL* want to override this in 'make.inc', if you wish to install TNOS
+# These define the root directory that you want TNOS installed into. You
+# *WILL* want to override these in 'make.inc', if you wish to install TNOS
 # anywhere else but '/nos'.
 #
 NOSDIR = /nos
+NOSDIRSTR = /nos
 
 
 #
@@ -353,15 +357,13 @@ endif
 #                                                  #
 # No user overridable variables beyond this point! #
 #                                                  #
+# Don't touch! This means you!                     #
+#                                                  #
 ####################################################
 
 
-MISCEXE1 = buildcat buildctl checkcat ctlcheck 
-MISCEXE2 = deldep cnvfwd tnosmap
-MISCEXE  = $(MISCEXE1) $(MISCEXE2)
-CFLAGS = $(LTYPE) -DUNIX $(OPTIMIZE) $(DEBUG) $(PATCHES) $(WARNINGS) $(ICURSES) $(ISQL) $(VERS)
-CDEPFLAGS = -DUNIX $(PATCHES) $(ICURSES) $(ISQL)
-RCSFILELIST= *.[ch] *.tl *.asm *.[ch]pp *.dat *.in *.tcl *.chk *.hlp premake* makefile.* README* *make.inc* kbraw.s makeinc.dos
+CDEPFLAGS = $(LTYPE) -DUNIX $(ICURSES) $(ISQL)
+RCSFILELIST= *.[ch] *.dat *.in *.tcl *.chk *.hlp premake* makefile.* README* *make.inc* kbraw.s makeinc.dos
 
 
 
@@ -372,21 +374,7 @@ RCSFILELIST= *.[ch] *.tl *.asm *.[ch]pp *.dat *.in *.tcl *.chk *.hlp premake* ma
 ############################
 
 
-all:    make.inc config.h chk4headers hardware.h $(MISCEXE) basics
-
-doeverything: initial most
-
-most: realclean dep all install
-
-basics: mkvers $(NOS)
-
-
-
-REQUIRED= main.o config.o version.o session.o tnos.o $(SETSTACK)
-
-
-LIBS=	ax25.a bootp.a clients.a dump.a fwding.a gps.a internet.a net.a \
-	netrom.a ppp.a servers.a stats.a unix.a various.a 
+include makefile.all
 
 $(NOS): improper catalog.h $(REQUIRED) $(LIBS)
 	echo --- Indexing All Archives
@@ -403,60 +391,12 @@ $(NOS): improper catalog.h $(REQUIRED) $(LIBS)
 #	rcsclean $(RCSFILELIST)
 
 
-
-###################################
-#                                 #
-# Targets for support executables #
-#                                 #
-###################################
-
-
-mkvers: mkvers.c version.c config.h
-	echo --- Compiling: $@
-	$(CC) $(CFLAGS) $< -o $@
-
-
-buildctl: buildctl.c
-buildcat: buildcat.c
-checkcat: checkcat.c
-ctlcheck: ctlcheck.c
-cleanup : cleanup.c
-
-$(MISCEXE1) cleanup:
-	echo --- Compiling: $@
-	$(CC) $(CFLAGS) -DNOSDIR=\"$(NOSDIR)\" $^ -o $@ $(DBGLIB)
-
-deldep    : deldep.c
-cnvfwd    : cnvfwd.c
-tnosmap	  : tnosmap.c
-nos_remote: nos_remote.c
-
-$(MISCEXE2) nos_remote:
-	echo --- Compiling: $@
-	$(CC) $(CFLAGS) $^ -o $@ $(DBGLIB)
-
-lzhuf: lzhuf.c lzhuf.h
-	echo --- Compiling: $@
-	$(CC) -DFBBCMP -DUNIX $(OPTIONAL) $< -o $@
-
-
-improper:
-ifneq (make.inc,$(wildcard make.inc))
-	echo "You have NOT read the README file, obviously! Please do so..."
-	exit 1
-endif
-
-
 ##############################################
 #                                            #
 # Definition for making certain header files #
 #                                            #
 ##############################################
 
-
-# the chk4headers target is simply used to insure that these are checked
-# out of RCS, if not already
-chk4headers: global.h config.chk unixtm.h hardware.h
 
 hardware.h: unix.h
 	cp unix.h hardware.h
@@ -465,93 +405,11 @@ config.h: mkconfig.tcl config.in
 	NOSDIR=${NOSDIR} $(TCL) mkconfig.tcl
 
 catalog.h: catalog.dat buildcat
-	./buildcat
+	./buildcat ${CATALOGPADDING}
 
 make.inc:
 	./build-make.inc
 	
-
-
-#######################################
-#                                     #
-# Definition of the various libraries #
-#                                     #
-#######################################
-
-
-AX25=   ax25.o ax25aar.o ax25cmd.o ax25hdr.o ax25mail.o ax25subr.o \
-	ax25user.o axheard.o axui.o ax_neg.o kiss.o lapb.o \
-	lapbtime.o
-
-BOOTP=	bootp.o bootpcmd.o bootpd.o bootpdip.o
-
-CLIENT= callcli.o dialer.o export.o finger.o ftpcli.o hop.o import.o \
-	look.o mailcli.o nntpcli.o pop2cli.o pop3cli.o popcli.o rdate.o \
-	rdate.o rlogin.o smtpcli.o telnet.o tip.o
-
-DUMP= 	arpdump.o ax25dump.o enetdump.o icmpdump.o ipdump.o kissdump.o \
-	nrdump.o ripdump.o rspfdump.o rwhodump.o tcpdump.o trace.o udpdump.o 
-
-FWDING=	fbbfwd.o forward.o fwdcmd.o fwdparse.o lzhuf.o xfwd.o
-
-GPS=	gps.o position.o
-
-INET=	arp.o arpcmd.o arphdr.o bldsaddr.o domain.o domhdr.o icmp.o \
-	icmpcmd.o icmphdr.o icmpmsg.o ip.o ipcmd.o iphdr.o iproute.o \
-	netuser.o rarp.o rip.o ripcmd.o rspf.o rspfcmd.o rspfhdr.o \
-	tcpcmd.o tcpgate.o tcphdr.o tcpin.o tcpout.o tcpsubr.o tcptimer.o \
-	tcpuser.o udp.o udpcmd.o udphdr.o
-
-NET=	cmdparse.o devparam.o files.o ftpsubr.o getline.o getopt.o \
-	iface.o kernel.o ksubr.o lzw.o mbuf.o md5.o misc.o pathname.o \
-	pool.o sockcmd.o sockuser.o socket.o sockutil.o timer.o ttydriv.o \
-	view.o
-
-NETROM=	nr3.o nr4.o nr4hdr.o nr4mail.o nr4subr.o  nr4timer.o nr4user.o\
-	nrcmd.o nrhdr.o nrs.o 
-
-PPP=	asy.o ppp.o pppcmd.o pppdump.o pppfsm.o pppipcp.o ppplcp.o \
-	ppppap.o slhc.o slhcdump.o slip.o
-
-SERVER= base64.o bid_wp.o bmutil.o buckbook.o calldbd.o convers.o \
-	delegate.o expire.o fingerd.o forth.o ftpserv.o http.o mailbox.o \
-	mailbox2.o mailfor.o mailutil.o mbfilter.o nntpserv.o \
-	pbbscmd.o pop2serv.o pop3serv.o popserv.o qrz.o reject.o reqsvr.o \
-	security.o smisc.o smtpserv.o term.o tipmail.o ttylink.o tutor.o x.o
-
-STATS=	stats.o stats_a.o stats_f.o stats_m.o stats_t.o stats_u.o
-
-UNIX=	curses.o dirutil.o dumbcons.o fifo.o glob.o kisspoll.o lcsum.o pipe.o\
-	rawcons.o sessmgr.o sounds.o unix.o unixasy.o
-
-VARIED= assoc.o at.o catalog.o color.o crontab.o help.o map.o merge.o \
-	register.o script.o search.o sort.o sql.o translat.o warnings.o \
-	wildmat.o xmodem.o
-
-
-
-ax25.a	  : $(AX25)
-bootp.a	  : $(BOOTP)
-clients.a : $(CLIENT)
-dump.a	  : $(DUMP)
-fwding.a  : $(FWDING)
-gps.a	  : $(GPS)
-internet.a: $(INET)
-net.a	  : $(NET)
-netrom.a  : $(NETROM)
-ppp.a	  : $(PPP)
-servers.a : $(SERVER)
-stats.a	  : $(STATS)
-unix.a	  : $(UNIX)
-various.a : $(VARIED)
-
-
-$(LIBS):
-	echo --- Completing Archive: $@
-	$(RM) $@
-	$(AR) $@ $^
-
-
 
 ##########################
 #                        #
@@ -560,14 +418,12 @@ $(LIBS):
 ##########################
 
 
-Version: zapVersion all
-
 zapVersion:
 	echo --- Removing Version-specific object files
 	-$(RM) mkvers version.o mailbox.o catalog.o register.o
 
 clean:
-	$(RM) *.[oas] $(MISCEXE) mkvers
+	$(RM) *.[oa] setsp.s $(MISCEXE) mkvers
 
 realclean: clean
 	$(RM) config.h hardware.h .depend
@@ -576,7 +432,7 @@ realclean: clean
 
 depend dep: hardware.h config.h
 	echo --- Determining Dependencies
-	$(CC) -MM $(CDEPFLAGS) *.c >.depend >>/dev/null
+	$(CC) -MM $(CDEPFLAGS) $(PATCHES) *.c >.depend 2>/dev/null
 
 initial:
 	test -d $(NOSDIR) || \
@@ -602,21 +458,18 @@ touch:
 	-touch ctlcheck buildctl deldep mkvers
 
 
-vertest:
-	echo VERSION = $(VERS)
-
 tgz: 
 	-rm -f Tnos-$(VSTR)-src.tar.gz
 	echo --- Adding source files to TGZ file
 	tar czf Tnos-$(VSTR)-src.tar.gz README *.[ch] premake* \
-		*.*pp *.asm makefile.[du]* *.tl config.[chi]* catalog.dat *.in \
+		makefile.[adu]* config.[chi]* catalog.dat *.in \
 		*.tcl build-make.inc make.inc-* makeinc.dos kbraw.s
 
 zip:
 	-rm -f Tnos-$(VSTR)-src.zip
 	echo --- Adding source files to ZIP file
 	zip -lkzq Tnos-$(VSTR)-src.zip README *.[ch] premake* \
-		*.*pp *.asm makefile.[du]* *.tl config.[chi]* makeinc.dos\
+		makefile.[adu]* config.[chi]* makeinc.dos\
 		catalog.dat *.in mkconfig.tcl depend kbraw.s -x CONFIG.H \
 		-x CATALOG.H -x TNOS.C -x HARDWARE.H <tnos.zipheader
 	echo --- Adding DOS executable files to ZIP file
@@ -631,6 +484,10 @@ customkt:
 	
 
 patch:
+	if [ ! -f patchkit ] \
+	then \
+		touch patchkit \
+	fi
 	-diff -C 2 -P -w -X patchkit old . >../Tnos-$(VSTR)-src-diff
 
 patch.gz: patch
@@ -644,9 +501,9 @@ cleanpatch:
 	-rm *.orig
 
 co:
-	$(CO) $(COFLAGS) -l RCS/*.[ch],v RCS/*.[ch]pp,v RCS/*.in,v RCS/*.tcl,v \
-		catalog.dat RCS/README* RCS/*.tl,v RCS/*.asm,v RCS/kbraw.s,v \
-		RCS/makefile.[du]*,v RCS/premake*,v RCS/make.inc-*,v \
+	$(CO) $(COFLAGS) -l RCS/*.[ch],v RCS/*.in,v RCS/*.tcl,v \
+		catalog.dat RCS/README* RCS/kbraw.s,v \
+		RCS/makefile.[adu]*,v RCS/premake*,v RCS/make.inc-*,v \
 		config.chk make.inc config.hlp build-make.inc makeinc.dos
 	-touch config.h
 
@@ -654,7 +511,7 @@ ci:
 	$(CI) "-mInterim checkin $(VSTR)" $(RCSFILELIST)
 
 update:
-	$(CI) -l "-mInterim checkin $(VSTR)" $(RCSFILELIST) Makefile
+	$(CI) -l "-mInterim checkin $(VSTR)" $(RCSFILELIST)
 
 rcsset:
 	echo --- Setting all source files to Release$(VERSION)_$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)
@@ -668,7 +525,7 @@ rcsbase:
 	-touch config.h
 
 unlock:
-	rcs -u *.[ch] *.tl *.asm *.[ch]pp *.dat *.in *.tcl *.chk makefile* makeinc.dos
+	rcs -u *.[ch] *.dat *.in *.tcl *.chk makefile* makeinc.dos
 
 makeman:
 	echo --- Creating MAN pages from the C files
@@ -716,10 +573,10 @@ releasedoc:
 	cd /dos/nos.lnx/doc ; tar czf /home/src/tnos/doc.tgz *
 
 releaseman:
-	echo --- Creating DOS MAN archive
+	#echo --- Creating DOS MAN archive
 	# only the tnos.1 cat file, due to DOS 8.3 naming convention
-	zip -klq man.zip man/*
-	zip -klrq man.zip man/cat1
+	#zip -klq man.zip man/man*
+	#zip -klrq man.zip man/cat1
 	echo --- Creating UNIX MAN archive
 	tar czf man.tgz man
 
@@ -815,7 +672,7 @@ dos:
 		exit 1; \
 	fi
 	echo --- Creating any missing symlinks
-	for f in `ls *.[chs]` config.chk catalog.dat; do \
+	for f in `ls *.[chs]` config.chk catalog.dat makefile.all; do \
 		if [ ! -e msdos/$$f ]; then \
 			ln -s ../$$f msdos/$$f; \
 		fi; \
@@ -823,15 +680,18 @@ dos:
 	cd msdos; \
 	ln -s -f ../config.dos config.h; \
 	ln -s -f ../makefile.dos Makefile; \
-	ln -s -f ../pc.h hardware.h; \
+	ln -s -f ../nospc.h hardware.h; \
 	ln -s -f ../makeinc.dos make.inc; \
 	echo --- Making TNOS/DOS; \
-	make "NOS=$(NOS)" all
+	make "NOS=$(NOS)" -i all
 	echo --- MSDOS executables completed - located in the \"msdos\" directory
 
 
 $(NOS).exe: dos
 	cd msdos; make "NOS=$(NOS)" $(NOS).exe
+
+doslint:
+	-cd msdos;flexelint +vm /etc/std.lnt ../go32 ../linted >_lint.out
 
 
 

@@ -1,0 +1,191 @@
+#
+# Makefile for Tampa Network Operating System (TNOS)
+#
+
+####################################################
+#                                                  #
+# Definitions common to all platforms              #
+#                                                  #
+# No user overridable variables in this file!      #
+#                                                  #
+# Don't touch! This means you!                     #
+#                                                  #
+####################################################
+
+
+MISCEXE1 = buildcat buildctl checkcat ctlcheck lscookie
+MISCEXE2 = deldep cnvfwd tnosmap
+MISCEXE  = $(MISCEXE1) $(MISCEXE2)
+CFLAGS = $(CDEPFLAGS) $(OPTIMIZE) $(DEBUG) $(PATCHES) $(WARNINGS) $(VERS)
+
+
+all:    make.inc config.h chk4headers hardware.h $(MISCEXE) basics
+
+REQUIRED= main.o config.o $(SETSTACK) $(KBRAW)
+
+doeverything: initial most
+
+most: realclean dep all install
+
+basics: mkvers $(NOS)
+
+LIBS=	ax25.a bootp.a clients.a device.a dump.a fwding.a gps.a internet.a \
+	net.a netrom.a pc.a ppp.a servers.a sesmgr.a stats.a unix.a various.a 
+
+
+###################################
+#                                 #
+# Targets for support executables #
+#                                 #
+###################################
+
+
+mkvers: mkvers.c version.c config.h
+	echo --- Compiling: $@
+	$(CC) $(CFLAGS) $< -o $@
+	$(STRIP) $@
+	$(COFF2EXE) $@
+
+buildctl: buildctl.c
+buildcat: buildcat.c
+lscookie: lscookie.c
+checkcat: checkcat.c
+ctlcheck: ctlcheck.c
+cleanup : cleanup.c
+
+$(MISCEXE1) cleanup:
+	echo --- Compiling: $@
+	$(CC) $(CFLAGS) -DNOSDIR=\"$(NOSDIR)\" $^ -o $@ $(DBGLIB)
+	$(STRIP) $@
+	$(COFF2EXE) $@
+
+deldep    : deldep.c
+cnvfwd    : cnvfwd.c
+tnosmap	  : tnosmap.c
+nos_remote: nos_remote.c
+
+$(MISCEXE2) nos_remote:
+	echo --- Compiling: $@
+	$(CC) $(CFLAGS) $^ -o $@ $(DBGLIB)
+	$(STRIP) $@
+	$(COFF2EXE) $@
+
+lzhuf: lzhuf.c lzhuf.h
+	echo --- Compiling: $@
+	$(CC) -DFBBCMP -DUNIX $(OPTIONAL) $< -o $@
+
+Version: zapVersion all
+
+vertest:
+	echo VERSION = $(VERS)
+
+
+improper:
+ifneq (make.inc,$(wildcard make.inc))
+	echo "You have NOT read the README file, obviously! Please do so..."
+	exit 1
+endif
+
+
+#######################################
+#                                     #
+# Definition of the various libraries #
+#                                     #
+#######################################
+
+
+AX25=   ax25.o ax25aar.o ax25cmd.o ax25hdr.o ax25mail.o ax25subr.o \
+	ax25user.o axheard.o axui.o ax_neg.o kiss.o kisspoll.o lapb.o \
+	lapbtime.o
+
+BOOTP=	bootp.o bootpcmd.o bootpd.o bootpdip.o
+
+CLIENT= browser.o callcli.o dialer.o export.o finger.o ftpcli.o hop.o \
+	import.o look.o mailcli.o nntpcli.o pop2cli.o pop3cli.o popcli.o \
+	rdate.o rdate.o rlogin.o smtpcli.o telnet.o tip.o
+
+DEVICE= arcnet.o enet.o n8250.o pktdrvr.o
+
+DUMP= 	arcdump.o arpdump.o ax25dump.o enetdump.o icmpdump.o ipdump.o \
+	kissdump.o nrdump.o ripdump.o rspfdump.o rwhodump.o tcpdump.o \
+	trace.o udpdump.o 
+
+FWDING=	fbbfwd.o forward.o fwdcmd.o fwdparse.o lzhuf.o xfwd.o
+
+GPS=	gps.o position.o
+
+INET=	arp.o arpcmd.o arphdr.o bldsaddr.o domain.o domhdr.o icmp.o \
+	icmpcmd.o icmphdr.o icmpmsg.o ip.o ipcmd.o iphdr.o iproute.o \
+	netuser.o rarp.o rip.o ripcmd.o rspf.o rspfcmd.o rspfhdr.o \
+	tcpcmd.o tcpgate.o tcphdr.o tcpin.o tcpout.o tcpsubr.o tcptimer.o \
+	tcpuser.o udp.o udpcmd.o udphdr.o
+
+NET=	cmdparse.o devparam.o files.o ftpsubr.o getline.o \
+	iface.o kernel.o ksubr.o lzw.o mbuf.o md5.o misc.o pathname.o \
+	pool.o session.o sockcmd.o sockuser.o socket.o sockutil.o timer.o \
+	ttydriv.o view.o
+
+NETROM=	nr3.o nr4.o nr4hdr.o nr4mail.o nr4subr.o  nr4timer.o nr4user.o\
+	nrcmd.o nrhdr.o nrs.o 
+
+PC=	gopint.o gormcb.o pc.o 
+
+PPP=	asy.o ppp.o pppcmd.o pppdump.o pppfsm.o pppipcp.o \
+	ppplcp.o ppppap.o slhc.o slhcdump.o slip.o
+
+SESMGR=	curses.o dumbcons.o rawcons.o sessmgr.o
+
+SERVER= base64.o bid_wp.o bmutil.o buckbook.o calldbd.o convers.o \
+	delegate.o expire.o fingerd.o forth.o ftpserv.o http.o mailbox.o \
+	mailbox2.o mailfor.o mailutil.o mbfilter.o nntpserv.o \
+	pbbscmd.o pop2serv.o pop3serv.o popserv.o qrz.o reject.o reqsvr.o \
+	security.o smisc.o smtpserv.o term.o tipmail.o ttylink.o tutor.o x.o
+
+STATS=	stats.o stats_a.o stats_f.o stats_m.o stats_t.o stats_u.o
+
+UNIX=	lcsum.o unix.o unixasy.o
+
+VARIED= alloc.o assoc.o at.o catalog.o color.o crontab.o dirutil.o fifo.o \
+	glob.o help.o map.o merge.o pipe.o register.o script.o search.o sort.o \
+	sounds.o sql.o ssaver.o statline.o translat.o version.o warnings.o \
+	wildmat.o xmodem.o
+
+
+
+ax25.a	  : $(AX25)
+bootp.a	  : $(BOOTP)
+clients.a : $(CLIENT)
+device.a  : $(DEVICE)
+dump.a	  : $(DUMP)
+fwding.a  : $(FWDING)
+gps.a	  : $(GPS)
+internet.a: $(INET)
+net.a	  : $(NET)
+netrom.a  : $(NETROM)
+pc.a	  : $(PC)
+ppp.a	  : $(PPP)
+sesmgr.a  : $(SESMGR)
+servers.a : $(SERVER)
+stats.a	  : $(STATS)
+unix.a	  : $(UNIX)
+various.a : $(VARIED)
+
+
+$(LIBS):
+	echo --- Completing Archive: $@
+	$(RM) $@
+	$(AR) $@ $^
+
+
+
+##############################################
+#                                            #
+# Definition for making certain header files #
+#                                            #
+##############################################
+
+# the chk4headers target is simply used to insure that these are checked
+# out of RCS, if not already.
+chk4headers: global.h config.chk unixtm.h hardware.h
+
+

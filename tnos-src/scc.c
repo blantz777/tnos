@@ -101,36 +101,34 @@
 
 
 #include "global.h"
+#ifdef SCC
 #include "ctype.h"
 #include <time.h>
-#include <dos.h>
 #include "mbuf.h"
 #include "netuser.h"
-#include "proc.h"
 #include "iface.h"
 #include "pktdrvr.h"
 #include "slip.h"
 #include "nrs.h"
-#include "i8250.h"
+#include "n8250.h"
 #include "scc.h"
 #include "z8530.h"
 #include "z8536.h"
-#include "ax25.h"
 #include "trace.h"
 #include "pc.h"
 #include "kiss.h"
 #include "devparam.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: scc.c,v 1.10 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: scc.c,v 1.13 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 /* interrupt handlers */
-extern INTERRUPT sccvec();
-extern INTERRUPT sccnovec();
+extern void sccvec();
+extern void sccnovec();
 
 /* variables used by the SCC interrupt handler in sccvec.asm */
-static INTERRUPT (*Orgivec)();	/* original interrupt vector */
+static void (*Orgivec)();	/* original interrupt vector */
 
 struct sccinfo Sccinfo = {0};		/* global info about SCCs */
 struct sccchan *Sccchan[2 * MAXSCC] = {0}; /* information per channel */
@@ -475,7 +473,7 @@ int hwparam;			/* extra parameter for special hardware */
 	for(chip = 0; chip < nchips; chip++){
 		chipbase = iobase + chip * space;
 		ctrl = chipbase + Sccinfo.off[0];
-		i_state = dirps();		/* because of 2-step accesses */
+		i_state = disable ();		/* because of 2-step accesses */
 		VOID(RDREG(ctrl));		/* make sure pointer is written */
 		WRSCC(ctrl,R9,FHWRES);		/* force hardware reset */
 		for (d = 0; d < 1000; d++)	/* wait a while to be sure */
@@ -588,7 +586,7 @@ register struct sccchan *scc;
 	scc->int_receive = scc_asyrx;
 	scc->int_special = scc_asysp;
 
-	i_state = dirps();
+	i_state = disable ();
 
 	wr(scc,R4,X16CLK|SB1);		/* *16 clock, 1 stopbit, no parity */
 	wr(scc,R1,z);			/* no W/REQ operation */
@@ -626,7 +624,7 @@ register struct sccchan *scc;
 	scc->int_receive = scc_sdlcrx;
 	scc->int_special = scc_sdlcsp;
 
-	i_state = dirps();
+	i_state = disable ();
 
 	wr(scc,R4,X1CLK|SDLC);		/* *1 clock, SDLC mode */
 	wr(scc,R1,z);			/* no W/REQ operation */
@@ -702,7 +700,7 @@ long speed;				/* the desired baudrate */
 
 	brgrate = (unsigned) ((Sccinfo.clk + spdclkm) / (spdclkm * 2)) - 2;
 
-	i_state = dirps();		/* 2-step register accesses... */
+	i_state = disable ();		/* 2-step register accesses... */
 
 	cl(scc,R14,BRENABL);		/* disable baudrate generator */
 	wr(scc,R12,brgrate);		/* brg rate LOW */
@@ -721,7 +719,7 @@ struct iface *ifp;
 	struct sccchan *scc = Sccchan[ifp->dev];
 	int i_state;
 
-	i_state = dirps();
+	i_state = disable ();
 
 	VOID(RDREG(scc->ctrl));		/* make sure pointer is written */
 	wr(scc,R9,(ifp->dev % 2)? CHRB : CHRA); /* reset the channel */
@@ -845,7 +843,7 @@ int32 val;
 			else
 				scc->wreg[R5] &= ~DTR;
 
-			i_state = dirps();
+			i_state = disable ();
 			if(scc->a.tstate == IDLE && scc->timercount == 0)
 				scc->timercount = 1;	/* force an update */
 			restore(i_state);
@@ -924,7 +922,7 @@ struct mbuf *bp;
 	enqueue(&scc->sndq,bp);		/* enqueue packet */
 	scc->enqueued++;
 
-	i_state = dirps();
+	i_state = disable ();
 
 	if(scc->a.tstate == IDLE){	/* when transmitter is idle */
 		scc->a.tstate = DEFER;	/* start the key-up sequence */
@@ -1061,7 +1059,7 @@ register struct sccchan *scc;
 		} else
 			scc->nospace++;
 	} while(RDREG(scc->ctrl) & Rx_CH_AV);
-	psignal(fp,1);	/* eventually move this to timer routine */
+	ksignal(fp,1);	/* eventually move this to timer routine */
 }
 
 /* Blocking read from asynch input.
@@ -1078,9 +1076,9 @@ int dev;
 
 	fp = &(Sccchan[dev]->fifo);
 
-	i_state = dirps();
+	i_state = disable ();
 	while(fp->cnt == 0)
-		pwait(fp);
+		kwait(fp);
 	fp->cnt--;
 	restore(i_state);
 
@@ -1374,7 +1372,7 @@ void scctimer()
 	register struct sccchan **sccp;
 	char i_state;
 
-	i_state = dirps();
+	i_state = disable ();
 	for(sccp = Sccchan + Sccinfo.maxchan; sccp >= Sccchan; sccp--){
 		if((scc = *sccp) != NULLCHAN &&
 		  scc->timercount != 0 &&
@@ -1502,5 +1500,6 @@ keyup:				if((scc->wreg[R5] & RTS) == 0){ /* when not yet keyed */
 	}
 	restore(i_state);
 }
+#endif /* SCC */
 #endif /* MSDOS */
 

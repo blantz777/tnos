@@ -21,7 +21,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: mailcli.c,v 1.15 1996/09/29 14:20:24 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: mailcli.c,v 1.17 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 /* Tracing levels:
@@ -39,7 +39,7 @@ int Mailquiet = FALSE;
 int poplzw = TRUE;
 #endif
 
-struct mailservers *Mailservers = NULLMAIL;
+static struct mailservers *Mailservers = NULLMAIL;
 
 static int domsquiet (int argc, char *argv[], void *p);
 static int domstrace (int argc, char *argv[], void *p);
@@ -54,7 +54,7 @@ static void mailtick (void *tp);
 
 static char mreaderr[] = "popmail: Missing";
 
-static struct cmds DFAR Mailcmds[] =
+static struct cmds Mailcmds[] =
 {
 	{ "addserver",	doadds,		0, 2, "popmail addserver <mailserver> [<seconds>] [hh:mm-hh:mm] <protocol> <mailbox> <username> <password>" },
 	{ "dropserver",	dodrops,	0, 2, "popmail dropserver <mailserver>" },
@@ -343,9 +343,9 @@ mailbusy (struct mailservers *np)
 int countdown = 10;
 
 	while (mlock (Mailspool, np->mailbox)) {
-		if (--countdown > 0) {
-			mspause (60000L);	/* 60 seconds */
-		} else {
+		if (--countdown > 0)
+			(void) kpause (60000L);	/* 60 seconds */
+		else {
 			start_timer (&np->timer);
 			return TRUE;
 		}

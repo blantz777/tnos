@@ -6,10 +6,10 @@
 #include "socket.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: misc.c,v 1.17 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: misc.c,v 1.19 1997/01/19 21:13:05 root Exp root $";
 #endif
 
-int htob (char c);
+static int htob (char c);
 const char *tcp_port_name (int portnum);
 
 char Whitespace[] = " \t\r\n";
@@ -19,7 +19,7 @@ struct port_table {
 	int port;
 };
 
-static struct port_table DFAR tcp_port_table[] =
+static struct port_table tcp_port_table[] =
 {
 	{ "*",		0 },
 	{ "bootpcli",	IPPORT_BOOTPC },
@@ -139,7 +139,7 @@ char c;
 
 
 /* Convert single hex-ascii character to binary */
-int
+static int
 htob (c)
 char c;
 {
@@ -363,6 +363,7 @@ uint32 rval;
 	return rval;
 }
 
+#ifdef MSDOS		/* used by alloc.c */
 /* Compute int(log2(x)) */
 int
 log2 (x)
@@ -378,4 +379,4 @@ register int n = 16;
 	n--;
 	return n;
 }
-
+#endif

@@ -35,12 +35,9 @@
 #include "netuser.h"
 #include "udp.h"
 #include "rip.h"
-#ifdef MSDOS
-#include "socket.h"
-#endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: rip.c,v 1.17 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: rip.c,v 1.19 1997/01/19 21:13:05 root Exp root $";
 #endif
 
 struct rip_stat Rip_stat;
@@ -55,8 +52,9 @@ struct rip_list *Rip_list;
 struct udp_cb *Rip_cb;
 struct rip_auth *Rip_auth;
 struct rip_refuse *Rip_refuse;
-char Rip_nullpass[RIP_AUTH_SIZE];
 
+static int nbits (uint32 target);
+static void rip_trigger (void);
 static void rip_rx (struct iface * iface, struct udp_cb * sock, int16 cnt);
 static void proc_rip (struct iface * iface, uint32 gateway,
 	struct rip_route * ep, unsigned char version);
@@ -440,7 +438,7 @@ register struct rip_refuse *rl;
 
 /* function to output a RIP CMD_RESPONSE packet for the rip_trigger list */
 
-void
+static void
 rip_trigger ()
 {
 register struct rip_list *rl;
@@ -467,16 +465,12 @@ int
 rip_init ()
 {
 struct socket lsock;
-int x;
 
 	lsock.address = INADDR_ANY;
 	lsock.port = RIP_PORT;
 
 	if (Rip_cb == NULLUDP)
 		Rip_cb = open_udp (&lsock, rip_rx);
-
-	for (x = 0; x < RIP_AUTH_SIZE; x++)
-		Rip_nullpass[x] = 0;
 
 	Rip_trace = 0;
 
@@ -663,7 +657,7 @@ struct rip_list *rl;
  * include the address mask for each entry.  Applies only to RIP-1 packets.
  */
 
-int
+static int
 nbits (uint32 target)
 {
 int bits = 0;

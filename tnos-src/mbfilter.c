@@ -1,23 +1,21 @@
-#if defined(linux) || defined(__FreeBSD__)
+#if defined(__FreeBSD__)
 #include <unistd.h>
 #endif
 #include "global.h"
 #include "commands.h"
+#ifndef MSDOS
 #include <time.h>
-#ifdef MSDOS
-#include <dir.h>
 #endif
 #include "mailbox.h"
 #include "files.h"
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: mbfilter.c,v 1.13 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: mbfilter.c,v 1.14 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 #ifdef MAILFILTER
 
-extern char *mktemp (char *);
 extern char *reqsvr_filter_subject;
 extern int reqsvr_bypass_permissions;
 static char *makeone (char *buf);

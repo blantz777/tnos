@@ -86,9 +86,9 @@ struct ec {
 extern struct ec Ec[];
 
 /* In ecvec.asm: */
-INTERRUPT ec0vec (void);
-INTERRUPT ec1vec (void);
-INTERRUPT ec2vec (void);
+void ec0vec (void);
+void ec1vec (void);
+void ec2vec (void);
 
 /* In ec.c: */
 void ecint (int dev);

@@ -5,9 +5,6 @@
 #include "global.h"
 #include "ctype.h"
 #include "commands.h"
-#ifdef MSDOS
-#include <io.h>
-#endif
 #include <fcntl.h>
 #include "socket.h"
 #include "mailutil.h"
@@ -15,7 +12,7 @@
 #include "hardware.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: mailutil.c,v 1.19 1996/09/20 12:27:08 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: mailutil.c,v 1.21 1996/12/23 22:44:37 root Exp root $";
 #endif
 
 extern int Rewritetrace;
@@ -101,7 +98,7 @@ char from[256], to[256];
 		strcat (to, Hostname);
 	}
 	while (fgets (buf, (int)len, wfp) != NULLCHAR)	{
-		pwait (NULL);	/* give other processes time in long copy */
+		kwait (NULL);	/* give other processes time in long copy */
 		if (!first)	{
 			mfp = tmpfile();
 			if (!mfp)
@@ -111,7 +108,7 @@ char from[256], to[256];
 		} else if (!strncmp (buf, "From ", 5))	{
 			(void) addlist (&cclist, to, 0, to);
 			fseek (mfp, 0L, 0);	/*lint !e668 */
-			pwait (NULL);		/* just to be nice to others */
+			kwait (NULL);		/* just to be nice to others */
 			if (to[0] && from[0])
 				(void) queuejob (mfp, Hostname, cclist, from);	/*lint !e668 */
 			del_list (cclist);
@@ -136,7 +133,7 @@ char from[256], to[256];
 	}
 	(void) addlist (&cclist, to, 0, to);
 	fseek (mfp, 0L, 0);			/*lint !e668 */
-	pwait (NULL);		/* just to be nice to others */
+	kwait (NULL);		/* just to be nice to others */
 	if (to[0] && from[0])
 		(void) queuejob (mfp, Hostname, cclist, from);	/*lint !e668 */
 	fclose (mfp);						/*lint !e668 */
@@ -147,12 +144,12 @@ char from[256], to[256];
 
 
 static void
-mklockname (char *lockname, const char *dir, char *id)
+mklockname (char *lockname, const char *thedir, char *id)
 {
 	if (id == NULLCHAR)
-		strcpy (lockname, dir);
+		strcpy (lockname, thedir);
 	else
-		sprintf (lockname, "%s/%s", dir, id);
+		sprintf (lockname, "%s/%s", thedir, id);
 	(void) nntp_name_expansion (lockname);
 	strcat (lockname, ".lck");
 }
@@ -165,8 +162,8 @@ mklockname (char *lockname, const char *dir, char *id)
 
 /* create mail lockfile */
 int
-mlock (dir, id)
-const char *dir;
+mlock (thedir, id)
+const char *thedir;
 char *id;
 {
 char lockname[FILE_PATH_SIZE];
@@ -174,7 +171,7 @@ int fd;
 FILE *fp;
 
 	/* Try to create the lock file in an atomic operation */
-	mklockname (lockname, dir, id);
+	mklockname (lockname, thedir, id);
 
 	if (access (lockname, 0) == 0)
 		return -1;
@@ -198,13 +195,13 @@ FILE *fp;
 
 /* remove mail lockfile */
 void
-rmlock (dir, id)
-const char *dir;
+rmlock (thedir, id)
+const char *thedir;
 char *id;
 {
 char lockname[FILE_PATH_SIZE];
 
-	mklockname (lockname, dir, id);
+	mklockname (lockname, thedir, id);
 	unlink (lockname);
 }
 
@@ -365,7 +362,7 @@ register FILE *fp = NULLFILE;
 		return NULLCHAR;
 	memset ((char *)argv, 0, 10 * sizeof (char *));
 	while (fp != NULLFILE && fgets (buf, sizeof (buf), fp) != NULLCHAR) {
-		pwait (NULL);
+		kwait (NULL);
 		if(*buf == '#')		/* skip commented lines */
 			continue;
 		if((cp = strpbrk (buf," \t")) == NULLCHAR) /* get the first word */

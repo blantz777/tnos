@@ -44,5 +44,7 @@ int doxwindows (int argc, char *argv[], void *p);
 #define SCMD "~tk~"
 #define ECMD "~\n"
 
+#else
+#include <stdio.h>
 #endif /* XSERVER */
 #endif /* _X_H_ */

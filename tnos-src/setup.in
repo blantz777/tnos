@@ -21,7 +21,7 @@ setlabel "" prompt hostname
 #
 #
 comment "Set up DNS for usage...."
-if {$DSERVER == "y"} {
+if {[info exists DSERVER] && $DSERVER == "y"} {
   bool "Enable local Domain Server" "domain dns on"
   setlabel "" "domain ttl" 7200
 }
@@ -56,6 +56,7 @@ if {$ISUNIX == "y" && $SLIP == "y"} {
   label "Netmask for the link" "ifconfig linux netmask"
   setlabel "" "ifconfig linux tcp irtt" 500
 }
+#
 #
 #
 if {$ENCAP == "y"} {
@@ -154,14 +155,14 @@ if {$MAILBOX == "y"}	{
     setlabel "" "mb mailfor timer" 1200
     if {$HOLDMONITOR == "y"} {
       setlabel "" "mb mailfor hold mode" on
-      if {$SOUNDS == "y"} {
+      if {[info exists SOUNDS] && $SOUNDS == "y"} {
         setlabel "" "mb mailfor hold sound" chat
       }
     }
     if {$ALERTMONITOR == "y"} {
       setlabel "" "mb mailfor alert mode" on
       setlabel "" "mb mailfor alert mbox" $MYCALL
-      if {$SOUNDS == "y"} {
+      if {[info exists SOUNDS] && $SOUNDS == "y"} {
         setlabel "" "mb mailfor alert sound" chat
       }
     }
@@ -209,6 +210,42 @@ setlabel "" "ax25 blimit" 5
 setlabel "" "ax25 smartroute" off
 label "Callsign-SSID to use for outgoing connects" "ax25 user"
 #
+#
+if {$ASY == "y"} {
+  comment "AX25 interface setup ..."
+
+  if {$ISUNIX == "n"} {
+    set PORT "none"
+    boollocal "Is you TNC connected to COM1" "y/n"
+    if {$ans == "y"} {
+      set PORT "0x3f8"
+      set IRQ "4"
+    } else {
+      boollocal "Is you TNC connected to COM2" "y/n"
+      if {$ans == "y"} {
+        set PORT "0x2f8"
+        set IRQ "3"
+      }
+    }
+  } else {
+    labellocal "What serial port is your TNC on" "ttyS0 - ttyS3" "ttyS0"
+    set BAUD "$ans"
+    set IRQ "-"
+  }
+  if {$PORT == "none"} {
+    puts "\nI was unable to setup your TNC port. You will have to manualy edit"
+    puts "\nthe attach line into your autoexec.nos file.\n"
+  } else {
+    labellocal "what is the TNC's serial port baud rate" "1200 - 38400" "9600"
+    set BAUD "$ans"
+    setlabel "" "attach asy $PORT $IRQ ax25 tnc 1024 512" $BAUD
+    setlabel "" "ifconfig tnc description" "\"$MYCALL tnc radio port\""
+    label "IP address for your radio port" "ifconfig tnc ipaddress" "$IPADDR"
+    label "Broadcast Address of the radio port" "ifconfig tnc broadcast"
+    label "Netmask of the radio port" "ifconfig tnc netmask" "0xffffff00"
+  }
+}
+#	
 #
 if {$CONVERS == "y"} {
   comment "Convers parameters"

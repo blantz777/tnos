@@ -6,6 +6,11 @@
 #include "hardware.h"
 #include "socket.h"
 
+#ifdef __FreeBSD__
+#ifndef O_SYNC
+#define O_SYNC 0
+#endif
+#endif
 
 int FIFOout = -1;
 static int FIFOin = -1;
@@ -14,7 +19,7 @@ static int FIFOtrace;
 
 
 extern int mkfifo (const char *__path, mode_t __mode);
-extern struct cmds DFAR Cmds[];
+extern struct cmds Cmds[];
 
 
 
@@ -62,7 +67,7 @@ char ch;
 
 	register_io (FIFOin, &FIFOctl);
 	while (FIFOin != -1)	{		
-		if (pwait (&FIFOctl) != 0)
+		if (kwait (&FIFOctl) != 0)
 			continue;
 
 		if (FIFOin == -1)
@@ -104,7 +109,7 @@ fifo0 (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 		close (FIFOout);
 		FIFOin = -1;
 		FIFOout = -1;
-		psignal (&FIFOctl, 1);
+		ksignal (&FIFOctl, 1);
 	}
 	return 0;
 }

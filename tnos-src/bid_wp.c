@@ -1,31 +1,24 @@
 #include "global.h"
-#include "ctype.h"
 #include "commands.h"
 #include "files.h"
-#ifdef MSDOS
-#include <dir.h>
-#include <dos.h>
-#endif
+#ifndef MSDOS
+#include "ctype.h"
 #include <sys/stat.h>
-#ifdef BSD
-#include <errno.h>
 #endif
-#include <time.h>
 #include "timer.h"
 #include "proc.h"
 #include "bm.h"
-#include "hardware.h"
 #include "pool.h"
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: bid_wp.c,v 1.18 1996/09/29 14:20:24 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: bid_wp.c,v 1.20 1996/12/23 22:44:37 root Exp root $";
 #endif
 
 extern char *wpageCheck (char *string, int bbs, int updateit, char which);
 extern void sortit (const char *fname, int entrysize, int searchsize, int strsize, time_t age);
-void exp_function (const char *funcname, const char *filename, const char *fname, int theage, struct timer * thetimer, int strsize, int sortsize);
-void Oldbidtick (void *p);
+static void exp_function (const char *funcname, const char *filename, const char *fname, int theage, struct timer * thetimer, int strsize, int sortsize);
+static void Oldbidtick (void *p);
 static void Oldbidprocess (int a, void *v1, void *v2);
 static int dotimer (int argc, char *argv[], void *p);
 static int doexpkick (int argc, char *argv[], void *p);
@@ -44,7 +37,7 @@ static int dowpclient (int argc, char *argv[], void *p);
 static int dowpupdate (int argc, char *argv[], void *p);
 static int dowpdest (int argc, char *argv[], void *p);
 static void WPUpdatetick (void *p);
-void Oldwpagestick (void *p);
+static void Oldwpagestick (void *p);
 static void Oldwpagesprocess (int a, void *v1, void *v2);
 void add_WPUpdate (char *call, char *home, char *name, char which);
 #endif
@@ -72,9 +65,9 @@ static char WriteErr[] = "expire: err %d writing %s";
 #define MSPHOUR (1000L*60L*60L)
 #define MSPDAY  (1000L*60L*60L*24)
 
-char *WPdestinations[WPDEST];
+static char *WPdestinations[WPDEST];
 static struct timer WPUpdatetimer;
-int WPClient, WPServer;
+static int WPClient, WPServer;
 int MbWpages = 1;
 static int WPtempAge = 30;
 #endif
@@ -85,7 +78,7 @@ extern char *mbxRCall;
 
 
 #ifdef POOLED
-int MemBid = 0;
+static int MemBid = 0;
 
 struct membid {
 	struct membid *next;
@@ -96,9 +89,9 @@ struct membid {
 
 #define NULLMEMBID ((struct membid *)0)
 
-struct membid *MemBidTop;
+static struct membid *MemBidTop;
 
-struct mempool membid_pool = { NULLPOOLBLK, NULLPOOLBLK, 0, sizeof (struct membid), 50 };
+static struct mempool membid_pool = { NULLPOOLBLK, NULLPOOLBLK, 0, sizeof (struct membid), 50 };
 
 
 
@@ -144,7 +137,7 @@ int blocks = 0;
 
 
 #ifdef WPAGES
-static struct cmds DFAR OLDcmds[] =
+static struct cmds OLDcmds[] =
 {
 	{ "age",		doage,		0, 0, NULLCHAR },
 	{ "client",		dowpclient,	0, 0, NULLCHAR },
@@ -161,7 +154,7 @@ static struct cmds DFAR OLDcmds[] =
 
 
 
-static struct cmds DFAR OLDbidcmds[] =
+static struct cmds OLDbidcmds[] =
 {
 	{ "age",	doage,		0, 0, NULLCHAR },
 #ifdef POOLED
@@ -195,7 +188,7 @@ dooldwpages (int argc, char *argv[], void *p OPTIONAL)
 
 
 
-void
+static void
 exp_function (funcname, filename, fname, theage, thetimer, strsize, sortsize)
 const char *funcname, *fname OPTIONAL;
 const char *filename;
@@ -208,7 +201,7 @@ int didit;
 
 	stop_timer (thetimer);
 	log (-1, "%s: processing", funcname);
-	pwait (NULL);
+	kwait (NULL);
 
 	didit = merge (filename);	/* add in contents of '.new' file */
 	if (!didit)
@@ -269,7 +262,7 @@ char buf[LEN];
 	stop_timer (&Oldbidtimer);
 	log (-1, "Oldbid: processing");
 	age = (time_t) (Oldbid_age * 86400L);
-	pwait (NULL);
+	kwait (NULL);
 
 
 	newfile = (char *) mallocw (strlen (Historyfile) + 5);
@@ -288,7 +281,7 @@ char buf[LEN];
 	now = time (&now);
 
 	while (fgets (buf, LEN, old) != NULL) {
-		pwait (NULL);
+		kwait (NULL);
 		rip (buf);
 		if (*buf == '$')
 			continue;	/* skip deleted bid */
@@ -314,7 +307,7 @@ char buf[LEN];
 			 */
 			fprintf (new, "%-13.13s %-14ld unknown\n", buf, now);
 		}
-		pwait (NULL);
+		kwait (NULL);
 	}
 
 	i = ferror (new);
@@ -337,7 +330,7 @@ char buf[LEN];
 
 
 
-void
+static void
 Oldbidtick (void *p OPTIONAL)
 {
 	if (newproc ("Oldbid", 2048, Oldbidprocess, 0, NULL, NULL, 0) == NULLPROC)
@@ -371,7 +364,7 @@ time_t then, now;
 	(void) time (&now);
 	if ((fp = fopentmp (WhitePages, READ_TEXT)) != NULLFILE) {
 		while (offset = ftell (fp), fgets (buf, LINELEN - 1, fp)) {
-			pwait (NULL);
+			kwait (NULL);
 			if (*buf == '$')
 				continue;
 			cp = skipnonwhite (buf);
@@ -395,7 +388,7 @@ time_t then, now;
 			unlink (buf);
 		}
 	}
-	pwait (NULL);
+	kwait (NULL);
 }
 
 
@@ -420,7 +413,7 @@ Oldwpagesprocess (int a OPTIONAL, void *v1 OPTIONAL, void *v2 OPTIONAL)
 
 
 
-void
+static void
 Oldwpagestick (void *p OPTIONAL)
 {
 	if (newproc ("Oldwpages", 2048, Oldwpagesprocess, 0, NULL, NULL, 0) == NULLPROC)
@@ -496,13 +489,13 @@ struct membid *mb;
 	stop_timer (&Oldbidtimer);
 	log (-1, "Oldbid: processing");
 	age = (time_t) (Oldbid_age * 86400L);
-	pwait (NULL);
+	kwait (NULL);
 
 	unlink (Historyfile);
 	now = time (&now);
 
 	for (mb = MemBidTop; mb; mb = mb->next) {
-		pwait (NULL);
+		kwait (NULL);
 		if (mb->bid[0] == '$')
 			continue;	/* skip deleted bid */
 		if (now - mb->time < age)
@@ -555,7 +548,7 @@ long count = 0;
 			return;
 
 		while (!feof (fp)) {
-			pwait (NULL);
+			kwait (NULL);
 			(void) fgets (buf, LINELEN, fp);
 			if (feof (fp))
 				continue;
@@ -602,7 +595,7 @@ struct membid *mb;
 		MemBidTop = mb;
 		strncpy (mb->bid, bid, 13);
 		strncpy (mb->to, to, 13);
-		mb->time = now;
+		mb->time = (long) now;
 	}
 #endif
 	if (tofile && (fp = fopen (Historyfile, APPEND_TEXT)) != NULL) {
@@ -640,7 +633,7 @@ struct membid *mb;
 			return 0;
 
 		while (!feof (fp)) {
-			pwait (NULL);
+			kwait (NULL);
 			(void) fgets (buf, LINELEN, fp);
 			if (feof (fp))
 				continue;
@@ -695,7 +688,7 @@ struct membid *mb;
 			return;
 
 		while (!feof (fp)) {
-			pwait (NULL);
+			kwait (NULL);
 			theindex = ftell (fp);
 			(void) fgets (buf, LINELEN, fp);
 			if (feof (fp))
@@ -712,7 +705,7 @@ struct membid *mb;
 #ifdef POOLED
 	}
 #endif
-	pwait (NULL);
+	kwait (NULL);
 }
 
 
@@ -895,7 +888,8 @@ int k;
 	parseheader (fp, realfrom, subject, NULLCHAR, NULLCHAR, buf, &startat);
 	cp = strchr (realfrom, '@');
 	if (cp)
-		*cp = 0;
+		*cp++ = 0;
+	log (-1, "WP Updates received from %s", (cp) ? cp : "unknown source");
 	fseek (fp, startat, SEEK_SET);
 	if (realfrom[0] && subject[0]) {
 		while (fgets (buf, 512, fp) != NULLCHAR) {
@@ -961,7 +955,7 @@ struct membid *mb;
 			return 0;
 
 		while (!feof (fp)) {
-			pwait (NULL);
+			kwait (NULL);
 			(void) fgets (buf, LINELEN, fp);
 			if (feof (fp))
 				continue;

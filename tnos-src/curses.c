@@ -1,3 +1,4 @@
+#ifdef UNIX
 /*
  * Intelligent session manager using curses.  Options include ANSI X3.64
  * emulation with both VTx00 and PC graphics.
@@ -6,12 +7,10 @@
  * No copyright, copyleft, copysideways, copytwisted, ....
  */
 
-#ifdef __FreeBSD__
 #include <ncurses.h>
-#else
-#include <curses.h>
-#endif
+#ifndef MSDOS
 #include <term.h>
+#endif
 #include <errno.h>
 #ifdef BSD
 #undef BSD
@@ -21,7 +20,7 @@
 #undef TRUE
 
 #ifndef _lint
-static char rcsid[] OPTIONAL = "$Id: curses.c,v 1.13 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: curses.c,v 1.17 1997/01/18 16:13:20 root Exp root $";
 #endif
 
 /* This nonsense WILL go away... */
@@ -39,7 +38,6 @@ static char rcsid[] OPTIONAL = "$Id: curses.c,v 1.13 1996/09/04 01:34:13 root Ex
 #include "global.h"
 #include "hardware.h"
 #include "proc.h"
-#include "socket.h"
 #undef tputs
 #include "tty.h"
 #include "sessmgr.h"
@@ -47,11 +45,15 @@ static char rcsid[] OPTIONAL = "$Id: curses.c,v 1.13 1996/09/04 01:34:13 root Ex
 #ifdef SM_CURSES
 
 extern int isatty (int);
+#ifdef SCREENSAVER
 extern void sskick (void);
+#endif
 extern struct sessmgr_sw curses_sessmgr; /* forward declaration */
 
 static int Suspense, initted;
+#ifdef RAW_SESSMGR
 static TERMINAL *my_term;
+#endif
 static void *curscreen;
 extern int Numrows, Numcols;
 extern int Keyboard;
@@ -85,8 +87,10 @@ struct curses_data
     } save;
     char parm[8];
     char nparm;
+#if 0
     char bg;			/* current background */
     char fg;			/* current foreground */
+#endif
     char flags;
 #define C_ESC		0x01
 #define C_CSI		0x02
@@ -124,6 +128,7 @@ static chtype ibm_map[128] =
 #define Getmaxx(w) getmaxx(w)
 #else
 
+/*lint -save -e550 */
 static int
 Getmaxy(WINDOW *w)
 {
@@ -205,6 +210,8 @@ key_add(const char *str, int val)
     }
 }
 
+/*lint -restore */
+
 #if 0
 
 static int
@@ -247,16 +254,13 @@ curses_init(const struct sessmgr_sw *sm OPTIONAL)
 {
     if (!isatty(0))
 	return 0;
-    if (initted)
-    {
+    if (initted)    {
 #ifdef RAW_SESSMGR
 	set_curterm(my_term);
 #endif
-	refresh();		/* bring curses back to life */
-    }
-    else
-    {
-	initscr();			/* be nice to trap errors... */
+	(void) refresh();		/* bring curses back to life */
+    } else    {
+	(void) initscr();			/* be nice to trap errors... */
 #if 0
 	/*
 	 * I assume the curses manpage tells the truth when it claims that
@@ -270,10 +274,12 @@ curses_init(const struct sessmgr_sw *sm OPTIONAL)
 	    map_colors(COLOR_BLACK, COLOR_WHITE); /* default color pair */
 	}
 #endif
+#ifdef RAW_SESSMGR
 	my_term = cur_term;
-	noecho();
-	nonl();
-	raw();
+#endif
+	(void) noecho();
+	(void) nonl();
+	(void) raw();
 	keys = key_init();
 	key_add(key_down, DNARROW);
 	key_add(key_f1, -3);
@@ -320,7 +326,7 @@ static void
 curses_end(const struct sessmgr_sw *sm OPTIONAL)
 {
     if (!Suspense)
-	endwin();
+	(void) endwin();
 }
 
 static void
@@ -329,9 +335,9 @@ curses_suspend(const struct sessmgr_sw *sm OPTIONAL)
     if (!Suspense++)
     {
 	/* note that we use stdscr for this, since it's otherwise unoccupied */
-	clear();
-	refresh();
-	endwin();
+	(void) clear();
+	(void) refresh();
+	(void) endwin();
     }
 }
 
@@ -343,8 +349,8 @@ curses_resume(const struct sessmgr_sw *sm OPTIONAL)
 #ifdef RAW_SESSMGR
 	set_curterm(my_term);
 #endif
-	clearok(((struct curses_data *) curscreen)->win, TRUE);
-	wrefresh(((struct curses_data *) curscreen)->win);
+	(void) clearok(((struct curses_data *) curscreen)->win, TRUE);
+	(void) wrefresh(((struct curses_data *) curscreen)->win);
 	Numrows = LINES;
 	Numcols = COLS;
     }
@@ -420,8 +426,8 @@ curses_swap(const struct sessmgr_sw *sm OPTIONAL, void *old OPTIONAL, void *new)
 {
     if (new)
     {
-	clearok(((struct curses_data *) new)->win, TRUE);
-	touchwin(((struct curses_data *) new)->win);
+	(void) clearok(((struct curses_data *) new)->win, TRUE);
+	(void) touchwin(((struct curses_data *) new)->win);
 	curscreen = new;
     }
     return 1;			/* can always run concurrent output */
@@ -431,9 +437,9 @@ static void
 wiach(WINDOW *win, chtype ch, int insert)
 {
     if (insert)
-	winsch(win, (chtype) ch);
+	(void) winsch(win, (chtype) ch);
     else
-	waddch(win, (chtype) ch);
+	(void) waddch(win, (chtype) ch);
 }
 
 static void
@@ -454,7 +460,7 @@ curses_putch(const struct sessmgr_sw *sm OPTIONAL, void *dp, int c)
 #endif
     if (c == '\r' || c == '\b')
     {
-	waddch(sp->win, (chtype) c);
+	(void) waddch(sp->win, (chtype) c);
 	return;
     }
     if (c == '\t')
@@ -469,9 +475,9 @@ curses_putch(const struct sessmgr_sw *sm OPTIONAL, void *dp, int c)
 	if (++y > sp->win->_bmarg)
 	{
 	    y--;
-	    scroll(sp->win);
+	    (void) scroll(sp->win);
 	}
-	wmove(sp->win, y, 0);
+	(void) wmove(sp->win, y, 0);
 	return;
     }
     if (sp->flags & C_TTY)
@@ -492,7 +498,7 @@ curses_putch(const struct sessmgr_sw *sm OPTIONAL, void *dp, int c)
     }
     if (c == '\016')
     {
-	wattron(sp->win, A_ALTCHARSET);
+	(void) wattron(sp->win, A_ALTCHARSET);
 	return;
     }
     if (c == '\017')
@@ -533,13 +539,13 @@ curses_putch(const struct sessmgr_sw *sm OPTIONAL, void *dp, int c)
 	case '8':
 	    if (sp->save.valid)
 	    {
-		wmove(sp->win, sp->save.y, sp->save.x);
+		(void) wmove(sp->win, sp->save.y, sp->save.x);
 		wattrset(sp->win, sp->save.attr);
 		wbkgdset(sp->win, sp->save.bkgd);
 #ifdef linux
-		werase(sp->win); /* wbkgdset() doesn't do anything */
+		(void) werase(sp->win); /* wbkgdset() doesn't do anything */
 #endif
-		wsetscrreg(sp->win, sp->save.tmarg, sp->save.bmarg);
+		(void) wsetscrreg(sp->win, sp->save.tmarg, sp->save.bmarg);
 		sp->save.valid = 0;
 	    }
 	    sp->flags &= ~(C_ESC|C_CSI);
@@ -563,7 +569,7 @@ curses_putch(const struct sessmgr_sw *sm OPTIONAL, void *dp, int c)
     case '7':
     case '8':
     case '9':
-	sp->parm[(int)sp->nparm] = sp->parm[(int)sp->nparm] * 10 + c - '0';
+	sp->parm[(int)sp->nparm] = (char) (sp->parm[(int)sp->nparm] * 10 + c - '0');
 	break;
     case ';':
 	sp->parm[(int)(sp->nparm++)] = 0;
@@ -574,7 +580,7 @@ curses_putch(const struct sessmgr_sw *sm OPTIONAL, void *dp, int c)
     /* action character */
     case 'H':
     case 'f':
-	wmove(sp->win, sp->parm[1] - 1, sp->parm[0] - 1);
+	(void) wmove(sp->win, sp->parm[1] - 1, sp->parm[0] - 1);
 	sp->flags &= ~(C_ESC|C_CSI);
 	break;
     case 'J':
@@ -583,7 +589,7 @@ curses_putch(const struct sessmgr_sw *sm OPTIONAL, void *dp, int c)
 	case 0:
 	    attrs = getattrs(sp->win);
 	    wattrset(sp->win, A_NORMAL);
-	    wclrtobot(sp->win);
+	    (void) wclrtobot(sp->win);
 	    wattrset(sp->win, attrs);
 	    break;
 	case 1:
@@ -592,17 +598,19 @@ curses_putch(const struct sessmgr_sw *sm OPTIONAL, void *dp, int c)
 	    wattrset(sp->win, A_NORMAL);
 	    for (y = 0; y < oy; y++)
 	    {
-		wmove(sp->win, y, 0);
+		(void) wmove(sp->win, y, 0);
 		for (x = Getmaxx(sp->win); x--; )
-		    waddch(sp->win, ' ');
+		    (void) waddch(sp->win, ' ');
 	    }
-	    wmove(sp->win, oy, 0);
+	    (void) wmove(sp->win, oy, 0);
 	    for (x = 0; x < ox; x++)
-		waddch(sp->win, ' ');
+		(void) waddch(sp->win, ' ');
 	    wattrset(sp->win, attrs);
 	    break;
 	case 2:
-	    wclear(sp->win);
+	    (void) wclear(sp->win);
+	    break;
+	default:
 	    break;
 	}
 	sp->flags &= ~(C_ESC|C_CSI);
@@ -611,26 +619,28 @@ curses_putch(const struct sessmgr_sw *sm OPTIONAL, void *dp, int c)
 	switch (sp->parm[0])
 	{
 	case 0:
-	    clrtoeol();
+	    (void) clrtoeol();
 	    break;
 	case 1:
 	    getyx(sp->win, oy, ox);
-	    wmove(sp->win, oy, 0);
+	    (void) wmove(sp->win, oy, 0);
 	    attrs = getattrs(sp->win);
 	    wattrset(sp->win, A_NORMAL);
 	    for (x = 0; x < ox; x++)
-		waddch(sp->win, ' ');
+		(void) waddch(sp->win, ' ');
 	    wattrset(sp->win, attrs);
 	    break;
 	case 2:
 	    getyx(sp->win, oy, ox);
-	    wmove(sp->win, oy, 0);
+	    (void) wmove(sp->win, oy, 0);
 	    attrs = getattrs(sp->win);
 	    wattrset(sp->win, A_NORMAL);
 	    for (x = Getmaxx(sp->win); x--; )
-		waddch(sp->win, ' ');
-	    wmove(sp->win, oy, ox);
+		(void) waddch(sp->win, ' ');
+	    (void) wmove(sp->win, oy, ox);
 	    wattrset(sp->win, attrs);
+	    break;
+	default:
 	    break;
 	}
 	sp->flags &= ~(C_ESC|C_CSI);
@@ -650,19 +660,19 @@ curses_putch(const struct sessmgr_sw *sm OPTIONAL, void *dp, int c)
 		wattroff(sp->win, A_BOLD|A_DIM|A_UNDERLINE|A_BLINK|A_REVERSE);
 		break;
 	    case 1:
-		wattron(sp->win, A_BOLD);
+		(void) wattron(sp->win, A_BOLD);
 		break;
 	    case 2:
-		wattron(sp->win, A_DIM);
+		(void) wattron(sp->win, A_DIM);
 		break;
 	    case 4:
-		wattron(sp->win, A_UNDERLINE);
+		(void) wattron(sp->win, A_UNDERLINE);
 		break;
 	    case 5:
-		wattron(sp->win, A_BLINK);
+		(void) wattron(sp->win, A_BLINK);
 		break;
 	    case 7:
-		wattron(sp->win, A_REVERSE);
+		(void) wattron(sp->win, A_REVERSE);
 		break;
 	    case 21:
 		wattroff(sp->win, A_BOLD);
@@ -681,6 +691,8 @@ curses_putch(const struct sessmgr_sw *sm OPTIONAL, void *dp, int c)
 		break;
 	    /* ANSI color sequences? */
 	    /* not for now; curses colors are too complex */
+	    default:
+	        break;
 	    }
 	}
 	break;
@@ -688,32 +700,32 @@ curses_putch(const struct sessmgr_sw *sm OPTIONAL, void *dp, int c)
 	getyx(sp->win, y, x);
 	if ((y -= (sp->nparm? sp->parm[0]: 1)) < 0)
 	    y = 0;
-	wmove(sp->win, y, x);
+	(void) wmove(sp->win, y, x);
 	sp->flags &= ~(C_ESC|C_CSI);
 	break;
     case 'B':
 	getyx(sp->win, y, x);
 	if ((y += (sp->nparm? sp->parm[0]: 1)) >= Getmaxy(sp->win))
 	    y = Getmaxy(sp->win) - 1;
-	wmove(sp->win, y, x);
+	(void) wmove(sp->win, y, x);
 	sp->flags &= ~(C_ESC|C_CSI);
 	break;
     case 'C':
 	getyx(sp->win, y, x);
 	if ((x += (sp->nparm? sp->parm[0]: 1)) >= Getmaxx(sp->win))
 	    x = Getmaxx(sp->win) - 1;
-	wmove(sp->win, y, x);
+	(void) wmove(sp->win, y, x);
 	sp->flags &= ~(C_ESC|C_CSI);
 	break;
     case 'D':
 	getyx(sp->win, y, x);
 	if ((x -= (sp->nparm? sp->parm[0]: 1)) < 0)
 	    x = 0;
-	wmove(sp->win, y, x);
+	(void) wmove(sp->win, y, x);
 	sp->flags &= ~(C_ESC|C_CSI);
 	break;
     case 'r':
-	wsetscrreg(sp->win, (sp->nparm? sp->parm[0] - 1: 0),
+	(void) wsetscrreg(sp->win, (sp->nparm? sp->parm[0] - 1: 0),
 		   (sp->nparm > 1? sp->parm[1] - 1: Getmaxy(sp->win) - 1));
 	sp->flags &= ~(C_ESC|C_CSI);
 	break;
@@ -729,10 +741,10 @@ curses_putch(const struct sessmgr_sw *sm OPTIONAL, void *dp, int c)
     case 'u':
 	if (sp->save.valid)
 	{
-	    wmove(sp->win, sp->save.y, sp->save.x);
+	    (void) wmove(sp->win, sp->save.y, sp->save.x);
 	    wattrset(sp->win, sp->save.attr);
 	    wbkgdset(sp->win, sp->save.bkgd);
-	    wsetscrreg(sp->win, sp->save.tmarg, sp->save.bmarg);
+	    (void) wsetscrreg(sp->win, sp->save.tmarg, sp->save.bmarg);
 	    sp->save.valid = 0;
 	}
 	sp->flags &= ~(C_ESC|C_CSI);
@@ -741,28 +753,28 @@ curses_putch(const struct sessmgr_sw *sm OPTIONAL, void *dp, int c)
 	if (!sp->nparm)
 	    sp->parm[0] = 1;
 	while (sp->parm[0]--)
-	    winsertln(sp->win);
+	    (void) winsertln(sp->win);
 	sp->flags &= ~(C_ESC|C_CSI);
 	break;
     case 'M':
 	if (!sp->nparm)
 	    sp->parm[0] = 1;
 	while (sp->parm[0]--)
-	    wdeleteln(sp->win);
+	    (void) wdeleteln(sp->win);
 	sp->flags &= ~(C_ESC|C_CSI);
 	break;
     case '@':
 	if (!sp->nparm)
 	    sp->parm[0] = 1;
 	while (sp->parm[0]--)
-	    winsch(sp->win, ' ');
+	    (void) winsch(sp->win, ' ');
 	sp->flags &= ~(C_ESC|C_CSI);
 	break;
     case 'P':
 	if (!sp->nparm)
 	    sp->parm[0] = 1;
 	while (sp->parm[0]--)
-	    wdelch(sp->win);
+	    (void) wdelch(sp->win);
 	sp->flags &= ~(C_ESC|C_CSI);
 	break;
     case 'h':
@@ -778,6 +790,8 @@ curses_putch(const struct sessmgr_sw *sm OPTIONAL, void *dp, int c)
 		    sp->flags &= ~C_INS;
 		break;
 	    /* insert mode is all we handle right now */
+	    default:
+	        break;
 	    }
 	}
 	sp->flags &= ~(C_ESC|C_CSI);
@@ -794,7 +808,7 @@ curses_clreol(const struct sessmgr_sw *sm OPTIONAL, void *dp)
 #ifdef SCREENSAVER
     sskick();
 #endif
-    wclrtoeol(((struct curses_data *) dp)->win);
+    (void) wclrtoeol(((struct curses_data *) dp)->win);
 }
 
 static void
@@ -807,7 +821,7 @@ static void
 curses_flush(const struct sessmgr_sw *sm OPTIONAL, void *dp)
 {
     if (!Suspense && curscreen == dp)
-	wrefresh(((struct curses_data *) dp)->win);
+	(void) wrefresh(((struct curses_data *) dp)->win);
 }
 
 static void *
@@ -817,7 +831,7 @@ curses_create(const struct sessmgr_sw *sm OPTIONAL, struct session *sp OPTIONAL)
 
     ssp = mallocw(sizeof *ssp);
     ssp->win = newwin(LINES, COLS, 0, 0);
-    scrollok(ssp->win, TRUE);
+    (void) scrollok(ssp->win, TRUE);
 #if 0
     ssp->bg = COLOR_BLACK;	/* witness help 'em if they're in an xterm */
     ssp->fg = COLOR_WHITE;
@@ -833,7 +847,7 @@ curses_create(const struct sessmgr_sw *sm OPTIONAL, struct session *sp OPTIONAL)
 static void
 curses_destroy(const struct sessmgr_sw *sm OPTIONAL, void *dp)
 {
-    delwin(((struct curses_data *) dp)->win);
+    (void) delwin(((struct curses_data *) dp)->win);
     j_free(dp);
 }
 
@@ -849,12 +863,13 @@ curses_clrscr(const struct sessmgr_sw *sm OPTIONAL, void *dp)
     w = ((struct curses_data *) dp)->win;
     for (l = w->_tmarg; l <= w->_bmarg; l++)
     {
-	wmove(w, l, 0);
-	wclrtoeol(w);
+	(void) wmove(w, l, 0);
+	(void) wclrtoeol(w);
     }
-    wmove(w, w->_tmarg, 0);
+    (void) wmove(w, w->_tmarg, 0);
 }
 
+/*lint -save -e550 */
 static int
 curses_wherex(const struct sessmgr_sw *sm OPTIONAL, void *dp)
 {
@@ -875,6 +890,9 @@ curses_wherey(const struct sessmgr_sw *sm OPTIONAL, void *dp)
     return y - w->_tmarg + 1;
 }
 
+/*lint -restore */
+
+
 static void
 curses_window(const struct sessmgr_sw *sm OPTIONAL, void *dp, int x1 OPTIONAL,
 	int y1, int x2 OPTIONAL, int y2)
@@ -882,9 +900,9 @@ curses_window(const struct sessmgr_sw *sm OPTIONAL, void *dp, int x1 OPTIONAL,
     WINDOW *w;
 
     w = ((struct curses_data *) dp)->win;
-    wsetscrreg(w, y1 - 1, y2 - 1);
+    (void) wsetscrreg(w, y1 - 1, y2 - 1);
     /* ttydriv() assumes the cursor is placed in this window somewhere */
-    wmove(w, y1 - 1, 0);
+    (void) wmove(w, y1 - 1, 0);
 }
 
 static void
@@ -893,13 +911,13 @@ curses_gotoxy(const struct sessmgr_sw *sm OPTIONAL, void *dp, int x, int y)
     WINDOW *w;
 
     w = ((struct curses_data *) dp)->win;
-    wmove(w, y + w->_tmarg - 1, x - 1);
+    (void) wmove(w, y + w->_tmarg - 1, x - 1);
 }
 
 static void
 curses_high(const struct sessmgr_sw *sm OPTIONAL, void *dp)
 {
-    wattron(((struct curses_data *) dp)->win,
+    (void) wattron(((struct curses_data *) dp)->win,
 	    (unsigned)((((struct curses_data *) dp)->flags & C_BOLD)? A_BOLD: A_REVERSE));
 }
 
@@ -937,7 +955,7 @@ color_name(char *color)
 static void
 curses_cursor(const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL, int c)
 {
-    curs_set(c);
+    (void) curs_set(c);
 }
 
 static int
@@ -947,14 +965,14 @@ kbchar(int ir)
     int i;
 
     if (ir)
-	j_alarm(500);
+	kalarm(500);
     do
     {
-	if (pwait(&Keyboard) != 0 && ir)
+	if (kwait(&Keyboard) != 0 && ir)
 	    return -1;
     }
     while ((i = read(0, &ch, 1)) == 0 || (i == -1 && errno == EWOULDBLOCK));
-    j_alarm(0);
+    kalarm(0);
     if (i < 0)
     {
 	tprintf("NOS PANIC: Lost keyboard\n");
@@ -975,14 +993,14 @@ curses_kbread(const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL)
 {
     static int ungets[10];
     struct keytrie *t;
-    static int unget;
+    static int unget = 0;
     int theungetc[10];
     int c, i, u;
 
     i = 0;
     u = 0;
     if (unget > i)
-	c = ungets[i++];
+	c = ungets[i++];	/*lint !e727 */
     else
 	c = kbchar(0);
     theungetc[u++] = c;
@@ -1047,6 +1065,9 @@ struct sessmgr_sw curses_sessmgr =
     curses_suspend,
     curses_resume,
     curses_end,
+    0
 };
 
 #endif
+
+#endif		/* UNIX */

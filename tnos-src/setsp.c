@@ -1,6 +1,10 @@
-/* @(#) $Id: setsp.c,v 1.3 1996/05/26 01:51:29 root Exp root $ */
+/* @(#) $Id: setsp.c,v 1.4 1996/12/23 20:37:36 root Exp root $ */
 
-#ifndef __lint
+#ifdef _lint
+void setstack (void)
+{
+}
+#else
 
 #ifdef __hp9000s300
         text

@@ -40,18 +40,12 @@ The actual compile is as easy as 1-2-3.........
 	in make.inc.
 
 	For example, if you wish to use a different directory for installing
-	TNOS other than the default of '/nos' (or '\nos' for MSDOS), you
-	could add a new NOSDIR (and NOSDIRSTR, for MSDOS) line in make.inc.
-	For example, if you wanted to change the default directory (under
-	DOS) to '\tnos' add 'NOSDIR=c:\tnos' and 'NOSDIRSTR=c:/tnos'
-	to the make.inc file.
-
-	MSDOS NOTE: Backslashes must be used for NOSDIR and forward slashes
-	used for NOSDIRSTR.
+	TNOS other than the default of '/nos', you could add a new NOSDIR
+        (and NOSDIRCMD, for MSDOS) line in make.inc.
 
 	Please consult the Makefile for what things you COULD change in
 	make.inc, what values are valid, and what affect certain changes
-	might have on other items. COnsider the Makefile as the reference
+	might have on other items. Consider the Makefile as the reference
 	for make.inc changes.
 
 	All changes/additions to the make.inc file should be made NOW, before
@@ -71,10 +65,9 @@ have GNU's make named 'gmake'. I can't help you here, it should be
 named 'make' ;-)
 
 
-The compiles SHOULD be clear of errors and warnings. UNIX NOTE: If the
-SETSTACK default (as set up in the Makefile) is used, there will be ONE
-warning in ksubr.c (about variable `stktop'). This warning is harmless, and
-will ALWAYS occur if SETSTACK is not being used.
+The compiles SHOULD be clear of errors and warnings, except for two in
+forth.c, if you have the FORTH compile flag set. These warnings are
+harmless, and will ALWAYS occur if FORTH is being defined.
 
 
 -------------------------------------------------------------------------

@@ -4,15 +4,15 @@
 #include "global.h"
 #include "commands.h"
 #ifdef MSDOS
-#include <dos.h>
 #include "hardware.h"
-#endif
+#else
 #include "mbuf.h"
 #include "proc.h"
+#endif
 #include "lzw.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: sockcmd.c,v 1.14 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: sockcmd.c,v 1.15 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 /* Socket status display command */

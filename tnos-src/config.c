@@ -11,17 +11,9 @@
 #include "global.h"
 #include "commands.h"
 #ifdef MSDOS
-#include <dos.h>
 #include <conio.h>
-#include "usock.h"
-#include "lapb.h"
-#include "nr4.h"
 #endif
-#include "mbuf.h"
-#include "timer.h"
-#include "proc.h"
-#include "iface.h"
-#include "udp.h"
+#include "usock.h"
 #ifdef	ARCNET
 #include "arcnet.h"
 #endif
@@ -29,7 +21,6 @@
 #include "enet.h"
 #endif
 #include "kiss.h"
-#include "netrom.h"
 #include "pktdrvr.h"
 #include "ppp.h"
 #include "slip.h"
@@ -50,13 +41,15 @@
 #include "main.h"
 #include "gps.h"
 #include "x.h"
+#ifdef SQL
 #include "sql.h"
+#endif
 #ifdef	TRACE
 #include "trace.h"
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: config.c,v 1.33 1996/10/05 18:49:19 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: config.c,v 1.39 1997/02/08 15:57:59 root Exp root $";
 #endif
 
 #ifndef TRACE
@@ -138,7 +131,7 @@ struct arp_type Arp_type[NHWTYPES] =
 #endif
 
 #ifdef	ETHER					/* ARP_ETHER */
-	{ EADDR_LEN, IP_TYPE, ARP_TYPE, REVARP_TYPE, 1, Ether_bdcst, pether, gether },
+	{ EADDR_LEN, IP_TYPE, ARP_TYPE, REVARP_TYPE, 1, (char *) Ether_bdcst, pether, gether },
 #else
 	{ 0, 0, 0, 0, 0, NULLCHAR, NULL, NULL },
 #endif
@@ -222,22 +215,20 @@ struct daemon Daemons[] =
 	{ "killer",		1024,	killer },
 	{ "timer",		1024,	timerproc },
 	{ "network",		3072,	network },
-	{ "keyboard",		512,	keyboard },
+	{ "keyboard",		1024,	keyboard },
+	{ "screendaemon",	512,	screendaemon },
+#ifdef STATS
+	{ "statsdaemon",	768,	statsdaemon },
+#endif
 #if !defined(TNOS_68K) && !defined(UNIX)
 	{ "gcollect",		512,	gcollect },
-#endif
-#if defined(TNOS_68K) || defined(UNIX)
-	{ "screendaemon",	512,	screendaemon },
-#endif
-#ifdef STATS
-	{ "statsdaemon",	512,	statsdaemon },
 #endif
 	{ NULLCHAR, 		0,	NULLVFP ((int, void *, void *)) }
 };
 
 
 
-struct iftype DFAR Iftypes[] =
+struct iftype Iftypes[] =
 {
 /* This entry must be first, since Loopback refers to it */
 	{ "None", NULL, NULL, NULL, NULL, CL_NONE, 0 },
@@ -277,12 +268,12 @@ struct iftype DFAR Iftypes[] =
 
 
 /* Command lookup and branch tables */
-struct cmds DFAR Cmds[] =
+struct cmds Cmds[] =
 {
 /* The "go" command must be first */
 	{ "",		go,		0,	0,	NULLCHAR },
 	{ "?",		dohelp,		0,	0,	NULLCHAR },
-#if defined(SHELL) && !defined(AMIGA)
+#ifdef SHELL
 	{ "!",		doshell,	0,	0,	NULLCHAR },
 #endif
 #ifdef ALLSESSIONS
@@ -291,13 +282,7 @@ struct cmds DFAR Cmds[] =
 #ifdef SCRIPTING
 	{ "alias",	doalias,	0,	0,	NULLCHAR },
 #endif
-#ifdef  AMIGA
-	{ "amiga",	doamiga,	0,	0,	NULLCHAR },
-#endif
-#if defined(MAC) && defined(APPLETALK)
-	{ "applestat",	doatstat,	0,	0,	NULLCHAR },
-#endif
-#if defined(AX25) || defined(ETHER) || defined(APPLETALK)
+#if defined(AX25) || defined(ETHER)
 	{ "arp",	doarp,		0,	0,	NULLCHAR },
 #endif
 #ifdef ASY
@@ -325,9 +310,16 @@ struct cmds DFAR Cmds[] =
 #ifdef EXPIRY
 	{ "bid",	dooldbids,	0,	0,	NULLCHAR },
 #endif
-#ifdef	BOOTP
+#ifdef	BOOTPCLIENT
 	{ "bootp",	dobootp,	0,	0,	NULLCHAR },
+#endif
+#ifdef BOOTPSERVER
 	{ "bootpd",	bootpdcmd,	0,	0,	NULLCHAR },
+#endif
+#ifdef BROWSER
+	{ "browser",	dobrowser,	1024,	2,	"browser <url>" },
+	{ "browsercheck", dobrowsercheck, 0,	3,	"browsercheck <timeout> <complete url>" },
+	{ "browseremail", dobrowseremail, 0,	0,	NULLCHAR },
 #endif
 #ifdef RLINE
 	{ "bulletin",	dombrline,	0,	0,	NULLCHAR },
@@ -341,17 +333,13 @@ struct cmds DFAR Cmds[] =
 #endif
 #if defined(CALLCLI) || defined(SAMCALLB) || defined(QRZCALLB)
 	{ "callbook",	docallbook,	1024,	2,	"callbook CALLSIGN" },
-#endif
-#if defined(CALLCLI) || defined(SAMCALLB) || defined(QRZCALLB)
 	{ "callserver2",docallserver,	0,	0,	NULLCHAR },
 #endif
-#if !defined(AMIGA)
 #ifdef ALLCMD
 	{ "cd",		docd,		0,	0,	NULLCHAR },
 #endif
 #ifdef CALLSERVER
 	{ "cdrom",	docdrom,	0,	0,	NULLCHAR },
-#endif
 #endif
 #ifdef ALLSERV
 	{ "chat",	chatcmd,	0,	0,	NULLCHAR },
@@ -393,10 +381,8 @@ struct cmds DFAR Cmds[] =
 #ifdef	DIALER
 	{ "dialer",	dodialer,	512,	2,	"dialer <iface> [<file> [<seconds> [<pings> [<hostid>]]]]" },
 #endif
-#ifndef AMIGA
 #ifdef ALLCMD
 	{ "dir",	dodir,		0,	0,	NULLCHAR },
-#endif
 #endif
 	{ "domain",	dodomain,	0,	0,	NULLCHAR },
 #ifdef	DRSI
@@ -446,7 +432,7 @@ struct cmds DFAR Cmds[] =
 	{ "forth",	doforth,	0,	0,	NULLCHAR },
 #endif
 #ifdef ALLSESSIONS
-	{ "ftp",	doftp,		2048,	2,	"ftp <address>" },
+	{ "ftp",	doftp,		2048,	2,	"ftp <address> [[inputfile] [pause]]" },
 	{ "ftype",	doftype,	0,	0,	NULLCHAR },
 #endif
 #ifdef FTPTDISC
@@ -499,6 +485,7 @@ struct cmds DFAR Cmds[] =
 	{ "isat",	doisat,		0,	0,	NULLCHAR },
 #endif
 	{ "kick",	dokick,		0,	0,	NULLCHAR },
+	{ "kstat",	dokstat,	0,	0,	NULLCHAR },
 /* next one deliberately out of order to make 'lock' shortcut to 'l' */
 #ifdef LOCK
 	{ "lock",	dolock,		0,	0,	NULLCHAR },
@@ -510,7 +497,7 @@ struct cmds DFAR Cmds[] =
 #ifdef LOOKSESSION
 	{ "look",	dolook,		1024,	2,	"look <user|sock#>" },
 #endif
-#if defined(ALLCMD) && !defined(AMIGA)
+#ifdef ALLCMD
 	{ "ls",		dodir,		0,	0,	NULLCHAR },
 #endif
 #ifdef LZW
@@ -526,7 +513,7 @@ struct cmds DFAR Cmds[] =
 #ifdef ALLCMD
 	{ "md",		domkd,		0,	2,	"md <directory>" },
 #endif
-#if !defined(UNIX) && !defined(TNOS_68K)
+#ifdef MSDOS
 	{ "memory",	domem,		0,	0,	NULLCHAR },
 #endif
 #ifdef ALLCMD
@@ -540,16 +527,13 @@ struct cmds DFAR Cmds[] =
 	 "more <filename> [searchstring]" },
 	{ "motd",	domotd,		0,	0,	NULLCHAR },
 #endif
-#if defined(MSDOS) && defined(MULTITASK)
-	{ "multitask",	dobackg,	0,	0,	NULLCHAR },
-#endif
 #ifdef	NETROM
 	{ "netrom",	donetrom,	0,	0,	NULLCHAR },
 #endif /* NETROM */
 #ifdef TUTOR
 	{ "news",	donews,		512,	0,	NULLCHAR },
 #endif
-#if (defined(NNTP) || defined(NNTPS))
+#if defined(NNTP) || defined(NNTPS)
 	{ "nntp",	donntp,		0,	0,	NULLCHAR },
 #endif
 #ifdef NRS
@@ -584,14 +568,14 @@ struct cmds DFAR Cmds[] =
 #endif
 	{ "prompt",	doprompt,	0,	0,	NULLCHAR },
 	{ "ps",		ps,		0,	0,	NULLCHAR },
-#if !defined(UNIX) && !defined(AMIGA)
+#ifndef UNIX
 #ifdef ALLCMD
 	{ "pwd",	docd,		0,	0,	NULLCHAR },
 #endif
 #endif
 	{ "quit",	doexit,		0,	0,	NULLCHAR },
 	{ "quote",	doquote,	1024,	0,	NULLCHAR },
-#if (defined(AX25) || defined(ETHER))
+#if defined(AX25) || defined(ETHER)
 #ifdef RARP
 	{ "rarp",	dorarp,		0,	0,	NULLCHAR },
 #endif /* RARP */
@@ -611,7 +595,7 @@ struct cmds DFAR Cmds[] =
 #ifdef ALLCMD
 	{ "rename",	dorename,	0,	3,	"rename <oldfile> <newfile>" },
 #endif
-	{ "repeat",	dorepeat,	512,	3,	"repeat <interval> <command> [args...]" },
+	{ "repeat",	dorepeat,	512,	3,	"repeat [<interval>] <command> [args...]" },
 	{ "reset",	doreset,	0,	0,	NULLCHAR },
 #ifdef	RIP
 	{ "rip",	dorip,		0,	0,	NULLCHAR },
@@ -642,7 +626,7 @@ struct cmds DFAR Cmds[] =
 #ifdef TUTOR
 	{ "script",	doscript,	0,	2,	"script <filename>" },
 #endif
-#if defined(SHELL) && !defined(AMIGA)
+#ifdef SHELL
 	{ "shell",	doshell,	0,	0,	NULLCHAR },
 #endif
 	{ "skick",	dokicksocket,	0,	2,	"skick <socket#>" },
@@ -666,13 +650,11 @@ struct cmds DFAR Cmds[] =
 #ifdef SCREENSAVER
 	{ "ssaver",	dossaver,	0,	0,	NULLCHAR },
 #endif
-#if !defined(UNIX) && !defined(__DJGPP__)
-	{ "stackcheck",	dostackcheck,	0,	0,	NULLCHAR },
-#endif
 #ifdef	SERVERS
 	{ "start",	dostart,	0,	2,	"start <servername>" },
 #endif
 	{ "statline",	dostatline,	0,	0,	NULLCHAR },
+	{ "statmode",	dostatmode,	0,	0,	NULLCHAR },
 #ifdef STATS
 	{ "stats",	dostats,	0,	0,	NULLCHAR },
 #endif
@@ -728,9 +710,6 @@ struct cmds DFAR Cmds[] =
 	{ "version",	doversion,	0,	0,	NULLCHAR },
 #endif
 	{ "warnings",	dowarnings,	0,	0,	NULLCHAR },
-#if defined(MSDOS) && defined(ALLCMD) && (SWATCH)
-	{ "watch",	doswatch,	0,	0,	NULLCHAR },
-#endif
 #ifndef UNIX
 	{ "watchdog",	dowatchdog,	0,	0,	NULLCHAR },
 #endif
@@ -744,9 +723,6 @@ struct cmds DFAR Cmds[] =
 	{ "writeall",	dowriteall,	256,	2,	"writeall <msg>" },
 #ifdef XSERVER
 	{ "xwindows",	doxwindows,	0,	0,	NULLCHAR },
-#endif
-#ifdef XSPAWN
-	{ "xspawn",	doxspawn,	0,	0,	NULLCHAR },
 #endif
 #ifdef MSDOS
 /* All commands from here to the end aren't displayed in help screen */
@@ -808,7 +784,7 @@ struct cmds Attab[] =
 #endif /* ASY */
 
 #ifdef	KISS
-/* Multi-port KISS interface piggy-backing on ASY interface. */
+/* Multi-port KISS interfaer piggy-backing on ASY interface. */
 	{ "kiss", kiss_attach, 0, 4, "attach kiss <asy_interface_label> <port> <label> [mtu]" },
 #endif /* KISS */
 
@@ -831,11 +807,6 @@ struct cmds Attab[] =
 	{ "hapn", hapn_attach, 0, 8, "attach hapn <address> <vector> ax25 <label> <rx bufsize> <mtu> csma|full [ip_addr]" },
 #endif
 
-#ifdef	APPLETALK
-/* Macintosh AppleTalk */
-	{ "0", at_attach, 0, 7, "attach 0 <protocol type> <device> arpa <label> <rx bufsize> <mtu> [ip_addr]" },
-#endif
-
 #ifdef NETROM
 /* fake netrom interface */
 	{ "netrom", nr_attach, 0, 1, "attach netrom [ip_addr]" },
@@ -843,7 +814,7 @@ struct cmds Attab[] =
 
 #ifdef	PACKET
 /* FTP Software's packet driver spec */
-	{ "packet", pk_attach, 0, 4, "attach packet <int#> <label> <buffers> <mtu> [ip_addr]" },
+	{ "packet", pk_attach, 0, 4, "attach packet <int#> <label> <buffers_in_kb> <mtu> [ip_addr]" },
 #endif
 
 #ifdef	HS
@@ -870,26 +841,26 @@ struct cmds Attab[] =
 
 
 
-#ifndef UNIX
 /* Functions to be called on each clock tick */
 void (*Cfunc[]) (void) = {
+#ifndef UNIX
 	pctick,			/* Call PC-specific stuff to keep time */
 	kbint,			/* Necessary because there's no hardware keyboard interrupt */
-#ifndef TNOS_68K
-	refiq,			/* Replenish interrupt pool */
-#endif
 #ifdef ASY
 	asytimer,
 #endif
 #ifdef	SCC
 	scctimer,
 #endif
+#endif
+	axsetupflush,
+	sesflush,
 	NULL,
 };
 
 
 
-#ifndef TNOS_68K
+#ifdef MSDOS
 /* Entry points for garbage collection */
 void (*Gcollect[]) (int) = {
 	tcp_garbage,
@@ -907,6 +878,7 @@ void (*Gcollect[]) (int) = {
 #endif
 
 
+#ifndef UNIX
 /* Functions to be called at shutdown */
 void (*Shutdown[]) (void) = {
 #ifdef SCC
@@ -931,7 +903,7 @@ void (*Shutdown[]) (void) = {
 /* Protocol tracing function pointers. Matches list of class definitions
  * in pktdrvr.h.
  */
-struct trace DFAR Tracef[] =
+struct trace Tracef[] =
 {
 	{ NULLFP ((struct iface *, struct mbuf *)), ip_dump },	/* CL_NONE */
 
@@ -944,12 +916,7 @@ struct trace DFAR Tracef[] =
 	{ NULLFP ((struct iface *, struct mbuf *)), NULLMONFP },/* CL_PRONET_10 */
 	{ NULLFP ((struct iface *, struct mbuf *)), NULLMONFP },/* CL_IEEE8025 */
 	{ NULLFP ((struct iface *, struct mbuf *)), NULLMONFP },/* CL_OMNINET */
-
-#ifdef	APPLETALK						/* APPLETALK */
-	{ at_forus, at_dump },	/* CL_APPLETALK */
-#else
-	{ NULLFP ((struct iface *, struct mbuf *)), NULLMONFP },
-#endif
+	{ NULLFP ((struct iface *, struct mbuf *)), NULLMONFP },/* CL_APPLETALK */
 
 #ifdef VJCOMPRESS
 	{ NULLFP ((struct iface *, struct mbuf *)), sl_dump },	/* CL_SERIAL_LINE */
@@ -1089,7 +1056,7 @@ struct route *stale = (struct route *) s;
 
 #ifdef  SERVERS
 /* "start" and "stop" subcommands */
-static struct cmds DFAR Startcmds[] =
+static struct cmds Startcmds[] =
 {
 #if     defined(AX25) && defined(MAILBOX)
         { "ax25",       ax25start,      256,    0, NULLCHAR },
@@ -1186,7 +1153,7 @@ static struct cmds DFAR Startcmds[] =
 
 
 
-static struct cmds DFAR Stopcmds[] =
+static struct cmds Stopcmds[] =
 {
 #if	defined(AX25) && defined(MAILBOX)
 	{ "ax25",	ax250,		0, 0, NULLCHAR },
@@ -1340,7 +1307,7 @@ struct phdr phdr;
 	 * do the next packet.  This will allow this packet to
 	 * go on toward its ultimate destination. [Karn]
 	 */
-	pwait (NULL);
+	kwait (NULL);
 	return 0;
 }
 
@@ -1357,17 +1324,13 @@ struct mbuf *bbp;
 #endif
 
 loop:
-#if !defined(TNOS_68K) && !defined(UNIX)
-	refiq ();		/* Replenish interrupt buffer pool */
-#endif
-
 	while (Hopper == NULLBUF)
-		pwait (&Hopper);
+		kwait (&Hopper);
 	/* this is silly, first we turn ints on, then off again...? -WG7J */
 	/* Process the input packet */
 	/*    bp = dequeue(&Hopper);     */
 
-	i_state = dirps ();
+	i_state = disable ();
 	bp = Hopper;
 	Hopper = Hopper->anext;
 	bp->anext = NULLBUF;
@@ -1440,6 +1403,6 @@ loop:
 	/* Let everything else run - this keeps the system from wedging
 	 * when we're hit by a big burst of packets
 	 */
-	pwait (NULL);
+	kwait (NULL);
 	goto loop;
 }

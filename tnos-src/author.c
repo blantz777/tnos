@@ -13,12 +13,12 @@
 #define READ_TEXT "rt"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: author.c,v 1.7 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: author.c,v 1.8 1996/12/23 22:44:37 root Exp root $";
 #endif
 
 char *Info, *Tutor, *News, *Hostname;
 
-pwait (void * i) {}
+kwait (void * i) {}
 
 tputs (char *str)
 {

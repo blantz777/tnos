@@ -7,7 +7,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: merge.c,v 1.9 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: merge.c,v 1.10 1996/12/23 22:44:37 root Exp root $";
 #endif
 
 FILE *
@@ -47,10 +47,10 @@ char buf[128], name[128];
 		(void) rename(name, fname);
 		return 1;
 	}
-	pwait (NULL);
+	kwait (NULL);
 	fseek (fp, 0, 2);
 	while (fgets (buf, 128, fpnew))		{
-		pwait (NULL);
+		kwait (NULL);
 		fputs (buf, fp);
 	}
 	fclose (fp);
@@ -63,7 +63,7 @@ char buf[128], name[128];
 #ifdef DEMO
 
 int
-pwait (i)
+kwait (i)
 int i;
 {
 }

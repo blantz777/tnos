@@ -13,7 +13,7 @@
 #include "pktdrvr.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: axui.c,v 1.13 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: axui.c,v 1.15 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 int Axui_sock = -1;		/* Socket number listening for AX25 UI frames */
@@ -25,25 +25,25 @@ static int ui_silent = 0;	/* Toggle on/off supression of bell characters */
 
 static char lastsrc[AXALEN], lastdest[AXALEN];
 
-static char DFAR help[] = "<Cmds>:\n  /c call (set new outgoing call)      /i iface (set new outgoing interface)\n  /h      (toggle use of headers)      /v       (verbose headers - use always)\n  /t      (toggle use of timestamp)    /q       (to quit)\n";
-static char DFAR running[] = "%s already running\n";
-static char DFAR notax25[] = "Iface %s not an AX25 type interface\n";
-static char DFAR notdefined[] = "Iface %s not defined\n";
-static char DFAR sessionstr[] = "%s%s session %d UI frames %s->%s on interface %s\n%s";
-static char DFAR forhelp[] = "For help, type '/?'\n";
-static char DFAR badiface[] = "<invalid interface>\n";
-static char DFAR headersstr[] = "*** Headers %sabled\n";
-static char DFAR Enstr[] = "En";
-static char DFAR Disstr[] = "Dis";
-static char DFAR verbosestr[] = "*** Headers displayed %s\n";
-static char DFAR packetstr[] = "for each packet";
-static char DFAR changestr[] = "when src or dest changes";
-static char DFAR timestamp[] = "*** Timestamping in headers is %sabled\n";
-static char DFAR silentstr[] = "*** Silent mode is %sabled\n";
-static char DFAR sessionclosed[] = "\n%s session %u closed: EOF\n";
-static char DFAR display1[] = "\n%s - %s recv: %s->%s:\n";
-static char DFAR display2[] = "\n%s->%s:\n";
-static char DFAR DigisUsed[] = "Illegal when digis in use.\n";
+static char help[] = "<Cmds>:\n  /c call (set new outgoing call)      /i iface (set new outgoing interface)\n  /h      (toggle use of headers)      /v       (verbose headers - use always)\n  /t      (toggle use of timestamp)    /q       (to quit)\n";
+static char running[] = "%s already running\n";
+static char notax25[] = "Iface %s not an AX25 type interface\n";
+static char notdefined[] = "Iface %s not defined\n";
+static char sessionstr[] = "%s%s session %d UI frames %s->%s on interface %s\n%s";
+static char forhelp[] = "For help, type '/?'\n";
+static char badiface[] = "<invalid interface>\n";
+static char headersstr[] = "*** Headers %sabled\n";
+static char Enstr[] = "En";
+static char Disstr[] = "Dis";
+static char verbosestr[] = "*** Headers displayed %s\n";
+static char packetstr[] = "for each packet";
+static char changestr[] = "when src or dest changes";
+static char timestamp[] = "*** Timestamping in headers is %sabled\n";
+static char silentstr[] = "*** Silent mode is %sabled\n";
+static char sessionclosed[] = "\n%s session %u closed: EOF\n";
+static char display1[] = "\n%s - %s recv: %s->%s:\n";
+static char display2[] = "\n%s->%s:\n";
+static char DigisUsed[] = "Illegal when digis in use.\n";
 
 
 int 
@@ -168,7 +168,7 @@ restart:
 	}
 done:
 	if (argc > 3)
-		(void) ax_drop (tmpcall, axif);	/* remove digi route added by connect_filt */
+		(void) ax_drop (tmpcall, axif, AX_SETUP);	/* remove digi route added by connect_filt */
 	Axui_sock = -1;
 	tprintf (sessionclosed, Sestypes[sp->type], sp->index);
 	(void) keywait (NULLCHAR, 1);

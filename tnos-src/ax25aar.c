@@ -8,7 +8,7 @@
 #include "rip.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ax25aar.c,v 1.12 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ax25aar.c,v 1.13 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 #ifdef AX25
@@ -16,7 +16,7 @@ static char rcsid[] OPTIONAL = "$Id: ax25aar.c,v 1.12 1996/09/04 01:34:13 root E
 
 void ax25eavesdrop (struct iface * iface, char *source, char *dest, struct mbuf * bp);
 int ax25_check_corruption (struct ax25 * header);
-int ax25_legal (char *call_ssid);
+static int ax25_legal (char *call_ssid);
 int Ax25_autoroute = 0;		/*auto-routing on by default*/
 
 #ifdef RSPF
@@ -151,7 +151,7 @@ int loop;
 
 
 /* Check the callsign portions. */
-int 
+static int 
 ax25_legal (call_ssid)
 char *call_ssid;
 {

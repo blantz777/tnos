@@ -1,3 +1,4 @@
+#ifdef UNIX
 /*
  * Session manager and session manager switch
  *
@@ -22,7 +23,7 @@
 #include "sessmgr.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: sessmgr.c,v 1.15 1996/09/20 12:27:08 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: sessmgr.c,v 1.17 1996/12/23 22:44:37 root Exp root $";
 #endif
 
 static int dosmstatus (int, char **, void *);
@@ -716,7 +717,7 @@ swapscreen (struct session *old, struct session *new)
 #endif
 #if 1
 	while (INStatline)
-		pwait (NULL);
+		kwait (NULL);
 #endif
 	/*
 	 * If they're in different session managers, swap each to/from NULL.
@@ -754,7 +755,7 @@ swapscreen (struct session *old, struct session *new)
 #if 1
 		displayStatLine (0, 1);
 #endif
-		j_psignal (new->screen, 0);
+		ksignal (new->screen, 0);
 	}
 }
 
@@ -776,7 +777,7 @@ sigset_t s, t;
 	while (sc->flags & SM_LOCK) {
 		if (!wait)
 			return 0;
-		pwait (&sc->flags);
+		kwait (&sc->flags);
 	}
 	sc->flags |= SM_LOCK;
 	(void) sigprocmask (SIG_SETMASK, &t, 0);
@@ -793,7 +794,7 @@ sigset_t s, t;
 	(void) sigfillset (&s);
 	(void) sigprocmask (SIG_BLOCK, &s, &t);
 	sc->flags &= ~SM_LOCK;
-	j_psignal (&sc->flags, 0);
+	ksignal (&sc->flags, 0);
 	(void) sigprocmask (SIG_SETMASK, &t, 0);
 }
 
@@ -931,7 +932,7 @@ static struct proc *kbproc = NULLPROC;
 		if (Curproc->session->screen->flags & SMS_DISCARD)
 			return 0;
 #endif
-		pwait (Current->screen);
+		kwait (Current->screen);
 	}
 #if 1
 	return Current;
@@ -1146,3 +1147,5 @@ struct screen *cs;
 		UNLOCKSCR (cs);
 	}
 }
+
+#endif 		/* UNIX */

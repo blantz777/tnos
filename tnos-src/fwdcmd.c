@@ -4,18 +4,16 @@
 #include <time.h>
 #include "bm.h"
 #include "cmdparse.h"
-#ifdef MSDOS
-#include "socket.h"
-#endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: fwdcmd.c,v 1.16 1996/09/03 22:10:49 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: fwdcmd.c,v 1.17 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 int UtcOffset = 0;
+int BIDuknos = 0;
 
 #ifdef MBFWD
-extern const char DFAR *continents[];
+extern const char *continents[];
 #define numcontinents 19
 
 #ifdef ALTERBID
@@ -23,7 +21,6 @@ int chkBidAltered = 1;
 int holdBidAltered = 1;
 #endif
 int MbBID = 0;
-int BIDuknos = 0;
 int MbMID = 1;
 char *BIDsuffix;
 int MbRSTYLE = 0;
@@ -160,48 +157,48 @@ static int doxtrace (int argc,char *argv[],void *p);
 
 
 #else	/* CATALOG */
-static const char DFAR LASTCompleted[] = "\nLast completed forwarding sessions:\n";
-static const char DFAR enabled[] = "Forwarding mode";
-static const char DFAR tapr1[] = "Make haddress conform to TAPR X.3.4 specification";
-static const char DFAR tapr2[] =
+static const char LASTCompleted[] = "\nLast completed forwarding sessions:\n";
+static const char enabled[] = "Forwarding mode";
+static const char tapr1[] = "Make haddress conform to TAPR X.3.4 specification";
+static const char tapr2[] =
 	"Unless you *MUST*, PLEASE use a haddress that conforms to the X.3.4 spec!\n"
 	 "The big losers when you *DON'T* are the Internet gateway SYSOPS!\n\007";
-static const char DFAR personal[] = "Forwarding Personal Messages";
-static const char DFAR bulletins[] = "Forwarding Bulletins";
-static const char DFAR FBBstyle[] = "FBB-style forwarding";
-static const char DFAR FBBcompressed[] = "FBB-style compression forwarding";
-static const char DFAR usectlz[] = "Use ^Z intead of /EX to end messages when forwarding";
-static const char DFAR reverseout[] = "Outgoing Reverse Forwarding Enabled";
-static const char DFAR reversein[] = "Incoming Reverse Forwarding Enabled";
-static const char DFAR activesessions[] = "\nActive Forwarding Sessions:\n";
-static const char DFAR originalBID[] = "Original BID in R: lines";
-static const char DFAR localUTC[] = "Local Time is UTC";
-static const char DFAR localMID[] = "Local MID in R: lines";
-static const char DFAR W0RLIstyle[] = "W0RLI style R: lines";
-static const char DFAR qthusage[] = "Usage: forward qth <your qth> || \"<your qth, state>\"\n";
-static const char DFAR usagezipcode[] = "Usage: forward zipcode <your zip>\n";
-static const char DFAR usagefwdinfo[] = "Usage: forward fwdinfo \"<your R:-line [info]>\"\n";
-static const char DFAR usagehaddr[] = "Usage: forward haddress <your H-address (without call)>\n";
-static const char DFAR tapr3[] = "Sorry, but that is not a proper haddress. The continent must be 4-characters.\n";
-static const char DFAR tapr4[] = 
+static const char personal[] = "Forwarding Personal Messages";
+static const char bulletins[] = "Forwarding Bulletins";
+static const char FBBstyle[] = "FBB-style forwarding";
+static const char FBBcompressed[] = "FBB-style compression forwarding";
+static const char usectlz[] = "Use ^Z intead of /EX to end messages when forwarding";
+static const char reverseout[] = "Outgoing Reverse Forwarding Enabled";
+static const char reversein[] = "Incoming Reverse Forwarding Enabled";
+static const char activesessions[] = "\nActive Forwarding Sessions:\n";
+static const char originalBID[] = "Original BID in R: lines";
+static const char localUTC[] = "Local Time is UTC";
+static const char localMID[] = "Local MID in R: lines";
+static const char W0RLIstyle[] = "W0RLI style R: lines";
+static const char qthusage[] = "Usage: forward qth <your qth> || \"<your qth, state>\"\n";
+static const char usagezipcode[] = "Usage: forward zipcode <your zip>\n";
+static const char usagefwdinfo[] = "Usage: forward fwdinfo \"<your R:-line [info]>\"\n";
+static const char usagehaddr[] = "Usage: forward haddress <your H-address (without call)>\n";
+static const char tapr3[] = "Sorry, but that is not a proper haddress. The continent must be 4-characters.\n";
+static const char tapr4[] = 
 	"The selected haddress does not adhere to TAPR X.3.4 recommendation. :-(\n"
 	"The sooner we all use 4-character continents, the better\n\007";
-static const char DFAR fwdtraceflag[] = "Forward trace flag";
-static const char DFAR FBBtraceflag[] = "FBB Forwarding trace flag";
-static const char DFAR subchanneldata[] = "  Subchannel %2d: Maximum Fwds - %2d, Currently - %2d";
-static const char DFAR usagesubchannel[] = "Usage: forward subchannel channel# [maxfwds [description]]\n";
-static const char DFAR validsubchannels[] = "Valid subchannel numbers are 0 through %d\n";
-static const char DFAR maxonsubchannel[] = "Maximum Forwarding Sessions on Subchannel %d";
-static const char DFAR forwardSMTP[] = "Forward to PBBS w/SMTP headers";
-static const char DFAR uknosBID[] = "Use UKNOS-compatible PBBS bids (xxx_call@hamradio)";
+static const char fwdtraceflag[] = "Forward trace flag";
+static const char FBBtraceflag[] = "FBB Forwarding trace flag";
+static const char subchanneldata[] = "  Subchannel %2d: Maximum Fwds - %2d, Currently - %2d";
+static const char usagesubchannel[] = "Usage: forward subchannel channel# [maxfwds [description]]\n";
+static const char validsubchannels[] = "Valid subchannel numbers are 0 through %d\n";
+static const char maxonsubchannel[] = "Maximum Forwarding Sessions on Subchannel %d";
+static const char forwardSMTP[] = "Forward to PBBS w/SMTP headers";
+static const char uknosBID[] = "Use UKNOS-compatible PBBS bids (xxx_call@hamradio)";
 #endif /* CATALOG */
 
-static const char DFAR strCR[] = "%s\n";
-static const char DFAR sessstr[] = "     %-9s - %sForwarding\n";
-static const char DFAR reversestr[] = "Reverse ";
+static const char strCR[] = "%s\n";
+static const char sessstr[] = "     %-9s - %sForwarding\n";
+static const char reversestr[] = "Reverse ";
 
 
-static struct cmds DFAR FWDcmds[] = {
+static struct cmds FWDcmds[] = {
 	{ "active",	doactive,	0,	0,	NULLCHAR },
 #ifdef ALTERBID
 	{ "alteredbids",dombalterbid,	0,	0,	NULLCHAR },

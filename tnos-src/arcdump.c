@@ -2,13 +2,15 @@
  * Copyright 1990 Russ Nelson
  */
 
+#ifdef MSDOS
 #include "global.h"
+#ifdef ARCNET
 #include "mbuf.h"
 #include "arcnet.h"
 #include "trace.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: arcdump.c,v 1.8 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: arcdump.c,v 1.9 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 void
@@ -20,9 +22,9 @@ int check;	/* Not used */
 struct arc ahdr;
 char s[20],d[20];
 
-	ntoharc (&ahdr,bpp);
-	parc (s, ahdr.source);
-	parc (d, ahdr.dest);
+	(void) ntoharc (&ahdr,bpp);
+	(void) parc (s, ahdr.source);
+	(void) parc (d, ahdr.dest);
 	traceprintf (fp, "Arcnet: len %u %s->%s", ARCLEN + len_p(*bpp), s, d);
 
 	switch (uchar(ahdr.type))	{
@@ -49,3 +51,5 @@ struct mbuf *bp;
 	return 1;
 }
 
+#endif /* ARCNET */
+#endif /* MSDOS */

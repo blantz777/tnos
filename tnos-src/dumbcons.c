@@ -4,20 +4,17 @@
  */
 
 #include "global.h"
+#ifdef SM_DUMB
 #include <termios.h>
-#ifdef BSD
-#include <errno.h>
-#endif
 #include "hardware.h"
 #include "proc.h"
 #include "tty.h"
 #include "sessmgr.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: dumbcons.c,v 1.16 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: dumbcons.c,v 1.18 1996/12/23 22:44:37 root Exp root $";
 #endif
 
-#ifdef SM_DUMB
 
 extern int Keyboard;
 extern int Numrows, Numcols;
@@ -182,7 +179,7 @@ dumb_kbread(const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL)
 
     do
     {
-	pwait(&Keyboard);
+	kwait(&Keyboard);
     }
     while ((i = read(0, &ch, 1)) == 0 || (i == -1 && errno == EWOULDBLOCK));
     if (i < 0)

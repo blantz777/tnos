@@ -1,7 +1,7 @@
 #ifndef _LZHUF_H
 #define _LZHUF_H
 
-#ifdef MSDOS
+#ifndef _HARDWARE_H
 #include "hardware.h"
 #endif
 
@@ -18,7 +18,9 @@
 extern void FBBerror (int x, int y, struct mbx *m);
 
 #define SOH    1
+#ifndef STX
 #define STX    2
+#endif
 #define EOT    4
 
 /* LZHUF variables. */
@@ -75,8 +77,6 @@ struct lzhufstruct {
 
 int send_yapp(struct fwd *, char *, char *);
 int recv_yapp(struct fwd *);
-void AllocDataBuffers(struct fwd *);
-void FreeDataBuffers(struct fwd *);
 int recv_lzhuf (struct fwd *f, int msgsize, int16 *newchecksum);
 int send_lzhuf (struct fwd *f, char *txtFileName);
 #endif

@@ -17,13 +17,9 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: iproute.c,v 1.14 1996/09/01 17:09:50 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: iproute.c,v 1.16 1997/01/18 16:13:20 root Exp root $";
 #endif
 
-#ifndef UNIX
-extern int Icmp_SQ;
-
-#endif
 extern int Icmp_timeexceed;
 
 struct route *Routes[32][HASHMOD];	/* Routing table */
@@ -36,11 +32,13 @@ struct route R_default =
 };
 /*lint -restore */
 
-struct rt_cache Rt_cache;
+static struct rt_cache Rt_cache;
 
 #ifdef IPACCESS
 struct rtaccess *IPaccess = NULLACCESS;	/* access list */
 #endif
+
+static int ip_check (struct rtaccess *accptr, int16 protocol, uint32 src, uint32 dest, int16 port);
 
 
 /* Initialize modulo lookup table used by hash_ip() in pcgen.asm */
@@ -438,8 +436,6 @@ no_opt:
 
 #ifdef ENCAP
 
-extern int Encapnew;
-
 
 int
 ip_encap (bp, iface, gateway, prec, del, tput, rel)
@@ -465,7 +461,7 @@ struct ip ip;
 		ipOutNoRoutes++;
 		return -1;
 	}
-	return ip_send (INADDR_ANY, gateway, (Encapnew) ? ENCAP_PTCL : IP_PTCL, 0, 0, bp, 0, 0, 0);
+	return ip_send (INADDR_ANY, gateway, ENCAP_PTCL, 0, 0, bp, 0, 0, 0);
 }
 
 #endif /*ENCAP*/
@@ -820,7 +816,7 @@ struct route *rp, *rpnext, *rp1;
 #ifdef IPACCESS
 /* check to see if packet is "authorized".  Returns 0 if matching */
 /* permit record is found, -1 if not found or deny record found */
-int
+static int
 ip_check (accptr, protocol, src, dest, port)
 struct rtaccess *accptr;
 int16 protocol, port;

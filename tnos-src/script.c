@@ -7,14 +7,14 @@
 #include "socket.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: script.c,v 1.11 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: script.c,v 1.13 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 #ifdef SCRIPTING
-AarrayPtr Aliases = NULLASSOC;
+static AarrayPtr Aliases = NULLASSOC;
 AarrayPtr SetVariables = NULLASSOC;
 
-extern struct cmds DFAR Cmds[];
+extern struct cmds Cmds[];
 extern const char hitEnter[];
 extern int MAttended;
 
@@ -89,7 +89,7 @@ int32 len = 0;
 		len = atol (argv[1]);
 	if (argc < 3 || tolower (*argv[2]) != 'm')
 		len = (!len) ? 1000 : (len * 1000);
-	(void) mspause (len);
+	(void) kpause (len);
 	return 0;
 }
 
@@ -307,7 +307,7 @@ char *next, *cp;
 
 
 /* if subcommand table */
-static struct cmds DFAR IFtab[] =
+static struct cmds IFtab[] =
 {
 	{ "==",		doifequal,	0, 4, "if|while|until string == string2 {cmd}"  },
 	{ ">",		doifgreat,	0, 4, "if|while|until string > string2 {cmd}"   },
@@ -603,7 +603,7 @@ struct mbuf **bp;
 #ifdef SCRIPTING
 char *new;
 
-	new = malloc ((*bp)->cnt);
+	new = mallocw ((*bp)->cnt);
 	(void) pullup (bp, (unsigned char *) new, (*bp)->cnt);
 	new = _variable_expansion (new);
 	if (strlen (new)) {
@@ -638,7 +638,7 @@ int inbrace = 0;
 			cp2++;
 	}
 	if ((alias = (char *) assoc_lookup (Aliases, input)) != NULLCHAR) {
-		new = malloc (strlen (alias) + strlen (cp2) + 2);
+		new = mallocw (strlen (alias) + strlen (cp2) + 2);
 		sprintf (new, "%s%c%s", alias, old, cp2);
 		free (input);
 		input = new;
@@ -690,7 +690,7 @@ int inbrace = 0;
 				if (*alias)
 					alias = (char *) assoc_lookup (SetVariables, alias);
 				size = (int) ((alias) ? strlen (alias) : 0);
-				new = malloc (strlen (input) + (unsigned) size + strlen (cp2) + 2);
+				new = mallocw (strlen (input) + (unsigned) size + strlen (cp2) + 2);
 				sprintf (new, "%s%s%c%s", input, (alias) ? alias : "", old, cp2);
 				free (input);
 				input = new;

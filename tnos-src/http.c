@@ -5,33 +5,33 @@
  * Chris McNeil's <cmcneil@mta.ca> Gopher server, which was based in
  * part on fingerd.c
  *
- * If using MSDOS, the 'path' can be /drive:/path
  */
 
 #include "global.h"
 #include "ctype.h"
 #include "commands.h"
-#include <time.h>
 #ifdef MSDOS
-#include <dir.h>
-#include <dos.h>
 #include "hardware.h"
+#else
+#include <time.h>
+#include "mbuf.h"
+#include "socket.h"
+#include "session.h"
 #endif
 #ifdef HTTP
 #include <sys/stat.h>
 #include "files.h"
-#include "mbuf.h"
-#include "socket.h"
-#include "session.h"
 #include "mailbox.h"
 #include "smtp.h"
+#include "browser.h"
 #ifdef HTTPPBBS
 #include "domain.h"
+#include "bm.h"
 #endif
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: http.c,v 1.20 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: http.c,v 1.28 1997/02/02 03:22:13 root Exp root $";
 #endif
 
 #define DEFAULT_ERROR_MSG "[an error occurred while processing this directive]"
@@ -39,14 +39,10 @@ static char rcsid[] OPTIONAL = "$Id: http.c,v 1.20 1996/09/04 01:34:13 root Exp 
 #define DEFAULT_TIME_FORMAT "%A, %d-%b-%y %T %Z"
 #define SIZEFMT_BYTES 0
 #define SIZEFMT_KMG 1
+#define SECS_IN_6MONTHS 15768000 /* seconds in 1/2 year */
 
 static char entry[] = "<IMG SRC=\"/icons/%s.xbm\" ALT=\"%s\"> ";
-#ifdef MSDOS
-static char entry1[] = "<A HREF=\"/%c:%s%s\">%-s</a>";
-static char DR = 'c';
-#else
 static char entry1[] = "<A HREF=\"/%s%s\">%-s</a>";
-#endif
 static char entry2[] = "%2d-%s-%02d %02d:%02d %6dK\n";
 int HttpUsers = 0;
 static int Httpmax = 10;
@@ -54,16 +50,20 @@ static int Httpsimc = 5;
 static int Httptdisc = 180;
 static int HTTPreferer = 1;
 static int HTTPagent = 1;
+static int HTTPcookie = 0;
+static int HTTPusecookies = 0;
 static int HTTPmisc = 1;
 static int HTTPpost = 1;
-#ifdef UNIX
 static int HTTPexeccmd = 0;
+#ifdef STRICT_HTTPCALL
+static int HTTPstrict = 0;
 #endif
 #ifdef HTTPPBBS
 static int HTTPexecbbs = 0;
 static int HTTPanonsend = 0;
 extern int32 MbAmprPerms;
 extern int32 MbNonAmprPerms;
+extern int32 MbHttpPerms;
 extern uint32 NonSecureAmpr;
 #endif
 #if 0
@@ -71,6 +71,11 @@ static int HTTPscript = 0;
 #endif
 static FILE * HTTPsavedfp;
 
+#ifdef MSDOS
+#define HTMLEXT	"htm"
+#else
+#define HTMLEXT "html"
+#endif
 
 struct reqInfo {
 #if 0
@@ -82,8 +87,11 @@ struct reqInfo {
 	int		isvolatile;
 #ifdef HTTPPBBS
 	int		msgcount;
+	int		newmsgcount;
 	int		msgnum;
+	int		msgcurrent;
 	int		anony;
+	int		sock;
 	long		privs;
 #endif
 	char		*url;
@@ -97,6 +105,8 @@ struct reqInfo {
 	char		*dirname;
 	char 		*usetime;
 	char		*useerror;
+	char		*realm;
+	char		*cookie;
 	char		buf[PLINELEN + 16];
 #ifdef HTTPPBBS
 	char		*areaname;
@@ -107,14 +117,20 @@ struct reqInfo {
 };
 
 
+struct secureURL	{
+	char		 *url;
+	char		 *pwfile;
+	char		 *realm;
+	struct secureURL *next;
+};
+#define NULLSECUREURL ((struct secureURL *)0)
+
+static struct secureURL *securedURLS = NULLSECUREURL;
+
+
 /* function prototypes */
 static int dohttpagent (int argc,char *argv[],void *p);
-#ifdef MSDOS
-static int dohttpdrive (int argc,char *argv[],void *p);
-#endif
-#ifdef UNIX
 static int dohttpexeccmd (int argc,char *argv[],void *p);
-#endif
 #ifdef HTTPPBBS
 static int dohttpexecbbs (int argc,char *argv[],void *p);
 static int checkareaperms (struct reqInfo *rq);
@@ -123,6 +139,9 @@ static int dohttpmax (int argc,char *argv[],void *p);
 static int dohttpmisc (int argc,char *argv[],void *p);
 static int dohttppost (int argc,char *argv[],void *p);
 static int dohttpreferer (int argc,char *argv[],void *p);
+static int dohttpcookielog (int argc,char *argv[],void *p);
+static int dohttpcookies (int argc,char *argv[],void *p);
+static int dohttpsecure (int argc,char *argv[],void *p);
 #if 0
 static int dohttpscript (int argc,char *argv[],void *p);
 #endif
@@ -130,6 +149,11 @@ static int dohttpsim (int argc,char *argv[],void *p);
 static int dohttpstatus (int argc,char *argv[],void *p);
 static int dohttptdisc (int argc,char *argv[],void *p);
 
+#ifdef STRICT_HTTPCALL
+static int dohttpstrict (int argc,char *argv[],void *p);
+#endif
+
+static char *assigncookie (struct reqInfo *rq, time_t thetime);
 static void httpserv (int s,void *unused,void *p);
 static int mkwelcome (const char *Hdir,char *file);
 static char * decode (char *string);
@@ -140,12 +164,16 @@ static void closeHTTPlog (void);
 static int getmonth (char *cp);
 static int isnewer (time_t thetime,char *tmstr);
 static long countusage (const char *file, const char *basedir, int display, int increase);
-static void sendhtml (FILE *fp, struct reqInfo *rq);
+static void sendhtml (FILE *fp, int firstfile, struct reqInfo *rq);
 static void file_or_virtual (char *cp, char *newname, struct reqInfo *rq);
 static void send_size (int sizefmt,long size);
 static char *ht_time (time_t t,const char *fmt,int gmt);
-char *gmt_ptime (time_t *thetime);
+static char *gmt_ptime (time_t *thetime);
 static int addFile (const char *fname, int s);
+static struct secureURL *secured_url (struct reqInfo *rq);
+static int is_authorized (struct reqInfo *rq);
+static int http_authcheck (char *filename, char *username, char *pass);
+
 #ifdef HTTPPBBS
 static void addUserFile (struct reqInfo *rq);
 static void addMsgFile (char *file, struct reqInfo *rq);
@@ -176,6 +204,7 @@ extern char *getquote (void);
 #define HDR_EXPIRES		11
 #define HDR_AUTHORIZE		12
 #define HDR_AUTHENTICATE	13
+#define HDR_COOKIE		14
 
 static const char *HTTPHdrs[] = {
 	"Content-Type:",
@@ -191,7 +220,8 @@ static const char *HTTPHdrs[] = {
 	"From:",
 	"Expires:",
 	"Authorization:",
-	"WWW-Authenticate:"
+	"WWW-Authenticate:",
+	"Cookie:"
 };
 
 
@@ -214,7 +244,7 @@ struct FileTypes {
 };
 
 
-static struct FileTypes DFAR HTTPtypes[] = {
+static struct FileTypes HTTPtypes[] = {
 	/* Other 'special' entries can be added in front of 'html',
 	 * but care must be taken to make sure that the defines for
 	 * HTTPbinary, HTTPplain, HTTPform, and HTTPhtml are correct
@@ -293,49 +323,46 @@ static struct portsused ports[MAXHTTPPORTS];
 
 
 
-static struct cmds DFAR Httpcmds[] = {
-	{ "agent",	dohttpagent,	0, 0, NULLCHAR },
+static struct cmds Httpcmds[] = {
+	{ "agentlogging",	dohttpagent,	0, 0, NULLCHAR },
 #ifdef HTTPPBBS
-	{ "anonsend",	dohttpanonsend,	0, 0, NULLCHAR },
+	{ "anonsend",		dohttpanonsend,	0, 0, NULLCHAR },
 #endif
-#ifdef MSDOS
-	{ "drive",	dohttpdrive,	0, 0, NULLCHAR },
-#endif
+	{ "cookielogging",	dohttpcookielog,0, 0, NULLCHAR },
 #ifdef HTTPPBBS
-	{ "execbbs",	dohttpexecbbs,	0, 0, NULLCHAR },
+	{ "execbbs",		dohttpexecbbs,	0, 0, NULLCHAR },
 #endif
-#ifdef UNIX
-	{ "execcmd",	dohttpexeccmd,	0, 0, NULLCHAR },
-#endif
-	{ "maxcli",	dohttpmax,	0, 0, NULLCHAR },
-	{ "misc",	dohttpmisc,	0, 0, NULLCHAR },
-	{ "post",	dohttppost,	0, 0, NULLCHAR },
-	{ "referer",	dohttpreferer,	0, 0, NULLCHAR },
+	{ "execcmd",		dohttpexeccmd,	0, 0, NULLCHAR },
+	{ "maxcli",		dohttpmax,	0, 0, NULLCHAR },
+	{ "misclogging",	dohttpmisc,	0, 0, NULLCHAR },
+	{ "postlogging",	dohttppost,	0, 0, NULLCHAR },
+	{ "refererlogging",	dohttpreferer,	0, 0, NULLCHAR },
 #if 0
-	{ "script",	dohttpscript,	0, 0, NULLCHAR },
+	{ "script",		dohttpscript,	0, 0, NULLCHAR },
 #endif
-	{ "simult",	dohttpsim,	0, 0, NULLCHAR },
-	{ "status",	dohttpstatus,	0, 0, NULLCHAR },
-	{ "tdisc",	dohttptdisc,	0, 0, NULLCHAR },
-	{ NULLCHAR,	NULL,		0, 0, NULLCHAR }
+	{ "secure",		dohttpsecure,	0, 0, NULLCHAR },
+	{ "simult",		dohttpsim,	0, 0, NULLCHAR },
+	{ "status",		dohttpstatus,	0, 0, NULLCHAR },
+#ifdef STRICT_HTTPCALL
+	{ "strictcall",		dohttpstrict,	0, 0, NULLCHAR },
+#endif
+	{ "tdisc",		dohttptdisc,	0, 0, NULLCHAR },
+	{ "usecookies",		dohttpcookies,	0, 0, NULLCHAR },
+	{ NULLCHAR,		NULL,		0, 0, NULLCHAR }
 };
 
 
+
 int
-dohttp (argc, argv, p)
-int argc;
-char *argv[];
-void *p;
+dohttp (int argc, char *argv[], void *p)
 {
 	return subcmd (Httpcmds, argc, argv, p);
 }
 
 
+
 int
-dohttpstatus (argc, argv, p)
-int argc OPTIONAL;
-char *argv[];
-void *p;
+dohttpstatus (int argc OPTIONAL, char *argv[], void *p)
 {
 int found = 0, k;
 
@@ -352,9 +379,6 @@ int found = 0, k;
 	tprintf (" HTTP Server%s %s active\n\n", (found == 1) ? "" : "s", (found == 1) ? "is" : "are");
 
 	(void) dohttpagent (0, argv, p);
-#ifdef MSDOS
-	(void) dohttpdrive (0, argv, p);
-#endif
 	(void) dohttpmax (0, argv, p);
 	(void) dohttpmisc (0, argv, p);
 	(void) dohttppost (0, argv, p);
@@ -365,52 +389,36 @@ int found = 0, k;
 }
 
 
-#ifdef MSDOS
-static int
-dohttpdrive (argc, argv, p)
-int argc;
-char *argv[];
-void *p OPTIONAL;
-{
-	if (argc < 2)
-		tprintf ("Def. drive: %c\n",DR);
-	else if (!isalpha (*argv[1]))
-		tputs ("Bad drive letter\n");
-	else
-		DR = *argv[1];
-	return 0;
-}
-#endif
 
-
-#ifdef UNIX
 static int
-dohttpexeccmd (argc, argv, p)
-int argc;
-char *argv[];
-void *p OPTIONAL;
+dohttpexeccmd (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setbool (&HTTPexeccmd, "Enable Server-side include 'exec cmd's", argc, argv);
 }
+
+
+
+#ifdef STRICT_HTTPCALL
+static int
+dohttpstrict (int argc, char *argv[], void *p OPTIONAL)
+{
+	return setbool (&HTTPstrict, "Allow HTTP access from callsigns, only: ", argc, argv);
+}
 #endif
+
 
 
 #ifdef HTTPPBBS
 static int
-dohttpexecbbs (argc, argv, p)
-int argc;
-char *argv[];
-void *p OPTIONAL;
+dohttpexecbbs (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setbool (&HTTPexecbbs, "Enable Server-side include 'exec bbs's", argc, argv);
 }
 
 
+
 static int
-dohttpanonsend (argc, argv, p)
-int argc;
-char *argv[];
-void *p OPTIONAL;
+dohttpanonsend (int argc, char *argv[], void *p OPTIONAL)
 {
 	/* related to the NO_HTTP_MAIL permission */
 	return setbool (&HTTPanonsend, "Allow anonymous users to SEND mail", argc, argv);
@@ -418,94 +426,130 @@ void *p OPTIONAL;
 #endif
 
 
+
 #if 0
 static int
-dohttpscript (argc, argv, p)
-int argc;
-char *argv[];
-void *p OPTIONAL;
+dohttpscript (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setbool (&HTTPscript, "Enable Server-side include 'tscript's", argc, argv);
 }
 #endif
 
 
+
 static int
-dohttpreferer (argc, argv, p)
-int argc;
-char *argv[];
-void *p OPTIONAL;
+dohttpsecure (int argc, char *argv[], void *p OPTIONAL)
+{
+struct secureURL *sec;
+
+	if (argc == 1)	{
+		/* display currently defined secured URL's */
+		for (sec = securedURLS; sec != NULLSECUREURL; sec = sec->next)
+			tprintf ("/%s (%s): %s\n", sec->url, sec->realm, sec->pwfile);
+		return 0;
+	}
+
+	if (argc != 4)	{
+		tputs ("usage: http secure <url_or_dir> <realmstring> <pwdfile>\n");
+		return 1;
+	}
+
+	if (argv[1][0] != '/')	{
+		tputs ("The url MUST begin with a '/'\n");
+		return 1;
+	}
+
+	if (argv[3][0] != '/')	{
+		tputs ("The pwdfile MUST be a complete pathname, starting with a '/'\n");
+		return 1;
+	}
+
+	sec = (struct secureURL *) callocw (1, sizeof (struct secureURL));
+	sec->next = securedURLS;
+	securedURLS = sec;
+	sec->realm = strdup (argv[2]);
+	sec->pwfile = strdup (argv[3]);
+	sec->url = strdup (&argv[1][1]);
+	return 0;
+}
+
+
+
+static int
+dohttpreferer (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setbool (&HTTPreferer, "Log Referer Headers", argc, argv);
 }
 
 
+
 static int
-dohttpagent (argc, argv, p)
-int argc;
-char *argv[];
-void *p OPTIONAL;
+dohttpcookielog (int argc, char *argv[], void *p OPTIONAL)
+{
+	return setbool (&HTTPcookie, "Log Incoming Cookie Headers", argc, argv);
+}
+
+
+
+static int
+dohttpcookies (int argc, char *argv[], void *p OPTIONAL)
+{
+	return setbool (&HTTPusecookies, "Assign Cookies", argc, argv);
+}
+
+
+
+static int
+dohttpagent (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setbool (&HTTPagent, "Log User-Agent Headers", argc, argv);
 }
 
 
+
 static int
-dohttpmisc (argc, argv, p)
-int argc;
-char *argv[];
-void *p OPTIONAL;
+dohttpmisc (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setbool (&HTTPmisc, "Log Misc Headers", argc, argv);
 }
 
 
+
 static int
-dohttppost (argc, argv, p)
-int argc;
-char *argv[];
-void *p OPTIONAL;
+dohttppost (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setbool (&HTTPpost, "Log POST Requests", argc, argv);
 }
 
 
+
 static int
-dohttpmax (argc, argv, p)
-int argc;
-char *argv[];
-void *p OPTIONAL;
+dohttpmax (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setint (&Httpmax, "Max. HTTP connects", argc, argv);
 }
 
 
+
 static int
-dohttpsim (argc, argv, p)
-int argc;
-char *argv[];
-void *p OPTIONAL;
+dohttpsim (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setint (&Httpsimc, "Simult. HTTP conn.'s serviced", argc, argv);
 }
 
 
+
 static int
-dohttptdisc (argc, argv, p)
-int argc;
-char *argv[];
-void *p OPTIONAL;
+dohttptdisc (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setint (&Httptdisc, "HTTP Server tdisc (sec)", argc, argv);
 }
 
 
+
 /* Start up http service */
 int
-httpstart (argc, argv, p)
-int argc;
-char *argv[];
-void *p OPTIONAL;
+httpstart (int argc, char *argv[], void *p OPTIONAL)
 {
 int port, k;
 
@@ -540,11 +584,9 @@ int port, k;
 }
 
 
+
 int
-http0 (argc, argv, p)
-int argc OPTIONAL;
-char *argv[] OPTIONAL;
-void *p OPTIONAL;
+http0 (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 {
 int port, k;
 
@@ -565,13 +607,13 @@ int port, k;
 }
 
 
+
 /* Creates a copy of string which has '%' escaped charecters decoded
    back to ASCII. Allocates memory. Caller must free it. */
 
 
 static char *
-decode (string)
-char *string;
+decode (char *string)
 {
 int i,k,slen;
 char code[3],*tmp;
@@ -595,11 +637,10 @@ char code[3],*tmp;
 }
 
 
+
 #ifdef HTTPPBBS
 static void
-doPBBScmd (rq, cmdstr)
-struct reqInfo *rq;
-const char *cmdstr;
+doPBBScmd (struct reqInfo *rq, const char *cmdstr)
 {
 	doPBBScmd_init (rq);
 	strcpy (rq->m->line, cmdstr);
@@ -607,9 +648,9 @@ const char *cmdstr;
 }
 
 
+
 static void
-doPBBScmd_init (rq)
-struct reqInfo *rq;
+doPBBScmd_init (struct reqInfo *rq)
 {
 	rq->m = newmbx (1);
 	rq->m->privs = rq->privs;
@@ -623,9 +664,10 @@ struct reqInfo *rq;
 		changearea (rq->m, rq->areaname, 0);
 }
 
+
+
 static void
-doPBBScmd_term (rq)
-struct reqInfo *rq;
+doPBBScmd_term (struct reqInfo *rq)
 {
 	if (rq->m)	{
 		(void) mbx_parse (rq->m);
@@ -634,38 +676,38 @@ struct reqInfo *rq;
 }
 
 
+
 static void
-doPBBScmd_exit (rq)
-struct reqInfo *rq;
+doPBBScmd_exit (struct reqInfo *rq)
 {
 	if (rq->m)	{
 		rq->m->path = NULLCHAR;
+		setlastread (rq->m);
 		exitbbs(rq->m);
 		rq->m = NULLMBX;
 	}
 }
 
 
+
 static void
-addUserFile (rq)
-struct reqInfo *rq;
+addUserFile (struct reqInfo *rq)
 {
 char fname[256];
 
-	sprintf (fname, "%s/bbs/user.html", rq->dirname);
+	sprintf (fname, "%s/bbs/user.%s", rq->dirname, HTMLEXT);
 	addMsgFile (fname, rq);
 }
 
 
+
 static void
-addMsgFile (fname, rq)
-char *fname;
-struct reqInfo *rq;
+addMsgFile (char *fname, struct reqInfo *rq)
 {
 FILE *fp;
 
 	if ((fp = fopen (fname, READ_BINARY)) != NULLFILE) {
-		sendhtml (fp, rq);
+		sendhtml (fp, 1, rq);
 		fclose (fp);
 	}
 }
@@ -673,8 +715,7 @@ FILE *fp;
 
 
 static int
-checkareaperms (rq)
-struct reqInfo *rq;
+checkareaperms (struct reqInfo *rq)
 {
 int retval = 0;
 
@@ -690,10 +731,9 @@ int retval = 0;
 #endif
 
 
+
 static int
-addFile (fname, s)
-const char *fname;
-int s;
+addFile (const char *fname, int s)
 {
 FILE *fp;
 
@@ -706,18 +746,18 @@ FILE *fp;
 }
 
 
+
 static void
-httpserv (s, v1, p)
-int s;
-void *v1 OPTIONAL;
-void *p OPTIONAL;
+httpserv (int s, void *v1 OPTIONAL, void *p OPTIONAL)
 {
 char command[PLINELEN], *cp, *newcommand, *tmp, *version;
-FILE *fp;
+FILE *fp = NULLFILE;
 int port, length, i, err = 1, head = 0, retval = 200;
 struct stat sb;
 int isdir = 0;
 struct reqInfo *rq;
+char poststr[PLINELEN + 16];
+int posted_message = 0;
 	
 	(void) sockowner (s, Curproc);
 	(void) sockmode (s, SOCK_ASCII);
@@ -732,8 +772,12 @@ struct reqInfo *rq;
 	close_s(Curproc->output);
 	close_s(Curproc->input);
 	Curproc->output = Curproc->input = s;
+	rq->sock = s;
 
 	HttpUsers++;
+#ifdef STATS_USE
+	STATS_adduse (1);
+#endif
 
 	if (Httpmax < HttpUsers)	{
 		tprintf("HTTP/1.0 503 Service Unavailable\n%s %s%s\n\n<TITLE>Busy</TITLE><H1>Busy</H1>\nTry again later.\n",HTTPHdrs[0],CTypes1[HTTPtypes[HTTPhtml].type1],HTTPtypes[HTTPhtml].type2);
@@ -741,12 +785,12 @@ struct reqInfo *rq;
 	}
 
 	while (HttpUsers > Httpsimc)
-		pwait(&HttpUsers);
+		kwait(&HttpUsers);
 
-	alarm (Httptdisc * 1000L);
+	kalarm (Httptdisc * 1000L);
 	if (recvline (s, (unsigned char *) command, PLINELEN) == -1)
 		goto quit;
-	alarm (0L);
+	kalarm (0L);
 
 	port = ports[(int)v1].port;
 	rq->dirname = ports[(int)v1].dirname;
@@ -788,26 +832,44 @@ struct reqInfo *rq;
 	}
 
 	/* not complete yet, but it at least logs it and responds ;-) */
+	poststr[0] = 0;
 	if (!strncmp (command, "POST", 4)){
 		int postsize = 0;
 		int headersdone = 0;
+
+		/* if posting PBBS email, open a file for the post contents */
+		if (!strcmp (newcommand, "bbs/sendmail"))
+			posted_message = 1;
+
 		if (HTTPpost != 0)	{
 			openHTTPlog("post");
-			log (s, command);
+			simple_log (s, command);
 			closeHTTPlog();
 		}
-		while (alarm (Httptdisc * 1000L),recvline (s, (unsigned char *) rq->buf, sizeof(rq->buf)) != -1) {
-			alarm (0L);
+		while (kalarm (Httptdisc * 1000L),recvline (s, (unsigned char *) rq->buf, sizeof(rq->buf)) != -1) {
+			kalarm (0L);
 			if (headersdone)
 				postsize -= (int) strlen(rq->buf);
 			rip (rq->buf);
 			if (HTTPpost != 0)	{
 				openHTTPlog("post");
-				log (s, rq->buf);
+				simple_log (s, rq->buf);
 				closeHTTPlog();
 			}
+
+			/* if this is an incoming email posting, check for auth string */
+			if (posted_message)	{
+				/* look for cookie header line */
+				if (!strnicmp (rq->buf, HTTPHdrs[HDR_COOKIE], strlen(HTTPHdrs[HDR_COOKIE])))
+					rq->cookie = strdup (&rq->buf[strlen(HTTPHdrs[HDR_COOKIE]) + 1]);
+				/* also look for auth header line */
+				if (!strnicmp (rq->buf, HTTPHdrs[HDR_AUTHORIZE], strlen(HTTPHdrs[HDR_AUTHORIZE])))
+					rq->passwd = strdup (&rq->buf[strlen(HTTPHdrs[HDR_AUTHORIZE]) + 7]);
+			}
+
 			if (!strnicmp (rq->buf, HTTPHdrs[1], strlen(HTTPHdrs[1])))	{
 				postsize = atoi(&rq->buf[strlen(HTTPHdrs[1])]);
+				continue;
 			} else if (!*rq->buf && !headersdone)	{
 				headersdone = 1;
 				if (!postsize)	{
@@ -816,11 +878,32 @@ struct reqInfo *rq;
 					usputs (s, "<HEAD><TITLE>400 Bad Request</TITLE></HEAD>\n<BODY><H1>400 Bad Request</H1>\nYour client sent an improperly formatted POST - no size given.</BODY>\n");
 					goto quit0;
 				}
+				/* one more line with content */
+				continue;
 			}
-			if (headersdone && postsize <= 0)
-				break;
+
+			if (!headersdone)
+				continue;
+				
+			if (!posted_message)	{
+#if 1
+				if (postsize <= 0)
+					break;
+#endif
+				continue;
+			}
+
+			/* if this is a posted message, this will be our data line - save it */
+			strcpy (poststr, rq->buf);
+			break;
 		}
-		alarm (0L);
+		kalarm (0L);
+
+		if (posted_message)
+			goto http_bbs_entry;
+
+		/* if this is NOT an email posting, return an okay and bitbucket the posting action */
+post_response:
 		retval = 202;
 		httpHeaders (HTTPhtml, "202 Accepted", rq, 0, NULLCHAR);
 		usputs (s, "<HEAD><TITLE>202 Post Accepted</TITLE></HEAD>\n<BODY><H1>202 Post Accepted</H1>\nThe TNOS server has accepted and logged your posting.</BODY>\n");
@@ -832,12 +915,18 @@ struct reqInfo *rq;
 
 	if (version != NULLCHAR && !strnicmp (version, "HTTP/", 5)) {
 		/* we must wait to receive header lines, until a blank line */
-		while (alarm (Httptdisc * 1000L), recvline (s, (unsigned char *) rq->buf, sizeof(rq->buf)) != -1) {
-			alarm (0L);
+		while (kalarm (Httptdisc * 1000L), recvline (s, (unsigned char *) rq->buf, sizeof(rq->buf)) != -1) {
+			kalarm (0L);
 			rip (rq->buf);
 			if (!*rq->buf)
 				break;
-			if (!strnicmp (rq->buf, HTTPHdrs[HDR_LENGTH], strlen(HTTPHdrs[HDR_LENGTH]))) {
+			if (!strnicmp (rq->buf, HTTPHdrs[HDR_COOKIE], strlen(HTTPHdrs[HDR_COOKIE])))	{
+				rq->cookie = strdup (&rq->buf[strlen(HTTPHdrs[HDR_COOKIE]) + 1]);
+				if (HTTPcookie == 0)
+					continue;
+				openHTTPlog("cookies");
+				sprintf (rq->buf, "%s; URL=%s", rq->cookie, rq->url);
+			} else if (!strnicmp (rq->buf, HTTPHdrs[HDR_LENGTH], strlen(HTTPHdrs[HDR_LENGTH]))) {
 				rq->qsize = atoi (&rq->buf[strlen(HTTPHdrs[HDR_LENGTH]) + 1]);
 				if (HTTPmisc == 0)
 					continue;
@@ -858,30 +947,26 @@ struct reqInfo *rq;
 					continue;
 				openHTTPlog("mischttp");
 			} else if (!strnicmp (rq->buf, HTTPHdrs[HDR_REFERER], strlen(HTTPHdrs[HDR_REFERER]))) {
+				rq->referer = strdup(&rq->buf[strlen(HTTPHdrs[HDR_REFERER]) + 1]);
 				if (HTTPreferer == 0)
 					continue;
 				openHTTPlog("referer");
-				strcpy (rq->buf, &rq->buf[9]);
-				strcat (rq->buf, " -> /");
-				strcat (rq->buf, rq->url);
-				rq->referer = strdup(&rq->buf[strlen(HTTPHdrs[HDR_REFERER]) + 1]);
+				sprintf (rq->buf, "%s -> /%s", rq->referer, rq->url);
 			} else if (!strnicmp (rq->buf, HTTPHdrs[HDR_AGENT], strlen(HTTPHdrs[HDR_AGENT])))	{
+				rq->agent = strdup(&rq->buf[strlen(HTTPHdrs[HDR_AGENT]) + 1]);
 				if (HTTPagent == 0)
 					continue;
 				openHTTPlog("agent");
-				strcpy (rq->buf, &rq->buf[12]);
-				strcat (rq->buf, " -> /");
-				strcat (rq->buf, rq->url);
-				rq->agent = strdup(&rq->buf[strlen(HTTPHdrs[HDR_AGENT]) + 1]);
+				sprintf (rq->buf, "%s -> /%s", rq->agent, rq->url);
 			} else	{
 				if (HTTPmisc == 0)
 					continue;
 				openHTTPlog("mischttp");
 			}
-			log (s, rq->buf);
+			simple_log (s, rq->buf);
 			closeHTTPlog();
 		}
-		alarm (0L);
+		kalarm (0L);
 	}
 	
 	if (!head && strncmp (command, "GET", 3))	{
@@ -889,10 +974,11 @@ struct reqInfo *rq;
 		retval = 400;
 	  	httpHeaders (HTTPhtml, "400 Bad Request", rq, 0, NULLCHAR);
 		usputs (s, "<HEAD><TITLE>400 Bad Request</TITLE></HEAD>\n<BODY><H1>400 Bad Request</H1>\nYour client sent a query that this server could not understand.<P>\nReason: Invalid or unsupported method.<P></BODY>\n");
-		goto quit0;		
+		goto quit0;
 	}
 
 #ifdef HTTPPBBS
+http_bbs_entry:
 	if (!strncmp (newcommand, "bbs", 3))	{
 		/* if no authentication, it fails */
 		if (rq->passwd == NULLCHAR)	{
@@ -905,7 +991,7 @@ struct reqInfo *rq;
 #if 0
 			log (-1, "HTTP Authentication Test: '%s' - '%s'", rq->passwd, (tmp64) ? tmp64 : "unknown");
 #endif
-			if ((cp2 = strchr (tmp64, ':')) == NULLCHAR)
+			if (tmp64[0] == ':' || (cp2 = strchr (tmp64, ':')) == NULLCHAR)
 				goto failauthorize0;
 
 			*cp2++ = 0;
@@ -914,11 +1000,11 @@ struct reqInfo *rq;
 failauthorize0:			free (tmp64);
 failauthorize:			retval = 401;
 				httpHeaders (HTTPhtml, "401 Unauthorized", rq, 0, "the TNOS PBBS");
-				tputs ("<HEAD><TITLE>Authorization Failed</TITLE></HEAD>\n<BODY><H1>Authorization Failed</H1>\nThe TNOS server requires proper authorization for this URL. Either your browser does not perform authorization, or your authorization has failed.</BODY>\n");
+				usputs (s, "<HEAD><TITLE>Authorization Failed</TITLE></HEAD>\n<BODY><H1>Authorization Failed</H1>\nThe TNOS server requires proper authorization for this URL. Either your browser does not perform authorization, or your authorization has failed.</BODY>\n");
 				goto quit0;
 			}
 #ifdef STRICT_HTTPCALL
-			if (!(rq->privs & SYSOP_CMD) && !iscall(tmp64))
+			if (HTTPstrict && !(rq->privs & SYSOP_CMD) && !iscall(tmp64))
 				goto failauthorize0;
 #endif
 			if (rq->privs & WAS_ANONY)	{
@@ -939,6 +1025,9 @@ failauthorize:			retval = 401;
 				} else if (MbNonAmprPerms)
 					rq->privs = MbNonAmprPerms;
 				DTranslate = trans;             /* Restore original state */
+				if (MbHttpPerms)
+					rq->privs = MbHttpPerms;
+				rq->privs |= WAS_ANONY;
 			}
 			rq->username = strdup (tmp64);
 			rq->bbspath = strdup (pathbuf);
@@ -949,12 +1038,12 @@ failauthorize:			retval = 401;
 		/* if URL is 'bbs' or 'bbs/', then change it to 'bbs/${username}.html' */
 		if (strlen(newcommand) == 3 || !strcmp (newcommand, "bbs/"))	{
 			retval = 302;
-			sprintf (rq->buf, "bbs/%s.html", rq->username);
+			sprintf (rq->buf, "bbs/%s.%s", rq->username, HTMLEXT);
 			free (rq->url);
 			rq->url = strdup (rq->buf);
 		  	httpHeaders (HTTPhtml, "302 Found", rq, 0, NULLCHAR);
 		  	if (!head)
-				tprintf ("<TITLE>Document moved</TITLE><H1>Document moved</H1>Please,"
+				usprintf (s, "<TITLE>Document moved</TITLE><H1>Document moved</H1>Please,"
 				   "\n<A HREF=\"http://%s/%s\">click here</A>\n",
 				   Hostname,rq->url);
 			goto quit0;
@@ -963,49 +1052,49 @@ failauthorize:			retval = 401;
 		/* if URL is 'bbs/area', then change it to 'bbs/area/${username}.html' */
 		if (!strcmp (newcommand, "bbs/area"))	{
 			retval = 302;
-			sprintf (rq->buf, "bbs/area/%s.html", rq->username);
+			sprintf (rq->buf, "bbs/area/%s.%s", rq->username, HTMLEXT);
 			free (rq->url);
 			rq->url = strdup (rq->buf);
 		  	httpHeaders (HTTPhtml, "302 Found", rq, 0, NULLCHAR);
 		  	if (!head)
-				tprintf ("<TITLE>Document moved</TITLE><H1>Document moved</H1>Please,"
+				usprintf (s, "<TITLE>Document moved</TITLE><H1>Document moved</H1>Please,"
 				   "\n<A HREF=\"http://%s/%s\">click here</A>\n",
 				   Hostname, rq->url);
 			goto quit0;
 		}
 
 		/* if URL is 'bbs/message/areaname', then change it to 'bbs/area/areaname.html' */
-		if (!strncmp (newcommand, "bbs/message/", 12) && !strstr (newcommand, ".html"))	{
+		if (!strncmp (newcommand, "bbs/message/", 12) && !strstr (newcommand, ".htm"))	{
 			cp = &newcommand[12];
-			sprintf (rq->buf, "bbs/area/%s.html", cp);
+			sprintf (rq->buf, "bbs/area/%s.%s", cp, HTMLEXT);
 			strcpy (rq->buf, rq->buf);
 			free (rq->url);
 			rq->url = strdup (rq->buf);
 			retval = 302;
 		  	httpHeaders (HTTPhtml, "302 Found", rq, 0, NULLCHAR);
 		  	if (!head)
-				tprintf ("<TITLE>Document moved</TITLE><H1>Document moved</H1>Please,"
+				usprintf (s, "<TITLE>Document moved</TITLE><H1>Document moved</H1>Please,"
 				   "\n<A HREF=\"http://%s/%s\">click here</A>\n",
 				   Hostname, rq->url);
 			goto quit0;
 		}
 
 		/* if URL is 'bbs/$(username}.html', then build it */
-		sprintf (rq->buf, "bbs/%s.html", rq->username);
+		sprintf (rq->buf, "bbs/%s.%s", rq->username, HTMLEXT);
 		if (!strcmp (rq->buf, newcommand))	{
 			/* special URL for user's login */
 			rq->isvolatile = 1;
-		  	httpHeaders (HTTPhtml, "200 Document follows", rq, 0, NULLCHAR);
+		  	httpHeaders (HTTPhtml, "200 Document follows", rq, 1, NULLCHAR);
 		  	addUserFile (rq);
 			goto quit0;
 		}
 
 		/* if URL is 'bbs/area/${areaname}.html', then build an area feature page */
-		if (!strncmp (newcommand, "bbs/area/", 9) && !strchr(&newcommand[9], '/') && strstr (newcommand, ".html"))	{
+		if (!strncmp (newcommand, "bbs/area/", 9) && !strchr(&newcommand[9], '/') && strstr (newcommand, ".htm"))	{
 			char *cp2;
 			/* special URL for area listing */
 		  	strcpy (rq->buf, &newcommand[9]);
-		  	cp2 = strstr (rq->buf, ".html");
+		  	cp2 = strstr (rq->buf, ".htm");
 		  	if (cp2)
 				*cp2 = 0;
 		  	rq->areaname = strdup (rq->buf);
@@ -1013,9 +1102,14 @@ failauthorize:			retval = 401;
 		  	if (!checkareaperms (rq))
 		  		goto failauthorize;
 		  	
+			doPBBScmd_init (rq);
+			rq->msgcount = rq->m->nmsgs;
+			rq->newmsgcount = rq->m->newmsgs;
+			rq->msgcurrent = rq->m->current;
+
 			rq->isvolatile = 1;
-		  	httpHeaders (HTTPhtml, "200 Document follows", rq, 0, NULLCHAR);
-			sprintf (rq->buf, "%s/bbs/areaopt.html", rq->dirname);
+		  	httpHeaders (HTTPhtml, "200 Document follows", rq, 1, NULLCHAR);
+			sprintf (rq->buf, "%s/bbs/areaopt.%s", rq->dirname, HTMLEXT);
 		  	addMsgFile (rq->buf, rq);
 			goto quit0;
 		}
@@ -1043,15 +1137,17 @@ failauthorize:			retval = 401;
 		  	
 			doPBBScmd_init (rq);
 			rq->msgcount = rq->m->nmsgs;
+			rq->newmsgcount = rq->m->newmsgs;
+			rq->msgcurrent = rq->m->current;
 
 			rq->isvolatile = 1;
-		  	httpHeaders (HTTPhtml, "200 Document follows", rq, 0, NULLCHAR);
+		  	httpHeaders (HTTPhtml, "200 Document follows", rq, 1, NULLCHAR);
 
 			strcpy (rq->m->line, "L");
 			if (rq->msgnum != -1)
 				sprintf (&rq->m->line[1], " %d %d", rq->msgnum, rq->msgnum + 99);
 
-			sprintf (rq->buf, "%s/bbs/arealist.html", rq->dirname);
+			sprintf (rq->buf, "%s/bbs/arealist.%s", rq->dirname, HTMLEXT);
 		  	addMsgFile (rq->buf, rq);
 			goto quit0;
 		}
@@ -1076,12 +1172,14 @@ failauthorize:			retval = 401;
 
 			doPBBScmd_init (rq);
 			rq->msgcount = rq->m->nmsgs;
+			rq->newmsgcount = rq->m->newmsgs;
+			rq->msgcurrent = rq->m->current;
 
 			rq->isvolatile = 1;
-		  	httpHeaders (HTTPhtml, "200 Document follows", rq, 0, NULLCHAR);
+		  	httpHeaders (HTTPhtml, "200 Document follows", rq, 1, NULLCHAR);
 
 			sprintf (rq->m->line, "%d", rq->msgnum);
-			sprintf (rq->buf, "%s/bbs/msglist.html", rq->dirname);
+			sprintf (rq->buf, "%s/bbs/msglist.%s", rq->dirname, HTMLEXT);
 		  	addMsgFile (rq->buf, rq);
 			goto quit0;
 		}
@@ -1109,25 +1207,107 @@ failauthorize:			retval = 401;
 			doPBBScmd (rq, cp2);
 			goto quit0;
 		}
+
+		/* if URL is 'bbs/sendmail', then build an email message from the posting */
+		if (!strcmp (rq->method, "POST") && posted_message && !strcmp (newcommand, "bbs/sendmail"))	{
+			char *tmp2, *tmp3, *tmp4, msgtype = 'P', specialchar[3];
+			char *subject = NULLCHAR;
+			char fromaddr[128];
+			char *toaddr = NULLCHAR;
+			FILE *postfp;
+			
+			if (rq->privs & (NO_HTTP_MAIL | NO_SENDCMD))	{
+				retval = 403;
+				httpHeaders (HTTPhtml, "403 Forbidden", rq, 0, NULLCHAR);
+				usputs (s, "<HEAD><TITLE>403 Post Forbidden</TITLE></HEAD>\n<BODY><H1>403 Post Forbidden</H1>\nThe TNOS server has rejected your posting.<p>\nYou do not have permission to post to this site.\n");
+				sprintf (fromaddr, "%s/bbs/sendfail.%s", HTTPdir, HTMLEXT);
+				if ((postfp = fopen (fromaddr, "r")) != NULLFILE)	{
+					sendhtml (postfp, 1, rq);
+					fclose (postfp);
+				} else
+					usputs (s, "</BODY>\n");
+
+				goto quit0;
+			}
+
+			postfp = tmpfile ();
+			if (postfp == NULLFILE)
+				goto post_response;	/* shouldn't happen */
+
+			while ((cp = strchr (poststr, '+')) != NULLCHAR)
+				*cp = ' ';
+			
+			for (cp = poststr; cp != NULLCHAR; cp = tmp4)	{
+				tmp4 = strchr (cp, '&');
+				if (tmp4)
+					*tmp4++ = 0;
+				if ((tmp2 = strchr (cp, '=')) == NULLCHAR)
+					continue;
+				*tmp2++ = 0;
+				if (!strcasecmp (cp, "address"))	{
+					toaddr = decode(tmp2);
+					continue;
+				} else if (!strcasecmp (cp, "subject"))	{
+					subject = decode(tmp2);
+					continue;
+				} else if (!strcasecmp (cp, "type"))	{
+					msgtype = *tmp2;
+					continue;
+				} else if (strncasecmp (cp, "line", 4))
+					continue;
+
+				/* This is a data line, add to the temp file */
+				while ((tmp3 = strchr (tmp2, '%')) != NULLCHAR)	{
+					*tmp3++ = 0;
+					fputs (tmp2, postfp);
+					specialchar[0] = *tmp3++;
+					specialchar[1] = *tmp3++;
+					specialchar[2] = 0;
+					fputc (htoi (specialchar), postfp);
+					tmp2 = tmp3;
+				}
+				if (*tmp2)
+					fputs (tmp2, postfp);
+				fputc ('\n', postfp);
+				
+			}
+			if (toaddr)	{
+				sprintf (fromaddr, "%s@%s", rq->username, Hostname);
+				retval = 202;
+				httpHeaders (HTTPhtml, "202 Accepted", rq, 0, NULLCHAR);
+				usputs (s, "<HEAD><TITLE>202 Post Accepted</TITLE></HEAD>\n<BODY><H1>202 Post Accepted</H1>\nThe TNOS server has accepted and logged your posting.</BODY>\n");
+
+				rewind (postfp);
+				(void) rdaemon (postfp, NULLCHAR, fromaddr, toaddr, (subject) ? subject : "(no subject)", msgtype, 0);
+				smtptick (NULL);
+			} else {
+				retval = 400;
+			  	httpHeaders (HTTPhtml, "400 Bad Request", rq, 0, NULLCHAR);
+				usputs (s, "<HEAD><TITLE>400 Bad Request</TITLE></HEAD>\n<BODY><H1>400 Bad Request</H1>\nYour client sent a query that this server could not understand.<P>\nReason: No email address given.<P></BODY>\n");
+			}
+
+			fclose (postfp);
+			free (toaddr);
+			free (subject);
+			goto quit0;
+		}
+
 		/* otherwise, it must be a regular html file in the 'bbs' directory */
 	}
 #endif
 
-#ifdef MSDOS
-	if (length == 0 || !strcmp(&newcommand[1],":/"))	{
-		sprintf(rq->buf,"%c:%s/root.html", (newcommand[1] == ':') ? newcommand[0] : DR, rq->dirname);
-	} else if (newcommand[1] == ':') {
-		sprintf (rq->buf, "%c:%s%s", newcommand[0], rq->dirname, &newcommand[2]);
-	} else {
-		sprintf (rq->buf, "%c:%s/%s", DR, rq->dirname, newcommand);
+	if (is_authorized (rq) == FALSE)	{
+		/* this url is protected and proper authentication wasn't given */
+		retval = 401;
+		httpHeaders (HTTPhtml, "401 Unauthorized", rq, 0, rq->realm);
+		usputs (s, "<HEAD><TITLE>Authorization Failed</TITLE></HEAD>\n<BODY><H1>Authorization Failed</H1>\nThe TNOS server requires proper authorization for this URL. Either your browser does not perform authorization, or your authorization has failed.</BODY>\n");
+		goto quit0;
 	}
-#else
-	if (length == 0)	{
-		sprintf(rq->buf,"%s/root.html", rq->dirname);
-	} else {
+
+	if (length == 0)
+		sprintf(rq->buf,"%s/root.%s", rq->dirname, HTMLEXT);
+	else
 		sprintf(rq->buf,"%s/%s", rq->dirname, newcommand);
-	}
-#endif
 
 	/* delete any .. to avoid */
 	/* anyone telnetting to http and cd'ing to a directory */
@@ -1143,12 +1323,13 @@ failauthorize:			retval = 401;
 	if (stat (rq->buf, &sb) != -1)
 		isdir = sb.st_mode & S_IFDIR;
 	if (rq->buf[strlen(rq->buf)-1] == '/') {
-		strcat (rq->buf, "welcome.html");
-		if ((fp = fopen (rq->buf, READ_BINARY)) != NULLFILE)	{
+		strcat (rq->buf, "welcome." HTMLEXT);
+		if (!access (rq->buf, 0))	{
 			retval = 200;
 		  	httpHeaders (HTTPhtml, "200 Document follows", rq, 0, NULLCHAR);
 		  	if (!head)
 				err = mkwelcome (rq->dirname, rq->buf);
+			goto quit0;
 		}
 	} else if (isdir) {
 		retval = 302;
@@ -1191,10 +1372,11 @@ failauthorize:			retval = 401;
 	  	httpHeaders (thetype, (retval == 304) ? "304 Not Modified" : "200 Document follows", rq, 1, NULLCHAR);
 	  	httpFileinfo (fp, rq, thetype, version);
 		if (!head)	{
-			if (thetype != HTTPhtml)	/* if not html, just send */
+			if (thetype != HTTPhtml)	{	/* if not html, just send */
+				tprintf ("\n");
 				(void) sendfile (fp, s, IMAGE_TYPE, 0);
-			else				/* otherwise, scan for server-side includes */
-				sendhtml (fp, rq);
+			} else				/* otherwise, scan for server-side includes */
+				sendhtml (fp, 1, rq);
 		}
 		fclose (fp);
 	} else if (err) {
@@ -1212,6 +1394,7 @@ quit0:
  
 quit:
         usflush(Curproc->output);
+	kpause (1000);
 	close_s (Curproc->output);
 
 	doPBBScmd_exit (rq);
@@ -1225,6 +1408,8 @@ quit:
 	free (rq->passwd);
 	free (rq->usetime);
 	free (rq->useerror);
+	free (rq->realm);
+	free (rq->cookie);
 	
 #ifdef HTTPPBBS
 	free (rq->areaname);
@@ -1234,21 +1419,21 @@ quit:
 	free (rq);
 
 	HttpUsers--;
-	psignal (&HttpUsers, 1);
+	ksignal (&HttpUsers, 1);
 }
 
-char *
-gmt_ptime (thetime)
-time_t *thetime;
+
+
+static char *
+gmt_ptime (time_t *thetime)
 {
 	return ht_time(*thetime,HTTP_TIME_FORMAT, 1);
 }
 
+
+
 static char *
-ht_time (t, fmt, gmt)
-time_t t;
-const char *fmt;
-int gmt;
+ht_time (time_t t, const char *fmt, int gmt)
 {
 static char ts[LINELEN];
 struct tm *tms;
@@ -1261,12 +1446,9 @@ struct tm *tms;
 }
 
 
+
 static void
-httpFileinfo (fp, rq, thetype, vers)
-FILE *fp;
-struct reqInfo *rq;
-int thetype;
-char *vers;
+httpFileinfo (FILE *fp, struct reqInfo *rq, int thetype, char *vers)
 {
 struct stat sb;
 
@@ -1278,14 +1460,80 @@ struct stat sb;
 
 	if (thetype != HTTPhtml)
 		tprintf ("%s %lu\n", HTTPHdrs[HDR_LENGTH], filelength(fileno(fp)));
-	tprintf ("\n");
 }
 
+
+
+static char *
+assigncookie (struct reqInfo *rq, time_t thetime)
+{
+static char cookie[32];
+char ipaddr[10], buf[32];
+int i = SOCKSIZE;
+struct sockaddr_in fsocket;
+FILE *fp;
+long nextCookie = 0;
+int assignone = 1;
+unsigned long address;
+
+	(void) getpeername (rq->sock, (char *) &fsocket, &i);
+	address = fsocket.sin_addr.s_addr;
+
+	/* build ipaddress portion of cookie, which we'll also use to
+	   lookup this site, and see if there is already an assigned cookie */
+	sprintf (ipaddr, "%02x%02x%02x%02x", (int) ((address >> 24) & 255),
+		(int) ((address >> 16) & 255), (int) ((address >> 8) & 255),
+		(int) (address & 255));
+	
+	/* get the next cookie number we should use, and build cookie
+	   string, in case we DO assign a new one */
+	if ((fp = fopen (Cookiefile, READ_TEXT)) != NULLFILE)	{
+		cookie[0] = 0;
+		(void) fgets (cookie, 30, fp);
+		nextCookie = atol (cookie);
+		fclose (fp);
+	}
+	sprintf (cookie, "%8.8s_%08ld_%012ld", ipaddr, ++nextCookie, thetime);
+
+	/* look to see if there is already a cookie assigned to for this
+	   site. Browsers that do NOT support cookies could cause the
+	   Cookiedata file to grow to a large size, without this piece of code */
+	if ((fp = fopen (Cookiedata, READ_TEXT)) != NULLFILE)	{
+		while (fgets (buf, 32, fp) != NULLCHAR)	{
+			if (!strncmp (buf, ipaddr, 8))	{
+				strcpy (cookie, buf);
+				rip (cookie);
+				assignone = 0;
+				break;
+			}
+		}
+		fclose (fp);
+	}
+	
+	
+	if (assignone)	{	/* if we didn't find an old one, save this info */
+		if ((fp = fopen (Cookiefile, WRITE_TEXT)) != NULLFILE)	{
+			fprintf (fp, "%ld\n", nextCookie);
+			fclose (fp);
+		} else	{
+			/* if we can't save them, log an error, and disable creating more */
+			log (-1, "Cannot write data to Cookiefile: '%s'", Cookiefile);
+			HTTPusecookies = 0;
+		}
+
+		if ((fp = fopen (Cookiedata, APPEND_TEXT)) != NULLFILE)	{
+			fprintf (fp, "%s\n", cookie);
+			fclose (fp);
+		}
+	}
+
+	return (cookie);
+}
+
+
+
 static void
-httpHeaders (type, str, rq, more, realm)
-int type, more;
-struct reqInfo *rq;
-const char *str, *realm;
+httpHeaders (int type, const char *str, struct reqInfo *rq, int more, const char *realm)
 {
 time_t thetime;
 
@@ -1300,6 +1548,11 @@ time_t thetime;
 		tprintf ("%s basic realm=\"%s\"\n", HTTPHdrs[HDR_AUTHENTICATE], realm);
 	tprintf ("%s 1.0\n%s TNOS/"VERSION" "OS"\n", HTTPHdrs[HDR_MIME], HTTPHdrs[HDR_SERVER]);
 	tprintf ("%s http://%s/%s\n", HTTPHdrs[HDR_LOCATION], Hostname, rq->url);
+
+	if (HTTPusecookies && (rq->cookie == NULLCHAR || !strstr (rq->cookie, "TNOS=")))
+		tprintf ("Set-Cookie: TNOS=%s; expires=%s; path=/; domain=%s\n",
+			assigncookie (rq, thetime), ht_time (thetime + SECS_IN_6MONTHS, DEFAULT_TIME_FORMAT, 1), Hostname);
+
 	tprintf ("%s %s%s\n", HTTPHdrs[HDR_TYPE], CTypes1[HTTPtypes[type].type1], HTTPtypes[type].type2);
 
 	/* must have this line, when no more headers needed */
@@ -1308,25 +1561,26 @@ time_t thetime;
 }
 
 
+
 static int
-mkwelcome (Hdir, file)
-const char *Hdir;
-char *file;
+mkwelcome (const char *Hdir, char *file)
 {
 char *dirstring,*p,*cp;
 const char *ccp, *bitmap;
 struct ffblk ffblk;
 int done,pre = 0, k;
 char *updir = NULLCHAR;
+char *endstr;
 
 	if ((dirstring = (char *)mallocw (strlen(file) + 16)) == NULL)
 		return 0;
 
 	strcpy (dirstring, file);
+	(void) addFile (dirstring, Curproc->output);
+
 	cp = strrchr (dirstring, '/');
 	if (cp)
 		*++cp = '\0';
-
 	if (strlen(Hdir) != strlen(dirstring))	{
 		updir = strdup(&dirstring[strlen(Hdir) + 1]);
 		p = strrchr (updir, '/');
@@ -1339,40 +1593,30 @@ char *updir = NULLCHAR;
 			*++p = 0;
 	}
 	
+	endstr = &dirstring[strlen(dirstring)];
+
 	strcat (dirstring, "wwwpre.cat");
 	pre = addFile (dirstring, Curproc->output);
 
-	strcat (dirstring, WILDCARD);
+	strcpy (endstr, WILDCARD);
 	done = findfirst (dirstring, &ffblk, FA_DIREC);
-
-	(void) sockmode (Curproc->output, SOCK_ASCII);
-	(void) setflush (Curproc->output, -1); /* we will do our own flushing */
-	if (!done) {
-#ifdef MSDOS
-		p = dirstring + strlen(Hdir) + 2;
-#else
-		p = dirstring + strlen(Hdir) + 1;
-#endif
-		undosify (p);
-		if (!pre)
-#ifdef MSDOS
-			tprintf ("<HEAD><TITLE>Index of /%c:%s</TITLE></HEAD></BODY><H1>Index of /%c:%s</H1>\n", file[0], p, file[0], p);
-#else
-			tprintf ("<HEAD><TITLE>Index of /%s</TITLE></HEAD></BODY><H1>Index of /%s</H1>\n", p, p);
-#endif
-		tputs ("<PRE>\n");
-	} else {
+	if (done)	{
 		free (dirstring);
 		return -1;
 	}
+	*endstr = 0;
+	
+	(void) sockmode (Curproc->output, SOCK_ASCII);
+	(void) setflush (Curproc->output, -1); /* we will do our own flushing */
+	p = dirstring + strlen(Hdir) + 1;
+	undosify (p);
+	if (!pre)
+		tprintf ("<HEAD><TITLE>Index of /%s</TITLE></HEAD></BODY><H1>Index of /%s</H1>\n", p, p);
+	tputs ("<PRE>\n");
 
 	tputs ("<IMG SRC=\"/icons/blank.xbm\" ALT=\"    \"> Name                   Last modified     Size\n<HR>\n");
 	if (updir != NULLCHAR)	{
-#ifdef MSDOS
-		tprintf ("<IMG SRC=\"/icons/menu.xbm\" ALT=\"[DIR]\"> <A HREF=\"/%c:%s\">Parent Directory</a>\n", file[0], updir);
-#else
 		tprintf ("<IMG SRC=\"/icons/menu.xbm\" ALT=\"[DIR]\"> <A HREF=\"/%s\">Parent Directory</a>\n", updir);
-#endif
 		free (updir);
 	}
 	while (!done) {
@@ -1389,11 +1633,7 @@ char *updir = NULLCHAR;
 					bitmap = "image";
 			}
 			tprintf (entry, bitmap, ccp);
-			tprintf (entry1, 
-#ifdef MSDOS
-				file[0],
-#endif
-				p,ffblk.ff_name,ffblk.ff_name);
+			tprintf (entry1, p, ffblk.ff_name, ffblk.ff_name);
 			for (k = (int) strlen (ffblk.ff_name); k < 22; k++)
 				tputc (' ');
 			tprintf (entry2,
@@ -1412,7 +1652,7 @@ char *updir = NULLCHAR;
 #endif
 				(int)((ffblk.ff_fsize + 1023L) / 1024L));
 		}
-		pwait (NULL);
+		kwait (NULL);
 		done = findnext (&ffblk);
 	}
 	tputs ("</PRE>\n");
@@ -1428,9 +1668,10 @@ char *updir = NULLCHAR;
 
 extern FILE *Logfp;
 
+
+
 static void
-openHTTPlog (name)
-const char *name;
+openHTTPlog (const char *name)
 {
 char filename[256];
 
@@ -1438,6 +1679,8 @@ char filename[256];
 	sprintf (filename, "%s/%s.log", LOGdir, name);
 	Logfp = fopen (filename, APPEND_TEXT);
 }
+
+
 
 static void
 closeHTTPlog (void)
@@ -1447,9 +1690,10 @@ closeHTTPlog (void)
 	Logfp = HTTPsavedfp;
 }
 
+
+
 static int
-getmonth (cp)
-char *cp;
+getmonth (char *cp)
 {
 int k;
 
@@ -1462,20 +1706,15 @@ int k;
 }
 
 
+
 static long
-countusage (file, basedir, display, increase)
-const char *file, *basedir;
-int display, increase;
+countusage (const char *file, const char *basedir, int display, int increase)
 {
 char name[256], buf[32];
 FILE *fp;
 long count = 0;
 
-#ifdef MSDOS
-	sprintf (name,"%c:%s/counts/%s", DR, basedir, file);
-#else
 	sprintf (name,"%s/counts/%s", basedir, file);
-#endif
 	if ((fp = fopen (name, READ_TEXT)) != NULLFILE) {
 		(void) fgets (buf, sizeof(buf), fp);
 		fclose (fp);
@@ -1494,10 +1733,9 @@ long count = 0;
 }
 
 
+
 static int
-isnewer (thetime, tmstr)
-time_t thetime;
-char *tmstr;
+isnewer (time_t thetime, char *tmstr)
 {
 time_t new;
 struct tm t, *ltm;
@@ -1546,7 +1784,7 @@ time_t offset;
 #endif
 	new = mktime (&t);
 	ltm = localtime(&new);		/* to get timezone info */
-#if defined(sun) || defined(__bsdi__) || defined(MSDOS)
+#if defined(sun) || defined(__bsdi__) || defined(MSDOS) || defined(__FreeBSD__)
 	offset = (ltm->tm_gmtoff * -1);
 #else
 	offset = ((timezone - (ltm->tm_isdst * 3600L)) * -1);
@@ -1555,10 +1793,10 @@ time_t offset;
 	return (new != thetime);
 }
 
+
+
 static void
-send_size (sizefmt, size)
-int sizefmt;
-long size;
+send_size (int sizefmt, long size)
 {
 	if (sizefmt == SIZEFMT_BYTES)	{
 		tprintf ("%ld", size);
@@ -1579,23 +1817,49 @@ long size;
 }
 
 
+
 static void
-sendhtml (fp, rq)
-FILE *fp;
-struct reqInfo *rq;
+sendhtml (FILE *fp, int firstfile, struct reqInfo *rq)
 {
 time_t t;
 struct stat ft;
 char *cp1, *cp2, c;
 char *remainder, *cmdname, newname[256];
-int val;
 FILE *tfp;
 char *bufptr;
 char buf[PLINELEN + 16];
+int c2;
+struct tag *tg;
+int val;
+
 
 	(void) sockmode (Curproc->output, SOCK_BINARY);
-    	while ((fgets (buf, PLINELEN + 16, fp)) != NULLCHAR) {
-		pwait(NULL);
+
+	if (firstfile)	{	/* if first file (not included file), search for meta tags */
+	    	while ((c2 = fgetc (fp)) != EOF) {
+			if (c2 == '<')	{
+				tg = parse_tag (fp);
+				if (tg != NULLTAG && !strcmp (tg->name, "meta"))	{
+					/* found a meta tag */
+					cp1 = find_option (tg, "http-equiv", NULL);
+					if (cp1 != NULLCHAR)	{
+			
+						cp2 = find_option (tg, "content", NULL);
+						tprintf ("%s: %s\n", cp1, (cp2) ? cp2 : "");
+						free (cp1);
+						free (cp2);
+					}
+				}
+				delete_tag (tg);
+			}
+		}
+		clearerr (fp);
+		rewind (fp);
+		tprintf ("\n");
+	}
+
+    	while ((fgets (buf, PLINELEN + 15, fp)) != NULLCHAR) {
+		kwait(NULL);
 		bufptr = buf;
 		while (bufptr  && (cp1 = strstr (bufptr, "<!--#")) != NULLCHAR) {
 			if (cp1 != bufptr)	{
@@ -1633,6 +1897,12 @@ char buf[PLINELEN + 16];
 						tputs ((rq->username) ? rq->username : "unknownUser");
 					else if (!stricmp (cp1, "AREANAME"))
 						tputs ((rq->areaname) ? rq->areaname : "unknownArea");
+					else if (!stricmp (cp1, "MESSAGECOUNT"))
+						tprintf ("%d", rq->msgcount);
+					else if (!stricmp (cp1, "NEWMSGCOUNT"))
+						tprintf ("%d", rq->newmsgcount);
+					else if (!stricmp (cp1, "CURMESSAGE"))
+						tprintf ("%d", rq->msgcurrent);
 					else if (!stricmp (cp1, "MESSAGENUM"))
 						tprintf ("%d", rq->msgnum);
 					else if (!stricmp (cp1, "PREV_MSGNUM"))
@@ -1649,7 +1919,7 @@ char buf[PLINELEN + 16];
 						if (rq->msgnum > 1)	{
 							sprintf (rq->buf, "%s/bbs/plbutton.cat", rq->dirname);
 							if ((tfp = fopen (rq->buf, "r")) != NULLFILE) {
-								sendhtml (tfp, rq);
+								sendhtml (tfp, 0, rq);
 								fclose (tfp);
 							}
 						}
@@ -1657,7 +1927,7 @@ char buf[PLINELEN + 16];
 						if (rq->msgnum > 1)	{
 							sprintf (rq->buf, "%s/bbs/pmbutton.cat", rq->dirname);
 							if ((tfp = fopen (rq->buf, "r")) != NULLFILE) {
-								sendhtml (tfp, rq);
+								sendhtml (tfp, 0, rq);
 								fclose (tfp);
 							}
 						}
@@ -1665,7 +1935,7 @@ char buf[PLINELEN + 16];
 						if (rq->msgcount > rq->msgnum)	{
 							sprintf (rq->buf, "%s/bbs/nmbutton.cat", rq->dirname);
 							if ((tfp = fopen (rq->buf, "r")) != NULLFILE) {
-								sendhtml (tfp, rq);
+								sendhtml (tfp, 0, rq);
 								fclose (tfp);
 							}
 						}
@@ -1673,7 +1943,7 @@ char buf[PLINELEN + 16];
 						if (rq->msgcount > rq->msgnum + 100)	{
 							sprintf (rq->buf, "%s/bbs/nlbutton.cat", rq->dirname);
 							if ((tfp = fopen (rq->buf, "r")) != NULLFILE) {
-								sendhtml (tfp, rq);
+								sendhtml (tfp, 0, rq);
 								fclose (tfp);
 							}
 						}
@@ -1709,6 +1979,9 @@ char buf[PLINELEN + 16];
 					} else if (!stricmp (cp1,"REQ_AGENT")) {
 						if (rq->agent)
 							tputs (rq->agent);
+					} else if (!stricmp (cp1,"REQ_COOKIE")) {
+						if (rq->cookie)
+							tputs (rq->cookie);
 					} else
 						tputs (rq->useerror);
 				} else if (!strnicmp (cp1, "count=\"", 7) || !strnicmp (&cp1[1], "count=\"", 7))	{
@@ -1752,7 +2025,7 @@ char buf[PLINELEN + 16];
 			} else if (!strnicmp (cmdname, "include", 7)) {
 				file_or_virtual (cp1, newname, rq);
 				if (*newname && (tfp = fopen (newname, "r")) != NULLFILE) {
-					sendhtml (tfp, rq);
+					sendhtml (tfp, 0, rq);
 					fclose (tfp);
 				} else
 					tputs (rq->useerror);
@@ -1784,7 +2057,6 @@ char buf[PLINELEN + 16];
 					doPBBScmd (rq, &cp1[5]);
 				} else
 #endif
-#ifdef UNIX
 				if (HTTPexeccmd && !strnicmp (cp1, "cmd=\"", 5)) {
 					if ((cp2 = strrchr (cp1, '\"')) != NULLCHAR)
 						*cp2 = 0;
@@ -1794,7 +2066,6 @@ char buf[PLINELEN + 16];
 					}
 					(void) pclose (tfp);
 				} else
-#endif
 					tputs (rq->useerror);
 			} else {
 				tprintf ("<!--#%s-->", cmdname);
@@ -1807,10 +2078,9 @@ char buf[PLINELEN + 16];
 }
 
 
+
 static void
-file_or_virtual (cp, newname, rq)
-char *cp, *newname;
-struct reqInfo *rq;
+file_or_virtual (char *cp, char *newname, struct reqInfo *rq)
 {
 char *cp2, *cp3;
 
@@ -1833,6 +2103,90 @@ char *cp2, *cp3;
 	}
 	if (*newname && (cp2 = strrchr (newname, '\"')) != NULLCHAR)
 		*cp2 = 0;
+}
+
+
+
+static struct secureURL *
+secured_url (struct reqInfo *rq)
+{
+struct secureURL *sec;
+
+	/* lookup rq->url in securedURLS table, and return entry or NULL */
+	for (sec = securedURLS; sec != NULLSECUREURL; sec = sec->next)	{
+		/* 'http sec' url's ending in '/' protect entire directories */
+		if (sec->url[strlen (sec->url) - 1] == '/')	{
+			if (!strncmp (sec->url, rq->url, strlen (sec->url)))
+				return sec;
+		} else if (!strcmp (sec->url, rq->url))	/* single protected URL */
+			return sec;
+	}
+	return NULLSECUREURL;
+}
+
+
+
+static int
+is_authorized (struct reqInfo *rq)
+{
+int retval = FALSE;
+struct secureURL *sec;
+char *tmp64 = NULLCHAR, *cp2;
+
+	/* See if URL is secured, if not return TRUE */
+	if ((sec = secured_url (rq)) == NULLSECUREURL)
+		return TRUE;
+		
+	rq->realm = strdup (sec->realm);
+	/* this URL is secured */
+	if (rq->passwd != NULLCHAR)	{
+		/* check the authentication, here */
+		if (((tmp64 = base64ToStr(rq->passwd)) != NULLCHAR) && ((cp2 = strchr (tmp64, ':')) != NULLCHAR))	{
+			*cp2++ = 0;
+			retval = http_authcheck (sec->pwfile, tmp64, cp2);
+		}
+		free (tmp64);
+	}
+	return retval;
+}
+
+
+
+static int
+http_authcheck (char *filename, char *username, char *pass)
+{
+char buf[80];
+char *cp = NULLCHAR;
+char *cp1;
+FILE *fp;
+int retval = FALSE;
+
+	if ((fp = fopen (filename, "r")) == NULLFILE)	/* Authorization file doesn't exist */
+		log (-1, "Authorization file %s not found\n", filename);
+	else	{
+		while ((void) fgets (buf, sizeof(buf), fp), !feof (fp)) {
+			if (buf[0] == '#')
+				continue;	/* Comment */
+
+			if ((cp = strchr (buf, ':')) == NULLCHAR)
+				continue;	/* Bogus entry */
+
+			*cp++ = '\0';		/* Now points to password */
+			if (strcmp (username, buf) == 0)	{
+				if ((cp1 = strchr (cp, ':')) == NULLCHAR)
+					break;
+
+				*cp1 = '\0';
+				if (strcmp (cp, pass) != 0)
+					break;	/* Password required, but wrong one given */
+
+				retval = TRUE;	/* whew! finally made it!! */
+				break;
+			}
+		}
+		fclose(fp);
+	}
+	return retval;
 }
 
 #endif /* HTTP */

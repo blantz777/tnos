@@ -1,3 +1,4 @@
+#ifdef UNIX
 /*
  * Word aligned linear buffer checksum routine.  Called from mbuf checksum
  * routine with simple args.  Intent is that this routine may be replaced
@@ -14,7 +15,7 @@
 #include "ip.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: lcsum.c,v 1.7 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: lcsum.c,v 1.8 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 /*lint -esym(18,lcsum) */
@@ -36,3 +37,4 @@ register int16 len;
 	return result;
 }
 
+#endif		/* UNIX */

@@ -69,8 +69,8 @@ unsigned char *put32 (unsigned char *cp,uint32 x);
 void iqclear (void);
 void iqstat (void);
 void refiq (void);
-#endif
 void mbuf_crunch (struct mbuf **bpp);
+#endif
 
 #define AUDIT(bp)       audit(bp,__FILE__,__LINE__)
 

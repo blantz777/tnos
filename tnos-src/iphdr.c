@@ -6,7 +6,7 @@
 #include "ip.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: iphdr.c,v 1.11 1996/09/01 17:09:50 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: iphdr.c,v 1.12 1997/02/01 16:56:31 root Exp root $";
 #endif
 
 
@@ -105,7 +105,7 @@ char ipbuf[IPLEN];
 		return -1;
 	}
 	if ((ip->optlen = (char) (ihl - IPLEN)) != 0) {
-		if (pullup (bpp, (unsigned char *) ip->options, (int16) (int) ip->optlen) < ip->optlen)
+		if (pullup (bpp, (unsigned char *) ip->options, (int16) ((int) ip->optlen)) < ip->optlen)
 			return -1;
 	}
 	return ihl;

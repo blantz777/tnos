@@ -244,7 +244,9 @@ struct nr4cb *match_n4circ (int, int,char *,char *);
 struct nr4cb *new_n4circ (void);
 void nr4defaults (struct nr4cb *);
 int nr4valcb (struct nr4cb *);
+#ifdef MSDOS
 void nr_garbage (int red);
+#endif
 
 /* In nr4.c: */
 void nr4input (struct nr4hdr *hdr,struct mbuf *bp);
@@ -271,7 +273,6 @@ void reset_nr4 (struct nr4cb *);
 int send_nr4 (struct nr4cb *, struct mbuf *);
 
 /* In nrcmd.c: */
-void nr4_state (struct nr4cb *, int, int);
 void donodetick (void);	 /* called from remote kick proc now */
 
 #endif	/* _NR4_H */

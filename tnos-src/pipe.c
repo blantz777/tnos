@@ -1,4 +1,13 @@
+#ifdef _lint
+int
+dopipe (int argc, char *argv[], void *p OPTIONAL)
+{
+	return 0;
+}
+#else
+
 #include "global.h"
+#ifdef UNIX
 #include <signal.h>
 #include "proc.h"
 #include "hardware.h"
@@ -12,12 +21,9 @@ extern int socketalive (int s);
 extern int dup (int oldfd);
 #include <sys/wait.h>
 #include <sys/time.h>
-#ifdef BSD
-#include <errno.h>
-#endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pipe.c,v 1.11 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: pipe.c,v 1.14 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 #ifdef SOCK_STREAM
@@ -128,7 +134,7 @@ int fd2;
 			continue;
 		}
 
-		pwait (NULL);
+		kwait (NULL);
 
 		n = (int) strlen (line);
 		if (n && write (fd, line, (unsigned int) n) != n)	{
@@ -138,7 +144,7 @@ int fd2;
 		if (Aborted)
 			continue;
 
-		mspause (20);
+		kpause (20);
 
 		tv.tv_sec = tv.tv_usec = 0;
 #ifndef _lint
@@ -160,7 +166,7 @@ int fd2;
 			else
 				fputs (line, fpout);
 		}
-		pwait (NULL);
+		kwait (NULL);
 	} while (!done && !Aborted);
 
 	close (fd2);
@@ -331,3 +337,5 @@ FILE *fps[2];
 	return 0;
 }
 
+#endif 	/* UNIX */
+#endif  /* _lint */

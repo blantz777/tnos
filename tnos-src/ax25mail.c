@@ -11,12 +11,9 @@
 #include "usock.h"
 #include "mailbox.h"
 #include "ax25mail.h"
-#ifdef MSDOS
-#include "hardware.h"
-#endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ax25mail.c,v 1.15 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ax25mail.c,v 1.17 1996/12/23 22:44:37 root Exp root $";
 #endif
 
 extern int Mbjumpstart;
@@ -35,7 +32,7 @@ struct usock *up;
 	if (Axi_sock != -1)
 		return 0;
 
-	psignal (Curproc, 0);	/* Don't keep the parser waiting */
+	ksignal (Curproc, 0);	/* Don't keep the parser waiting */
 	chname (Curproc, "AX25 listener");
 	Axi_sock = socket (AF_AX25, SOCK_STREAM, 0);
 	/* bind() is done automatically */

@@ -46,7 +46,6 @@ extern char bp_ascii[];
 #endif
 
 int readtab (void);
-void readtab_shut (void);
 void bp_log (const char *fmt,...);
 void da_status (struct iface *iface);
 int da_assign (struct iface *iface,char *hwaddr,uint32 *ipaddr);

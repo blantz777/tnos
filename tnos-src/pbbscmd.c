@@ -32,12 +32,8 @@
 #include "global.h"
 #include "ctype.h"
 #include "commands.h"
+#ifndef MSDOS
 #include <time.h>
-#ifdef MSDOS
-#include <io.h>
-#include <fcntl.h>
-#include <dir.h>
-#include <dos.h>
 #endif
 #ifdef  UNIX
 #include <sys/stat.h>
@@ -55,7 +51,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pbbscmd.c,v 1.17 1996/09/21 18:38:12 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: pbbscmd.c,v 1.23 1997/02/03 06:27:25 root Exp root $";
 #endif
 
 #ifdef MAILBOX
@@ -101,13 +97,13 @@ int MAttended = 0;
 int MBnoSubjBell = 0;
 int MBnoReturnReceipt = 0;
 int enforceBhosts = 0;
+int MBackfilter = 0;
 
-/* unsigned Maxlet = BM_NLET; */
 char Mbpasswd[MAXPWDLEN + 1] = "";
 struct no_js *Exclude = (struct no_js *) NULL;
 
 #ifdef ASKHOME
-char *Mbhome = NULLCHAR;
+static char *Mbhome = NULLCHAR;
 #endif
 
 AarrayPtr Mbcustom = NULLASSOC;
@@ -127,7 +123,7 @@ extern int MbRead;
 extern int MbRecvd;
 
 
-const char DFAR *continents[] =
+const char *continents[] =
 {
 	"euro", "medr", "indi", "mdle", "seas", "asia", "noam",
 	"ceam", "carb", "soam", "aunz", "epac", "npac", "spac",
@@ -161,7 +157,7 @@ void askrealname (struct mbx * m, int initial);
 int dorealname (int argc, char *argv[], void *p);
 #endif
 
-char DFAR *findhome (char *name);
+char *findhome (char *name);
 void askhome (struct mbx * m, int initial);
 int dobbshome (int argc, char *argv[], void *p);
 char *cmd_line (int argc, char *argv[], char stype);
@@ -169,6 +165,7 @@ int dostr (int argc, char *argv[], const char *cmdstr, const char *label, char *
 static int dobbsdumperr (int argc, char *argv[], void *p);
 static int dombscan (int argc, char *argv[], void *p);
 static int dombarea (int argc, char *argv[], void *p);
+static int dombmore (int argc, char *argv[], void *p);
 static int dombnorreceipt (int argc, char *argv[], void *p);
 
 #ifdef MAILCMDS
@@ -210,6 +207,7 @@ static int dombprune (int argc, char *argv[], void *p);
 static void mbpruning (int a, void *v1, void *v2);
 extern void expire (char *, int);
 #endif
+static int dombackfilter (int argc, char *argv[], void *p);
 static int domaildomain (int argc, char *argv[], void *p);
 static int dombremote (int argc, char *argv[], void *p);
 static int dombbump (int argc, char *argv[], void *p);
@@ -221,6 +219,10 @@ static int dombmaxusers (int argc, char *argv[], void *p);
 static int dombprompt (int argc, char *argv[], void *p);
 static int dombcmd (int argc, char *argv[], void *p);
 static int dombnosubjbell (int argc, char *argv[], void *p);
+
+#ifdef STRICT_CALL
+static int dombstrict (int argc, char *argv[], void *p);
+#endif
 
 #ifdef DELEGATE
 static int dombdelegate (int argc, char *argv[], void *p);
@@ -317,86 +319,94 @@ static int dombreject (int argc, char *argv[], void *p);
 #define enforce_str	__STR(53)
 #define maildomain_str	__STR(54)
 #define norreceipt_str	__STR(55)
+#define mbmore_str	__STR(56)
+#define ackfilter_str	__STR(57)
+
 
 #else /* CATALOG */
 
-static const char DFAR bumpusage[] = "Syntax: pbbs bump username\n";
-static const char DFAR zapusage[] = "Syntax: pbbs zap username\n";
-static const char DFAR logging_str[] = "Keep log of each PBBS login";
-static const char DFAR holdall_str[] = "Hold all local messages for SYSOP review";
-static const char DFAR maint_str[] = "BBS Maintenance";
-static const char DFAR maintmode_str[] = "Use BBS Maintenance mode";
-static const char DFAR maintclear_str[] = "Clear BBS (bump users) for BBS Maintenance mode";
-static const char DFAR invalidcall[] = "Invalid call: %s\n";
-static const char DFAR jumpstart_str[] = "Jump start on connect";
-static const char DFAR nrid_str[] = "Netrom id prompt";
-static const char DFAR mbarea_str[] = "New users get area indication in prompt";
-static const char DFAR scan_str[] = "New users get 'new mail scan' permission";
-static const char DFAR hold_str[] = "New users have mail entered held for review";
-static const char DFAR fullsvc_str[] = "Full Service BBS";
-static const char DFAR delegate_str[] = "Allow user delegation forwarding";
-static const char DFAR nobid_str[] = "Accept Buls without BID";
-static const char DFAR query_str[] = "Query after send";
-static const char DFAR convers_str[] = "PBBS convers";
-static const char DFAR dumperr_str[] = "BBS - Dump on error";
-static const char DFAR attend_str[] = "Mailbox Attended flag";
-static const char DFAR tdisc_str[] = "PBBS redundancy timer (sec)";
-static const char DFAR tdiscsysop_str[] = "PBBS redundancy timer used for Sysops";
-static const char DFAR maxtimer_str[] = "PBBS Maximum session time allowed (sec)";
-static const char DFAR maxusers_str[] = "Maximum PBBS incoming users (%d max)";
-static const char DFAR passwdusage[] = "Usage: pbbs password \"<sysop password>\"\n";
-static const char DFAR strusage[] = "Usage: %s %s \"<your message>\"\n";
-static const char DFAR motdalways_str[] = "Always display MOTD file";
-static const char DFAR allview_str[] = "All users will view the 'motd' file on their next login!\n";
-static const char DFAR homeusage[] = "Usage: pbbs home <your prompt string>\n";
-static const char DFAR promptusage[] = "Usage: pbbs prompt \"prompt string\"\n";
-static const char DFAR changehome_str[] = "\nChanging HOME BBS from '%s'! Enter name of new HOME...\n";
-static const char DFAR homeset_str[] = "\nHOME BBS set to '%s'\n";
-static const char DFAR homesyntax[] = "Syntax: HOME user @bbs\n";
-static const char DFAR realname_as[] = "\nThe on-line callbook shows your real name as '%s'\n";
-static const char DFAR realname_str[] = "Your real name is used along with your callsign when sending a message\n"
+static const char bumpusage[] = "Syntax: pbbs bump username\n";
+static const char zapusage[] = "Syntax: pbbs zap username\n";
+static const char logging_str[] = "Keep log of each PBBS login";
+static const char holdall_str[] = "Hold all local messages for SYSOP review";
+static const char maint_str[] = "BBS Maintenance";
+static const char maintmode_str[] = "Use BBS Maintenance mode";
+static const char maintclear_str[] = "Clear BBS (bump users) for BBS Maintenance mode";
+static const char invalidcall[] = "Invalid call: %s\n";
+static const char jumpstart_str[] = "Jump start on connect";
+static const char nrid_str[] = "Netrom id prompt";
+static const char mbarea_str[] = "New users get area indication in prompt";
+static const char scan_str[] = "New users get 'new mail scan' permission";
+static const char hold_str[] = "New users have mail entered held for review";
+static const char fullsvc_str[] = "Full Service BBS";
+static const char delegate_str[] = "Allow user delegation forwarding";
+static const char nobid_str[] = "Accept Buls without BID";
+static const char query_str[] = "Query after send";
+static const char convers_str[] = "PBBS convers";
+static const char dumperr_str[] = "BBS - Dump on error";
+static const char attend_str[] = "Mailbox Attended flag";
+static const char tdisc_str[] = "PBBS redundancy timer (sec)";
+static const char tdiscsysop_str[] = "PBBS redundancy timer used for Sysops";
+static const char maxtimer_str[] = "PBBS Maximum session time allowed (sec)";
+static const char maxusers_str[] = "Maximum PBBS incoming users (%d max)";
+static const char passwdusage[] = "Usage: pbbs password \"<sysop password>\"\n";
+static const char strusage[] = "Usage: %s %s \"<your message>\"\n";
+static const char motdalways_str[] = "Always display MOTD file";
+static const char allview_str[] = "All users will view the 'motd' file on their next login!\n";
+static const char homeusage[] = "Usage: pbbs home <your prompt string>\n";
+static const char promptusage[] = "Usage: pbbs prompt \"prompt string\"\n";
+static const char changehome_str[] = "\nChanging HOME BBS from '%s'! Enter name of new HOME...\n";
+static const char homeset_str[] = "\nHOME BBS set to '%s'\n";
+static const char homesyntax[] = "Syntax: HOME user @bbs\n";
+static const char realname_as[] = "\nThe on-line callbook shows your real name as '%s'\n";
+static const char realname_str[] = "Your real name is used along with your callsign when sending a message\n"
 "If you wish to %s this, use the NAME command\n";
-static const char DFAR realname_change[] = "\nChanging REAL NAME from '%s'!\nEnter the name you wish to be known by...\n";
-static const char DFAR realname_set[] = "\nREAL NAME set to '%s'\n";
-static const char DFAR realname_syntax[] = "Syntax: NAME user \"realname\"\n";
-static const char DFAR past_header[] = "Past users:\nUser       Logins  Time since last   User       Logins  Time since last\n";
-static const char DFAR queued_str[] = "SMTP queued messages: %d\n";
-static const char DFAR ms_logins[] = "Total Logins: %d   (BBS: %d";
-static const char DFAR users_count[] = "Users: %d\nCount: %d\n";
-static const char DFAR info_on[] = "Information on %s %s\n";
-static const char DFAR ipaddress_str[] = "%s's TCP/IP ADDRESS: %s\n";
-static const char DFAR nolocal_str[] = "No local data found for '%s'\n";
-static const char DFAR message_oor[] = "Message number out of range\n";
-static const char DFAR mr_syntax[] = "Syntax: MR type filename toname [fromname]\n";
-static const char DFAR fwd_daemon[] = "Forwarding Daemon: %s";
-static const char DFAR tiptimeout_str[] = "Tip connection timeout";
+static const char realname_change[] = "\nChanging REAL NAME from '%s'!\nEnter the name you wish to be known by...\n";
+static const char realname_set[] = "\nREAL NAME set to '%s'\n";
+static const char realname_syntax[] = "Syntax: NAME user \"realname\"\n";
+static const char past_header[] = "Past users:\nUser       Logins  Time since last   User       Logins  Time since last\n";
+static const char queued_str[] = "SMTP queued messages: %d\n";
+static const char ms_logins[] = "Total Logins: %d   (BBS: %d";
+static const char users_count[] = "Users: %d\nCount: %d\n";
+static const char info_on[] = "Information on %s %s\n";
+static const char ipaddress_str[] = "%s's TCP/IP ADDRESS: %s\n";
+static const char nolocal_str[] = "No local data found for '%s'\n";
+static const char message_oor[] = "Message number out of range\n";
+static const char mr_syntax[] = "Syntax: MR type filename toname [fromname]\n";
+static const char fwd_daemon[] = "Forwarding Daemon: %s";
+static const char tiptimeout_str[] = "Tip connection timeout";
 #ifdef CALLBOOK
-static const char DFAR callusage[] = "Usage: callserver <host> <port>\n";
+static const char callusage[] = "Usage: callserver <host> <port>\n";
 #endif
-static const char DFAR usernoton[] = "User '%s' not on BBS!\n";
-static const char DFAR sysopchat[] = "\nSYSOP requests a chat.....\n\n";
-static const char DFAR nosubj_str[] = "Strip bell characters from subject lines";
-static const char DFAR enforce_str[] = "Enforce that all bulletins are sent with a '@host'";
-static const char DFAR maildomain_str[] = "Force user@host to use DNS hostname rather than WPages";
-static const char DFAR norreceipt_str[] = "Disable responses to Return Receipt requests";
-
+static const char usernoton[] = "User '%s' not on BBS!\n";
+static const char sysopchat[] = "\nSYSOP requests a chat.....\n\n";
+static const char nosubj_str[] = "Strip bell characters from subject lines";
+static const char enforce_str[] = "Enforce that all bulletins are sent with a '@host'";
+static const char maildomain_str[] = "Force user@host to use DNS hostname rather than WPages";
+static const char norreceipt_str[] = "Disable responses to Return Receipt requests";
+static const char mbmore_str[] = "New users get this value for 'more after' lines";
+static const char ackfilter_str[] = "Filter out all '/ack' lines in email messages";
 #endif /* CATALOG */
 
 
 
-void smtpqueuecheck (void);
+static void smtpqueuecheck (void);
 
 int Mbjumpstart = 1;
 int Usenrid = 0;
 int Usescan = 0;
 int Usearea = 1;
+int Usemore = 0;
 int Usehold = 0;
 int NoBid;
 int MbLogging = 0;
-int PBBSmaildomain = 0;
+static int PBBSmaildomain = 0;
+#ifdef STRICT_CALL
+int PBBSstrict = 0;
+#endif
 int MBXMaint = 0;
 int MBXMaintMode = 1;
-int MBXMaintClear = 0;
+static int MBXMaintClear = 0;
 char *MBXMaintStr;
 int Mbsendquery = 1;
 char Mbnrid[20];
@@ -416,17 +426,18 @@ int MbReject = 0;
 
 
 /* pbbs subcommand table */
-static struct cmds DFAR Mbtab[] =
+static struct cmds Mbtab[] =
 {
+	{ "ackfilter",	dombackfilter,	0,	0,	NULLCHAR },
 	{ "alias",	dombalias,	0,	0,	NULLCHAR },
 	{ "attend",	doattend,	0,	0,	NULLCHAR },
 	{ "bbsdumperr",	dobbsdumperr,	0,	0,	NULLCHAR },
 #if defined(MAILCMDS) && defined(AX25)
 	{ "bbsonly",	dombbonly,	0,	0,	NULLCHAR },
 #endif
-	{ "bump",	dombbump,		0,	2,	"mb bump <bbsuser>" },
+	{ "bump",	dombbump,		0,	2,	"pbbs bump <bbsuser>" },
 #ifdef FOQ_CMDS
-	{ "chat",	dombchat,	0,	2,	"mb chat <bbsuser>" },
+	{ "chat",	dombchat,	0,	2,	"pbbs chat <bbsuser>" },
 #endif
 	{ "cmd",	dombcmd,	0,	0,	NULLCHAR },
 #ifdef CONVERS
@@ -493,6 +504,9 @@ static struct cmds DFAR Mbtab[] =
 	{ "sendquery",	dombsendquery,	0,	0,	NULLCHAR },
 #endif
 	{ "status",	dombstatus,	0,	0,	NULLCHAR },
+#ifdef STRICT_CALL
+	{ "strictcall",	dombstrict,	0,	0,	NULLCHAR },
+#endif
 #ifdef  AX25
 	{ "sysoponly",	dombsonly,	0,	0,	NULLCHAR },
 #endif
@@ -515,12 +529,13 @@ static struct cmds DFAR Mbtab[] =
 
 
 /* pbbs newuser subcommand table */
-static struct cmds DFAR Mbnewtab[] =
+static struct cmds Mbnewtab[] =
 {
 	{ "area",	dombarea,	0,	0,	NULLCHAR },
 #ifdef MAILCMDS
 	{ "hold",	dombhold,	0,	0,	NULLCHAR },
 #endif
+	{ "more",	dombmore,	0,	0,	NULLCHAR },
 #ifdef AX25
 	{ "nrid",	dombnrid,	0,	0,	NULLCHAR },
 #endif
@@ -614,6 +629,16 @@ domaildomain (int argc, char *argv[], void *p OPTIONAL)
 
 
 
+#ifdef STRICT_CALL
+int
+dombstrict (int argc, char *argv[], void *p OPTIONAL)
+{
+	return setbool (&PBBSstrict, "Allow login from callsigns, only", argc, argv);
+}
+#endif
+
+
+
 int
 domblogging (int argc, char *argv[], void *p OPTIONAL)
 {
@@ -626,6 +651,14 @@ int
 dombenforce (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setbool (&enforceBhosts, enforce_str, argc, argv);
+}
+
+
+
+int
+dombackfilter (int argc, char *argv[], void *p OPTIONAL)
+{
+	return setbool (&MBackfilter, ackfilter_str, argc, argv);
 }
 
 
@@ -790,6 +823,14 @@ static int
 dombarea (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setbool (&Usearea, mbarea_str, argc, argv);
+}
+
+
+
+static int
+dombmore (int argc, char *argv[], void *p OPTIONAL)
+{
+	return setint (&Usemore, mbmore_str, argc, argv);
 }
 
 
@@ -1133,10 +1174,10 @@ struct pu {
 
 
 #define NULLPU (struct pu *)NULL
-struct pu *Pu = NULLPU;
+static struct pu *Pu = NULLPU;
 
 #ifdef POOLED
-struct mempool Pu_pool = {NULLPOOLBLK, NULLPOOLBLK, 0, sizeof (struct pu), 50};
+static struct mempool Pu_pool = {NULLPOOLBLK, NULLPOOLBLK, 0, sizeof (struct pu), 50};
 #endif
 
 
@@ -1288,12 +1329,12 @@ time_t t;
 
 
 #ifdef ASKHOME
-char DFAR *
+char *
 findhome (char *name)
 {
 char buf[256];
 register char *cp, *cp2;
-char DFAR *retval = (char DFAR *) 0;
+char *retval = (char *) 0;
 register FILE *Ufile;
 
 	if ((Ufile = fopen (UDefaults, "r")) != NULLFILE) {
@@ -1309,9 +1350,9 @@ register FILE *Ufile;
 					if ((cp2 = strchr (cp, '.')) != NULLCHAR)
 						*cp2 = '\0';
 					if (!*cp)
-						retval = (char DFAR *) -1;	/* -1 means home is here */
+						retval = (char *) -1;	/* -1 means home is here */
 					else if (*cp != '-')
-						retval = (char DFAR *) strdup (cp);
+						retval = (char *) strdup (cp);
 				}
 				break;
 			}
@@ -1333,7 +1374,6 @@ char name[80], here[AXBUF];
 
 	if (initial && m->privs & IS_BBS) {
 		m->home = strdup (m->name);
-		m->morerows = 0;
 		return;
 	}
 #ifdef MBFWD
@@ -1415,7 +1455,6 @@ char *callnm;
 		callnm = mblookname (NULLMBX, m->name);
 		if (m->privs & IS_BBS) {
 			m->realname = strdup (m->name);
-			m->morerows = 0;
 			return;
 		}
 		if (callnm) {
@@ -1476,7 +1515,7 @@ char *orgname, *orgreal;
 
 
 
-int DiffUsers;
+static int DiffUsers = 0;
 
 
 
@@ -1709,7 +1748,7 @@ int count = 0;
 
 
 
-void
+static void
 smtpqueuecheck ()
 {
 struct ffblk block;
@@ -1905,7 +1944,7 @@ int trans;
 
 
 
-static const char DFAR *MBstates[] =
+static const char *MBstates[] =
 {
 	"Logging in", "Idle", "Sending message", "Sending message",
 	"Reverse Forwarding", "Attempting Forward", "Forwarding",
@@ -2149,7 +2188,7 @@ char temp[AXBUF], *cp2, *cp3;
 				(void) time ((time_t *) & elapsedtime);
 				elapsedtime -= m->logontime;
 			}
-			tprintf (" %10.10s", (m->state == MBX_TRYING) ? "" : tformat (elapsedtime));
+			tprintf (" %10.10s", (m->state == MBX_TRYING) ? "" : tformat ((long) elapsedtime));
 
 			/* Now show what they are doing - WG7J */
 			if (m->state != MBX_GATEWAY)
@@ -2414,7 +2453,7 @@ int i;
 						if (MBXMaintStr) {
 							usprintf (Mbox[i]->user, "\n%s\n", MBXMaintStr);
 							usflush (Mbox[i]->user);
-							mspause (5000);
+							kpause (5000);
 						}
 						close_s (Mbox[i]->user);
 					}
@@ -2422,7 +2461,7 @@ int i;
 				break;
 			default:
 				while (BbsUsers)
-					mspause (1000);
+					kpause (1000);
 				break;
 		}
 	}
@@ -2460,7 +2499,7 @@ char *tmp;
 	sprintf (buf, "%s/*.txt", Mailspool);
 	if (findfirst (buf, &ff, 0) == 0) {
 		do {
-			pwait (NULL);	/* Let others run */
+			kwait (NULL);	/* Let others run */
 			if ((tmp = strchr (ff.ff_name, '.')) != NULLCHAR)
 				*tmp = '\0';
 			if (!issysarea (ff.ff_name))

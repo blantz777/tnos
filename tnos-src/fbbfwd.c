@@ -1,9 +1,10 @@
 #include "global.h"
 #include "ctype.h"
 #include "commands.h"
+#ifndef MSDOS
 #include <time.h>
+#endif
 #include "bm.h"
-#include "hardware.h"
 #include "reject.h"
 #ifdef FBBFWD
 extern int MbForwarded;
@@ -11,20 +12,20 @@ extern int FWDpersonal, FWDbulletins;
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: fbbfwd.c,v 1.19 1996/09/20 12:27:08 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: fbbfwd.c,v 1.22 1997/01/18 16:13:20 root Exp root $";
 #endif
 
 extern int indexFwdBbs (char *name);
 extern char *nntp_name_expansion (char *name);
 void exitfwd (struct mbx * m);
-int fbbparse (struct fbbpacket * msglst, char *fbline, char *area);
-int fbbdofs (struct fbbpacket * msglst, struct fwd * f, int msgcnt);
-int dofbbrecv (struct fwd * f);
-int dofbbsend (struct fwd * f, int firstsend);
+static int fbbparse (struct fbbpacket * msglst, char *fbline, char *area);
+static int fbbdofs (struct fbbpacket * msglst, struct fwd * f, int msgcnt);
+static int dofbbrecv (struct fwd * f);
+static int dofbbsend (struct fwd * f, int firstsend);
 extern int msgidcheck (char *string);
 static int fbbfwdthisarea (struct fwd *, char *, int *, int *);
-void sendEndOfFbBlock (struct fwd *, int, int *, int *, int);
-int nonascii (char *str);
+static void sendEndOfFbBlock (struct fwd *, int, int *, int *, int);
+static int nonascii (char *str);
 
 extern int SYSOPprotect;
 
@@ -72,45 +73,45 @@ extern int SYSOPprotect;
 
 #else /* CATALOG */
 
-static const char DFAR lostremote[] = "FBBFWD: Lost the remote connection with %s...\n";
-static const char DFAR receivedfrom[] = "FBBFWD: Received %s from %s\n";
-static const char DFAR badFS[] = "FBB Error: Expected 'FS ' string. Received '%s' string";
-static const char DFAR sendingmessageto[] = "FBBFWD: Sending message to %s\n";
-static const char DFAR errorfbbdofscode[] = "FBBFWD: Error opening %s in fbbdofs() code.\n";
-static const char DFAR refusing[] = "FBBFWD: Skipping message %s refused\n";
-static const char DFAR deferring[] = "FBBFWD: Deferring message from %s\n";
-static const char DFAR transferfailed[] = "FBBFWD: Transfer failed with %s......\n";
-static const char DFAR transfersuccess[] = "FBBFWD: Transfer successful with %s\n";
-static const char DFAR receivecode[] = "FBBFWD: This is the receive code for %s.\n";
-static const char DFAR receivedfrom2[] = "FBBFWD: Received from %s - %s\n";
-static const char DFAR negotiationchecksum[] = "FBBFWD: Negotiation checksum with %s failed! Terminating...\n";
-static const char DFAR checksumerr[] = "*** CHECKSUM ERROR (CHECKSUM OF PROPOSALS IS WRONG.)\n";
-static const char DFAR negotiationverified[] = "FBBFWD: Checksum of negotiation with %s verified\n";
-static const char DFAR receivedbaddata[] = "FBBFWD: Received bad data from %s...terminating...\n";
-static const char DFAR preparingFS[] = "FBBFWD: Preparing our FS response to %s.\n";
-static const char DFAR badFAline[] = "FBBFWD: Mail deferred from %s... bad FA/FB line\n";
-static const char DFAR failedrewrite[] = "FBBFWD: Mail refused from %s.... Failed rewrite check: %s\n";
-static const char DFAR failedmsgid[] = "FBBFWD: Mail refused from %s..... Failed msgid check: %s\n";
-static const char DFAR sendingresponse[] = "FBBFWD: Sending our response:%s to %s\n";
-static const char DFAR erroropeningtemp[] = "FBBFWD: Error opening temp file: '%s'\n";
-static const char DFAR messagesreceived[] = "FBBFWD: Messages received from %s....\n";
-static const char DFAR sendingFto[] = "FBBFWD: Sending F> to %s\n";
-static const char DFAR processingarea[] = "FBBFWD: Processing %s message area %s for %s.\n";
-static const char DFAR sendingto[] = "FBBFWD: Sending ( to %s ) to %s";
-static const char DFAR closingfwdfile[] = "FBBFWD: Closing .fwd file for %s.\n";
-static const char DFAR nodatatosend[] = "FBBFWD: No Data to send. Sending FF to %s\n";
-static const char DFAR unexpected[] = "FBB Error: Expected '+, -, or ='. Received \'%c\'.\n";
-static const char DFAR errorgettingtemp[] =
+static const char lostremote[] = "FBBFWD: Lost the remote connection with %s...\n";
+static const char receivedfrom[] = "FBBFWD: Received %s from %s\n";
+static const char badFS[] = "FBB Error: Expected 'FS ' string. Received '%s' string";
+static const char sendingmessageto[] = "FBBFWD: Sending message to %s\n";
+static const char errorfbbdofscode[] = "FBBFWD: Error opening %s in fbbdofs() code.\n";
+static const char refusing[] = "FBBFWD: Skipping message %s refused\n";
+static const char deferring[] = "FBBFWD: Deferring message from %s\n";
+static const char transferfailed[] = "FBBFWD: Transfer failed with %s......\n";
+static const char transfersuccess[] = "FBBFWD: Transfer successful with %s\n";
+static const char receivecode[] = "FBBFWD: This is the receive code for %s.\n";
+static const char receivedfrom2[] = "FBBFWD: Received from %s - %s\n";
+static const char negotiationchecksum[] = "FBBFWD: Negotiation checksum with %s failed! Terminating...\n";
+static const char checksumerr[] = "*** CHECKSUM ERROR (CHECKSUM OF PROPOSALS IS WRONG.)\n";
+static const char negotiationverified[] = "FBBFWD: Checksum of negotiation with %s verified\n";
+static const char receivedbaddata[] = "FBBFWD: Received bad data from %s...terminating...\n";
+static const char preparingFS[] = "FBBFWD: Preparing our FS response to %s.\n";
+static const char badFAline[] = "FBBFWD: Mail deferred from %s... bad FA/FB line\n";
+static const char failedrewrite[] = "FBBFWD: Mail refused from %s.... Failed rewrite check: %s\n";
+static const char failedmsgid[] = "FBBFWD: Mail refused from %s..... Failed msgid check: %s\n";
+static const char sendingresponse[] = "FBBFWD: Sending our response:%s to %s\n";
+static const char erroropeningtemp[] = "FBBFWD: Error opening temp file: '%s'\n";
+static const char messagesreceived[] = "FBBFWD: Messages received from %s....\n";
+static const char sendingFto[] = "FBBFWD: Sending F> to %s\n";
+static const char processingarea[] = "FBBFWD: Processing %s message area %s for %s.\n";
+static const char sendingto[] = "FBBFWD: Sending ( to %s ) to %s";
+static const char closingfwdfile[] = "FBBFWD: Closing .fwd file for %s.\n";
+static const char nodatatosend[] = "FBBFWD: No Data to send. Sending FF to %s\n";
+static const char unexpected[] = "FBB Error: Expected '+, -, or ='. Received \'%c\'.\n";
+static const char errorgettingtemp[] =
 	"FBBFWD: Error getting tmp file.\n"
 	"FBBFWD: We're going to pass this file to sendmsg()\n"
 	"FBBFWD: We were trying to open %s and failed.\n";
-static const char DFAR mailrefused[] = "FBBFWD: bbs mail refused: %s from %s";
-static const char DFAR mailsent[] = "PBBS mail sent: %s ";
-static const char DFAR fwdexitstr[] = "FBBFWD: PBBS fwd exit: %s";
-static const char DFAR forwardingto[] = "FBB %sing forwarding of PBBS mail to: %s ";
-static const char DFAR deferincoming[] = "FBBFWD: Deferring message from %s (to: %s): incoming via %s\n";
-static const char DFAR toomanyerr[] = "*** TOO MANY MESSAGES (5 MESSAGES PER PROPOSAL, MAXIMUM)\n";
-static const char DFAR toomanyerr2[] = "FBBFWD: Too many messages received in a proposal from: %s\n";
+static const char mailrefused[] = "FBBFWD: bbs mail refused: %s from %s";
+static const char mailsent[] = "PBBS mail sent: %s ";
+static const char fwdexitstr[] = "FBBFWD: PBBS fwd exit: %s";
+static const char forwardingto[] = "FBB %sing forwarding of PBBS mail to: %s ";
+static const char deferincoming[] = "FBBFWD: Deferring message from %s (to: %s): incoming via %s\n";
+static const char toomanyerr[] = "*** TOO MANY MESSAGES (5 MESSAGES PER PROPOSAL, MAXIMUM)\n";
+static const char toomanyerr2[] = "FBBFWD: Too many messages received in a proposal from: %s\n";
 #endif /* CATALOG */
 
 
@@ -173,7 +174,7 @@ exitfwd (struct mbx *m)
 
 
 
-int
+static int
 nonascii (char *str)
 {
 	if (!str)
@@ -193,7 +194,7 @@ nonascii (char *str)
 		FA B KF5MG USA NOS 34537_KF5MG 303
 		FA B KF5MG USA NOS 34541_KF5MG 309
  */
-int 
+static int 
 fbbparse (struct fbbpacket *msglst, char *fbline, char *area OPTIONAL)
 {
 char *cp;
@@ -247,7 +248,7 @@ unsigned int len;
 	free (msglst->to);
 
 	if (to && atbbs)	{
-		msglst->to = malloc (len);
+		msglst->to = mallocw (len);
 		strcpy (msglst->to, to);
 		strcat (msglst->to, "@");
 		strcat (msglst->to, atbbs);
@@ -271,7 +272,7 @@ unsigned int len;
 	free (to);
 	free (atbbs);
 
-	if (msglst->size < 1)
+	if (msglst->size < 0)
 		return 0;
 
 	return 1;
@@ -290,7 +291,7 @@ unsigned int len;
          2 means an 'Fx' (where x is something) was received.
 */
 
-int 
+static int 
 fbbdofs (struct fbbpacket *msglst, struct fwd *f, int msgcnt)
 {
 int i;
@@ -362,7 +363,7 @@ char txtfile[80];
 
 	/* The FS line is OK. Send the '+' messages and delete the '-' messages. */
 	for (i = 0; i < msgcnt; i++) {
-		pwait (NULL);
+		kwait (NULL);
 		rip (msglst[i].sline);	/* pretty up log. */
 
 		MbForwarded++;
@@ -512,7 +513,7 @@ char txtfile[80];
 
 
 
-int 
+static int 
 dofbbrecv (struct fwd *f)
 {
 int msgcnt;
@@ -520,7 +521,7 @@ int FBBok;
 int FBBdone;
 int i, ii;
 int FirstTime;
-int checksum = 0;
+int thechecksum = 0;
 char FBBresp[9];
 char *cp;
 int retval;
@@ -561,7 +562,7 @@ char tempname[80];
 		}
 		(void) strupr (m->line);
 
-		pwait (NULL);
+		kwait (NULL);
 
 		if (cutofffwding (m))
 			return 3;
@@ -582,8 +583,8 @@ char tempname[80];
 		if (!strnicmp (m->line, "fb", 2) || !strnicmp (m->line, "fa", 2)) {
 			cp = m->line;
 			while (*cp)
-				checksum += *cp++;
-			checksum += 13;
+				thechecksum += *cp++;
+			thechecksum += 13;
 		}
 		/* lowercase command. */
 		cp = m->line;
@@ -608,10 +609,10 @@ char tempname[80];
 				int tempint;
 
 				sscanf (&m->line[3], "%x", &tempint);
-				checksum %= 256;
-				if (checksum)
-					checksum = 256 - checksum;
-				if (tempint != checksum) {
+				thechecksum %= 256;
+				if (thechecksum)
+					thechecksum = 256 - thechecksum;
+				if (tempint != thechecksum) {
 					if (FBBtrace)
 						tcmdprintf (negotiationchecksum, fwd_bbsname (m));
 #if 1
@@ -662,7 +663,7 @@ char tempname[80];
 	strcpy (FBBresp, "FS ");
 	/* Check each message in the list to see if we want it or not. */
 	for (i = 0; i < msgcnt; i++) {
-		pwait (NULL);
+		kwait (NULL);
 		/* allow zero length messages */
 		if (msglst[i].size < 0) {
 			/* The size is in error. The FA/FB line is probably bad. We'll defer it for now */
@@ -673,7 +674,7 @@ char tempname[80];
 			/* first check the msgid. If that works, run it through the rewrite file. */
 		if (!msgidcheck (msglst[i].messageid)) {
 			msglst[i].accept = fbbYES;
-			pwait (NULL);
+			kwait (NULL);
 
 			if (msglst[i].reject == REJ_REJECT) {
 				msglst[i].accept = fbbNO;
@@ -789,7 +790,7 @@ char tempname[80];
 				}
 			}
 #endif
-			pwait (NULL);
+			kwait (NULL);
 			sprintf (m->line, "s%c %s < %s \"$%s\"", msglst[i].type,
 				 msglst[i].to, msglst[i].from, msglst[i].messageid);
 			/* upper case the line */
@@ -831,8 +832,8 @@ char tempname[80];
 /* This code is called when we've prepared 5 FB Blocks, or we don't have any more       */
 /* messages to send.                                                                    */
 /****************************************************************************************/
-void 
-sendEndOfFbBlock (struct fwd *f, int msgcnt, int *FBBok, int *FBBdone, int checksum)
+static void 
+sendEndOfFbBlock (struct fwd *f, int msgcnt, int *FBBok, int *FBBdone, int thechecksum)
 {
 int rc;
 struct mbx *m;
@@ -845,10 +846,10 @@ struct fbbpacket *msglst;
 	if (FBBtrace)
 		tcmdprintf (sendingFto, fwd_bbsname (m));
 	/* Send a end-of FB Block flag */
-	checksum %= 256;
-	if (checksum)
-		checksum = 256 - checksum;
-	tprintf ("F> %02X\n", checksum);
+	thechecksum %= 256;
+	if (thechecksum)
+		thechecksum = 256 - thechecksum;
+	tprintf ("F> %02X\n", thechecksum);
 
 	/* Process an incoming FS and receive messages. */
 	rc = fbbdofs (msglst, f, msgcnt);
@@ -882,7 +883,7 @@ int rc, i;
 long bid;
 long curpos;
 long tempsize;
-int checksum = 0;
+int thechecksum = 0;
 char *pszBid;
 long msgsize = 0;
 struct let *cmsg;
@@ -927,7 +928,7 @@ struct arealist *a;
 	/* read each line in the .fwd file. exit loop on error or no more lines */
 	while (!err && fgets (line, MBXLINE, f->fwdfile) != NULLCHAR) {
 		(void) fflush (f->fwdfile);
-		pwait (NULL);		/* Give control back to system. */
+		kwait (NULL);		/* Give control back to system. */
 		if (*line == ' ') {	/* '*' means this has been done          */
 					/* '!' means this is blocked             */
 					/* '-' means this was sent to an ALT BBS */
@@ -962,7 +963,8 @@ struct arealist *a;
 					/* done for performance reasons.                                        */
 					/* Also, if found, block it. Then if an I/O error occurs, this message  */
 					/* will be skipped until all others have a chance to get passed         */
-					mark_forwarded (f->fwdfile, curpos, (!theindex) ? '*' : '!');
+					if ((cmsg->status & BM_ONHOLD) == 0)
+						mark_forwarded (f->fwdfile, curpos, (!theindex) ? '*' : '!');
 
 					/* if the 'found message flag' is set.... */
 					if (theindex && !(cmsg->status & (BM_ONHOLD | BM_DELETE))) {
@@ -1003,8 +1005,8 @@ struct arealist *a;
 								char *cpp = line2;
 
 								while (*cpp != '\n')
-									checksum += *cpp++;
-								checksum += 13;
+									thechecksum += *cpp++;
+								thechecksum += 13;
 							}
 							if (FBBtrace)
 								tcmdprintf (sendingto, fwd_bbsname (m), line2);
@@ -1015,8 +1017,8 @@ struct arealist *a;
 							}
 							/* If we have filled our FB Block */
 							if (msgcnt >= FBBMAXMSGS || (m->fwdbbs && m->fwdbbs->fbbsize && msgsize > m->fwdbbs->fbbsize)) {
-								sendEndOfFbBlock (f, msgcnt, FBBok, FBBdone, checksum);
-								checksum = 0;
+								sendEndOfFbBlock (f, msgcnt, FBBok, FBBdone, thechecksum);
+								thechecksum = 0;
 								Tmsgcnt += msgcnt;
 								msgcnt = 0;
 								msgsize = 0;
@@ -1043,7 +1045,7 @@ struct arealist *a;
 
 	/* If we have any left over FB messages... send them now. */
 	if (msgcnt) {
-		sendEndOfFbBlock (f, msgcnt, FBBok, FBBdone, checksum);
+		sendEndOfFbBlock (f, msgcnt, FBBok, FBBdone, thechecksum);
 		Tmsgcnt += msgcnt;
 	}
 	return Tmsgcnt;
@@ -1052,7 +1054,7 @@ struct arealist *a;
 
 
 /* This code is used to figure out what messages need to be sent. */
-int 
+static int 
 dofbbsend (struct fwd *f, int firstsend)
 {
 int err;
@@ -1112,7 +1114,7 @@ struct mbx *m;
 	strcpy (m->line, f->savefsline);
 
 checkloop:
-	pwait (NULL);
+	kwait (NULL);
 	/* Initialize the fwdarea pointer. This is the list of areas we forward to. */
 	fwdarea = m->fwdbbs->areas;
 
@@ -1122,7 +1124,7 @@ checkloop:
 	areasused = 0;
 	(void) isnewprivmail (m, "fwd");	/* first time, just sets m->mysize */
 	while (!err && fwdarea) {
-		pwait (NULL);
+		kwait (NULL);
 		if (cutofffwding (m)) {
 			FBBok = 0;
 			break;
@@ -1152,14 +1154,14 @@ checkloop:
 	if (FBBtrace)
 		tcmdprintf (closingfwdfile, fwd_bbsname (m));
 
-	pwait (NULL);
+	kwait (NULL);
 	fwdlockit (m->name);
 	/* See if we can remove the .fwd file. */
 	rewind (f->fwdfile);
 	equals = 0;
 	bang = 0;
 	while (pos = ftell (f->fwdfile), fgets (f->line, MBXLINE, f->fwdfile) != NULLCHAR) {
-		pwait (NULL);
+		kwait (NULL);
 		if (*f->line == '=') {
 			mark_forwarded (f->fwdfile, pos, '!');
 			equals++;
@@ -1193,7 +1195,7 @@ checkloop:
 	if (!err)
 		(void) remove (name);
 	fwdunlockit (m->name);
-	pwait (NULL);
+	kwait (NULL);
 
 	if (!Tmsgcnt)
 		/* We had no data. */
@@ -1267,7 +1269,7 @@ int sendFQ = 0;
 		tcmdprintf ("FBBFWD: %sing forwarding started with %s.\n", (argc) ? "Incom" : "Outgo", fwd_bbsname (m));
 
 	while (!Done) {
-		pwait (NULL);
+		kwait (NULL);
 		if (f.m->state == MBX_REVFWD) {
 			if (FBBtrace)
 				tcmdprintf ("FBBFWD: Receiving data from %s.\n", fwd_bbsname (m));

@@ -71,7 +71,6 @@ extern char bp_ascii[];
 struct ip;			/* forward declaration */
 #endif
 
-void bootp_print_packet (struct bootp *bp);
 int bootp_validPacket (struct ip *ip,struct mbuf **bpp);
 
 #endif

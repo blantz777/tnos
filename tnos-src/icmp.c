@@ -7,10 +7,10 @@
 #include "icmp.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: icmp.c,v 1.10 1996/09/01 17:09:50 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: icmp.c,v 1.11 1996/12/23 20:37:36 root Exp root $";
 #endif
 
-struct mib_entry DFAR Icmp_mib[] =
+struct mib_entry Icmp_mib[] =
 {
 	{ "",				{0}},
 	{ "icmpInMsgs",			{0}},

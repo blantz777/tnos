@@ -46,7 +46,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: samlib.c,v 1.5 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: samlib.c,v 1.6 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 int SamMuxid = DEFAULT_SAMMUX;
@@ -97,20 +97,20 @@ int LocateSam(void)
  *          means no error)
  */
 
-int CallSam(int cmd, void far *cmdbuf, void far *rspbuf)
+int CallSam(int cmd, void *cmdbuf, void *rspbuf)
 {
 	static union REGS r;
 	static struct SREGS sr;
 	int i;
 
-	((chdr_t far *) cmdbuf)->cmd = cmd;
+	((chdr_t *) cmdbuf)->cmd = cmd;
 
 	/* make reserved fields 0 for future compatability. */
 	for (i = 0; i < 2; i++)
-		((chdr_t far *) cmdbuf)->fill[i] = 0;
+		((chdr_t *) cmdbuf)->fill[i] = 0;
 
 	/* select which database */
-	((chdr_t far *) cmdbuf)->country = SamCountry;
+	((chdr_t *) cmdbuf)->country = SamCountry;
 
 	r.x.si = FP_OFF(cmdbuf);		/* ds:si is ptr to command */
 	sr.ds = FP_SEG(cmdbuf);
@@ -119,7 +119,7 @@ int CallSam(int cmd, void far *cmdbuf, void far *rspbuf)
 	r.h.al = 1;
 	r.h.ah = SamMuxid;				/* ax = (muxid << 8) + 1 */
 	int86x(0x2f, &r, &r, &sr);		/* do the int 0x2f */
-	return ((rhdr_t far *) rspbuf)->err;	/* return error code in rsp buf */
+	return ((rhdr_t *) rspbuf)->err;	/* return error code in rsp buf */
 }
 
 /**************************

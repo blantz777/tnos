@@ -6,11 +6,10 @@
 #include "commands.h"
 #include "files.h"
 #include "bm.h"
-#include "hardware.h"
 #include "reject.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: xfwd.c,v 1.16 1996/09/20 12:27:08 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: xfwd.c,v 1.18 1996/12/23 22:44:37 root Exp root $";
 #endif
 
 extern int MbForwarded, SYSOPprotect;
@@ -22,12 +21,11 @@ extern void importcmd (int mode, char *bbsname);
 extern int bid_check (register char *string);
 extern char *nntp_name_expansion (char *name);
 extern void exitfwd (struct mbx *m);
-int xdosy (struct fbbpacket *msglst,struct fwd *f,int msgcnt);
-int doxrecv (struct fwd *f);
-int doxsend (struct fwd *f, int firstsend);
-
-int xfwdthisarea (struct fwd *, char *, int *, int *);
-void sendEndOfXBlock (struct fwd *, int, int *, int *);
+static int xdosy (struct fbbpacket *msglst,struct fwd *f,int msgcnt);
+static int doxrecv (struct fwd *f);
+static int doxsend (struct fwd *f, int firstsend);
+static int xfwdthisarea (struct fwd *, char *, int *, int *);
+static void sendEndOfXBlock (struct fwd *, int, int *, int *);
 
 
 #ifdef CATALOG
@@ -58,30 +56,30 @@ void sendEndOfXBlock (struct fwd *, int, int *, int *);
 #define receivedfrom	__STR(20)
 
 #else /* CATALOG */
-static const char DFAR forwardingto[] = "%sing X-forwarding of PBBS mail to: %s ";
-static const char DFAR nodatatosend[] = "XFWD: No Data to send. Sending F> to %s\n";
-static const char DFAR closingfwdfile[] = "XFWD: Closing .fwd file for %s.\n";
-static const char DFAR processingarea[] = "XFWD: Processing %s message area %s for %s.\n";
-static const char DFAR sendingto[] = "XFWD: Sending ( to %s ) to %s";
-static const char DFAR sendingSXto[] = "XFWD: Sending SX Block of %d to %s\n";
-static const char DFAR badSY[] = "XFWD Error: Expected 'SY ' string. Received \'%s\' string";
-static const char DFAR lostremote[] = "XFWD: Lost the remote connection with %s...\n";
-static const char DFAR receivedSYfrom[] = "XFWD: Received '%s' from %s\n";
-static const char DFAR transferfailed[] = "XFWD: Transfer failed with %s......\n";
-static const char DFAR errorgettingtemp[] =
+static const char forwardingto[] = "%sing X-forwarding of PBBS mail to: %s ";
+static const char nodatatosend[] = "XFWD: No Data to send. Sending F> to %s\n";
+static const char closingfwdfile[] = "XFWD: Closing .fwd file for %s.\n";
+static const char processingarea[] = "XFWD: Processing %s message area %s for %s.\n";
+static const char sendingto[] = "XFWD: Sending ( to %s ) to %s";
+static const char sendingSXto[] = "XFWD: Sending SX Block of %d to %s\n";
+static const char badSY[] = "XFWD Error: Expected 'SY ' string. Received \'%s\' string";
+static const char lostremote[] = "XFWD: Lost the remote connection with %s...\n";
+static const char receivedSYfrom[] = "XFWD: Received '%s' from %s\n";
+static const char transferfailed[] = "XFWD: Transfer failed with %s......\n";
+static const char errorgettingtemp[] =
 	"XFWD: Error getting tmp file.\n"
 	"XFWD: We're going to pass this file to sendmsg()\n"
 	"XFWD: We were trying to open %s and failed.\n";
-static const char DFAR errorxdosycode[] = "XFWD: Error opening %s in xdosy() code.\n";
-static const char DFAR sendingmessageto[] = "XFWD: Sending message to %s\n";
-static const char DFAR refusing[] = "XFWD: Skipping message %s refused\n";
-static const char DFAR mailrefused[] = "XFWD: bbs mail refused: %s from %s";
-static const char DFAR transfersuccess[] = "XFWD: Transfer successful with %s\n";
-static const char DFAR mailsent[] = "PBBS mail sent: %s ";
-static const char DFAR receivecode[] = "XFWD: This is the receive code for %s.\n";
-static const char DFAR sendingSY[] = "XFWD: Sending our 'SY %d' response to %s.\n";
-static const char DFAR messagesreceived[] = "XFWD: Messages received (%d) from %s....\n";
-static const char DFAR receivedfrom[] = "XFWD: Received from %s - %s\n";
+static const char errorxdosycode[] = "XFWD: Error opening %s in xdosy() code.\n";
+static const char sendingmessageto[] = "XFWD: Sending message to %s\n";
+static const char refusing[] = "XFWD: Skipping message %s refused\n";
+static const char mailrefused[] = "XFWD: bbs mail refused: %s from %s";
+static const char transfersuccess[] = "XFWD: Transfer successful with %s\n";
+static const char mailsent[] = "PBBS mail sent: %s ";
+static const char receivecode[] = "XFWD: This is the receive code for %s.\n";
+static const char sendingSY[] = "XFWD: Sending our 'SY %d' response to %s.\n";
+static const char messagesreceived[] = "XFWD: Messages received (%d) from %s....\n";
+static const char receivedfrom[] = "XFWD: Received from %s - %s\n";
 #endif /* CATALOG */
 
 
@@ -91,7 +89,7 @@ static const char DFAR receivedfrom[] = "XFWD: Received from %s - %s\n";
             2 means an 'Fx' (where x is something) was received.
 */
 
-int xdosy (msglst, f, msgcnt)
+static int xdosy (msglst, f, msgcnt)
 struct fbbpacket *msglst;
 struct fwd *f;
 int msgcnt;
@@ -180,7 +178,7 @@ char tmp[AXBUF];
 	
 	/* The SY line is OK. Send the requested messages. */
 	for (i = 0; i < msgcnt; i++) {
-		pwait (NULL);
+		kwait (NULL);
 		MbForwarded++;
 
 		if(msglst[i].accept == fbbYES) {
@@ -319,7 +317,7 @@ char tmp[AXBUF];
 
 
 /* returns 0 = okay, 1 = aborted, 2 = invalid data, 3 = lost connection, 4 = recv 'F>' */
-int doxrecv(struct fwd *f)
+static int doxrecv(struct fwd *f)
 {
 int msgsize = 0;
 int i, k;
@@ -366,7 +364,7 @@ int rej;
 				tcmdprintf (lostremote, fwd_bbsname(m));
 			return 3;
 		}
-		pwait (NULL);
+		kwait (NULL);
 
 		if (cutofffwding (m))
 			return 3;
@@ -439,7 +437,7 @@ int rej;
 /* This code is called when we've 25 X-Blocks, or we don't have any more                */
 /* messages to send.                                                                    */
 /****************************************************************************************/
-void sendEndOfXBlock (f, msgcnt, Xok, Xdone)
+static void sendEndOfXBlock (f, msgcnt, Xok, Xdone)
 struct fwd *f;
 int msgcnt, *Xok, *Xdone;
 {
@@ -475,7 +473,7 @@ struct fbbpacket *msglst;
 /****************************************************************************************/
 /* This code is called for each message area we forward to.                             */
 /****************************************************************************************/
-int xfwdthisarea (f, area, Xok, Xdone)
+static int xfwdthisarea (f, area, Xok, Xdone)
 struct fwd *f;
 char *area;
 int *Xok, *Xdone;
@@ -540,7 +538,7 @@ struct arealist	*a;
 	/* read each line in the .fwd file. exit loop on error or no more lines */
 	while (!err && fgets (line, MBXLINE, f->fwdfile) != NULLCHAR) {
 		(void) fflush (f->fwdfile);
-		pwait (NULL);                        /* Give control back to system. */
+		kwait (NULL);                        /* Give control back to system. */
 		if (*line != '*' && *line != '!' && *line != '-') {	/* '*' means this has been done          */
 									/* '!' means this is blocked             */
 						                 	/* '-' means this was sent to an ALT BBS */
@@ -655,7 +653,7 @@ struct arealist	*a;
 
 
 /* This code is used to figure out what messages need to be sent. */
-int doxsend (f, firstsend)
+static int doxsend (f, firstsend)
 struct fwd *f;
 int firstsend;
 {
@@ -704,7 +702,7 @@ int    equals, bang;
 	strcpy(m->line, f->savefsline);
 
 checkloop:
-	pwait (NULL);
+	kwait (NULL);
 
 	/* Initialize the fwdarea pointer. This is the list of areas we forward to. */
 	fwdarea = m->fwdbbs->areas;
@@ -716,7 +714,7 @@ checkloop:
 	(void) isnewprivmail (m, "fwd");		/* first time, just sets m->mysize */
 	while (!err && fwdarea) {
 
-		pwait (NULL);
+		kwait (NULL);
 		if (cutofffwding (m))	{
 			Xok = 0;
 			break;
@@ -753,7 +751,7 @@ checkloop:
 	equals = 0;
 	bang = 0;
 	while (pos = ftell (f->fwdfile), fgets (f->line, MBXLINE, f->fwdfile) != NULLCHAR) {
-		pwait (NULL);
+		kwait (NULL);
 		if (*f->line == '=')	{
 			mark_forwarded(f->fwdfile, pos, '!');
 			equals++;
@@ -792,7 +790,7 @@ checkloop:
 		(void) remove (name);
 
 	fwdunlockit (m->name);
-	pwait (NULL);
+	kwait (NULL);
 	if (!Tmsgcnt)
 		/* We had no data. */
 		return 2;
@@ -867,7 +865,7 @@ int X_fwd;
 		tcmdprintf ("XFWD: %sing forwarding started with %s.\n", (argc) ? "Incom" : "Outgo", fwd_bbsname(m));
 
 	while (!Done) {
-		pwait (NULL);
+		kwait (NULL);
 		if (f.m->state == MBX_REVFWD) {
 			if (Xtrace)
 				tcmdprintf ("XFWD: Receiving data from %s.\n", fwd_bbsname(m));

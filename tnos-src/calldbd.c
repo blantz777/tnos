@@ -9,7 +9,7 @@
 #include "mailbox.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: calldbd.c,v 1.14 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: calldbd.c,v 1.15 1997/01/19 21:49:00 root Exp root $";
 #endif
 
 #if defined(CALLBOOK) || defined(CALLSERVER) || defined(SAMCALLB) || defined(QRZCALLB)
@@ -68,9 +68,6 @@ int err;
 #endif
 	}
 	close_s (s);
-#if 0
-	log(s,"close Callbook");
-#endif
 }
 
 
@@ -90,7 +87,7 @@ void *p OPTIONAL;
 /* This routine has been expanded upon, and is now located in buckbook.c
   - kb7yw Mon  01-27-1992   - except if using the SAM database - ko4ks */
 
-#if defined(SAMCALLB) || defined(QRZCALLB)
+#if defined(CALLCLI) || defined(SAMCALLB) || defined(QRZCALLB)
 char *Callserver;
 
 int

@@ -13,25 +13,22 @@
 /* Mods by G1EMM and PA0GRI */
 #include "global.h"
 #include "commands.h"
+#ifndef MSDOS
 #include <time.h>
 #include <setjmp.h>
-#ifdef UNIX
-#ifdef BSD
-#include <errno.h>
-#undef BSD
 #endif
+#ifdef UNIX
+/*lint -save -e553 */
 #if defined(BSD) && BSD >= 199306
 #define USE_QUAD_OFF_T
 #endif
+/*lint -restore */
+#ifdef BSD
+#undef BSD
 #endif
-#ifdef	AMIGA
-#include <stat.h>
-#else
+#endif
 #include <sys/stat.h>
-#endif
-#ifdef	ANSIPROTO
 #include <stdarg.h>
-#endif
 #include "mbuf.h"
 #include "proc.h"
 #include "socket.h"
@@ -45,11 +42,11 @@
 #include "session.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: smtpcli.c,v 1.26 1996/09/29 14:20:24 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: smtpcli.c,v 1.29 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 #ifdef HOPPER
-int UseHopper = 0;		/* G8FSL SMTP hopper default OFF */
+static int UseHopper = 0;		/* G8FSL SMTP hopper default OFF */
 static int dohopper (int argc, char *argv[], void *p);	/* g8fsl */
 #endif
 
@@ -74,7 +71,7 @@ static int Smtpsessions = 0;	/* number of client connections
 
 #ifdef	LZW
 int Smtpslzw = 1;
-int Smtpclzw = 1;
+static int Smtpclzw = 1;
 #endif
 
 static int Smtpbatch = 0;
@@ -86,7 +83,7 @@ int Smtpheaders = 1;
 
 int Smtpmode = 0;
 int Smtpquiet = 0;
-int UseMX = 0;			/* use MX records in domain lookup */
+static int UseMX = 0;		/* use MX records in domain lookup */
 int SMTPnotify = 1;
 
 static struct smtpcli *cli_session[MAXSESSIONS];	/* queue of client sessions  */
@@ -134,7 +131,7 @@ static int doheaders (int argc, char *argv[], void *p);
 
 static int dodtimeout (int argc, char *argv[], void *p);
 
-static struct cmds DFAR Smtpcmds[] =
+static struct cmds Smtpcmds[] =
 {
 	{ "batch",		dobatch,	0, 0, NULLCHAR },
 #ifdef MBFWD
@@ -181,7 +178,7 @@ dosmtp (int argc, char *argv[], void *p)
 
 
 
-int Sdtimer = 0;
+static int Sdtimer = 0;
 
 static int
 dodtimeout (int argc, char *argv[], void *p OPTIONAL)
@@ -191,7 +188,7 @@ dodtimeout (int argc, char *argv[], void *p OPTIONAL)
 
 
 
-int Smtpt4;
+static int Smtpt4;
 
 static int
 dosmtpt4 (int argc, char *argv[], void *p OPTIONAL)
@@ -424,7 +421,7 @@ FILE *fp;
 		tputc ('\n');
 skip:
 		(void) fclose (fp);
-		pwait (NULL);
+		kwait (NULL);
 		(void) filedir (Mailqueue, 1, line);
 	}
 	Current->flowmode = flowsave;
@@ -541,7 +538,7 @@ static int Ssmtpcli = 0;
 		} else
 			Ssmtpcli = 1;
 	}
-	pwait (NULL);
+	kwait (NULL);
 	for ((void) filedir (Mailqueue, 0, wfilename); wfilename[0] != '\0'; (void) filedir (Mailqueue, 1, wfilename)) {
 
 		/* save the prefix of the file name which it job id */
@@ -551,7 +548,7 @@ static int Ssmtpcli = 0;
 			*cp1++ = *cp++;
 		*cp1 = '\0';
 
-		pwait (NULL);
+		kwait (NULL);
 
 		/* first check to see if the *.txt file is missing */
 		sprintf (tmpstring, "%s/%s", Mailqdir, wfilename);
@@ -567,7 +564,7 @@ static int Ssmtpcli = 0;
 		if (mlock (Mailqdir, prefix))
 			continue;
 
-		pwait (NULL);
+		kwait (NULL);
 		sprintf (tmpstring, "%s/%s", Mailqdir, wfilename);
 		if ((wfile = fopen (tmpstring, READ_TEXT)) == NULLFILE) {
 			/* probably too many open files */
@@ -578,7 +575,7 @@ static int Ssmtpcli = 0;
 		(void) fgets (tmpstring, LINELEN, wfile);	/* read target host */
 		rip (tmpstring);
 
-		pwait (NULL);
+		kwait (NULL);
 		if ((destaddr = mailroute (tmpstring)) == 0) {
 			fclose (wfile);
 			tcmdprintf ("** smtp: Unknown address %s\n", tmpstring);
@@ -590,7 +587,7 @@ static int Ssmtpcli = 0;
 			rmlock (Mailqdir, prefix);
 			continue;	/* Not the proper target of a kick */
 		}
-		pwait (NULL);
+		kwait (NULL);
 		if ((cb = lookup (destaddr)) == NULLSMTPCLI) {
 			/* there are enough processes running already */
 			if (Smtpsessions >= Smtpmaxcli) {
@@ -606,7 +603,7 @@ static int Ssmtpcli = 0;
 			if ((cb = newcb ()) == NULLSMTPCLI) {
 				fclose (wfile);
 				rmlock (Mailqdir, prefix);
-				pwait (NULL);
+				kwait (NULL);
 				break;
 			}
 			cb->ipdest = destaddr;
@@ -622,7 +619,7 @@ static int Ssmtpcli = 0;
 			}
 		}
 
-		pwait (NULL);
+		kwait (NULL);
 		(void) fgets (from, LINELEN, wfile);	/* read from */
 		rip (from);
 		if ((jp = setupjob (cb, prefix, from)) == NULLJOB) {
@@ -631,7 +628,7 @@ static int Ssmtpcli = 0;
 			del_session (cb);
 			break;
 		}
-		pwait (NULL);
+		kwait (NULL);
 		while (wfile != NULLFILE && fgets (to, LINELEN, wfile) != NULLCHAR) {
 			rip (to);
 			if (addlist (&jp->to, to, DOMAIN, to) == NULLLIST) {
@@ -639,7 +636,7 @@ static int Ssmtpcli = 0;
 				wfile = NULLFILE;
 				del_session (cb);
 			}
-			pwait (NULL);
+			kwait (NULL);
 		}
 		if (wfile != NULLFILE) {
 			fclose (wfile);
@@ -657,7 +654,7 @@ static int Ssmtpcli = 0;
 
 	/* start sending that mail */
 	execjobs ();
-	pwait (NULL);
+	kwait (NULL);
 
 	/* Restart timer */
 	start_timer (&Smtpcli_t);
@@ -707,9 +704,9 @@ int lzwmode, lzwbits, ampr;
 		tcmdprintf ("SMTP client Trying...\n");
 #endif
 	/* Set a timeout for this connection */
-	alarm (Smtpt4 * 1000L);
+	kalarm (Smtpt4 * 1000L);
 	if (connect (cb->s, (char *) &fsocket, SOCKSIZE) != 0) {
-		alarm (0L);
+		kalarm (0L);
 		(void) shutdown (cb->s, 2);	/* K2MF: To make sure it doesn't linger around */
 		close_s (cb->s);/* to make sure it's closed */
 
@@ -730,11 +727,11 @@ int lzwmode, lzwbits, ampr;
 					cb->s = socket (AF_INET, SOCK_STREAM, 0);
 					(void) sockmode (cb->s, SOCK_ASCII);
 					(void) setflush (cb->s, -1);
-					alarm (Smtpt4 * 1000L);
+					kalarm (Smtpt4 * 1000L);
 					if (connect (cb->s, (char *) &fsocket, SOCKSIZE) == 0)
 						goto connected;
 					else {
-						alarm (0L);
+						kalarm (0L);
 						(void) shutdown (cb->s, 2);	/* K2MF: To make sure it doesn't linger around */
 						close_s (cb->s);
 					}
@@ -756,9 +753,9 @@ int lzwmode, lzwbits, ampr;
 				tcmdprintf ("SMTP client Trying gateway...\n");
 #endif
 			/* Set a timeout for this connection */
-			alarm (Smtpt4 * 1000L);
+			kalarm (Smtpt4 * 1000L);
 			if (connect (cb->s, (char *) &fsocket, SOCKSIZE) != 0) {
-				alarm (0L);
+				kalarm (0L);
 				cp = sockerr (cb->s);
 				(void) shutdown (cb->s, 2);	/* K2MF: To make sure it doesn't linger around */
 				close_s (cb->s);	/* to make sure it's closed */
@@ -774,12 +771,12 @@ int lzwmode, lzwbits, ampr;
 			goto quit;
 	}
 connected:
-	alarm (0L);
+	kalarm (0L);
 #ifdef SMTPTRACE
 	if (Smtptrace)
 		tcmdprintf ("Connected\n");
 #endif
-	pwait (NULL);
+	kwait (NULL);
 
 #ifdef	LZW
 	rcode = getresp (cb, cb->buf, 200);
@@ -836,7 +833,7 @@ connected:
 	}
 	do {			/* For each message... */
 
-		pwait (NULL);
+		kwait (NULL);
 		/* if this file open fails, skip it */
 		if ((cb->tfile = fopen (cb->tname, READ_TEXT)) == NULLFILE)
 			continue;
@@ -870,7 +867,7 @@ connected:
 		}
 		/* Send DATA command */
 		sendcmd (cb, "DATA\n");
-		pwait (NULL);
+		kwait (NULL);
 		if (!smtpbatch) {
 			rcode = getresp (cb, NULLCHAR, 200);
 			if (rcode == -1 || rcode >= 400)
@@ -901,7 +898,7 @@ connected:
 				if (rcode < 400)
 					goodrcpt = 1;	/* At least one good */
 			}
-			pwait (NULL);
+			kwait (NULL);
 			/* And finally get the response to the DATA command.
 			 * Some servers will return failure here if no recipients
 			 * are valid, some won't.
@@ -923,7 +920,7 @@ connected:
 		rcode = getresp (cb, NULLCHAR, 200);
 		if (rcode == -1)
 			goto quit;
-		pwait (NULL);
+		kwait (NULL);
 		if ((rcode >= 400) && (rcode < 500))	/* temp failure? */
 			check_qtime (cb);
 		if ((rcode >= 200 && rcode < 300) || rcode >= 500) {
@@ -956,7 +953,7 @@ connected:
 		}
 	} while (next_job (cb));
 quit:
-	pwait (NULL);
+	kwait (NULL);
 	sendcmd (cb, "QUIT\n");
 	check_qtime (cb);
 	if (cb->errlog != NULLLIST) {
@@ -993,7 +990,7 @@ char tmp[80];
 		(void) fstat (fileno (cb->tfile), &tstat);
 		fclose (cb->tfile);
 		cb->tfile = NULLFILE;
-		if ((now - tstat.st_ctime) > (Sdtimer * 3600L)) {
+		if ((now - tstat.st_ctime) > (time_t) (Sdtimer * 3600L)) {
 			sprintf (tmp, " >>> Your message could not be delivered for %d hour(s); giving up!", Sdtimer);
 			logerr (cb, tmp);
 		}
@@ -1125,7 +1122,7 @@ register struct smtpcli *cb;
 register int i, insave, outsave;
 
 	for (i = 0; i < MAXSESSIONS; i++) {
-		pwait (NULL);
+		kwait (NULL);
 		cb = cli_session[i];
 		if (cb == NULLSMTPCLI)
 			continue;
@@ -1236,7 +1233,7 @@ struct route *rp;
 			tcmdprintf ("MX lookup returned = %s\n", inet_ntoa (destaddr));
 #endif
 	}
-	pwait (NULL);
+	kwait (NULL);
 	if (destaddr == 0L)
 		if ((destaddr = resolve (dest)) == 0L)
 			if (Gateway != 0)
@@ -1303,7 +1300,7 @@ int lastlineCR = 1;
 		usputs (cb->s, cb->buf);
 		/* Did this line end in CR? */
 		lastlineCR = (cb->buf[strlen (cb->buf) - 1] == '\n');
-		pwait (NULL);
+		kwait (NULL);
 	}
 	fclose (cb->tfile);
 	cb->tfile = NULLFILE;
@@ -1331,7 +1328,7 @@ va_list args;
 #ifdef UNIX
 		sm_status (0, cb->buf);
 #else
-		usvprintf (Curproc->output, fmt, args);
+		(void) usvprintf (Curproc->output, fmt, args);
 #endif
 	}
 #endif
@@ -1354,16 +1351,16 @@ char buf[LINELEN], *line;
 	line = (usebuf) ? usebuf : buf;
 	usflush (cb->s);
 	for (;;) {
-		pwait (NULL);
+		kwait (NULL);
 		/* Get line */
-		alarm (Smtpt4 * 1000L);	/* set a timeout */
+		kalarm (Smtpt4 * 1000L);	/* set a timeout */
 		if (recvline (cb->s, (unsigned char *) line, LINELEN) == -1) {
-			alarm (0L);	/* reset a timeout */
+			kalarm (0L);	/* reset a timeout */
 			log (cb->s, "SMTP Client timeout waiting for response");
 			rval = -1;
 			break;
 		}
-		alarm (0L);	/* reset a timeout */
+		kalarm (0L);	/* reset a timeout */
 		rip (line);	/* Remove cr/lf */
 		rval = atoi (line);
 #ifdef	SMTPTRACE

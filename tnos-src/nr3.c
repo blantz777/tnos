@@ -15,7 +15,7 @@
 #include "trace.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: nr3.c,v 1.18 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: nr3.c,v 1.19 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 /* IF the following is defined,
@@ -43,9 +43,15 @@ struct nrroute_tab *Nrroute_tab[NRNUMCHAINS];
 struct nrnf_tab *Nrnf_tab[NRNUMCHAINS];
 unsigned Nr_nfmode = NRNF_NOFILTER;
 unsigned short Nr_ttl = 10;
-unsigned Obso_init = 6;
-unsigned Obso_minbc = 5;
-unsigned Nr_maxroutes = 5;
+static unsigned Obso_init = 6;	/* The obsolescence count initializer */
+static unsigned Obso_minbc = 5;	/* The threshhold at which routes becoming obsolete are not broadcast */
+
+/* The maximum number of routes maintained for a destination. */
+/* If the list fills up, only the highest quality routes are  */
+/* kept.  This limiting is done to avoid possible over-use of */
+/* memory for routing tables in closely spaced net/rom networks. */
+static unsigned Nr_maxroutes = 5;
+
 unsigned Nr_autofloor = 10;
 int Nr_derate = 1;		/* Allow automatic derating of routes */
 int Nr_promisc = 0;		/* behave promisuously with nr bcasts or not? */
@@ -731,11 +737,12 @@ register struct nrroute_tab *rp;
 }
 
 
+#if 0
 /* Try to find the AX.25 address of a node with the given alias.  Return */
 /* a pointer to the AX.25 address if found, otherwise NULLCHAR.  The alias */
 /* should be a six character, blank-padded, upper-case string. */
 
-char *
+static char *
 find_nralias (alias)
 char *alias;
 {
@@ -754,6 +761,7 @@ register struct nrroute_tab *rp;
 
 	return NULLCHAR;
 }
+#endif
 
 
 /* Find a binding in a list by its neighbor structure's address */

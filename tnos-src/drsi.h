@@ -22,7 +22,7 @@
 
 struct DRTAB {
 		/* Original interrupt vector contents */
-	INTERRUPT (*oldvec) (void);
+	void (*oldvec) (void);
 	int16 addr;		/* Base I/O address */
 	int16 vec;		/* Vector */
 	long ints;		/* Interrupt count */
@@ -118,7 +118,7 @@ extern struct drchan drchan[];
 void drint (int dev);
 
 /* Interrupt vector handlers (assembler) in drsivec.asm */
-INTERRUPT dr0vec (void);
+void dr0vec (void);
 
 
 #define OFF	0

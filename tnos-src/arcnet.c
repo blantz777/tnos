@@ -1,16 +1,16 @@
 /* Stuff generic to all ARCnet controllers
  * Copyright 1990 Russ Nelson
  */
+#ifdef MSDOS
 #include "global.h"
+#ifdef ARCNET
 #include "mbuf.h"
 #include "iface.h"
-#include "timer.h"
 #include "arp.h"
-#include "ip.h"
 #include "arcnet.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: arcnet.c,v 1.5 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: arcnet.c,v 1.6 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 uint8 ARC_bdcst[] = { 0 };
@@ -23,7 +23,7 @@ struct mbuf **bpp
 ){
 	uint8 *cp;
 
-	pushdown(*bpp,ARCLEN);
+	(void) pushdown(*bpp,ARCLEN);
 
 	cp = (*bpp)->data;
 
@@ -39,9 +39,9 @@ ntoharc(arc,bpp)
 struct arc *arc;
 struct mbuf **bpp;
 {
-	pullup(bpp,arc->source,AADDR_LEN);
-	pullup(bpp,arc->dest,AADDR_LEN);
-	arc->type = PULLCHAR(bpp);
+	(void) pullup(bpp,arc->source,AADDR_LEN);
+	(void) pullup(bpp,arc->dest,AADDR_LEN);
+	arc->type = uchar(PULLCHAR(bpp));
 	return ARCLEN;
 }
 
@@ -59,9 +59,9 @@ uint8 *addr;
 int
 garc(out,cp)
 uint8 *out;
-char *cp;
+const char *cp;
 {
-	*out = htoi(cp);
+	*out = (uint8) htoi(cp);
 	return 0;
 }
 /* Send an IP datagram on ARCnet */
@@ -69,10 +69,10 @@ int
 anet_send(
 struct mbuf **bpp,	/* Buffer to send */
 struct iface *iface,	/* Pointer to interface control block */
-int32 gateway,		/* IP address of next hop */
+uint32 gateway,		/* IP address of next hop */
 uint8 tos
 ){
-	uint8 *agate;
+	char *agate;
 
 	agate = res_arp(iface,ARP_ARCNET,gateway,*bpp);
 	if(agate != NULL)
@@ -92,7 +92,7 @@ struct mbuf **data	/* Data field */
 
 	memcpy(ap.dest,dest,AADDR_LEN);
 	memcpy(ap.source,source,AADDR_LEN);
-	ap.type = type;
+	ap.type = uchar(type);
 	htonarc(&ap,data);
 	return (*iface->raw)(iface,*data);
 }
@@ -100,22 +100,24 @@ struct mbuf **data	/* Data field */
 void
 aproc(
 struct iface *iface,
-struct mbuf **bpp
+struct mbuf *bp
 ){
 	struct arc hdr;
 
 	/* Remove ARCnet header and kick packet upstairs */
-	ntoharc(&hdr,bpp);
+	(void) ntoharc(&hdr,&bp);
 	switch(hdr.type){
 	case ARC_ARP:
-		arp_input(iface,*bpp);
+		arp_input(iface,bp);
 		break;
 	case ARC_IP:
-		ip_route(iface,*bpp,0);
+		(void) ip_route(iface,bp,0);
 		break;
 	default:
-		free_p(*bpp);
+		free_p(bp);
 		break;
 	}
 }
 
+#endif		/* ARCNET */
+#endif		/* MSDOS */

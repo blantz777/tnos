@@ -21,17 +21,10 @@
 #define	BM_READ		2
 
 #ifndef _lint
-static char rcsid[] OPTIONAL = "$Id: buildctl.c,v 1.14 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: buildctl.c,v 1.15 1996/12/23 20:37:36 root Exp root $";
 #endif
 
-#ifdef MSDOS
-char const *dirname = ".";
-#ifndef __DJGPP__
-int newertime (struct ftime *txt, struct ftime *ctl);
-#endif
-#else
 static char const *dirname = NOSDIR;
-#endif
 
 typedef unsigned short int16;
 
@@ -115,12 +108,7 @@ struct let l;
 		return;
 	}
 	sprintf (buf, "%s/%s", buf2, cp);
-#if 0
-	if (cp)		{
-		strcat (buf, "/");
-		strcat (buf, cp);
-	}
-#endif
+
 	if (!strstr (buf, ".TXT") && !strstr (buf, ".txt"))
 		strcat (buf, ".txt");
 	if ((fp = fopen (buf, "rt")) == NULLFILE)	{
@@ -159,17 +147,6 @@ struct let l;
 			firstIDline = 1;
 			}
 
-#if 0
-		if (!strncmp ("Message-Id: ", buf, 12))	{
-			long nerf;
-			cp = &buf[12];
-			if (*cp == '<')
-				cp++;
-			nerf = atol(cp);
-			if (nerf)
-				l.bid = nerf;
-		}
-#endif
 		if (!strncmp ("Received: ", buf, 10))
 			nextisBID = 1;
 		if (!ispublic && !strncmp ("Status: R", buf, 9))
@@ -188,67 +165,24 @@ struct let l;
 /*lint -restore */
 
 
-#if defined(MSDOS) && !defined(__DJGPP__)
-int
-newertime (struct ftime *txt, struct ftime *ctl)
-{
-int retval = 1;		/* default to 'yep, it's newer */
-int same = 0;
-
-	if ((txt->ft_year <= ctl->ft_year) && (txt->ft_month <= ctl->ft_month)
-		&& (txt->ft_day <= ctl->ft_day) && (txt->ft_hour <= ctl->ft_hour))
-			retval = 0;
-	if ((txt->ft_year == ctl->ft_year) && (txt->ft_month == ctl->ft_month)
-		&& (txt->ft_day == ctl->ft_day) && (txt->ft_hour == ctl->ft_hour))
-			same = 1;
-	if (same && (txt->ft_min > ctl->ft_min))	{
-		retval = 1;
-		same = 0;
-	}
-	if (same && (txt->ft_tsec > ctl->ft_tsec))
-		retval = 1;
-	return (retval);
-}
-#endif
-
-
 void
 main (int argc, char *argv[])
 {
 int k = 1; 
-#if defined(MSDOS) && !defined(__DJGPP__)
-int doit, doall = 0;
-char buf[128], *cp;
-struct ffblk ff;
-struct ftime txt, ctl;
-FILE *fp;
-long size;
-#endif
 
-	if (argc == 1)
-#if defined(MSDOS) && !defined(__DJGPP__)
-		doall = 1;
-	if ((argc > 1) && ((argv[1][0] == '-') || (argv[1][0] == '/')))	{
-#else
-	{
+	if (argc == 1)	{
 		fprintf (stderr, "usage: buildctl [-ddirname] <file> [<file> ...]\n");	/*lint !e740 */
 		exit (1);
 	}
 	if (argv[1][0] == '-')	{
-#endif
 		switch (tolower (argv[1][1]))	{
 			case 'd':	if (argv[1][2])		{
 						dirname = &argv[1][2];
 						k = 2;
-						if (argc == 2)
-#if defined(MSDOS) && !defined(__DJGPP__)
-							doall = 1;
-#else
-						{
+						if (argc == 2)	{
 							fprintf (stderr, "usage: buildctl [-ddirname] <file> [<file> ...]\n");	/*lint !e740 */
 							exit (1);
 						}
-#endif
 						break;
 					}
 					/* else fall through */
@@ -256,58 +190,7 @@ long size;
 					exit (1);
 		}
 	}
-#if defined(MSDOS) && !defined(__DJGPP__)
-	if (!doall)		{
-#endif
-		for ( ; k < argc; k++)		/*lint !e539 */
-			rebuild_one (argv[k]);
-#if defined(MSDOS) && !defined(__DJGPP__)
-	} else	{
-		sprintf(buf,"%s/spool/mail/*.txt", dirname);
-		if (findfirst(buf, &ff, 0) == 0) {
-			do {
-				sprintf (buf, "%s/spool/mail/%s", dirname, ff.ff_name);
-				if ((fp = fopen (buf, "r")) == NULL)
-					continue;
-				(void) getftime (fileno (fp), &txt);
-				fseek(fp,0L,2);
-				size = ftell(fp);
-				fclose (fp);
-				if (size == 0L)	{
-					(void) remove (buf);
-					continue;
-				}
-				sprintf (buf, "%s/spool/mail/control/%s", dirname, ff.ff_name);
-				cp = &buf[strlen(buf) - 3];
-				strcpy (cp, "ctl");
-				doit = 1;
-				fp = fopen (buf, "r");
-				if (fp)		{
-					(void) getftime (fileno (fp), &ctl);
-					fclose (fp);
-					doit = newertime (&txt, &ctl);
-				}
-				if (doit)
-					rebuild_one (ff.ff_name);
-			} while (findnext(&ff) == 0);
-		} else
-			printf ("Couldn't find any mail files...\nThis command (without the -d option) must be executed from your\nTNOS root directory\n");
-
-		/* now we remove any ctl files that do not have coresponding txt files */
-		sprintf(buf,"%s/spool/mail/control/*.ctl", dirname);
-		if (findfirst(buf, &ff, 0) == 0) {
-			do {
-				sprintf (buf, "%s/spool/mail/%s", dirname, ff.ff_name);
-				cp = &buf[strlen(buf) - 3];
-				strcpy (cp, "txt");
-				if (access (buf, 0) != NULL)	{
-					sprintf(buf,"%s/spool/mail/control/%s", dirname, ff.ff_name);
-					(void) remove (buf);
-				}
-			} while (findnext(&ff) == 0);
-		}
-
-	}
-#endif	/* MSDOS */
+	for ( ; k < argc; k++)		/*lint !e539 */
+		rebuild_one (argv[k]);
 }
 

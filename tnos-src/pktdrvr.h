@@ -65,7 +65,9 @@
 
 /* Packet driver error return codes. From Appendix C. */
 
+#ifndef NO_ERROR
 #define	NO_ERROR	0
+#endif
 #define	BAD_HANDLE	1	/* invalid handle number */
 #define	NO_CLASS	2	/* no interfaces of specified class found */
 #define	NO_TYPE		3	/* no interfaces of specified type found */
@@ -108,7 +110,6 @@ struct pktdrvr {
 	int32 overflows;
 };
 
-extern struct pktdrvr Pktdrvr[];
 
 /* In pktdrvr.c: */
 void pk_tx(int dev,void *arg1,void *unused);

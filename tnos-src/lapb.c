@@ -11,7 +11,7 @@
 #include "netrom.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: lapb.c,v 1.13 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: lapb.c,v 1.14 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 #ifdef AXNEGOTIATION
@@ -53,9 +53,9 @@ drop_axr (struct ax25_cb *axp)
 {
 struct ax_route *axr;
 
-	axr = ax_lookup (axp->remote, axp->iface);
+	axr = ax_lookup (NULLCHAR, axp->remote, axp->iface, AX_NONSETUP);
 	if (axr != NULLAXR && axr->type != AX_LOCAL)
-		(void) ax_drop (axp->remote, axp->iface);
+		(void) ax_drop (axp->remote, axp->iface, AX_NONSETUP);
 }
 
 

@@ -1,14 +1,16 @@
+#ifdef MSDOS
 /* 3C501 commands
  * Copyright 1991 Phil Karn, KA9Q
  */
 #include "global.h"
+#ifdef PC_EC
 #include "mbuf.h"
 #include "iface.h"
 #include "ec.h"
 #include "enet.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: eccmd.c,v 1.6 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: eccmd.c,v 1.7 1996/12/23 20:37:36 root Exp root $";
 #endif
 
 int
@@ -21,7 +23,7 @@ void *p;
 	char buf[20];
 
 	for(ecp = Ec;ecp < &Ec[Nec]; ecp++){
-		pether(buf,ecp->iface->hwaddr);
+		(void) pether(buf,ecp->iface->hwaddr);
 		tprintf("Controller %u, Ethernet address %s\n",
 		(unsigned int)((ecp-Ec) / sizeof(struct ec)),buf);
 
@@ -39,3 +41,5 @@ void *p;
 	return 0;
 }
 
+#endif  /* PC_EC */
+#endif	/* MSDOS */

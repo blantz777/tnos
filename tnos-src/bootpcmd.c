@@ -12,18 +12,19 @@
 
 
 #include "global.h"
+#ifdef BOOTPSERVER
 #include "ctype.h"
 #include "commands.h"
 #include <sys/stat.h>
+#ifndef MSDOS
 #include <time.h>
-#ifdef  ANSIPROTO
 #include <stdarg.h>
 #endif
 #include "bootpd.h"
 #include "udp.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: bootpcmd.c,v 1.15 1996/09/20 12:27:08 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: bootpcmd.c,v 1.17 1997/01/19 21:13:05 root Exp root $";
 #endif
 
 #define BP_DEFAULT_TAB "bootptab"
@@ -50,6 +51,7 @@ extern uint32 bp_DefaultDomainNS[BP_MAXDNS];	/* default domain name server */
 extern struct udp_cb *Bootpd_cb;
 
 
+static void readtab_shut (void);
 static int bp_Homedir (int argc, char *argv[], void *p);
 static int bp_DefaultFile (int argc, char *argv[], void *p);
 static int bp_DynamicRange (int argc, char *argv[], void *p);
@@ -66,7 +68,7 @@ static void dumphosts (void);
 
 void bootpd (struct iface * iface, struct udp_cb * sock, int16 cnt);
 
-static struct cmds DFAR BootpdCmds[] =
+static struct cmds BootpdCmds[] =
 {
 	{ "",		bp_donothing,		0, 0, NULLCHAR },
 	{ "start",	bp_Start,		0, 0, NULLCHAR },
@@ -538,7 +540,7 @@ struct stat st;
 	}
 	/* Only reread if modified */
 #ifdef MSDOS
-	stat ((char DFAR *) bootptab, &st);
+	(void) stat ((char *) bootptab, &st);
 #else
 	(void) stat (bootptab, &st);
 #endif
@@ -553,7 +555,7 @@ struct stat st;
 	}
 	(void) fstat (fileno (bootfp), &st);
 	bp_log ("(re)reading %s\n", bootptab);
-	modtime = st.st_mtime;
+	modtime = (long) st.st_mtime;
 
 	/*
 	 * read and parse each line in the file.
@@ -576,7 +578,7 @@ struct stat st;
 
 
 
-void
+static void
 readtab_shut ()
 {
 	modtime = 0;
@@ -613,3 +615,4 @@ va_list ap;
 	}
 }
 
+#endif	/* BOOTPSERVER */

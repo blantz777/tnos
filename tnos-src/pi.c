@@ -29,6 +29,7 @@
  */
 
 #include "global.h"
+#ifdef PI
 #include <time.h>
 #include <dos.h>
 #include <bios.h>
@@ -49,7 +50,7 @@
 #include "devparam.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pi.c,v 1.11 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: pi.c,v 1.14 1996/12/29 02:47:22 root Exp root $";
 #endif
 
 #ifndef FP_OFF
@@ -77,7 +78,7 @@ static int scc_init (register struct pichan *hp);
 extern void set_acc_delay (void);
 
 static struct PITAB Pi[PIMAX];	/* Device table - one entry per card */
-static INTERRUPT (*pihandle[])() = {	/* handler interrupt vector table */
+static void (*pihandle[])() = {	/* handler interrupt vector table */
 	pi0vec,
 	pi1vec,
 	pi2vec
@@ -188,7 +189,7 @@ register struct pichan *hp;
 	int length;
 	int32 t,ca;
 
-	i_state = dirps();	    /* disable interrupts */
+	i_state = disable ();	    /* disable interrupts */
 
 	st = rdscc(hp->cardbase,hp->base+CTL,R0);     /* Fetch status */
 
@@ -294,7 +295,7 @@ register struct pichan *hp;
 	struct mbuf *bp;
 	struct phdr phdr;
 
-	i_state = dirps();	    /* disable interrupts */
+	i_state = disable ();	    /* disable interrupts */
 	hp->rxints++;
 	cmd = hp->base+CTL;
 
@@ -354,7 +355,7 @@ register struct pichan *hp;
 	char i_state;
 	int32 t,ca;
 
-	i_state = dirps();
+	i_state = disable ();
 	cmd = CTL+hp->base;
 
 	switch(hp->tstate){
@@ -412,7 +413,7 @@ register struct pichan *hp;
 	struct mbuf *bp;
 	struct phdr phdr;
 
-	i_state = dirps();	    /* disable interrupts */
+	i_state = disable ();	    /* disable interrupts */
 	hp->rxints++;
 	cmd = CTL+hp->base;
 
@@ -494,7 +495,7 @@ register struct pichan *hp;
 	char i_state;
 	int c;
 
-	i_state = dirps();
+	i_state = disable ();
 	cmd = CTL+hp->base;
 
 	if(hp->tstate != DEFER && hp->tstate)
@@ -596,7 +597,7 @@ register struct pichan *hp;
 	char c;
 
 	cmd = CTL+hp->base;
-	i_state = dirps();	    /* disable interrupts */
+	i_state = disable ();	    /* disable interrupts */
 	hp->exints++;
 	st = rdscc(hp->cardbase,cmd,R0);     /* Fetch status */
 	/* reset external status latch */
@@ -801,7 +802,7 @@ register struct pichan *hp;
 	long longseg, dma_abs, dma_page;
 	char i_state;
 
-	i_state = dirps();	    /* disable interrupts */
+	i_state = disable ();	    /* disable interrupts */
 
 	cmd = hp->base+CTL;
 
@@ -863,7 +864,7 @@ int length;
 	long longseg, dma_abs, dma_page;
 	char i_state;
 
-	i_state = dirps();	    /* disable interrupts */
+	i_state = disable ();	    /* disable interrupts */
 
 	/* Calculate high order 4 bits of the buffer area and store
 	 *	them in the DMA page register
@@ -911,7 +912,7 @@ register struct pichan *hp;
 #ifdef	notdef
 	tprintf("Pi: Initializing Channel %c - Base = %x\n",cmd&2?'A':'B',cmd&~CTL);
 #endif
-	i_state = dirps();
+	i_state = disable ();
 
 	switch(cmd & 2){
 	case 2:
@@ -1014,20 +1015,20 @@ void *a;	/* Unused */
 	int i;
 
 	for(;;){
-		pwait(NULL);
+		kwait(NULL);
 
 		for(i=0; i<pinbr; i++){ /* for each card */
 			hp0 = &Pichan[i];
 			hp1 = &Pichan[i + 1];
 			if(!hp0->rcvbuf){ /* No rx buffer allocated */
-				i_state = dirps();
+				i_state = disable ();
 				hp0->rcvbuf = alloc_mbuf(hp0->bufsiz + sizeof(struct phdr));
 				if(hp0->rcvbuf != NULLBUF)
 					hp0->rcvbuf->data += sizeof(struct phdr);
 				restore(i_state);
 				setup_rx_dma(hp0);
 			}
-			i_state = dirps();
+			i_state = disable ();
 			if(!hp1->rcvbuf && (hp1->rstate == ACTIVE)){
 				/* No rx buf allocated */
 				if((hp1->rcvbuf = alloc_mbuf(hp1->bufsiz+sizeof(struct phdr))) != NULL){
@@ -1210,7 +1211,7 @@ char *argv[];
 	scc_init(hp);
 
 	/* Pre-allocate a receive buffer */
-	i_state = dirps();
+	i_state = disable ();
 	hp->rcvbuf = alloc_mbuf(hp->bufsiz+sizeof(struct phdr));
 	restore(i_state);
 	if(hp->rcvbuf == NULLBUF){
@@ -1259,7 +1260,7 @@ char *argv[];
 
 	/* Pre-allocate a receive buffer */
 	/* buffer is allocated with ints off */
-	i_state = dirps();
+	i_state = disable ();
 	hp->rcvbuf = alloc_mbuf(hp->bufsiz+sizeof(struct phdr));
 	restore(i_state);
 	if(hp->rcvbuf == NULLBUF){
@@ -1276,7 +1277,7 @@ char *argv[];
 
 	/* Get a buffer for tx which does not cross a dma boundary */
 	/* buffer is allocated with ints off */
-	i_state = dirps();
+	i_state = disable ();
 	bp = alloc_mbuf(hp->bufsiz);
 	if(bp != NULLBUF)
 		hp->txdmabuf = bp->data;
@@ -1350,7 +1351,7 @@ struct mbuf *bp;
 			a_txint(hp);		/* process interrupt */
 			break;
 		case 0:
-			i_state = dirps();
+			i_state = disable ();
 			if(hp->tstate == IDLE)
 				b_txint(hp);
 			restore(i_state);
@@ -1428,5 +1429,6 @@ int32 val;
 	}
 	return -1;
 }
+#endif /* PI */
 #endif /* MSDOS */
 

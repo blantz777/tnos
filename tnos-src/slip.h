@@ -50,10 +50,9 @@ struct slip {
 };
   
 /* In slip.c: */
-extern struct slip Slip[];
+extern struct slip *Slip;
   
 void asy_rx (int xdev,void *p1,void *p2);
-void asytxdone (int dev);
 int slip_raw (struct iface *iface,struct mbuf *data);
 int slip_send (struct mbuf *bp,struct iface *iface,uint32 gateway,int prec,
 int del,int tput,int rel);

@@ -4,12 +4,7 @@
  * Mods by PA0GRI
  */
 #include "global.h"
-#ifdef	ANSIPROTO
 #include <stdarg.h>
-#endif
-#ifdef MSDOS
-#include <dos.h>
-#endif
 #include "mbuf.h"
 #include "proc.h"
 #include "socket.h"
@@ -19,18 +14,11 @@
 #include "usock.h"
 #endif
 #include "session.h"
-#ifdef BSD
-#include <errno.h>
-#endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: sockuser.c,v 1.25 1996/09/29 14:20:24 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: sockuser.c,v 1.28 1997/01/18 16:13:20 root Exp root $";
 #endif
 
-
-#ifdef STKTRACE
-extern stktrace (void);
-#endif
 
 extern void backEmUp (int len);
 int sockblock (int s, int value);
@@ -135,6 +123,7 @@ register struct mbuf *bp;
 
 
 
+#if 0
 /* Receive a newline-terminated line from a non-blocking input socket,
  * returning # chars read. The end-of-line sequence is recognized and
  * translated into a single '\n'.
@@ -154,7 +143,7 @@ int cnt = 0;
 				cnt = -1;
 				break;
 			}
-			mspause (500);
+			(void) kpause (500);
 		}
 		if (buf != (unsigned char *) 0)
 			*buf++ = uchar(c);
@@ -166,6 +155,7 @@ int cnt = 0;
 		*buf = '\0';
 	return cnt;
 }
+#endif
 
 
 
@@ -199,7 +189,6 @@ int cnt = 0;
 
 
 
-#if	defined(ANSIPROTO)
 /* Do printf on a user socket */
 int
 usprintf (int s, const char *fmt,...)
@@ -262,6 +251,8 @@ va_list args;
 
 #ifdef UNIX
 extern void sm_status (int pos, char *str);
+#endif
+
 
 /* New style - use session manager switch's status entry point */
 int
@@ -278,12 +269,18 @@ int len;
 		where_outta_here (2, "tcmdprintf");
 	}
 	va_end (args);
+#ifdef UNIX
 	sm_status (0, buf);
+#else
+	usputs (Command->proc->output, buf);
+#endif
 	free (buf);
 	return len;
 }
 
 
+
+#ifdef UNIX
 /* Print on Command stdout socket or a file */
 int
 tfprintf (FILE * fp, const char *fmt,...)
@@ -301,6 +298,8 @@ int len;
 }
 
 #endif
+
+
 
 
 /* The guts of printf, uses variable arg version of sprintf */
@@ -324,9 +323,6 @@ char *buf;
 		/* Start of mod by N4YYH */
 		if ((len = VSPRINTF ((buf, fmt, args))) >= SOBUF) {
 			/* It's too late to be sorry. He's dead, Jim. */
-#ifdef STKTRACE
-			stktrace ();
-#endif
 			log (s, "usvprintf() has exceeded the size of it's buffer. Restarting NOS.");
 			where_outta_here (2, "usvprintf");
 		}
@@ -337,68 +333,6 @@ char *buf;
 	free (buf);
 	return len;
 }
-
-#else
-
-
-/*VARARGS*/
-/* Printf to standard output socket */
-int
-tprintf (fmt, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12)
-const char *fmt;		/* Message format */
-int arg1, arg2, arg3;		/* Arguments */
-int arg4, arg5, arg6;
-int arg7, arg8, arg9;
-int arg10, arg11, arg12;
-{
-	return usprintf (Curproc->output, fmt, arg1, arg2, arg3, arg4, arg5, arg6,
-			 arg7, arg8, arg9, arg10, arg11, arg12);
-}
-
-
-/* Printf to socket. Doesn't use ANSI vsprintf */
-int
-usprintf (s, fmt, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12)
-int s;				/* Socket index */
-const char *fmt;		/* Message format */
-int arg1, arg2, arg3;		/* Arguments */
-int arg4, arg5, arg6;
-int arg7, arg8, arg9;
-int arg10, arg11, arg12;
-{
-int len, withargs;
-char *buf;
-
-	if (strchr (fmt, '%') == NULLCHAR) {
-		/* No args, so we don't need vsprintf() */
-		withargs = 0;
-		buf = fmt;
-		len = strlen (fmt);
-	} else {
-		/* Use a default value that is hopefully longer than the
-		 * biggest output string we'll ever print (!)
-		 */
-		withargs = 1;
-		buf = mallocw (SOBUF);
-		/* Start of mod by N4YYH */
-		if ((len = sprintf (buf, fmt, arg1, arg2, arg3, arg4, arg5, arg6, arg7,
-			       arg8, arg9, arg10, arg11, arg12)) >= SOBUF) {
-			/* It's too late to be sorry. He's dead, Jim. */
-			log (s, "usvprintf() has exceeded the size of it's buffer. Restarting NOS.");
-			where_outta_here (2, "usprintf");
-		}
-		/* End of mod by N4YYH */
-		/*        len = strlen(buf);    */
-	}
-	if (usputs (s, buf) == EOF)
-		len = -1;
-
-	if (withargs)
-		free (buf);
-	return len;
-}
-
-#endif
 
 
 /* Buffered putchar to a socket */
