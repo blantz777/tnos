@@ -16,13 +16,13 @@
 #define byte unsigned char
 
 #include <stdio.h>
-#ifdef __bsdi__
+#ifndef _lint
 #include <stdlib.h>
 #endif
 #include <string.h>
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: uudecode.c,v 1.7 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: uudecode.c,v 1.8 1997/07/31 00:44:20 root Exp root $";
 #endif
 
 int

@@ -32,7 +32,7 @@ struct iface;			/* forward declaration for gcc */
  * to attach a device.
  */
 
-#ifndef send
+#if !defined(send) && !defined(_SOCKET_H)
 /* ugly hack to avoid both libc collisions and jnos misconnections */
 #include "socket.h"
 #endif
@@ -53,6 +53,25 @@ struct iftype {
 };
 #define	NULLIFT	(struct iftype *)0
 extern struct iftype Iftypes[];
+
+
+#ifdef AX25	/* placed here to prevent interdependency problems w/header files */
+struct ax25_counters	{
+	int32	msgin;
+	int32	msgout;
+	int32	datain;
+	int32	dataout;
+	int32	segin;
+	int32	segout;
+	int32	segerr;
+	int32	frmerr;
+	int32	rnrin;
+	int32	rejin;
+	int32	rnrout;
+	int32	rejout;
+	int32	retries;
+};
+#endif
 
 
 /* Interface control structure */
@@ -93,6 +112,7 @@ struct iface {
 #define BBS_ONLY       8192L	/* BBS's only in PBBS via this port */
 #define USERS_ONLY     16384L	/* Users only on this port */
 #define SYSOP_ONLY     32768L	/* Sysops only on this port */
+#define LOOPBACK_AX25  65536L	/* Used for AX25 loopback interface */
 
 #ifdef NETROM
 	int quality;            /* Netrom interface quality */
@@ -133,6 +153,7 @@ struct iface {
 	/* Encapsulation dependant */
 #ifdef AX25
 	struct ifax25 *ax25;    /* Pointer to ax.25 protocol structure */
+	struct ax25_counters axcnt; /* AX25 counters */
 #endif
 	struct iftcp *tcp;      /* Tcp protocol variables */
 	void *edv;		/* Pointer to protocol extension block, if any */

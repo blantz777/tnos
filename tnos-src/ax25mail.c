@@ -13,7 +13,7 @@
 #include "ax25mail.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ax25mail.c,v 1.17 1996/12/23 22:44:37 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ax25mail.c,v 1.18 1997/07/31 00:44:20 root Exp root $";
 #endif
 
 extern int Mbjumpstart;
@@ -33,6 +33,7 @@ struct usock *up;
 		return 0;
 
 	ksignal (Curproc, 0);	/* Don't keep the parser waiting */
+	server_disconnect_io ();
 	chname (Curproc, "AX25 listener");
 	Axi_sock = socket (AF_AX25, SOCK_STREAM, 0);
 	/* bind() is done automatically */

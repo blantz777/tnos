@@ -20,11 +20,16 @@ echo
 
 echo "Third step: create an initial 'make.inc' file"
 MAKE=make
-if ! make -v >/dev/null 2>&1;
+export MAKE
+if ( make -v >/dev/null 2>&1 );
 then
+	:
+else
 	MAKE=gmake
-	if ! gmake -v >/dev/null 2>&1;
+	if ( gmake -v >/dev/null 2>&1 );
 	then
+		:
+	else
 		echo "	Sorry, but GNU make not found!"
 		echo "	You will need to do a 'make make.inc' with GNU make.!"
 		exit 1

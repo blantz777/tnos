@@ -9,7 +9,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: auth.c,v 1.1 1997/06/13 13:13:42 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: auth.c,v 1.3 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 extern char Whitespace[];
@@ -48,7 +48,7 @@ char *universal = NULLCHAR;
 	for ( ; ; )	{
 		if (fgets (buf, lookupBUFSIZ - 1, fp) == NULLCHAR)	{
 			if (fpsave)	{
-				fclose (fp);
+				(void) fclose (fp);
 				fp = fpsave;
 				fpsave = NULLFILE;
 				continue;
@@ -83,20 +83,20 @@ char *universal = NULLCHAR;
 		if (universal == NULLCHAR)	{
 			/* username not found in file, nor was univperm */
 			if (fpsave)
-				fclose (fpsave);
-			fclose (fp);
+				(void) fclose (fpsave);
+			(void) fclose (fp);
 			free (buf);
 			return NULLCHAR;
 		}
 		/* restore anonymous to the buffer */
-		strcpy (cp = buf, universal);
+		strncpy (cp = buf, universal, lookupBUFSIZ);
 		wasanony = 1;
 	}
 	if (universal != NULLCHAR)
 		free (universal);
-	fclose (fp);
+	(void) fclose (fp);
 	if (fpsave)
-		fclose (fpsave);
+		(void) fclose (fpsave);
 
 	if (cp == NULLCHAR)
 		return cp;
@@ -216,7 +216,7 @@ MD5_CTX md;
 		return -1;
 	}
 
-	strcpy (*path, directory);
+	strncpy (*path, directory, (unsigned) len);
 	/* Convert any backslashes to forward slashes, for backward
 	 * compatibility with the old NET
 	 */
@@ -275,7 +275,7 @@ MD5_CTX md;
 	}
 	if(!needsit){
 		/* Everything is in order */
-		fclose (fp);
+		(void) fclose (fp);
 		free (buf);
 		return;
 	}
@@ -284,7 +284,7 @@ MD5_CTX md;
 	fptmp = tmpfile();
 	if (fptmp == NULLFILE)	{
 		printf ("Can't rewrite %s: can't create a tempfile!\n", file);
-		fclose (fp);
+		(void) fclose (fp);
 		free (buf);
 		return;
 	}
@@ -325,7 +325,7 @@ MD5_CTX md;
 		fputc ('\n', fptmp);
 	}
 	/* Now copy the temp file back into the userfile */
-	fclose (fp);
+	(void) fclose (fp);
 	rewind (fptmp);
 	if ((fp = fopen (file, WRITE_TEXT)) == NULLFILE)	{
 		printf ("Can't rewrite %s\n", file);
@@ -334,8 +334,8 @@ MD5_CTX md;
 	}
 	while (fgets (buf, BUFSIZ, fptmp) != NULLCHAR)
 		fputs (buf, fp);
-	fclose (fp);
-	fclose (fptmp);
+	(void) fclose (fp);
+	(void) fclose (fptmp);
 	free (buf);
 }
 

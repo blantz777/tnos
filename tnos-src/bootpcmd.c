@@ -24,7 +24,7 @@
 #include "udp.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: bootpcmd.c,v 1.18 1997/06/28 16:46:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: bootpcmd.c,v 1.19 1997/07/31 00:44:20 root Exp root $";
 #endif
 
 #define BP_DEFAULT_TAB "bootptab"
@@ -571,7 +571,7 @@ struct stat st;
 			continue;
 
 	}
-	fclose (bootfp);
+	(void) fclose (bootfp);
 	free (line);
 	return (0);
 }
@@ -611,7 +611,7 @@ va_list ap;
 		(void) vfprintf (fp, fmt, ap);
 		va_end (ap);
 		(void) fflush (fp);
-		fclose (fp);
+		(void) fclose (fp);
 	}
 }
 

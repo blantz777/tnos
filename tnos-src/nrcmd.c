@@ -19,7 +19,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: nrcmd.c,v 1.19 1997/06/28 16:46:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: nrcmd.c,v 1.22 1997/09/07 21:18:28 root Exp root $";
 #endif
 
 /*lint -esym(534,pax25) */
@@ -203,7 +203,7 @@ char *cp, *temp;
 				if (!Nr_hidden && *rp->alias == '#')
 					continue;
 				if (Nr_sorttype) {
-					strcpy (buf, rp->alias);
+					strncpy (buf, rp->alias, 17);
 					/* remove trailing spaces */
 					if ((cp = strchr (buf, ' ')) == NULLCHAR)
 						cp = &buf[strlen (buf)];
@@ -300,7 +300,7 @@ int i, j, k, flow_tmp;
 					np = bp->via;
 					if (Nr_sorttype) {
 
-						strcpy (buf, rp->alias);
+						strncpy (buf, rp->alias, 17);
 						if ((cp = strchr (buf, ' ')) == NULLCHAR)
 							cp = &buf[strlen (buf)];
 						if (cp != buf)
@@ -384,7 +384,7 @@ int16 rhash;
 		return 0;
 	}
 	/*copy the real alias*/
-	strcpy (buf, rp->alias);
+	strncpy (buf, rp->alias, AXALEN);
 	if ((cp = strchr (buf, ' ')) != NULLCHAR)
 		*cp = '\0';
 
@@ -567,6 +567,12 @@ int i, mtu;
 		tprintf ("Interface %s is not NETROM compatible\n", argv[1]);
 		return 1;
 	}
+
+	if (!strcasecmp (argv[2], "off"))	{
+		ifp->flags &= ~IS_NR_IFACE;
+		return 0;
+	}
+
 	/* activate the interface */
 	ifp->flags |= IS_NR_IFACE;
 
@@ -736,7 +742,7 @@ donodetimer (int argc, char *argv[], void *p OPTIONAL)
 	Nodetimer.func = (void (*)(void *)) donodetick;	/* what to call on timeout */
 	Nodetimer.arg = NULLCHAR;	/* dummy value */
 	set_timer (&Nodetimer, atoi (argv[1]) * 1000L);	/* set timer duration */
-	start_timer (&Nodetimer);	/* and fire it up */
+	start_detached_timer (&Nodetimer);	/* and fire it up */
 	return 0;
 }
 
@@ -766,7 +772,7 @@ struct iface *ifp;
 	}
 
 	/* Restart timer */
-	start_timer (&Nodetimer);
+	start_detached_timer (&Nodetimer);
 }
 
 
@@ -784,7 +790,7 @@ doobsotimer (int argc, char *argv[], void *p OPTIONAL)
 	Obsotimer.func = (void (*)(void *)) doobsotick;	/* what to call on timeout */
 	Obsotimer.arg = NULLCHAR;	/* dummy value */
 	set_timer (&Obsotimer, atoi (argv[1]) * 1000L);	/* set timer duration */
-	start_timer (&Obsotimer);	/* and fire it up */
+	start_detached_timer (&Obsotimer);	/* and fire it up */
 	return 0;
 }
 
@@ -848,7 +854,7 @@ int i;
 		}
 	}
 
-	start_timer (&Obsotimer);
+	start_detached_timer (&Obsotimer);
 }
 
 
@@ -1407,18 +1413,18 @@ char destneighbor[AXALEN];
 		return 1;
 	}
 	if (fgets (buff, sizeof (buff), fn) == NULLCHAR) {	/* read the timestamp */
-		fclose (fn);
+		(void) fclose (fn);
 		return 1;
 	}
 	if ((strncmp (buff, "time = ", 7)) != 0) {
 		tputs("Wrong node file content\n");
-		fclose (fn);
+		(void) fclose (fn);
 		return 1;
 	}
 	(void) time (&now);
 	sscanf (buff, "time =%ld", &prev);
 	if (prev >= now) {
-		fclose (fn);
+		(void) fclose (fn);
 		return 1;
 	}
 #ifdef notdef
@@ -1471,7 +1477,7 @@ char destneighbor[AXALEN];
 		(void) nr_routeadd (destalias, destcall, ifp, (unsigned) quality, destneighbor, \
 			     (unsigned) permanent, (unsigned) record);
 	}
-	fclose (fn);
+	(void) fclose (fn);
 	return 0;
 }
 
@@ -1497,7 +1503,7 @@ time_t now;
 	fprintf (fn, "time = %ld\n", now);
 	for (i = 0; i < NRNUMCHAINS; i++) {
 		for (rp = Nrroute_tab[i]; rp != NULLNRRTAB; rp = rp->next) {
-			strcpy (buf, rp->alias);
+			strncpy (buf, rp->alias, 16);
 			/* remove trailing spaces */
 			if ((cp = strchr (buf, ' ')) == NULLCHAR)
 				cp = &buf[strlen (buf)];
@@ -1517,7 +1523,7 @@ time_t now;
 			}
 		}
 	}
-	fclose (fn);
+	(void) fclose (fn);
 	return 0;
 }
 

@@ -31,10 +31,10 @@
 #include "devparam.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: tipmail.c,v 1.22 1997/05/24 12:58:24 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: tipmail.c,v 1.24 1997/08/19 01:19:22 root Exp root $";
 #endif
 
-#if defined(TIPMAIL) && defined(ALLSERV)
+#if defined(TIPMAIL) || defined(ALLSERV)
 
 static struct tipcb *Tiplist;
 struct suspended *Tipsuspended;
@@ -196,7 +196,7 @@ struct fifo *fp;
 		/* Wait for DCD to be asserted if modem */
 		if (tip->modem) {
 			kpause (1000);
-#ifndef __DJGPP__
+#ifndef MSDOS
 			while (!carrier_detect (tip->asy_dev))
 				kwait (NULL);
 			kpause (1000L);
@@ -376,7 +376,7 @@ static const char *msg2 = "Disconnecting...\007\r\l";
 	tip = (struct tipcb *) t;
 
 	if (tip->modem
-#ifndef __DJGPP__
+#ifndef MSDOS
 	   && !carrier_detect (tip->asy_dev)
 #endif
 	   ) {
@@ -419,7 +419,7 @@ char const *args[2];
 	args[1] = m->tip->iface->name;
 	(void) tip0 (2, args, NULL);
 }
-#endif /* ALLSERV && TIPMAIL */
+#endif /* ALLSERV || TIPMAIL */
 
 
 
@@ -439,3 +439,22 @@ telnet0 (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 {
 	return (deleteserver (&Stelnet));
 }
+
+
+static int SFBBtelnet = -1;
+
+/* Start up FBB Telnet server */
+int
+fbbtelnet1 (int argc, char *argv[], void *p OPTIONAL)
+{
+	return (installserver (argc, argv, &SFBBtelnet, "FBB/Telnet listener", IPPORT_FTELNET,
+		INADDR_ANY, "pbbs", pbbs_incom, 2048, (void *) (TELNET_LINK | JUMPSTARTED)));
+}
+
+/* Stop FBB telnet server */
+int
+fbbtelnet0 (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
+{
+	return (deleteserver (&SFBBtelnet));
+}
+

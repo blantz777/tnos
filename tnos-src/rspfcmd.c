@@ -6,7 +6,7 @@
 #include "rspf.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: rspfcmd.c,v 1.14 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: rspfcmd.c,v 1.15 1997/09/07 21:18:28 root Exp root $";
 #endif
 
 #ifdef RSPF
@@ -74,7 +74,7 @@ dosuspect (int argc, char *argv[], void *p OPTIONAL)
 	Susptimer.func = rspfsuspect;	/* what to call on timeout */
 	Susptimer.arg = NULL;	/* dummy value */
 	set_timer (&Susptimer, atol (argv[1]) * 1000L);	/* set timer duration */
-	start_timer (&Susptimer);	/* and fire it up */
+	start_detached_timer (&Susptimer);	/* and fire it up */
 	return 0;
 }
 
@@ -102,7 +102,7 @@ void *p OPTIONAL;
 	rrhtimer.func = rspfevent;	/* what to call on timeout */
 	rrhtimer.arg = (void *) &rrhtimer;
 	set_timer (&rrhtimer, atol (argv[1]) * 1000L);	/* set timer duration */
-	start_timer (&rrhtimer);/* and fire it up */
+	start_detached_timer (&rrhtimer);/* and fire it up */
 	return 0;
 }
 
@@ -127,7 +127,7 @@ void *p OPTIONAL;
 	rspftimer.func = rspfevent;	/* what to call on timeout */
 	rspftimer.arg = (void *) &rspftimer;
 	set_timer (&rspftimer, atol (argv[1]) * 1000L);	/* set timer duration */
-	start_timer (&rspftimer);	/* and fire it up */
+	start_detached_timer (&rspftimer);	/* and fire it up */
 	return 0;
 }
 
@@ -147,10 +147,10 @@ struct timer *tp;
 	tp = (struct timer *) t;
 	if (tp == &rrhtimer) {
 		cmd = RSPFE_RRH;
-		start_timer (tp);
+		start_detached_timer (tp);
 	} else if (tp == &rspftimer) {
 		cmd = RSPFE_UPDATE;
-		start_timer (tp);
+		start_detached_timer (tp);
 	} else {
 		for (adj = Adjs; adj != NULLADJ; adj = adj->next)
 			if (&adj->timer == tp)

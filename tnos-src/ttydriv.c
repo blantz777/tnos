@@ -13,7 +13,7 @@
 #include "tty.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ttydriv.c,v 1.15 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ttydriv.c,v 1.16 1997/09/14 14:37:46 root Exp root $";
 #endif
 
 #ifdef TNOS_68K
@@ -31,11 +31,7 @@ extern short UseCurses;
 #define	CTLB	02		/* use as F3 in dos but no editing */
 #endif
 
-#ifdef MSDOS
 extern unsigned char SCREENwidth, SCREENlength;
-#else
-extern int Numrows, Numcols;
-#endif
 
 #ifdef ALLSERV
 
@@ -61,7 +57,7 @@ int x;
 #else
 	if (x == 1)
 #endif
-		gotoxy (80, wherey () - 1);
+		gotoxy (SCREENwidth, wherey () - 1);
 	else {
 #ifdef TNOS_68K
 		if (UseCurses)
@@ -105,11 +101,7 @@ int gothere;
 #ifndef TNOS_68K
 	sp->tsavex = wherex ();
 	sp->tsavey = wherey ();
-#ifdef UNIX
-	window (1, Numrows - 1, Numcols, Numrows);
-#else
 	window (1, SCREENlength - 1, SCREENwidth, SCREENlength);
-#endif
 	switchattr ();
 	if (gothere)
 		gotoxy (sp->bsavex, sp->bsavey);
@@ -136,12 +128,7 @@ struct session *sp;
 	}
 	sp->bsavex = wherex ();
 	sp->bsavey = wherey ();
-#ifdef UNIX
-	window (1, 1 + sp->screen->statline, Numcols, Numrows - 2);
-	/*	window(1,1,Numcols,Numrows-2);  */
-#else
 	window (1, 1 + sp->screen->statline, SCREENwidth, SCREENlength - 2);
-#endif
 	switchattr ();
 	gotoxy (sp->tsavex, sp->tsavey);
 #endif

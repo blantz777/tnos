@@ -16,12 +16,12 @@
 #include "global.h"
 #define FP_OFF( fp )( (unsigned )( fp ))
 #include "proc.h"
-#include "cmdparse.h"
 #include "socket.h"
+#include "commands.h"
 #include <dpmi.h>
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: alloc.c,v 1.19 1997/06/28 16:46:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: alloc.c,v 1.20 1997/07/31 00:44:20 root Exp root $";
 #endif
 
 static unsigned long Memfail = 0;	/* Count of allocation failures */
@@ -94,6 +94,7 @@ static unsigned long Heapsize = 0;
 
 static void *_malloc (unsigned nb);
 
+#if 0
 /* Allocate block of 'nb' bytes */
 void *
 malloc(nb)
@@ -104,7 +105,15 @@ void * retval;
 	retval = _malloc (nb);
 	return (retval);
 }
-
+#else
+/* Allocate block of 'nb' bytes */
+void *
+malloc(nb)
+unsigned nb;
+{
+	return mallocw(nb);
+}
+#endif
 
 /* Allocate block of 'nb' bytes */
 static void *
@@ -287,7 +296,6 @@ unsigned size;
 		memcpy((char *)cp,(char *)area,size>osize? osize : size);
 	return cp;
 }
-#endif
 /* Allocate block of cleared memory */
 void *
 calloc(nelem,size)
@@ -302,6 +310,7 @@ unsigned size;	/* Size of each element */
 		memset(cp,0,i);
 	return cp;
 }
+#endif
 /* Version of malloc() that waits if necessary for memory to become available */
 void *
 mallocw(nb)
@@ -541,6 +550,7 @@ void *v2;
 void (**fp)(int);
 int red = 0;
 
+	server_disconnect_io ();
 	for ( ; ; ) {
 		kpause (1000);
 		switch(availmem())	{

@@ -295,12 +295,13 @@ set help(RSPF) \
 set help(RARP) \
 "> If reverse ARP is needed, say YES."
 
-set help(AXNEGOTIATION) \
-"> Experimental AX25 Extensions. You don't need these (yet)."
-
 set help(TTYCALL) \
 "> Allows you to define an AX25 callsign that will connect directly into
 > a chat session with the SYSOP."
+
+set help(NODECALL) \
+"> Allows you to define an AX25 callsign that will connect directly into
+> a dumb node-like application."
 
 set help(AXBCSTR) \
 "> More vaied support for AX25 Beaconing."
@@ -317,6 +318,11 @@ set help(NR4TDISC) \
 set help(AXIP) \
 "> This is used to encapsulate AX25 inside IP frames to create 'workholes'."
 
+set help(ROUTESERVER) \
+"> This is used allow trusted remote hosts with dynamic IP addresses to use
+> your TNOS to encapsulate AX25 inside IP frames and allow them to act as
+> an AMPRNET gateway without a static IP address."
+
 set help(TRACE) \
 "> You will not be able to trace the output of a TNOS interface without
 > this. While not required, this is usually needed."
@@ -327,11 +333,17 @@ set help(MONITOR) \
 
 set help(IPACCESS) \
 "> Allows you to reject packets (for security and firewalling purposes) at
-> the IP level. Next option provides the same at the TCP level."
+> the IP level. This only affects IP frames routed THROUGH your station,
+> but not frames directed TO your station. The next two options provide the
+> ability to block TCP/UDP frames directed TO your site."
 
 set help(TCPACCESS) \
 "> Allows you to reject packets (for security and firewalling purposes) at
-> the TCP level."
+> the TCP level, for frames directed TO your site."
+
+set help(UDPACCESS) \
+"> Allows you to reject packets (for security and firewalling purposes) at
+> the UDP level, for frames directed TO your site."
 
 set help(ENCAP) \
 "> This allows you to encapsulate IP frames within IP frames. Used mainly for
@@ -378,6 +390,10 @@ set help(STATS_FWD) \
 set help(STATS_TFC) \
 "> This includes statistics on number of bulletins, personal messages, and NTS
 > messages received, and total number of messages forwarded."
+
+set help(STATS_HTTP) \
+"> This includes statistics on number of HTTP requests, total and to the PBBS
+> (if the HTTPPBBS flag has been set)"
 
 
 set help(CALLCLI) \

@@ -20,7 +20,7 @@
 #include "session.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: arpcmd.c,v 1.16 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: arpcmd.c,v 1.17 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 static int Arp_Sort = 1;		/* set Initial sort mode */
@@ -399,7 +399,7 @@ char e[128];
 int a = 0;
 char *name;
 
-	if (DTranslate && (name = resolve_a (ap->ip_addr, !DVerbose)) != NULLCHAR) {	/*lint !e730 */
+	if (DTranslate && (name = resolve_a (ap->ip_addr, !DVerbose)) != NULLCHAR) {
 		strcpy (buf, name);
 		a += 4;
 		free (name);

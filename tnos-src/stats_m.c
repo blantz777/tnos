@@ -1,35 +1,13 @@
 #include "global.h"
 #ifdef STATS_MSG
 #include "stats.h"
-
+#include "stats_m.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: stats_m.c,v 1.8 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: stats_m.c,v 1.9 1997/07/31 00:44:20 root Exp root $";
 #endif
 
-static struct msg_stats	{
-	long	days;			/* days that stats are valid for */
-
-	/* these are each 2 element arrays, [0] is incoming, [1] is outgoing */
-	long	messages[2];		/* total cumulative messages */
-
-	/* these are for daily and weekly stats - 2 element arrays, as before */
-	long	hourly[24][2];		/* hourly messages */
-	long	daily[7][2];		/* daily messages */
-	long	monthly[31][2];		/* day/month messages */
-	long	yearly[12][2];		/* month/year messages */
-
-	/* these are the current hour and day - not updated till period is complete */
-	long	hour[2];		/* current hour's usage in 1/10 minute */
-	long	day[2];			/* current day's usage in 1/10 minute */
-	long	month[2];		/* current year's usage in 1/10 minute */
-
-	/* last stats start time */
-	time_t	start;
-
-	/* last update time */
-	time_t	last;
-} msgstats;
+static struct msg_stats msgstats;
 
 
 static const char msgdailyhdr[] = "%8.8s%-35.35sOUTGOING\n\n";
@@ -203,7 +181,15 @@ updatestats_msg (void)
 void
 loadstats_msg(void)
 {
-	loadstats ("message", &msgstats, &msgstats.last);
+FILE *fp;
+char buffer[256];
+
+	sprintf (buffer, "%s/message.dat", STATSDir);
+	fp = fopen (buffer, "r");
+	if (fp != NULLFILE)	{
+		(void) fread (&msgstats, sizeof (struct msg_stats), 1, fp);
+		(void) fclose (fp);
+	}
 }
 
 
@@ -213,21 +199,13 @@ savestats_msg(void)
 FILE *fp;
 char buffer[256];
 
-	sprintf (buffer, "%s/message", STATSDir);
+	sprintf (buffer, "%s/message.dat", STATSDir);
 	fp = fopen (buffer, "w");
 	if (fp != NULLFILE)	{
-		fprintf (fp, "Days: %ld\nMessages: %ld %ld\n",
-			msgstats.days, msgstats.messages[0], msgstats.messages[1]);
-		saveastat (fp, 24, &msgstats.hourly[0][0], "Hourly");
-		saveastat (fp, 7, &msgstats.daily[0][0], "Daily");
-		saveastat (fp, 31, &msgstats.monthly[0][0], "Monthly");
-		saveastat (fp, 12, &msgstats.yearly[0][0], "Yearly");
-		fprintf (fp, "Hour: %ld %ld\n", msgstats.hour[0], msgstats.hour[1]);
-		fprintf (fp, "Day: %ld %ld\n", msgstats.day[0], msgstats.day[1]);
-		fprintf (fp, "Month: %ld %ld\n", msgstats.month[0], msgstats.month[1]);
-		finishSavingStat (fp, &msgstats.start);
+		fwrite (&msgstats, sizeof (struct msg_stats), 1, fp);
+		(void) fclose (fp);
 	} else
-		log (-1, "Can't open stats file '%s/message'", STATSDir);
+		log (-1, "Can't open stats file '%s/message.dat'", STATSDir);
 }
 
 
@@ -265,7 +243,7 @@ FILE *fp;
 		fprintf (fp, "Incoming: %ld\nOutgoing: %ld\n", msgstats.month[0], msgstats.month[1]);
 		rewind (fp);
 		(void) rdaemon (fp, NULLCHAR, NULLCHAR, "sysop", "Monthly Message Stats", 'P', 0);
-		fclose (fp);
+		(void) fclose (fp);
 	}
 	msgstats.month[0] = msgstats.month[1] = 0;
 }

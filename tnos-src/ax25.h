@@ -22,8 +22,6 @@
 #include "sockaddr.h"
 #endif
 
-#include "ax_neg.h"
-
 
 /* AX.25 datagram (address) sub-layer definitions */
 
@@ -31,6 +29,7 @@
 #define	ALEN		6	/* Number of chars in callsign field */
 #define	AXALEN		7	/* Total AX.25 address length, including SSID */
 #define	AXBUF		10	/* Buffer size for maximum-length ascii call */
+
 
 #ifndef _LAPB_H
 #include "lapb.h"

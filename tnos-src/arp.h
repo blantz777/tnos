@@ -132,10 +132,10 @@ int ntoharp (struct arp *arp,struct mbuf **bpp);
 /* In rarp.c: */
 void rarp_input (struct iface *iface,struct mbuf *bp);
 
-#ifdef UNIX
+#ifndef REVARP_TYPE
 /* should this be being used by non-ethernet-specific code? (arp.c) */
 /* (ans: no.  this could cause problems if rarp used on ax.25...) */
-#define REVARP_TYPE 	0x8035
+#define REVARP_TYPE   0x8035
 #endif
 
 #endif /* _ARP_H */

@@ -18,9 +18,6 @@
 #include <sys/time.h>
 #include <sys/stat.h>
 #include <signal.h>
-#ifdef sun
-extern int printf(const char *fmt,...);
-#endif
 
 #ifdef UNIX_SOCKETS
 /* to prevent calling in "socket.h", "tcp.h", and "sockaddr.h" */
@@ -48,22 +45,18 @@ extern int printf(const char *fmt,...);
 #include "kisspoll.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: unixasy.c,v 1.32 1997/06/28 16:46:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: unixasy.c,v 1.34 1997/09/07 00:31:16 root Exp root $";
 #endif
 
-#undef CRTSCTS
-#ifdef linux
-#define CRTSCTS      020000000000U	/* flow control */
-#else /* this one SHOULD be more generic, and is tested for bsdi. */
-#ifdef sun
-#define CRTSCTS      0x80000000
-#else
-#define CRTSCTS      (CRTS_IFLOW | CCTS_OFLOW)
+#ifndef EWOULDBLOCK
+#define EWOULDBLOCK EAGAIN
 #endif
+
+#ifndef TNOS_CRTSCTS
+#define CRTSCTS      0x80000000UL
 #endif
 
 char const *LOCKDIR = NULLCHAR;
-extern unsigned int sleep (unsigned int seconds);
 
 static int find_speed (long speed);
 static void asy_tx (int, void *, void *);
@@ -188,12 +181,12 @@ Unixlockfile (char const *name, int dev, char const *basename, int silent)
 {
 int k;
 int fd;
-#if defined(sun) || defined(__bsdi__)
+int (*pf) (const char *fmt,...);
+#ifdef HAVE_BINARY_LOCKFILES
 int pid;
 #else
 char filename[80];
 #endif
-int (*pf) (const char *fmt,...);
 
 	pf = (dev) ? tprintf : printf;
 	for (k = 0; k < 30; k++) {
@@ -204,7 +197,7 @@ int (*pf) (const char *fmt,...);
 			(void) sleep (1);
 			continue;	/* timing is everything */
 		}
-#if defined(sun) || defined(__bsdi__)
+#ifdef HAVE_BINARY_LOCKFILES
 		read (fd, &pid, sizeof (pid));
 		close (fd);
 		fd = pid;
@@ -227,15 +220,11 @@ int (*pf) (const char *fmt,...);
 		return -1;
 	}
 	(void) chmod (name, 0644);	/* beware of overly restrictive umask */
-#if defined(sun) || defined(__bsdi__)
+#ifdef HAVE_BINARY_LOCKFILES
 	pid = getpid ();
 	write (fd, &pid, sizeof (pid));
 #else
-#ifdef __FreeBSD__
 	sprintf (filename, "%10d\n", (int)getpid ());
-#else
-	sprintf (filename, "%10d\n", getpid ());
-#endif
 	write (fd, filename, 11);
 #endif
 	close (fd);
@@ -313,9 +302,6 @@ struct termios termios;
 #ifdef POLLEDKISS
 long interval;
 #endif
-#if defined(sun) || defined(__bsdi__)
-int pid;
-#endif
 
 	ap = &Asy[dev];
 
@@ -340,18 +326,14 @@ int pid;
 			addr.sin_family = AF_INET;
 		} else {
 			if ((hp = gethostbyname (arg1)) != NULL) {
-				addr.sin_family = (unsigned short) hp->h_addrtype;
+				addr.sin_family = (short) hp->h_addrtype;
 #if defined(h_addr)
 				memcpy ((caddr_t) & addr.sin_addr, hp->h_addr_list[0], (unsigned) hp->h_length);
 #else
 				memcpy ((caddr_t) & addr.sin_addr, hp->h_addr, (unsigned) hp->h_length);
 #endif
 			} else {
-#ifdef sun
 				tprintf ("unknown host: %s\n", arg1);
-#else
-				herror (arg1);
-#endif
 				goto Fail;
 			}
 		}
@@ -446,6 +428,7 @@ int pid;
 			      256, asy_input, dev, ifp, NULL, 0);
 	free (ifn);
 
+	ifp->txproc->ptype = ap->rxproc->ptype = PTYPE_IO;
 	register_io (ap->fd, &ap->fd);
 
 #ifdef POLLEDKISS
@@ -456,6 +439,7 @@ int pid;
 		interval = (((long) ifp->mtu * 10000L) / speed);
 		ap->poller = newproc (ifn = if_name (ifp, " poller"),
 		   384, kiss_poller, ifp->xdev, (void *) interval, NULL, 0);
+		ap->poller->ptype = PTYPE_IO;
 		free (ifn);
 	}
 #endif
@@ -566,7 +550,7 @@ struct termios termios;
 		return -1;
 	if (cfsetospeed (&termios, speed_table[sp].flags))
 		return -1;
-#if !defined(linux) && !defined(BSD) && !defined(__FreeBSD__)	/* This is obsolete stuff! */
+#if 0	/* was !defined(linux) && !defined(BSD) && !defined(__FreeBSD__)	This is obsolete stuff! */
 	termios.c_cflag &= ~CBAUD;
 	termios.c_cflag |= speed_table[sp].flags;
 #endif
@@ -614,10 +598,10 @@ struct asy *asyp;
 	 */
 	if (onoff) {
 		asyp->flags &= ~ASY_RTSCTS;
-		termios.c_cflag &= ~((tcflag_t) CRTSCTS);	/*lint !e40 */
+		termios.c_cflag &= ~((tcflag_t) TNOS_CRTSCTS);	/*lint !e40 */
 	} else {
 		asyp->flags |= ASY_RTSCTS;
-		termios.c_cflag |= ((tcflag_t) CRTSCTS);	/*lint !e40 */
+		termios.c_cflag |= ((tcflag_t) TNOS_CRTSCTS);	/*lint !e40 */
 	}
 	if (tcsetattr (asyp->fd, TCSANOW, &termios))
 		return -1;
@@ -664,6 +648,7 @@ fd_set fds;
 char *buf;
 int i, c;
 
+	server_disconnect_io ();
 	ap = &Asy[dev];
 	for (;;) {
 		if (kwait (&ap->fd) != 0)
@@ -673,13 +658,7 @@ int i, c;
 
 		if (ap->pktsize)
 			(void) fcntl (ap->fd, F_SETFL, fcntl (ap->fd, F_GETFL, 0) & ~O_NONBLOCK);
-		if ((i = read (ap->fd, buf, ap->rxbuf)) == 0 ||
-#ifdef sun
-		    (!ap->pktsize && i == -1 && errno == EAGAIN))
-#else
-		    (!ap->pktsize && i == -1 && errno == EWOULDBLOCK))
-#endif
-		{
+		if ((i = read (ap->fd, buf, ap->rxbuf)) == 0 || (!ap->pktsize && i == -1 && errno == EWOULDBLOCK)) {
 			if (ap->pktsize)
 				(void) fcntl (ap->fd, F_SETFL, fcntl (ap->fd, F_GETFL, 0) | O_NONBLOCK);
 			ap->rxblock++;
@@ -717,11 +696,7 @@ int i, c;
 				tv.tv_sec = tv.tv_usec = 0;
 				if (select (FD_SETSIZE, &fds, 0, 0, &tv) == 0) {
 					i = -1;
-#ifdef sun
-					errno = EAGAIN;
-#else
 					errno = EWOULDBLOCK;
-#endif
 					break;
 				}
 			}
@@ -734,11 +709,7 @@ int i, c;
 #endif
 			continue;
 		}
-#ifdef sun
-		if (i == -1 && errno != EAGAIN) {
-#else
 		if (i == -1 && errno != EWOULDBLOCK) {
-#endif
 			tprintf ("asy_input(%d): read error %d, shutting down\n", dev,
 				 errno);
 			return;
@@ -794,8 +765,10 @@ pasy (struct asy *asyp)
 	else
 		tputs ("non-blocking");
 	tprintf (", RTS/CTS %sabled", (asyp->flags & ASY_RTSCTS ? "en" : "dis"));
-	tprintf (", carrier %sabled\n", (asyp->flags & ASY_CARR ? "en" : "dis"));
-	tprintf ("  RX: ints %lu chars %lu puts %lu buf %d rxqueue %d qlen %d ovq "
+#if 0
+	tprintf (", carrier %sabled", (asyp->flags & ASY_CARR ? "en" : "dis"));
+#endif
+	tprintf ("\n  RX: ints %lu chars %lu puts %lu buf %d rxqueue %d qlen %d ovq "
 		 "%ld block %ld\n",
 	    asyp->rxints, asyp->rxchar, asyp->rxput, asyp->rxbuf, asyp->rxq,
 		 len_q (asyp->rcvq), asyp->rxovq, asyp->rxblock);
@@ -821,6 +794,7 @@ register struct mbuf *bp;
 struct asy *asyp;
 int c, l, off;
 
+	server_disconnect_io ();
 	asyp = &Asy[dev];
 	if ((c = asyp->txq) <= 0)
 		c = 1;
@@ -844,11 +818,7 @@ int c, l, off;
 #endif
 				continue;
 			}
-#ifdef sun
-			if (l == -1 && errno != EAGAIN) {
-#else
 			if (l == -1 && errno != EWOULDBLOCK) {
-#endif
 				tprintf ("asy_tx(%d): write error %d, shutting down\n", dev,
 					 errno);
 				return;

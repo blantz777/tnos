@@ -10,7 +10,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: view.c,v 1.17 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: view.c,v 1.19 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 
@@ -38,9 +38,9 @@ FILE *fp;
 		return 0;
 	}
 
-	strcpy (fname, make_fname (Command->curdirs->dir,argv[1]));
+	strncpy (fname, make_fname (Command->curdirs->dir,argv[1]), 256);
 	if((fp = fopen (fname, READ_TEXT)) == NULLFILE)	{
-		tprintf (NoRead, fname, sys_errlist[errno]);
+		tprintf (NoRead, fname, SYS_ERRLIST(errno));
 		return 1;
 	}
 	(void) newproc ("view", 512, view, 0, (void *)fp, (argv[1] == readmeFile) ? (void *) strdup("Reviewing the new features file") : (void *) strdup(argv[1]),(argv[1] == readmeFile) ? 0 : 2);
@@ -181,7 +181,7 @@ struct text_info text_info;
 				break;	/* Redisplay screen */
 		}
 	}
-done:	fclose (fp);
+done:	(void) fclose (fp);
 	freesession (sp);
 }
 
@@ -248,8 +248,9 @@ int newlines = 0;
 	 */
 	if (nlines == 0)
 		return offset;
- 	/*lint -save -e613 */
 	pointers = (int32 *) callocw (sizeof(long), (unsigned) nlines);
+	if (pointers == (int32*) 0)
+		return start;		/* shouldn't ever happen */
 	pointers[newlines++ % nlines] = offset;
 
 	/* Now count newlines up but not including the original
@@ -281,7 +282,7 @@ int newlines = 0;
 			pointers[newlines++ % nlines] = offset;
 		}
 	}
-	/*lint -restore */
+
 done:
 	if (newlines >= nlines)	/* Select offset pointer nlines back */
 		offset = pointers[newlines % nlines];

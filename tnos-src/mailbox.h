@@ -37,43 +37,44 @@ struct let {
 #define MAXPWDLEN 30
 #define MBXLINE     128     /* max length of line */
 struct mbx {
-        int state ;                             /* mailbox state */
-#define MBX_LOGIN       0               /* trying to log in */
-#define MBX_CMD         1               /* in command mode */
-#define MBX_SUBJ        2               /* waiting for a subject line */
-#define MBX_DATA        3               /* collecting the message */
-#define MBX_REVFWD      4               /* reverse forwarding in progress */
-#define MBX_TRYING      5               /* pending forwarding connection */
-#define MBX_FORWARD     6               /* established forwarding connection */
-#define MBX_GATEWAY	7		/* gatewaying somewhere */
-#define MBX_READ	8		/* reading a message */
-#define MBX_UPLOAD	9		/* uploading a file */
-#define MBX_DOWNLOAD	10		/* downloading a file */
-#define MBX_CONVERS	11		/* Using convers mode */
-#define MBX_CHAT	12		/* Chatting with sysop */
-#define MBX_WHAT	13		/* Listing files */
-#define MBX_SYSOPTRY	14		/* Trying sysop */
-#define MBX_SYSOP	15		/* Is sysop */
-#define MBX_XMODEM_RX	16		/* receiving xmodem */
-#define MBX_XMODEM_TX	17		/* sending xmodem */
-#define MBX_TUTOR	18		/* using Tutorial server */
-#define MBX_MAXSTATE	18
-    int family;             /* Type of incoming connection */
-    char name[20] ;         /* Name of remote station */
-    char call[AXALEN];      /* User call in shifted form, if applicable*/
-    char *to ;          /* To-address in form user or user@host */
-        char *origto ;                  /* Original To-address, if rewritten */
-        char *tofrom ;                  /* Optional <from in to-address */
-    char *origbbs ;         /* Original bbs, if tracing R: lines */
-    char *tomsgid ;         /* Optional $msgid in to-address */
-    char *subject ;         /* Message subject */
-    char *date ;            /* Date of the message */
-    FILE *tfile ;           /* Temporary file for message, or */
-                                        /* forwarding file. */
-    FILE *tfp;              /* Temporary file when reading R: headers */
-    char line[MBXLINE+1] ;  /* Room for null at end */
-        int mbnum ;             /* which mailbox session is this? */
-        int32 sid ;             /* Characteristics indicated by the SID */
+        int state;		/* mailbox state */
+#define MBX_LOGIN       0	/* trying to log in */
+#define MBX_CMD         1	/* in command mode */
+#define MBX_SUBJ        2	/* waiting for a subject line */
+#define MBX_DATA        3	/* collecting the message */
+#define MBX_REVFWD      4	/* reverse forwarding in progress */
+#define MBX_TRYING      5	/* pending forwarding connection */
+#define MBX_FORWARD     6	/* established forwarding connection */
+#define MBX_GATEWAY	7	/* gatewaying somewhere */
+#define MBX_READ	8	/* reading a message */
+#define MBX_UPLOAD	9	/* uploading a file */
+#define MBX_DOWNLOAD	10	/* downloading a file */
+#define MBX_CONVERS	11	/* Using convers mode */
+#define MBX_CHAT	12	/* Chatting with sysop */
+#define MBX_WHAT	13	/* Listing files */
+#define MBX_SYSOPTRY	14	/* Trying sysop */
+#define MBX_SYSOP	15	/* Is sysop */
+#define MBX_XMODEM_RX	16	/* receiving xmodem */
+#define MBX_XMODEM_TX	17	/* sending xmodem */
+#define MBX_TUTOR	18	/* using Tutorial server */
+#define MBX_NODE	19
+#define MBX_MAXSTATE	19
+	int family;		/* Type of incoming connection */
+	char name[20];		/* Name of remote station */
+	char call[AXALEN];	/* User call in shifted form, if applicable*/
+	char *to;		/* To-address in form user or user@host */
+	char *origto;		/* Original To-address, if rewritten */
+	char *tofrom;		/* Optional <from in to-address */
+	char *origbbs;		/* Original bbs, if tracing R: lines */
+	char *tomsgid;		/* Optional $msgid in to-address */
+	char *subject;		/* Message subject */
+	char *date;		/* Date of the message */
+	FILE *tfile;		/* Temporary file for message, or
+				   forwarding file. */
+	FILE *tfp;		/* Temporary file when reading R: headers */
+	char line[MBXLINE+1];	/* Room for null at end */
+	int mbnum;		/* which mailbox session is this? */
+	int32 sid;		/* Characteristics indicated by the SID */
                                 /* banner of the attaching station.  If */
                                 /* no SID was sent, this is zero.  If an */
                                 /* SID of any kind was received, it is */
@@ -103,8 +104,8 @@ struct mbx {
 #define MBX_HTTP       0x40000	/* remote supports HTTP/PBBS extension */
 #define MBX_XFWD       0x80000  /* This PBBS supports X-forwarding protocol */
 #define MBX_SENTSID 0x40000000	/* we have sent one (and only one) sid */
-    char stype ;        /* BBS send command type (B,P,T, etc.) */
-    char special;               /* special mode flag for '~' and '^' */
+	char stype;		/* BBS send command type (B,P,T, etc.) */
+	char special;		/* special mode flag for '~' and '^' */
         int type ;              /* Type of session when invoking "chat" */
         int user;               /* User linkage area */
         char escape;            /* Escape character */
@@ -140,10 +141,11 @@ struct mbx {
 #define NO_HTTP_AX   0x04000000 /* Disallow http PBBS access via AX25 */
 #define NO_HTTP_MAIL 0x08000000 /* Disallow sending email via http PBBS */
 #define WAS_ANONY    0x40000000 /* User was anonymous 'univperm' */
-    char *path;     /* Directory path */
-    char *startmsg;     /* Message to be sent at connect through any
-                                of the gateways */
-    int current;        /* the current message number */
+	short authenticated;	/* indicates the user authenticated with passwd */
+	char *path;		/* Directory path */
+	char *startmsg;		/* Message to be sent at connect through any
+				   of the gateways */
+	int current;		/* the current message number */
         int nmsgs;              /* number of messages in this mail box */
         int newmsgs;            /* number of new messages in mail box */
 	int newmsgsonentry;	/* number of new messages when we entered area */
@@ -158,20 +160,20 @@ struct mbx {
         int anyread;            /* true if any message has been read */
         FILE *mfile;            /* mail data file pointer */
         char area[64];          /* name of current mail area */
-    int morerows;       /* Number of lines before -more- prompt */
-    int update;         /* Update the user preferences */
+	int morerows;		/* Number of lines before -more- prompt */
+	int update;		/* Update the user preferences */
 /* Next two are used by userlog code - WG7J */
         long lastread;          /* number of last read message in area */
-    long newlastread;   /* id of new last listed message in area */
+	long newlastread;	/* id of new last listed message in area */
         long mboxsize;          /* size of mailbox when opened */
         long mysize;            /* size of my private mailbox */
         struct let *mbox;
-    struct timer tdisc; /* Inactivity timeout timer - WG7J */
+	struct timer tdisc;	/* Inactivity timeout timer - WG7J */
         char *stdinbuf;         /* the stdio buffer for the mail file */
         char *stdoutbuf;        /* the stdio file io buffer for the temp file */
         char *home;             /* the HOME BBS for this user */
-        time_t logontime;         /* time of this login */
-        struct tipcb *tip;       /* tip structure if tip mail incoming */
+        time_t logontime;	/* time of this login */
+        struct tipcb *tip;	/* tip structure if tip mail incoming */
         char colorset[2];       /* current colorset */
         char usecolor;          /* use color this login ? */
         char inmessage;         /* are we in a message read/write? */
@@ -181,11 +183,12 @@ struct mbx {
 	FILE *quickfile;	/* used by reqsvr for Internet Callbook lookup */
 	struct fwdbbs *fwdbbs;	/* structure used for forwarding w/info on the BBS */
 #ifdef FBBFWD
-	struct fbbpacket *msglst; /* fbb message list structure */
+	struct fbbpacket
+		*msglst;	/* fbb message list structure */
 #endif
 	int subchannel;		/* allocated subchannel slot (for forwarding) */
 } ;
-#define         NULLMBX         (struct mbx *)0
+#define NULLMBX		((struct mbx *)0)
 
 /* Structure used for automatic flushing of gateway sockets */
 struct gwalarm {

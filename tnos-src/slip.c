@@ -13,9 +13,10 @@
 #include "slhc.h"
 #include "slip.h"
 #include "trace.h"
+#include "commands.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: slip.c,v 1.17 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: slip.c,v 1.19 1997/09/07 00:31:16 root Exp root $";
 #endif
 
 static struct mbuf *slip_decode (struct slip * sp, unsigned char c);
@@ -71,6 +72,14 @@ struct slip *sp;
 	iface->rawsndcnt++;
 	iface->lastsent = secclock ();
 
+#if 1
+	if (iface->flags & LOOPBACK_AX25)	{
+		(void) pullchar (&bp);
+		if (net_route (iface, 9, bp) != 0)
+			free_p (bp);
+		return 0;
+	}
+#endif
 	if ((bp1 = slip_encode (bp, sp->usecrc)) == NULLBUF)
 		return -1;
 
@@ -168,8 +177,8 @@ struct mbuf *bp1;
 			if (sp->usecrc) {
 				if (bp) {
 					/* Check the crc. After an ex-or of data and checksum
-				 * the result should be 0 - WG7J
-				 */
+					 * the result should be 0 - WG7J
+					 */
 					if (sp->rxcrc) {
 						free_p (bp);
 						bp = NULLBUF;
@@ -261,6 +270,7 @@ struct mbuf *bp = (struct mbuf *) 0;
 register struct slip *sp;
 int cdev;
 
+	server_disconnect_io ();
 	sp = &Slip[xdev];
 	cdev = sp->iface->dev;
 

@@ -1,12 +1,13 @@
 #include "global.h"
 #ifdef STATS_FWD
 #include "stats.h"
+#include "stats_f.h"
 #ifdef MSDOS
 #include "ctype.h"
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: stats_f.c,v 1.11 1997/06/28 16:46:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: stats_f.c,v 1.12 1997/07/31 00:44:20 root Exp root $";
 #endif
 
 static int STATdaily_fwd (int argc,char *argv[],void *p);
@@ -16,44 +17,12 @@ static int STATyearly_fwd (int argc,char *argv[],void *p);
 static int STATgeneral_fwd (int argc,char *argv[],void *p);
 static int STATlist_fwd (int argc,char *argv[],void *p);
 
-struct fwd_data	{
-
-	char 	*name;			/* BBS name - from forward.bbs */
-	struct fwd_data *next;		/* next in linked list */
-
-	/* these are each 2 element arrays, [0] is incoming, [1] is outgoing */
-	long	messages[2];		/* total cumulative messages */
-
-	/* these are for daily and weekly stats - 2 element arrays, as before */
-	long	hourly[24][2];		/* hourly messages */
-	long	daily[7][2];		/* daily messages */
-	long	monthly[31][2];		/* day/month messages */
-	long	yearly[12][2];		/* month/year messages */
-
-	/* these are the current hour and day - not updated till period is complete */
-	long	hour[2];		/* current hour's messages */
-	long	day[2];			/* current day's messages */
-	long	month[2];		/* current year's messages */
-};
-
-
-static struct fwd_stats	{
-	long	days;			/* days that stats are valid for */
-
-	/* the individual BBS's data records are stored in a linked list */
-	struct fwd_data *head;
-
-	/* last stats start time */
-	time_t	start;
-
-	/* last update time */
-	time_t	last;
-} fwdstats;
+static struct fwd_stats fwdstats;
 
 
 static struct fwd_data *sanity_check (int argc,char *argv[],void *p);
 static struct fwd_data *find_entry (char *name);
-static struct fwd_data *create_entry (char *name);
+static struct fwd_data *create_entry (char *name, int add);
 
 
 static const char fwddailyhdr[] = "%8.8s%-35.35sOUTGOING\n\n";
@@ -112,18 +81,23 @@ struct fwd_data *fd;
 
 
 static struct fwd_data *
-create_entry (name)
+create_entry (name, add)
 char *name;
+int add;
 {
 struct fwd_data *fd;
 
 	fd = find_entry (name);
 	if (fd == (struct fwd_data *)-1)	{
 		fd = callocw (1, sizeof (struct fwd_data)); /* no error checking, yet */
-		fd->name = strdup (name);
-		(void) strupr (fd->name);
-		fd->next = fwdstats.head;
-		fwdstats.head = fd;
+		if (fd != (struct fwd_data *)0)	{
+			fd->name = strdup (name);
+			(void) strupr (fd->name);
+			fd->next = fwdstats.head;
+			fwdstats.head = fd;
+			if (add)
+				fwdstats.count++;
+		}
 	}
 	return (fd);
 }
@@ -339,7 +313,7 @@ struct fwd_data *fd;
 
 	if (which < 0 || which > 1)
 		return;
-	fd = create_entry (name);
+	fd = create_entry (name, 1);
 	fd->messages[which] += amount;
 	fd->hour[which] += amount;
 	fd->day[which] += amount;
@@ -357,82 +331,25 @@ updatestats_fwd (void)
 void
 loadstats_fwd(void)
 {
-struct fwd_data *fd;
-char buffer[256], *cp;
-const char *name = "forward";
-long *lp;
 FILE *fp;
+char buffer[256];
+struct fwd_data *fd;
+int count;
+int len;
 
-	sprintf (buffer, "%s/%s", STATSDir, name);
+	sprintf (buffer, "%s/forward.dat", STATSDir);
 	fp = fopen (buffer, "r");
 	if (fp != NULLFILE)	{
-		kwait (NULL);
-		(void) fgets (buffer, 79, fp);
-		if (feof(fp))
-			goto done;
-		rip (buffer);
-		cp = strchr (buffer, ' ');
-		if (!cp)	{
-			log (-1, "Error in loading stats file '%s/%s'", STATSDir, name);
-			goto done;
+		(void) fread (&fwdstats, sizeof (struct fwd_stats) - sizeof(struct fwd_data *), 1, fp);
+		for (count = 0; count < fwdstats.count; count++)	{
+			len = fgetc (fp);
+			(void) fread (buffer, (unsigned) len, 1, fp);
+			buffer[len] = 0;
+			fd = create_entry (buffer, 0);
+			(void) fread (fd->messages, sizeof (struct fwd_data) - (sizeof(char *) + sizeof(struct fwd_data *)), 1, fp);	/*lint !e419 */
 		}
-		fwdstats.days = atol (++cp);
-		while (!feof(fp))	{
-			kwait (NULL);
-			(void) fgets (buffer, 79, fp);
-			if (feof(fp))
-				continue;
-			rip (buffer);
-			if (strnicmp (buffer, "Name:", 5))
-				break;
-			fd = create_entry (&buffer[6]);
-			lp = (long *)&fd->messages;	/*lint !e545 */
-			while (!feof(fp))	{
-				kwait (NULL);
-				(void) fgets (buffer, 79, fp);
-				if (feof(fp))
-					continue;
-				rip (buffer);
-				cp = strchr (buffer, ' ');
-				if (!cp)	{
-					log (-1, "Error in loading stats file '%s/%s'", STATSDir, name);
-					goto done;
-				}
-				*lp++ = atol (++cp);
-				if (lp > (long *)&fd->month[1])
-					break;
-				cp = strchr (cp, ' ');
-				if (cp)	{
-					*lp++ = atol (++cp);
-					if (lp > (long *)&fd->month[1])
-						break;
-				}
-			}
-		}
-		if (!feof(fp))	{
-			cp = strchr (buffer, ' ');
-			if (!cp)	{
-				log (-1, "Error in loading stats file '%s/%s'", STATSDir, name);
-				goto done;
-			}
-			fwdstats.start = atol (++cp);
-
-			kwait (NULL);
-			(void) fgets (buffer, 79, fp);
-			if (feof(fp))
-				goto done;
-			rip (buffer);
-			cp = strchr (buffer, ' ');
-			if (!cp)	{
-				log (-1, "Error in loading stats file '%s/%s'", STATSDir, name);
-				goto done;
-			}
-			fwdstats.last = atol (++cp);
-		}
-done:		fclose (fp);
-	} else
-		log (-1, "Can't open stats file '%s/%s'", STATSDir, name);
-	kwait (NULL);
+		(void) fclose (fp);
+	}
 }
 
 
@@ -442,28 +359,20 @@ savestats_fwd(void)
 FILE *fp;
 char buffer[256];
 struct fwd_data *fd;
+int count;
 
-	sprintf (buffer, "%s/forward", STATSDir);
+	sprintf (buffer, "%s/forward.dat", STATSDir);
 	fp = fopen (buffer, "w");
 	if (fp != NULLFILE)	{
-		fprintf (fp, "Days: %ld\n", fwdstats.days);
+		(void) fwrite (&fwdstats, sizeof (struct fwd_stats) - sizeof(struct fwd_data *), 1, fp);
 		fd = fwdstats.head;
-		while (fd)	{
-			kwait (NULL);
-			fprintf (fp, "Name: %s\n", fd->name);
-			fprintf (fp, "Messages: %ld %ld\n", fd->messages[0], fd->messages[1]);
-			saveastat (fp, 24, &fd->hourly[0][0], "Hourly");
-			saveastat (fp, 7, &fd->daily[0][0], "Daily");
-			saveastat (fp, 31, &fd->monthly[0][0], "Monthly");
-			saveastat (fp, 12, &fd->yearly[0][0], "Yearly");
-			fprintf (fp, "Hour: %ld %ld\n",	fd->hour[0], fd->hour[1]);
-			fprintf (fp, "Day: %ld %ld\n", fd->day[0], fd->day[1]);
-			fprintf (fp, "Month: %ld %ld\n", fd->month[0], fd->month[1]);
-			fd = fd->next;
+		for (count = 0; count < fwdstats.count; count++, fd = fd->next)	{
+			fprintf (fp, "%c%s", strlen (fd->name), fd->name);
+			(void) fwrite (fd->messages, sizeof (struct fwd_data) - (sizeof(char *) + sizeof(struct fwd_data *)), 1, fp);	/*lint !e420 */
 		}
-		finishSavingStat (fp, &fwdstats.start);
+		(void) fclose (fp);
 	} else
-		log (-1, "Can't open stats file '%s/forward'", STATSDir);
+		log (-1, "Can't open stats file '%s/forward.dat'", STATSDir);
 }
 
 
@@ -521,7 +430,7 @@ FILE *fp;
 	if (fp)	{
 		rewind (fp);
 		(void) rdaemon (fp, NULLCHAR, NULLCHAR, "sysop", "Monthly Forwarding Stats", 'P', 0);
-		fclose (fp);
+		(void) fclose (fp);
 	}
 }
 

@@ -163,8 +163,8 @@ bool 0 "Include Reverse ARP support" RARP y
 #
 #
 comment "AX.25 Options"
-bool 0 "Include AX25 Negotiation Extensions" AXNEGOTIATION y
 bool 0 "Include AX.25 ttylink call support" TTYCALL y
+bool 0 "Include AX.25 dumb node support" NODECALL y
 bool 0 "Include \"ax bc <if> <str>\" support" AXBCSTR y
 bool 0 "Include AX UI client" AXUI y
 #
@@ -183,7 +183,14 @@ bool 0 "Include packet tracing support" TRACE y
 bool 0 "Include user-port monitor trace support" MONITOR y
 bool 0 "Include IP access control support" IPACCESS y
 bool 0 "Include TCP access control support" TCPACCESS y
+bool 0 "Include UDP access control support" UDPACCESS y
 bool 0 "Include IP encapsulation within IP support" ENCAP y
+if {$ENCAP == "y"} {
+  setbool 1 "Include Dynamic ENCAP route server" ROUTESERVER y
+} else {
+  bool 1 "Include Dynamic ENCAP route server" ROUTESERVER n
+}
+
 bool 0 "Include AX.25 IP auto-route support" AUTOROUTE y
 bool 0 "Include IP path tracing support" HOPCHECK y
 bool 0 "Include sysop LOOK session support" LOOKSESSION y
@@ -198,6 +205,7 @@ if {$STATS == "y"} {
   bool 1 "Include area statistics support" STATS_AREA y
   bool 1 "Include forwarding statistics support" STATS_FWD y
   bool 1 "Include traffic statistics support" STATS_TFC y
+  bool 1 "Include http statistics support" STATS_HTTP y
 }
 #
 #
@@ -248,6 +256,7 @@ if {$ISUNIX == "n"} {
     bool 0 "Include curses session manager" SM_CURSES y
   }
   bool 0 "Allow using remote TCP port as async dev" UNIX_SOCKETS y
+  bool 0 "Enable PIPE command support (incomplete!)" PIPECMD n
   bool 0 "Include Unix sound support" SOUNDS y
   bool 0 "Update 'ps' info with uptime" SETPSINFO y
 }

@@ -48,11 +48,15 @@ struct nntpsv {
 
 struct article {
 	char		*group;
+#if 0	/* not used */
 	char		*id;
+#endif
 	char		*path;
 	unsigned	 number;
 	unsigned	 tmpu;
+#if 0	/* not used */
 	struct article	*next;
+#endif
 };
 #define NULLARTICLE (struct article *)0
 
@@ -67,13 +71,16 @@ struct post {
 #define NULLPOST (struct post *)0
 
 
+#if 0	/* not used */
 struct groups {
 	struct article	*a;
 	struct article	*next;
 };
 #define NULLGROUP (struct groups *)0
+#endif
 
 
+#if 0	/* not used */
 struct head {
 	char	*from;
 	char	*reply_to;
@@ -81,6 +88,7 @@ struct head {
 	char	*id;
 };
 #define NULLHEAD (struct head *)0
+#endif
 
 
 struct g_list {

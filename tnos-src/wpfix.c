@@ -8,7 +8,7 @@ char buffer[256];
 FILE *fp;
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: wpfix.c,v 1.6 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: wpfix.c,v 1.7 1997/07/31 00:44:20 root Exp root $";
 #endif
 
 struct entry	{
@@ -118,7 +118,7 @@ void
 main ()
 {
 	printf ("Quick hack to fix white pages duplicates\nStand by, this will take a while...\n\n");
-//	process ("spool/wpages", 28);
+/*	process ("spool/wpages", 28); */
 	process ("spool/wpagebbs", 47);
 }
 

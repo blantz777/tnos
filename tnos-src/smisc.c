@@ -15,20 +15,24 @@
 #include "stats.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: smisc.c,v 1.27 1997/06/28 16:46:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: smisc.c,v 1.31 1997/09/07 21:18:28 root Exp root $";
 #endif
 
 char const *Rempass = "";	/* Remote access password */
+char const *RemRTpass = "";	/* Remote access password for adding routes */
 
 extern char *MMotd;
 
-static int chkrpass (struct mbuf * bp);
+#ifdef ALLSERV
 static void discserv (int s, void *unused, void *p);
 static void echoserv (int s, void *unused, void *p);
 static void quoteserv (int s, void *unused, void *p);
 static void timeserv (int s, void *unused, void *p);
 static void daytimeserv (int s, void *unused, void *p);
 static void handleserver (int s, const char *name, int type);
+#endif
+
+static int chkrpass (struct mbuf * bp, int isaxip);
 
 #ifdef TRACESERVER
 static void traceserv (int s, void *unused, void *p);
@@ -66,6 +70,7 @@ static const char remotelistener[] = "Remote listener";
 static const char passwdfail[] = "PASSWORD FAIL";
 static const char remoteexit[] = "Remote exit %s %s";
 static const char remotekick[] = "Remote kick by %s for host %s";
+static const char remoteroute[] = "Remote route %s attempt from %s for '%s' %s";
 static const char quotelistener[] = "Quote listener";
 static const char quoteserver[] = "Quote server";
 static const char quotestr[] = "quote";
@@ -95,6 +100,20 @@ static const char Newsserver[] = "News server";
 
 
 static int Rem = -1;
+
+
+void
+server_disconnect_io (void)
+{
+	if (Curproc->input != -1)	{
+		close_s (Curproc->input);
+		Curproc->input = -1;
+	}
+	if (Curproc->output != -1)	{
+		close_s (Curproc->output);
+		Curproc->output = -1;
+	}
+}
 
 
 
@@ -143,6 +162,7 @@ int s;
 	*mysocket = socket (AF_INET, SOCK_STREAM, 0);
 	(void) bind (*mysocket, (char *) &lsocket, sizeof (lsocket));
 	(void) listen (*mysocket, 1);
+	server_disconnect_io ();
 	for (;;) {
 		if ((s = accept (*mysocket, NULLCHAR, (int *) NULL)) == -1)
 			break;	/* Service is shutting down */
@@ -160,12 +180,9 @@ int s;
 static int Srlogin = -1;
 #endif
 
-#ifdef ALLSERV
-static int Sdisc = -1;
-static int Stime = -1;
-static int Squote = -1;
-static int Sdaytime = -1;
-static int Secho = -1;
+#ifdef TRACESERVER
+static int Strace = -1;
+#endif
 
 #ifdef TUTOR
 int Stutor = -1;
@@ -173,9 +190,12 @@ int Sinfo = -1;
 int Snews = -1;
 #endif
 
-#ifdef TRACESERVER
-static int Strace = -1;
-#endif
+#ifdef ALLSERV
+static int Sdisc = -1;
+static int Stime = -1;
+static int Squote = -1;
+static int Sdaytime = -1;
+static int Secho = -1;
 
 #define DIFFTIME 2208988800LU
 
@@ -229,10 +249,10 @@ struct tm *tmp;
 				 * Change 1970 start time to 1900 start time,
 				 * and put it in network order
 				 */
-#if defined(sun) || defined(__bsdi__) || defined(__FreeBSD__) || defined(MSDOS)
-				adjust = tmp->tm_gmtoff;
-#else
+#if defined(HAVE_TM_ISDST) && !defined(MSDOS)
 				adjust = (timezone - (tmp->tm_isdst * 3600L)) / -1L;
+#else
+				adjust = tmp->tm_gmtoff;
 #endif
 				(void) put32 ((unsigned char *) buf, (uint32) (((uint32)currtime + DIFFTIME) + adjust));	/*lint !e737 */
 
@@ -384,8 +404,12 @@ echo0 (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 
 
 
-#ifdef TRACESERVER
+#if defined(TRACESERVER) || defined(ENCAP)
 extern struct cmds Cmds[];
+#endif
+
+
+#ifdef TRACESERVER
 
 /* Start up TCP trace server */
 int
@@ -455,12 +479,17 @@ int i;
 int command;
 struct mbuf *bp, **bpp;
 uint32 addr;
-char temp[20];
+char temp[80], cmdbuf[128];
+int len;
+int action;
+char *ab, *cp;
+int badaddr;
 
 	if (Rem != -1)
 		return 0;
 	ksignal (Curproc, 0);
 	chname (Curproc, remotelistener);
+	server_disconnect_io ();
 	lsocket.sin_family = AF_INET;
 	lsocket.sin_addr.s_addr = INADDR_ANY;
 	if (argc < 2)
@@ -480,7 +509,7 @@ char temp[20];
 		switch (command) {
 #ifdef	MSDOS			/* Only present on PCs running MSDOS */
 			case SYS_RESET:
-				i = chkrpass (bp);
+				i = chkrpass (bp, 0);
 				log (Rem, remotereset, psocket ((struct sockaddr *) &fsock),
 				     i == 0 ? passwdfail : "");
 				if (i != 0) {
@@ -490,7 +519,7 @@ char temp[20];
 				break;
 #endif
 			case SYS_EXIT:
-				i = chkrpass (bp);
+				i = chkrpass (bp, 0);
 				log (Rem, remoteexit, psocket ((struct sockaddr *) &fsock), (i == 0) ? passwdfail : "");
 				if (i != 0) 	/*No reset*/
 					where_outta_here (0, "rem1");
@@ -502,7 +531,7 @@ char temp[20];
 					addr = fsock.sin_addr.s_addr;
 
 				/* get round strange printf bug */
-				strcpy (temp, inet_ntoa (addr));
+				strncpy (temp, inet_ntoa (addr), 20);
 
 				log (Rem, remotekick, psocket ((struct sockaddr *) &fsock), temp);
 #ifdef NETROM
@@ -511,10 +540,49 @@ char temp[20];
 				(void) kick (addr);
 				smtptick ((void *) addr);
 				break;
+#ifdef ENCAP
+			case ROUTE_ADD:
+			case ROUTE_DROP:
+				action = (command == ROUTE_ADD) ? 1 : 0;
+
+				/* first, extract the route string */
+				len = PULLCHAR (bpp);	/* get the length of the name portion */
+				if (len > 18)
+					break;
+				(void) pullup (bpp, (unsigned char *) temp, (int16) len);
+				temp[len] = 0;
+
+				/* now check the password */
+				i = chkrpass (bp, 1);
+
+				ab = psocket ((struct sockaddr *) &fsock);
+				if ((cp = strchr (ab, ':')) != NULLCHAR)
+					*cp = 0;
+				badaddr = (strcmp (ab, "127.0.0.1")) ? 0 : 1;
+				if (badaddr && action)
+					tcmdprintf ("Attempt to add remote route to 127.0.0.1 - ignored\n");
+
+				log (Rem, remoteroute, (action) ? "add" : "drop", ab, temp, (badaddr) ? "cannot route to 127.0.0.1" : (i == 0) ? passwdfail : "");
+
+				if (strncmp (temp, "44.", 3) || !strncmp (ab, "44.", 3) || aton(temp) == 0)
+					i = 0;		/* disable if route not for amprnet or from amprnet (error) */
+	
+				if (i != 0)	{
+					/* add/drop the route */
+					if (action)
+						sprintf (cmdbuf, "route addp %s encap %s", temp, ab);
+					else
+						sprintf (cmdbuf, "route drop %s", temp);
+					(void) cmdparse (Cmds, cmdbuf, NULL);
+				}
+				break;
+#endif
 			default:
 				break;
 		}
+#if 0	/* deliberate memory leak */
 		free_p (bp);
+#endif
 	}
 	close_s (Rem);
 	Rem = -1;
@@ -525,18 +593,23 @@ char temp[20];
 
 /* Check remote password */
 static int
-chkrpass (struct mbuf *bp)
+chkrpass (struct mbuf *bp, int isaxip)
 {
 char *lbuf;
 int16 len;
 int rval = 0;
 
 	len = len_p (bp);
-	if (strlen (Rempass) == 0 || strlen (Rempass) != len)
-		return rval;
+	if (!isaxip)	{
+		if (strlen (Rempass) == 0 || strlen (Rempass) != len)
+			return rval;
+	} else {
+		if (strlen (RemRTpass) == 0 || strlen (RemRTpass) != len)
+			return rval;
+	}
 	lbuf = mallocw (len);
 	(void) pullup (&bp, (unsigned char *) lbuf, len);
-	if (strncmp (Rempass, lbuf, len) == 0)
+	if (strncmp ((!isaxip) ? Rempass : RemRTpass, lbuf, len) == 0)
 		rval = 1;
 	free (lbuf);
 	return rval;
@@ -599,7 +672,7 @@ struct date dt;
 		else
 			return (NULLCHAR);
 	}
-	getdate (&dt);
+	tnos_getdate (&dt);
 	sprintf (searchstr, "[%-d]", dt.da_day);
 	while (fgets (buf2, 512, fp) != NULLCHAR) {
 		if (!strncmp (searchstr, buf2, strlen (searchstr)))
@@ -608,7 +681,7 @@ struct date dt;
 	buf3[0] = 0;
 	if ((cptr = strchr (buf2, '%')) != NULLCHAR) {
 		rip (buf2);
-		fclose (fp);
+		(void) fclose (fp);
 		if ((fp = fopen (++cptr, READ_TEXT)) == NULLFILE) {
 			tcmdprintf (noopen, &buf2[1]);
 			return (NULLCHAR);
@@ -619,7 +692,7 @@ struct date dt;
 			break;
 		strcat (buf3, buf2);
 	}
-	fclose (fp);
+	(void) fclose (fp);
 	return (strdup (buf3));
 }
 #endif /* ALLSERV */

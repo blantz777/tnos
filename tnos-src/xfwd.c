@@ -9,7 +9,7 @@
 #include "reject.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: xfwd.c,v 1.20 1997/06/13 13:25:55 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: xfwd.c,v 1.22 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 extern int MbForwarded, SYSOPprotect;
@@ -62,7 +62,7 @@ static const char closingfwdfile[] = "XFWD: Closing .fwd file for %s.\n";
 static const char processingarea[] = "XFWD: Processing %s message area %s for %s.\n";
 static const char sendingto[] = "XFWD: Sending ( to %s ) to %s";
 static const char sendingSXto[] = "XFWD: Sending SX Block of %d to %s\n";
-static const char badSY[] = "XFWD Error: Expected 'SY ' string. Received \'%s\' string";
+static const char badSY[] = "XFWD Error: Expected 'SY ' string. Received '%s' string";
 static const char lostremote[] = "XFWD: Lost the remote connection with %s...\n";
 static const char receivedSYfrom[] = "XFWD: Received '%s' from %s\n";
 static const char transferfailed[] = "XFWD: Transfer failed with %s......\n";
@@ -201,15 +201,17 @@ eatprompt:
 			changearea (f->m, msglst[i].area, (int) 0);
 
 			/* build From: line */
-			strcpy (m->line, msglst[i].sline);
-			/*lint -save -e613 */
+			strncpy (m->line, msglst[i].sline, MBXLINE);
 			cp = strchr (m->line, '<');
+			if (cp == NULLCHAR)	/* shouldn't ever happen */
+				continue;
 			cp += 2;
 			cp2 = strchr (cp, ' ');
-			*cp2 = 0;
+			if (cp2 != NULLCHAR)	/* also shouldn't ever happen */
+				*cp2 = 0;
 			fprintf (m->quickfile, "%s%s", Hdrs[FROM], cp);
 
-			strcpy (m->line, msglst[i].bid);
+			strncpy (m->line, msglst[i].bid, MBXLINE);
 			cp = strpbrk (m->line, "_-");
 			if (cp)	{
 				*cp = '@';
@@ -221,14 +223,24 @@ eatprompt:
 				(*FWDCall) ? pax25(tmp,FWDCall) : pax25(tmp,Mycall));
 
 			/* build To: line */
-			strcpy (m->line, msglst[i].sline);
-			cp = strchr (&m->line[3], ' ');
-			*cp = 0;
-			cp += 3;
-			cp2 = strchr (cp, ' ');
-			*cp2 = 0;
-			/*lint -restore */
-			fprintf (m->quickfile, "%s%s@%s\n", Hdrs[TO], &m->line[3], cp);
+			strncpy (m->line, msglst[i].sline, MBXLINE);
+			cp = strchr (&m->line[3], '@');
+			if (cp == NULLCHAR)	{
+				cp = strchr (&m->line[3], ' ');
+				if (cp != NULLCHAR)
+					*cp = 0;
+				fprintf (m->quickfile, "%s%s\n", Hdrs[TO], &m->line[3]);
+			} else	{
+				*cp = 0;
+				if (*(cp-1) == ' ')
+					*(cp-1) = 0;
+				if (*++cp == ' ')
+					++cp;
+				cp2 = strchr (cp, ' ');
+				if (cp2 != NULLCHAR)
+					*cp2 = 0;
+				fprintf (m->quickfile, "%s%s@%s\n", Hdrs[TO], &m->line[3], cp);
+			}
 			
 			/* now the msgtype line */
 			fprintf (m->quickfile, "%s%c\n", Hdrs[MSGTYPE], msglst[i].sline[1]);
@@ -241,6 +253,7 @@ eatprompt:
 			/* Prepare the text of the message. */
 			sendmsg(f->m, msglst[i].number, msglst[i].bid);
 			fprintf (m->quickfile, "/EX\n");
+			f->sentThisArea++;
 
 		} else {
 			/* The remote system does not want this message.
@@ -259,7 +272,7 @@ eatprompt:
 	}
 
 	/* close the file. send_lzhuf() will re-open it. */
-	fclose (m->quickfile);
+	(void) fclose (m->quickfile);
 	m->quickfile = NULLFILE;
 
 	/* And Send it. */
@@ -350,6 +363,9 @@ int rej;
 				tcmdprintf (lostremote, fwd_bbsname(m));
 			return 3;
 		}
+		rip (m->line);
+		if (Xtrace)
+			tcmdprintf (receivedfrom, fwd_bbsname (m), m->line);
 		(void) strupr(m->line);
 		if (!strnicmp ("F>", m->line, 2))
 			return 4;
@@ -384,11 +400,11 @@ int rej;
 		log (m->user, "XFWD %s: %s", fwd_bbsname(m), m->line);
 
 #ifdef REJECT
-		rej = reject (m->line, 1);
+		rej = reject (m->line, 1, 1);
 		if (rej != REJ_REJECT && rej != REJ_DEFER)
 #endif
 			if (!bid_check (m->line))
-				strcpy (msglst[mycnt++].bid, m->line);
+				strncpy (msglst[mycnt++].bid, m->line, 15);
 
 	}
 
@@ -400,31 +416,31 @@ int rej;
 		tprintf ("%s\n", msglst[k].bid);
 	usflush(m->user);
 
-	/* receive the SS block, with the compressed data size */
-	if (recvline (m->user, (unsigned char *)m->line, MBXLINE) == -1) {
-		if (Xtrace)
-			tcmdprintf (lostremote, fwd_bbsname(m));
-		return 3;
-	}
-	if (Xtrace)
-		tcmdprintf (receivedfrom, fwd_bbsname(m), m->line);
-	msgsize = atoi (&m->line[3]);
-	cp = skipnonwhite (&m->line[3]);
-	cp = skipwhite (cp);
-	inchecksum = (int16) atol (cp);
-
-	/* The remote system will start sending the message data. */
 	if (mycnt)	{
+		/* receive the SS block, with the compressed data size */
+		if (recvline (m->user, (unsigned char *)m->line, MBXLINE) == -1) {
+			if (Xtrace)
+				tcmdprintf (lostremote, fwd_bbsname(m));
+			return 3;
+		}
+		if (Xtrace)
+			tcmdprintf (receivedfrom, fwd_bbsname(m), m->line);
+		msgsize = atoi (&m->line[3]);
+		cp = skipnonwhite (&m->line[3]);
+		cp = skipwhite (cp);
+		inchecksum = (int16) atol (cp);
+
+		/* The remote system will start sending the message data. */
 		/* Set up a temp name to receive the file. */
 		sprintf (tempname, "%s/%s.imp", IMPORTDir, m->name);
 
 		/* Receive the messages and uncompress them. */
-		strcpy (f->iFile, tmpnam(NULL));
-		strcpy (f->oFile, tempname);
+		strncpy (f->iFile, tmpnam(NULL), FWDFILELEN);
+		strncpy (f->oFile, tempname, FWDFILELEN);
 		if (recv_lzhuf(f, msgsize, &mychecksum) == 0)
-                	return 1;
+               		return 1;
                 if (inchecksum != mychecksum)	{
-                	if (Xtrace)
+       	        	if (Xtrace)
 				tcmdprintf ("XFWD: Checksum error with %s: received %u, calculated %u\n", fwd_bbsname(m), inchecksum, mychecksum);
 			retval = 1;
 			unlink (f->oFile);
@@ -432,10 +448,10 @@ int rej;
 			importcmd (0, m->name);
 		/* remove the other file */
 		unlink (f->iFile);
-	}
 
-	if (Xtrace && !retval)
-		tcmdprintf (messagesreceived, mycnt, fwd_bbsname(m));
+		if (Xtrace && !retval)
+			tcmdprintf (messagesreceived, mycnt, fwd_bbsname(m));
+	}
 	return retval;
 }
 
@@ -622,7 +638,7 @@ struct arealist	*a;
 							msglst[msgcnt].number = i;
 
 							/* Keep track of makecl() modified bid. */
-							strcpy (msglst[msgcnt].bid, &thebid[1]);
+							strncpy (msglst[msgcnt].bid, &thebid[1], 15);
 
 							if (Xtrace)
 								tcmdprintf (sendingto, fwd_bbsname(m), line2);
@@ -679,7 +695,6 @@ char   name[256];
 struct arealist *fwdarea;
 struct mbx *m;
 int    areasused;
-int    lastcount;
 int    equals, bang;
 
 	/* point pointers to their proper location. */
@@ -690,7 +705,7 @@ int    equals, bang;
 	(void) nntp_name_expansion (name);
 
 	/* Save data */
-	strcpy (f->savefsline, m->line);
+	strncpy (f->savefsline, m->line, MBXLINE);
 
 	/* figure out .fwd file name and see if it exist. It it doesn't exist...   */
 	/* .... we have nothing for this user.                                     */
@@ -712,7 +727,7 @@ int    equals, bang;
 	(void) checksubchannel (m, 1);
 
 	/* restore data. */
-	strcpy(m->line, f->savefsline);
+	strncpy(m->line, f->savefsline, MBXLINE);
 
 checkloop:
 	kwait (NULL);
@@ -733,19 +748,19 @@ checkloop:
 			break;
 		}
 
-		lastcount = Tmsgcnt;
+		f->sentThisArea = 0;
 		Tmsgcnt += xfwdthisarea (f, fwdarea->name, &Xok, &Xdone);
 		if (Xdone || Tmsgcnt)
 			break;
 		if (isnewprivmail (m, "fwd") > 0)
 			goto checkloop;
-		if (lastcount != Tmsgcnt)	/* if we got something in this area */
+		if (f->sentThisArea)	/* if we got something in this area */
 			areasused += 1;
 		fwdarea = fwdarea->next; /* Do next area. */
 	} /* end while() */
 
 	if (!Xok)	{	/* We had an error. */
-		fclose (f->fwdfile);
+		(void) fclose (f->fwdfile);
 		return 3;
 	}
 
@@ -798,7 +813,7 @@ checkloop:
 		goto checkloop;
 	}
 
-	fclose (f->fwdfile);
+	(void) fclose (f->fwdfile);
 	if (!err)
 		(void) remove (name);
 
@@ -857,7 +872,7 @@ int X_fwd;
 		NeedData   = TRUE;
 		X_fwd     = TRUE;
 	} else if(argv[0][0] == 'S' && m->stype == 'X') {
-		if (argc > 2) {
+		if (argc != 2) {
 			tputs ("Huh?\n");
 			usflush (m->user);
 			Done = TRUE;
@@ -900,10 +915,10 @@ int X_fwd;
 			} else if (rc)
 				Done = TRUE;
 			if (Done != TRUE)	{
-				if (X_fwd == TRUE)
-					tputs ("F>\n");
-				else
-					tputs (">\n");
+				tputs ((X_fwd == TRUE) ? "F>\n" : ">\n");
+				if (Xtrace)
+					tcmdprintf ("XFWD: Sending '%s>' to %s\n",
+						(X_fwd == TRUE) ? "F" : "", fwd_bbsname(m));
 				usflush (m->user);
 			}
 		} else {

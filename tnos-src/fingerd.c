@@ -9,7 +9,7 @@
 #include "mailbox.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: fingerd.c,v 1.20 1997/05/24 12:50:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: fingerd.c,v 1.21 1997/07/31 00:44:20 root Exp root $";
 #endif
 
 static int Sfinger = -1;    /* Prototype socket for service */
@@ -335,7 +335,7 @@ struct finger_cmds *cmd;
 							found = 1;
 							break;
 						}
-					fclose(fp);
+					(void) fclose(fp);
 					fp = NULLFILE;
 				}
 				if(!found)
@@ -352,20 +352,14 @@ struct finger_cmds *cmd;
 		}
 		if(fp != NULLFILE){
 			(void) sendfile(fp,s,ASCII_TYPE,0);
-			fclose(fp);
+			(void) fclose(fp);
 		}
 	}
 	if(!ulen)	{
 		usputs (s, "\n*** Additional information available by fingering:\n");
 		for (cmd = fingercmds; cmd->name; cmd++)
-			usprintf (s, "     %-10.10s - %s\n", cmd->name, cmd->description);
-#if 0
-#ifdef CONVERS
-		usputs (s, "    stat, conf, bbs, ports, users, or iheard\n");
-#else
-		usputs (s, "    stat, bbs, ports, users, or iheard\n");
-#endif
-#endif
+			usprintf (s, "     %-14.14s - %s\n", cmd->name, cmd->description);
+
 		if(Listusers != NULL)	{
     			usputs (s, "\n");
 			(*Listusers)(s);

@@ -1,15 +1,15 @@
 /* Stuff generic to all Ethernet controllers
  * Copyright 1991 Phil Karn, KA9Q
  */
-#ifdef MSDOS
 #include "global.h"
+#ifdef ETHER
 #include "mbuf.h"
 #include "iface.h"
 #include "arp.h"
 #include "enet.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: enet.c,v 1.10 1997/05/24 22:13:02 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: enet.c,v 1.11 1997/07/31 00:44:20 root Exp root $";
 #endif
 
 unsigned char Ether_bdcst[] = { 0xff, 0xff, 0xff, 0xff, 0xff, 0xff };
@@ -98,10 +98,10 @@ enet_send(
 struct mbuf *bp,	/* Buffer to send */
 struct iface *iface,	/* Pointer to interface control block */
 uint32 gateway,		/* IP address of next hop */
-int prec,
-int del,
-int tput,
-int rel
+int prec OPTIONAL,
+int del OPTIONAL,
+int tput OPTIONAL,
+int rel OPTIONAL
 ){
 char *egate;
 
@@ -170,4 +170,4 @@ struct ether hdr;
 	}
 }
 
-#endif		/* MSDOS */
+#endif		/* ETHER */

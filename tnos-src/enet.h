@@ -29,7 +29,9 @@ extern unsigned char Ether_bdcst[];
 /* Ethernet type fields */
 #define	IP_TYPE		0x800	/* Type field for IP */
 #define	ARP_TYPE	0x806	/* Type field for ARP */
+#ifndef REVARP_TYPE
 #define	REVARP_TYPE	0x8035	/* Type field for reverse ARP */
+#endif
 
 #define	RUNT		60	/* smallest legal size packet, no fcs */
 #define	GIANT		1514	/* largest legal size packet, no fcs */

@@ -22,8 +22,6 @@
 #define AXBCSTR_VAL		0x20
 #define AXIP_OFF		10
 #define AXIP_VAL		0x01
-#define AXNEGOTIATION_OFF	10
-#define AXNEGOTIATION_VAL	0x80
 #define AXUI_OFF		10
 #define AXUI_VAL		0x10
 #define BBSEXPORT_OFF		5
@@ -144,16 +142,20 @@
 #define NR4TDISC_VAL		0x02
 #define NRS_OFF			10
 #define NRS_VAL			0x08
+#define NODECALL_OFF		17
+#define NODECALL_VAL		0x04
 #define PACKET_OFF		14
 #define PACKET_VAL		0x40
 #define PC100_OFF		14
 #define PC100_VAL		0x20
 #define PC_EC_OFF		13
 #define PC_EC_VAL		0x04
-#define PING_SECURE_OFF		3
-#define PING_SECURE_VAL		0x10
 #define PI_OFF			14
 #define PI_VAL			0x04
+#define PING_SECURE_OFF		3
+#define PING_SECURE_VAL		0x10
+#define PIPECMD_OFF		6
+#define PIPECMD_VAL		0x80
 #define POLLEDKISS_OFF		12
 #define POLLEDKISS_VAL		0x02
 #define POOLED_OFF		16
@@ -190,6 +192,8 @@
 #define RLOGINSERV_VAL		0x04
 #define RMAIL_OFF		8
 #define RMAIL_VAL		0x80
+#define ROUTESERVER_OFF		18
+#define ROUTESERVER_VAL		0x80
 #define RSPF_OFF		9
 #define RSPF_VAL		0x40
 #define RXECHO_OFF		9
@@ -226,6 +230,8 @@
 #define STATS_AREA_VAL		0x10
 #define STATS_FWD_OFF		11
 #define STATS_FWD_VAL		0x08
+#define STATS_HTTP_OFF		17
+#define STATS_HTTP_VAL		0x02
 #define STATS_MSG_OFF		11
 #define STATS_MSG_VAL		0x20
 #define STATS_OFF		11
@@ -258,6 +264,8 @@
 #define TTYCALL_VAL		0x40
 #define TUTOR_OFF		0
 #define TUTOR_VAL		0x10
+#define UDPACCESS_OFF		17
+#define UDPACCESS_VAL		0x01
 #define UNIX_SOCKETS_OFF	15
 #define UNIX_SOCKETS_VAL	0x20
 #define USEPOP3_OFF		7
@@ -280,8 +288,11 @@
 #define XSERVER_VAL		0x04
 
 
-#define UNUSED_OFF		6
-#define UNUSED_VAL		0x80
+#define UNUSED1_OFF		10
+#define UNUSED1_VAL		0x80
 
-#define MAPLENGTH 18
 
+#define MAPLENGTH 19
+
+
+/* next to be assigned, offset 18, value 0x40 */

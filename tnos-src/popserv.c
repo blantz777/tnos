@@ -20,7 +20,7 @@
 #include "commands.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: popserv.c,v 1.18 1997/05/24 12:55:33 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: popserv.c,v 1.20 1997/09/07 21:18:28 root Exp root $";
 #endif
 
 extern char Nospace[];
@@ -41,7 +41,6 @@ static struct pop_scb *create_scb (void);
 static void delete_scb (struct pop_scb *scb);
 static void popserv (int s,void *unused,void *p);
 static int poplogin (char *pass,char *username);
-void rrip (register char *s);
 void do_cleanup (struct pop_scb *scb);
 void state_error (struct pop_scb *scb,const char *msg);
 void close_folder (struct pop_scb *scb);
@@ -166,23 +165,6 @@ register struct pop_scb *scb;
 		free((char *)scb->msg_status);
 
 	free((char *)scb);
-}
-
-/* replace terminating end of line marker(s) (\r and \n) with null */
-void
-rrip(s)
-register char *s;
-{
-	register char *cp;
-
-	if((cp = strchr(s,'\r')) != NULLCHAR)
-		*cp = '\0';
-#ifndef TNOS_68K
-	if((cp = strchr(s,'\n')) != NULLCHAR)
-#else
-	if((cp = strchr(s,'\l')) != NULLCHAR)
-#endif
-		*cp = '\0';
 }
 
 /* --------------------- start of POP server code ------------------------ */
@@ -348,7 +330,7 @@ void
 close_folder(scb)
 struct pop_scb *scb;
 {
-	char folder_pathname[64];
+	char folder_pathname[128];
 	char line[BUF_LEN];
 	FILE *fd;
 	int deleted = FALSE;
@@ -518,7 +500,7 @@ struct pop_scb	*scb;
 	cnt  = scb->msg_len;
 	while(!feof(scb->wf) && (cnt > 0)) {
 		fgets(line,BUF_LEN,scb->wf);
-		rrip(line);
+		rip(line);
 
 		usprintf(scb->socket,msg_line,line);
 		cnt -= (strlen(line)+2);	/* Compensate for CRLF */
@@ -550,7 +532,7 @@ int msg_no;
 				scb->curpos = ftell(scb->wf);
 			
 			fgets(line,BUF_LEN,scb->wf);
-			rrip(line);
+			rip(line);
 
 			if (isSOM(line))
 				msg_no--;

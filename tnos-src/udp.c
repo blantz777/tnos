@@ -9,7 +9,7 @@
 #include "icmp.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: udp.c,v 1.14 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: udp.c,v 1.15 1997/09/07 00:31:16 root Exp root $";
 #endif
 
 static struct udp_cb *lookup_udp (struct socket *thesocket);
@@ -230,7 +230,11 @@ int16 length;
 
 	lsocket.port = udp.dest;
 	/* See if there's somebody around to read it */
-	if ((up = lookup_udp (&lsocket)) == NULLUDP)	{
+	if ((up = lookup_udp (&lsocket)) == NULLUDP
+#ifdef UDPACCESS
+	   || tcp_check (UDPaccess, ip->source, udp.dest) > 0
+#endif
+	   )	{
 		/* Nope, return an ICMP message */
 		if (!rxbroadcast)	{
 			bp = htonudp (&udp, bp, &ph);

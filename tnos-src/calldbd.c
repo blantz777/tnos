@@ -9,7 +9,7 @@
 #include "mailbox.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: calldbd.c,v 1.16 1997/05/24 13:06:12 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: calldbd.c,v 1.17 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 #if defined(CALLBOOK) || defined(CALLSERVER) || defined(SAMCALLB) || defined(QRZCALLB)
@@ -58,11 +58,11 @@ int err;
 	rip (user);
 	log (s, "Callbook lookup: %s", user);
 	if (strlen (user) == 0)
-		usprintf (s, "No Callbook information available\n");
+		usputs (s, "No Callbook information available\n");
 	else {
 #if defined(SAMCALLB) || defined(QRZCALLB)
 		if ((err = cb_lookup (s, user, (FILE *) 0)) != 0)
-			usprintf (s, (err == 2) ? "No Callbook information available\n" : "Callbook not active\n");
+			usputs (s, (err == 2) ? "No Callbook information available\n" : "Callbook not active\n");
 #else
 		cb_lookup (s, user);
 #endif

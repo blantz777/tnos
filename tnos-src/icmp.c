@@ -7,7 +7,7 @@
 #include "icmp.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: icmp.c,v 1.11 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: icmp.c,v 1.12 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 struct mib_entry Icmp_mib[] =
@@ -172,7 +172,7 @@ char temp[40];
 }
 
 
-/*lint -esym(18,icmp_output) */
+
 /* Return an ICMP response to the sender of a datagram.
  * Unlike most routines, the callER frees the mbuf.
  */

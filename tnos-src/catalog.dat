@@ -121,7 +121,7 @@
 20 - forwardfailed = "PBBS forward failed: %s errno %d"
 21 - badax25iface = "Invalid forwarding interface '%s' for %s"
 22 - nosidfound = "No SID received from remote system %s - aborting"
-23 - nosidfound2 = "'No SID' indicates a probably problem with your forwarding script"
+23 - nosidfound2 = "'No SID' indicates a probable problem with your forwarding script"
 
 
 [ftpserv.c]
@@ -216,7 +216,7 @@
 
 
 [ipcmd.c]
-00 - accesshdr = "Source Address  Len Dest Address    Len Interface    Proto Low   High  State\n"
+00 - accesshdr = "Source Address  Len Dest Address    Len Interface    Proto   Low  High  State\n"
 01 - accesssyntax = " Format: ip access <permit|deny|delete> <proto> <src addr>[/<bits>] <dest addr>[/<bits>] <if name> [low [high]]\n"
 02 - rtimerstr = "IP reasm timeout (sec)"
 03 - ttlstr = "IP Time-to-live"
@@ -227,6 +227,7 @@
 08 - heardhdr = "Tcp/Ip systems heard:\nAddress                Port       Since       Pkts\n"
 09 - sortstr = "Route Sort flag"
 10 - iphsizestr = "Max ip-heard"
+11 - samestr = "Permit IP routing out same interface it was received"
 
 
 [lzhuf.c]
@@ -343,9 +344,9 @@
 47 - expandsto = "Address '%s' expands to: "
 48 - noaddress = "No address specified.\n"
 49 - addressroutes = "Address '%s' routes to:"
-50 - unreadmessages = "You have unread messages, in the following message areas:\n"
+50 - unreadmessages = "%s ha%s unread messages, in the following message areas:\n"
 51 - newmessages = "As a new user, you will find messages in the following message areas:\n"
-52 - nounreadmessages = "No unread messages in the public areas! You are up-to-date!\n"
+52 - nounreadmessages = "No unread messages in the public areas! %s %s up-to-date!\n"
 53 - systemtime = "The system time at '%s' is now: %s\n"
 54 - inform_str = "%s: SUBSCRIBED %s"
 55 - groupindex = "Index of mailing lists/groups\n\n"
@@ -405,6 +406,9 @@
 33 - noaccess = "502 I'm not allowed to talk to you\n"
 34 - errorstr = "503 Command not performed\n"
 35 - fatal = "503 Fatal error FILE %s\n"
+36 - listofarticles = "211 list of article numbers follow\n"
+37 - readergreet = "20%s Hello, you %s post\n"
+38 - listex = "205 List of extensions follows\n%s"
 
 
 [pbbscmd.c]
@@ -468,6 +472,7 @@
 57 - ackfilter_str = "Filter out all '/ack' lines in email messages"
 58 - pruneage_str = "Number of days to save messages when pruning"
 59 - axpasswd_str = "Require all non-anonyous, non-PBBS AX.25 users to provide password"
+60 - mbtimer_str = "Login timeout delay (in seconds)"
 
 
 [pc.c]
@@ -531,7 +536,7 @@
 03 - processingarea = "XFWD: Processing %s message area %s for %s.\n"
 04 - sendingto = "XFWD: Sending ( to %s ) to %s"
 05 - sendingSXto = "XFWD: Sending SX Block of %d to %s\n"
-06 - badSY = "XFWD Error: Expected 'SY ' string. Received \'%s\' string"
+06 - badSY = "XFWD Error: Expected 'SY ' string. Received '%s' string"
 07 - lostremote = "XFWD: Lost the remote connection with %s...\n"
 08 - receivedSYfrom = "XFWD: Received '%s' from %s\n"
 09 - transferfailed = "XFWD: Transfer failed with %s......\n"

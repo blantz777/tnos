@@ -1,4 +1,4 @@
-/* @(#) $Id: setsp.c,v 1.4 1996/12/23 20:37:36 root Exp root $ */
+/* @(#) $Id: setsp.c,v 1.5 1997/07/31 00:44:20 root Exp root $ */
 
 #ifdef _lint
 void setstack (void)
@@ -61,7 +61,7 @@ $SHORT_STATIC_DATA$
 
 #ifdef linux
         .file   "setsp.s"
-#ifdef MAKEELF
+#ifdef __ELF__
         .globl  setstack
 setstack:
         movl    %esp, %ebp

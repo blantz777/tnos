@@ -21,7 +21,7 @@
 #include "ctype.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: asy.c,v 1.17 1997/06/13 13:13:17 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: asy.c,v 1.20 1997/09/07 00:31:16 root Exp root $";
 #endif
 
 int SLIP_MAX = _SLIP_MAX;
@@ -92,6 +92,7 @@ struct nrs *np = (struct nrs *)0;
 		tputs ("Too many async controllers\n");
 		return -1;
 	}
+
 	/* Create interface structure and fill in details */
 	ifp = (struct iface *) callocw (1, sizeof (struct iface));
 
@@ -340,7 +341,7 @@ struct mbuf *bp;
 		return 1;
 	}
 	bp = pushdown (NULLBUF, (int16) strlen (argv[2]) + 2);
-	strcpy ((char *)bp->data, argv[2]);
+	strncpy ((char *)bp->data, argv[2], strlen(argv[2]) + 1);
 	strcat ((char *)bp->data, "\r");
 	bp->cnt = (int16) (strlen (argv[2]) + 1);
 	(void) asy_send (dev, bp);
@@ -382,4 +383,76 @@ int k;
 }
 
 
+
+#ifdef KISS
+
+/* Attach a pseudo ax25 interface to the system, for local loopback of ax25
+ *
+ */
+int axloop_attach (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
+{
+register struct iface *ifp;
+int xdev;
+struct slip *sp = (struct slip *)0;
+
+	if (if_lookup ("axlp") != NULLIF) {
+		tprintf (Existingiface, "axlp");
+		return -1;
+	}
+
+	/* Create interface structure and fill in details */
+	ifp = (struct iface *) callocw (1, sizeof (struct iface));
+
+	ifp->addr = Ip_addr;
+	ifp->name = strdup ("axlp");
+	ifp->iface_metric = 1;
+	ifp->mtu = 1500;
+	ifp->dev = 0;
+	ifp->flags = LOOPBACK_AX25;
+	ifp->stop = asy_detach;
+
+
+	/* Set up a SLIP link to use AX.25 */
+	for (xdev = 0; xdev < SLIP_MAX; xdev++) {
+		sp = &Slip[xdev];
+		if (sp->iface == NULLIF)
+			break;
+	}
+	if (!sp || xdev >= SLIP_MAX) {
+		tputs ("Too many ax25"
+#ifdef POLLEDKISS
+		       "or pkiss"
+#endif
+		       " devices\n");
+		free (ifp->name);
+		free ((char *) ifp);
+		return -1;
+	}
+
+	(void) setencap (ifp, "AX25");
+	ifp->ioctl = kiss_ioctl;
+	ifp->raw = kiss_raw;
+
+	ifp->show = slip_status;
+	ifp->port = 0;	/* G1EMM */
+	if (ifp->hwaddr == NULLCHAR)
+		ifp->hwaddr = mallocw (AXALEN);
+	memcpy (ifp->hwaddr, Mycall, AXALEN);
+	if (ifp->ipcall == NULLCHAR)
+		ifp->ipcall = mallocw (AXALEN);
+	memcpy (ifp->ipcall, Mycall, AXALEN);
+	ifp->xdev = xdev;
+
+	sp->iface = ifp;
+	sp->send = asy_send;
+	sp->kiss[ifp->port] = ifp;	/* G1EMM */
+	sp->get = get_asy;
+	sp->type = CL_KISS;
+	sp->polled = sp->usecrc = sp->tracepoll = 0;
+
+	ifp->next = Ifaces;
+	Ifaces = ifp;
+	return 0;
+}
+#endif
 

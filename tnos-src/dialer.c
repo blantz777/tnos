@@ -39,7 +39,7 @@
 #include "trace.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: dialer.c,v 1.20 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: dialer.c,v 1.22 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 #define MIN_INTERVAL	5L
@@ -240,7 +240,7 @@ int save_output = Curproc->output;
 	/* allocate a session descriptor */
 	if ((sp = newsession (ifp->name, DIAL, 0)) == NULLSESSION) {
 		tputs (TooManySessions);
-		fclose (fp);
+		(void) fclose (fp);
 		return 1;
 	}
 	tprintf ("Dialing on %s\n\n", ifp->name);
@@ -269,7 +269,7 @@ int save_output = Curproc->output;
 	intmp = mallocw (BUFSIZ);
 	while (fgets (inbuff, BUFSIZ, fp) != NULLCHAR) {
 		LineCounter++;
-		strcpy (intmp, inbuff);
+		strncpy (intmp, inbuff, BUFSIZ);
 		rip (intmp);
 #ifdef DIALDEBUG
 		log (-1, "%s dialer: %s", ifp->name, intmp);
@@ -297,7 +297,7 @@ int save_output = Curproc->output;
 		tprintf ("Warning: %d unmatched `begin's in command file\n", Depth);
 	free (inbuff);
 	free (intmp);
-	fclose (fp);
+	(void) fclose (fp);
 
 	if (result == 0)
 		ifp->lastsent = ifp->lastrecv = secclock ();

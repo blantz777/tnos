@@ -9,7 +9,7 @@
 #include "socket.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: help.c,v 1.15 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: help.c,v 1.17 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 extern struct cmds Mbcmds[];
@@ -28,8 +28,8 @@ char buf2[82], search2[82];
 		return ((search == NULLCHAR) ? 1 : 0);
 	if (search == NULLCHAR)
 		return 1;
-	strcpy (buf2, buf);
-	strcpy (&search2[1], search);
+	strncpy (buf2, buf, 82);
+	strncpy (&search2[1], search, 81);
 	search2[0] = ':';
 	(void) strlwr (buf2);
 	(void) strlwr (search2);
@@ -101,7 +101,7 @@ FILE *fp;
 				}
 			}
 		} while (!feof (fp));
-		fclose (fp);
+		(void) fclose (fp);
 	}
 }
 

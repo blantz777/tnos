@@ -176,7 +176,7 @@ char *cp;
 	for ( ; ; ) {
 		if (task->fp != NULLFILE) {
 			if (fgets (line, 1024, task->fp) == NULLCHAR) {
-				fclose (task->fp);
+				(void) fclose (task->fp);
 				task->fp = NULLFILE;
 				tprintf ("OK\n");
 				continue;
@@ -563,11 +563,11 @@ int32 val1, val2, val3;
 				(void) push (&task->stack, val2 % val1);	/* /MOD operation */
 			return push (&task->stack, val2 / val1);	/* pure division */
 		case '<':
-			return push (&task->stack, val2 < val1);	/*lint !e730 */
+			return push (&task->stack, val2 < val1);
 		case '>':
-			return push (&task->stack, val2 > val1);	/*lint !e730 */
+			return push (&task->stack, val2 > val1);
 		case '=':
-			return push (&task->stack, val2 == val1);	/*lint !e730 */
+			return push (&task->stack, val2 == val1);
 		case 'M':
 		case 'm':
 			if (task->word[1] == 'a' || task->word[1] == 'A')	/* MAX */
@@ -608,12 +608,12 @@ int32 val;
 		case 'n':
 		case 'N':
 			if (task->word[1] == '<')
-				return push (&task->stack, val < 0);	/*lint !e730 */
+				return push (&task->stack, val < 0);
 			if (task->word[1] == '>')
-				return push (&task->stack, val > 0);	/*lint !e730 */
+				return push (&task->stack, val > 0);
 			if (task->word[1] == 'e' || task->word[1] == 'E')
 				return push (&task->stack, -val);	/* NEGATE */
-			return push (&task->stack, !val);	/*lint !e730 * NOT, 0= */
+			return push (&task->stack, !val);	/* NOT, 0= */
 		case '2':
 			if (task->word[1] == '+')
 				return push (&task->stack, val + 2);
@@ -1482,7 +1482,7 @@ struct vocentry *ve;
 	}
 	free_q (&task->vocabulary);
 	if (task->fp != NULLFILE)
-		fclose (task->fp);
+		(void) fclose (task->fp);
 	free_q (&task->pad);
 	return -1;
 }

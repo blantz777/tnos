@@ -23,6 +23,8 @@ struct session;			/* forward declaration */
 /* Kernel process control block */
 #define	PHASH	16		/* Number of wait table hash chains */
 struct proc {
+	short magic1;		/* for sanity checking */
+#define PROC_MAGIC1	0x7388
 	struct proc *prev;	/* Process table pointers */
 	struct proc *next;	
 
@@ -57,15 +59,26 @@ struct proc {
 	char *gotolabel;	/* for use w/Command session rmt sysop goto cmd */
 	int16 condfalse;	/* used by if/while commands */
 #endif
+	int ptype;		/* process type */
+#define	PTYPE_NORMAL	0	/* regular processes */
+#define PTYPE_DAEMON	1	/* one of the daemons in the Daemon list */
+#define PTYPE_SERVER	2	/* a server process */
+#define PTYPE_IO	3	/* I/O tx/rx process */
+
+	short magic2;		/* for sanity checking */
+#define PROC_MAGIC2	0x7373
 };
 #define NULLPROC (struct proc *)0
+
 extern struct proc *Waittab[];	/* Head of wait list */
 extern struct proc *Rdytab;	/* Head of ready list */
 extern struct proc *Curproc;	/* Currently running process */
 extern struct proc *Susptab;	/* Suspended processes */
 
 
-#define	SIGQSIZE	200	/* Entries in ksignal queue */
+#define	SIGQSIZE	300	/* Entries in ksignal queue */
+#define RESTART_COUNT	20	/* # of SIGSEGV recoveries to attempt */
+
 
 struct sigentry {
 	volatile void *event;
@@ -78,7 +91,7 @@ struct ksig {
 	volatile int nentries;	/* modified both by interrupts and main */
 	int maxentries;
 	int32 duksigs;
-	int lostsigs;
+	int32 lostsigs;
 	uint32 ksigs;		/* Count of ksignal calls */
 	uint32 ksigwakes;	/* Processes woken */
 	uint32 ksignops;	/* ksignal calls that didn't wake anything */
@@ -86,6 +99,11 @@ struct ksig {
 	uint32 kwaits;		/* Count of kwait calls */
 	uint32 kwaitnops;	/* kwait calls that didn't block */
 	uint32 kwaitints;	/* kwait calls from interrupt context (error) */
+#ifdef UNIX
+	uint32 krestarts;	/* # times daemon processes restarted from SIGSEGV */
+	uint32 kresumes;	/* # times daemon resumed from SIGSEGV */
+	uint32 kfreesegvs;	/* # times a free() ignored a SIGSEGV */
+#endif
 };
 extern struct ksig Ksig;
 
@@ -119,8 +137,7 @@ void suspend (struct proc *pp);
 /* In ksubr.c: */
 void kinit (void);
 unsigned phash (volatile void *event);
-void psetup (struct proc *pp,int iarg,void *parg1,void *parg2,
-	void  ((*pc) (int,void *,void *) ) );
+void psetup (struct proc *pp);
 #ifdef	AMIGA
 void init_psetup (struct proc *pp);
 #endif

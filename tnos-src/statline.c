@@ -10,7 +10,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: statline.c,v 1.5 1997/05/31 14:38:38 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: statline.c,v 1.8 1997/09/07 21:18:28 root Exp root $";
 #endif
 
 
@@ -49,7 +49,7 @@ static char *newsMarquee = NULLCHAR;
 char *NextCmdMsg;
 short NextCmd;
 unsigned char SCREENwidth = 80, SCREENlength = 25;
-extern char statversion[];
+extern char statversion[], statversion_flow[];
 extern int BbsUsers, FtpUsers, Tutored, NntpUsers, HttpUsers;
 extern int main_exit;		/* from main program (flag) */
 extern uint32 Ip_addr;
@@ -121,6 +121,7 @@ screendaemon (int i OPTIONAL, void *v1 OPTIONAL, void *v2 OPTIONAL)
 {
 int k;
 
+	server_disconnect_io ();
 	for (;;) {
 		for (k = 0; k < 5; k++)	{
 			kpause (100L);
@@ -173,7 +174,7 @@ char timebf[20];
 short beepit = 0;
 static short lastbeep = 0;
 int origx, origy, k;
-char mybuf[100], smallbuf[16];
+char mybuf[256], smallbuf[16];
 int do_prompt = 0;
 #ifdef MSDOS
 struct text_info tr;
@@ -243,7 +244,7 @@ struct session *tochk;
 	if (offset != 1) {	/* if update required */
 		if (onlymarquee)
 			goto marqueeonly;
-		sprintf (mybuf, statversion, Nsessions);
+		sprintf (mybuf, (ScreenOwner->flowmode) ? statversion_flow : statversion, Nsessions);
 		cputs (mybuf);
 		stop = 10;
 		if (Nsessions < (unsigned) stop)
@@ -354,7 +355,10 @@ struct session *tochk;
 					sprintf (timebf, " ");
 				sprintf (mybuf, "%*.*s ", k + 2, k + 2, timebf);
 				cputs (mybuf);
-				sprintf (mybuf, "     %-74.74s ", (NextCmd) ? NextCmdMsg : "");
+				k = 74;
+				if (SCREENwidth > 80)
+					k += (SCREENwidth - 80);		
+				sprintf (mybuf, "     %-*.*s ", k, k, (NextCmd) ? NextCmdMsg : "");
 			}
 			cputs (mybuf);
 		}
@@ -410,6 +414,15 @@ marqueeonly:
 	if (do_prompt)
 		netPrompt();
 }
+
+
+
+int
+getStatlines (void)
+{
+	return statlines;
+}
+
 
 
 /* Set status line on/off */
@@ -582,6 +595,7 @@ int blockstate, part;
 	}
 
 	StatnewsEnabled = 1;
+	server_disconnect_io ();
 	log (-1, "Statusline News Service: started");
 	while (StatnewsEnabled)	{
 		cp = obtain_statline_marquee ();

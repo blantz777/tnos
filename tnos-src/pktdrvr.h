@@ -13,7 +13,7 @@
 #include "iface.h"
 #endif
 
-#define	PK_MAX	3	/* Add extra interrupt hooks if you increase this */
+#define	PK_MAX	3
 
 /* Packet driver interface classes */
 #define	CL_NONE		0

@@ -1,7 +1,7 @@
 #include "assoc.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: assoc.c,v 1.9 1997/01/19 21:13:05 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: assoc.c,v 1.11 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 #ifdef TEST
@@ -114,8 +114,7 @@ AarrayPtr aa;
 		aa = assoc_alloc (pool, sorted, label);
 		if (aa == NULLASSOC)
 			return 0;
-		aa->name = mallocw (strlen (label) + 1);
-		strcpy (aa->name, label);
+		aa->name = strdup (label);
 	}
 	if (aa->macro)
 		free (aa->macro);
@@ -130,7 +129,7 @@ assoc_alloc (AarrayPPtr pool, int sorted, char *label)
 {
 AarrayPtr aa;
 
-	aa = (AarrayPtr) calloc (sizeof (Aarray), 1);
+	aa = (AarrayPtr) callocw (sizeof (Aarray), 1);
 	if (aa != NULLASSOC)	{
 		if (!sorted)	{
 			aa->next = *pool;

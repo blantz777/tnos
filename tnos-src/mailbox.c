@@ -60,7 +60,7 @@
 #include "reject.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: mailbox.c,v 1.53 1997/06/28 16:46:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: mailbox.c,v 1.58 1997/09/14 14:37:46 root Exp root $";
 #endif
 
 #ifdef MAILBOX
@@ -68,8 +68,9 @@ static char rcsid[] OPTIONAL = "$Id: mailbox.c,v 1.53 1997/06/28 16:46:13 root E
 /* By setting the fp to NULL, we can check in exitbbs()
  * wether a tempfile has been closed or not - WG7J
  */
-#define MYFCLOSE(x) { fclose(x); x = (FILE *) 0; }
+#define MYfclose(x) { (void) fclose(x); x = (FILE *) 0; }
 
+extern int HOLDindicator;
 extern int enforceBhosts;
 extern int MBackfilter;
 extern char Badmsg[];
@@ -105,6 +106,7 @@ extern int MBSecure;
 extern int Mbsendquery;
 extern int Usehold, Usescan, Usearea, Usemore;
 extern int Mbaxpasswd;
+extern int LoginTimer;
 
 #ifdef MBXTDISC
 extern int32 Mbtdiscinit;
@@ -181,8 +183,8 @@ extern char *getquote (void);
 
 static void putprompt (struct mbx *m);
 static void sendbell (void);
-void quickscan (struct mbx *m, int olduser);
 static void mboxredundant (struct mbx *m);
+static void loginredundant (struct mbx *m);
 static int dombsemicolon (int argc, char *argv[], void *p);
 char *addroot (const char *root, const char *name);
 char *permtest (char *path, long privs, const char *name, int mode, char *root, int thedir);
@@ -206,7 +208,6 @@ static int mbx_getname (struct mbx *m);
 static int dousermotd (int argc, char *argv[], void *p);
 
 #ifdef MAILCMDS
-static int doarea (int argc, char *argv[], void *p);
 static void statarea (register struct mbx *m, char *area, int *total, int *new, int *hold, int special);
 static int allareas (struct mbx *m, char *cp);
 #endif
@@ -514,22 +515,23 @@ struct mbx *m;
 
 		sp.p = tmp;
 		sp.sa->sa_family = AF_LOCAL;	/* default to AF_LOCAL */
-		(void) getpeername (Curproc->input, tmp, &len);
+		if (getpeername (Curproc->input, tmp, &len) != -1)	{
 
-		switch (sp.sa->sa_family) {
-			case AF_AX25:
-			case AF_NETROM:
-				(void) pax25 (name, sp.ax->ax25_addr);
-				cp = strpbrk (name, DIGI_IDS);
-				if (cp != NULLCHAR)	/* get rid of SSID */
-					*cp = '\0';
-				if (BBSlookup (name) >= 0) {
-					log (-1, "Allowing user '%s' to attempt to override mbxMaxUsers", name);
-					break;
-				}
-				/* else fall through */
-			default:
-				return NULLMBX;
+			switch (sp.sa->sa_family) {
+				case AF_AX25:
+				case AF_NETROM:
+					(void) pax25 (name, sp.ax->ax25_addr);
+					cp = strpbrk (name, DIGI_IDS);
+					if (cp != NULLCHAR)	/* get rid of SSID */
+						*cp = '\0';
+					if (BBSlookup (name) >= 0) {
+						log (-1, "Allowing user '%s' to attempt to override mbxMaxUsers", name);
+						break;
+					}
+					/* else fall through */
+				default:
+					return NULLMBX;
+			}
 		}
 	}
 	for (i = 0; i < NUMMBX; i++) {
@@ -547,6 +549,23 @@ struct mbx *m;
 	}
 	/* If we get here, there are no free mailbox sessions */
 	return NULLMBX;
+}
+
+
+
+static void
+loginredundant (struct mbx *m)
+{
+struct proc *p;
+int s;
+
+	p = m->ps;
+	s = m->user;
+
+	log (s, "login timeout");
+	exitbbs (m);
+	close_s (s);
+	killproc (p);
 }
 
 
@@ -571,6 +590,7 @@ struct usock *up;
 
 	sp.p = tmp;
 	sp.sa->sa_family = AF_LOCAL;	/* default to AF_LOCAL */
+	/* next line okay, since leaves blank if can't get peername */
 	(void) getpeername (m->user, tmp, &len);
 	m->family = sp.sa->sa_family;
 	m->path = mallocw (MBXLINE);
@@ -626,15 +646,16 @@ struct usock *up;
 #endif
 			/* KF5MG - non-bbses get LOGIN: PASSWORD: prompts. */
 			if (m->privs & (IS_BBS + WAS_ANONY) || !ax_25 || !Mbaxpasswd)
-				return 0;	/*lint !e539 */
+				return 0;
 #endif
+			/* fall through */
 		case AF_LOCAL:
 		case AF_INET:
 			m->state = MBX_LOGIN;
 			if (m->type == RLOGIN_LINK)
 				tprintf (RLoginbanner, Hostname, Version);
 			else {
-				tprintf (Loginbanner, Version, Hostname);
+				tprintf (Loginbanner, Version, (Hostname) ? Hostname : "localhost");
 				if (Mtmsg != NULLCHAR)
 					tputs (Mtmsg);
 			}
@@ -673,14 +694,16 @@ struct usock *up;
 				strcpy (cp, ".txt");
 				if ((tfp = fopen (m->line, "w")) == NULL)	/* Invalid name */
 					continue;
-				fclose (tfp);
+				(void) fclose (tfp);
 				unlink (m->line);
 				*cp = 0;
 				if (strlen (m->line) < sizeof (m->name))
-					strcpy (m->name, m->line);
+					strncpy (m->name, m->line, 20);
 				else	/* Too long! */
 					continue;
-
+				sprintf (m->line, "Authentication: '%s'", m->name);
+				chname (Curproc, m->line);
+					
 				/* KF5MG - send a password: prompt to ax.25 users */
 				if (ax_25) {
 					anony = 0;
@@ -689,7 +712,7 @@ struct usock *up;
 					if (mbxrecvline (m) == -1)
 						return -1;
 				} else {
-					tprintf (pwordprompt, IAC, WILL, TN_ECHO);	/*lint !e539 */
+					tprintf (pwordprompt, IAC, WILL, TN_ECHO);
 					usflush (m->user);
 					(void) sockmode (m->user, SOCK_BINARY);
 					if (mbxrecvline (m) == -1)
@@ -722,8 +745,10 @@ struct usock *up;
 							return -1;
 						}
 						log (m->user, loganonystr, m->name, m->line);
-					} else
+					} else	{
+						m->authenticated = 1;
 						log (m->user, loguserstr, m->name);
+					}
 #ifdef TIPMAIL
 					if (m->type == TIP && (m->privs & WAS_ANONY) && Mbtipperms)
 						m->privs = Mbtipperms;
@@ -737,13 +762,15 @@ struct usock *up;
 						i = SOCKSIZE;
 						trans = DTranslate;	/* Save IP address translation state */
 						DTranslate = 0;	/* Force output to be numeric IP addr*/
-						(void) getpeername (m->user, (char *) &fsocket, &i);
-						cptr = psocket (&fsocket);
-						if ((cptr2 = strchr (cptr, ':')) != NULLCHAR)
-							*cptr2 = 0;
-						if (strcmp (inet_ntoa (NonSecureAmpr), cptr) && (!*cptr || !strnicmp (cptr, "44.", 3) || !strnicmp (cptr, "127.0.0.1", 9))) {
-							if (MbAmprPerms)
-								m->privs = MbAmprPerms;
+						if (getpeername (m->user, (char *) &fsocket, &i) != -1)	{
+							cptr = psocket (&fsocket);
+							if ((cptr2 = strchr (cptr, ':')) != NULLCHAR)
+								*cptr2 = 0;
+							if (strcmp (inet_ntoa (NonSecureAmpr), cptr) && (!*cptr || !strnicmp (cptr, "44.", 3) || !strnicmp (cptr, "127.0.0.1", 9))) {
+								if (MbAmprPerms)
+									m->privs = MbAmprPerms;
+							} else if (MbNonAmprPerms)
+								m->privs = MbNonAmprPerms;
 						} else if (MbNonAmprPerms)
 							m->privs = MbNonAmprPerms;
 						DTranslate = trans;	/* Restore original state */
@@ -980,7 +1007,7 @@ int sendX = MXfwd;
 void
 pbbs_incom (int s, void *t, void *p OPTIONAL)
 {
-char *cp;
+char *cp = NULLCHAR;
 char tmp[AXBUF];
 int rval;
 time_t newuser;
@@ -995,6 +1022,10 @@ struct usock *up;
 char *buf[3];
 #endif
 
+	if ((int)t == (TELNET_LINK + JUMPSTARTED))	{
+		t = (void *) TELNET_LINK;
+		(void) seteol (s, "\r\n");
+	}
 	(void) sockmode (s, SOCK_ASCII);
 	(void) sockowner (s, Curproc);	/* We own it now */
 	/* Secede from the parent's sockets, and use the network socket that
@@ -1045,12 +1076,13 @@ char *buf[3];
 #endif
 
 #ifdef MBXTDISC
-	/*Start inactivity timer - WG7J */
-	set_timer (&m->tdisc, Mbtdiscinit * 1000L);
-	m->tdisc.func = (void (*)(void *)) mboxredundant;
+	/* Start login inactivity timer */
+	set_timer (&m->tdisc, LoginTimer * 1000L);
+	m->tdisc.func = (void (*)(void *)) loginredundant;
 	m->tdisc.arg = m;
 	start_timer (&m->tdisc);
 #endif
+	chname (Curproc, "Authentication: waiting");
 	/* get the name of the remote station */
 	if (mbx_getname (m) == -1) {
 		exitbbs (m);
@@ -1061,6 +1093,14 @@ char *buf[3];
 	Totallogins++;
 	newuser = loguser (m);
 
+#ifdef MBXTDISC
+	/*Start inactivity timer - WG7J */
+	stop_timer (&m->tdisc);
+	set_timer (&m->tdisc, Mbtdiscinit * 1000L);
+	m->tdisc.func = (void (*)(void *)) mboxredundant;
+	m->tdisc.arg = m;
+	start_timer (&m->tdisc);
+#endif
 	m->privs &= ~(ALL_AREAS | SYS_CHAT);	/* clear these bits */
 
 #ifdef RLOGINSERV
@@ -1080,17 +1120,18 @@ char *buf[3];
 			tputs (Noperm);
 		else {
 			m->state = MBX_CONVERS;
-			chname (Curproc, conferencestr);
+			sprintf (m->line, "%s: user '%s'", conferencestr, m->name);
+			chname (Curproc, m->line);
 			log (s, openCONF);
 			{
 				int fd = m->user;
 				char name[20];
 
-				strcpy (name, m->name);
-				Mbox[m->mbnum] = NULLMBX;
+				strncpy (name, m->name, 20);
 #ifdef MBXTDISC
 				stop_timer (&m->tdisc);
 #endif
+				Mbox[m->mbnum] = NULLMBX;
 				free ((char *) m);
 				BbsUsers--;
 #ifdef XSERVER
@@ -1104,12 +1145,30 @@ char *buf[3];
 	}
 #endif
 
+#ifdef NODECALL
+	if ((int) t & NODE_LINK) {
+		m->state = MBX_NODE;
+		sprintf (m->line, "%s: user '%s'", "node", m->name);
+		chname (Curproc, m->line);
+		log (s, "open node: '%s'", m->name);
+
+		(void) node_incom (0, NULLCHARP, (void *)m);
+		exitbbs (m);
+
+		usflush (Curproc->output);
+		kpause (500L);
+		close_s (Curproc->output);
+		return;
+	}
+#endif
+
 #ifdef TTYCALL
 	if ((int) t & TTY_LINK) {
 		int ostate = m->state;
 
 		m->state = MBX_CHAT;
-		chname (Curproc, ttylinkstr);
+		sprintf (m->line, "%s: user '%s'", ttylinkstr, m->name);
+		chname (Curproc, m->line);
 		log (s, "open TTYLINK");
 		if (dochat (0, 0, m) == 2) {
 			exitbbs (m);
@@ -1123,16 +1182,17 @@ char *buf[3];
 #ifdef TUTOR
 	if ((int) t != TIP && ((int) t & TUTOR_LINK || (int) t & INFO_LINK || (int) t & NEWS_LINK)) {
 		m->state = MBX_TUTOR;
-		chname (Curproc, tutorialstr);
+		sprintf (m->line, "%s: user '%s'", tutorialstr, m->name);
+		chname (Curproc, m->line);
 		log (s, openTUTORIAL);
 		{
 			char name[20];
 
-			strcpy (name, m->name);
-			Mbox[m->mbnum] = NULLMBX;
+			strncpy (name, m->name, 20);
 #ifdef MBXTDISC
 			stop_timer (&m->tdisc);
 #endif
+			Mbox[m->mbnum] = NULLMBX;
 			free ((char *) m);
 			BbsUsers--;
 #ifdef XSERVER
@@ -1147,6 +1207,8 @@ char *buf[3];
 	}
 #endif
 
+	sprintf (m->line, "pbbs: user '%s'", m->name);
+	chname (Curproc, m->line);
 	log (s, openPBBS, m->name);
 #ifdef STATS_USE
 	STATS_adduse (0);
@@ -1162,7 +1224,7 @@ char *buf[3];
 
 			(void) time (&tt);
 			fprintf (out, logPBBSstr, m->name, (m->realname) ? m->realname : "", ptime (&tt));
-			fclose (out);
+			(void) fclose (out);
 		}
 	}
 	BBSlogins++;
@@ -1196,7 +1258,7 @@ char *buf[3];
 	/* Say 'hello' only if user is not a bbs - WG7J */
 	if (!(m->privs & (IS_BBS + IS_EXPERT))) {
 		bbscolorchange (m, "0F");
-		if (newuser <= 0)	/*lint !e775 */
+		if ((int32)newuser <= 0)	/* lint !e775 */
 			m->morerows = Usemore;
 #ifdef ASKHOME
 		if (m->home && m->home[0] == '-')
@@ -1257,7 +1319,7 @@ char *buf[3];
 		tflush ();
 #ifdef USERLOG
 		if (m->sid & MBX_STATS)
-			quickscan (m, (int) newuser);
+			quickscan (m, (int) newuser, 0);
 #endif
 #ifdef ALLSERV
 		cp = getquote ();
@@ -1420,9 +1482,9 @@ exitbbs (struct mbx *m)
 #ifdef MAILCMDS
 	/* Close the tempfiles if they are not nullpointers - WG7J */
 	if (m->tfile != (FILE *) 0)
-		fclose (m->tfile);
+		(void) fclose (m->tfile);
 	if (m->tfp != (FILE *) 0)
-		fclose (m->tfp);
+		(void) fclose (m->tfp);
 	if (m->stdinbuf != NULLCHAR)
 		free (m->stdinbuf);
 	if (m->stdoutbuf != NULLCHAR)
@@ -1432,9 +1494,9 @@ exitbbs (struct mbx *m)
 	fwdfree (&m->fwdbbs);
 #endif
 	free ((char *) m->mbox);
-	Mbox[m->mbnum] = NULLMBX;
 	if ((m->state != MBX_FORWARD) && m->name && *m->name)
 		log (Curproc->output, "close PBBS from '%s'", m->name);
+	Mbox[m->mbnum] = NULLMBX;
 	free ((char *) m);
 	if (BbsUsers) {
 		BbsUsers--;
@@ -1467,7 +1529,7 @@ static void pad_if_needed (FILE * fp, int orig, int new);
 
 #ifdef GATECMDS
 static int dombping (int argc, char *argv[], void *p);
-static int dombconnect (int argc, char *argv[], void *p);
+int dombconnect (int argc, char *argv[], void *p);
 #endif
 
 #if defined(NETROM) && defined(GATECMDS)
@@ -1584,6 +1646,9 @@ struct cmds Mbcmds[] =
 #ifdef CONVERS
 	{ "CONFerence",	dombconvers,		0, 0, NULLCHAR },
 #endif
+#ifdef AX25
+	{ "COUnters",	doaxcounters,		0, 0, NULLCHAR },
+#endif
 #ifdef FILECMDS
 #ifdef XMODEM
 	{ "Download",	dodownload,		0, 2, "D[U|X] filename" },
@@ -1652,8 +1717,10 @@ struct cmds Mbcmds[] =
 	{ "Operator",	dochat,			0, 0, NULLCHAR },
 #endif
 	{ "Pbbsusers",	dombusers,		0, 0, NULLCHAR },
+	{ "PAssword",	dombpasswd,		0, 0, NULLCHAR },
 #ifdef GATECMDS
 	{ "PIng",	dombping,		0, 2, "Ping hostname" },
+	{ "PRofile",	dombprofile,		0, 0, NULLCHAR },
 #endif
 #ifdef GATECMDS
 	{ "POrts",	dombports,		0, 0, NULLCHAR },
@@ -1673,6 +1740,7 @@ struct cmds Mbcmds[] =
 	{ "Read",	doreadmsg,		0, 0, NULLCHAR },
 	{ "REGistry",	doregistry,		0, 0, NULLCHAR },
 	{ "REPly",	doreply,		0, 0, NULLCHAR },
+	{ "REView",	dombreview,		0, 0, NULLCHAR },
 #ifdef RMAIL
 	{ "RMAil",	dombrmail,		0, 2, "RMAIL destbbs" },
 #endif
@@ -1696,14 +1764,17 @@ struct cmds Mbcmds[] =
 	{ "Telnet",	dombtelnet,		0, 2, "T hostname" },
 #endif
 	{ "TIme",	dosystime,		0, 0, NULLCHAR },
+#ifdef NODECALL
+	{ "TNode",	(int (*)(int, char **, void *)) node_incom, 0, 0, NULLCHAR },
+#endif
 #ifdef TUTOR
 	{ "TUtor",	dombtutor,		0, 0, NULLCHAR },
 #endif
 #ifdef FILECMDS
 #ifdef XMODEM
-	{ "Upload",	dombupload,		0, 2, "U[X] filename" },
+	{ "Upload",	dombupload,		0, 2, "U[U|X] filename" },
 #else
-	{ "Upload",	dombupload,		0, 2, "U filename" },
+	{ "Upload",	dombupload,		0, 2, "U[U] filename" },
 #endif
 #endif
 	{ "UPTime",	douptime,		0, 0, NULLCHAR },
@@ -1776,7 +1847,7 @@ char *newargv[2];
 
 	for (cus = Mbcustom; cus; cus = cus->next)
 		if (!strnicmp (cp, cus->name, strlen (cus->name))) {
-			strcpy (m->line, (char *) cus->macro);
+			strncpy (m->line, (char *) cus->macro, MBXLINE);
 			cp = m->line;
 			break;
 		}
@@ -1910,6 +1981,10 @@ int c, cnt = 0, opt, cl;
 #endif
 	kwait (NULL);
 	while ((c = mbx_recvchar (m, s)) != EOF) {
+#ifdef MBXTDISC
+		/* Restart the timeout-timer */
+		start_timer (&m->tdisc);
+#endif
 		kwait (NULL);
 		if ((m->type & (TELNET_LINK | RLOGIN_LINK)) && !m->inmessage && c == IAC) {	/* Telnet command escape */
 			if ((c = recvchar (s)) == EOF)
@@ -1957,10 +2032,6 @@ int c, cnt = 0, opt, cl;
 						break;
 				}
 				/* to be fixed 		   usflush(Curproc->output);*/
-#ifdef MBXTDISC
-				/* Restart the timeout-timer */
-				start_timer (&m->tdisc);
-#endif
 				kwait (NULL);
 				continue;
 			}
@@ -2010,7 +2081,7 @@ int c, cnt = 0, opt, cl;
 
 /* New forwarding option, simply ignore all data - WG7J */
 static int
-dombsemicolon (int argc OPTIONAL, char *argv[]OPTIONAL, void *p OPTIONAL)
+dombsemicolon (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 {
 	return 0;
 }
@@ -2021,7 +2092,7 @@ dombsemicolon (int argc OPTIONAL, char *argv[]OPTIONAL, void *p OPTIONAL)
 static int
 doquickscan (int argc OPTIONAL, char *argv[] OPTIONAL, void *p)
 {
-	quickscan ((struct mbx *) p, 1);
+	quickscan ((struct mbx *) p, 1, 0);
 	return 0;
 }
 #endif
@@ -2296,7 +2367,7 @@ char Me[15];
 				bf[2] = 0;
 			}
 		}
-		rejecthold = reject (bf, (m->sid & MBX_SID));
+		rejecthold = reject (bf, (m->sid & MBX_SID), 0);
 
 		if (rejecthold == REJ_REJECT) {
 			log (m->user, "Rejected message: '%s'\n", bf);
@@ -2419,7 +2490,7 @@ char Me[15];
 		char tmp[MBXLINE + 1];
 
 		memcpy (tmp, m->line, MBXLINE + 1);
-		strcpy (m->line, m->to);
+		strncpy (m->line, m->to, MBXLINE + 1);
 		mbscripthook (m, "dosend.sys");
 		memcpy (m->line, tmp, MBXLINE + 1);
 	}
@@ -2606,7 +2677,7 @@ char Me[15];
 			if (mbxrecvline (m) == -1) {
 #ifdef RLINE
 				if (check_r) {
-					MYFCLOSE (m->tfp);
+					MYfclose (m->tfp);
 				}
 #endif
 				free (rhdr);
@@ -2620,7 +2691,7 @@ char Me[15];
 	}
 #endif
 
-	if (MBnoSubjBell) {
+	if (MBnoSubjBell && m->subject) {
 		char *tcp, *tcp2;
 
 		for (tcp = m->subject; *tcp; tcp++) {
@@ -2689,7 +2760,7 @@ char Me[15];
 			char tmp[MBXLINE + 1];
 
 			memcpy (tmp, m->line, MBXLINE + 1);
-			strcpy (m->line, (m->origto) ? m->origto : m->to);
+			strncpy (m->line, (m->origto) ? m->origto : m->to, MBXLINE + 1);
 			mbscripthook (m, vaguehook);
 			memcpy (m->line, tmp, MBXLINE + 1);
 #endif
@@ -2717,7 +2788,7 @@ char Me[15];
 		for (i = 0; i < Numfwds; i++) {
 			if (!stricmp (MyFwds[i].name, m->name)) {
 				/*Found it !*/
-				strcpy (fwdbbs[myfwds++], m->name);
+				strncpy (fwdbbs[myfwds++], m->name, 20);
 				break;
 			}
 		}
@@ -2733,10 +2804,10 @@ char Me[15];
 		if (MBackfilter && !strnicmp (m->line, "/ack", 4))
 			continue;
 		if (!(m->sid & MBX_SID) && (m->line[0] == 0x01 || !strnicmp (m->line, "/a", 2))) {	/* CTRL-A */
-			MYFCLOSE (m->tfile);
+			MYfclose (m->tfile);
 #ifdef RLINE
 			if (check_r)
-				MYFCLOSE (m->tfp);
+				MYfclose (m->tfp);
 #endif
 			tputs (MsgAborted);
 			del_list (cclist);
@@ -2753,7 +2824,8 @@ char Me[15];
 				c = i = 0;
 				switch (tolower (m->line[1])) {
 					case 'o':
-						i = 1;	/*lint !e616 */
+						i = 1;
+						/* fall through */
 					case 'v':
 						if (m->stype != 'R')
 							break;
@@ -2763,7 +2835,7 @@ char Me[15];
 							rewind (fp);
 							(void) sendfile (fp, m->user, ASCII_TYPE, 0);
 							tprintf ("%s\n", stars);
-							fclose (fp);
+							(void) fclose (fp);
 						}
 						break;
 					case 'i':
@@ -2789,6 +2861,11 @@ char Me[15];
 							}
 							(void) msgtofile (m, m->current, fp, 1, 0);
 							rewind (fp);
+							if (!wrotedata)	{
+								(void) mbx_data (m, cclist, rhdr, returnreceipt);
+								datastart = ftell (m->tfile);
+								wrotedata = 1;
+							}
 							while (fgets (linebuf, LINELEN, fp) != NULLCHAR) {
 								if (endat >= lineno && startat <= lineno) {
 									fputs ("> ", m->tfile);
@@ -2796,7 +2873,7 @@ char Me[15];
 								}
 								lineno++;
 							}
-							fclose (fp);
+							(void) fclose (fp);
 						}
 						break;
 					case 'f':
@@ -2804,9 +2881,14 @@ char Me[15];
 							break;
 						if ((fp = fopen (cp, READ_TEXT)) != NULLFILE) {
 							tprintf ("%sAdded file: %s\n", stars, cp);
+							if (!wrotedata)	{
+								(void) mbx_data (m, cclist, rhdr, returnreceipt);
+								datastart = ftell (m->tfile);
+								wrotedata = 1;
+							}
 							while (fgets (m->line, MBXLINE, fp) != NULLCHAR)
 								fputs (m->line, m->tfile);
-							fclose (fp);
+							(void) fclose (fp);
 						}
 						free (cp);
 						break;
@@ -2826,7 +2908,7 @@ char Me[15];
 						}
 						break;
 					case '/':
-						strcpy (m->line, &m->line[1]);
+						strncpy (m->line, &m->line[1], MBXLINE);
 						if (!MBackfilter || strnicmp (m->line, "/ack", 4))
 							c = 1;
 						break;
@@ -2852,6 +2934,11 @@ char Me[15];
 					case 'm':
 						i = atoi (cp);
 						if (i && i <= m->nmsgs) {
+							if (!wrotedata)	{
+								(void) mbx_data (m, cclist, rhdr, returnreceipt);
+								datastart = ftell (m->tfile);
+								wrotedata = 1;
+							}
 							(void) msgtofile (m, i, m->tfile, 0, 0);
 							tprintf ("%sAdded Message: %d\n", stars, i);
 						}
@@ -2938,7 +3025,7 @@ char Me[15];
 						/* if we use 'return addres' copy whole 'domain' name */
 						if (Rreturn)
 							if ((strlen (cp) <= OBLEN) && (strlen (cp)))
-								strcpy (origbbs, cp);
+								strncpy (origbbs, cp, OBLEN);
 						/* Optimize forwarding ? */
 						if (Rfwdcheck || Mbloophold) {
 							/*if there is a HADDRESS, cut off after '.'*/
@@ -2954,7 +3041,7 @@ char Me[15];
 									for (i = 0; i < Numfwds; i++) {
 										if (!stricmp (MyFwds[i].name, cp)) {
 											/*Found one !*/
-											strcpy (fwdbbs[myfwds++], cp);
+											strncpy (fwdbbs[myfwds++], cp, 20);
 											break;
 										}
 									}
@@ -3028,6 +3115,7 @@ char Me[15];
 					/*write regular headers*/
 					if (!wrotedata) {
 						(void) mbx_data (m, cclist, NULLCHAR, returnreceipt);
+						datastart = ftell (m->tfile);
 						wrotedata = 1;
 					}
 					kwait (NULL);	/* just to be nice to others */
@@ -3043,7 +3131,7 @@ char Me[15];
 						}
 					}
 					if (m->tfp)
-						MYFCLOSE (m->tfp);
+						MYfclose (m->tfp);
 					/* And add this first non-R: line */
 					fprintf (m->tfile, "%s\n", m->line);
 				}
@@ -3053,6 +3141,7 @@ char Me[15];
 					if (rline_error)
 						fprintf (m->tfile, "%sRline error\n", Hdrs[XBBSHOLD]);
 					(void) mbx_data (m, cclist, rhdr, returnreceipt);
+					datastart = ftell (m->tfile);
 					wrotedata = 1;
 				}
 				
@@ -3067,7 +3156,7 @@ char Me[15];
 			if (check_r) {
 				/* Hmm, this means we never finished the R: headers
 				 * tmp file still open !         */
-				MYFCLOSE (m->tfp);
+				MYfclose (m->tfp);
 			}
 #endif
 			done = 1;	/* To indicate the difference between
@@ -3091,16 +3180,19 @@ char Me[15];
 	if (!done && !foundCTLz) {
 		/* We did NOT get ^Z or /EX, but mbxrecvline returned -1 !!!
 		 * This means the connection is gone ! - WG7J	*/
-		MYFCLOSE (m->tfile);
+		MYfclose (m->tfile);
 #ifdef RLINE
 		if (check_r)
-			MYFCLOSE (m->tfp);
+			MYfclose (m->tfp);
 #endif
 		del_list (cclist);
 		/*     	        free(rhdr); *//*Just in case*/
 		return -1;
 	}
 	m->inmessage = 0;
+	if (!wrotedata)
+		(void) mbx_data (m, cclist, rhdr, returnreceipt);
+
 	if (m->stype == 'F') {	/* type == 'F' */
 		tputs (Insertingoriginal);
 		usflush (m->user);
@@ -3118,7 +3210,7 @@ char Me[15];
 				kwait (NULL);	/* just to be nice to others */
 				fputs (sigwork, m->tfile);
 			}
-			fclose (fp);
+			(void) fclose (fp);
 		}
 	}
 	if ((host = strrchr (m->to, '@')) == NULLCHAR) {
@@ -3140,7 +3232,7 @@ char Me[15];
 			/* instead of holding it, we are to throw it away */
 			log (m->user, "Dropping message with altered BID: %s\n", m->tomsgid);
 			del_list (cclist);
-			MYFCLOSE (m->tfile);
+			MYfclose (m->tfile);
 			kwait (NULL);
 			return 0;
 		}
@@ -3168,7 +3260,7 @@ char Me[15];
 	}
 	del_list (cclist);
 	messagesize = (long) filelength (fileno (m->tfile));
-	MYFCLOSE (m->tfile);
+	MYfclose (m->tfile);
 	if (fail) {
 		if (!(m->sid & MBX_SID))	/* only when we're not a bbs */
 			tputs ("Couldn't queue message for delivery\n");
@@ -3241,7 +3333,7 @@ char Me[15];
 				Smtpcli_t.func = (void (*)(void *)) smtptick;	/* what to call on timeout */
 				Smtpcli_t.arg = NULL;	/* dummy value */
 			}
-			start_timer (&Smtpcli_t);	/* and fire it up */
+			start_detached_timer (&Smtpcli_t);	/* and fire it up */
 			Smtpcli_t.duration = old;
 		}
 #ifdef nope
@@ -3414,7 +3506,7 @@ int special
 register int tnew, ttotal, thold;
 #ifdef USERLOG
 long last, newlast;
-char oldarea[20], buf[256];
+char oldarea[64], buf[256];
 FILE *fp;
 long size;
 struct let *lt;
@@ -3427,8 +3519,8 @@ register int i;
 	last = m->lastread;
 	newlast = m->newlastread;
 	m->lastread = 0;
-	strcpy (oldarea, m->area);
-	strcpy (m->area, area);
+	strncpy (oldarea, m->area, 64);
+	strncpy (m->area, area, 64);
 	(void) strlwr (m->area);
 	if (!lockit (m)) {
 		/* only read last read message-id if this is not a bbs,
@@ -3448,7 +3540,7 @@ register int i;
 			size = (long) filelength (fileno (fp));
 			lt = (struct let *) mallocw ((unsigned) size);
 			(void) fread (lt, (unsigned) size, 1, fp);
-			fclose (fp);
+			(void) fclose (fp);
 			ttotal = (int) (size / (long) sizeof (struct let));
 
 			kwait (NULL);
@@ -3470,7 +3562,7 @@ register int i;
 		m->lastread = last;
 		m->newlastread = newlast;
 		rmlock (Mailspool, m->area);
-		strcpy (m->area, oldarea);
+		strncpy (m->area, oldarea, 64);
 	}
 #endif
 	*new = tnew;
@@ -3480,7 +3572,7 @@ register int i;
 
 
 
-static int
+int
 doarea (int argc, char *argv[], void *p)
 {
 struct mbx *m;
@@ -3489,7 +3581,7 @@ const char *theone;
 FILE *fp;
 char buf[MBXLINE];
 int k;
-int hold, total, new, xtotal = 0, xnew = 0;
+int hold, total, new, xtotal = 0, xnew = 0, xhold = 0;
 struct ffblk ff;
 
 	m = (struct mbx *) p;
@@ -3499,39 +3591,44 @@ struct ffblk ff;
 	}
 	if (argc < 2 || m->stype == 'N' || m->stype == 'S') {
 		area = strdup (m->area);
-		tmparea = strdup (m->area);
-		while ((cp = strchr (tmparea, '/')) != NULLCHAR)
-			*cp = '.';
 		bbscolorcls (m);
-		tprintf ("Current message area is: %s\n\n", tmparea);
-		free (tmparea);
+		if (m->stype == 'H')
+			tprintf ("Summary of areas with held messages\n\n");
+		else	{
+			tmparea = strdup (m->area);
+			while ((cp = strchr (tmparea, '/')) != NULLCHAR)
+				*cp = '.';
+			tprintf ("Current message area is: %s\n\n", tmparea);
+			free (tmparea);
 
-		bbscolorchange (m, "0B");
-		tputs ("Available areas are:\n");
-		total = m->nmsgs;
-		new = m->newmsgs;
-		if (stricmp (m->area, m->name)) {
-			changearea (m, m->name, (int) 1);
+			bbscolorchange (m, "0B");
+			tputs ("Available areas are:\n");
+
+			total = m->nmsgs;
+			new = m->newmsgs;
+			if (stricmp (m->area, m->name)) {
+				changearea (m, m->name, (int) 1);
 #ifdef STATS_AREA
-			STATS_addarea (3, -1, m->area);
+				STATS_addarea (3, -1, m->area);
 #endif
-		} else
-			scanmail (m);
-		if ((m->stype == 'N' && m->newmsgs) || m->stype != 'N') {
-			bbscolorchange (m, "09");
-			tprintf ("%-15s  ", m->name);
+			} else
+				scanmail (m);
+			if ((m->stype == 'N' && m->newmsgs) || m->stype != 'N') {
+				bbscolorchange (m, "09");
+				tprintf ("%-15s  ", m->name);
+			}
+			if (m->stype == 'F')
+				tputs ("  Your private mail area\n");
+			else if ((m->stype == 'S') || (m->stype == 'N' && m->newmsgs)) {
+				bbscolorchange (m, "07");
+				tprintf ((m->hmsgs) ? SMessageData : MessageData, m->nmsgs,
+				   m->nmsgs == 1 ? " " : "s", m->newmsgs, m->hmsgs);
+				/*			tprintf(MessageData, total,total == 1 ? " " : "s", new); */
+				xtotal += total;
+				xnew += new;
+			} else if (m->stype != 'N')
+				tputc ('\n');
 		}
-		if (m->stype == 'F')
-			tputs ("  Your private mail area\n");
-		else if ((m->stype == 'S') || (m->stype == 'N' && m->newmsgs)) {
-			bbscolorchange (m, "07");
-			tprintf ((m->hmsgs) ? SMessageData : MessageData, m->nmsgs,
-			   m->nmsgs == 1 ? " " : "s", m->newmsgs, m->hmsgs);
-			/*			tprintf(MessageData, total,total == 1 ? " " : "s", new); */
-			xtotal += total;
-			xnew += new;
-		} else if (m->stype != 'N')
-			tputc ('\n');
 		theone = Arealist;
 		if ((m->privs & SYSOP_CMD) && (!access (AreaSlist, 0)))
 			theone = AreaSlist;
@@ -3540,14 +3637,14 @@ struct ffblk ff;
 		if (m->stype == 'F') {
 			(void) sendfile (fp, m->user, ASCII_TYPE, 0);
 			tputc ('\n');
-		} else if (m->stype == 'S' || m->stype == 'N') {
+		} else if (m->stype == 'S' || m->stype == 'N' || m->stype == 'H') {
 			while (fgets (buf, MBXLINE, fp) != NULLCHAR) {
 				kwait (NULL);
 				if (isalnum (buf[0])) {	/* skip comments */
-					if ((cp = strpbrk (buf, " \t")) != NULLCHAR)
+					if ((cp = strpbrk (buf, " \t\n\r")) != NULLCHAR)
 						*cp = '\0';
 					statarea (m, buf, &total, &new, &hold, 0);
-					if (m->stype == 'S' || new) {
+					if (m->stype == 'S' || (m->stype != 'H' && new) || (m->stype == 'H' && hold)) {
 						bbscolorchange (m, "09");
 						tprintf ("%-15.15s  ", buf);
 						bbscolorchange (m, "07");
@@ -3562,10 +3659,11 @@ struct ffblk ff;
 #endif
 						xtotal += total;
 						xnew += new;
+						xhold += hold;
 					}
 				}
 			}
-			if ((m->privs & SYSOP_CMD) && argc > 1 && argv[1][0] == 'a') {	/* also list mailfor's if 'AN|S all' */
+			if (((m->privs & SYSOP_CMD) && argc > 1 && argv[1][0] == 'a') || m->stype == 'H') {	/* also list mailfor's if 'AN|S all' or 'AH' */
 				sprintf (buf, "%s/*.txt", Mailspool);
 				if (findfirst (buf, &ff, 0) == 0) {
 					do {
@@ -3579,7 +3677,7 @@ struct ffblk ff;
 							if (!stricmp (ff.ff_name, m->name))
 								continue;
 							statarea (m, ff.ff_name, &total, &new, &hold, 1);
-							if (m->stype == 'S' || new) {
+							if (m->stype == 'S' || (m->stype != 'H' && new) || (m->stype == 'H' && hold)) {
 								bbscolorchange (m, "09");
 								tprintf ("%-15.15s  ", ff.ff_name);
 								bbscolorchange (m, "07");
@@ -3594,16 +3692,25 @@ struct ffblk ff;
 #endif
 								xtotal += total;
 								xnew += new;
+								xhold += hold;
 							}
 						}
 					} while (findnext (&ff) == 0);
 				}
 			}
 			bbscolorchange (m, "0B");
-			tputs ("*** Total ***   ");
+			k = 42;
+			if ((m->privs & SYSOP_CMD) && xhold)
+				k += 15;
+			while (k--)
+				tputc ('-');
+			tputs ("\n*** Total ***   ");
 			if (xtotal < 10000)
 				tputc (' ');
-			tprintf (MessageData, xtotal, xtotal == 1 ? " " : "s", xnew);
+			if ((m->privs & SYSOP_CMD) && xhold)
+				tprintf (SMessageData, xtotal, xtotal == 1 ? " " : "s", xnew, xhold);
+			else
+				tprintf (MessageData, xtotal, xtotal == 1 ? " " : "s", xnew);
 			usflush (Curproc->output);
 			tputc ('\n');
 		} else {
@@ -3611,7 +3718,7 @@ struct ffblk ff;
 			k = 0;
 			while (fgets (buf, MBXLINE, fp) != NULLCHAR) {
 				if (isalnum (buf[0])) {	/* skip comments */
-					if ((cp = strpbrk (buf, " \t")) != NULLCHAR)
+					if ((cp = strpbrk (buf, " \t\n\r")) != NULLCHAR)
 						*cp = '\0';
 					tprintf ("%-15.15s", buf);
 					if (++k == 5) {
@@ -3632,7 +3739,7 @@ struct ffblk ff;
 #endif
 		}
 		free (area);
-		fclose (fp);
+		(void) fclose (fp);
 		return 0;
 	}
 	if ((m->privs & SYSOP_CMD) || stricmp (m->name, argv[1]) == 0) {
@@ -3728,7 +3835,7 @@ changearea (struct mbx *m, char *area, int setit)
 #endif
 		(void) closenotes (m, 0);
 		m->nmsgs = m->newmsgs = m->newmsgsonentry = m->current = 0;
-		strcpy (m->area, area);
+		strncpy (m->area, area, 64);
 		(void) strlwr (m->area);
 		(void) nntp_name_expansion (m->area);
 
@@ -3770,12 +3877,13 @@ struct nrroute_tab *rp;
 #endif
 
 	(void) sockmode (s, SOCK_ASCII);
-	child = newproc ("gw supervisor", 256, gw_superv, 0, Curproc, m, 0);
+	sprintf (buf, "gw supervisor: %s", m->name);
+	child = newproc (buf, 256, gw_superv, 0, Curproc, m, 0);
 	if ((m->privs & (SYS_CHAT | ALL_AREAS)) != (SYS_CHAT | ALL_AREAS))
-		if (!m->quickfile)
+		if (!m->quickfile && !(m->authenticated & 0x10))
 			tputs ("Trying...");
 
-	if (!m->quickfile) {
+	if (!m->quickfile && !(m->authenticated & 0x10)) {
 		if (m->privs & NO_ESCAPE)
 			tputc ('\n');
 		else {
@@ -3798,9 +3906,9 @@ struct nrroute_tab *rp;
 	if (fsocket->sa_family == AF_NETROM) {
 		/*find the node alias*/
 		(void) setcall (temp, tocall);
-		if ((rp = find_nrroute (temp)) == NULLNRRTAB) {
-			strcpy (whereto, tocall);
-		} else {
+		if ((rp = find_nrroute (temp)) == NULLNRRTAB)
+			strncpy (whereto, tocall, 128);
+		else {
 			node = strdup (rp->alias);
 			if ((cp1 = strchr (node, ' ')) != NULLCHAR)
 				*cp1 = '\0';
@@ -3809,7 +3917,7 @@ struct nrroute_tab *rp;
 		}
 	} else
 #endif
-		strcpy (whereto, tocall);
+		strncpy (whereto, tocall, 128);
 	free (tocall);
 
 	if (connect (s, (char *) fsocket, len) == -1) {
@@ -3823,13 +3931,14 @@ struct nrroute_tab *rp;
 					if (m->family != AF_NETROM) {
 						sprintf (buf, "*** timeout with");
 						break;
-					}	/*lint !e616 */
+					}
+					/* fall through */
 				default:
 					sprintf (buf, "%sailure with",
 						 (m->family == AF_NETROM) ? "F" : "*** f");
 					break;
 			}
-			if (!m->quickfile)
+			if (!m->quickfile || (m->authenticated & 0x10))
 				tprintf ("%s%s %s\n\n", (m->family == AF_NETROM) ? Mbnrid : "", buf, whereto);
 		}
 		(void) shutdown (s, 2);	/* HB9RWM suggestion */
@@ -3848,7 +3957,7 @@ struct nrroute_tab *rp;
 	/* The user did not type the escape character */
 	killproc (child);
 
-	if (!m->quickfile && (m->privs & (SYS_CHAT | ALL_AREAS)) != (SYS_CHAT | ALL_AREAS))
+	if ((!m->quickfile || (m->authenticated & 0x10)) && (m->privs & (SYS_CHAT | ALL_AREAS)) != (SYS_CHAT | ALL_AREAS))
 		tprintf ("%s%sonnected to %s\n",
 			 (m->family == AF_NETROM) ? Mbnrid : "",
 			 (m->family == AF_NETROM) ? "C" : "*** c", whereto);
@@ -3878,7 +3987,8 @@ struct nrroute_tab *rp;
 		(void) sockmode (Curproc->output, SOCK_BINARY);
 	}
 	/* Fork off the receive process */
-	child = newproc ("gw in", 1024, gw_input, s, m, Curproc, 0);
+	sprintf (buf, "gw in: %s", m->name);
+	child = newproc (buf, 1024, gw_input, s, m, Curproc, 0);
 
 	oldblock = sockblock (Curproc->input, SOCK_NORXBLOCK);
 	m->inmessage = 1;
@@ -3944,7 +4054,7 @@ struct mbx *m;
 char const *cp;
 char *cp1, *cp2;
 unsigned char response[4];
-#if 0
+#if 1
 struct proc *parent;
 
 	parent = (struct proc *) par;
@@ -4020,7 +4130,7 @@ struct proc *parent;
 			}
 		}
 	}
-	if (!m->quickfile && (m->privs & (SYS_CHAT | ALL_AREAS)) != (SYS_CHAT | ALL_AREAS))
+	if (!m->quickfile && !(m->authenticated & 0x10) && (m->privs & (SYS_CHAT | ALL_AREAS)) != (SYS_CHAT | ALL_AREAS))
 		usprintf (m->user, "\n%s%seconnected to %s\n\n",
 			  (m->family == AF_NETROM) ? Mbnrid : "",
 			  (m->family == AF_NETROM) ? "R" : "*** r", cp1);
@@ -4029,11 +4139,10 @@ struct proc *parent;
 	cp1 = NULLCHAR;
 
 	/* Tell the parent that we are no longer connected */
-#if 0
+#if 1
 	alert (parent, ENOTCONN);
-#else
-	m->inmessage = 0;
 #endif
+	m->inmessage = 0;
 	kwait (Curproc);	/* Now wait to be killed */
 }
 
@@ -4497,7 +4606,7 @@ char stype, *cp = NULLCHAR;
 		if (m->tomsgid)
 			fprintf (m->tfile, "%s\n", m->tomsgid);
 		else {
-			strcpy (buf, (BIDsuffix) ? BIDsuffix : Hostname);
+			strncpy (buf, (BIDsuffix) ? BIDsuffix : Hostname, 80);
 			if ((cpp = strchr (buf, '.')) != NULLCHAR)
 				*cpp = '\0';
 			fprintf (m->tfile, "%ld_%s%s\n", lastsentid, buf,
@@ -4583,11 +4692,11 @@ FILE *fp;
 		if ((cp = strpbrk (buf, " \t")) != NULLCHAR)
 			*cp = '\0';
 		if (stricmp (m->to, buf) == 0) {
-			fclose (fp);
+			(void) fclose (fp);
 			return -1;
 		}
 	}
-	fclose (fp);
+	(void) fclose (fp);
 	return 0;
 }
 #endif
@@ -4595,7 +4704,7 @@ FILE *fp;
 
 
 #ifdef GATECMDS
-static int
+int
 dombconnect (int argc, char *argv[], void *p)
 {
 struct mbx *m;
@@ -4784,10 +4893,7 @@ struct session *sp;
 		/*now set local user call, invert ssid*/
 		memcpy (local_call, m->call, AXALEN);
 		local_call[AXALEN - 1] ^= 0x1e;
-#ifdef AXNEGOTIATION
-		if (AXNegotiation)
-			local_call[AXALEN - 1] &= ~AXN;
-#endif
+
 		memcpy (alsocket.ax25_addr, local_call, AXALEN);
 		/*and bind it (otherwize Mycall will be used!)*/
 		(void) bind (s, (char *) &alsocket, sizeof (struct sockaddr_ax));
@@ -4894,13 +5000,13 @@ FILE *fp;
 
 	m->privs |= ALL_AREAS;
 	cp = skipwhite (++cp);
-	strcpy (line, cp);	/* save the original line */
-	strcpy (area, m->area);	/* save the original area */
+	strncpy (line, cp, MBXLINE + 1);	/* save the original line */
+	strncpy (area, m->area, 64);		/* save the original area */
 
 	c = (char) tolower (*cp);
 	if (!strnicmp (cp, "vers", 4) || (c != 'k' && c != 'r' && c != 'l' && c != 'v' && c != 'm' && !isdigit (c))) {
 		tputs ("This command can't be applied to all areas....\n\n");
-		strcpy (m->line, line);
+		strncpy (m->line, line, MBXLINE + 1);
 		m->privs &= ~ALL_AREAS;
 		return (mbx_parse (m));
 	}
@@ -4920,15 +5026,15 @@ FILE *fp;
 		return 0;
 	while (fgets (buf, MBXLINE, fp) != NULLCHAR) {
 		kwait (NULL);
-		if ((cp = strpbrk (buf, " \t")) != NULLCHAR)
+		if ((cp = strpbrk (buf, " \t\n\r")) != NULLCHAR)
 			*cp = '\0';
 		changearea (m, buf, 1);
-		strcpy (m->line, line);
+		strncpy (m->line, line, MBXLINE + 1);
 		(void) mbx_parse (m);
 		kwait (NULL);
 	}
 	changearea (m, area, 1);
-	fclose (fp);
+	(void) fclose (fp);
 	m->privs &= ~ALL_AREAS;
 	return 0;
 }
@@ -4954,7 +5060,7 @@ char *cp;
 	}
 	m2 = (struct mbx *) callocw (1, sizeof (struct mbx));
 
-	strcpy (m2->name, argv[1]);
+	strncpy (m2->name, argv[1], 20);
 	m2->morerows = -1;
 	(void) loguser (m2);
 	if (m2->morerows == -1) {
@@ -5144,7 +5250,7 @@ int *thislen = (int *) 0, flen, slen, tlen, mlen;
 			default:
 				continue;
 		}
-		strcpy (variable, &m->line[strlen (Hdrs[action])]);
+		strncpy (variable, &m->line[strlen (Hdrs[action])], 80);
 		*thisoff = current + (long) hdrlen;
 	} while (!soffset || !toffset || !foffset || !moffset || !yoffset);
 
@@ -5221,7 +5327,7 @@ int *thislen = (int *) 0, flen, slen, tlen, mlen;
 				break;
 			default:
 				if (variable != NULLCHAR)	{
-					strcpy (variable, m->line);
+					strncpy (variable, m->line, 80);
 					if (thislen)	{
 						if ((int) strlen (variable) > *thislen)
 							variable[*thislen] = 0;
@@ -5229,7 +5335,7 @@ int *thislen = (int *) 0, flen, slen, tlen, mlen;
 					if (action == 'm') {
 						m->line[13] = 0;
 						sprintf (m->line, "<%s>", msgid);
-						strcpy (msgid, m->line);
+						strncpy (msgid, m->line, 80);
 					}
 				}
 		}
@@ -5239,7 +5345,7 @@ int *thislen = (int *) 0, flen, slen, tlen, mlen;
 	/* If changes were given, make them in the message */
 	if (didsome && !abortit) {
 		sprintf (m->line, "%s/%s.txt", Mailspool, m->area);
-		fclose (m->mfile);
+		(void) fclose (m->mfile);
 		if ((m->mfile = subdir_fopen (m->line, UPDATE_TEXT)) != NULLFILE) {
 			fseek (m->mfile, foffset, 0);
 			fputs (from, m->mfile);
@@ -5257,7 +5363,7 @@ int *thislen = (int *) 0, flen, slen, tlen, mlen;
 				fseek (m->mfile, yoffset, 0);
 				fputc (type, m->mfile);
 			}
-			fclose (m->mfile);
+			(void) fclose (m->mfile);
 		} else
 			tprintf ("Error opening '%s' to write headers!\n", m->line);
 		m->mfile = subdir_fopen (m->line, READ_TEXT);
@@ -5367,6 +5473,182 @@ dousermotd (int argc OPTIONAL, char *argv[]OPTIONAL, void *p OPTIONAL)
 {
 	if (MMotd != NULLCHAR && *MMotd)
 		tprintf ("\n%s", MMotd);
+	return 0;
+}
+
+
+
+static void
+do_a_command (struct mbx *m, char const *cmd)
+{
+	strncpy (m->line, cmd, MBXLINE);
+	(void) mbx_parse (m);
+}
+
+
+static int
+review_area (struct mbx *m, char *area)
+{
+int total, new, hold, i, k;
+register struct let *cmsg;
+int done;
+char buf[MBXLINE];
+
+	statarea (m, area, &total, &new, &hold, 0);
+	if (!hold)
+		return 0;
+
+	changearea (m, area, 0);
+#if 0
+	do_a_command (m, "lh");
+#endif
+	for (cmsg = &m->mbox[1], i = 1; i <= m->nmsgs; i++, cmsg++)	{
+		if ((cmsg->status & (BM_ONHOLD | BM_DELETE)) == (BM_ONHOLD | BM_DELETE))
+			cmsg->status &= ~BM_ONHOLD;
+
+		if (cmsg->status & BM_ONHOLD)	{
+			done = 0;
+			while (!done)	{
+				for (k = 0; k < 70; k++)
+					tputc ('-');
+				tputc ('\n');
+				sprintf (buf, "l %d %d", i, i);
+				do_a_command (m, buf);
+prompt:				tprintf ("\n** Action [AHKLNSQRV?]:\n");
+				m->line[0] = 0;
+				if (m->quickfile != NULLFILE)	{	/* from command session */
+					if (recvline (Curproc->input, (unsigned char *) m->line, MBXLINE) == 0)
+						return 0;
+				} else {
+					if (mbxrecvline (m) == -1)
+						return 0;
+				}
+				switch (toupper (m->line[0]))	{
+					case '?':	/* Help display */
+							tprintf ("\nAvailable commands:\n\n"
+								 "\tA\tRelease all messages in this area\n"
+								 "\tH\tDisplays updated held message summary\n"
+								 "\tK\tKill this message\n"
+								 "\tL\tLook at this message (the default command)\n"
+								 "\tN\tMove to the Next area - skipping rest of this area\n"
+								 "\tS\tSkip this message - leave it held\n"
+								 "\tR\tRelease this message from hold\n"
+								 "\tQ\tQuit the message review - skip other held messages\n"
+								 "\tV\tView this message, with headers\n"
+								 "\t?\tThis Help display\n\n");
+							break;
+					case 'H':	/* list those still remaining and held */
+							tputc ('\n');
+							do_a_command (m, "ah");
+							tputc ('\n');
+							break;
+					case 'K':	/* kill this message */
+							sprintf (buf, "k %d", i);
+							do_a_command (m, buf);
+							done = 1;
+							break;
+					case 'A':	/* release all messages in this area */
+							do_a_command (m, "ma");
+							return 0;
+					case 'S':	/* skip this message */
+							tprintf ("Message skipped\n");
+							done = 1;
+							break;
+					case 'N':	/* skip rest of this area - move to next area */
+							tprintf ("Rest of area '%s' skipped - moving to next area\n", area);
+							return 0;
+					case 0:
+					case '\n':
+					case 'L':	/* look at this message */
+							sprintf (buf, "%d", i);
+							do_a_command (m, buf);
+							break;
+					case 'R':	/* release this message */
+							sprintf (buf, "ma %d", i);
+							do_a_command (m, buf);
+							done = 1;
+							break;
+					case 'V':	/* verbose view of message w/headers */
+							sprintf (buf, "v %d", i);
+							do_a_command (m, buf);
+							break;
+					case 'Q':	/* quit the review */
+							tprintf ("Review terminated\n");
+							return 1;
+					default:	/* huh! */
+							tprintf ("Huh?\n");
+							goto prompt;
+				}
+			}
+		}
+	}
+	return 0;
+}
+
+
+int
+dombreview (int argc OPTIONAL, char *argv[]OPTIONAL, void *p OPTIONAL)
+{
+struct mbx *m;
+char buf[MBXLINE], *cp;
+FILE *fp;
+struct ffblk ff;
+char *origarea;
+int origmore;
+int quit = 0;
+
+	m = (struct mbx *) p;
+	if (!(m->privs & SYSOP_CMD)) {
+		tputs ("NO - Sorry, but you do not have permission to review email.\n");
+		return 0;
+	}
+
+	if (*m->area)
+		changearea (m, m->area, 1);	/* saves changes already made in current area */
+	
+	do_a_command (m, "AH");
+	if ((fp = fopen (AreaSlist, READ_TEXT)) == NULLFILE)
+		return 0;
+
+	origarea = strdup (m->area);
+	origmore = m->morerows;
+	if (m->quickfile != (FILE *) -1 && (!m->morerows || m->morerows > 100))	/* only override if disabled and in bbs */
+		m->morerows = 22;
+
+	while (!quit && fgets (buf, MBXLINE, fp) != NULLCHAR) {
+		kwait (NULL);
+		if (isalnum (buf[0])) {	/* skip comments */
+			if ((cp = strpbrk (buf, " \t\n\r")) != NULLCHAR)
+				*cp = '\0';
+			quit = review_area (m, buf);
+		}
+	}
+	(void) fclose (fp);
+	if (!quit)	{
+		sprintf (buf, "%s/*.txt", Mailspool);
+		if (findfirst (buf, &ff, 0) == 0) {
+			do {
+				char *ctmp;
+				kwait (NULL);	/* Let others run */
+				ctmp = strchr (ff.ff_name, '.');
+				if (ctmp)
+					*ctmp = '\0';
+				/*must be private mail area, and not on exclude list !*/
+				if (!issysarea (ff.ff_name))
+					quit = review_area (m, ff.ff_name);
+			} while (!quit && findnext (&ff) == 0);
+		}
+	}
+	tprintf ("\nMessage review complete\n");
+	changearea (m, origarea, 0);
+	m->morerows = origmore;
+
+	/* the equivalent of a 'pbbs mailfor hold clear' command */
+	HOLDindicator = 0;
+#ifdef XSERVER
+	xnotify (X_HOLD);
+#endif
+
 	return 0;
 }
 

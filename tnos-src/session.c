@@ -14,7 +14,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: session.c,v 1.21 1997/05/24 12:44:44 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: session.c,v 1.23 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 struct session *Sessions;
@@ -362,13 +362,13 @@ freesession (struct session *sp)
 	if (sp->s != -1)
 		close_s (sp->s);
 	if (sp->record != NULLFILE) {
-		fclose (sp->record);
+		(void) fclose (sp->record);
 		sp->record = NULLFILE;
 	}
 	free (sp->rfile);
 	sp->rfile = NULLCHAR;
 	if (sp->upload != NULLFILE) {
-		fclose (sp->upload);
+		(void) fclose (sp->upload);
 		sp->upload = NULLFILE;
 	}
 	free (sp->ufile);
@@ -425,7 +425,7 @@ char fname[128];
 	}
 	if (argc > 1) {
 		if (sp->rfile != NULLCHAR) {
-			fclose (sp->record);
+			(void) fclose (sp->record);
 			free (sp->rfile);
 			sp->record = NULLFILE;
 			sp->rfile = NULLCHAR;
@@ -439,9 +439,9 @@ char fname[128];
 			else
 				mode = APPEND_BINARY;
 
-			strcpy (fname, make_fname (Command->curdirs->dir, argv[1]));
+			strncpy (fname, make_fname (Command->curdirs->dir, argv[1]), 128);
 			if ((sp->record = fopen (fname, mode)) == NULLFILE)
-				tprintf ("Can't open %s: %s\n", fname, sys_errlist[errno]);
+				tprintf ("Can't open %s: %s\n", fname, SYS_ERRLIST(errno));
 			else
 				sp->rfile = strdup (fname);
 		}
@@ -476,7 +476,7 @@ char fname[128];
 	}
 	if (strcmp (argv[1], "stop") == 0 && sp->upload != NULLFILE) {
 		/* Abort upload */
-		fclose (sp->upload);
+		(void) fclose (sp->upload);
 		sp->upload = NULLFILE;
 		free (sp->ufile);
 		sp->ufile = NULLCHAR;
@@ -485,9 +485,9 @@ char fname[128];
 		return 0;
 	}
 	/* Open upload file */
-	strcpy (fname, make_fname (Command->curdirs->dir, argv[1]));
+	strncpy (fname, make_fname (Command->curdirs->dir, argv[1]), 128);
 	if ((sp->upload = fopen (fname, READ_TEXT)) == NULLFILE) {
-		tprintf ("Can't read %s: %s\n", fname, sys_errlist[errno]);
+		tprintf ("Can't read %s: %s\n", fname, SYS_ERRLIST(errno));
 		return 1;
 	}
 	sp->ufile = strdup (fname);
@@ -519,7 +519,7 @@ char *buf;
 	free (buf);
 	usflush (sp->s);
 	(void) setflush (sp->s, oldf);
-	fclose (sp->upload);
+	(void) fclose (sp->upload);
 	sp->upload = NULLFILE;
 	free (sp->ufile);
 	sp->ufile = NULLCHAR;

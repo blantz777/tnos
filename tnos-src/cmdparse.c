@@ -15,12 +15,12 @@
 #include "global.h"
 #include "ctype.h"
 #include "proc.h"
-#include "cmdparse.h"
+#include "commands.h"
 #include "session.h"
 #include "pktdrvr.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: cmdparse.c,v 1.13 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: cmdparse.c,v 1.15 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 #ifdef LOCK
@@ -30,7 +30,10 @@ char *Kbpasswd;
 
 extern long btol (char *s);
 
-void dohelper (const char *title, struct cmds * cmdp, const char *stopstr, const char *filename, const char *search);
+int cmdparse_newproc_type = PTYPE_NORMAL;
+
+static void redir_cleanup (void);
+
 
 struct boolcmd {
 	const char *str;	/* Token */
@@ -104,6 +107,8 @@ char check = (braced) ? '}' : '\"';
 						break;
 				case '}':	*cp++ = '}';
 						break;
+				case '>':	*cp++ = '>';
+						break;
 				case '\"':	*cp++ = '\"';
 						break;
 				case 'x':	num = strtoul (--line, &line, 16);
@@ -134,6 +139,22 @@ char check = (braced) ? '}' : '\"';
 }
 
 
+
+static void
+redir_cleanup (void)
+{
+	if (Curproc == Command->proc && Command->rfile != NULLCHAR)	{
+		rflush ();
+		kwait (NULL);
+		Command->rfile = NULLCHAR;
+		fputc ('\n', Command->record);
+		(void) fclose (Command->record);
+		Command->record = NULLFILE;
+	}
+}
+
+
+
 int
 cmdparse (cmds, line, p)
 struct cmds cmds[];
@@ -148,31 +169,52 @@ int argc, i, isconv;
 char *nextline;
 int inbrace, indquote, done;
 
+int check4redir = 0;
+char *doredir;
+int inAcommentline;
+
 	/* Remove cr/lf */
 	rip (line);
 
+	if (Curproc == Command->proc)
+		check4redir = 1;
+
 loop:			/* this section handles multi-command lines, using a ';' */
+	redir_cleanup ();
 	nextline = NULLCHAR;
+	doredir = NULLCHAR;
+	inAcommentline = 0;
+	line = skipwhite (line);
 	done = inbrace = indquote = 0;
 	for (cp = line; *cp && !done; cp++) {
 		switch (*cp) {
-			case '{':	if (!indquote)
+			case '#':	if (cp == line)
+						inAcommentline = 1;
+					break;
+			case '{':	if (!indquote && !inAcommentline)
 						inbrace += 1;
 					break;
-			case '}':	if (!indquote)
+			case '}':	if (!indquote && !inAcommentline)
 						inbrace -= 1;
 					break;
-			case '\"':	if (!inbrace)
+			case '\"':	if (!inbrace && !inAcommentline)
 						indquote ^= 1;
 					break;
-			case '\\':	c = *(cp + 1);
-					if (c == '{' || c == '}' || c == '\"' || c == ';')
-						cp++;
+			case '\\':	if (!inAcommentline)	{
+						c = *(cp + 1);
+						if (c == '{' || c == '}' || c == '\"' || c == ';' || (check4redir && c == '>'))
+							cp++;
+					}
 					break;
-			case ';':	if (!inbrace && !indquote) {
+			case ';':	if (!inbrace && !indquote && !inAcommentline) {
 						*cp++ = 0;
 						nextline = cp;
 						done = 1;
+					}
+					break;
+			case '>':	if (check4redir && !inAcommentline)	{
+						*cp++ = 0;
+						doredir = cp;
 					}
 					break;
 			default:	break;
@@ -182,6 +224,15 @@ loop:			/* this section handles multi-command lines, using a ';' */
 	for (argc = 0; argc < NARG; argc++)
 		argv[argc] = NULLCHAR;
 
+	if (check4redir && doredir != NULLCHAR)	{
+		/* output redirection found */
+		Command->rfile = skipwhite (doredir);
+		Command->record = fopen (Command->rfile, APPEND_TEXT);
+		if (Command->record == NULLFILE)	{
+			tprintf ("Can't open %s: %s\n", Command->rfile, SYS_ERRLIST(errno));
+			Command->rfile = NULLCHAR;
+		}
+	}
 	for (argc = 0; argc < NARG;) {
 		register int qflag = FALSE;
 		register int qflag2 = FALSE;
@@ -237,6 +288,7 @@ loop:			/* this section handles multi-command lines, using a ';' */
 			Command->ttystate.echo = 1;	/* turn character echo back on ! */
 			Kblocked = 0;	/* correct password, so unlock */
 			tputc ('\n');
+			redir_cleanup ();
 			return 0;
 		}
 #endif
@@ -297,12 +349,14 @@ multichk:
 		line = nextline;
 		goto loop;
 	}
+	redir_cleanup ();
 	return 0;
 
 
 errret:
 	if (nextline != NULLCHAR)
 		tprintf ("*** Didn't execute: %s\n", nextline);
+	redir_cleanup ();
 	return -1;
 }
 
@@ -316,6 +370,7 @@ char *argv[];
 void *p;
 {
 register struct cmds *cmdp;
+struct proc *pp;
 char **pargv;
 int found = 0;
 int i;
@@ -357,8 +412,9 @@ int i;
 
 		for (i = 0; i < argc; i++)
 			pargv[i] = strdup (argv[i]);
-		(void) newproc (cmdp->name, (unsigned) cmdp->stksize,
+		pp = newproc (cmdp->name, (unsigned) cmdp->stksize,
 			 (void (*)(int, void *, void *)) cmdp->func, argc, pargv, p, 1);
+		pp->ptype = cmdparse_newproc_type;
 		return (0);
 	}
 }

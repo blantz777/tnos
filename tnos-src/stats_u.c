@@ -1,41 +1,17 @@
 #include "global.h"
 #ifdef STATS_USE
 #include "stats.h"
+#include "stats_u.h"
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: stats_u.c,v 1.9 1996/12/23 22:44:37 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: stats_u.c,v 1.10 1997/07/31 00:44:20 root Exp root $";
 #endif
 
 long MiscUsers = 0;
 
 
-static struct use_stats	{
-	long	days;			/* days that stats are valid for */
-
-	/* these are each 2 element arrays, [0] is bbs, [1] is servers */
-	long	connects[2];		/* total cumulative connects */
-	long	dailyconnects[2];	/* total connects today */
-	long	usage[2];		/* total usage in 1/10 minute */
-
-	/* these are for daily and weekly stats - 2 element arrays, as before */
-	long	hourly[24][2];		/* hourly usage in 1/10 minute */
-	long	daily[7][2];		/* daily usage in 1/10 minute */
-	long	monthly[31][2];		/* day/month usage in 1/10 minute */
-	long	yearly[12][2];		/* month/year usage in 1/10 minute */
-
-	/* these are the current hour and day - not updated till period is complete */
-	long	hour[2];		/* current hour's usage in 1/10 minute */
-	long	day[2];			/* current day's usage in 1/10 minute */
-	long	month[2];		/* current month's usage in 1/10 minute */
-
-	/* last stats start time */
-	time_t	start;
-
-	/* last update time */
-	time_t	last;
-} usestats;
-
+static struct use_stats usestats;
 
 static const char usedailyhdr[] = "%10.10s%-34.34sSERVERS\n\n";
 static const char useweeklyhdr[] = "%15.15s%-38.38sSERVERS\n\n";
@@ -241,7 +217,15 @@ long count;
 void
 loadstats_use(void)
 {
-	loadstats ("usage", &usestats, &usestats.last);
+FILE *fp;
+char buffer[256];
+
+	sprintf (buffer, "%s/usage.dat", STATSDir);
+	fp = fopen (buffer, "r");
+	if (fp != NULLFILE)	{
+		(void) fread (&usestats, sizeof (struct use_stats), 1, fp);
+		(void) fclose (fp);
+	}
 }
 
 
@@ -251,25 +235,13 @@ savestats_use(void)
 FILE *fp;
 char buffer[256];
 
-	sprintf (buffer, "%s/usage", STATSDir);
+	sprintf (buffer, "%s/usage.dat", STATSDir);
 	fp = fopen (buffer, "w");
 	if (fp != NULLFILE)	{
-		kwait (NULL);
-		fprintf (fp, "Days: %ld\nConnects: %ld %ld\n",
-			usestats.days, usestats.connects[0], usestats.connects[1]);
-		fprintf (fp, "Dailyconnects: %ld %ld\n",
-			usestats.dailyconnects[0], usestats.dailyconnects[1]);
-		fprintf (fp, "Usage: %ld %ld\n", usestats.usage[0], usestats.usage[1]);
-		saveastat (fp, 24, &usestats.hourly[0][0], "Hourly");
-		saveastat (fp, 7, &usestats.daily[0][0], "Daily");
-		saveastat (fp, 31, &usestats.monthly[0][0], "Monthly");
-		saveastat (fp, 12, &usestats.yearly[0][0], "Yearly");
-		fprintf (fp, "Hour: %ld %ld\n", usestats.hour[0], usestats.hour[1]);
-		fprintf (fp, "Day: %ld %ld\n", usestats.day[0], usestats.day[1]);
-		fprintf (fp, "Month: %ld %ld\n", usestats.month[0], usestats.month[1]);
-		finishSavingStat (fp, &usestats.start);
+		fwrite (&usestats, sizeof (struct use_stats), 1, fp);
+		(void) fclose (fp);
 	} else
-		log (-1, "Can't open stats file '%s/usage'", STATSDir);
+		log (-1, "Can't open stats file '%s/usage.dat'", STATSDir);
 }
 
 
@@ -310,7 +282,7 @@ FILE *fp;
 			(int)(usestats.month[1] / 600L), (int) ((usestats.month[1] % 600L) / 10L), (int)(((usestats.month[1] % 600L) % 10L) * 6L));
 		rewind (fp);
 		(void) rdaemon (fp, NULLCHAR, NULLCHAR, "sysop", "Monthly Usage Stats", 'P', 0);
-		fclose (fp);
+		(void) fclose (fp);
 	}
 	usestats.month[0] = usestats.month[1] = 0;
 }

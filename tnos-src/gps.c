@@ -20,7 +20,7 @@
 #include "files.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: gps.c,v 1.18 1997/06/28 16:46:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: gps.c,v 1.20 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 #define GPSDIAG 1
@@ -139,7 +139,9 @@ void *p OPTIONAL;
 register struct iface *ifp;
 register struct asy *ap;
 char *response, *cp;
+#if 0
 int (*rawsave)(struct iface *,struct mbuf *);
+#endif
 
 	if((ifp = if_lookup(argv[1])) == NULLIF){
 		tcmdprintf(Badinterface,argv[1]);
@@ -163,7 +165,9 @@ int (*rawsave)(struct iface *,struct mbuf *);
 	tcmdprintf("GPS started on %s\n",argv[1]);
 
 	/* Save output handler and temporarily redirect output to null */
+#if 0
 	rawsave = ifp->raw;
+#endif
 	ifp->raw = bitbucket;
 	/* Suspend packet input drivers */
 	suspend(ifp->rxproc);
@@ -197,11 +201,11 @@ int (*rawsave)(struct iface *,struct mbuf *);
 			if (fp)	{
 				rewind (fp);
 				fwrite (fullbuf, 1, GPSMAXLEN, fp);
-				fclose (fp);
+				(void) fclose (fp);
 			}
 		}
 	}
-	/*lint -e527 */
+#if 0
 #ifdef GPSDIAG
 	pprintf("GPS shutting down\n", NULLCHAR);
 #endif
@@ -210,6 +214,7 @@ int (*rawsave)(struct iface *,struct mbuf *);
 	ifp->raw = rawsave;
 	resume(ifp->rxproc);
 	return 0;
+#endif
 }
 
 #ifdef MSDOS

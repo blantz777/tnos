@@ -53,7 +53,7 @@ were, I'd use the code I mentioned above.
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: wildmat.c,v 1.12 1997/05/31 14:44:58 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: wildmat.c,v 1.13 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 static int Star (const char *s, char *p, char **argv, int single);
@@ -108,7 +108,8 @@ int single;
 		switch(*p){
 		case '\\':
 			/* Literal match with following character; fall through. */
-			p++;		/*lint !e616 */
+			p++;
+			/* fall through */
 		default:
 		     /*   if(*s != *p)   */
 		     if (tolower(*s) != tolower(*p))

@@ -18,11 +18,6 @@
 #include <setjmp.h>
 #endif
 #ifdef UNIX
-/*lint -save -e553 */
-#if defined(BSD) && BSD >= 199306
-#define USE_QUAD_OFF_T
-#endif
-/*lint -restore */
 #ifdef BSD
 #undef BSD
 #endif
@@ -40,9 +35,10 @@
 #include "smtp.h"
 #include "dirutil.h"
 #include "session.h"
+#include "mailutil.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: smtpcli.c,v 1.30 1997/06/13 13:20:18 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: smtpcli.c,v 1.33 1997/09/07 21:18:28 root Exp root $";
 #endif
 
 #ifdef HOPPER
@@ -88,6 +84,7 @@ int SMTPnotify = 1;
 
 static struct smtpcli *cli_session[MAXSESSIONS];	/* queue of client sessions  */
 
+static int dorewritechk (int argc, char *argv[], void *p);
 static int dorewritetr (int argc, char *argv[], void *p);
 static void dosmtptick (int i, void *p1, void *p2);
 static void dosmtpkick (int i, void *p1, void *p2);
@@ -153,7 +150,7 @@ static struct cmds Smtpcmds[] =
 	{ "hopper",		dohopper,	0, 0, NULLCHAR },
 #endif
 	{ "kick",		smtpkick,	0, 0, NULLCHAR },
-	{ "kill",		dosmtpkill,	0, 2, "kill <jobnumber>" },
+	{ "kill",		dosmtpkill,	0, 2, "smtp kill <jobnumber>" },
 	{ "list",		dosmtplist,	0, 0, NULLCHAR },
 	{ "maxclients",		dosmtpmaxcli,	0, 0, NULLCHAR },
 	{ "mode",		setsmtpmode,	0, 0, NULLCHAR },
@@ -162,6 +159,7 @@ static struct cmds Smtpcmds[] =
 #ifdef	LZW
 	{ "reclzw",		doslzw,		0, 0, NULLCHAR },
 #endif
+	{ "rewritecheck",	dorewritechk,	0, 2, "smtp rewritecheck address" },
 	{ "rewritetrace",	dorewritetr,	0, 0, NULLCHAR },
 #ifdef	LZW
 	{ "sendlzw",		doclzw,		0, 0, NULLCHAR },
@@ -356,6 +354,23 @@ dosmtptrace (int argc, char *argv[], void *p OPTIONAL)
 
 
 static int
+dorewritechk (int argc OPTIONAL, char *argv[], void *p OPTIONAL)
+{
+int oldtrace;
+char *destination;
+
+	oldtrace = Rewritetrace;
+	Rewritetrace = 1;
+	destination = rewrite_address (argv[1], 0);
+	Rewritetrace = oldtrace;
+	tprintf ("Address '%s' rewrites to '%s'\n", argv[1], destination);
+	free (destination);
+	return 0;
+}
+
+
+
+static int
 dorewritetr (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setbool (&Rewritetrace, "Rewrite tracing", argc, argv);
@@ -381,16 +396,12 @@ FILE *fp;
 
 	flowsave = Current->flowmode;
 	Current->flowmode = 1;	/* Enable the more mechanism */
-#ifdef	TABS
-	tputs ("S\tJob   Size Date  Time  Host\t\tFrom\n");
-#else
 	tputs ("S     Job    Size  Date  Time Host                 From\n");
-#endif
 	(void) filedir (Mailqueue, 0, line);
 	while (line[0] != '\0') {
 		sprintf (tstring, "%s/%s", Mailqdir, line);
 		if ((fp = fopen (tstring, READ_TEXT)) == NULLFILE) {
-			tprintf ("Can't open %s: %s\n", tstring, sys_errlist[errno]);
+			tprintf ("Can't open %s: %s\n", tstring, SYS_ERRLIST(errno));
 			continue;
 		}
 		if ((cp = strrchr (line, '.')) != NULLCHAR)
@@ -414,20 +425,8 @@ FILE *fp;
 		rip (host);
 		(void) fgets (from, sizeof (from), fp);
 		rip (from);
-#ifdef	TABS
-#ifdef USE_QUAD_OFF_T
-		tprintf ("%c %7s %7qd %02d/%02d %02d:%02d %-20s %s\n\t",
-#else
-		tprintf ("%c %7s %7ld %02d/%02d %02d:%02d %-20s %s\n\t",
-#endif
-#else
-#ifdef USE_QUAD_OFF_T
-		tprintf ("%c %7s %7qd %02d/%02d %02d:%02d %-20s %s\n        ",
-#else
 		tprintf ("%c %7s %7ld %02d/%02d %02d:%02d %-20s %s\n        ",
-#endif
-#endif
-			 status, line, stbuf.st_size,
+			 status, line, (long) stbuf.st_size,
 			 tminfo->tm_mon + 1,
 			 tminfo->tm_mday,
 			 tminfo->tm_hour,
@@ -458,19 +457,21 @@ char *cp, c;
 
 	sprintf (s, "%s/%s.lck", Mailqdir, argv[1]);
 	cp = strrchr (s, '.');
-	if (!access (s, 0)) {
-		Current->ttystate.echo = Current->ttystate.edit = 0;
-		c = (char) keywait ("Warning, job is locked by SMTP. Remove (y/n)? ", 0);
-		Current->ttystate.echo = Current->ttystate.edit = 1;
-		if (c != 'y')
-			return 0;
+	if (cp != NULLCHAR)	{	/* shouldn't occur */
+		if (!access (s, 0)) {
+			Current->ttystate.echo = Current->ttystate.edit = 0;
+			c = (char) keywait ("Warning, job is locked by SMTP. Remove (y/n)? ", 0);
+			Current->ttystate.echo = Current->ttystate.edit = 1;
+			if (c != 'y')
+				return 0;
+			(void) unlink (s);
+		}
+		strcpy (cp, ".wrk");
+		if (unlink (s))
+			tprintf ("Job id %s not found\n", argv[1]);
+		strcpy (cp, ".txt");
 		(void) unlink (s);
 	}
-	strcpy (cp, ".wrk");	/*lint !e668 */
-	if (unlink (s))
-		tprintf ("Job id %s not found\n", argv[1]);
-	strcpy (cp, ".txt");	/*lint !e668 */
-	(void) unlink (s);
 	return 0;
 }
 
@@ -488,7 +489,7 @@ dotimer (int argc, char *argv[], void *p OPTIONAL)
 	Smtpcli_t.func = (void (*)(void *)) smtptick;	/* what to call on timeout */
 	Smtpcli_t.arg = NULL;	/* dummy value */
 	set_timer (&Smtpcli_t, atol (argv[1]) * 1000L);	/* set timer duration */
-	start_timer (&Smtpcli_t);	/* and fire it up */
+	start_detached_timer (&Smtpcli_t);	/* and fire it up */
 	return 0;
 }
 
@@ -552,7 +553,7 @@ static int Ssmtpcli = 0;
 	/* permit only one general purpose smtp client at a time */
 	if (!target) {
 		if (Ssmtpcli) {
-			start_timer (&Smtpcli_t);
+			start_detached_timer (&Smtpcli_t);
 			return;
 		} else
 			Ssmtpcli = 1;
@@ -596,13 +597,13 @@ static int Ssmtpcli = 0;
 
 		kwait (NULL);
 		if ((destaddr = mailroute (tmpstring)) == 0) {
-			fclose (wfile);
+			(void) fclose (wfile);
 			tcmdprintf ("** smtp: Unknown address %s\n", tmpstring);
 			rmlock (Mailqdir, prefix);
 			continue;
 		}
 		if (target != 0 && destaddr != target) {
-			fclose (wfile);
+			(void) fclose (wfile);
 			rmlock (Mailqdir, prefix);
 			continue;	/* Not the proper target of a kick */
 		}
@@ -615,12 +616,12 @@ static int Ssmtpcli = 0;
 					tcmdprintf ("smtp daemon: too many processes\n");
 #endif
 				log (-1, "smtp daemon: too many processes");
-				fclose (wfile);
+				(void) fclose (wfile);
 				rmlock (Mailqdir, prefix);
 				break;
 			}
 			if ((cb = newcb ()) == NULLSMTPCLI) {
-				fclose (wfile);
+				(void) fclose (wfile);
 				rmlock (Mailqdir, prefix);
 				kwait (NULL);
 				break;
@@ -632,7 +633,7 @@ static int Ssmtpcli = 0;
 				/* This system is already is sending mail lets not
 				* interfere with its send queue.
 				*/
-				fclose (wfile);
+				(void) fclose (wfile);
 				rmlock (Mailqdir, prefix);
 				continue;
 			}
@@ -642,7 +643,7 @@ static int Ssmtpcli = 0;
 		(void) fgets (from, LINELEN, wfile);	/* read from */
 		rip (from);
 		if ((jp = setupjob (cb, prefix, from)) == NULLJOB) {
-			fclose (wfile);
+			(void) fclose (wfile);
 			rmlock (Mailqdir, prefix);
 			del_session (cb);
 			break;
@@ -651,14 +652,14 @@ static int Ssmtpcli = 0;
 		while (wfile != NULLFILE && fgets (to, LINELEN, wfile) != NULLCHAR) {
 			rip (to);
 			if (addlist (&jp->to, to, DOMAIN, to) == NULLLIST) {
-				fclose (wfile);
+				(void) fclose (wfile);
 				wfile = NULLFILE;
 				del_session (cb);
 			}
 			kwait (NULL);
 		}
 		if (wfile != NULLFILE) {
-			fclose (wfile);
+			(void) fclose (wfile);
 			wfile = NULLFILE;
 		}
 #ifdef SMTPTRACE
@@ -676,7 +677,7 @@ static int Ssmtpcli = 0;
 	kwait (NULL);
 
 	/* Restart timer */
-	start_timer (&Smtpcli_t);
+	start_detached_timer (&Smtpcli_t);
 	Ssmtpcli = 0;
 	return;
 }
@@ -858,7 +859,7 @@ connected:
 			continue;
 		if (!filelength (fileno (cb->tfile))) {
 			log (-1, "Skipping null length SMTP data file");
-			fclose (cb->tfile);
+			(void) fclose (cb->tfile);
 			cb->tfile = NULLFILE;
 			(void) unlink (cb->tname);
 			(void) unlink (cb->wname);	/* unlink workfile */
@@ -982,7 +983,7 @@ quit:
 	}
 	close_s (cb->s);
 	if (cb->tfile != NULLFILE)
-		fclose (cb->tfile);
+		(void) fclose (cb->tfile);
 	cb->lock = 0;
 	del_session (cb);
 }
@@ -1007,7 +1008,7 @@ char tmp[80];
 				return;
 
 		(void) fstat (fileno (cb->tfile), &tstat);
-		fclose (cb->tfile);
+		(void) fclose (cb->tfile);
 		cb->tfile = NULLFILE;
 		if ((now - tstat.st_ctime) > (time_t) (Sdtimer * 3600L)) {
 			sprintf (tmp, " >>> Your message could not be delivered for %d hour(s); giving up!", Sdtimer);
@@ -1089,7 +1090,7 @@ FILE *infile;
 		return;
 	/*	mdaemon(infile,cb->jobq->from,cb->errlog,1);	*/
 	(void) mdaemon (infile, "sysop", cb->errlog, 1);
-	fclose (infile);
+	(void) fclose (infile);
 }
 
 
@@ -1180,7 +1181,7 @@ register struct smtp_job *p1, *p2;
 	p1 = (struct smtp_job *) callocw (1, sizeof (struct smtp_job));
 
 	p1->from = strdup (from);
-	strcpy (p1->jobname, id);
+	strncpy (p1->jobname, id, 9);
 	/* now add to end of jobq */
 	if ((p2 = cb->jobq) == NULLJOB)
 		cb->jobq = p1;
@@ -1321,7 +1322,7 @@ int lastlineCR = 1;
 		lastlineCR = (cb->buf[strlen (cb->buf) - 1] == '\n');
 		kwait (NULL);
 	}
-	fclose (cb->tfile);
+	(void) fclose (cb->tfile);
 	cb->tfile = NULLFILE;
 	/* Send the end-of-message command */
 	if (lastlineCR)

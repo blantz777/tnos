@@ -24,7 +24,7 @@ extern int poplzw;
  
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pop3cli.c,v 1.13 1996/09/29 14:20:24 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: pop3cli.c,v 1.15 1997/09/07 21:18:28 root Exp root $";
 #endif
 
 void
@@ -55,7 +55,7 @@ int lzwmode, lzwbits;
 		/* No IP address found */
 		if (Mailtrace >= 1)
 			log (-1, "POP3 can't resolve host '%s'", np->hostname);
-		start_timer (&np->timer);
+		start_detached_timer (&np->timer);
 		return;
 	}
 
@@ -154,7 +154,7 @@ int lzwmode, lzwbits;
 
 		if (copymail (buf, TLINELEN, wfp, np->mailbox) == -1)
 			goto quit;
-		fclose (wfp);
+		(void) fclose (wfp);
 
 		usprintf (s,"DELE %d\n", i);
 		if (mailresponse (s, buf, "DELE" ) == -1 || buf[0] == '-')
@@ -177,8 +177,8 @@ quit:
 	close_s (s);
 
 	if (wfp != NULLFILE)		/*lint !e644 */
-		fclose (wfp);
-	start_timer (&np->timer);
+		(void) fclose (wfp);
+	start_detached_timer (&np->timer);
 }
 
 

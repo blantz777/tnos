@@ -6,10 +6,8 @@
 #include "hardware.h"
 #include "socket.h"
 
-#ifdef __FreeBSD__
 #ifndef O_SYNC
 #define O_SYNC 0
-#endif
 #endif
 
 int FIFOout = -1;

@@ -10,7 +10,7 @@
 #include "files.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: crontab.c,v 1.16 1997/01/19 21:13:05 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: crontab.c,v 1.18 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 #ifdef CRONTAB
@@ -153,7 +153,7 @@ char buffer[1024 + 9], *cp;
 					(void) cmdparse (Cmds, buffer, NULL);
 			}
 		}
-		fclose (fp);
+		(void) fclose (fp);
 	}
 	if (argv)
 		tprintf ("Crontab loaded!\n");
@@ -197,9 +197,11 @@ void *p OPTIONAL;
 	chname (Curproc, "Cron server");
 	CRONactive = Curproc->output;
 	(void) docronload (1, (char **)0, (void *)0);
+
+	server_disconnect_io ();
 	while (CRONactive != -1)	{
-		processcrontab ();
 		(void) kpause (60000);
+		processcrontab ();
 	}
 	return 0;
 }
@@ -326,7 +328,7 @@ char *argv[];
 struct crontab *c;
 int i;
 
-	c = (struct crontab *) calloc (1, sizeof (struct crontab));
+	c = (struct crontab *) callocw (1, sizeof (struct crontab));
 	if (c != NULLCRONTAB)	{
 		parsesegment (c->minute, 60, argv[0], 0, (char **)0);
 		parsesegment (c->hour, 24, argv[1], 0, (char **)0);

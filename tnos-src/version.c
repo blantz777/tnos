@@ -14,10 +14,10 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: version.c,v 1.24 1997/05/24 22:13:29 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: version.c,v 1.26 1997/09/07 00:31:16 root Exp root $";
 #endif
 
-#ifdef MAKEELF
+#ifdef __ELF__
 #define ELF "/ELF"
 #else
 #define ELF ""
@@ -27,6 +27,7 @@ static char rcsid[] OPTIONAL = "$Id: version.c,v 1.24 1997/05/24 22:13:29 root E
 char Version[] = "KO4KS-TNOS/Unix v"VERSION""ELF;
 char shortversion[] = "TNOS"VERSION"/U";
 char statversion[] = " TNOS/U v"VERSION" [%2d] ";
+char statversion_flow[] = " TNOS/U v"VERSION" >%2d< ";
 #else
 #ifndef OPTIONAL
 #define OPTIONAL
@@ -34,6 +35,7 @@ char statversion[] = " TNOS/U v"VERSION" [%2d] ";
 char Version[] = "KO4KS-TNOS v"VERSION;
 char shortversion[] = "TNOS"VERSION;
 char statversion[] = " TNOS v"VERSION" [%2d] ";
+char statversion_flow[] = " TNOS v"VERSION" >%2d< ";
 #endif
 
 #if !defined(VERSION_ON_FILE) || defined(VERSION_FILE_BUILD)
@@ -58,14 +60,18 @@ char Version2[] = "This version by Brian A. Lantz, KO4KS\n";
 char Tnosversion[] = "               T  N  O  S    -  Tampa Network Operating System\n                           "STATE" version "VERSION""ELF"\n"TRAILER"\n";
 
 #if defined(ALLCMD) || defined(VERSION_ON_FILE)
+extern void tdisplay_map (void);
+
 int
 doversion(int argc, char *argv[], void *p OPTIONAL)
 {
 #if defined(VERSION_ON_FILE) && !defined(VERSION_FILE_BUILD)
 	if (argc > 1 && tolower (argv[1][0]) == 's')	/* short version */
 		tprintf ("TNOS %s\n", Version);
-	else
+	else	{
 		(void) DisplayFile (VersionFile,Curproc->output);
+		tdisplay_map ();
+	}
 #else
 int k;
 
@@ -380,6 +386,12 @@ int k;
 	tputs("     SQL server support                ");
 	k++;
 #endif
+#ifdef NODECALL
+	if (!(k % 2))
+		tputs("\n");
+	tputs("     TNODE application                 ");
+	k++;
+#endif
 /*lint +e774 */
 	tputs("\n");
 
@@ -475,7 +487,11 @@ int k;
 #endif /* EAGLE */
 
 #ifdef ETHER
+#ifndef linux
     tputs("Generic ethernet driver\n");
+#else
+    tputs("Linux Kernel ethernet driver\n");
+#endif
 #endif /* ETHER */
 
 #ifdef HAPN
@@ -522,7 +538,7 @@ int k;
     tputs("Linux/Unix/POSIX modifications by Brandon S. Allbery & Brian A. Lantz\n");
 #endif
 #ifdef __bsdi__
-    tputs("BSD/OS modifications by Dave VK2KFU and Kirk VE6KIK\n");
+    tputs("Initial BSD/OS modifications by Dave VK2KFU and Kirk VE6KIK\n");
 #endif
 
 #ifdef MONITOR

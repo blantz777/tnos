@@ -68,17 +68,21 @@ struct fbbpacket {
      long   fwdfileindex;
 };
 
+
+#define FWDFILELEN 132
+
 /* A forward entry */
 struct fwd {
     struct mbx *m;
     FILE *fwdfile;
+    int	sentThisArea;
 #ifdef FBBFWD
     char                *tmpBuffer;
     struct fbbpacket    *msglst;
     char                savefsline[MBXLINE+1];
     char                line[MBXLINE+1];
-    char                iFile[132];
-    char                oFile[132];
+    char                iFile[FWDFILELEN];
+    char                oFile[FWDFILELEN];
     struct lzhufstruct  *lzhuf;
 #endif
 #ifdef XFWD
@@ -114,7 +118,7 @@ extern struct subchan *subchannels;
 #include "hardware.h"
 #endif
 
-#if defined(XFWD) || defined(FBBFWD)
+#ifdef MBFWD
 extern int FWDareatrace;
 #endif
 

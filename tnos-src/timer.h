@@ -5,6 +5,7 @@
 #include "global.h"
 #endif
 
+
 /* Software timers
  * There is one of these structures for each simulated timer.
  * Whenever the timer is running, it is on a linked list
@@ -19,6 +20,8 @@
  * place.
  */
 struct timer {
+	short magic1;		/* for sanity checking */
+#define TIMER_MAGIC1	0x1234
 	struct timer *next;	/* Linked-list pointer */
 	int32 duration;		/* Duration of timer, in ticks */
 	int32 expiration;	/* Clock time at expiration */
@@ -28,12 +31,17 @@ struct timer {
 #define	TIMER_STOP	0
 #define	TIMER_RUN	1
 #define	TIMER_EXPIRE	2
+	void  *theproc;		/* Process owning the timer
+				   (actually a struct proc *) */
+	short magic2;		/* for sanity checking */
+#define TIMER_MAGIC2	0x4321
 };
 #define	NULLTIMER	(struct timer *)0
-#define	MAX_TIME	(int32)4294967295	/* Max long integer */
+
 #ifndef	MSPTICK
-#define	MSPTICK		55		/* Milliseconds per tick */
+#define	MSPTICK		20		/* Milliseconds per tick */
 #endif
+
 /* Useful user macros that hide the timer structure internals */
 #define	dur_timer(t)	((t)->duration*MSPTICK)
 #define	run_timer(t)	((t)->state == TIMER_RUN)
@@ -46,6 +54,7 @@ void kalarm (int32 ms);
 int32 read_timer (struct timer *t);
 void set_timer (struct timer *t,int32 x);
 void start_timer (struct timer *t);
+void start_detached_timer (struct timer *t);
 void stop_timer (struct timer *timer);
 char *tformat (int32 t);
 int32 rdclock (void);

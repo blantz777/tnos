@@ -27,9 +27,10 @@
 #include "lzw.h"
 #endif
 #include "x.h"
+#include "domain.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: convers.c,v 1.31 1997/05/24 12:51:49 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: convers.c,v 1.33 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 extern char stars[];
@@ -55,10 +56,10 @@ int Sconv = -1;
 static int ConvNet0 = 0;
 static int ConvHeader = 0;
 static int TimeStamp = 0;
-extern char Chostname[];
-extern char CConsole[];
 extern char shortversion[];
 extern char *Months[];		/*lint !e15 * in smtpserv.c */
+static int Conv_mutex = TNOS_MUTEX_UNLOCKED;
+static int Group_mutex = TNOS_MUTEX_UNLOCKED;
 
 #define PREFIXLEN 10
 #define CONVLINELEN   79
@@ -81,9 +82,8 @@ static char cnumber[] = "* range 0..%d.\n";
 
 
 static char trailer[] = "***\n";
-static char noinfo[] = "No additional information available\n";
+static char noinfo[] = "No additional information available";
 static char sysinfoheader[] = "%sSystem Information for: %s - email to sysop@%s\n";
-static char string15[] = "%*s %15s";
 static char msgtext[] = "<*%s*>: %s\n";
 static char theysigned[] = "%s%s signed o%s at %s.\n";
 static char theyswitched[] = "%s%s switched to channel %d at %s.\n";
@@ -157,7 +157,9 @@ static char online[] = "%sThere are %d users online\n";
 static char groupsavail[] = "%sThere %s %d group%s available\n";
 static char colorstatus[] = "%sCurrently ANSI Color graphics are O%s\n";
 static char personalset[] = "%sPersonal data set to: %s\n";
+#ifdef ALLSERV
 static char quotebanner[] = "*** Quote of the day:\n";
+#endif
 static char whobanner[] = "%s             %s  %s Personal\n";
 static char rollstr[] = "%s'%s' has rolled a %d and a %d for a total of %d! %s";
 static char cutstr[] = "%s'%s' has cut the deck and selected the %s of %s! %s";
@@ -251,9 +253,10 @@ struct convection {
 #define FEATURE_NICK    32	/* n - "TNOS Nickname extensions" */
 	/* This buffer is only needed for local users; a lot of space is wasted
 	 * for users from other hosts (256 bytes per user!). Fixed 930728 - WG7J
-	 * char ibuf[LINELEN];
+	 * char ibuf[INBUFLEN];
 	 */
 	char *ibuf;		/* Input buffer */
+	char *ibufpt;		/* 2nd buffer pointer, for parsing command line */
 	int received;		/* Number of bytes received */
 	int xmitted;		/* Number of bytes transmitted */
 	int paged;		/* Last channel invited to (paged) */
@@ -388,7 +391,6 @@ static void channel_command (struct convection * cp);
 static void uptime_command (struct convection * cp);
 static int gatekeeper (struct convection * cp, int channel);
 static void accept_command (struct convection * cp);
-static char *skipone (char *cptr, int times);
 static void help_command (struct convection * cp);
 static void cstat_command (struct convection * cp);
 static void news_command (struct convection * cp);
@@ -411,7 +413,9 @@ static int isrosedigit (char c);
 static char *getVia (char *call);
 int CountConfUsers (void);
 static int CountConfGroups (void);
+#ifdef ALLSERV
 static void quote_command (struct convection * cp);
+#endif
 static void who_command (struct convection * cp);
 static void whois_command (struct convection * cp);
 static void realname_command (struct convection * cp);
@@ -436,15 +440,15 @@ static void h_umsg_command (struct convection * cp);
 static void h_bump_command (struct convection * cp);
 static void h_user_command (struct convection * cp);
 static void gname_command (struct convection * cp, char *cptr);
-static void assignnet_command (struct convection * cp, char *cptr);
-static void bumpnet_command (struct convection * cp, char *cptr);
+static void assignnet_command (struct convection * cp);
+static void bumpnet_command (struct convection * cp);
 static void process_question (int channel, char type, char *name, const char *cptr);
 static void question_command (struct convection * cp, char *cptr);
 static void log_command (struct convection * cp, char *cptr);
 static void nonet_command (struct convection * cp);
-static void gpassword_command (struct convection * cp, char *cptr);
+static void gpassword_command (struct convection * cp, char *cptr, int disableit);
 static void gprivate_command (struct convection * cp, char *cptr);
-static void group_command (struct convection * cp, char *cptr);
+static void group_command (struct convection * cp);
 static void smiley_command (struct convection * cp);
 
 #ifdef SAMCALLB
@@ -522,6 +526,11 @@ extern char *confMOTD;
 extern char Ccall[AXALEN], Calias[AXALEN];
 extern time_t StartTime;
 
+static void setparamptr (struct convection *cp, char *str);
+static char *getparam (struct convection *cp);
+static char *getparamline (struct convection *cp);
+
+
 static int docfilter (int argc, char *argv[], void *p);
 static int doconvconsole (int argc, char *argv[], void *p);
 static int dochostname (int argc, char *argv[], void *p);
@@ -587,6 +596,38 @@ int
 doconvers (int argc, char *argv[], void *p)
 {
 	return subcmd (Ccmds, argc, argv, p);
+}
+
+
+
+void setparamptr (struct convection *cp, char *str)
+{
+	cp->ibufpt = str;
+}
+
+
+/*---------------------------------------------------------------------------*/
+
+char *
+getparamline (struct convection *cp)
+{
+	cp->ibufpt = skipwhite (cp->ibufpt);
+	return cp->ibufpt;
+}
+
+
+/*---------------------------------------------------------------------------*/
+
+char *getparam (struct convection *cp)
+{
+char *arg;
+
+	cp->ibufpt = skipwhite (cp->ibufpt);
+	arg = cp->ibufpt;
+	cp->ibufpt = skipnonwhite (cp->ibufpt);
+	if (*(cp->ibufpt))
+		*(cp->ibufpt)++ = '\0';
+	return arg;
 }
 
 
@@ -772,8 +813,7 @@ doconfmotd (int argc, char *argv[], void *p OPTIONAL)
 	else {
 		if (confMOTD != NULL)
 			free (confMOTD);
-		confMOTD = mallocw (strlen (argv[1]) + 1);
-		strcpy (confMOTD, argv[1]);
+		confMOTD = strdup (argv[1]);
 	}
 	return 0;
 }
@@ -790,9 +830,7 @@ dosysinfo (int argc, char *argv[], void *p OPTIONAL)
 	else {
 		if (mysysinfo != NULL)
 			free (mysysinfo);
-		mysysinfo = mallocw (strlen (argv[1]) + 2);
-		strcpy (mysysinfo, argv[1]);
-		strcat (mysysinfo, "\n");
+		mysysinfo = strdup (argv[1]);
 	}
 	return 0;
 }
@@ -884,7 +922,7 @@ struct permlink *pl;
 	pl->waittime = 30;	/* 2nd after 1 minute */
 
 	if (!Linker)
-		Linker = newproc ("Clinker", 1024, connect_permlinks, 0, 0, NULL, 0);
+		Linker = newproc ("Converse linker", 1024, connect_permlinks, 0, 0, NULL, 0);
 
 	return 0;
 }
@@ -984,8 +1022,14 @@ conv1 (int argc, char *argv[], void *p OPTIONAL)
 {
 int port;
 
-	if (!Chostname[0] && Hostname)
-		strncpy (Chostname, Hostname, CNAMELEN);
+	Conv_mutex = TNOS_MUTEX_UNLOCKED;
+	Group_mutex = TNOS_MUTEX_UNLOCKED;
+	if (!Chostname[0])	{
+		if (Hostname)
+			strncpy (Chostname, Hostname, CNAMELEN);
+		else
+			strcpy (Chostname, "localhost");
+	}
 	port = (argc > 1) ? atoi (argv[1]) : IPPORT_CONVERS;
 	(void) installserver (argc, argv, &Sconv, "Conference listener", port,
 		INADDR_ANY, conversd, conv_incom, 1024, NULL);
@@ -1087,11 +1131,13 @@ time_t currtime;
 	cp->maxq = UMaxQ;	/* Maximum qlimit for user */
 	cp->flags = CLOSE_SOCK + USE_SOUND;	/* close on exit, by default */
 	cp->time = currtime;
-	cp->next = convections;
 	cp->paged = -1;
 	cp->net = -1;
 	cp->features = 0;
+	kmutex_lock (&Conv_mutex);
+	cp->next = convections;
 	convections = cp;
+	kmutex_unlock (&Conv_mutex);
 	return cp;
 }
 
@@ -1126,7 +1172,9 @@ register struct permlink *p;
 struct sockaddr_in cport;
 time_t currtime;
 struct destination *d;
+char buffer[256];
 
+	server_disconnect_io ();
 	for ( ; ; ) {
 		kpause (15000L);
 		currtime = time (&currtime);
@@ -1168,7 +1216,8 @@ struct destination *d;
 				continue;
 			}
 			p->fd = s;
-			if (newproc ("permlink", 2048, conv_incom, s, 0, NULL, 0) == NULLPROC) {
+			sprintf (buffer, "permlink: %s", inet_ntoa (p->addr));
+			if (newproc (buffer, 2048, conv_incom, s, 0, NULL, 0) == NULLPROC) {
 				(void) shutdown (s, 2);	/* blow it out of the water :-) */
 				close_s (s);
 			}
@@ -1366,14 +1415,17 @@ static void
 send_msg_to_user (const char *fromname, const char *toname, const char *text)
 {
 register struct convection *p;
+char buff2[INBUFLEN];
 
+	strncpy (buff2, text, INBUFLEN);
+	rip (buff2);
 	for (p = convections; p; p = p->next) {
 		kwait (NULL);
 		if (p->type == CT_USER && (!strcmpi (p->name, toname) || !strcmpi (p->nickname, toname)))
 			if (p->via) {
 				if (!p->via->locked) {
 					p->via->xmitted += usprintf (p->via->fd,
-						umsgstr, fromname, toname, text);
+						umsgstr, fromname, toname, buff2);
 					p->via->locked = 1;
 				}
 			} else {
@@ -1385,10 +1437,10 @@ register struct convection *p;
 						currtime = time (&currtime);
 						convcolorchange (p, INFOCOLORS);
 						sprintf (buffer, (TimeStamp) ? timestampfmt : nontimestampfmt, fromname, timestring (currtime));
-						p->xmitted += usprintf (p->fd, fullstr, formatline (buffer, text));
+						p->xmitted += usprintf (p->fd, fullstr, formatline (buffer, buff2));
 					} else {
 						convcolorchange (p, SYSCOLORS);
-						p->xmitted += usprintf (p->fd, fullstrcr, text);
+						p->xmitted += usprintf (p->fd, fullstrcr, buff2);
 					}
 					p->locked = 1;
 				}
@@ -1405,12 +1457,20 @@ char buffer[8 + (NAMELEN * 2)];
 register struct convection *p;
 register struct group *gp;
 time_t currtime;
+char buff2[INBUFLEN];
+
+	strncpy (buff2, text, INBUFLEN);
+	rip (buff2);
 
 	currtime = time (&currtime);
 	sprintf (buffer, (TimeStamp) ? timestampfmt2 : nontimestampfmt2, fromname, timestring (currtime));
 	gp = find_group (channel);
-	if (gp && gp->logfile)
-		fprintf (gp->logfile, fullstr, (!strcmp (fromname, conversd)) ? text : formatline (buffer, text));
+	if (gp && gp->logfile)	{
+		if (!strcmp (fromname, conversd))
+			fprintf (gp->logfile, fullstrcr, buff2);
+		else
+			fprintf (gp->logfile, fullstr, formatline (buffer, buff2));
+	}
 
 	for (p = convections; p; p = p->next) {
 		kwait (NULL);
@@ -1419,7 +1479,7 @@ time_t currtime;
 				if (!p->via->locked) {
 					if ((p->via->features & FEATURE_NICK) || !strchr (fromname, ':'))
 						p->via->xmitted += usprintf (p->via->fd,
-							cmsgstr, fromname, channel, text);
+							cmsgstr, fromname, channel, buff2);
 					else {
 						char *cp2;
 						char *ctmp = strdup (fromname);
@@ -1428,7 +1488,7 @@ time_t currtime;
 						if (cp2)
 							*cp2 = 0;
 						p->via->xmitted += usprintf (p->via->fd,
-							cmsgstr, ctmp, channel, text);
+							cmsgstr, ctmp, channel, buff2);
 						free (ctmp);
 					}
 					p->via->locked = 1;
@@ -1436,10 +1496,10 @@ time_t currtime;
 			} else {
 				if (!p->locked) {
 					convcolorchange (p, TEXTCOLORS);
-					p->xmitted += usprintf (p->fd, fullstr,
-						(!strcmp (fromname, conversd)) ? text : formatline (buffer, text));
-					if (!strcmp (fromname, conversd) && !strchr (text, '\n'))
-						p->xmitted += usprintf (p->fd, "\n");
+					if (!strcmp (fromname, conversd))
+						p->xmitted += usprintf (p->fd, fullstrcr, buff2);
+					else
+						p->xmitted += usprintf (p->fd, fullstr, formatline (buffer, buff2));
 					p->locked = 1;
 					usflush (p->fd);
 				}
@@ -1538,8 +1598,7 @@ register struct convection *p;
 char *s, tmpbuff[2048];
 char buf[(NAMELEN * 2) + 2];
 
-	s = cp->ibuf;
-	s = skipone (s, 1);
+	s = getparamline (cp);
 	getTXname (cp, buf);
 	sprintf (tmpbuff, "*** %s@%s channel %d calling CQ %s", buf, cp->host, cp->channel, s);
 	for (p = convections; p; p = p->next) {
@@ -1658,12 +1717,11 @@ struct group *gp;
 static void
 channel_command (struct convection *cp)
 {
-char s[7];
+char *s;
 int newchannel, oldchannel;
 
-	s[0] = '\0';
-	sscanf (cp->ibuf, "%*s %6s", s);
-	if (s[0] == '\0') {
+	s = getparam (cp);
+	if (*s == '\0') {
 		convcolorchange (cp, SYSCOLORS);
 		cp->xmitted += usprintf (cp->fd, youare, stars, empty, cp->channel);
 		return;
@@ -1699,36 +1757,9 @@ accept_command (struct convection *cp)
 		cp->xmitted += usprintf (cp->fd, "??? %s\n", channelstr);
 	} else {
 		sprintf (cp->ibuf, "/c %d", cp->paged);
+		setparamptr (cp, &cp->ibuf[3]);
 		channel_command (cp);
 	}
-}
-
-
-
-static char *
-skipone (char *cptr, int times)
-{
-int k;
-
-	if (cptr) {
-		k = (int) (strlen (cptr) - 1);
-#ifndef TNOS_68K
-		if (cptr[k] == '\n') {
-#else
-		if (cptr[k] == '\l') {
-#endif
-			cptr[k] = 0;
-			if (cptr[k - 1] == '\r')
-				cptr[k - 1] = 0;
-		}
-		do {
-			while (*cptr && *cptr != ' ')
-				cptr++;
-			while (*cptr && *cptr == ' ')
-				cptr++;
-		} while (--times);
-	}
-	return (cptr);
 }
 
 
@@ -1741,8 +1772,7 @@ char *cptr;
 char const *file2open = 0;
 
 	(void) sockblock (cp->fd, SOCK_BLOCK);
-	cptr = cp->ibuf;
-	cptr = skipone (cptr, 1);
+	cptr = getparam (cp);
 
 	file2open = (tolower (*cptr) != 'n') ? ConfHlp : (tolower (cptr[2]) == 'w') ? ConfNews : NetControlHlp;
 	convcolorchange (cp, INFOCOLORS);
@@ -1763,6 +1793,7 @@ static void
 news_command (struct convection *cp)
 {
 	strcpy (cp->ibuf, "h news");
+	setparamptr (cp, &cp->ibuf[2]);
 	help_command (cp);
 }
 
@@ -1772,16 +1803,13 @@ static void
 invite_command (struct convection *cp)
 {
 struct group *gp;
-char toname[NAMELEN + 1], chk[4], *cptr, *cp2;
+char *toname, *chk, *cp2;
 
-	chk[0] = toname[0] = '\0';
-	sscanf (cp->ibuf, "%*s %16s %3s", toname, chk);
-	cptr = chk;
-	if (chk[0]) {
-		cptr = cp->ibuf;
-		cptr = skipone (cptr, 2);
-		cptr[51] = 0;
-	}
+	toname = getparam (cp);
+	chk = getparamline (cp);
+	if (*chk)
+		chk[51] = 0;
+
 	if (*toname) {
 		if ((cp2 = strchr (toname, '@')) != NULLCHAR)
 			*cp2 = '\0';
@@ -1790,7 +1818,7 @@ char toname[NAMELEN + 1], chk[4], *cptr, *cp2;
 			convcolorchange (cp, SYSCOLORS);
 			cp->xmitted += usprintf (cp->fd, noinvite, stars, privatestr, netcontrolstr);
 		} else
-			send_invite_msg (cp->name, toname, cp->channel, cptr);
+			send_invite_msg (cp->name, toname, cp->channel, chk);
 	}
 }
 
@@ -1939,11 +1967,10 @@ cstat_command (struct convection *cp)
 static void
 links_command (struct convection *cp)
 {
-char host[64];
+char *host;
 struct convection *p;
 
-	host[0] = '\0';
-	sscanf (cp->ibuf, "%*s %63s", host);
+	host = getparam (cp);
 	if (*host && stricmp (host, Chostname)) {
 		for (p = convections; p; p = p->next)
 			if (p->type == CT_HOST)
@@ -1960,10 +1987,10 @@ struct convection *p;
 static void
 h_link_command (struct convection *cp)
 {
-char name[64], host[64], buffer[100];
+char *name, *host, buffer[100];
 
-	host[0] = name[0] = 0;
-	sscanf (cp->ibuf, "%*s %63s %63s", name, host);
+	name = getparam (cp);
+	host = getparam (cp);
 	if (stricmp (host, Chostname))
 		return;
 	sprintf (buffer, "*** Links at %s", Chostname);
@@ -1979,14 +2006,12 @@ char name[64], host[64], buffer[100];
 static void
 msg_command (struct convection *cp)
 {
-char toname[NAMELEN + 1], *text;
+char *toname, *text;
 register struct convection *p;
 char buf[(NAMELEN * 2) + 2];
 
-	toname[0] = '\0';
-	sscanf (cp->ibuf, "%*s %16s", toname);
-	text = &cp->ibuf[0];
-	text = skipone (text, 2);
+	toname = getparam (cp);
+	text = getparamline (cp);
 
 	if (!*text)
 		return;
@@ -2026,10 +2051,9 @@ int numgroups;
 static void
 color_command (struct convection *cp)
 {
-char dummy[8];
+char *dummy;
 
-	dummy[0] = 0;
-	sscanf (cp->ibuf, "%*s %6s", dummy);
+	dummy = getparam (cp);
 	if (*dummy) {
 		if (!stricmp (dummy, "on"))
 			cp->flags |= USE_COLOR;
@@ -2061,7 +2085,7 @@ int found = 0;
 	newname = (char *) mallocw (strlen (ConfInfo) + 5);
 	sprintf (newname, "%s.new", ConfInfo);
 	if ((new = fopen (newname, CREATE_TEXT)) == NULLFILE) {
-		fclose (old);
+		(void) fclose (old);
 		free (newname);
 		return;
 	}
@@ -2093,8 +2117,8 @@ int found = 0;
 		do {
 			fputs (cp->ibuf, new);
 		} while (fgets (cp->ibuf, LINELEN, old) != NULLCHAR);
-	fclose (new);
-	fclose (old);
+	(void) fclose (new);
+	(void) fclose (old);
 	unlink (ConfInfo);
 	(void) rename (newname, ConfInfo);
 	free (newname);
@@ -2121,25 +2145,28 @@ FILE *fp;
 		if (fgets (cp->ibuf, LINELEN, fp) != NULL) {
 			if (!strnicmp (cp->ibuf, " nick", 5)) {
 				/* Found nickname data ! */
-				*(cp->ibuf) = '/';
+				setparamptr (cp, &cp->ibuf[1]);
+				(void) getparam (cp);
 				nickname_command (cp);
 				(void) fgets (cp->ibuf, LINELEN, fp);
 			}
 			if (!strnicmp (cp->ibuf, " pers", 5)) {
 				/* Found personal data ! */
-				*(cp->ibuf) = '/';
+				setparamptr (cp, &cp->ibuf[1]);
+				(void) getparam (cp);
 				personal_command (cp);
 				(void) fgets (cp->ibuf, LINELEN, fp);
 			}
 			if (!strnicmp (cp->ibuf, " color", 6)) {
 				/* Found color data ! */
-				*(cp->ibuf) = '/';
+				setparamptr (cp, &cp->ibuf[1]);
+				(void) getparam (cp);
 				color_command (cp);
 			}
 			cp->xmitted += usprintf (cp->fd, welcomeback, stars, cp->nickname);
 		}
 	}
-	fclose (fp);
+	(void) fclose (fp);
 	return;
 }
 
@@ -2149,19 +2176,22 @@ static void
 name_command (struct convection *cp)
 {
 int newchannel;
-char dummy[8];
+char *dummy, *name;
 
-	cp->name[0] = dummy[0] = '\0';
-	sscanf (cp->ibuf, "%*s %16s %6s", cp->name, dummy);
-	if (dummy[0])
+	name = getparam (cp);
+	if (!*name)
+		return;
+
+	dummy = getparam (cp);
+	if (*dummy)
 		newchannel = atoi (dummy);
 	else
 		newchannel = CChannel;
 	
-	if (!*cp->name)
-		return;
-	strncpy (cp->nickname, cp->name, NAMELEN);
+	strncpy (cp->name, name, NAMELEN);
+	strncpy (cp->nickname, name, NAMELEN);
 	(void) strlwr (cp->name);
+
 	strncpy (cp->host, Chostname, NAMELEN);
 	cp->type = CT_USER;
 	cp->channel = (newchannel == -1) ? CChannel : newchannel;
@@ -2182,8 +2212,8 @@ compressed_command (struct convection *cp)
 char *cp2;
 struct usock *up;
 
-	if ((cp2 = strchr (cp->ibuf, ' ')) != NULLCHAR) {
-		cp2++;
+	cp2 = getparam (cp);
+	if (*cp2) {
 		if (*cp2 == 'o' || *cp2 == 'O') {	/* There is an argument */
 			if (cp2[1] == 'f' || cp2[1] == 'F')	/* Turn it off */
 				cp->flags &= ~USE_LZW;
@@ -2210,8 +2240,8 @@ sounds_command (struct convection *cp)
 {
 char *cp2;
 
-	if ((cp2 = strchr (cp->ibuf, ' ')) != NULLCHAR) {
-		cp2++;
+	cp2 = getparam (cp);
+	if (*cp2) {
 		if (*cp2 == 'o' || *cp2 == 'O') {	/* There is an argument */
 			if (cp2[1] == 'f' || cp2[1] == 'F')	/* Turn it off */
 				cp->flags &= ~USE_SOUND;
@@ -2315,8 +2345,7 @@ hosts_command (struct convection *cp)
 {
 char *dest;
 
-	dest = cp->ibuf;
-	dest = skipone (dest, 1);
+	dest = getparam (cp);
 	cp->xmitted += ShowConfDest (cp->fd, dest, cp->name);
 	if (!*dest)
 		cp->xmitted += usprintf (cp->fd, "%s\n", stars);
@@ -2328,10 +2357,9 @@ char *dest;
 static void
 personal_command (struct convection *cp)
 {
-	char *cptr;
+char *cptr;
 
-	cptr = cp->ibuf;
-	cptr = skipone (cptr, 1);
+	cptr = getparamline (cp);
 	if (*cptr) {
 		if (cp->data)
 			free (cp->data);
@@ -2354,15 +2382,13 @@ int nonick = 0, err = 0;
 	convcolorchange (cp, SYSCOLORS);
 	if (tolower (cp->ibuf[2]) == 'o') {
 		nonick = 1;
-		strcpy (cp->nickname, cp->name);
+		strncpy (cp->nickname, cp->name, NAMELEN);
 	} else {
-		char new[NAMELEN];
-
-		new[0] = '\0';
-		sscanf (cp->ibuf, string15, new);
+		char *new;
+		new = getparam (cp);
 		if (*new)
 			if (strcmp (new, systemstr))
-				strcpy (cp->nickname, new);
+				strncpy (cp->nickname, new, NAMELEN);
 			else {
 				cp->xmitted += usprintf (cp->fd, nicknamestr, stars, nicknmstr, "can't be ", new);
 				err = 1;
@@ -2379,7 +2405,7 @@ int nonick = 0, err = 0;
 static void
 password_command (struct convection *cp)
 {
-char new[NAMELEN];
+char *new;
 
 	convcolorchange (cp, SYSCOLORS);
 	if (tolower (cp->ibuf[2]) == 'o') {
@@ -2387,10 +2413,9 @@ char new[NAMELEN];
 		cp->xmitted += usprintf (cp->fd, "%s %s!\n", passwordstr, clearedstr);
 		return;
 	}
-	new[0] = '\0';
-	sscanf (cp->ibuf, string15, new);
+	new = getparam (cp);
 	if (*new) {
-		strcpy (cp->password, new);
+		strncpy (cp->password, new, NAMELEN);
 		cp->xmitted += usprintf (cp->fd, "%s%s is set!\n", stars, passwordstr);
 	} else {
 		if (cp->password[0])
@@ -2523,10 +2548,10 @@ register struct group *gp;
 
 
 
-static void
-quote_command (struct convection *cp)
-{
 #ifdef ALLSERV
+static void
+quote_command (struct convection *cp OPTIONAL)
+{
 char *p;
 
 	p = getquote ();
@@ -2539,8 +2564,8 @@ char *p;
 		send_msg_to_channel (conversd, cp->channel, trailer);
 		free (p);
 	}
-#endif
 }
+#endif
 
 
 
@@ -2601,11 +2626,11 @@ char buf[(NAMELEN * 2) + 2];
 static void
 who_command (struct convection *cp)
 {
-char buffer[80], buf[(NAMELEN * 2) + 2];
+char *buffer, buf[(NAMELEN * 2) + 2];
 int next_channel, channel = 0, quick = 0, realname = 0, here = 0;
 struct convection *p;
 struct group *gp;
-char whois[NAMELEN];
+char *whois;
 char *athost = NULLCHAR;
 #ifdef MAILBOX
 int i;
@@ -2613,8 +2638,8 @@ struct mbx *m = 0;
 #endif
 
 	convcolorchange (cp, INFOCOLORS);
-	whois[0] = buffer[0] = '\0';
-	sscanf (cp->ibuf, "%*s %5s %15s", buffer, whois);
+	buffer = getparam (cp);
+	whois = getparam (cp);
 	switch (tolower (buffer[0])) {
 		case 'q':
 			quick = 1;
@@ -2696,7 +2721,7 @@ struct mbx *m = 0;
 
 #ifdef MAILBOX
 	if (!realname) {
-		cp->xmitted += usprintf (cp->fd, "\nMailbox %ss\n", userstr);
+		cp->xmitted += usprintf (cp->fd, "\nPBBS/NODE %ss\n", userstr);
 		for (i = 0; i < NUMMBX; i++)
 			if ((m = Mbox[i]) != NULLMBX) {
 				realname = 1;	/* we found one! */
@@ -2717,12 +2742,12 @@ struct mbx *m = 0;
 static void
 imsg_command (struct convection *cp)
 {
-char toname[NAMELEN + 1], text[LINELEN];
+char *toname, *text;
 struct convection *p, *q;
 char buf[(NAMELEN * 2) + 2];
 
-	toname[0] = text[0] = '\0';
-	sscanf (cp->ibuf, "%*s %16s %255s", toname, text);
+	toname = getparam (cp);
+	text = getparamline (cp);
 	if (!*text)
 		return;
 
@@ -2750,8 +2775,7 @@ me_command (struct convection *cp)
 char *text;
 char buffer[LINELEN + (NAMELEN * 2) + 7];
 
-	text = &cp->ibuf[0];
-	text = skipone (text, 1);
+	text = getparamline(cp);
 	if (*text) {
 		cp->locked = 1;
 		sprintf (buffer, "%s%s@%s %s", stars, cp->name, cp->host, text);
@@ -2764,11 +2788,11 @@ char buffer[LINELEN + (NAMELEN * 2) + 7];
 static void
 realname_command (struct convection *cp)
 {
-char name[NAMELEN];
+char name[LINELEN];
 
-	name[0] = '\0';
-	sscanf (cp->ibuf, string15, name);
+	strncpy (name, getparam (cp), LINELEN);
 	sprintf (cp->ibuf, "/w r %s", name);
+	setparamptr (cp, &cp->ibuf[3]);
 	who_command (cp);
 }
 
@@ -2777,14 +2801,20 @@ char name[NAMELEN];
 static void
 h_dest_command (struct convection *cp)
 {
-char name[64], rev[64];
+char *name, *rev;
 int rtt;
 struct permlink *l;
 
-	rev[0] = name[0] = 0;
-	sscanf (cp->ibuf, "%*s %63s %d %63s", name, &rtt, rev);
+	name = getparam (cp);
+	rev = getparam (cp);
+	if (*rev)
+		return;
+	rtt = atoi (rev);
+	rev = getparam (cp);
+	
 	if (!stricmp (name, Chostname))
 		return;
+
 	for (l = permlinks; l; l = l->next) {
 		if (l->convection && (l->convection == cp))
 			break;
@@ -2863,12 +2893,14 @@ char buffer[256];
 void 
 h_rout_command (struct convection *cp)
 {
-char dest[64], user[64];
+char *dest, *user;
 struct destination *d;
 char buffer[2048];
 int ttl;
 
-	sscanf (cp->ibuf, "%*s %63s %63s %d", dest, user, &ttl);
+	dest = getparam (cp);
+	user = getparam (cp);
+	ttl = atoi (getparam (cp));
 	clear_locks ();
 	for (d = destinations; d; d = d->next) {
 		if (!strcmp (d->name, dest)) {
@@ -2903,11 +2935,13 @@ h_pong_command (struct convection *cp)
 {
 register struct permlink *l;
 time_t currtime;
+long pongtime;
 
 	currtime = time (&currtime);
+	pongtime = atol (getparam (cp));
 	for (l = permlinks; l; l = l->next)
 		if (l->convection == cp) {
-			sscanf (cp->ibuf, "%*s %ld", &l->rxtime);
+			l->rxtime = pongtime;
 			l->txtime = max (currtime - l->testwaittime, 1);
 			if (l->rxtime == 0)
 				l->rxtime = l->txtime;
@@ -2930,11 +2964,11 @@ h_cmsg_command (struct convection *cp)
 {
 char *text, *cptr;
 int channel;
-char name[NAMELEN + 1];
+char *name;
 
-	sscanf (cp->ibuf, "%*s %16s %d ", name, &channel);
-	text = &cp->ibuf[0];
-	text = skipone (text, 3);
+	name = getparam (cp);
+	channel = atoi (getparam (cp));
+	text = getparamline (cp);
 	if (*text == '|') {
 		text++;		/* skip the '|' */
 		cptr = strrchr (text, '|');
@@ -2962,10 +2996,11 @@ struct sockaddr_in fsocket;
 int i = sizeof (struct sockaddr_in);
 
 	if (Filterlinks) {	/* Check for this ip address */
-		(void) getpeername (s, (char *) &fsocket, &i);
-		for (fl = Filterlinks; fl; fl = fl->next)
-			if (fl->addr == fsocket.sin_addr.s_addr)
-				return FilterMode;
+		if (getpeername (s, (char *) &fsocket, &i) != -1)	{
+			for (fl = Filterlinks; fl; fl = fl->next)
+				if (fl->addr == fsocket.sin_addr.s_addr)
+					return FilterMode;
+		}
 		/* Not found ! */
 		return !FilterMode;
 	}
@@ -2977,7 +3012,7 @@ int i = sizeof (struct sockaddr_in);
 static void
 h_host_command (struct convection *cp)
 {
-char name[NAMELEN + 1], rev[NAMELEN + 1], features[20];
+char *name, *rev, *features;
 register struct convection *p;
 register struct permlink *pp;
 struct destination *d;
@@ -2986,9 +3021,10 @@ struct destination *d;
 		bye_command (cp);
 		return;
 	}
-	name[0] = features[0] = rev[0] = '\0';
-	cp->features = 0;
-	sscanf (cp->ibuf, "%*s %16s %16s %18s", name, rev, features);
+	name = getparam (cp);
+	rev = getparam (cp);
+	features = getparam (cp);
+	
 	(void) strlwr (rev);
 	if (name[0] == '\0') {
 		bye_command (cp);
@@ -3008,7 +3044,7 @@ struct destination *d;
 		cp->features |= FEATURE_NICK;
 	/* #define DEBUG */
 #ifdef DEBUG
-	printf ("Features '%s': %s%s%s%s%s%s\n", name,
+	tcmdprintf ("Features '%s': %s%s%s%s%s%s\n", name,
 		(cp->features & FEATURE_AWAY) ? "a" : "",
 		(cp->features & FEATURE_FWD) ? "d" : "",
 		(cp->features & FEATURE_MODES) ? "m" : "",
@@ -3034,7 +3070,7 @@ struct destination *d;
 		return;
 	cp->type = CT_HOST;
 	cp->maxq = HMaxQ;
-	strcpy (cp->name, name);/* already allocated */
+	strncpy (cp->name, name, NAMELEN);	/* already allocated */
 	update_permlinks (name, cp);
 	cp->xmitted += usprintf (cp->fd, hhoststr, Chostname, shortversion, myfeatures);
 	for (p = convections; p; p = p->next)
@@ -3054,10 +3090,13 @@ struct destination *d;
 static void
 h_invi_command (struct convection *cp)
 {
-char fromname[NAMELEN + 1], toname[NAMELEN + 1], msg[LINELEN];
+char *fromname, *toname, *msg;
 int channel;
 
-	sscanf (cp->ibuf, "%*s %16s %16s %d %255s", fromname, toname, &channel, msg);
+	fromname = getparam (cp);
+	toname = getparam (cp);
+	channel = atoi (getparam (cp));
+	msg = getparamline (cp);
 	send_invite_msg (fromname, toname, channel, msg);
 }
 
@@ -3066,9 +3105,9 @@ int channel;
 static void
 h_loop_command (struct convection *cp)
 {
-char host[NAMELEN + 1];
+char *host;
 
-	sscanf (cp->ibuf, "%*s %16s", host);
+	host = getparam (cp);
 	log (cp->fd, "conversd rx: LOOP %s", host);
 	bye_command (cp);
 }
@@ -3083,21 +3122,14 @@ char *name, *host, *data, *nickname, *channel;
 struct convection *p;
 
 	/* do a validity check first */
-	if ((name = strchr (cp->ibuf, ' ')) == NULLCHAR)
+	name = getparam (cp);
+	host = getparam (cp);
+	nickname = getparam (cp);
+	channel = getparam (cp);
+	data = getparam (cp);
+	if (!*name || !*host || !*nickname || !*channel)
 		return;
-	name++;
-	if ((host = strchr (name, ' ')) == NULLCHAR)
-		return;
-	*host++ = '\0';
-	if ((nickname = strchr (host, ' ')) == NULLCHAR)
-		return;
-	*nickname++ = '\0';
-	if ((channel = strchr (nickname, ' ')) == NULLCHAR)
-		return;
-	*channel++ = '\0';
-	if ((data = strchr (channel, ' ')) == NULLCHAR)
-		return;
-	*data++ = '\0';
+
 	if ((*data == '~' && data[1] == '~') || *data == '@')
 		*data = 0;
 	else
@@ -3153,9 +3185,12 @@ h_topi_command (struct convection *cp)
 char *name;
 int channel;
 
-	sscanf (cp->ibuf, "%*s %*s %*s %*s %d", &channel);
-	name = cp->ibuf;
-	name = skipone (name, 5);
+	(void) getparam (cp);
+	(void) getparam (cp);
+	(void) getparam (cp);
+	channel = atoi (getparam (cp));
+	name = getparamline (cp);
+	rip (name);
 	if (strlen (name) > TOPICLEN) {
 		name[TOPICLEN] = 0;
 		log (-1, "Truncated a long convers topic name");
@@ -3163,6 +3198,8 @@ int channel;
 	name = strdup (name);
 	sprintf (cp->ibuf, ndatstr, channel, 0, 0, 0, 0, name, "", "");
 	free (name);
+	setparamptr (cp, cp->ibuf);
+	(void) getparam (cp);
 	h_ndat_command (cp);
 }
 
@@ -3176,12 +3213,15 @@ char *name, *moderator, *password, *cptr;
 struct group *p;
 int channel, private, logged, nextq, totalq, madenew = 0;
 
-	sscanf (cp->ibuf, "%*s %d %d %d %d %d", &channel, &private, &logged,
-		&nextq, &totalq);
+	channel = atoi (getparam (cp));
+	private = atoi (getparam (cp));
+	logged = atoi (getparam (cp));
+	nextq = atoi (getparam (cp));
+	totalq = atoi (getparam (cp));
+
 	if (!channel && !ConvNet0)
 		return;
-	cptr = cp->ibuf;
-	cptr = skipone (cptr, 6);
+	cptr = getparamline (cp);
 	name = cptr;
 	if ((moderator = strchr (name, '|')) == NULLCHAR)
 		return;
@@ -3197,8 +3237,10 @@ int channel, private, logged, nextq, totalq, madenew = 0;
 	if (p == NULLGROUP) {
 		p = (struct group *) callocw (1, sizeof (struct group));
 
+		kmutex_lock (&Group_mutex);
 		p->next = groups;
 		groups = p;
+		kmutex_unlock (&Group_mutex);
 		p->channel = channel;
 		madenew = 1;
 		initialusers (channel);
@@ -3207,7 +3249,7 @@ int channel, private, logged, nextq, totalq, madenew = 0;
 	p->logged = (char) logged;
 	p->nextq = (short) nextq;
 	p->totalq = (short) totalq;
-	strncpy (p->name, name, 63);
+	strncpy (p->name, name, TOPICLEN);
 	strncpy (p->moderator, moderator, NAMELEN);
 	strncpy (p->password, password, NAMELEN);
 	if (private == -1) {	/* deleting net */
@@ -3230,15 +3272,17 @@ int channel, private, logged, nextq, totalq, madenew = 0;
 static void
 h_ques_command (struct convection *cp)
 {
-char name[LINELEN], *cptr;
+char *name, *cptr;
 struct group *p;
 int channel;
 char type;
 
-	name[0] = 0;
-	sscanf (cp->ibuf, "%*s %d %c %255s", &channel, &type, name);
-	cptr = cp->ibuf;
-	cptr = skipone (cptr, 4);
+	channel = atoi (getparam (cp));
+	name = getparam (cp);
+	type = *name;
+	name = getparam (cp);
+	cptr = getparamline (cp);
+
 	p = find_group (channel);
 	if (p != NULLGROUP && p->qfile)
 		process_question (channel, type, name, cptr);
@@ -3249,11 +3293,11 @@ char type;
 static void
 h_umsg_command (struct convection *cp)
 {
-char fromname[NAMELEN + 1], toname[NAMELEN + 1], *text;
+char *fromname, *toname, *text;
 
-	sscanf (cp->ibuf, "%*s %16s %16s", fromname, toname);
-	text = &cp->ibuf[0];
-	text = skipone (text, 3);
+	fromname = getparam (cp);
+	toname = getparam (cp);
+	text = getparamline (cp);
 	if (*text)
 		send_msg_to_user (fromname, toname, text);
 }
@@ -3263,15 +3307,16 @@ char fromname[NAMELEN + 1], toname[NAMELEN + 1], *text;
 static void
 h_bump_command (struct convection *cp)
 {
-char name[NAMELEN + 1];
-char channel[10];
+char name[NAMELEN];
+char channel[NAMELEN];
 register struct convection *p;
 
-	channel[0] = name[0] = 0;
-	sscanf (cp->ibuf, "%*s %16s %9s", name, channel);
+	strncpy (name, getparam (cp), NAMELEN);
+	strncpy (channel, getparam (cp), NAMELEN);
 	for (p = convections; p; p = p->next)
 		if (p->type == CT_USER && !p->via && (!strcmpi (p->name, name) || !strcmpi (p->nickname, name))) {
 			sprintf (p->ibuf, "/c %s", channel);
+			setparamptr (cp, &cp->ibuf[3]);
 			cp->locked = 0;
 			channel_command (p);
 			break;
@@ -3283,13 +3328,18 @@ register struct convection *p;
 static void
 h_user_command (struct convection *cp)
 {
-char host[NAMELEN + 1], name[NAMELEN + 1], timestr[18 + 1];
+char *host, *name, *timestr;
 char *pers;
 int newchannel, oldchannel, validaddr = 0;
 register struct convection *p;
 time_t currtime;
 
-	sscanf (cp->ibuf, "%*s %16s %16s %18s %d %d", name, host, timestr, &oldchannel, &newchannel);
+	name = getparam (cp);
+	host = getparam (cp);
+	timestr = getparam (cp);
+	oldchannel = atoi (getparam (cp));
+	newchannel = atoi (getparam (cp));
+
 	if (!*name)
 		return;		/* invalid user name */
 	pers = name;
@@ -3330,7 +3380,7 @@ time_t currtime;
 		log (-1, "Tried to eliminate a convers loop from %s - user: '%s'", cp->name, name);
 		return;
 	}
-	pers = skipone (cp->ibuf, 6);
+	pers = getparamline (cp);
 	rip (pers);
 
 	for (p = convections; p; p = p->next)
@@ -3363,8 +3413,10 @@ time_t currtime;
 		strncpy (p->host, host, NAMELEN);
 		p->via = cp;
 		p->channel = newchannel;
+		kmutex_lock (&Conv_mutex);
 		p->next = convections;
 		convections = p;
+		kmutex_unlock (&Conv_mutex);
 	}
 	p->time = currtime;
 	if (p->data)
@@ -3403,11 +3455,13 @@ register struct group *gp;
 	if (gp == NULLGROUP) {
 		gp = (struct group *) callocw (1, sizeof (struct group));
 
-		gp->next = groups;
 		gp->channel = cp->channel;
-		strcpy (gp->moderator, cp->name);
-		strcpy (gp->password, cp->password);
+		strncpy (gp->moderator, cp->name, NAMELEN);
+		strncpy (gp->password, cp->password, NAMELEN);
+		kmutex_lock (&Group_mutex);
+		gp->next = groups;
 		groups = gp;
+		kmutex_unlock (&Group_mutex);
 		initialusers (cp->channel);
 	}
 	return (gp);
@@ -3435,7 +3489,6 @@ gname_command (struct convection *cp, char *cptr)
 register struct group *gp;
 
 	convcolorchange (cp, SYSCOLORS);
-	cptr = skipone (cptr, 1);
 	gp = can_gcontrol (cp);
 	if (gp == NOCONTROL || gp == NULLGROUP)
 		return;
@@ -3454,14 +3507,15 @@ register struct group *gp;
 
 
 static void
-assignnet_command (struct convection *cp, char *cptr)
+assignnet_command (struct convection *cp)
 {
 register struct convection *p;
 register struct group *gp;
 char buf2[(NAMELEN * 2) + 2];
+char *cptr;
 
 	convcolorchange (cp, SYSCOLORS);
-	cptr = skipone (cptr, 1);
+	cptr = getparamline (cp);
 	if (cp->net == -1) {
 		cp->xmitted += usprintf (cp->fd, urnotstr, stars, netcontrolstr);
 		return;
@@ -3487,7 +3541,7 @@ char buf2[(NAMELEN * 2) + 2];
 
 			p->net = cp->net;
 			cp->net = -1;
-			strcpy (gp->moderator, p->name);
+			strncpy (gp->moderator, p->name, NAMELEN);
 			clear_locks ();
 			sprintf (buf, urassigned, stars, cp->nickname, netcontrolstr, channelstr, gp->channel);
 			send_msg_to_user (conversd, p->name, buf);
@@ -3506,21 +3560,21 @@ char buf2[(NAMELEN * 2) + 2];
 
 
 static void
-bumpnet_command (struct convection *cp, char *cptr)
+bumpnet_command (struct convection *cp)
 {
 register struct convection *p, *p2;
 register struct group *gp;
-char dummy[18];
+char *dummy;
 int thischannel = 0;
+char *cptr;
 
 	convcolorchange (cp, SYSCOLORS);
-	dummy[0] = 0;
-	sscanf (cptr, string15, dummy);
-	cptr = skipone (cptr, 1);
+	dummy = getparam (cp);
+	cptr = getparam (cp);
 	gp = can_gcontrol (cp);
 	if (gp == NOCONTROL || gp == NULLGROUP)
 		return;
-	if (!*cptr)
+	if (!*dummy)
 		cp->xmitted += usprintf (cp->fd, nouserstr, unknownstr);
 	else {
 		for (p = convections; p; p = p->next) {
@@ -3534,7 +3588,6 @@ int thischannel = 0;
 		if (p->channel != cp->channel)
 			cp->xmitted += usprintf (cp->fd, wrongchannel, stars, userstr, dummy, channelstr);
 		else {
-			cptr = skipone (cptr, 1);
 			thischannel = atoi (cptr);
 			if (p->via) {
 				for (p2 = convections; p2; p2 = p2->next)
@@ -3542,6 +3595,7 @@ int thischannel = 0;
 						p2->xmitted += usprintf (p2->fd, bumpstr, p->name, thischannel);
 			} else {
 				sprintf (p->ibuf, "/c %d\n", thischannel);
+				setparamptr (cp, &cp->ibuf[3]);
 				cp->locked = 0;
 				channel_command (p);
 			}
@@ -3636,7 +3690,6 @@ register struct group *gp;
 char type;
 char buf[(NAMELEN * 2) + 2];
 
-	cptr = skipone (cptr, 1);
 	gp = find_group (cp->channel);
 	if (gp == NULLGROUP) {
 		cp->xmitted += usprintf (cp->fd, nonetstr, stars);
@@ -3675,13 +3728,12 @@ char tempname[256];
 
 	convcolorchange (cp, SYSCOLORS);
 	currtime = time (&currtime);
-	cptr = skipone (cptr, 1);
 	gp = can_gcontrol (cp);
 	if (gp == NOCONTROL || gp == NULLGROUP)
 		return;
 	if (gp->logfile) {
 		fprintf (gp->logfile, closeminutes, stars, timestring (currtime));
-		fclose (gp->logfile);
+		(void) fclose (gp->logfile);
 		gp->logfile = (FILE *) 0;
 		gp->logged = 0;
 		changed = 1;
@@ -3722,7 +3774,7 @@ register struct group *gp, *g;
 		}
 	}
 	if (gp->qfile)
-		fclose (gp->qfile);
+		(void) fclose (gp->qfile);
 	if (!nonetoverride) {
 		log_command (cp, empty);
 		gp->private = -1;	/* indicator to remotes that we're done */
@@ -3746,31 +3798,28 @@ register struct group *gp, *g;
 
 
 static void
-gpassword_command (struct convection *cp, char *cptr)
+gpassword_command (struct convection *cp, char *cptr, int disableit)
 {
-char new[NAMELEN];
 register struct group *gp;
 
 	convcolorchange (cp, SYSCOLORS);
-	new[0] = '\0';
-	sscanf (cptr, string15, new);
 	gp = can_gcontrol (cp);
 	if (gp == NOCONTROL || gp == NULLGROUP)
 		return;
-	if (tolower (*cptr) == 'n') {
+	if (disableit) {
 		gp->password[0] = '\0';
 		cp->xmitted += usprintf (cp->fd, net2str, stars, passwordstr, clearedstr);
 		update_net_data (gp);
 		return;
 	}
-	if (*new) {
-		strcpy (gp->password, new);
+	if (*cptr) {
+		strncpy (gp->password, cptr, NAMELEN);
 		cp->xmitted += usprintf (cp->fd, net2str, stars, passwordstr, "set");
 		update_net_data (gp);
 	} else {
 		if (gp->password[0])
 			cp->xmitted += usprintf (cp->fd, "%sNet %s: '%s'.\n", stars,
-						 passwordstr, gp->password);
+				passwordstr, gp->password);
 		else
 			cp->xmitted += usprintf (cp->fd, "%sNo Net %s\n", stars, passwordstr);
 	}
@@ -3788,7 +3837,7 @@ struct group *gp;
 	if (gp != NOCONTROL && gp != NULLGROUP) {
 		gp->private = (tolower (*cptr) == 'c') ? 1 : 0;
 		cp->xmitted += usprintf (cp->fd, "%sNet no%s %s\n", stars,
-				     (gp->private) ? "w" : "t", privatestr);
+			(gp->private) ? "w" : "t", privatestr);
 		update_net_data (gp);
 	}
 }
@@ -3807,7 +3856,7 @@ uptime_command (struct convection *cp)
 
 
 static void
-group_command (struct convection *cp, char *cptr OPTIONAL)
+group_command (struct convection *cp)
 {
 struct group *p;
 int channel;
@@ -3817,7 +3866,7 @@ int channel;
 		cp->xmitted += usprintf (cp->fd, "%sNo Active Nets!\n", stars);
 	else {
 		cp->xmitted += usprintf (cp->fd, "%s  Net Topic\n", channelstr);
-		for (channel = 0; channel < MAXCHANNEL; channel++) {
+		for (channel = 0; channel <= MAXCHANNEL; channel++) {
 			for (p = groups; p; p = p->next)
 				if (p->channel == channel)
 					cp->xmitted += usprintf (cp->fd, "%7d  %-32s %s%s%s\n", p->channel, p->name, (*p->moderator) ? "<" : "", p->moderator, (*p->moderator) ? ">" : "");
@@ -3844,7 +3893,7 @@ FILE *fp;
 		kwait (NULL);
 		(void) fgets (&buff[12], 188, fp);
 	}
-	fclose (fp);
+	(void) fclose (fp);
 	clear_locks ();
 	send_msg_to_channel (conversd, cp->channel, buff);
 }
@@ -3857,11 +3906,10 @@ extern int SAMoutbytes;
 static void
 call_command (struct convection *cp)
 {
-char buff[NAMELEN];
+char *buff;
 int k;
 
-	buff[0] = 0;
-	sscanf (cp->ibuf, string15, buff);
+	buff = getparam (cp);
 	if (*buff) {
 		k = cb_lookup (cp->fd, buff, (FILE *) 0);
 		if (SAMoutbytes) {
@@ -3950,8 +3998,7 @@ char buf[4];
 char buf2[(NAMELEN * 2) + 2];
 
 	convcolorchange (cp, SYSCOLORS);
-	cptr = cp->ibuf;
-	cptr = skipone (cptr, 1);
+	cptr = getparam (cp);
 	if (!cp->channel && !ConvNet0 && (tolower (*cptr) == 's')) {
 		cp->xmitted += usprintf (cp->fd, "%sNo nets on %s 0\n", stars, channelstr);
 		return;
@@ -3959,7 +4006,7 @@ char buf2[(NAMELEN * 2) + 2];
 	gp = find_group (cp->channel);
 	switch (tolower (*cptr)) {
 		case 0:
-			group_command (cp, cptr);
+			group_command (cp);
 			break;
 		case 'c':
 			if (tolower (cptr[1]) == 'o') {
@@ -3998,30 +4045,30 @@ char buf2[(NAMELEN * 2) + 2];
 				cp->xmitted += usprintf (cp->fd, "%sYou are %s on %s %d\n", stars, netcontrolstr, channelstr, gp->channel);
 				gname_command (cp, empty);
 				cp->xmitted += usprintf (cp->fd, "%sNet is %s and the minutes are %sbeing recorded\n", stars,
-							 gp->private ? "closed" : "open", gp->logged ? empty : "not ");
-				gpassword_command (cp, empty);
-				sprintf (buf, "q ?");
+					gp->private ? "closed" : "open", gp->logged ? empty : "not ");
+				gpassword_command (cp, empty, 0);
+				sprintf (buf, "?");
 				question_command (cp, buf);
 			} else
 				glog_command (cp);	/* prints my error msg */
 			break;
 		case 't':
-			gname_command (cp, cptr);
+			gname_command (cp, getparamline (cp));
 			break;
 		case 'm':
-			log_command (cp, cptr);
+			log_command (cp, getparamline (cp));
 			break;
 		case 'e':
 			nonet_command (cp);
 			break;
 		case 'a':
-			assignnet_command (cp, cptr);
+			assignnet_command (cp);
 			break;
 		case 'b':
-			bumpnet_command (cp, cptr);
+			bumpnet_command (cp);
 			break;
 		case 'w':
-			cptr = skipone (cptr, 1);
+			cptr = getparamline (cp);
 			getTXname (cp, buf2);
 			if (gp == NULLGROUP)
 				cp->xmitted += usprintf (cp->fd, nonetstr, stars);
@@ -4029,16 +4076,19 @@ char buf2[(NAMELEN * 2) + 2];
 				send_msg_to_user (buf2, gp->moderator, cptr);
 			break;
 		case 'q':
-			question_command (cp, cptr);
+			question_command (cp, getparamline (cp));
 			break;
 		case '?':
 		case 'h':
 			strcpy (cp->ibuf, "h net");
+			setparamptr (cp, &cp->ibuf[2]);
 			help_command (cp);
 			break;
 		case 'n':
+			gpassword_command (cp, getparamline (cp), 1);
+			break;
 		case 'p':
-			gpassword_command (cp, cptr);
+			gpassword_command (cp, getparamline (cp), 0);
 			break;
 		case 's':
 			if (cp->net != -1) {
@@ -4052,7 +4102,7 @@ char buf2[(NAMELEN * 2) + 2];
 			gp = get_group (cp);
 			cp->net = cp->channel;
 			update_user_data (cp, 0);
-			gname_command (cp, cptr);
+			gname_command (cp, getparamline (cp));
 			break;
 		default:
 			cp->xmitted += usprintf (cp->fd, unkcmdstr, unknownstr, cptr, gethelpstr);
@@ -4085,7 +4135,7 @@ struct convection *p;
 int cnt, channel;
 
 	cp->xmitted += usprintf (cp->fd, grouphdr, stars);
-	for (channel = 0; channel < MAXCHANNEL; channel++) {
+	for (channel = 0; channel <= MAXCHANNEL; channel++) {
 		for (gp = groups; gp; gp = gp->next) {
 			if (gp->channel == channel) {
 				cnt = 0;
@@ -4094,8 +4144,8 @@ int cnt, channel;
 						cnt++;
 				}
 				cp->xmitted += usprintf (cp->fd, "   %5d  %-34.34s  (%02d user%s  %9s  %s\n", gp->channel,
-							 gp->name, cnt, (cnt > 1) ? "s)" : ") ", gp->private ? "[PRIVATE]" : empty,
-				    gp->password[0] ? "[PASSWORD]" : empty);
+					gp->name, cnt, (cnt > 1) ? "s)" : ") ", gp->private ? "[PRIVATE]" : empty,
+					gp->password[0] ? "[PASSWORD]" : empty);
 			}
 		}
 	}
@@ -4107,17 +4157,16 @@ int cnt, channel;
 static void
 join_command (struct convection *cp)
 {
-char s[36];
+char *s;
 register struct group *gp;
 int k, old;
 
-	s[0] = '\0';
-	sscanf (cp->ibuf, "%*s %34s", s);
-	if (!s[0])
+	s = getparam (cp);
+	if (!*s)
 		return;
 	if ((gp = lookup_group (s)) == NULLGROUP) {
 		old = cp->channel;
-		for (k = 1; k < MAXCHANNEL; k++) {
+		for (k = 1; k <= MAXCHANNEL; k++) {
 			if ((gp = find_group (k)) == NULLGROUP)
 				break;
 		}
@@ -4132,10 +4181,11 @@ int k, old;
 		}
 		cp->net = cp->channel;
 		update_user_data (cp, 0);
-		gname_command (cp, cp->ibuf);
+		gname_command (cp, s);
 		cp->channel = old;
 	}
 	sprintf (cp->ibuf, "/c %d", gp->channel);
+	setparamptr (cp, &cp->ibuf[3]);
 	channel_command (cp);
 }
 
@@ -4178,12 +4228,11 @@ void
 whois_command (struct convection *cp)
 {
 struct convection *p;
-char name[36];
+char *name;
 int found = 0;
 
-	name[0] = '\0';
-	sscanf (cp->ibuf, "%*s %34s", name);
-	if (!name[0])
+	name = getparam (cp);
+	if (!*name)
 		cp->xmitted += usprintf (cp->fd, "%sNeed username...", stars);
 	else {
 		for (p = convections; p; p = p->next) {
@@ -4192,8 +4241,8 @@ int found = 0;
 				found = 1;
 				cp->xmitted += usprintf (cp->fd, headerstr);
 				cp->xmitted += usprintf (cp->fd, userdata,
-							 p->name, p->host, (p->via) ? p->via->name : getVia (p->name),
-							 p->channel, timestring (p->time), (p->data) ? p->data : empty);
+					 p->name, p->host, (p->via) ? p->via->name : getVia (p->name),
+					 p->channel, timestring (p->time), (p->data) ? p->data : empty);
 				if (strcmp (p->name, p->nickname))
 					cp->xmitted += usprintf (cp->fd, "\n      Nickname: %s", p->nickname);
 				if (p->data && strcmp (p->data, "@"))
@@ -4215,11 +4264,10 @@ sysinfo_command (struct convection *cp)
 {
 char host[NAMELEN + 1];
 
-	host[0] = '\0';
-	sscanf (cp->ibuf, "%*s %16s", host);
-	if (!host[0] || !stricmp (host, Chostname) || !stricmp (host, "all")) {
+	strncpy (host, getparam (cp), NAMELEN);
+	if (!*host || !stricmp (host, Chostname) || !stricmp (host, "all")) {
 		cp->xmitted += usprintf (cp->fd, sysinfoheader, stars, Chostname, Hostname);
-		cp->xmitted += usprintf (cp->fd, "%s%s: %s", stars, Chostname, (mysysinfo) ? mysysinfo : noinfo);
+		cp->xmitted += usprintf (cp->fd, "%s%s: %s\n", stars, Chostname, (mysysinfo) ? mysysinfo : noinfo);
 		if (stricmp (host, "all"))
 			return;
 	}
@@ -4235,15 +4283,15 @@ h_sysi_command (struct convection *cp)
 char user[NAMELEN + 1], host[NAMELEN + 1];
 char buffer[256];
 
-	user[0] = host[0] = '\0';
-	sscanf (cp->ibuf, "%*s %16s %16s", user, host);
+	strncpy (user, getparam (cp), NAMELEN);
+	strncpy (host, getparam (cp), NAMELEN);
 	cp->locked = 0;
 
 	if (!stricmp (host, Chostname) || !stricmp (host, "all")) {	/* if for us */
 		sprintf (buffer, sysinfoheader, stars, Chostname, Hostname);
 		send_msg_to_user ("conversd", user, buffer);
 		clear_locks ();
-		sprintf (buffer, "%s%s: %s", stars, Chostname, (mysysinfo) ? mysysinfo : noinfo);
+		sprintf (buffer, "%s%s: %s\n", stars, Chostname, (mysysinfo) ? mysysinfo : noinfo);
 		send_msg_to_user ("conversd", user, buffer);
 		if (stricmp (host, "all"))
 			return;
@@ -4398,7 +4446,7 @@ static struct cmdtable {
 static void
 process_commands (struct convection *cp, struct mbx *m)
 {
-char arg[40];
+char *arg;
 int arglen, size;
 int firstcmd = 1;
 char *ccp, *params;
@@ -4455,9 +4503,8 @@ int prevblock;
 		clear_locks ();
 		cp->locked = 1;
 		if (*cp->ibuf == '/') {
-			ccp = &cp->ibuf[1];
-			arg[0] = '\0';
-			sscanf (ccp, fullstr, arg);
+			setparamptr (cp, &cp->ibuf[1]);
+			arg = getparam (cp);
 			arglen = (int) strlen (arg);
 			for (cmdp = cmdtable; cmdp->name; cmdp++) {
 				if (!strncmpi (cmdp->name, arg, (unsigned int) arglen)) {
@@ -4473,6 +4520,8 @@ int prevblock;
 			}
 			/* didn't find match in table - see if it is a host command */
 			if (uchar(cp->ibuf[1]) == uchar('\377') && uchar(cp->ibuf[2]) == uchar('\200')) {	/*lint !e743 */
+				if (*(cp->ibufpt))
+					*(cp->ibufpt - 1) = ' ';
 				h_unknown_command (cp);	/* yep, pass it on */
 				goto loop;
 			}
@@ -4484,9 +4533,9 @@ int prevblock;
 				else {
 					char buff[INBUFLEN];
 
-					params = skipone (cp->ibuf, 1);
+					params = getparamline(cp);
 					sprintf (buff, "/\377\200ECMD %s %s %s\n", cp->name, arg, params);
-					strcpy (cp->ibuf, buff);
+					strncpy (cp->ibuf, buff, INBUFLEN);
 					h_unknown_command (cp);
 				}
 			}
@@ -4533,12 +4582,29 @@ void
 conv_incom (int s, void *t OPTIONAL, void *p OPTIONAL)
 {
 struct convection *cp;
+struct sockaddr fsocket;
+int trans, i = SOCKSIZE;
+char *cptr, *cptr2;
 
 	(void) sockowner (s, Curproc);	/* We own it now */
-	/*	sockmode(s,SOCK_BINARY);	*/
 	(void) sockmode (s, SOCK_ASCII);
 	(void) sockblock (s, SOCK_NOTXBLOCK);	/* prevent backlogs ! */
 	cp = alloc_connection (s);
+
+	if (strncmp (Curproc->name, "permlink: ", 10))	{
+		trans = DTranslate;
+		DTranslate = 0;		/* force output to be numeric IP addr */
+		if (getpeername (s, (char *) &fsocket, &i) != -1)	{
+			cptr = psocket (&fsocket);
+			DTranslate = trans;	/* Restore original state */
+			if ((cptr2 = strchr (cptr, ':')) != NULLCHAR)
+				*cptr2 = 0;
+			sprintf (cp->ibuf, "conversd: from %s", cptr);
+		} else
+			sprintf (cp->ibuf, "conversd: from (unknown host)");
+		chname (Curproc, cp->ibuf);
+	}
+
 	cp->channel = CChannel;
 	statlog ("CONFERENCE - New Telnet User");
 	{
@@ -4571,9 +4637,16 @@ void
 mbox_converse (int fd, char *name, int channel, struct mbx *mbox)
 {
 struct convection *cp;
+char *oldprocname;
 
+	if (Sconv == -1)
+		return;
+	oldprocname = strdup (Curproc->name);
 	(void) sockblock (fd, SOCK_NOTXBLOCK);	/* prevent backlogs ! */
 	cp = alloc_connection (fd);
+	sprintf (cp->ibuf, "convers: user '%s'", name);
+	chname (Curproc, cp->ibuf);
+	cp->ibuf[0] = 0;
 	cp->channel = (channel == -1) ? CChannel : channel;
 	strncpy (cp->name, name, NAMELEN);
 	strncpy (cp->nickname, cp->name, NAMELEN);
@@ -4590,6 +4663,7 @@ struct convection *cp;
 	cp->locked = 1;		/* send to everyone but ourself */
 	mystatus (cp, (int) -1);
 	process_commands (cp, (mbox) ? mbox : (struct mbx *) 1);
+	chname (Curproc, oldprocname);
 }
 #endif /* MAILBOX */
 
@@ -4690,23 +4764,22 @@ static void
 h_ecmd_command (struct convection *cp)
 {
 struct cmdtable *cmdp;
-char arg[64], user[NAMELEN + 1], *params;
+char arg[64], user[NAMELEN + 1], params[INBUFLEN + 1];
 struct convection *usercp;
 int arglen, addedbuf = 0;
 struct extendedcmds *eadd;
 
-	arg[0] = user[0] = 0;
-	sscanf (cp->ibuf, "%*s %16s %63s", user, arg);
+	strncpy (user, getparam (cp), NAMELEN);
+	strncpy (arg, getparam (cp), 64);
 	arglen = (int) strlen (arg);
-	params = skipone (cp->ibuf, 3);
+	strncpy (params, getparamline (cp), INBUFLEN);
 
 	if (!stricmp (user, conversd)) {	/* adding a new command */
 		if (!ecmd_exists (arg)) {
 			eadd = mallocw (sizeof (struct extendedcmds));
 
 			eadd->next = ecmds;
-			eadd->name = mallocw ((unsigned) (arglen + 1));
-			strcpy (eadd->name, arg);
+			eadd->name = strdup(arg);
 			ecmds = eadd;
 		}
 		sprintf (cp->ibuf, "/\377\200ECMD conversd %s\n", arg);

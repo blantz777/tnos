@@ -9,10 +9,10 @@
 #include "trace.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ax25dump.c,v 1.11 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ax25dump.c,v 1.12 1997/08/19 01:19:22 root Exp root $";
 #endif
 
-static const char *decode_type (int16 type);
+static const char *decode_the_type (int16 type);
 
 
 /* Dump an AX.25 packet header */
@@ -53,7 +53,7 @@ char *hp;
 
 	traceprintf (fp, " ");
 	type = ftype (control);
-	traceprintf (fp, "%s", decode_type (type));
+	traceprintf (fp, "%s", decode_the_type (type));
 	/* Dump poll/final bit */
 	if (control & PF) {
 		switch (hdr.cmdrsp) {
@@ -124,7 +124,7 @@ char *hp;
 			}
 		}
 	} else if (type == FRMR && pullup (bpp, (unsigned char *) frmr, 3) == 3) {
-		traceprintf (fp, ": %s", decode_type (ftype (frmr[0])));
+		traceprintf (fp, ": %s", decode_the_type (ftype (frmr[0])));
 		traceprintf (fp, " Vr = %d Vs = %d", (frmr[1] >> 5) & MMASK, (frmr[1] >> 1) & MMASK);	/*lint !e702 */
 		if (frmr[2] & W)
 			traceprintf (fp, " Invalid control field");
@@ -141,9 +141,8 @@ char *hp;
 }
 
 
-/*lint -esym(18,decode_type) */
 static const char *
-decode_type (type)
+decode_the_type (type)
 int16 type;
 {
 	switch (type) {

@@ -20,7 +20,7 @@
 #include "usock.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: trace.c,v 1.21 1997/06/28 16:46:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: trace.c,v 1.23 1997/09/07 21:18:28 root Exp root $";
 #endif
 
 /* this variable and the patch to traceprintf assumes that no kwaits
@@ -423,7 +423,7 @@ struct tracecmd *tp;
 		close_s (ifp->trsock);
 	ifp->trsock = -1;
 	if (ifp->trfp != NULLFILE && ifp->trfp != stdout)
-		fclose (ifp->trfp);
+		(void) fclose (ifp->trfp);
 	ifp->trfp = stdout;
 	if (ifp->trfile != NULLCHAR)
 		free (ifp->trfile);
@@ -440,6 +440,8 @@ struct tracecmd *tp;
 			ifp->trfp = stdout;
 		} else {
 			ifp->trfile = strdup (argv[3]);
+			if (argc >= 5 && tolower(argv[4][0]) == 'u')
+				setbuf (ifp->trfp, NULL);
 		}
 	}
 	showtrace (ifp);
@@ -504,7 +506,7 @@ struct iface *ifp;
 		if (ifp->trsock != -1)
 			close_s (ifp->trsock);
 		if (ifp->trfp != NULLFILE && ifp->trfp != stdout)
-			fclose (ifp->trfp);
+			(void) fclose (ifp->trfp);
 		if (ifp->trfile != NULLCHAR)
 			free (ifp->trfile);
 		ifp->trfile = NULLCHAR;

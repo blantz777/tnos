@@ -6,11 +6,13 @@
 #include "socket.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: misc.c,v 1.21 1997/06/28 16:46:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: misc.c,v 1.22 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 static int htob (char c);
 const char *tcp_port_name (int portnum);
+
+extern int Mprunning;
 
 char Whitespace[] = " \t\r\n";
 
@@ -25,12 +27,14 @@ static struct port_table tcp_port_table[] =
 	{ "bootpcli",	IPPORT_BOOTPC },
 	{ "bootpsvr",	IPPORT_BOOTPS },
 	{ "callbook",	IPPORT_CALLDB },
+	{ "cbs",	IPPORT_CBS },
 	{ "convers",	IPPORT_CONVERS },
 	{ "daytime",	IPPORT_DAYTIME },
 	{ "discard",	IPPORT_DISCARD },	/* ARPA discard protocol */
 	{ "domain",	IPPORT_DOMAIN },	/* ARPA domain nameserver */
 	{ "echo",	IPPORT_ECHO },		/* ARPA echo protocol */
 	{ "finger",	IPPORT_FINGER },	/* ARPA finger protocol */
+	{ "fbbtelnet",	IPPORT_FTELNET },
 	{ "ftp",	IPPORT_FTP },		/* ARPA file transfer protocol (cmd) */
 	{ "ftp-data",	IPPORT_FTPD },		/* ARPA file transfer protocol (data) */
 	{ "http",	IPPORT_HTTP },
@@ -60,6 +64,7 @@ static struct port_table tcp_port_table[] =
 };
 
 
+
 /* convert a tcp port number or name to integer - WG7J */
 int
 atoip (s)
@@ -84,6 +89,7 @@ size_t n;
 }
 
 
+
 const char *
 tcp_port_name (int portnum)
 {
@@ -99,6 +105,7 @@ static char buf[11];
 }
 
 
+
 /* Select from an array of strings, or return ascii number if out of range */
 const char *
 smsg (msgs, nmsgs, n)
@@ -112,6 +119,7 @@ static char buf[16];
 	sprintf (buf, "%u", n);
 	return buf;
 }
+
 
 
 /* Convert hex-ascii to integer */
@@ -138,6 +146,7 @@ char c;
 }
 
 
+
 /* Convert single hex-ascii character to binary */
 static int
 htob (c)
@@ -152,6 +161,7 @@ char c;
 	else
 		return -1;
 }
+
 
 
 /* Read an ascii-encoded hex string, convert to binary and store in
@@ -182,6 +192,7 @@ int c, count;
 }
 
 
+
 /* replace terminating end of line marker(s) with null */
 void
 rip (s)
@@ -189,9 +200,14 @@ register char *s;
 {
 register char *cp;
 
+#ifndef TNOS_68K
 	while ((cp = strchr (s, '\n')) != NULLCHAR || (cp = strchr (s, '\r')) != NULLCHAR)
+#else
+	while ((cp = strchr (s, '\l')) != NULLCHAR || (cp = strchr (s, '\r')) != NULLCHAR)
+#endif
 		*cp = '\0';
 }
+
 
 
 /* Copy a string to a malloc'ed buffer. Turbo C has this one in its
@@ -216,92 +232,6 @@ register int len;
 }
 
 
-/* Routines not needed for Turbo 2.0, but available for older libraries */
-#ifdef	AZTEC
-
-/* Case-insensitive string comparison */
-strnicmp (a, b, n)
-register char *a, *b;
-register int n;
-{
-char a1, b1;
-
-	while (n-- != 0 && (a1 = *a++) != '\0' && (b1 = *b++) != '\0') {
-		if (a1 == b1)
-			continue;	/* No need to convert */
-		a1 = tolower (a1);
-		b1 = tolower (b1);
-		if (a1 == b1)
-			continue;	/* NOW they match! */
-		if (a1 > b1)
-			return 1;
-		if (a1 < b1)
-			return -1;
-	}
-	return 0;
-}
-
-
-char *
-strtok (s1, s2)
-char *s1;			/* Source string (first call) or NULL */
-#ifdef	__STDC__		/* Ugly kludge for aztec's declaration */
-const char *s2;			/* Delimiter string */
-#else
-char *s2;			/* Delimiter string */
-#endif
-{
-static int isdelim ();
-static char *next;
-register char *cp;
-char *tmp;
-
-	if (s2 == NULLCHAR)
-		return NULLCHAR;/* Must give delimiter string */
-
-	if (s1 != NULLCHAR)
-		next = s1;	/* First call */
-
-	if (next == NULLCHAR)
-		return NULLCHAR;/* No more */
-
-	/* Find beginning of this token */
-	for (cp = next; *cp != '\0' && isdelim (*cp, s2); cp++) ;
-
-	if (*cp == '\0')
-		return NULLCHAR;/* Trailing delimiters, no token */
-
-	/* Save the beginning of this token, and find its end */
-	tmp = cp;
-	next = NULLCHAR;	/* In case we don't find another delim */
-	for (; *cp != '\0'; cp++) {
-		if (isdelim (*cp, s2)) {
-			*cp = '\0';
-			next = cp + 1;	/* Next call will begin here */
-			break;
-		}
-	}
-	return tmp;
-}
-
-
-static int
-isdelim (c, delim)
-char c;
-register char *delim;
-{
-char d;
-
-	while ((d = *delim++) != '\0') {
-		if (c == d)
-			return 1;
-	}
-	return 0;
-}
-
-#endif /* AZTEC */
-
-
 
 /* Host-network conversion routines, replaced on the x86 with
  * assembler code in pcgen.asm
@@ -320,6 +250,7 @@ uint32 x;
 }
 
 
+
 /* Put a short in host order into a char array in network order */
 unsigned char *
 put16 (cp, x)
@@ -330,6 +261,7 @@ int16 x;
 	*cp++ = uchar(x & 0xff);
 	return cp;
 }
+
 
 
 int16
@@ -343,6 +275,7 @@ register int16 x;
 	x |= uchar (*cp);
 	return x;
 }
+
 
 
 /* Machine-independent, alignment insensitive network-to-host long conversion */
@@ -363,6 +296,8 @@ uint32 rval;
 	return rval;
 }
 
+
+
 #ifdef MSDOS		/* used by alloc.c */
 /* Compute int(log2(x)) */
 int
@@ -382,10 +317,11 @@ register int n = 16;
 #endif
 
 
+
 void
 kmutex_lock (int *key)
 {
-	while (*key == TNOS_MUTEX_LOCKED)
+	while (Mprunning == 1 && *key == TNOS_MUTEX_LOCKED)
 		kwait (key);
 	*key = TNOS_MUTEX_LOCKED;
 }
@@ -396,7 +332,9 @@ kmutex_unlock (int *key)
 int errnosave = errno;
 
 	*key = TNOS_MUTEX_UNLOCKED;
-	ksignal (key, 1);
-	kwait (NULL);
+	if (Mprunning == 1)	{
+		ksignal (key, 1);
+		kwait (NULL);
+	}
 	errno = errnosave;
 }

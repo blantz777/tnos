@@ -16,7 +16,7 @@
  */
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: uuencode.c,v 1.6 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: uuencode.c,v 1.7 1997/07/31 00:44:20 root Exp root $";
 #endif
 
 /*
@@ -25,7 +25,7 @@ static char rcsid[] OPTIONAL = "$Id: uuencode.c,v 1.6 1996/08/29 12:11:16 root E
  * Encode a file so it can be mailed to a remote system.
  */
 #include <stdio.h>
-#ifdef __bsdi__
+#ifndef _lint
 #include <stdlib.h>
 #endif
 #include <sys/types.h>

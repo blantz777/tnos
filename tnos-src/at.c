@@ -25,7 +25,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: at.c,v 1.15 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: at.c,v 1.18 1997/09/07 21:18:28 root Exp root $";
 #endif
 
 
@@ -190,7 +190,7 @@ const char *Errmsg = "Usage:\nat yymmddhhmm <cmd>\nat hhmm <cmd>\nat mm <cmd>\na
 			break;
 
 		case 4:	/* Only time given, so apply current date */
-			getdate (exp_date);
+			tnos_getdate (exp_date);
 			cp[0] = argv[1][0];
 			cp[1] = argv[1][1];
 			cp[2] = '\0';
@@ -224,7 +224,7 @@ const char *Errmsg = "Usage:\nat yymmddhhmm <cmd>\nat hhmm <cmd>\nat mm <cmd>\na
 				goto error;
 
 			/* get today's date */
-			getdate (exp_date);
+			tnos_getdate (exp_date);
 			tm.tm_year = exp_date->da_year - 1900;
 			tm.tm_mday = exp_date->da_day;
 			tm.tm_mon = exp_date->da_mon - 1;
@@ -294,7 +294,7 @@ const char *Errmsg = "Usage:\nat yymmddhhmm <cmd>\nat hhmm <cmd>\nat mm <cmd>\na
 	 */
 	loe->recur[0] = 0;
 	if (argv[2][strlen (argv[2]) - 1] == '+') {
-		strcpy (loe->recur, argv[1]);
+		strncpy (loe->recur, argv[1], 10);
 		strcat (t->arg, "+");
 	}
 	loe->at_timer = t;
@@ -302,7 +302,7 @@ const char *Errmsg = "Usage:\nat yymmddhhmm <cmd>\nat hhmm <cmd>\nat mm <cmd>\na
 	/*
 	 * start the timer
 	 */
-	start_timer (t);
+	start_detached_timer (t);
 	/*
 	 * an id of 0 is invalid
 	 */
@@ -350,11 +350,7 @@ char cmd[80];
 			if (loe->id != (unsigned) theid)
 				continue;	/* is this the proper entry? */
 			if (recur) {
-				strcpy (cmd, "at ");
-				strcat (cmd, loe->recur);
-				strcat (cmd, " \"");
-				strcat (cmd, command);
-				strcat (cmd, "\"");
+				sprintf (cmd, "at %s \"%s\"", loe->recur, command);
 				command[strlen (command) - 1] = 0;
 			}
 			free (loe->at_timer);	/* Free timer */

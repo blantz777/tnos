@@ -7,7 +7,7 @@
 #include <dir.h>
 #include <dos.h>
 #endif
-#ifdef __bsdi__
+#ifndef _lint
 #include <stdlib.h>
 #endif
 #include <fcntl.h>
@@ -15,7 +15,7 @@
 #define MAXLINE 256
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pushmail.c,v 1.8 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: pushmail.c,v 1.9 1997/07/31 00:44:20 root Exp root $";
 #endif
 
 main(int argc,char *argv[])

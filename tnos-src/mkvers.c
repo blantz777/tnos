@@ -1,10 +1,11 @@
+#define NO_TNOSFOPEN
 #include <errno.h>
 #define VERSION_FILE_BUILD 1
 int doversion (int argc, char *argv[], void *p);
 #include "version.c"
 
 #if !defined(_lint)
-static char _rcsid[] OPTIONAL = "$Id: mkvers.c,v 1.22 1997/05/24 12:38:20 root Exp root $";
+static char _rcsid[] OPTIONAL = "$Id: mkvers.c,v 1.23 1997/07/31 00:44:20 root Exp root $";
 #endif
 
 void

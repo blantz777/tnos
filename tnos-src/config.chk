@@ -67,7 +67,7 @@
 # undef  POP
 #endif
 
-#if (defined(POP2CLIENT) || defined(POP3CLIENT))
+#if (defined(POP3CLIENT) || defined(POP3SERVER))
 # undef  MAILCLIENT
 # define MAILCLIENT	1
 # undef  POP
@@ -177,9 +177,8 @@
 # undef  TCPGATE
 # undef  SETPSINFO
 # undef  USE_SETSTACK
-# ifdef __DJGPP__
-#  undef  USEXMS
-# endif
+# undef  PIPECMD
+# undef  USEXMS
 #endif
 
 
@@ -228,3 +227,16 @@
 # undef  ALTERBID
 #endif
 
+#if defined(ALLSERV) && !defined(TIPMAIL)
+# define TIPMAIL
+#endif
+
+#ifdef sun
+# undef  UNIX_SOCKETS
+# undef  TCPGATE
+# undef  PIPECMD
+#endif
+
+#ifdef linux
+# define ETHER
+#endif

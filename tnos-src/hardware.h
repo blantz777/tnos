@@ -104,9 +104,16 @@ extern long dostounix (struct date *, struct time *);
 #ifndef _SYS_STAT_H
 extern int mkdir (const char *pthname, mode_t mode);
 #endif
-#ifdef __FreeBSD__
+#if defined(HAVE_UNISTD_H)
 #include <unistd.h>
 #else
+extern int setreuid (uid_t ruid, uid_t euid);
+extern int setregid (gid_t rgid, gid_t egid);
+extern uid_t getuid (void);
+extern gid_t getgid (void);
+extern int chown (const char *path, uid_t owner, gid_t group);
+extern unsigned int sleep (unsigned int seconds);
+extern int isatty (int);
 extern int getpid (void);
 extern int unlink (const char *);
 extern int fork (void);
@@ -116,12 +123,12 @@ extern int read (int, void *, unsigned);
 extern int close (int);
 extern int access (const char *, int);
 extern int write (int, const void *, unsigned);
-extern char *getcwd (char *, int);
+extern char *getcwd (char *, size_t);
 extern int pipe (int *);
 extern int execv (const char *, const char **);
 extern int execve (const char *, const char **, const char **);
 extern int rmdir (const char *);
-#endif
+/* #endif */
 #if 0
 extern int kill (pid_t, int);
 extern char *strdup (const char *);
@@ -130,6 +137,7 @@ extern char *mktemp (char *);
 struct timeval;
 #ifndef lint
 extern int select (int, fd_set *, fd_set *, fd_set *, struct timeval *);
+#endif
 #endif
 
 #ifdef __cplusplus

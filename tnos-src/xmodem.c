@@ -19,7 +19,7 @@
 #include "mailbox.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: xmodem.c,v 1.14 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: xmodem.c,v 1.15 1997/07/31 00:44:20 root Exp root $";
 #endif
 
 #if defined(TIPMAIL) && defined(XMODEM)
@@ -134,7 +134,7 @@ long size, min, sec;
 			if (two_can) {
 				kpause (3000L);
 				print_text (m, "\nxmodem: Abort request received\n");
-				fclose (fp);
+				(void) fclose (fp);
 				return (1);
 			}
 			two_can = 1;
@@ -146,7 +146,7 @@ long size, min, sec;
 	if (errcount >= MAXERRORS) {
 		kpause (3000L);
 		print_text (m, "xmodem: Timed out on acknowledge\n");
-		fclose (fp);
+		(void) fclose (fp);
 		return (1);
 	}
 	two_can = 0;
@@ -189,7 +189,7 @@ rec_loop:
 				if (two_can) {
 					kpause (3000L);
 					print_text (m, "\nxmodem: Abort request received\n");
-					fclose (fp);
+					(void) fclose (fp);
 					return (1);
 				}
 				two_can = 1;
@@ -203,7 +203,7 @@ rec_loop:
 				++errcount2;
 				if (errcount2 >= MAXERRORS) {
 					error (m);
-					fclose (fp);
+					(void) fclose (fp);
 					return 1;
 				}
 				goto rec_loop;
@@ -212,7 +212,7 @@ rec_loop:
 		}
 		if (errcount >= MAXERRORS) {
 			error (m);
-			fclose (fp);
+			(void) fclose (fp);
 			return (1);
 		}
 		block++;
@@ -222,7 +222,7 @@ rec_loop:
 		usputc (m->user, EOT);
 		usflush (m->user);
 		if (getchar_t (m->user) == ACK) {
-			fclose (fp);
+			(void) fclose (fp);
 			kpause (6000L);
 			log (m->user, "Xmodem: Download - %s", tfile);
 			print_text (m, "Xmodem: File sent OK\n");
@@ -230,7 +230,7 @@ rec_loop:
 		}
 		errcount++;
 	}
-	fclose (fp);
+	(void) fclose (fp);
 	kpause (3000L);
 	error (m);
 	return (1);
@@ -284,7 +284,7 @@ int i;
 			if (two_can) {
 				kpause (3000L);
 				print_text (m, "\nxmodem: Abort request received\n");
-				fclose (fp);
+				(void) fclose (fp);
 				unlink (tfile);
 				return (1);
 			}
@@ -296,7 +296,7 @@ int i;
 	if (errcount >= MAXERRORS) {
 		kpause (3000L);
 		print_text (m, "\nxmodem: Timed out on acknowledge\n");
-		fclose (fp);
+		(void) fclose (fp);
 		unlink (tfile);
 		return (1);
 	}
@@ -314,7 +314,7 @@ int i;
 			if (two_can) {
 				kpause (3000L);
 				print_text (m, "\nxmodem: Abort request received\n");
-				fclose (fp);
+				(void) fclose (fp);
 				unlink (tfile);
 				return (1);
 			}
@@ -370,7 +370,7 @@ int i;
 			if (fwrite (sector, sizeof (sector[0]), SECSIZE, fp) != SECSIZE) {
 				error (m);
 				print_text (m, "         File write error - Partial file deleted\n");
-				fclose (fp);
+				(void) fclose (fp);
 				unlink (tfile);
 				return (1);
 			}
@@ -389,14 +389,14 @@ nak:
 	}
 	if (errcount == MAXERRORS) {
 		error (m);
-		fclose (fp);
+		(void) fclose (fp);
 		unlink (tfile);
 		return (1);
 	}
 	usputc (m->user, ACK);
 	usflush (m->user);
 	kpause (3000L);
-	fclose (fp);
+	(void) fclose (fp);
 	log (m->user, "Xmodem: Upload - %s", tfile);
 	print_text (m, "Xmodem: File received OK\n");
 	return (0);

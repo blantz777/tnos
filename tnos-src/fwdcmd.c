@@ -6,7 +6,7 @@
 #include "cmdparse.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: fwdcmd.c,v 1.18 1997/05/31 14:43:42 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: fwdcmd.c,v 1.20 1997/09/07 00:31:16 root Exp root $";
 #endif
 
 int UtcOffset = 0;
@@ -29,9 +29,7 @@ char *Mbzip = NULLCHAR;
 char *Mbfwdinfo = NULLCHAR;
 char *Mbhaddress = NULLCHAR;
 int Mtrace = 0;
-#if defined(XFWD) || defined(FBBFWD)
 int FWDareatrace = 1;
-#endif
 #ifdef XFWD
 int MXfwd = 0;
 int Xtrace = 0;
@@ -688,12 +686,12 @@ char *cp, buf[40], thetime[100];
 
 	(void) time(&t);
 	if (mbxRCall)
-		strcpy (buf, mbxRCall);
+		strncpy (buf, mbxRCall, 40);
 	else
 		(void) pax25(buf,Mycall);
 	if((cp = strpbrk(buf, DIGI_IDS)) != NULLCHAR)
 		*cp = '\0'; /* remove SSID */
-	strcpy(thetime, ptime(&t));
+	strncpy (thetime, ptime(&t), 100);
 	if (!MbRSTYLE)	{
 		tprintf("R:%s @:%s%s%s ", mbxtime(thetime), buf, (Mbhaddress) ? "." : "",
 			(Mbhaddress) ? Mbhaddress : "");
@@ -752,8 +750,7 @@ void *p OPTIONAL;
 		}
 		if(!strlen (argv[1]))
 			return 0;		/* clearing the buffer */
-		Mbqth = mallocw (strlen(argv[1]) + 1);
-		strcpy (Mbqth, argv[1]);
+		Mbqth = strdup (argv[1]);
 	}
 	return 0;
 }
@@ -784,8 +781,7 @@ int len;
 		}
 		if (!len)
 			return 0;		/* clearing the buffer */
-		Mbzip = mallocw ((unsigned)(len+1)); /* room for \0 */
-		strcpy (Mbzip, argv[1]);
+		Mbzip = strdup (argv[1]);
 	}
 	return 0;
 }
@@ -812,8 +808,7 @@ void *p OPTIONAL;
 		}
 		if(!strlen (argv[1]))
 			return 0;		/* clearing the buffer */
-		Mbfwdinfo = mallocw (strlen(argv[1]) + 1);
-		strcpy (Mbfwdinfo, argv[1]);
+		Mbfwdinfo = strdup (argv[1]);
 	}
 	return 0;
 }
@@ -859,8 +854,7 @@ char *cp;
 		}
 		if (!strlen (argv[1]))
 			return 0;		/* clearing the buffer */
-		Mbhaddress = mallocw (strlen(argv[1]) + 1);
-		strcpy (Mbhaddress, argv[1]);
+		Mbhaddress = strdup (argv[1]);
 		/*make sure they're upper case*/
 		(void) strupr (Mbhaddress);
 	}
@@ -977,7 +971,7 @@ int i, messages = 0;
 long size = 0L;
 
 	m = (struct mbx *)callocw(1,sizeof(struct mbx));
-	strcpy (m->name, bbs);
+	strncpy (m->name, bbs, 20);
 	changearea(m,area, 0);
 	for (cmsg = &m->mbox[1],i = 1; i <= m->nmsgs; i++, cmsg++)
 		if (!(cmsg->status & BM_DELETE))	{

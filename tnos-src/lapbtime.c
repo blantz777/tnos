@@ -9,7 +9,7 @@
 #include "ax25.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: lapbtime.c,v 1.9 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: lapbtime.c,v 1.10 1997/09/07 00:31:16 root Exp root $";
 #endif
 
 static void tx_enq (struct ax25_cb * axp);
@@ -28,6 +28,13 @@ long maxwait;
 	axp->flags.retrans = 1;
 	axp->retries++;
 
+	/* update the counters for retries out */
+	if (axp && axp->iface)
+		axp->iface->axcnt.retries++;
+
+	if (!axp || !axp->iface || !axp->iface->ax25)
+		return;
+		
 	switch (axp->iface->ax25->lapbtimertype) {
 		case 2:	/* original backoff mode*/
 			set_timer (&axp->t1, axp->srt * 2);

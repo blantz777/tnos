@@ -22,7 +22,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: sort.c,v 1.18 1997/06/28 16:46:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: sort.c,v 1.19 1997/07/31 00:44:20 root Exp root $";
 #endif
 
 #define ENDING ((size_t) -1)
@@ -160,7 +160,7 @@ int newnum = 0;
 #ifdef DEMO
 		printf ("can't open output file: %s\n", buf);
 #endif
-		fclose (fp);
+		(void) fclose (fp);
 		return;
 	}
 	size0 = (long) filelength(fileno(fp));
@@ -292,8 +292,8 @@ int newnum = 0;
 #else
 	printf ("Sort '%s' - %d Entries at end\n", fname, newnum);
 #endif	
-	fclose (fp);
-	fclose (out);
+	(void) fclose (fp);
+	(void) fclose (out);
 	for (current = 0; (long)current < size; current++)
 		free(e[current].name);
 	if (e != ((struct entries *)0))	{

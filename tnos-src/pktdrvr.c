@@ -16,7 +16,7 @@
 #include "devparam.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pktdrvr.c,v 1.15 1997/05/24 22:13:02 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: pktdrvr.c,v 1.16 1997/07/31 00:44:20 root Exp root $";
 #endif
 
 #define	C_FLAG	1
@@ -92,8 +92,8 @@ struct mbuf *bp1;
 					return -1;
 				}
 
+				memset (bp1->data, 0, RUNT-size);
 				bp1->cnt = RUNT - size;
-				memset (bp->data, 0, bp1->cnt);
 				append (&bp, bp1);
 				size = RUNT;
 			}

@@ -8,7 +8,7 @@
 #include "rip.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ax25aar.c,v 1.13 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ax25aar.c,v 1.14 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 #ifdef AX25
@@ -164,7 +164,7 @@ unsigned char chr;
 		chr = chr >> 1;
 
 		/* Now see if it valid. */
-		if ((isupper (chr) | isdigit (chr) | ishash (chr) | isaspace (chr)) == 0)	/*lint !e514 */
+		if (!isupper (chr) && !isdigit (chr) && !ishash (chr) && !isaspace (chr))
 			/* A bad chr */
 			return 1;
 	}

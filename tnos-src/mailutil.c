@@ -12,7 +12,7 @@
 #include "hardware.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: mailutil.c,v 1.21 1996/12/23 22:44:37 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: mailutil.c,v 1.23 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 extern int Rewritetrace;
@@ -92,7 +92,7 @@ char from[256], to[256];
 
 	rewind (wfp);
 	from[0] = 0;
-	strcpy (to,mail_to);	
+	strncpy (to, mail_to, 256);	
 	if (strchr (to, '@') == NULL)	{
 		strcat (to, "@");
 		strcat (to, Hostname);
@@ -105,15 +105,17 @@ char from[256], to[256];
 				return -1;
 			(void) putc ('>', mfp);
 			first = 1;
-		} else if (!strncmp (buf, "From ", 5))	{
+		} else if (!mfp)
+			return -1;
+		else if (!strncmp (buf, "From ", 5))	{
 			(void) addlist (&cclist, to, 0, to);
-			fseek (mfp, 0L, 0);	/*lint !e668 */
+			fseek (mfp, 0L, 0);	/* lint !e668 */
 			kwait (NULL);		/* just to be nice to others */
 			if (to[0] && from[0])
 				(void) queuejob (mfp, Hostname, cclist, from);	/*lint !e668 */
 			del_list (cclist);
 			cclist = NULLLIST;
-			fclose (mfp);		/*lint !e668 */
+			(void) fclose (mfp);		/* lint !e668 */
 			from[0] = 0;
 			to[0] = 0;
 			mfp = tmpfile();
@@ -121,22 +123,24 @@ char from[256], to[256];
 				return -1;
 			(void) putc ('>', mfp);
 		}
-		fputs (buf, mfp);		/*lint !e668 */
+		fputs (buf, mfp);		/* lint !e668 */
 		
 
 		if (!from[0] && !strncmp ("From: ", buf, 6))	{
 			rip (buf);
-			strcpy (from, &buf[6]);
+			strncpy (from, &buf[6], 256);
 			if ((cp = strchr (from, ' ')) != 0)
 				*cp = 0;
 		}
 	}
+	if (!mfp)
+		return -1;
 	(void) addlist (&cclist, to, 0, to);
-	fseek (mfp, 0L, 0);			/*lint !e668 */
+	fseek (mfp, 0L, 0);			/* lint !e668 */
 	kwait (NULL);		/* just to be nice to others */
 	if (to[0] && from[0])
-		(void) queuejob (mfp, Hostname, cclist, from);	/*lint !e668 */
-	fclose (mfp);						/*lint !e668 */
+		(void) queuejob (mfp, Hostname, cclist, from);	/* lint !e668 */
+	(void) fclose (mfp);						/* lint !e668 */
 
 	return 0;
 }
@@ -179,7 +183,7 @@ FILE *fp;
 	/* this is to create any needed directories for nntp-style areas */
 	fp = subdir_fopen (lockname, "w");
 	if (fp)	{
-		fclose (fp);
+		(void) fclose (fp);
 		unlink (lockname);
 	}
 #ifndef TNOS_68K
@@ -354,7 +358,7 @@ register FILE *fp = NULLFILE;
 
 	if (recursionlevel > MAXREWRITERECURSION)	{
 		if (Rewritetrace)
-			tcmdprintf ("Rewrite[%d]: recursion maximum reached: %s\n", recursionlevel, addr);
+			tcmdprintf ("  Rewrite[%d]: recursion maximum reached: %s\n", recursionlevel + 1, addr);
 		log (-1, "Rewrite recursion maximum reached: %s", addr);
 		return NULLCHAR;
 	}
@@ -390,11 +394,11 @@ register FILE *fp = NULLFILE;
 				*cp2++ = *cp++;
 		for (cnt=0; argv[cnt] != NULLCHAR; ++cnt)
 			free (argv[cnt]);
-		fclose (fp);
+		(void) fclose (fp);
 		fp = NULLFILE;
 
 		if (Rewritetrace)
-			tcmdprintf ("Rewrite[%d]: %s->%s\n", recursionlevel, addr, retstr);
+			tcmdprintf ("  Rewrite[%d]: %s->%s\n", recursionlevel + 1, addr, retstr);
 
 		/* If there remains an 'r' character on the line, repeat
 		 * everything by recursing.
@@ -408,7 +412,7 @@ register FILE *fp = NULLFILE;
 		return retstr;
 	}
 	if (fp != NULLFILE)
-		fclose (fp);
+		(void) fclose (fp);
 	return NULLCHAR;
 }
 

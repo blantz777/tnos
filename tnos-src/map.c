@@ -1,8 +1,12 @@
 #include "config.h"
 #include "map.h"
+#ifndef MSDOS
 #include <stdio.h>
+#endif
+#include "socket.h"
 
 void display_map (void);
+void tdisplay_map (void);
 
 
 static unsigned char map[] = {
@@ -206,8 +210,8 @@ static unsigned char map[] = {
 #endif
 	, 0			/* byte 6 */
 
-#ifdef UNUSED1
-		| UNUSED1_VAL
+#ifdef PIPECMD
+		| PIPECMD_VAL
 #endif
 
 #ifdef EDITHEADERS
@@ -338,8 +342,8 @@ static unsigned char map[] = {
 #endif
 	, 0			/* byte 10 */
 
-#ifdef AXNEGOTIATION
-		| AXNEGOTIATION_VAL
+#ifdef UNUSED1
+		| UNUSED1_VAL
 #endif
 
 #ifdef TTYCALL
@@ -589,6 +593,25 @@ static unsigned char map[] = {
 		| FORTH_VAL
 #endif
 
+#ifdef NODECALL
+		| NODECALL_VAL
+#endif
+
+#ifdef STATS_HTTP
+		| STATS_HTTP_VAL
+#endif
+
+#ifdef UDPACCESS
+		| UDPACCESS_VAL
+#endif
+
+	, 0			/* byte 18 */
+
+#ifdef ROUTESERVER
+		| ROUTESERVER_VAL
+#endif
+
+
 };
 
 
@@ -601,3 +624,15 @@ int k;
 		printf ("%02x", map[k]);
 	(void) putchar ('\n');		/*lint !e415 */
 }
+
+
+void
+tdisplay_map (void)
+{
+int k;
+	tprintf ("\nFeatures map: ");
+	for (k = 0; k < MAPLENGTH; k++)
+		tprintf ("%02x", map[k]);
+	(void) tputs ("\n\n");		/*lint !e415 */
+}
+

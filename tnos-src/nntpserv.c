@@ -25,6 +25,8 @@
  *                TNOS.  Includes 'nntp autocreate' option.
  *
  * G4HIP  960720: rline stripper added.  nntp expire added
+ * 
+ * G4HIP  970826: "MODE READER" and LISTGROUP added
  *
  */
 #include "global.h"
@@ -63,7 +65,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: nntpserv.c,v 1.27 1997/05/24 13:08:00 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: nntpserv.c,v 1.31 1997/09/07 21:18:28 root Exp root $";
 #endif
 
 static FILE *open_file (const char *name, const char *mode, int s, int t);
@@ -102,6 +104,7 @@ static int garbled (FILE * inf, FILE * outf);
 static int donewnews (char *string, struct nntpsv * mp);
 static int donewgroups (char *string, struct nntpsv * mp);
 static int dogroup (struct nntpsv * mp, char *buf);
+static int dolistgroup (struct nntpsv * mp, char *buf);
 static int check_grp (struct nntpsv * mp);
 static int get_next (struct nntpsv * mp);
 static int get_last (struct nntpsv * mp);
@@ -192,30 +195,36 @@ static const char *commands[] =
 #define IHAVE_CMD       7
 	"last",
 #define LAST_CMD        8
-	"list",
-#define LIST_CMD        9
+        "list extensions",
+#define LIST_EXT_CMD    9
+        "listgroup",
+#define LISTGROUP_CMD   10
+        "list",
+#define LIST_CMD        11
+        "mode reader",     
+#define MODE_READER_CMD 12     
 	"newgroups",
-#define NEWGROUPS_CMD   10
+#define NEWGROUPS_CMD   13
 	"newnews",
-#define NEWNEWS_CMD     11
+#define NEWNEWS_CMD     14
 	"next",
-#define NEXT_CMD        12
+#define NEXT_CMD        15
 	"post",
-#define POST_CMD        13
+#define POST_CMD        16
 	"quit",
-#define QUIT_CMD        14
+#define QUIT_CMD        17
 	"slave",
-#define SLAVE_CMD       15
+#define SLAVE_CMD       18
 	"stat",
-#define STAT_CMD        16
+#define STAT_CMD        19
 	"xhdr",
-#define XHDR_CMD        17
+#define XHDR_CMD        20
 	"xinfo",
-#define XINFO_CMD       18
+#define XINFO_CMD       21
 	"xlzw",
-#define XLZW_CMD        19
+#define XLZW_CMD        22
 	"xover",
-#define XOVER_CMD       20
+#define XOVER_CMD       23
 	NULLCHAR
 };
 
@@ -262,6 +271,9 @@ static const char *commands[] =
 #define noaccess	__STR(33)
 #define errorstr	__STR(34)
 #define fatal		__STR(35)
+#define listofarticles	__STR(36)
+#define readergreet	__STR(37)
+#define listex		__STR(38)
 
 #else /* CATALOG */
 
@@ -301,8 +313,13 @@ static char badsyntax[] = "501 Syntax error\n";
 static char noaccess[] = "502 I'm not allowed to talk to you\n";
 static char errorstr[] = "503 Command not performed\n";
 static char fatal[] = "503 Fatal error FILE %s\n";
+static char listofarticles[] = "211 list of article numbers follow\n";
+static char readergreet [] = "20%s Hello, you %s post\n";
+static char listex [] = "205 List of extensions follows\n%s";
 
 #endif /* CATALOG */
+
+/* BRIAN: These need to be put into the catalog 'system' */
 
 
 /*static char nospace[]   = "503 Not enough disk space left\n"; */
@@ -352,7 +369,7 @@ register char *cp;
 #endif
 
 		if (mkdir (path, 0755)) {	/* 0755 is drwxr-xr-x */
-			tcmdprintf ("Can't create %s: %s\n", path, sys_errlist[errno]);
+			tcmdprintf ("Can't create %s: %s\n", path, SYS_ERRLIST(errno));
 			if (s)
 				usprintf (s, fatal, path);
 			return -1;
@@ -374,7 +391,7 @@ char line[NNLINELEN];
 	/* mp already checked */
 
 	if (f != NULLFILE)
-		fclose (f);
+		(void) fclose (f);
 
 	sprintf (line, "%s/%u", mp->path, mp->pointer);
 
@@ -438,12 +455,12 @@ FILE *f;
 
 	for ( ; ; ) {
 		if (fgets (line, NNLINELEN, f) == NULL) {
-			fclose (f);
+			(void) fclose (f);
 			return 0;
 		}
 
 		if (!strncasecmp (line, p, strlen (p))) {
-			fclose (f);
+			(void) fclose (f);
 			return 1;
 		}
 		kwait (NULL);	/* let other processes run */
@@ -533,7 +550,7 @@ int err = 0;
 			goto quit;
 
 		fputs ("1\n", f);
-		fclose (f);
+		(void) fclose (f);
 	}
 
 	sprintf (line, "%s/sequence.seq", Mailqdir);
@@ -542,7 +559,7 @@ int err = 0;
 			goto quit;
 
 		fputs ("1\n", f);
-		fclose (f);
+		(void) fclose (f);
 	}
 
 	Filecheck = 1;
@@ -610,11 +627,11 @@ char line[NNLINELEN], *cp, *cp1;
 
 			mp->path = strdup (cp);
 			rip (mp->path);
-			fclose (f);
+			(void) fclose (f);
 			return 1;
 		}
 	}
-	fclose (f);
+	(void) fclose (f);
 	return 0;
 }
 
@@ -655,11 +672,11 @@ char line[NNLINELEN], *p, *cp1;
 
 			art->path = strdup (p);
 			rip (art->path);
-			fclose (f);
+			(void) fclose (f);
 			return 1;
 		}
 	}
-	fclose (f);
+	(void) fclose (f);
 	return 0;
 }
 
@@ -697,11 +714,11 @@ char line[NNLINELEN], *p, *p2;
 				continue;
 			mp->first = (unsigned) atoi (p2);
 			mp->pointer = (mp->first > mp->last) ? 0 : mp->first;
-			fclose (f);
+			(void) fclose (f);
 			return 1;
 		}
 	}
-	fclose (f);
+	(void) fclose (f);
 	return 0;
 }
 
@@ -736,7 +753,7 @@ int got_it;
 		sprintf (cp, "%s/%s", NNTPdir, cp1);
 
 		if (make_dir (cp, 0)) {
-			fclose (f);
+			(void) fclose (f);
 			free (cp);
 			free (cp1);
 			return -1;
@@ -746,7 +763,7 @@ int got_it;
 			(void) time (&currtime);
 			make_time_string (time_string, &currtime);	/* uses localtime() */
 			fprintf (f, "%s %s %s\n", group, cp, time_string);
-			fclose (f);
+			(void) fclose (f);
 			free (cp);
 			free (cp1);
 			return 0;
@@ -768,7 +785,7 @@ char *p, *p1, l2[NNLINELEN];
 		return -1;
 
 	if ((t = temp_file (0, 1)) == NULLFILE) {
-		fclose (f);
+		(void) fclose (f);
 		return -1;
 	}
 
@@ -806,11 +823,11 @@ char *p, *p1, l2[NNLINELEN];
 
 	}
 
-	fclose (f);
+	(void) fclose (f);
 	rewind (t);
 
 	if ((f = open_file (NNTPactive, WRITE_TEXT, a->s, 0)) == NULLFILE) {
-		fclose (t);
+		(void) fclose (t);
 		return -1;
 	}
 
@@ -822,7 +839,7 @@ char *p, *p1, l2[NNLINELEN];
 		fputs (a->buf, f);
 	}
 
-	fclose (t);
+	(void) fclose (t);
 
 	/* Creating newsgroups by posting is permitted if autocreate is on */
 
@@ -832,7 +849,7 @@ char *p, *p1, l2[NNLINELEN];
 		fprintf (f, "%s 00001 00001 y\n", a->ap->group);
 	}
 
-	fclose (f);
+	(void) fclose (f);
 	return (int) (a->ap->number);
 }
 
@@ -897,7 +914,7 @@ FILE *fwd;
 	fprintf (history, " JUNK/%u", mp->hold_i);
 	rewind (fwd);
 	fprintf (fwd, "%u", mp->hold_i);
-	fclose (fwd);
+	(void) fclose (fwd);
 
 	sprintf (mp->buf, "%s/%u", NNTPforward, mp->hold_i);
 
@@ -906,7 +923,7 @@ FILE *fwd;
 
 	rewind (f);
 	(void) dup_f (f, fwd, mp);
-	fclose (fwd);
+	(void) fclose (fwd);
 	return 1;
 }
 
@@ -1023,7 +1040,7 @@ int theindex = 0, k;
 				if (theindex == 99)
 					break;
 			}
-			fclose (fpp);
+			(void) fclose (fpp);
 		}
 		badwords[theindex] = NULLCHAR;
 	}
@@ -1113,7 +1130,7 @@ int theindex = 0, k;
 			}
 
 			(void) dup_f (f, fptr, mp);
-			fclose (fptr);
+			(void) fclose (fptr);
 			fprintf (history, " %s/%d", mp->ap->group, mp->ap->number);
 
 #ifdef CONTROL
@@ -1153,7 +1170,7 @@ quit:
 #ifdef NNTPFILTER
 quit1:
 #endif
-	fclose (history);
+	(void) fclose (history);
 	rmlock(NNTPhistory, NULLCHAR);
 
 #ifdef NNTPFILTER
@@ -1198,19 +1215,19 @@ char open_time[20];
 	if (sp->lowtime < sp->hightime) {
 		/* doesn't cross midnight */
 		if (now < sp->lowtime || now >= sp->hightime) {
-			start_timer (&sp->nntpt);
+			start_detached_timer (&sp->nntpt);
 			return;
 		}
 	} else {
 		if (now < sp->lowtime && now >= sp->hightime) {
-			start_timer (&sp->nntpt);
+			start_detached_timer (&sp->nntpt);
 			return;
 		}
 	}
 
 	if ((pf = open_file (NNTPpoll, "r+", 0, 1)) == NULLFILE ||
 	    (cb = (struct nntpsv *) callocw (1, sizeof (struct nntpsv))) == NULLNNTPSV) {
-		start_timer (&sp->nntpt);
+		start_detached_timer (&sp->nntpt);
 		return;
 	}
 
@@ -1294,7 +1311,7 @@ char open_time[20];
 		sprintf (line, "%s %s", NnIhave == 2 ? "*" : sp->newsgroups, cb->newnews);
 
 		if (newnews (line, cb, cb->ihave) < 1) {
-			fclose (cb->ihave);
+			(void) fclose (cb->ihave);
 			cb->ihave = NULLFILE;
 		}
 	}
@@ -1400,14 +1417,14 @@ char open_time[20];
 			free (cb->id);
 		}
 
-		fclose (f1);
+		(void) fclose (f1);
 
 		if ((f1 = temp_file (cb->s, 1)) == NULLFILE)
 			goto doihave;
 		kwait (NULL);
 	}
 
-	fclose (f1);
+	(void) fclose (f1);
 
 doihave:			/* IHAVE offer */
 
@@ -1444,10 +1461,10 @@ doihave:			/* IHAVE offer */
 				continue;
 		}
 
-		fclose (cb->ihave);
+		(void) fclose (cb->ihave);
 	}
 
-	fclose (f);
+	(void) fclose (f);
 	errno = 0;
 
 	/* Now write back the opening date and time */
@@ -1457,7 +1474,7 @@ quit0:
 	usputs (cb->s, quitcmd);
 quit:
 	if (pf != NULLFILE)
-		fclose (pf);
+		(void) fclose (pf);
 	log (cb->s, "NNTP(%s): Disconnect", sp->name);	/* KA1NNN 4/95 */
 	if (NNTPTrace)
 		tcmdprintf ("NNTP(%s): Disconnect\n", sp->name);
@@ -1465,7 +1482,7 @@ quit:
 	NntpUsers--;		/* KA1NNN 4/95 */
 	free (cb->newnews);
 	free ((char *) cb);
-	start_timer (&sp->nntpt);
+	start_detached_timer (&sp->nntpt);
 }
 
 
@@ -1631,7 +1648,7 @@ int all = 1;
 	mp->timest = (struct time *) callocw (1, sizeof (struct time));
 
 	gettime (mp->timest);
-	getdate (mp->datest);
+	tnos_getdate (mp->datest);
 
 	if ((mp->unixtime = make_nntime (mp->datest, mp->timest, cp)) == 0)
 		goto quit;
@@ -1727,7 +1744,7 @@ int all = 1;
 			continue;
 
 		if ((mp->ftime = make_nntime (mp->datest, mp->timest, ++cp)) == 0) {
-			fclose (f1);
+			(void) fclose (f1);
 			goto quit;
 		}
 
@@ -1750,7 +1767,7 @@ int all = 1;
 			}
 		}
 	}
-	fclose (f1);
+	(void) fclose (f1);
 	if (!all) {
 		ptr = ngp;
 		for ( ; ; ) {
@@ -1823,7 +1840,7 @@ FILE *f;
 				usputc (mp->s, '\n');
 			}
 		}
-		fclose (f);
+		(void) fclose (f);
 		free (mp->datest);
 		free (mp->timest);
 	}
@@ -1865,7 +1882,7 @@ int ret;
 			ret = 1;
 			break;
 	}
-	fclose (f);
+	(void) fclose (f);
 	return ret;
 }
 
@@ -1902,6 +1919,46 @@ int er;
 			usputs (mp->s, errorstr);
 			return -1;
 	}
+}
+
+
+
+/* Perform listgroup command
+ * returncode: -1 if error; 0 success; 1 no newsgroup selected */
+
+static int
+dolistgroup (struct nntpsv *mp, char *buf)
+{
+char *p;
+unsigned int ct;
+
+	if ((p = strchr (buf, ' ')) == NULLCHAR) {
+		/* use group already selected */
+                if (check_grp (mp))
+		        return 1;
+	} else {
+		switch (get_path (p, mp))	{
+			case 0:		usputs (mp->s, nogroup);
+					return 1;
+
+ 
+			case -1:	usputs (mp->s, errorstr);
+					return -1;
+
+		        default:	p = strchr (buf, ' ');
+					if (get_pointer (p, mp) != 1) {
+						usputs (mp->s, errorstr);
+						return -1;
+					}
+		}
+	}
+
+        usprintf (mp->s, listofarticles);
+        for (ct = (mp->first); ct <= (mp->last); ct++)
+	       usprintf (mp->s, "%u\n", ct);
+
+        usprintf (mp->s, ".\n");
+        return 0;
 }
 
 
@@ -1944,7 +2001,7 @@ char *cp;
 			break;
 
 		if (strnicmp (tmp, Hdrs[MSGID], 12) == 0) {
-			fclose (f);
+			(void) fclose (f);
 			cp = strchr (tmp, ' ');
 			if (!cp)
 				continue;
@@ -1953,8 +2010,8 @@ char *cp;
 			return 1;
 		}
 	}
-	fclose (f);
-	strcpy (bp, "\0");
+	(void) fclose (f);
+	*bp = '\0';
 	return 0;
 }
 
@@ -1983,7 +2040,7 @@ FILE *f;
 
 		sprintf (mp->buf, "%s/%u", mp->path, mp->pointer);
 		if ((f = open_file (mp->buf, READ_TEXT, mp->s, 0)) != NULLFILE) {
-			fclose (f);
+			(void) fclose (f);
 			return 1;
 		}
 	}
@@ -2015,7 +2072,7 @@ FILE *f;
 
 		sprintf (mp->buf, "%s/%u", mp->path, mp->pointer);
 		if ((f = open_file (mp->buf, READ_TEXT, mp->s, 0)) != NULLFILE) {
-			fclose (f);
+			(void) fclose (f);
 			return 1;
 		}
 	}
@@ -2040,7 +2097,7 @@ char *p, *p1, line[NNLINELEN];
 	for ( ; ; ) {
 		if (fgets (line, NNLINELEN - 1, f) == NULLCHAR) {
 			usputs (mp->s, noart);
-			fclose (f);
+			(void) fclose (f);
 			return 1;
 		}
 		if (strncmp (line, mid, strlen (mid)) == 0)
@@ -2068,7 +2125,7 @@ char *p, *p1, line[NNLINELEN];
 	else
 		(void) get_path (p, mp);
 
-	fclose (f);
+	(void) fclose (f);
 	return 0;
 }
 
@@ -2144,7 +2201,7 @@ int ret, hold_i = 0, hold = 0;
 		free (mp->path);
 		mp->path = hold_s;
 	}
-	fclose (f);
+	(void) fclose (f);
 	return 0;
 }
 
@@ -2191,7 +2248,7 @@ int ret, hold_i = 0, hold = 0;
 		free (mp->path);
 		mp->path = hold_s;
 	}
-	fclose (f);
+	(void) fclose (f);
 	return 0;
 }
 
@@ -2240,7 +2297,7 @@ int ret, hold_i = 0, hold = 0, got;
 		free (mp->path);
 		mp->path = hold_s;
 	}
-	fclose (f);
+	(void) fclose (f);
 	return 0;
 }
 
@@ -2362,7 +2419,7 @@ int pointer, start, stop, ret = 0;
 						break;
 					}
 				}
-				fclose (f);
+				(void) fclose (f);
 			}
 		}
 		start++;
@@ -2447,7 +2504,7 @@ char *cp;
 				free (date);
 				free (mid);
 				free (ref);
-				fclose (f);
+				(void) fclose (f);
 			}
 		}
 		start++;
@@ -2598,7 +2655,7 @@ int ret = 0;
 	if ((f = temp_file (0, 1)) == NULLFILE)
 		return -1;
 	if ((f1 = temp_file (0, 1)) == NULLFILE) {
-		fclose (f);
+		(void) fclose (f);
 		return -1;
 	}
 
@@ -2627,8 +2684,8 @@ int ret = 0;
 
 quit:
 
-	fclose (f);
-	fclose (f1);
+	(void) fclose (f);
+	(void) fclose (f1);
 	return ret;
 }
 
@@ -2650,7 +2707,7 @@ char *p,*p1;
 	if ((f = temp_file (0, 1)) == NULLFILE)
 		return -1;
 	if ((f1 = temp_file (0, 1)) == NULLFILE) {
-		fclose (f);
+		(void) fclose (f);
 		return -1;
 	}
 
@@ -2685,8 +2742,8 @@ char *p,*p1;
 
 quit:
 
-	fclose (f1);
-	fclose (f);
+	(void) fclose (f1);
+	(void) fclose (f);
 	return 0;
 }
 
@@ -2696,7 +2753,7 @@ static void
 poll (void *p)
 {
 	if (newproc ("NNTP Client", 2048, nntppoll, 0, p, NULL, 0) == NULLPROC)
-		start_timer (&((struct Servers *) p)->nntpt);	/* N5KNX: retry later */
+		start_detached_timer (&((struct Servers *) p)->nntpt);	/* N5KNX: retry later */
 
 }
 
@@ -2748,7 +2805,7 @@ char *cp, *cp1, name[80], line[80];
 				break;
 			}
 		}
-		fclose (f);
+		(void) fclose (f);
 	}
 	return caccess;
 }
@@ -2847,9 +2904,11 @@ loop:
 		unsigned len, len1, len2;
 		len1 = strlen (*cmdp);
 		len2 = strlen (cmd);
-		len = min (len1, len2);
-		if (strnicmp (*cmdp, cmd, len) == 0)
-			break;
+	        if (!(len2 < len1)) {
+		       len = min (len1, len2);
+		       if (strnicmp (*cmdp, cmd, len) == 0)
+			      break;
+		}
 	}
 
 	if (*cmdp == NULLCHAR) {
@@ -2901,7 +2960,7 @@ loop:
 				break;
 			}
 
-			if (check_article (cp) != 0) {
+			if (NnIhave == 0 || (check_article (cp) != 0)) {
 				usputs (mp->s, notwanted);
 				break;
 			}
@@ -2925,7 +2984,7 @@ loop:
 
 			if ((fp = open_file (NNTPhelp, READ_TEXT, 0, 0)) != NULLFILE) {
 				(void) sendfile (fp, mp->s, ASCII_TYPE, 0);
-				fclose (fp);
+				(void) fclose (fp);
 			} else {
 				usprintf (mp->s, "\nKA9Q NOS NNTP Server, version %s\n\n", Version);
 				for (cnt = 1; commands[cnt] != NULLCHAR; cnt++)
@@ -2940,18 +2999,21 @@ loop:
 			if ((fp = open_file (NNTPinfo, READ_TEXT, 0, 0)) != NULLFILE) {
 				usprintf (mp->s, "100 %s - xinfo follows:\n", Host);
 				(void) sendfile (fp, mp->s, ASCII_TYPE, 0);
-				fclose (fp);
+				(void) fclose (fp);
 			} else
 				usputs (mp->s, xinfo);
 
 			usputs (mp->s, NEol);
 			break;
+	        case LISTGROUP_CMD:
+	                (void) dolistgroup (mp,buf);
+	                break;
 
 		case LIST_CMD:
 			if ((fp = open_file (NNTPactive, READ_TEXT, mp->s, 0)) != NULLFILE) {
 				usputs (mp->s, listgroups);
 				(void) sendfile (fp, mp->s, ASCII_TYPE, 0);
-				fclose (fp);
+				(void) fclose (fp);
 				usputs (mp->s, NEol);
 			}
 			break;
@@ -3024,6 +3086,17 @@ loop:
 			}
 
 			break;
+	   
+	        case MODE_READER_CMD:
+	                usprintf(mp->s, readergreet, postallowed ? "0" : "1", postallowed ? "can" : "can't");
+
+	                break;
+
+	        case LIST_EXT_CMD:
+	                usprintf(mp->s, listex, "LISTGROUP\n.\n");
+	     
+	                break;
+	   
 
 	/* This two following cmds currently are not used for much */
 
@@ -3194,7 +3267,7 @@ time_t currtime;
 	if ((cp = strchr (le->val, '@')) != NULLCHAR)
 		*cp = '\0';
 
-	strcpy (buf, le->val);
+	strncpy (buf, le->val, NNLINELEN);
 	cp = buf;
 	strl = (int) strlen (cp);
 
@@ -3228,7 +3301,7 @@ time_t currtime;
 			id = atol (cp2);
 			rewind (idf);
 			fprintf (idf, "%ld", id + 1);
-			fclose (idf);
+			(void) fclose (idf);
 			fprintf (f, "%s<%ld@%s>\n", Hdrs[MSGID], id, Hostname);
 			sprintf (mp->buf, "<%ld@%s>", id, Hostname);
 		}
@@ -3239,7 +3312,7 @@ time_t currtime;
 		if (!cp)
 			goto quit;
 
-		strcpy (mp->buf, cp);
+		strncpy (mp->buf, cp, 512);
 
 		if (check_article (mp->buf))
 			goto quit;
@@ -3279,7 +3352,7 @@ time_t currtime;
 #endif
 
 quit:
-	fclose (f);
+	(void) fclose (f);
 	free (mp);
 	return 0;
 }
@@ -3302,6 +3375,7 @@ int s;
 		return -1;
 
 	ksignal (Curproc, 0);	/* Don't keep the parser waiting */
+	server_disconnect_io ();
 	chname (Curproc, "NNTP listener");
 
 	lsocket.sin_family = AF_INET;
@@ -3368,7 +3442,7 @@ const char *header = "Msg#  next  mod newsgroup";
 	}
 	if (evenodd)
 		tputs ("\n");
-	fclose (fp);
+	(void) fclose (fp);
 
 	return 0;
 }
@@ -3456,7 +3530,7 @@ struct Servers *np;
 	}
 	/* set timer duration */
 	set_timer (&np->nntpt, atol (argv[2]) * 1000L);
-	start_timer (&np->nntpt);	/* and fire it up */
+	start_detached_timer (&np->nntpt);	/* and fire it up */
 	return 0;
 }
 
@@ -3482,7 +3556,7 @@ int n;
 		return -1;
 
 	if  ((t = temp_file (0, 1)) == NULL) {
-		fclose (f);
+		(void) fclose (f);
 		return -1;
 	}
 
@@ -3498,7 +3572,7 @@ int n;
 	}
 
 	rewind (t);
-	fclose (f);
+	(void) fclose (f);
 
 	if (argc > 2 && *argv[2] == 'n')
 		n = 1;
@@ -3508,7 +3582,7 @@ int n;
 	f = NULLFILE;
 	if (!make_path (argv[1])) {
 		if ((f = open_file (NNTPactive, WRITE_TEXT, 0, 1)) == NULLFILE) {
-			fclose (t);
+			(void) fclose (t);
 			return -1;
 		}
 
@@ -3520,8 +3594,8 @@ int n;
 
 quit:
 	if (f != NULLFILE)
-		fclose (f);
-	fclose (t);
+		(void) fclose (f);
+	(void) fclose (t);
 	return 0;
 }
 
@@ -3571,7 +3645,7 @@ struct ffblk blk;
 		return 0;
 
 	path = mallocw (NNLINELEN);
-	line = mallocw (NNLINELEN);
+	line = mallocw (NNLINELEN + 6);
 	*path = *line = '\0';
 
 	for ( ; ; ) {
@@ -3583,12 +3657,12 @@ struct ffblk blk;
 				continue;
 			if ((cp1 = strchr (++cp, ' ')) != NULLCHAR)
 				*cp1 = '\0';	/* drop date created */
-			strcpy (path, cp);
+			strncpy (path, cp, NNLINELEN);
 			break;
 		}
 		kwait (NULL);
 	}
-	fclose (f);
+	(void) fclose (f);
 
 	if (*path == '\0') {
 		tprintf ("No newsgroup %s\n", argv[1]);
@@ -3608,7 +3682,7 @@ struct ffblk blk;
 		*(cp1++) = *(cp++);
 	*cp1 = '\0';
 
-	strcpy (line, path);
+	strncpy (line, path, NNLINELEN);
 #ifdef UNIX
 	strcat (line, "/*");
 #else
@@ -3631,20 +3705,20 @@ struct ffblk blk;
 		/* Start the big loop */
 		for ( ; ; ) {
 			if ((t = temp_file (0, 1)) == NULLFILE) {
-				fclose (o);
+				(void) fclose (o);
 				rmlock (Mailspool, newsname);
 				goto error;
 			}
 			sprintf (line, "%s/%s", path, blk.ff_name);
 			if (strcmp (blk.ff_name, "news.rc") == 0) {
-				fclose (t);
+				(void) fclose (t);
 				goto skipnewsrc;	/* Horrible goto I know - Not up to Lantz Standards */
 			}
 
 			/* Open the article */
 			if ((f = open_file (line, READ_TEXT, 0, 1)) == NULLFILE) {
-				fclose (t);
-				fclose (o);
+				(void) fclose (t);
+				(void) fclose (o);
 				goto error;
 			}
 			kwait (NULL);
@@ -3681,8 +3755,8 @@ struct ffblk blk;
 			lt.bid = get_msgid (0);
 			updateCtl (argv[2], &lt);
 
-			fclose (t);
-			fclose (f);
+			(void) fclose (t);
+			(void) fclose (f);
 skipnewsrc:
 			if (findnext (&blk))
 				break;
@@ -3691,7 +3765,7 @@ skipnewsrc:
 	}
 	else
 		tputs ("Mailfile is busy, try later");
-	fclose (o);
+	(void) fclose (o);
 	tputs ("\n");
 
 error:
@@ -3859,7 +3933,7 @@ time_t currtime;
 				if ((ufp = open_file (buf, READ_TEXT, 0, 1)) != NULLFILE) {
 					while (fgets (buf, NNLINELEN, ufp) != NULL)
 						fputs (buf, f);
-					fclose (ufp);
+					(void) fclose (ufp);
 				}
 				tputs ("(continue)\n");
 			}
@@ -3875,7 +3949,7 @@ time_t currtime;
 			if ((idf = open_file (buf, READ_TEXT, 0, 1)) != NULLFILE) {
 				while (fgets (buf, NNLINELEN, idf) != NULL)
 					fputs (buf, f);
-				fclose (idf);
+				(void) fclose (idf);
 			}
 		}
 
@@ -3901,7 +3975,7 @@ loop:		tputs ("\n[Send, Abort, Exit, List] ");
 				goto loop;
 
 			case 'e':
-				fclose (f);
+				(void) fclose (f);
 				f = NULLFILE;
 				goto done;
 
@@ -3911,7 +3985,7 @@ loop:		tputs ("\n[Send, Abort, Exit, List] ");
 			default:
 				goto loop;
 		}
-		fclose (f);
+		(void) fclose (f);
 		f = NULLFILE;
 		tputs ("Post another? ");
 		(void) recvline (sp->input, (unsigned char *) buf, NNLINELEN);
@@ -3921,7 +3995,7 @@ loop:		tputs ("\n[Send, Abort, Exit, List] ");
 
 done:
 	if (f != NULLFILE)
-		fclose (f);
+		(void) fclose (f);
 	(void) keywait (NULLCHAR, 1);
 	free ((char *) mp);
 	freesession (sp);
@@ -4067,7 +4141,7 @@ int number, row, Nrows, flag = argc;
 				number = atoi (buf);
 				number++;
 			}
-			fclose (f);
+			(void) fclose (f);
 		}
 		if ((sp = newsession ("NNTP read", MORE, 0)) != NULLSESSION) {
 			for ( ; ; ) {
@@ -4086,7 +4160,7 @@ int number, row, Nrows, flag = argc;
 							switch (row) {
 								case -1:
 								case 'q':
-									fclose (f);
+									(void) fclose (f);
 									goto done;
 								case '\n':
 								case '\r':
@@ -4097,7 +4171,7 @@ int number, row, Nrows, flag = argc;
 							}
 						}
 					}
-					fclose (f);
+					(void) fclose (f);
 				} else {
 					number--;
 					tputs ("No more news");
@@ -4124,7 +4198,7 @@ done2:
 				if ((f = fopen (cp, WRITE_TEXT)) != NULLFILE) {
 					sprintf (cp, "%d\n", number);
 					fputs (cp, f);
-					fclose (f);
+					(void) fclose (f);
 				}
 			}
 			(void) keywait (NULLCHAR, 1);
@@ -4250,7 +4324,7 @@ register char *cp;
 		if (s)
 			usprintf (s, fatal, name);
 		if (t)
-			tcmdprintf ("Can't open %s: %s\n", name, sys_errlist[errno]);
+			tcmdprintf ("Can't open %s: %s\n", name, SYS_ERRLIST(errno));
 	}
 	return f;
 }
@@ -4270,7 +4344,7 @@ FILE *f;
 		if (s)
 			usprintf (s, fatal, "TMP");
 		if (t)
-			tcmdprintf ("Can't open TMP: %s\n", sys_errlist[errno]);
+			tcmdprintf ("Can't open TMP: %s\n", SYS_ERRLIST(errno));
 	}
 	return f;
 }
@@ -4394,7 +4468,7 @@ struct tm *tblock;
    
 	sprintf (nHistory, "%s.new", NNTPhistory);
 	if ((fpn = fopen (nHistory, "w")) == NULLFILE)  {
-		fclose (fp);
+		(void) fclose (fp);
 		free ((char *) mp);
 		log (-1, "NNTP: Unable to Expire - Can't open new history file"); 
 		rmlock (NNTPhistory, NULLCHAR);
@@ -4403,8 +4477,8 @@ struct tm *tblock;
    
 	/* Open up the Active file for READ & WRITE */
 	if ((fq = fopen (NNTPactive, "r+")) == NULLFILE)  {
-		fclose (fp);
-		fclose (fpn);
+		(void) fclose (fp);
+		(void) fclose (fpn);
 		free ((char *) mp);
 		log (-1, "NNTP: Unable to Expire - Can't open Active file");
 		rmlock (NNTPhistory, NULLCHAR);
@@ -4433,7 +4507,7 @@ struct tm *tblock;
 				cp += 14;
 				if (!strnicmp (cp, "GMT ", 4))
 					cp += 4;
-				strcpy (nfilepath, cp);
+				strncpy (nfilepath, cp, FILE_PATH_SIZE);
 				nndel_article (nfilepath, mp, fq);
 				/* Form Article number and date for o/p to new history */
 				*cp = '\0';
@@ -4446,9 +4520,9 @@ struct tm *tblock;
 		if (strcmp (bidexpt, artdate) < 0)
 			fprintf (fpn, "%s", buf);
 	}
-	fclose (fpn);
-	fclose (fp);
-	fclose (fq);
+	(void) fclose (fpn);
+	(void) fclose (fp);
+	(void) fclose (fq);
 	unlink (NNTPhistory);
 	(void) merge (NNTPhistory);
 	free ((char *) mp);
@@ -4479,9 +4553,9 @@ long int pointer;
 		return;
 	*cp = '\0';
 	*path = ' ';               /* get_path 'discards' first char */
-	strcpy ((path+1), buf);
+	strncpy ((path+1), buf, FILE_PATH_SIZE - 1);
 	cp++;
-	strcpy (number, cp);
+	strncpy (number, cp, 5);
 	if ((cp1 = strchr (number, LF)) != NULLCHAR)
 		*cp1 = '\0';
 	if (strcmp ((path+1), "JUNK") == 0)  {
@@ -4646,7 +4720,7 @@ char *toaddr, *hostaddr = NULLCHAR;
 			}
 			break;
 		}
-		fclose (fp);
+		(void) fclose (fp);
 	}
 	/* if newsgroup is == NULLCHAR, then we didn't find it in the file */
 	if (newsgroup == NULLCHAR)	{
@@ -4727,7 +4801,7 @@ char *toaddr, *hostaddr = NULLCHAR;
 	if (!cp)		/* again, should never happen */
 		goto quit;
 
-	strcpy (mp->buf, cp);
+	strncpy (mp->buf, cp, 512);
 	(void) strupr (mp->buf);
 	cp = strchr (mp->buf, '>');
 	if (!cp)		/* also, shouldn't happen */
@@ -4785,7 +4859,7 @@ char *toaddr, *hostaddr = NULLCHAR;
 	(void) xfer_article2 (f, mp);
 
 quit:
-	fclose (f);
+	(void) fclose (f);
 	free (mp);
 	return;
 }
@@ -4836,7 +4910,7 @@ char *msg_id = NULLCHAR;
 			smtp_to = strdup (mail);
 			break;
 		}
-		fclose (fp);
+		(void) fclose (fp);
 	}
 
 	if (smtp_to == NULLCHAR)	{
@@ -4975,14 +5049,14 @@ char *msg_id = NULLCHAR;
 		fputs (buf, fp);
 	}
 	fputc ('\n',fp);
-	fclose (fp);
+	(void) fclose (fp);
 
 	sprintf (buf, "%s/%ld.wrk", Mailqdir, id);
 	if ((fp = fopen (buf, WRITE_TEXT)) != NULL) {
 		fputs (Hostname, fp);
 		fprintf (fp, "\n%s\n", smtp_from);
 		fprintf (fp, "%s@%s\n", smtp_to, distribution);
-		fclose (fp);
+		(void) fclose (fp);
 	} else {
 		sprintf (buf,"%s/%ld.txt", Mailqdir, id);
 		(void) remove (buf);

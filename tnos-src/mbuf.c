@@ -9,7 +9,7 @@
 #include "proc.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: mbuf.c,v 1.12 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: mbuf.c,v 1.13 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 
@@ -23,7 +23,7 @@ alloc_mbuf (register int16 size)
 register struct mbuf *bp;
 
 	/* Interrupts are enabled, use the heap normally */
-	bp = (struct mbuf *) malloc ((unsigned) (size + sizeof (struct mbuf)));
+	bp = (struct mbuf *) mallocw ((unsigned) (size + sizeof (struct mbuf)));
 
 	if (bp == NULLBUF)
 		return NULLBUF;

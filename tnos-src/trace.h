@@ -52,7 +52,7 @@ void arp_dump (FILE *fp,struct mbuf **bpp);
 void ax25_dump (FILE *fp,struct mbuf **bpp,int check);
 int ax_forus (struct iface *iface,struct mbuf *bp);
 
-#ifdef PACKET
+#ifdef ETHER
 /* In enetdump.c: */
 void ether_dump (FILE *fp,struct mbuf **bpp,int check);
 int ether_forus (struct iface *iface,struct mbuf *bp);

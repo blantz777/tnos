@@ -7,7 +7,7 @@
 #include "usock.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: sockutil.c,v 1.14 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: sockutil.c,v 1.15 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 /* Convert a socket (address + port) to an ascii string of the form
@@ -32,7 +32,7 @@ void *p;	/* Pointer to structure to decode */
 	case AF_INET:
 		thesocket.address = sp.in->sin_addr.s_addr;
 		thesocket.port = sp.in->sin_port;
-		strcpy(buf,pinet(&thesocket));
+		strncpy (buf, pinet(&thesocket), 30);
 		break;
 #ifdef	AX25
 	case AF_AX25:
@@ -40,7 +40,7 @@ void *p;	/* Pointer to structure to decode */
 		if(strlen(sp.ax->iface) != 0)
 			sprintf(buf,"%s on port %s",tmp,sp.ax->iface);
 		else
-			strcpy(buf,tmp);
+			strncpy (buf, tmp, 30);
 		break;
 #endif
 #ifdef	NETROM

@@ -21,7 +21,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: mailfor.c,v 1.29 1997/05/24 22:13:02 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: mailfor.c,v 1.32 1997/09/07 21:18:28 root Exp root $";
 #endif
 
 #ifdef MAILFOR
@@ -88,7 +88,7 @@ int ret = 0;
 		new = (struct let *) mallocw ((unsigned int) size);
 		kwait (NULL);
 		(void) fread (new, (unsigned int) size, 1, fp);
-		fclose (fp);
+		(void) fclose (fp);
 		kwait (NULL);
 		nmsgs = (int) (size / (long) sizeof (struct let));
 
@@ -153,12 +153,15 @@ setmailfor (void)
 {
 char buf[80];
 struct ffblk ff;
+char *cp;
 
 	sprintf (buf, "%s/*.txt", Mailspool);
 	if (findfirst (buf, &ff, 0) == 0) {
 		do {
 			kwait (NULL);	/* Let others run */
-			*(strrchr (ff.ff_name, '.')) = '\0';	/*lint !e613 */
+			cp = strrchr (ff.ff_name, '.');
+			if (cp)		/* should always be true */
+				*cp = '\0';
 			/*must be private mail area, and not on exclude list !*/
 			if (!issysarea (ff.ff_name) && !mf_exclude (ff.ff_name)) {
 				if ((strlen (ax_mftext) + strlen (ff.ff_name)) > MAXMFLEN - 1)
@@ -225,16 +228,18 @@ struct iface *ifp = Ifaces;
 
 	/* Now find private mail areas with unread mail. add these to the info-line */
 	ax_mftext[DEFMFLEN] = '\0';	/* Back to only 'Mail for:' again*/
+
 	if ((mflen = setmailfor ()) < DEFMFLEN + 1) {
-		start_timer (&Mftimer);
+		start_detached_timer (&Mftimer);
 		return;		/* No unread mail */
 	}
+
 	/*broadcast it on all configured interfaces*/
 	for (ifp = Ifaces; ifp != NULL; ifp = ifp->next)
 		if (ifp->flags & MAIL_BEACON)
 			ax_mf (ifp);
 	/* Restart timer */
-	start_timer (&Mftimer);
+	start_detached_timer (&Mftimer);
 }
 
 
@@ -259,7 +264,7 @@ static struct cmds MFORtab[] =
 	{ "hold",	domfhold,	0, 0, NULLCHAR },
 #endif
 	{ "listing",	domflist,	0, 0, NULLCHAR },
-	{ "now",	domfnow,	0, 0, NULLCHAR },
+	{ "now",	domfnow,      256, 0, NULLCHAR },
 	{ "timer",	domftimer,	0, 0, NULLCHAR },
 	{ NULLCHAR,	NULL,		0, 0, NULLCHAR }
 };
@@ -309,7 +314,7 @@ char fakestr[8];
 	Mftimer.func = (void (*)(void *)) Mftick;	/* what to call on timeout */
 	Mftimer.arg = NULL;					/* dummy value */
 	set_timer (&Mftimer, atol (argv[1]) * 1000L);		/* set timer duration */
-	Mftick (NULL);						/* Do one now and start it all!*/
+	start_detached_timer (&Mftimer);
 	return 0;
 }
 
@@ -340,7 +345,7 @@ int i;
 			}
 			nm = callocw (1, sizeof (struct no_mf));
 
-			strcpy (nm->area, argv[i]);
+			strncpy (nm->area, argv[i], 20);
 			/* add to list */
 			nm->next = No_mf;
 			No_mf = nm;
@@ -487,7 +492,7 @@ int i;
 			}
 			mf = callocw (1, sizeof (struct mfalert));
 
-			strcpy (mf->area, argv[i]);
+			strncpy (mf->area, argv[i], 20);
 			/* add to list */
 			mf->next = mf_alerts;
 			mf_alerts = mf;
@@ -665,7 +670,7 @@ struct fwdbbs *f;
 		if (indexFwdBbs (f->name) == NUMFWDBBS) {
 			MyFwds[Numfwds].subchannel = f->subchannel;
 			MyFwds[Numfwds].laston = (time_t) 0;
-			strcpy (MyFwds[Numfwds++].name, strupr (f->name));
+			strncpy (MyFwds[Numfwds++].name, strupr (f->name), FWDBBSLEN);
 		}
 #ifdef MBFWD
 		fwdfree (&f);

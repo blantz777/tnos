@@ -6,7 +6,7 @@
 #include "ip.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: iphdr.c,v 1.12 1997/02/01 16:56:31 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: iphdr.c,v 1.13 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 
@@ -60,7 +60,7 @@ int16 fl_offs;
 	cp = put32 (cp, ip->source);
 	cp = put32 (cp, ip->dest);
 	if (ip->optlen != 0)
-		memcpy (cp, ip->options, min (ip->optlen, IP_MAXOPT));		/*lint !e732 */
+		memcpy (cp, ip->options, (unsigned int) (int) min (ip->optlen, IP_MAXOPT));
 
 	/* If requested, recompute checksum and insert into header */
 	if (!cflag)

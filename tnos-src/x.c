@@ -8,7 +8,7 @@
 #include "stats.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: x.c,v 1.15 1997/05/24 13:11:54 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: x.c,v 1.17 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 #ifdef XSERVER
@@ -130,7 +130,11 @@ xserv (int s, void *ds OPTIONAL, void *p OPTIONAL)
 {
 struct mbuf *bp;
 int datalen;
-struct xcontrol x;
+struct xcontrol *x;
+
+	x = (struct xcontrol *) mallocw (sizeof (struct xcontrol));
+	if (x == NULLX)
+		return;
 
 	(void) sockowner(s,Curproc);	/* We own it now */
 	/* Secede from the parent's sockets, and use the network socket that
@@ -141,9 +145,9 @@ struct xcontrol x;
 	 */
 	close_s(Curproc->output);
 	close_s(Curproc->input);
-	Curproc->output = Curproc->input = x.s = s;
+	Curproc->output = Curproc->input = x->s = s;
 
-	if ((x.host = xhostchk (s)) == NULLCHAR)	{
+	if ((x->host = xhostchk (s)) == NULLCHAR)	{
 		usprintf (s,"TNOS XSession denied! No permission........\n");
 		log (s, "XServer access denied!");
 	} else	{
@@ -153,13 +157,13 @@ struct xcontrol x;
 		STATS_adduse (1);
 		MiscUsers++;
 #endif
-		x.txstatusinfo = 0;
-		x.next = Xclients;
-		Xclients = &x;		/*lint !e789 */
+		x->txstatusinfo = 0;
+		x->next = Xclients;
+		Xclients = x;
 		netPrompt();
 	
 		/* Process input on the connection */
-		while(1)	{	/*lint !e716 !e774 */
+		for ( ; ; )	{
 			if((datalen = socklen(s,0)) > 0)	{
 				if (recv_mbuf(s,&bp,0,NULLCHAR,0) == -1)
 					break;
@@ -174,7 +178,7 @@ struct xcontrol x;
 					char *cp;
 					cp = skipnonwhite ((char *)bp->data);
 					cp = skipwhite (cp);
-					x.txstatusinfo = atoi(cp);
+					x->txstatusinfo = atoi(cp);
 					xnotify (X_ALL);
 				} else
 					(void)cmdparse(Cmds, (char *)bp->data, NULL);
@@ -188,16 +192,16 @@ struct xcontrol x;
 #ifdef STATS_USE
 		MiscUsers--;
 #endif
-		free (x.host);
+		free (x->host);
 
-		if (Xclients == &x)
-			Xclients = x.next;
+		if (Xclients == x)
+			Xclients = x->next;
 		else	{
 			struct xcontrol *xp;
 
 			for (xp = Xclients; xp != NULLX; xp = xp->next)	{
-				if (xp->next == &x)	{
-					xp->next = x.next;
+				if (xp->next == x)	{
+					xp->next = x->next;
 					break;
 				}
 			}
@@ -266,12 +270,13 @@ char *cptr, *cptr2;
 	i = SOCKSIZE;
 	trans = DTranslate; /* Save IP address translation state */
 	DTranslate = 0;     /* Force output to be numeric IP addr*/
-	(void) getpeername(s,(char *)&fsocket,&i);
-	cptr = psocket(&fsocket);
-	if ((cptr2 = strchr(cptr, ':')) != NULLCHAR)
-		*cptr2 = 0;
-	if (xhostlookup (cptr))
-		retval = strdup (cptr);
+	if (getpeername(s,(char *)&fsocket,&i) != -1)	{
+		cptr = psocket(&fsocket);
+		if ((cptr2 = strchr(cptr, ':')) != NULLCHAR)
+			*cptr2 = 0;
+		if (xhostlookup (cptr))
+			retval = strdup (cptr);
+	}
 	DTranslate = trans;             /* Restore original state */
 	return retval;
 }

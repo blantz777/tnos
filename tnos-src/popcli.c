@@ -36,7 +36,7 @@
 #include "mailutil.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: popcli.c,v 1.16 1997/01/19 21:13:05 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: popcli.c,v 1.17 1997/09/07 21:18:28 root Exp root $";
 #endif
 
 #define BUF_LEN		257
@@ -197,7 +197,7 @@ dotimer (int argc, char *argv[], void *p OPTIONAL)
 	popcli_t.func = (void (*)(void *)) poptick;	/* what to call on timeout */
 	popcli_t.arg = NULL;	/* dummy value */
 	set_timer (&popcli_t, atol (argv[1]) * 1000L);	/* set timer duration */
-	start_timer (&popcli_t);/* and fire it up */
+	start_detached_timer (&popcli_t);/* and fire it up */
 	return 0;
 }
 
@@ -242,7 +242,7 @@ poptick ()
 	}
 	/* Restart timer */
 
-	start_timer (&popcli_t);
+	start_detached_timer (&popcli_t);
 	return 0;
 }
 

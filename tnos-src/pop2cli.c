@@ -23,7 +23,7 @@
 #include "proc.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pop2cli.c,v 1.10 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: pop2cli.c,v 1.11 1997/09/07 21:18:28 root Exp root $";
 #endif
 
 extern char Badhost[];
@@ -53,7 +53,7 @@ int msg_num = 0;
 		/* No IP address found */
 		if (Mailtrace >= 1)
 			log (-1, "POP2 can't resolve host '%s'", np->hostname);
-		start_timer (&np->timer);
+		start_detached_timer (&np->timer);
 		return;
 	}
 
@@ -153,7 +153,7 @@ quit:
 
 	if (wfp != NULLFILE)
 		fclose (wfp);
-	start_timer (&np->timer);
+	start_detached_timer (&np->timer);
 }
 
 #endif

@@ -21,7 +21,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: mailcli.c,v 1.17 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: mailcli.c,v 1.18 1997/09/07 21:18:28 root Exp root $";
 #endif
 
 /* Tracing levels:
@@ -180,7 +180,7 @@ int i = 2;
 		goto quit;
 	}
 
-	start_timer (&np->timer);	/* and fire it up */
+	start_detached_timer (&np->timer);	/* and fire it up */
 	return 0;
 
 quit:
@@ -267,11 +267,15 @@ char *fullname;
 			 * has already been called, and we don't want to call
 			 * it again.
 			 */
+#if 0
 			if (np->timer.duration == 0 || run_timer (&np->timer)) {
+#endif
 				stop_timer (&np->timer);
 				(void) newproc (np->reader->name, np->reader->stksize,
 					    np->reader->fp, 0, np, NULL, 0);
+#if 0
 			}
+#endif
 			free (fullname);
 			return 0;
 		}
@@ -299,7 +303,7 @@ int now;
 				log (-1, "%s window to '%s' not open",
 				     np->reader->name,
 				     np->hostname);
-			start_timer (&np->timer);
+			start_detached_timer (&np->timer);
 			return;
 		}
 	} else {
@@ -308,7 +312,7 @@ int now;
 				log (-1, "%s window to '%s' not open",
 				     np->reader->name,
 				     np->hostname);
-			start_timer (&np->timer);
+			start_detached_timer (&np->timer);
 			return;
 		}
 	}
@@ -346,7 +350,7 @@ int countdown = 10;
 		if (--countdown > 0)
 			(void) kpause (60000L);	/* 60 seconds */
 		else {
-			start_timer (&np->timer);
+			start_detached_timer (&np->timer);
 			return TRUE;
 		}
 	}

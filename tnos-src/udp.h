@@ -76,6 +76,9 @@ void udp_garbage (int drastic);
 
 /* In udpcmd.c: */
 int st_udp (struct udp_cb *udp,int n);
+#ifdef UDPACCESS
+extern struct rtaccess *UDPaccess;       /* access list */
+#endif
 
 /* In udphdr.c: */
 struct mbuf *htonudp (struct udp *udp,struct mbuf *data,struct pseudo_header *ph);

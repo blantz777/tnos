@@ -10,7 +10,7 @@
 #include "icmp.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: icmpcmd.c,v 1.18 1997/01/18 16:13:20 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: icmpcmd.c,v 1.20 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 static int pingcmd (int argc, char *argv[], void *p);
@@ -194,8 +194,8 @@ int usesession = 0;
 		}
 		return 1;
 	}
-	if (usesession)
-		sp->s = s;	/*lint !e613 */
+	if (usesession && sp != NULLSESSION)
+		sp->s = s;
 
 	tprintf (resolving, argv[1]);
 
@@ -278,6 +278,8 @@ int usesession = 0;
 
 		/* Compute round trip time, update smoothed estimates */
 		rtt = msclock () - timestamp;
+		if (rtt < 0)
+			rtt = 0;
 		abserr = (rtt > ping.srtt) ? (rtt - ping.srtt) : (ping.srtt - rtt);
 
 		if (ping.responses == 1) {
@@ -353,7 +355,7 @@ int32 timestamp, rtt;
 	    == sizeof (timestamp)) {
 		/* Compute round trip time */
 		rtt = msclock () - timestamp;
-		usprintf ((currentPing) ? currentPing : Curproc->output, pingrtt, inet_ntoa (source), rtt);
+		usprintf ((currentPing) ? currentPing : Command->output, pingrtt, inet_ntoa (source), rtt);
 		currentPing = 0;
 	}
 	free_p (bp);
@@ -386,7 +388,6 @@ struct ping *ping;
 }
 
 
-/*lint -esym(18,pingem) */
 /* Send ICMP Echo Request packet */
 void
 pingem (s, target, seq, id, len)

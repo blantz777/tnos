@@ -2,13 +2,13 @@
 #include <time.h>
 #include <string.h>
 #include <stdlib.h>
-#ifdef sun
+#ifndef _lint
 #include <unistd.h>
 #endif
  
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: buildcat.c,v 1.14 1997/05/24 13:04:11 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: buildcat.c,v 1.16 1997/09/07 00:31:16 root Exp root $";
 #endif
 
 #define DATFILE		"catalog.dat"
@@ -36,6 +36,8 @@ FILE *in, *cat, *header;
 time_t now;
 int padding;
 long originalsize = 0;
+char *lastfilename = NULLCHAR;
+
 
 	/* check to see if an optional padding override is being given */
 	if (argc > 1)	{
@@ -116,10 +118,13 @@ long originalsize = 0;
 					padding++;
 				}
 			}
-			fprintf (header, "#define %s_catalog %d\n", &input[1], theindex);
 			if (padding)
 				fprintf (header, "\t/* There are %d available strings in %s.c - filled with padding */\n",
-					padding, &input[1]);
+					padding, lastfilename);
+			if (lastfilename)
+				free (lastfilename);
+			lastfilename = strdup (&input[1]);
+			fprintf (header, "#define %s_catalog %d\n", &input[1], theindex);
 			firstfile = 0;
 			continue;
 		}

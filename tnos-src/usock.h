@@ -126,6 +126,8 @@ extern struct usock *Usock;
 extern int Nusock;
 
 struct usock *itop (int s);
+int nullusock (struct usock *up);
+
 #ifdef MSDOS
 void st_garbage (int red);
 #endif

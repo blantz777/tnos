@@ -8,13 +8,12 @@
 #include "iface.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ax25user.c,v 1.11 1997/01/18 16:13:20 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ax25user.c,v 1.12 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 void reset_all_ax25 (void);
 
 
-/*lint -esym(18,open_ax25) */
 /* Open an AX.25 connection */
 struct ax25_cb *
 open_ax25 (iface, local, theremote, mode, window, r_upcall, t_upcall, s_upcall, user)
@@ -49,7 +48,8 @@ char remtmp[AXALEN];
 
 	switch (mode) {
 		case AX_SERVER:
-			axp->flags.clone = 1;		/*lint !e616 * Note fall-thru */
+			axp->flags.clone = 1;
+			/* fall through */
 		case AX_PASSIVE:	
 			axp->state = LAPB_LISTEN;
 			return axp;

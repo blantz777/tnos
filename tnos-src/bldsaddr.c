@@ -9,7 +9,7 @@
 #include "bldsaddr.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: bldsaddr.c,v 1.10 1997/06/28 16:46:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: bldsaddr.c,v 1.11 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 static union {
@@ -33,7 +33,7 @@ uint32 *iptr;
 	memset ((char *) &addr, 0, sizeof (addr));
 	*addrlen = 0;
 
-	host_name = strcpy (buf, name);
+	host_name = strncpy (buf, name, 1024);
 	serv_name = strchr (buf, ':');
 	if (!serv_name)
 		return 0;

@@ -320,6 +320,8 @@ int send_tcp (struct tcb *tcb,struct mbuf *bp);
 int tcpval (struct tcb *tcb);
 
 /* In tcpcmd.c */
+#if defined(TCPACCESS) || defined(UDPACCESS)
 int tcp_check (struct rtaccess *,uint32,int16 port);
+#endif
 
 #endif	/* _TCP_H */

@@ -8,6 +8,7 @@ dopipe (int argc, char *argv[], void *p OPTIONAL)
 #else
 
 #include "global.h"
+#ifdef PIPECMD
 #include <signal.h>
 #include "proc.h"
 #include "hardware.h"
@@ -23,7 +24,7 @@ extern int dup (int oldfd);
 #include <sys/time.h>
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pipe.c,v 1.16 1997/05/24 22:13:02 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: pipe.c,v 1.17 1997/07/31 00:44:20 root Exp root $";
 #endif
 
 #ifdef SOCK_STREAM
@@ -252,7 +253,7 @@ pid_t pid;
 					return;
 				}
 			}
-			if (execvp (argv[0], (char const **) argv) < 0)	{
+			if (execvp (argv[0], (char * const *) argv) < 0)	{
 				tprintf(strCR, "execvp error");
 				return;
 			}
@@ -337,6 +338,7 @@ FILE *fps[2];
 	return 0;
 }
 
+#endif	/* PIPECMD */
 #endif  /* _lint */
 #endif 	/* UNIX */
 

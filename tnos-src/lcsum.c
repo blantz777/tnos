@@ -15,10 +15,11 @@
 #include "ip.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: lcsum.c,v 1.8 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: lcsum.c,v 1.9 1997/08/19 01:19:22 root Exp root $";
 #endif
 
-/*lint -esym(18,lcsum) */
+
+
 int16
 lcsum(wp,len)
 register int16 *wp;

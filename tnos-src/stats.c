@@ -4,7 +4,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: stats.c,v 1.13 1997/01/19 21:13:05 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: stats.c,v 1.16 1997/09/07 00:31:16 root Exp root $";
 #endif
 
 static void updatestats (void);
@@ -15,6 +15,7 @@ static void endday (int hour);
 static void eachcycle (time_t now);
 static int doSTATclear (int argc,char *argv[],void *p);
 static int doSTATload (int argc,char *argv[],void *p);
+static void loadstats (const char *name,void *beginning, void *ending);
 
 
 static time_t statslast = 0;
@@ -52,6 +53,9 @@ static struct cmds STATScmds[] = {
 	{ "clear",	doSTATclear,	0,	0,	NULLCHAR },
 #ifdef STATS_FWD
 	{ "forwarding",	doSTATforward,	0,	0,	NULLCHAR },
+#endif
+#ifdef STATS_HTTP
+	{ "http",	doSTAThttp,	0,	0,	NULLCHAR },
 #endif
 	{ "load",	doSTATload,	0, 	0,	NULLCHAR },
 #ifdef STATS_MSG
@@ -111,6 +115,9 @@ int done = 0;
 #ifdef STATS_TFC
 			(void) doSTATclear_tfc(argc, argv, p);
 #endif
+#ifdef STATS_HTTP
+			(void) doSTATclear_http(argc, argv, p);
+#endif
 		}
 	}
 	tprintf ("Statistics %scleared....\n", (done) ? "" : "not ");
@@ -128,7 +135,7 @@ char buffer[256];
 	fp = fopen (buffer, "w");
 	if (fp != NULLFILE)	{
 		fprintf (fp, "Last: %ld\n", statslast);
-		fclose (fp);
+		(void) fclose (fp);
 	} else
 		log (-1, "Can't open stats file '%s/last'", STATSDir);
 
@@ -146,6 +153,9 @@ char buffer[256];
 #endif
 #ifdef STATS_TFC
 	savestats_tfc();
+#endif
+#ifdef STATS_HTTP
+	savestats_http();
 #endif
 	return 0;
 }
@@ -172,36 +182,15 @@ doSTATload (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 #ifdef STATS_FWD
 	loadstats_fwd();
 #endif
+#ifdef STATS_HTTP
+	loadstats_http();
+#endif
 	return 0;
 }
 
 
 
-void
-saveastat (FILE *fp, int num, long *data, const char *str)
-{
-int k;
-
-	for (k = 0; k < num; k++)	{
-		fprintf (fp, "%s[%d]: %ld", str, k, *data++);
-		fprintf (fp, " %ld\n", *data++);
-	}
-
-}
-
-
-void
-finishSavingStat (FILE *fp, time_t *data)
-{
-	fprintf (fp, "Start: %ld\n", (long) data[0]);
-	fprintf (fp, "Last: %ld\n", (long) data[1]);
-	fclose (fp);
-}
-
-
-
-#if defined(STATS_USE) || defined(STATS_MSG) || defined(STATS_TFC)
-void
+static void
 loadstats (const char *name, void *beginning, void *ending)
 {
 char buffer[256], *cp;
@@ -221,7 +210,7 @@ FILE *fp;
 			cp = strchr (buffer, ' ');
 			if (!cp)	{
 				log (-1, "Error in loading stats file '%s/%s'", STATSDir, name);
-				fclose (fp);
+				(void) fclose (fp);
 				return;
 			}
 			*lp++ = atol (++cp);
@@ -234,16 +223,15 @@ FILE *fp;
 					break;
 			}
 		}
-		fclose (fp);
+		(void) fclose (fp);
 	} else
 		log (-1, "Can't open stats file '%s/%s'", STATSDir, name);
 	kwait (NULL);
 }
-#endif
 
 
 
-#if defined(STATS_USE) || defined(STATS_MSG) || defined(STATS_AREA) || defined(STATS_FWD) || defined(STATS_TFC)
+#if defined(STATS_USE) || defined(STATS_MSG) || defined(STATS_AREA) || defined(STATS_FWD) || defined(STATS_TFC) || defined(STATS_HTTP)
 void
 doGraph (int num, long array[][2])
 {
@@ -354,6 +342,9 @@ newhour (int hour)
 #ifdef STATS_TFC
 	newhour_tfc(hour);
 #endif
+#ifdef STATS_HTTP
+	newhour_http(hour);
+#endif
 }
 
 
@@ -374,6 +365,9 @@ newday (int day)
 #endif
 #ifdef STATS_TFC
 	newday_tfc (day);
+#endif
+#ifdef STATS_HTTP
+	newday_http (day);
 #endif
 }
 
@@ -396,6 +390,9 @@ endmonthclear (int day, int month)
 #ifdef STATS_TFC
 	endmonthclear_tfc (day, month);
 #endif
+#ifdef STATS_HTTP
+	endmonthclear_http (day, month);
+#endif
 }
 
 
@@ -416,6 +413,9 @@ endday (int day)
 #endif
 #ifdef STATS_TFC
 	endday_tfc (day);
+#endif
+#ifdef STATS_HTTP
+	endday_http (day);
 #endif
 }
 
@@ -439,6 +439,9 @@ eachcycle (time_t now)
 #ifdef STATS_TFC
 	eachcycle_tfc (now);
 #endif
+#ifdef STATS_HTTP
+	eachcycle_http (now);
+#endif
 }
 
 
@@ -460,6 +463,9 @@ init (time_t now)
 #endif
 #ifdef STATS_TFC
 	init_tfc (now);
+#endif
+#ifdef STATS_HTTP
+	init_http (now);
 #endif
 }
 
@@ -512,6 +518,7 @@ int lastmin = -1, hour, day;
 		}
 	}
 
+	server_disconnect_io ();
 	for(;;){
 		(void) kpause(6000L);	/* Run stats 10 times a minute, every 6 seconds */
 		updatestats();

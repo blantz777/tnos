@@ -1,4 +1,4 @@
-#if defined(__FreeBSD__)
+#ifndef _lint
 #include <unistd.h>
 #endif
 #include "global.h"
@@ -11,7 +11,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: mbfilter.c,v 1.14 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: mbfilter.c,v 1.16 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 #ifdef MAILFILTER
@@ -149,7 +149,7 @@ int override = 0;
 							filename = strdup (temp);
 						} else if (!strnicmp (&temp[1], "temp", 4))	{
 							strncpy (buf, &temp[6], 2);
-							strcpy (&buf[2], "XXXXXX");
+							strncpy (&buf[2], "XXXXXX", 254);
 							filename = strdup ((char *)mktemp (buf));
 						}
 						if (filename)	{
@@ -192,7 +192,7 @@ int override = 0;
 		}
 		if (!retval)
 			log(-1, "mbfilter: removed message from: %s, to: %s, bid: %s, subj: %s", realfrom, realto, bid, subject);
-		fclose (fltfp);
+		(void) fclose (fltfp);
 	}
 	if (dirname != NULLCHAR)
 		free (dirname);

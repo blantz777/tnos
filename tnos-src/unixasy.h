@@ -26,7 +26,9 @@ struct asy
     long speed;			/* port speed */
     unsigned short flags;	/* various flags */
 #define ASY_RTSCTS	0x01	/*   RTS/CTS enabled */
+#if 0
 #define ASY_CARR	0x02	/*   DCD detection (not implemented) */
+#endif
     unsigned char pktsize;	/* nonblocking or termios VMIN (blocking) */
     unsigned long rxints;	/* simulated rx interrupts */
     unsigned long txints;	/* simulated tx interrupts */

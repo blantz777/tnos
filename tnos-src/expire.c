@@ -40,7 +40,7 @@
 #include "delegate.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: expire.c,v 1.24 1997/05/24 12:42:59 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: expire.c,v 1.27 1997/09/07 21:18:28 root Exp root $";
 #endif
 
 int ExpireActive = 0;
@@ -124,7 +124,7 @@ doexpire (int argc, char **argv, void *p OPTIONAL)
 	Expiretimer.func = (void (*)(void *)) Expiretick;	/* what to call on timeout */
 	Expiretimer.arg = NULL;	/* dummy value */
 	set_timer (&Expiretimer, atol (argv[1]) * MSPHOUR);	/* set timer duration */
-	start_timer (&Expiretimer);
+	start_detached_timer (&Expiretimer);
 	return 0;
 }
 
@@ -133,7 +133,7 @@ doexpire (int argc, char **argv, void *p OPTIONAL)
 void
 Expiretick (void *p OPTIONAL)
 {
-	start_timer (&Expiretimer);
+	start_detached_timer (&Expiretimer);
 	/* Spawn off the process */
 	if (!ExpireActive)
 		if (newproc ("Expiry", 2048, Expireprocess, 0, NULL, NULL, 0) == NULLPROC)
@@ -179,7 +179,7 @@ FILE *ctl;
 			expire (line, age);
 			ExpireArea = NULLCHAR;
 		}
-		fclose (ctl);
+		(void) fclose (ctl);
 	}
 	clearMaintenance ();
 	log (-1, "EXPIRE process completed");
@@ -223,13 +223,10 @@ int ctlfound = 0;
 		ctlfound = 1;
 
 	/* now append the 'home dir' in front of name */
-	strcpy (file, Mailspool);
-	strcat (file, "/");
-	strcat (file, filename);
+	sprintf (file, "%s/%s", Mailspool, filename);
 
 	/* get the name for the backup file */
-	strcpy (bckfile, file);
-	strcat (bckfile, ".exp");
+	sprintf (bckfile, "%s.exp", file);
 	strcat (file, ".txt");
 
 	/* rename the file */
@@ -245,7 +242,7 @@ int ctlfound = 0;
 		return;
 	}
 	if (!ctlfound && filelength(fileno(old)) == 0)	{
-		fclose (old);
+		(void) fclose (old);
 		unlink (bckfile);
 		rmlock (Mailspool, filename);
 		log (-1, "Expire: removing empty file for area %s", filename);
@@ -361,8 +358,8 @@ int ctlfound = 0;
 		kwait (NULL);
 		pos = ftell (old);
 	}
-	fclose (old);
-	fclose (new);
+	(void) fclose (old);
+	(void) fclose (new);
 	kwait (NULL);
 	unlink (bckfile);
 	unlink (bckctl);

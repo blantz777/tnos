@@ -10,7 +10,7 @@
 #include "domain.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: domhdr.c,v 1.13 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: domhdr.c,v 1.14 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 static int dn_expand (char *msg, char *eom, char *compressed, char *full, int fullen);
@@ -431,7 +431,8 @@ int i, len;
 			case TYPE_MINFO:	/* Unsupported type */
 				cp = (unsigned char *) dn_compress ((char *) cp, rrp->rdata.minfo.rmailbx);
 				cp = (unsigned char *) dn_compress ((char *) cp, rrp->rdata.minfo.emailbx);
-			case TYPE_MD:	/*lint !e616 * Unsupported type */
+				/* fall through */
+			case TYPE_MD:	/* Unsupported type */
 			case TYPE_MF:	/* Unsupported type */
 			case TYPE_NULL:/* Unsupported type */
 			case TYPE_WKS:	/* Unsupported type */

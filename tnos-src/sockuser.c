@@ -16,7 +16,7 @@
 #include "session.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: sockuser.c,v 1.30 1997/06/28 16:46:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: sockuser.c,v 1.33 1997/09/07 00:31:16 root Exp root $";
 #endif
 
 
@@ -123,7 +123,6 @@ register struct mbuf *bp;
 
 
 
-#if 0
 /* Receive a newline-terminated line from a non-blocking input socket,
  * returning # chars read. The end-of-line sequence is recognized and
  * translated into a single '\n'.
@@ -139,11 +138,11 @@ int cnt = 0;
 
 	while (len-- > 1) {
 		while ((c = recvchar (s)) == EOF) {
-			if (errno != EWOULDBLOCK) {
-				cnt = -1;
-				break;
-			}
-			(void) kpause (500);
+			if (errno != EWOULDBLOCK)
+				return -1;
+			
+			if (kpause (500) == -1)
+				return -1;
 		}
 		if (buf != (unsigned char *) 0)
 			*buf++ = uchar(c);
@@ -155,7 +154,6 @@ int cnt = 0;
 		*buf = '\0';
 	return cnt;
 }
-#endif
 
 
 
@@ -694,7 +692,10 @@ int flush;			/* Flush queued input? */
 {
 int c;
 const char *pm;
+int block = SOCK_BLOCK;
 
+	if (prompt == NULLCHAR)
+		block = sockblock (Curproc->input, SOCK_BLOCK);
 	if (flush && socklen (Curproc->input, 1) != 0)
 		(void) recv_mbuf (Curproc->input, NULLBUFP, 0, NULLCHAR, 0);	/* flush */
 	pm = (prompt == NULLCHAR) ? hitEnter : prompt;
@@ -702,6 +703,8 @@ const char *pm;
 	tflush ();
 	c = recvchar (Curproc->input);
 	backEmUp ((int) strlen (pm));
+	if (prompt == NULLCHAR)
+		(void) sockblock (Curproc->input, block);
 	return (int) c;
 }
 
@@ -814,15 +817,18 @@ register struct usock *up;
 
 
 int
-nullsocket (int s)
+nullusock (struct usock *up)
 {
-struct usock *up;
-int retval = 0;
-
-	up = itop (s);
 	if (up == NULLUSOCK || !up->cb.p) {
 		errno = ENOTCONN;
-		retval = 1;
+		return 1;
 	}
-	return retval;
+	return 0;
+}
+
+
+int
+nullsocket (int s)
+{
+	return nullusock (itop (s));
 }

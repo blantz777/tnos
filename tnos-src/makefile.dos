@@ -32,8 +32,8 @@
 #######################
 
 VERSION = 2
-RELEASE = 2
-LEVEL = 2
+RELEASE = 3
+LEVEL = 0
 
 # This defines whether this is a beta-test version or not. Make it blank
 # for release level compiles
@@ -45,11 +45,15 @@ ifdef BETA
 SUBTYPE = b
 
 # This will be ignored for release level compiles
-SUBLEVEL = 3
+SUBLEVEL = 4
 endif
 
 VSTR = $(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)
 VERS = $(BETA) -DVERSION=\"$(VSTR)\"
+
+ifeq ($(strip $(BETA)),)
+VERS := $(VERS) -DNDEBUG
+endif
 
 
 #######################
@@ -75,6 +79,7 @@ STRIP		= strip
 COFF2EXE	= coff2exe
 RANLIB		= ranlib
 MKVERS		= mkvers
+PMODESTUB	= true
 TCL		= tclsh
 CONFIG_TARGETS	= mkconfig.tcl config.in
 CATALOG_TARGETS	= catalog.dat buildcat
@@ -92,7 +97,7 @@ CATALOGPADDING  = 0
 #
 # -DIS_LITTLE_ENDIAN	Intel byte ordering, vs. Motorola
 #
-PATCHES = -DIS_LITTLE_ENDIAN
+PATCHES = -DIS_LITTLE_ENDIAN -DHAVE_TM_ISDST
 
 
 

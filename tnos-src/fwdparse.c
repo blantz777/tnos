@@ -12,7 +12,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: fwdparse.c,v 1.16 1997/05/31 14:37:27 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: fwdparse.c,v 1.18 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 
@@ -50,9 +50,9 @@ char *strlwr(char *s);
 
 static const char *tokens[] = {
 	"alttime", "alwaysupdate", "areas", "bulletins", "clockoffset",
-	"clockset", "connect", "elif", "else", "endif", "fbbsize", "if",
-	"limittime", "limittype", "minidle", "personals", "poll",
-	"revincoming", "script", "size", "subchannel", "tries"
+	"clockset", "connect", "dumbpms", "elif", "else", "endif",
+	"fbbsize", "if", "limittime", "limittype", "minidle", "personals",
+	"poll",	"revincoming", "script", "size", "subchannel", "tries"
 };
 
 
@@ -63,22 +63,23 @@ static const char *tokens[] = {
 #define TOKEN_CLOCKOFFSET	4
 #define TOKEN_CLOCKSET		5
 #define TOKEN_CONNECT		6
-#define TOKEN_ELIF		7
-#define TOKEN_ELSE		8
-#define TOKEN_ENDIF		9
-#define TOKEN_FBBSIZE		10
-#define TOKEN_IF		11
-#define TOKEN_LIMITTIME		12
-#define TOKEN_LIMITTYPE		13
-#define TOKEN_MINIDLE		14
-#define TOKEN_PERSONALS		15
-#define TOKEN_POLL		16
-#define TOKEN_REVINCOMING	17
-#define TOKEN_SCRIPT		18
-#define TOKEN_SIZE		19
-#define TOKEN_SUBCHANNEL	20
-#define TOKEN_TRIES		21
-#define MAXTOKENS		22
+#define TOKEN_DUMBPMS		7
+#define TOKEN_ELIF		8
+#define TOKEN_ELSE		9
+#define TOKEN_ENDIF		10
+#define TOKEN_FBBSIZE		11
+#define TOKEN_IF		12
+#define TOKEN_LIMITTIME		13
+#define TOKEN_LIMITTYPE		14
+#define TOKEN_MINIDLE		15
+#define TOKEN_PERSONALS		16
+#define TOKEN_POLL		17
+#define TOKEN_REVINCOMING	18
+#define TOKEN_SCRIPT		19
+#define TOKEN_SIZE		20
+#define TOKEN_SUBCHANNEL	21
+#define TOKEN_TRIES		22
+#define MAXTOKENS		23
 
 
 #define IFTRUE			1
@@ -185,7 +186,7 @@ int cnt = 0;
 		return NULLFWDBBS;
 
 	ifcondition[iflevel] = IFINVALID;
-	f = calloc (1, sizeof (struct fwdbbs));
+	f = callocw (1, sizeof (struct fwdbbs));
 	if (f == NULLFWDBBS)
 		return f;
 
@@ -204,7 +205,7 @@ int cnt = 0;
 	}
 
 	if (!f->name)	{
-		fclose (fp);
+		(void) fclose (fp);
 		free (f);
 		return NULLFWDBBS;
 	}
@@ -221,7 +222,7 @@ int cnt = 0;
 	while (1)	{			/*lint !e716 !e774 */
 		if (fgets (buffer, 80, fp) == NULLCHAR)	{
 			if (fpsave)	{
-				fclose (fp);
+				(void) fclose (fp);
 				fp = fpsave;
 				fpsave = NULLFILE;
 				continue;
@@ -330,17 +331,19 @@ int cnt = 0;
 								break;
 					case TOKEN_PERSONALS:	f->personals = !stricmp (next, "yes");
 								break;
+					case TOKEN_DUMBPMS:	f->dumbpms = !stricmp (next, "yes");
+								break;
 					case TOKEN_BULLETINS:	f->bulletins = !stricmp (next, "yes");
 								break;
 					case TOKEN_POLL:	f->poll = !stricmp (next, "yes");
 								break;
-					case TOKEN_CONNECT:	f->conn = strdup (next);	/*lint !e40 !e63 */
+					case TOKEN_CONNECT:	f->conn = strdup (next);
 								break;
 					default:		break;
 				}
 				break;
 			case FWD_SCRIPT:
-				s = calloc (1, sizeof(struct fscript));
+				s = callocw (1, sizeof(struct fscript));
 				if (s != NULLFSCRIPT)	{
 					if (!strnicmp(cp, "wait", 4))	{
 						s->linetype = SCRIPT_WAIT;
@@ -370,7 +373,7 @@ int cnt = 0;
 				}
 				break;
 			case FWD_AREAS:
-				a = calloc (1, sizeof(struct arealist));
+				a = callocw (1, sizeof(struct arealist));
 				if (a != NULLAREALIST)	{
 					tp = skipnonwhite (cp);
 					*tp++ = 0;
@@ -390,7 +393,7 @@ int cnt = 0;
 							a->isALT = 1;
 							break;
 						}
-						alt = calloc (1, sizeof(struct altlist));
+						alt = callocw (1, sizeof(struct altlist));
 						if (alt != NULLALTLIST)	{
 							alt->minutes = f->ALTtime;
 							cp = &tp[4];
@@ -424,7 +427,7 @@ int cnt = 0;
 		}
 	}
 
-	fclose (fp);
+	(void) fclose (fp);
 	return f;
 }
 

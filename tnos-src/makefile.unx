@@ -32,8 +32,8 @@
 #######################
 
 VERSION = 2
-RELEASE = 2
-LEVEL = 2
+RELEASE = 3
+LEVEL = 0
 
 # This defines whether this is a beta-test version or not. Make it blank
 # for release level compiles
@@ -45,12 +45,16 @@ ifdef BETA
 SUBTYPE = b
 
 # This will be ignored for release level compiles
-SUBLEVEL = 3
+SUBLEVEL = 4
 endif
 
 VSTR = $(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)
 DVSTR = $(VERSION)$(RELEASE)$(LEVEL)
 VERS = $(BETA) -DVERSION=\"$(VSTR)\"
+
+ifeq ($(strip $(BETA)),)
+VERS := $(VERS) -DNDEBUG
+endif
 
 
 #######################
@@ -73,16 +77,6 @@ VERS = $(BETA) -DVERSION=\"$(VSTR)\"
 USEELF =
 
 #
-# Defines whether or not you wish to compile an ELF executable. On a
-# mixed mode system (able to compile a.out AND ELF), you will want to choose
-# which method to compile as. To compile as ELF, redefine this in 'make.inc'
-# to 'MAKEELF = 1'.
-#
-# Use this to be safe, not sorry ;-)
-#
-MAKEELF =
-
-#
 # Linking type - default is static linking - For dynamic linking, redefine
 # this in 'make.inc' as 'LTYPE ='
 #
@@ -101,15 +95,11 @@ LTYPE = -static
 # These are processed BEFORE the inclusion of any 'make.inc' files, to allow
 # you to easily override them to your needs.
 #
-# NOTE: If you alter the USEELF or MAKEELF variables, you *MAY* wish to
+# NOTE: If you alter the USEELF variable, you *MAY* wish to
 # also change the definition for CC in your 'make.inc' file.
 #
 ifeq (USEELF,1)
-ifneq (MAKEELF,1)
 CC		= gcc -b i486-linuxaout
-else
-CC		= gcc -DMAKEELF
-endif
 else
 CC		= gcc
 endif
@@ -135,6 +125,7 @@ C2MAN		= c2man ${VERS} ${PATCHES} -DOPTIONAL="" -DUNIX -oman/man3 \
 C2MAN_AUTO	= ${C2MAN}
 POSTPROCESS	= true
 CATALOGPADDING  = 0
+JOBS		= 1
 
 
 #######################
@@ -146,21 +137,10 @@ CATALOGPADDING  = 0
 #
 # Supported patches are:
 #
-# -DNO_STRTOUL		System has no strtoul() - required for Sun
-# -DBROKE_SPRINTF	sprintf doesn't return char count - required for Sun
-# -DNO_GETTOD		System uses ftime() instead of gettimeofday()
-# -DNO_STRCASECMP	We must supply strcasecmp()
-# -DNO_STRNCASECMP	No strncasecmp() (may not be tied to NO_STRCASECMP)
-# -DIS_LITTLE_ENDIAN	Intel byte ordering, vs. Motorola
 # -DUSE_SETSTACK	Use the WAMPES setstack() tasking method
 # -DDUMP_CORE		Don't try to recover cleanly after a system fault
 #
-# SCO needs NO_STRTOUL, NO_GETTOD, NO_STRCASECMP, NO_STRNCASECMP, IS_LITTLE_ENDIAN
-# Linux needs IS_LITTLE_ENDIAN
-# Be aware that the non-IS_LITTLE_ENDIAN code has not yet been tested; and there
-# are *no* definitions for thread switching on such systems.
-#
-PATCHES = -DIS_LITTLE_ENDIAN
+PATCHES = 
 
 #
 # Change this to 'SETSTACK= setsp.o' in 'make.inc' if you redefine PATCHES to
@@ -187,17 +167,16 @@ SETSTACK=
 # compile as is, for ncurses sources use -I/usr/include/ncurses and the source
 # need not be changed.  This is a Good Thing.  (If you're not using ncurses,
 # you don't need the ICURSES line.)  If your ncurses isn't installed that way,
-# you may want to edit curses.c to use ncurses.h instead of curses.h and use
-# -I/usr/local/include and -L/usr/local/lib here, or whatever you used to
-# install ncurses.
+# curses.h will be used.
 #
-# While the ncurses 1.9.1 WORKS, it's performance is not as good as 1.8.5,
-# so moving to a newer ncurses is NOT recommended at this time.
+# The default is now for the newer ncurses (or regular curses) where the
+# header file is /usr/include/curses.h and the library is libncurses (in the
+# normal library path.
 #
 # FreeBSD installs ncurses in /usr/include, so for that OS, you will want
 # to override these lines in 'make.inc'
 #
-ICURSES = -I/usr/include/ncurses
+ICURSES =
 LCURSES = -lncurses
 
 
@@ -351,7 +330,7 @@ endif
 
 
 CDEPFLAGS = $(LTYPE) -DUNIX $(ICURSES) $(ISQL)
-RCSFILELIST= *.[ch] *.dat *.in *.tcl *.chk *.hlp premake* makefile.* README* *make.inc* kbraw.s makeinc.dos
+RCSFILELIST= *.[ch] *.dat *.in *.tcl *.chk *.hlp premake* makefile.* README* *make.inc* kbraw.s makeinc.dos makefile.all
 
 
 
@@ -364,7 +343,8 @@ RCSFILELIST= *.[ch] *.dat *.in *.tcl *.chk *.hlp premake* makefile.* README* *ma
 
 include makefile.all
 
-$(NOS): improper catalog.h $(REQUIRED) $(LIBS)
+$(NOS): improper catalog.h $(REQUIRED)
+	${MAKE} -j $(JOBS) $(LIBS)
 	echo --- Indexing All Archives
 	$(RANLIB) $(LIBS)
 	if [ -f $(NOS) ] ; \
@@ -372,7 +352,7 @@ $(NOS): improper catalog.h $(REQUIRED) $(LIBS)
 		$(MV) $(NOS) $(NOS).bak; \
 	fi
 	echo --- Linking: $(NOS)
-	$(CC) $(CFLAGS) -o $(NOS) $(REQUIRED) $(LIBS) $(LCURSES) $(DBGLIB) $(LSQL)
+	$(CC) $(CFLAGS) -o $(NOS) $(REQUIRED) $(LIBS) $(LCURSES) $(DBGLIB) $(LSQL) $(SYSLIBS)
 	-./mkvers $(NOSDIR)
 	${POSTPROCESS}
 #	echo --- Removing unneeded RCS files
@@ -420,7 +400,7 @@ realclean: clean
 
 depend dep: hardware.h config.h catalog.h
 	echo --- Determining Dependencies
-	$(CC) -MM $(CDEPFLAGS) $(PATCHES) *.c >.depend 2>/dev/null
+	$(CC) -MM $(CDEPFLAGS) $(PATCHES) *.c >.depend
 
 initial:
 	test -d $(NOSDIR) || \
@@ -472,9 +452,9 @@ customkt:
 	
 
 patch:
-	if [ ! -f patch.kit ] \
+	if [ ! -f patch.kit ] ; \
 	then \
-		touch patch.kit \
+		touch patch.kit; \
 	fi
 	-diff -C 2 -P -w -X patch.kit old . >../Tnos-$(VSTR)-src-diff
 
@@ -522,8 +502,11 @@ makeman:
 	done
 
 makecat:
+	echo --- Retrieving current MAN page from ftp site
+	cp -f $(FTPBASE)/TDP/man/tnos.man man/man1/tnos.1
 	echo --- Creating CAT pages from the MAN pages
 	nroff -man man/man1/tnos.1 >man/cat1/tnos.1
+	rm -f man/cat3/*
 	( cd man/man3; \
 	for fname in `ls *` ; do \
 		nroff -man $${fname} >../cat3/$${fname}; \
@@ -540,16 +523,32 @@ release: rcsset
 	$(MAKE) zip
 
 releasebase:
+	echo --- Preparing CONFIG.CFG, NODE/VERSION.HLP for DOS base files archive
+	cp -f config.cfg.dos /dos/nos.dos/etc/config.cfg
+	unix2dos /nos/etc/help/version.hlp /dos/nos.dos/etc/help/version.hlp
+	unix2dos /nos/etc/help/node.hlp /dos/nos.dos/etc/help/node.hlp
+	echo --- Preparing FEATURES.NEW and NEW2TN$(VSTR) for DOS base files archive
+	unix2dos features.new /dos/nos.dos/features.new
+	unix2dos new2tn$(VSTR) /dos/nos.dos/doc/new2tn$(VSTR)
+	echo --- Preparing SETUP.IN and MKSETUP.TCL for DOS base files archive
+	unix2dos setup.in /dos/nos.dos/setup.in
+	unix2dos mksetup.tcl /dos/nos.dos/mksetup.tcl
+	echo --- Preparing DOS executable for DOS base files archive
+	cp -f msdos/tnos.exe /dos/nos.dos/
 	echo --- Creating DOS base files archive
 	cd /dos/nos.dos ; \
 	zip -krqz /home/src/tnos/base.zip * <info.$(VERSION)$(RELEASE)$(LEVEL)
 	echo --- Preparing Linux executable for UNIX base files archive
-	cp tnos /dos/nos.lnx/tnos
+	cp -f tnos /dos/nos.lnx/tnos
 	strip /dos/nos.lnx/tnos
-	echo --- Preparing CATALOG.CAT, CONFIG.CFG and VERSION.HLP for UNIX base files archive
-	cp /nos/etc/catalog.cat /dos/nos.lnx/etc/catalog.cat
-	cp /nos/etc/config.cfg /dos/nos.lnx/etc/config.cfg
-	cp /nos/etc/help/version.hlp /dos/nos.lnx/etc/help/version.hlp
+	echo --- Preparing CATALOG.CAT, CONFIG.CFG and NODE/VERSION.HLP for UNIX base files archive
+	cp -f /nos/etc/catalog.cat /dos/nos.lnx/etc/catalog.cat
+	cp -f /nos/etc/config.cfg /dos/nos.lnx/etc/config.cfg
+	cp -f /nos/etc/help/version.hlp /dos/nos.lnx/etc/help/version.hlp
+	cp -f /nos/etc/help/node.hlp /dos/nos.lnx/etc/help/node.hlp
+	echo --- Preparing FEATURES.NEW and NEW2TN$(VSTR) for UNIX base files archive
+	cp -f features.new /dos/nos.lnx/features.new
+	cp -f new2tn$(VSTR) /dos/nos.lnx/doc/new2tn$(VSTR)
 	echo --- Creating UNIX base files archive
 	cd /dos/nos.lnx ; tar czf /home/src/tnos/base.tgz *
 
@@ -563,58 +562,90 @@ releasedoc:
 releaseman:
 	#echo --- Creating DOS MAN archive
 	# only the tnos.1 cat file, due to DOS 8.3 naming convention
-	#zip -klq man.zip man/man*
+	#zip -klq man.zip man/man1
 	#zip -klrq man.zip man/cat1
 	echo --- Creating UNIX MAN archive
 	tar czf man.tgz man
 
-releaseall: release zapVersion Version releasebase makecat releaseman releasedoc customkt tnos.exe
+releasenotes:
+	echo --- Copying current Release Notes for Release $(VSTR)
+	cd $(FTPBASE)/TDP/ReleaseNotes; \
+	mkdir Release$(VSTR); \
+	chmod 755 Release$(VSTR); \
+	cp Current/*.gif Release$(VSTR); \
+	cp Current/*.sgml Release$(VSTR)/tn$(VERSION)_$(RELEASE)$(LEVEL).sgml; \
+	chmod 644 Release$(VSTR)/*; \
+	cd Release$(VSTR); ln -s tn$(VERSION)_$(RELEASE)$(LEVEL).html index.html
 
-installrelease: releaseall
+zapDOS:
+	echo --- Removing Version-specific object files from DOS directory
+	-cd msdos; $(RM) mkvers version.o mailbox.o catalog.o register.o main.o
+	
+releaseall: release zapVersion Version zapDOS tnos.ext releasebase makecat releaseman releasedoc
+
+installrelease:
 	echo --- Creating new release directory at ftp site
+	-rm -rf $(FTPBASE)/release$(VSTR)
 	-mkdir $(FTPBASE)/release$(VSTR)
-	cd $(FTPBASE); rm -f current; ln -s release$(VSTR) current
+	-mkdir $(FTPBASE)/release$(VSTR)/unix
+	-mkdir $(FTPBASE)/release$(VSTR)/dos
+	cd $(FTPBASE); rm -f new; ln -s release$(VSTR) new; chmod 600 release$(VSTR)
 	echo --- Installing source archives to ftp site
-	mv Tnos-$(VSTR)-src.tar.gz $(FTPBASE)/current/unix/
-	mv Tnos-$(VSTR)-src.zip	$(FTPBASE)/current/dos/tnos$(DVSTR)s.zip
+	mv Tnos-$(VSTR)-src.tar.gz $(FTPBASE)/new/unix/
+	mv Tnos-$(VSTR)-src.zip	$(FTPBASE)/new/dos/tnos$(DVSTR)s.zip
 	echo --- Installing base archives to ftp site
-	mv base.tgz $(FTPBASE)/current/unix/Tnos-$(VSTR).tar.gz
-	mv base.zip $(FTPBASE)/current/dos/tnos$(DVSTR)b.zip
+	mv base.tgz $(FTPBASE)/new/unix/Tnos-$(VSTR).tar.gz
+	mv base.zip $(FTPBASE)/new/dos/tnos$(DVSTR)b.zip
 	echo --- Installing man archives to ftp site
-	mv man.tgz $(FTPBASE)/current/unix/Tnos-$(VSTR)-man.tar.gz
-	#mv man.zip $(FTPBASE)/current/dos/tnos$(DVSTR)m.zip
+	mv man.tgz $(FTPBASE)/new/unix/Tnos-$(VSTR)-man.tar.gz
+	#mv man.zip $(FTPBASE)/new/dos/tnos$(DVSTR)m.zip
 	echo --- Installing doc archives to ftp site
-	mv doc.tgz $(FTPBASE)/current/unix/Tnos-$(VSTR)-doc.tar.gz
-	mv doc.zip $(FTPBASE)/current/dos/tnos$(DVSTR)d.zip
-	echo --- Installing DOS customkit archive to ftp site
-	mv customkt.zip $(FTPBASE)/current/dos/
+	mv doc.tgz $(FTPBASE)/new/unix/Tnos-$(VSTR)-doc.tar.gz
+	mv doc.zip $(FTPBASE)/new/dos/tnos$(DVSTR)d.zip
+	#echo --- Installing DOS customkit archive to ftp site
+	#mv customkt.zip $(FTPBASE)/current/dos/
 	echo --- Installing DOS executable to ftp site
-	cp -f msdos/tnos.exe $(FTPBASE)/current/dos/
-	chmod 444 $(FTPBASE)/current/dos/
+	cp -f msdos/tnos.exe $(FTPBASE)/new/dos/
+	chmod 444 $(FTPBASE)/new/dos/tnos.exe
 	echo --- Fixing permissions on ZIP and GZ files installed
-	chmod 444 $(FTPBASE)/current/dos/*.zip
-	chmod 444 $(FTPBASE)/current/unix/*.gz
+	chmod 444 $(FTPBASE)/new/dos/*.zip
+	chmod 444 $(FTPBASE)/new/unix/*.gz
+	echo --- Copying the features.new file to ftp site
+	cp -f features.new $(FTPBASE)/new/unix/
+	chmod 444 $(FTPBASE)/new/unix/features.new
+	unix2dos features.new $(FTPBASE)/new/dos/features.new
+	chmod 444 $(FTPBASE)/new/dos/features.new
+	echo --- Copying the old README and tn-read.me files to ftp site
+	cp -f $(FTPBASE)/current/unix/README $(FTPBASE)/new/unix
+	cp -f $(FTPBASE)/current/unix/tn-read.me $(FTPBASE)/new/unix
+	chmod 444 $(FTPBASE)/new/unix/README $(FTPBASE)/new/unix/tn-read.me
+	cp -f $(FTPBASE)/current/dos/README $(FTPBASE)/new/dos
+	cp -f $(FTPBASE)/current/dos/tn-read.me $(FTPBASE)/new/dos
+	chmod 444 $(FTPBASE)/new/dos/README $(FTPBASE)/new/dos/tn-read.me
+	echo "--- Copying the new2tn* files to the ftp site"
+	cp -f $(FTPBASE)/current/unix/new2tn* $(FTPBASE)/new/unix/
+	cp -f new2tn$(VSTR)  $(FTPBASE)/new/unix/
+	chmod 444 $(FTPBASE)/new/unix/new2tn*
+	cp -f $(FTPBASE)/current/dos/new2tn* $(FTPBASE)/new/dos/
+	unix2dos new2tn$(VSTR) $(FTPBASE)/new/dos/new2tn$(VSTR)
+	chmod 444 $(FTPBASE)/new/dos/new2tn*
+
 	echo --- Installing symlinks at ftp site
-	cd $(FTPBASE)/current/unix; \
-		rm -f faq TDP tnosfwd.txt tscript.doc cnvfwd; \
+	cd $(FTPBASE)/new/unix; \
 		ln -s ../../misc/cnvfwd; \
 		ln -s ../../faq; ln -s ../../TDP; \
 		ln -s TDP/tnosfwd/tnosfwd.txt; \
 		ln -s TDP/tscript/tscript.txt tscript.doc
-	# remaining for unix: README, features.new and tn-read.me
-	cd $(FTPBASE)/current/dos; \
-		rm -f faq TDP tnosfwd.txt tscript.doc cnvfwd.exe; \
+	cd $(FTPBASE)/new/dos; \
 		ln -s ../../misc/cnvfwd.exe; \
 		ln -s ../../faq; ln -s ../../TDP; \
 		ln -s TDP/tnosfwd/tnosfwd.txt; \
 		ln -s TDP/tscript/tscript.txt tscript.doc
-	# remaining for dos: README, features.new and tn-read.me
-	echo "--- Installing readme's and features.new at ftp site"
 
 lintmisc:
 	-flexelint +vm /etc/std.lnt nos -e14 -e15 -e515 -e532 -e533 \
 		buildcat.c buildctl.c checkcat.c ctlcheck.c \
-		deldep.c mkvers.c cnvfwd.c >_lint.out
+		deldep.c mkvers.c cnvfwd.c statconv.c >_lint.out
 
 linttnos:
 	-flexelint +vm /etc/std.lnt nos linted >_lint.out1
@@ -674,7 +705,7 @@ dos:
 	ln -s -f ../nospc.h hardware.h; \
 	ln -s -f ../makeinc.dos make.inc; \
 	echo --- Making TNOS/DOS; \
-	make "NOS=$(NOS)" -i all
+	${MAKE} "NOS=$(NOS)" -i all
 	echo --- MSDOS executables completed - located in the \"msdos\" directory
 
 

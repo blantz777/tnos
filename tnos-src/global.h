@@ -7,10 +7,30 @@
  */
 
 
+#ifdef _lint
+#define NDEBUG
+#endif
+
+#include <assert.h>
+
 #ifndef UNIX
 # ifndef OPTIONAL
 #  define OPTIONAL
 # endif
+# define HAVE_UNISTD_H		1
+# define HAVE_TM_ISDST		1
+# define IS_LITTLE_ENDIAN	1
+# define TNOS_PC(p)		(p->env[0].__eip)
+# define TNOS_SP(p)		(p->env[0].__esp)
+# define TNOS_EBP(p)		(p->env[0].__ebp)
+#else
+# ifndef _SYSTEM_H
+# include "system.h"
+# endif
+#endif
+
+#ifndef SYS_ERRLIST
+#define SYS_ERRLIST(x)		sys_errlist[x]
 #endif
 
 #ifdef _lint
@@ -194,7 +214,7 @@ typedef unsigned char uint8;	/*  8-bit unsigned integer */
 #  define RANDOM(n) ((int) (random() * (n)))
 # else
 #  ifdef sun
-    extern double drand48();
+    extern double drand48(void);
 #  endif
 #  define SRANDOM(n) srand48(n)
 #  define RANDOM(n) ((int) (drand48() * (n)))
@@ -230,25 +250,52 @@ typedef unsigned char uint8;	/*  8-bit unsigned integer */
 # define free j_free
 # define strncmpi strnicmp
 # define strcmpi stricmp
+# define tnos_getdate getdate
 #endif
 
 
 int tputs (const char *s);
 
+#ifndef NO_TNOSFOPEN
+# undef fopen
+# define fopen tnosfopen
+# undef fclose
+# define fclose tnosfclose
+# undef tmpfile
+# define tmpfile tnostmpfile
+
+  FILE *tnosfopen (const char *fname, const char *mode);
+  int tnosfclose (FILE *stream);
+  FILE *tnostmpfile (void);
+
+#endif
+
 /* string equality shorthand */
 #define STREQ(x,y) (strcmp(x,y) == 0)
 
 /* Extract a short from a long */
+#ifndef hiword
 #define	hiword(x)	((int16)((x) >> 16))
+#endif
+#ifndef loword
 #define	loword(x)	((int16)(x))
+#endif
 
 /* Extract a byte from a short */
+#ifndef hibyte
 #define	hibyte(x)	((unsigned char)((x) >> 8))
+#endif
+#ifndef lobyte
 #define	lobyte(x)	((unsigned char)(x))
+#endif
 
 /* Extract nibbles from a byte */
+#ifndef hinibble
 #define	hinibble(x)	(((x) >> 4) & 0xf)
+#endif
+#ifndef lonibble
 #define	lonibble(x)	((x) & 0xf)
+#endif
 
 
 /* Various low-level and miscellaneous functions */
@@ -366,6 +413,18 @@ extern const char Eol[];
   extern char *itoa (int, char *, int);
 #else
   extern void (*Gcollect[]) (int);
+#endif
+
+
+#ifdef M_UNIX
+/*
+ * I am unsure of these; the i386 contents are not documented in 3.2.2.  I
+ * guessed at them by comparing "info regs" with the contents of a jmp_buf
+ * immediately after a setjmp().
+ */
+#define TNOS_PC(p) (p->env[5])
+#define TNOS_SP(p) (p->env[4])
+#define TNOS_BP(p) (p->env[3])
 #endif
 
 

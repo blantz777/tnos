@@ -20,7 +20,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: qrz.c,v 1.14 1997/06/28 16:46:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: qrz.c,v 1.15 1997/07/31 00:44:20 root Exp root $";
 #endif
 
 int cb_lookup (int s,char *,FILE *);
@@ -182,7 +182,7 @@ char         call[8];
    size = (int) fread(&idxhdr,sizeof(idxhdr),1,fp);
    if(size != 1) {
       usprintf(s,"Error reading Index Header.\n");
-      fclose(fp);
+      (void) fclose(fp);
       return 0;
    }
 
@@ -200,7 +200,7 @@ char         call[8];
       size = (int) fread(&oldidxhdr,sizeof(oldidxhdr),1,fp);
       if(size != 1) {
          usprintf(s,"Error reading Index Header.\n");
-         fclose(fp);
+         (void) fclose(fp);
          return 0;
       }
       bytesperkey = (int)oldidxhdr.bytesperkey; /* size of data area.   */
@@ -222,7 +222,7 @@ char         call[8];
    bufptr      = mallocw((unsigned) workbufsize);           /* Get space for buffer */
    if (bufptr == NULL) {     /* no space */
       usprintf(s,"No space for %d byte buffer.\n",workbufsize);
-      fclose(fp);
+      (void) fclose(fp);
       return(0);
    }
 
@@ -277,7 +277,7 @@ char         call[8];
    slotcnt--;
 
    /* We're done with the Index so we can close it. */
-   fclose(fp);
+   (void) fclose(fp);
 
    /* If we found a match, the calculate the offset and read the data. */
    if(found == 1) {
@@ -300,7 +300,7 @@ char         call[8];
       if(frc < 0L) {
          usprintf(s,"Error seeking Database file.\n");
          free(bufptr);
-         fclose(fp);
+         (void) fclose(fp);
          return 0;
       }
 
@@ -309,13 +309,13 @@ char         call[8];
       if(size < 1) {
          usprintf(s,"Error reading Database file.\n");
          free(bufptr);
-         fclose(fp);
+         (void) fclose(fp);
          return 0;
       }
 
       /* Done with data file. Now we can close it too. Our target is either */
       /* in our buffer or doesn't exist.                                   */
-      fclose(fp);
+      (void) fclose(fp);
 
       i = 0;
       for(;;) {

@@ -7,7 +7,7 @@
 #include "socket.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: script.c,v 1.13 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: script.c,v 1.14 1997/07/31 00:44:20 root Exp root $";
 #endif
 
 #ifdef SCRIPTING
@@ -20,8 +20,8 @@ extern int MAttended;
 
 #ifdef ALLSERV
 extern int Attended;
-
 #endif
+
 static void _adjust (char *label, int offset);
 void variable_expansion (struct mbuf ** bp);
 
@@ -336,12 +336,14 @@ char *cp;
 		argv[2] = cp;
 		swapped = 1;
 	}
-	if ((retval = subcmd (IFtab, argc, argv, p)) > 0)
+	if ((retval = subcmd (IFtab, argc, argv, p)) > 0)	{
 		if (!Curproc->condfalse) {
 			cp = _variable_expansion (strdup (argv[retval]));
 			retval = cmdparse (Cmds, cp, NULL);
 			free (cp);
-		}
+		} else
+			retval = 0;
+	}
 	if (swapped) {
 		cp = argv[1];
 		argv[1] = argv[2];

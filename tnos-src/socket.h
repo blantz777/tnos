@@ -51,13 +51,16 @@
 #define	IPPORT_RLOGIN	513	/* Remote login */
 #define IPPORT_CALLDB	1235	/* Pulled out of the air GRACILIS */
 #define IPPORT_TRACE	1236	/* Pulled out of the air - WG7J */
+#define IPPORT_FTELNET	2323	/* FBB/Telnet port */
 #define IPPORT_NEWS     3597    /* News Tutorial */
 #define IPPORT_INFO     3598    /* Info Tutorial */
 #define IPPORT_TUTOR    3599    /* Tutorial */
 #define	IPPORT_CONVERS	3600	/* Converse */
 #define IPPORT_XCONVERS 3601    /* LZW Convers */
 #define IPPORT_TERM	5000	/* Serial interface server port */
+#define IPPORT_CBS	7373	/* KO4KS CallBook Server port */
 #define IPPORT_X	7388	/* X server control port (out of the air) */
+#define	IPPORT_ROUTE	8873	/* Dynamic route server */
 
 /* UDP port numbers */
 #define	IPPORT_DOMAIN	53
@@ -68,6 +71,7 @@
 #define	IPPORT_TIMED	525	/* Time daemon */
 #define	IPPORT_REMOTE	1234	/* Pulled out of the air */
 
+#ifndef AF_INET
 #define	AF_INET		0
 #define	AF_AX25		1
 #define AF_NETROM	2
@@ -77,6 +81,7 @@
 #define	SOCK_DGRAM	1
 #define	SOCK_RAW	2
 #define SOCK_SEQPACKET	3
+#endif
 
 /* Socket flag values - controls newline mapping */
 #define	SOCK_BINARY	0	/* socket in raw (binary) mode */
@@ -177,9 +182,7 @@ int keywait (const char *prompt,int flush);
 int recv (int s,char *buf,int len,int flags);
 int recvchar (int s);
 int recvfrom (int s,char *buf,int len,int flags,char *from,int *fromlen);
-#if 0
 int nb_recvline (int s,unsigned char *buf,unsigned len);
-#endif
 int recvline (int s,unsigned char *buf,unsigned len);
 int rrecvchar (int s);
 int send (int s,char *buf,int len,int flags);

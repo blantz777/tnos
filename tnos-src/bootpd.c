@@ -27,7 +27,7 @@
 #include "udp.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: bootpd.c,v 1.13 1997/01/19 21:13:05 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: bootpd.c,v 1.14 1997/07/31 00:44:20 root Exp root $";
 #endif
 
 void bootpd (struct iface *iface, struct udp_cb *sock, int16 cnt);	/*lint !e15 */
@@ -164,7 +164,7 @@ struct arp_type *at;
 		return;
 	}
 	/* allocate the reply */
-	rp = (struct bootp *) calloc (1, sizeof (struct bootp));
+	rp = (struct bootp *) callocw (1, sizeof (struct bootp));
 
 	if (!rp) {
 		bp_log ("     Dropped, insufficient memory '%s'\n", rq->sname);

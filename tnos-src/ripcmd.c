@@ -26,7 +26,7 @@
 #include "rip.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ripcmd.c,v 1.15 1997/05/31 14:38:02 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ripcmd.c,v 1.17 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 static int doripproxy (int argc, char *argv[], void *p);
@@ -122,7 +122,7 @@ uint32 dest;
 		for (x = 5; x < argc; x++) {
 			if (!strcmp (argv[x], "AUTH")) {
 				x++;
-				strcpy (rip_auth, argv[x]);
+				strncpy (rip_auth, argv[x], RIP_AUTH_SIZE);
 			} else if (!strcmp (argv[x], "RD")) {
 				x++;
 				domain = (int16) atoi (argv[x]);
@@ -162,7 +162,7 @@ uint32 proxy;
 		for (x = 5; x < argc; x++) {
 			if (!strcmp (argv[x], "AUTH")) {
 				x++;
-				strcpy (rip_auth, argv[x]);
+				strncpy (rip_auth, argv[x], RIP_AUTH_SIZE);
 			} else if (!strcmp (argv[x], "RD")) {
 				x++;
 				domain = (int16) atoi (argv[x]);
@@ -345,7 +345,7 @@ doriptrace (int argc, char *argv[], void *p OPTIONAL)
 	if (argc > 1) {
 		Rip_trace = (int16) atoi (argv[1]);
 		if ((Rip_trace == 0) && (Rip_trace_file != NULLFILE)) {	/* Turn off tracing */
-			fclose (Rip_trace_file);
+			(void) fclose (Rip_trace_file);
 			Rip_trace_file = NULLFILE;
 			if (Rip_trace_fname != NULLCHAR) {
 				free (Rip_trace_fname);
@@ -358,7 +358,7 @@ doriptrace (int argc, char *argv[], void *p OPTIONAL)
 			else
 				Rip_trace_fname = strdup (argv[2]);
 
-			fclose (Rip_trace_file);
+			(void) fclose (Rip_trace_file);
 		}
 	} else {
 		if (Rip_trace_file != NULLFILE)

@@ -17,7 +17,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: color.c,v 1.16 1997/05/24 12:35:20 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: color.c,v 1.17 1997/07/31 00:44:20 root Exp root $";
 #endif
 
 #ifdef DEMO
@@ -286,7 +286,7 @@ char invalid = 0;
 #endif
 				tputc (c);
 	}
-	fclose (fp);
+	(void) fclose (fp);
 	if (invalid)
 		last[0] = 0;
 }
@@ -395,7 +395,7 @@ setscreens (int back OPTIONAL, int fore OPTIONAL, int clr OPTIONAL)
 {
 int resetstatline = 0;
 
-	if (!back && !fore)	{	// if both black, use system colors
+	if (!back && !fore)	{	/* if both black, use system colors */
 		back = SYSback;
 		fore = SYSfore;
 #ifdef MSDOS

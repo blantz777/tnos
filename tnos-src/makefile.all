@@ -14,7 +14,7 @@
 
 
 MISCEXE1 = buildcat buildctl checkcat ctlcheck lscookie
-MISCEXE2 = deldep cnvfwd tnosmap hasher
+MISCEXE2 = deldep cnvfwd tnosmap hasher statconv
 MISCEXE  = $(MISCEXE1) $(MISCEXE2)
 CFLAGS = $(CDEPFLAGS) $(OPTIMIZE) $(DEBUG) $(PATCHES) $(WARNINGS) $(VERS)
 
@@ -64,6 +64,8 @@ cnvfwd    : cnvfwd.c
 tnosmap	  : tnosmap.c
 nos_remote: nos_remote.c
 hasher	  : hasher.c
+statconv  : statconv.c
+
 
 $(MISCEXE2) nos_remote:
 	echo --- Compiling: $@
@@ -96,14 +98,14 @@ endif
 
 
 AX25=   ax25.o ax25aar.o ax25cmd.o ax25hdr.o ax25mail.o ax25subr.o \
-	ax25user.o axheard.o axui.o ax_neg.o kiss.o kisspoll.o lapb.o \
+	ax25user.o axheard.o axui.o kiss.o kisspoll.o lapb.o \
 	lapbtime.o
 
 BOOTP=	bootp.o bootpcmd.o bootpd.o bootpdip.o
 
 CLIENT= browser.o callcli.o dialer.o export.o finger.o ftpcli.o hop.o \
 	import.o look.o mailcli.o nntpcli.o pop2cli.o pop3cli.o popcli.o \
-	rdate.o rdate.o rlogin.o smtpcli.o telnet.o tip.o
+	rdate.o rdate.o rlogin.o rtcli.o smtpcli.o telnet.o tip.o
 
 DEVICE= arcnet.o enet.o n8250.o pktdrvr.o
 
@@ -136,21 +138,21 @@ PPP=	asy.o ppp.o pppcmd.o pppdump.o pppfsm.o pppipcp.o \
 
 SERVER= base64.o bid_wp.o bmutil.o buckbook.o calldbd.o convers.o \
 	delegate.o expire.o fingerd.o forth.o ftpserv.o http.o mailbox.o \
-	mailbox2.o mailfor.o mailutil.o mbfilter.o message.o nntpserv.o \
-	pbbscmd.o pop2serv.o pop3serv.o popserv.o qrz.o reject.o reqsvr.o \
-	security.o smisc.o smtpserv.o term.o tipmail.o ts_serv.o ttylink.o \
-	tutor.o x.o
+	mailbox2.o mailfor.o mailutil.o mbfilter.o message.o node.o \
+	nntpserv.o pbbscmd.o pop2serv.o pop3serv.o popserv.o qrz.o reject.o \
+	reqsvr.o rtserv.o security.o smisc.o smtpserv.o term.o tipmail.o \
+	ts_serv.o ttylink.o tutor.o x.o
 
 SESMGR=	curses.o dumbcons.o rawcons.o sessmgr.o
 
-STATS=	stats.o stats_a.o stats_f.o stats_m.o stats_t.o stats_u.o
+STATS=	stats.o stats_a.o stats_f.o stats_h.o stats_m.o stats_t.o stats_u.o
 
-UNIX=	lcsum.o unix.o unixasy.o
+UNIX=	krnlif.o lcsum.o unix.o unixasy.o
 
-VARIED= alloc.o assoc.o at.o catalog.o color.o crontab.o dirutil.o fifo.o \
-	files.o glob.o help.o map.o merge.o pipe.o register.o script.o \
-	search.o sort.o sounds.o sql.o ssaver.o statline.o translat.o \
-	version.o warnings.o wildmat.o xmodem.o
+VARIOUS=alloc.o assoc.o at.o catalog.o color.o crontab.o dirutil.o fifo.o \
+	files.o fopen.o glob.o help.o map.o merge.o pipe.o profile.o \
+	register.o script.o search.o sort.o sounds.o sql.o ssaver.o \
+	statline.o translat.o version.o warnings.o wildmat.o xmodem.o
 
 
 
@@ -170,7 +172,7 @@ sesmgr.a  : $(SESMGR)
 servers.a : $(SERVER)
 stats.a	  : $(STATS)
 unix.a	  : $(UNIX)
-various.a : $(VARIED)
+various.a : $(VARIOUS)
 
 
 $(LIBS):

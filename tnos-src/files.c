@@ -11,7 +11,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: files.c,v 1.28 1997/06/13 14:09:57 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: files.c,v 1.31 1997/09/14 14:37:46 root Exp root $";
 #endif
 
 const char *Alias	  = "etc/alias";		/* the alias file */
@@ -49,7 +49,7 @@ const char *Routeqdir	  = "spool/rqueue";		/* queue for router */
 const char *SMILEYFile	  = "etc/help/smileys.txt";	/* conf smiley file */
 const char *Spool	  = "spool";			/* Spool directory */
 const char *Startup	  = "autoexec.nos";		/* Initialization file */
-const char *Userfile	  = "etc/ftpusers";		/* Authorized FTP users and passwords */
+const char *Userfile	  = "etc/security";		/* Authorized users and passwords */
 const char *VersionFile   = "etc/help/version.hlp";	/* Command Session version file */
 
 #ifdef ASKHOME
@@ -88,6 +88,10 @@ const char *CRONTABFile	  = "spool/crontab";		/* Crontab file */
 const char *DelegateFile  = "spool/mail/delegate";	/* delegation data file */
 #endif
 
+#ifdef ENCAP
+const char *EncapRoutes	  = "etc/encap-rt.dat";		/* Dynamic encap routes */
+#endif
+
 #ifdef EXPIRY
 const char *Expirefile	  = "etc/expire.dat";		/* Message expiration control file */
 #endif
@@ -110,6 +114,13 @@ const char *WordHoldFile  = "etc/wordhold.dat";		/* file w/words to hold mail if
 const char *Cookiefile	  = "spool/cookie.cnt";		/* last cookie number assigned */
 const char *Cookiedata	  = "spool/cookies.dat";	/* cookies assigned */
 const char *HTTPdir	  = "http";			/* http root directory */
+const char *HTTPheadfile  = "wwwpre.cat";		/* http directory 'head' file */
+#ifdef UNIX
+const char *HTTPinclude	  = ".message";			/* http directory 'include' file */
+#else
+const char *HTTPinclude	  = "message.dat";		/* http directory 'include' file */
+#endif
+const char *HTTPtailfile  = "wwwpost.cat";		/* http directory 'tail' file */
 #endif
 
 #if defined(MAILBOX) || defined(DELEGATE) || defined(REQSVR) || defined(MAILFILTER)
@@ -137,6 +148,11 @@ const char *Forwardfile   = "etc/forward.bbs";		/* Mail forwarding file */
 const char *Netromfile	  = "spool/netrom.sav";		/* Netrom node save file */
 #endif
 
+#ifdef NODECALL
+const char *NODEHelp	  = "etc/help/node.hlp";	/* NODE Help file */
+const char *NODEInfo	  = "etc/help/nodeinfo.hlp";	/* NODE Info file */
+#endif
+
 #if (defined(NNTP) || defined(NNTPS))
 const char *NNTPdir	  = "spool/nnews";		/* News messages and NNTP data */
 const char *NNTPaccess	  = "spool/nnews/access";
@@ -159,6 +175,10 @@ const char *Popusers	  = "etc/popusers";		/* POP user and password file */
 
 #ifdef REJECT
 const char *REJECTFile	  = "etc/reject.dat";		/* Message rejection file */
+#endif
+
+#ifdef ROUTESERVER
+const char *RouteServer	  = "etc/routesvr.dat";		/* Enabled remote encap routes */
 #endif
 
 #ifdef STATS
@@ -287,6 +307,9 @@ static struct filenaming Files[] = {
 #endif
 	{ "DomainFile",		1,	&DomainFile },
 	{ "EditorHelp",		1,	&EditorHelp },
+#ifdef ENCAP
+	{ "EncapRoutes",	1,	&EncapRoutes },
+#endif
 	{ "ETCdir",		1,	&ETCdir },
 #ifdef EXPIRY
 	{ "Expirefile",		1,	&Expirefile },
@@ -320,6 +343,9 @@ static struct filenaming Files[] = {
 	{ "Hostfile",		1,	&Hostfile },
 #ifdef HTTP
 	{ "HTTPdir",		1,	&HTTPdir },
+	{ "HTTPheadfile",	0,	&HTTPheadfile },
+	{ "HTTPinclude",	0,	&HTTPinclude },
+	{ "HTTPtailfile",	0,	&HTTPtailfile },
 #endif
 #ifdef BBSIMPORT
 	{ "IMPORTDir",		1,	&IMPORTDir },
@@ -351,6 +377,10 @@ static struct filenaming Files[] = {
 	{ "NEWS2Mail",		1,	&NEWS2Mail },
 #endif
 	{ "NEWUSERfile",	1,	&NEWUSERfile },
+#ifdef NODECALL
+	{ "NODEHelp",		1,	&NODEHelp },
+	{ "NODEInfo",		1,	&NODEInfo },
+#endif
 #if (defined(NNTP) || defined(NNTPS))
 	{ "NNTPaccess",		1,	&NNTPaccess },
 #endif
@@ -380,6 +410,9 @@ static struct filenaming Files[] = {
 #endif
 	{ "Rewritefile",	1,	&Rewritefile },
 	{ "Routeqdir",		1,	&Routeqdir },
+#ifdef ROUTESERVER
+	{ "RouteServer",	1,	&RouteServer },
+#endif
 #ifdef MAILBOX
 	{ "Signature",		1,	&Signature },
 #endif
@@ -489,7 +522,7 @@ int line;
 char buf[BUFLEN+1];
 char buf2[BUFLEN+1];
 
-	strcpy (buf, config);
+	strncpy (buf, config, BUFLEN);
 #ifdef MSDOS
 	undosify (buf);
 #endif
@@ -533,7 +566,7 @@ char buf2[BUFLEN+1];
 		/* Now parse the name, and assign if valid */
 		(void) setname (name, file);
 	}
-	fclose (fp);
+	(void) fclose (fp);
 	Assigned = 1;
 }
 
@@ -549,7 +582,7 @@ char file[512];
 time_t nowtime;
 
 	
-	strcpy (file, FileStructure);
+	strncpy (file, FileStructure, 512);
 	mode = WRITE_TEXT;
 	nowtime = time ((time_t *)0);
 	switch (create)	{
@@ -578,6 +611,6 @@ time_t nowtime;
 		for (k = 0; Files[k].name != NULLCHAR; k++)
 			fprintf (fp, "%-15.15s = %s\n", Files[k].name, *(Files[k].value));
 
-		fclose (fp);
+		(void) fclose (fp);
 	}
 }

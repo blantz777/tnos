@@ -27,7 +27,7 @@
 #include "mbuf.h"
 #include "timer.h"
 #include "iface.h"
-#ifdef MSDOS
+#ifdef ETHER
 #include "enet.h"
 #endif
 #include "icmp.h"
@@ -36,7 +36,7 @@
 #include "pktdrvr.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: arp.c,v 1.14 1997/05/24 12:34:33 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: arp.c,v 1.16 1997/09/07 21:18:28 root Exp root $";
 #endif
 
 extern int Maxarpq;
@@ -299,7 +299,7 @@ unsigned hashval;
 		while ((bp = dequeue (&ap->pending)) != NULLBUF)
 			(void) ip_route (NULLIF, bp, 0);
 	}
-	start_timer (&ap->timer);
+	start_detached_timer (&ap->timer);
 	return ap;
 }
 
@@ -427,7 +427,7 @@ struct arp_tab *ap = (struct arp_tab *) p;
 			arp_output (ap->iface, ap->hardware, ap->ip_addr, hwaddr);
 			free (hwaddr);	/* clean up */
 		}
-		start_timer (&ap->timer);
+		start_detached_timer (&ap->timer);
 	} else
 		arp_drop (ap);
 }

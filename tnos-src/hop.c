@@ -19,7 +19,7 @@
 #include "icmp.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: hop.c,v 1.19 1997/02/01 16:56:31 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: hop.c,v 1.20 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 #define HOPMAXQUERY	5		/* Max# queries each TTL value */
@@ -238,12 +238,12 @@ char *sname;		/* Used in resolve_a() call */
 		for (q = 0; (q < Hopquery); ++q) {
 			(void) send_udp (&lsocket, &rsocket, 0, (char) sndttl, NULLBUF, 0, 0, 0);
 			cticks = msclock ();
-			kalarm (((long) Hopmaxwait * 1000L));
+			kalarm (((long) Hopmaxwait) * 1000L);
 
 			/* Wait for a reply to our query */
 			if (geticmp (s1, lsocket.port, rsocket.port, &icsource, &ictype, &iccode) == -1) {
 				if (errno != EALARM) {
-					kalarm ((long) 0);	/* cancel alarm */
+					kalarm (0L);	/* cancel alarm */
 					goto done;	/* User reset */
 				}
 				/* Alarm rang, give up waiting for replies */
@@ -333,7 +333,7 @@ char *sname;		/* Used in resolve_a() call */
 			}
 		}
 		/* Done with this round of queries */
-		kalarm ((long) 0);
+		kalarm (0L);
 		tputc ('\n');
 		/* Check if we reached remote host this round */
 		if (tracedone != 0)

@@ -16,7 +16,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: import.c,v 1.17 1996/12/23 22:44:37 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: import.c,v 1.20 1997/09/07 21:18:28 root Exp root $";
 #endif
 
 void importcmd (int mode, char *bbsname);
@@ -47,7 +47,7 @@ void *p OPTIONAL;
 	importtimer.func = (void (*)(void *))importtick;/* what to call on timeout */
 	importtimer.arg = NULL;		/* dummy value */
 	set_timer(&importtimer,atol(argv[1])*MSPMINUTE); /* set timer duration */
-	start_timer(&importtimer);     /* fire it up */
+	start_detached_timer(&importtimer);     /* fire it up */
 	return 0;
 }
 
@@ -55,7 +55,7 @@ static void
 importtick(p)
 void *p OPTIONAL;
 {
-    start_timer(&importtimer);
+    start_detached_timer(&importtimer);
     /* Spawn off the process */
     if (newproc("BBS import",(unsigned)1024,(void (*)(int,void*,void*))importcmd,0,(void *)0,(void *)0,0) == NULLPROC)
 	log (-1, "Couldn't start Import process");
@@ -77,7 +77,7 @@ int result = 0;
 	m->ps = Curproc;
 	m->state = MBX_FORWARD;
 	m->sid = MBX_SID;
-	strcpy (m->name, (bbsname) ? bbsname : "import");
+	strncpy (m->name, (bbsname) ? bbsname : "import", 20);
 
 	if (!mode)	{
 		sprintf(buf,"%s/*.imp",IMPORTDir);
@@ -116,7 +116,7 @@ int result = 0;
 						}
 					}
 				}
-				fclose (m->quickfile);
+				(void) fclose (m->quickfile);
 #if 1
 				unlink (tempname);
 #endif
@@ -192,7 +192,7 @@ int done, headers, first = 1;
 						}
 						cp = strchr (m->line, '<');
 						if (cp)
-							strcpy (bid, ++cp);
+							strncpy (bid, ++cp, 24);
 						break;
 				default:	continue;
 			}
@@ -215,7 +215,7 @@ int done, headers, first = 1;
 		sprintf (m->line, "S%c %s < %s $%s", msgtype, to, from, bid);
 		rewind (m->quickfile);
 		(void) mbx_parse(m);
-		fclose (m->quickfile);
+		(void) fclose (m->quickfile);
 		done = 0;
 		headers = 0;
 	}

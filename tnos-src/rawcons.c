@@ -7,7 +7,11 @@
  */
 
 /*lint -save -e10 -e19 -e36 -e18 -e652 -e659 */
+#ifdef HAVE_NCURSES_H
 #include <ncurses.h>
+#else
+#include <curses.h>
+#endif
 #undef FALSE
 #undef TRUE
 #include "global.h"
@@ -17,7 +21,7 @@
 #undef tputs
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: rawcons.c,v 1.16 1997/05/24 13:08:14 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: rawcons.c,v 1.18 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 #ifdef SM_RAW
@@ -138,12 +142,7 @@ raw_init(const struct sessmgr_sw *sm)
 	key_add(key_f7, -9);
 	key_add(key_f8, -10);
 	key_add(key_f9, -11);
-#ifdef M_UNIX
-	/* SCO botches it, as per usual */
-	key_add(key_f0, -2);
-#else
 	key_add(key_f10, -2);
-#endif
 	key_add(key_left, LTARROW);
 	key_add(key_right, RTARROW);
 	key_add(key_up, UPARROW);

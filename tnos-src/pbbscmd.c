@@ -51,7 +51,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pbbscmd.c,v 1.25 1997/06/01 22:10:46 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: pbbscmd.c,v 1.28 1997/09/07 00:31:16 root Exp root $";
 #endif
 
 #ifdef MAILBOX
@@ -98,6 +98,7 @@ int MBnoSubjBell = 0;
 int MBnoReturnReceipt = 0;
 int enforceBhosts = 0;
 int MBackfilter = 0;
+int LoginTimer = 180;
 
 #ifdef EXPIRY
 #define HALFYEAR 182		/* used for expiring personal areas */
@@ -157,7 +158,6 @@ static char Local[] = "Local   (%s @ %s)";
 
 const char *displayMBstatus (int state, int issysop);
 int isaPBBShost (char *str);
-static struct pu *pu_lookup (char *name);
 
 #ifdef USERLOG
 void updatedefaults (struct mbx * m, int homeonly);
@@ -171,12 +171,15 @@ int dobbshome (int argc, char *argv[], void *p);
 char *cmd_line (int argc, char *argv[], char stype);
 int dostr (int argc, char *argv[], const char *cmdstr, const char *label, char **str);
 static int dobbsdumperr (int argc, char *argv[], void *p);
-static int dombscan (int argc, char *argv[], void *p);
+static int dombnewscan (int argc, char *argv[], void *p);
 static int dombarea (int argc, char *argv[], void *p);
 static int dombmore (int argc, char *argv[], void *p);
 static int dombnorreceipt (int argc, char *argv[], void *p);
 
 #ifdef MAILCMDS
+static int dombscan (int argc, char *argv[], void *p);
+static int dombholdsumm (int argc, char *argv[], void *p);
+static int dopbbsreview (int argc, char *argv[], void *p);
 static int dombmport (int argc, char *argv[], void *p);
 static int dombbonly (int argc, char *argv[], void *p);
 static int dombsendquery (int argc, char *argv[], void *p);
@@ -197,7 +200,7 @@ int dombusers (int argc, char *argv[], void *p);
 int dombpast (int argc, char *argv[], void *p);
 static int dojumpstart (int argc, char *argv[], void *p);
 static int dombnrid (int argc, char *argv[], void *p);
-static int dombpasswd (int argc, char *argv[], void *p);
+static int dombsetpasswd (int argc, char *argv[], void *p);
 static int dombenforce (int argc, char *argv[], void *p);
 static int dombnoax25 (int argc, char *argv[], void *p);
 static int dombuonly (int argc, char *argv[], void *p);
@@ -229,6 +232,7 @@ static int dombprompt (int argc, char *argv[], void *p);
 static int dombcmd (int argc, char *argv[], void *p);
 static int dombnosubjbell (int argc, char *argv[], void *p);
 static int doaxpasswd (int argc, char *argv[], void *p);
+static int domblogintimer (int argc, char *argv[], void *p);
 
 
 #ifdef STRICT_CALL
@@ -336,6 +340,7 @@ static int dombreject (int argc, char *argv[], void *p);
 #define pruneage_str	__STR(58)
 #endif
 #define axpasswd_str	__STR(59)
+#define mbtimer_str	__STR(60)
 
 
 #else /* CATALOG */
@@ -403,6 +408,7 @@ static const char mbmore_str[] = "New users get this value for 'more after' line
 static const char ackfilter_str[] = "Filter out all '/ack' lines in email messages";
 static const char pruneage_str[] = "Number of days to save messages when pruning";
 static const char axpasswd_str[] = "Require all non-anonyous, non-PBBS AX.25 users to provide password";
+static const char mbtimer_str[] = "Login timeout delay (in seconds)";
 #endif /* CATALOG */
 
 
@@ -453,8 +459,8 @@ static struct cmds Mbtab[] =
 #if defined(MAILCMDS) && defined(AX25)
 	{ "bbsonly",	dombbonly,	0,	0,	NULLCHAR },
 #endif
-	{ "bump",	dombbump,		0,	2,	"pbbs bump <bbsuser>" },
-#ifdef FOQ_CMDS
+	{ "bump",	dombbump,	0,	2,	"pbbs bump <bbsuser>" },
+#if defined(FOQ_CMDS) && defined(ALLSERV)
 	{ "chat",	dombchat,	0,	2,	"pbbs chat <bbsuser>" },
 #endif
 	{ "cmd",	dombcmd,	0,	0,	NULLCHAR },
@@ -470,6 +476,9 @@ static struct cmds Mbtab[] =
 	{ "fullservice",dombfullsvc,	0,	0,	NULLCHAR },
 #endif
 #endif
+#ifdef MAILCMDS
+	{ "holdsummary",dombholdsumm,	0,	0,	NULLCHAR },
+#endif
 	{ "hideport",	dombhideport,	0,	0,	NULLCHAR },
 #ifdef MAILCMDS
 	{ "holdall",	dombholdall,	0,	0,	NULLCHAR },
@@ -481,6 +490,7 @@ static struct cmds Mbtab[] =
 	{ "jumpstart",	dojumpstart,	0,	0,	NULLCHAR },
 #endif
 	{ "logging",	domblogging,	0,	0,	NULLCHAR },
+	{ "logintimer",	domblogintimer,	0,	0,	NULLCHAR },
 	{ "maildomain",	domaildomain,	0,	0,	NULLCHAR },
 #if defined(MAILFOR) && defined(AX25) && defined(MAILCMDS)
 	{ "mailfor",	dombmailfor,	0,	0,	NULLCHAR },
@@ -509,17 +519,21 @@ static struct cmds Mbtab[] =
 	{ "norreceipt",	dombnorreceipt,	0,	0,	NULLCHAR },
 	{ "nosubjbell",	dombnosubjbell,	0,	0,	NULLCHAR },
 	{ "past",	dombpast,	0,	0,	NULLCHAR },
-	{ "password",	dombpasswd,	0,	0,	NULLCHAR },
+	{ "password",	dombsetpasswd,	0,	0,	NULLCHAR },
 	{ "prompt",	dombprompt,	0,	0,	NULLCHAR },
 #ifdef EXPIRY
 	{ "prune",	dombprune,	0,	0,	NULLCHAR },
 	{ "pruneage",	dombpruneage,	0,	0,	NULLCHAR },
+#endif
+#ifdef MAILCMDS
+	{ "review",	dopbbsreview,	0,	0,	NULLCHAR },
 #endif
 #ifdef REJECT
 	{ "reject",	dombreject,	0,	0,	NULLCHAR },
 #endif
 	{ "remote",	dombremote,	0,	0,	NULLCHAR },
 #ifdef MAILCMDS
+	{ "scan",	dombscan,	0,	2,	"pbbs scan <bbsuser>" },
 	{ "sendquery",	dombsendquery,	0,	0,	NULLCHAR },
 #endif
 	{ "status",	dombstatus,	0,	0,	NULLCHAR },
@@ -558,7 +572,7 @@ static struct cmds Mbnewtab[] =
 #ifdef AX25
 	{ "nrid",	dombnrid,	0,	0,	NULLCHAR },
 #endif
-	{ "scan",	dombscan,	0,	0,	NULLCHAR },
+	{ "scan",	dombnewscan,	0,	0,	NULLCHAR },
 	{ NULLCHAR,	NULL,		0,	0,	NULLCHAR }
 };
 
@@ -704,6 +718,71 @@ dombsendquery (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setbool (&Mbsendquery, query_str, argc, argv);
 }
+
+
+
+static int
+dombholdsumm (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
+{
+struct mbx m;
+
+	tputc ('\n');
+	m.privs = SYSOP_CMD;
+	m.stype = 'H';
+
+	return doarea (0, NULLCHARP, &m);
+}
+
+
+
+static int
+dombscan (int argc OPTIONAL, char *argv[], void *p OPTIONAL)
+{
+struct mbx m;
+char *buf;
+long perm;
+
+	tputc ('\n');
+	m.privs = 0;
+	m.stype = ' ';
+	strncpy (m.name, argv[1], 20);
+	(void) strupr (m.name);
+
+	if ((buf = userlookup (m.name, NULLCHARP, NULLCHARP, &perm, NULL)) != NULLCHAR)	{
+		m.privs = perm;
+		free (buf);
+	}
+
+	quickscan (&m, 1, 1);
+	return 0;
+}
+
+
+
+static int
+dopbbsreview (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
+{
+struct mbx m;
+int oldflow = Command->flowmode;
+
+	tputc ('\n');
+	m.privs = SYSOP_CMD | FTP_WRITE;
+	m.stype = ' ';
+	m.morerows = 0;
+	m.quickfile = (FILE *) -1;
+	m.sid = 0;
+	m.user = Curproc->output;
+	m.mfile = NULLFILE;
+	m.area[0] = 0;
+	strcpy (m.name, "sysop");
+	if (Curproc->input == Command->input)
+		Command->flowmode = 1;
+
+	(void) dombreview (0, NULLCHARP, &m);
+
+	Command->flowmode = oldflow;
+	return 0;
+}
 #endif
 
 
@@ -847,6 +926,14 @@ dombarea (int argc, char *argv[], void *p OPTIONAL)
 
 
 static int
+domblogintimer (int argc, char *argv[], void *p OPTIONAL)
+{
+	return setint (&LoginTimer, mbtimer_str, argc, argv);
+}
+
+
+
+static int
 dombmore (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setint (&Usemore, mbmore_str, argc, argv);
@@ -855,7 +942,7 @@ dombmore (int argc, char *argv[], void *p OPTIONAL)
 
 
 static int
-dombscan (int argc, char *argv[], void *p OPTIONAL)
+dombnewscan (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setbool (&Usescan, scan_str, argc, argv);
 }
@@ -981,7 +1068,7 @@ char buf[50];
 
 
 static int
-dombpasswd (int argc, char *argv[], void *p OPTIONAL)
+dombsetpasswd (int argc, char *argv[], void *p OPTIONAL)
 {
 int len;
 
@@ -1001,7 +1088,7 @@ int len;
 		tputs ("Too long\n");
 		return 0;
 	}
-	strcpy (Mbpasswd, argv[1]);
+	strncpy (Mbpasswd, argv[1], MAXPWDLEN);
 	return 0;
 }
 
@@ -1100,7 +1187,7 @@ char buf[256], *cp;
 		return 0;
 	if ((tfile = fopen (UDefbak, "r")) != NULLFILE) {
 		if ((Ufile = fopen (UDefaults, "w")) == NULLFILE) {
-			fclose (tfile);
+			(void) fclose (tfile);
 			return 0;
 		}
 		while (fgets (buf, sizeof (buf), tfile) != NULLCHAR) {
@@ -1111,8 +1198,8 @@ char buf[256], *cp;
 							*cp = ' ';
 			fputs (buf, Ufile);
 		}
-		fclose (tfile);
-		fclose (Ufile);
+		(void) fclose (tfile);
+		(void) fclose (Ufile);
 		tputs (allview_str);
 	} else
 		(void) rename (UDefbak, UDefaults);
@@ -1157,8 +1244,7 @@ dombhome (int argc, char *argv[], void *p OPTIONAL)
 		}
 		if (!strlen (argv[1]))
 			return 0;	/* clearing the buffer */
-		Mbhome = mallocw (strlen (argv[1]) + 1);
-		strcpy (Mbhome, argv[1]);
+		Mbhome = strdup (argv[1]);
 	}
 	return 0;
 }
@@ -1182,8 +1268,7 @@ dombprompt (int argc, char *argv[], void *p OPTIONAL)
 		}
 		if (!strlen (argv[1]))
 			return 0;	/* clearing the buffer */
-		Mbprompt = mallocw (strlen (argv[1]) + 1);
-		strcpy (Mbprompt, argv[1]);
+		Mbprompt = strdup (argv[1]);
 	}
 	return 0;
 }
@@ -1202,6 +1287,8 @@ struct pu {
 
 #define NULLPU (struct pu *)NULL
 static struct pu *Pu = NULLPU;
+
+static struct pu *pu_lookup (char *name);
 
 #ifdef POOLED
 static struct mempool Pu_pool = {NULLPOOLBLK, NULLPOOLBLK, 0, sizeof (struct pu), 50};
@@ -1273,7 +1360,7 @@ time_t t;
 	}
 	if ((tfile = fopen (UDefbak, "r")) == NULLFILE) {
 		/* What on earth happened ???? */
-		fclose (Ufile);
+		(void) fclose (Ufile);
 		(void) rename (UDefbak, UDefaults);
 		return;
 	}
@@ -1325,7 +1412,7 @@ time_t t;
 				}
 				sprintf (buf, "%s @%s %s %lu M%d %s%s%s%s%s%s%s%s%s C%c\n",
 					 m->name,
-					 (m->home && strnicmp (m->home, Hostname, strlen (m->home)))
+					 (m->home && Hostname && strnicmp (m->home, Hostname, strlen (m->home)))
 					 ? tmpcp3 : "",
 					 (m->realname) ? m->realname : "()",
 					 t, m->morerows,
@@ -1347,8 +1434,8 @@ time_t t;
 			*cp = ' ';	/* restore the space !*/
 		fputs (buf, Ufile);
 	}
-	fclose (tfile);
-	fclose (Ufile);
+	(void) fclose (tfile);
+	(void) fclose (Ufile);
 	return;
 }
 #endif /* USERLOG */
@@ -1384,7 +1471,7 @@ register FILE *Ufile;
 				break;
 			}
 		}
-		fclose (Ufile);
+		(void) fclose (Ufile);
 	}
 	return (retval);
 }
@@ -1405,7 +1492,7 @@ char name[80], here[AXBUF];
 	}
 #ifdef MBFWD
 	if (mbxRCall)
-		strcpy (here, mbxRCall);
+		strncpy (here, mbxRCall, AXBUF);
 	else
 #endif
 		(void) pax25 (here, Mycall);
@@ -1413,7 +1500,7 @@ char name[80], here[AXBUF];
 		(void) DisplayFile (AskhomeFile, m->user);
 		if (Mbhome != NULLCHAR)
 			tputs (Mbhome);
-		strcpy (name, here);
+		strncpy (name, here, 80);
 		if ((cp = strchr (name, '.')) != NULLCHAR)
 			*cp = '\0';
 		m->home = strdup (name);
@@ -1456,10 +1543,10 @@ char *orgname, *orghome;
 		}
 		orgname = strdup (m->name);
 		orghome = m->home;
-		strcpy (m->name, argv[1]);
+		strncpy (m->name, argv[1], 20);
 		m->home = argv[2];
 		updatedefaults (m, 1);
-		strcpy (m->name, orgname);
+		strncpy (m->name, orgname, 20);
 		m->home = orghome;
 		free (orgname);
 	} else
@@ -1528,10 +1615,10 @@ char *orgname, *orgreal;
 		}
 		orgname = strdup (m->name);
 		orgreal = m->realname;
-		strcpy (m->name, argv[1]);
+		strncpy (m->name, argv[1], 20);
 		m->realname = argv[2];
 		updatedefaults (m, 2);
-		strcpy (m->name, orgname);
+		strncpy (m->name, orgname, 20);
 		m->realname = orgreal;
 		free (orgname);
 	} else
@@ -1569,7 +1656,7 @@ int xpert = 0;
 		pu = (struct pu *) callocw (1, sizeof (struct pu));
 
 #endif
-		strcpy (pu->name, m->name);
+		strncpy (pu->name, m->name, 20);
 		pu->next = Pu;
 		Pu = pu;
 		DiffUsers++;	/* A new guy */
@@ -1593,7 +1680,7 @@ int xpert = 0;
 			(void) time (&t);
 			sprintf (buf, "%s @%s () %lu M%d %s%s%s%s%s C%c\n",
 				 m->name,
-				 (m->home && strnicmp (m->home, Hostname, strlen (m->home)))
+				 (m->home && Hostname && strnicmp (m->home, Hostname, strlen (m->home)))
 				 ? m->home : "", t, m->morerows,
 				 (m->privs & IS_BBS) ? "" : (Usearea) ? "A" : "",
 				 (Usehold) ? "H" : "",
@@ -1603,7 +1690,7 @@ int xpert = 0;
 				 (m->family == AF_AX25) ? 'A' : \
 				 ((m->family == AF_NETROM) ? 'N' : 'T'));
 			fputs (buf, Ufile);
-			fclose (Ufile);
+			(void) fclose (Ufile);
 			m->realname = NULLCHAR;
 			if (!(m->privs & IS_BBS) && Usearea)
 				m->sid |= MBX_AREA;
@@ -1623,7 +1710,7 @@ int xpert = 0;
 			if (!stricmp (m->name, buf)) {
 				/* found user, now scan the options used */
 				found = 1;
-				fclose (Ufile);
+				(void) fclose (Ufile);
 				if (*cp == '@') {
 					char *cp2;
 
@@ -1711,7 +1798,7 @@ int xpert = 0;
 			(void) time (&t);
 			sprintf (buf, "%s @%s () %lu M%d %s%s%s%s%s C%c\n",
 				 m->name,
-				 (m->home && strnicmp (m->home, Hostname, strlen (m->home)))
+				 (m->home && Hostname && strnicmp (m->home, Hostname, strlen (m->home)))
 				 ? m->home : "", t, m->morerows,
 				 (m->privs & IS_BBS) ? "" : (Usearea) ? "A" : "",
 				 (Usehold) ? "H" : "",
@@ -1722,7 +1809,7 @@ int xpert = 0;
 				 ((m->family == AF_NETROM) ? 'N' : 'T'));
 			if (Ufile != NULLFILE)	{	/*lint !e644 */
 				fputs (buf, Ufile);
-				fclose (Ufile);
+				(void) fclose (Ufile);
 			}
 			m->realname = NULLCHAR;
 			if (!(m->privs & IS_BBS) && Usearea)
@@ -1922,7 +2009,7 @@ int trans;
 			if (*home == '-')
 				tputs (" is unknown!\n");
 			else {
-				strcpy (buf, home);
+				strncpy (buf, home, MBXLINE);
 				if ((cp = strchr (buf, '.')) != 0)
 					*cp = 0;
 				(void) strupr (buf);
@@ -1932,14 +2019,14 @@ int trans;
 			found = 1;
 		}
 	}
-	fclose (Ufile);
+	(void) fclose (Ufile);
 	cp2 = wpage_exp (strdup (argv[1]), 1, 1);
 	if (strchr (cp2, '.')) {
 		cp4 = strdup (cp2);
 		(void) strupr (cp4);
 		tprintf ("%s's WHITE PAGES: '%s'\n", argv[1], cp4);
 		free (cp4);
-	} else if (home && home == Hostname) {
+	} else if (home && Hostname && home == Hostname) {
 		tprintf ("%s's WHITE PAGES: '", argv[1]);
 		sprintf (buf, "%s@", argv[1]);
 		(void) pax25 (&buf[strlen (buf)], Mycall);
@@ -1979,7 +2066,7 @@ static const char *MBstates[] =
 	"Downloading file", "Convers mode", "Chatting with sysop",
 	"Listing files", "Attempting Sysop mode", "Sysop mode",
 	"Xmodem Receiving", "Xmodem Sending", "Being Tutored",
-	"Unknown state"
+	"Node (idle)", "Unknown state"
 };
 
 
@@ -2085,7 +2172,7 @@ char temp[AXBUF], *cp2, *cp3;
 				tputs ("Message queued\n");
 				smtptick (NULL);	/* wake up SMTP to send mail */
 			}
-			fclose (fp);
+			(void) fclose (fp);
 			free (from);
 			free (to);
 		} else
@@ -2110,8 +2197,10 @@ char temp[AXBUF], *cp2, *cp3;
 	for (i = 0; i < NUMMBX; i++) {
 		if ((m = Mbox[i]) != NULLMBX) {
 			len = MAXSOCKSIZE;
-			(void) getpeername (m->user, fsocket, &len);
-			cp = strdup (psocket (fsocket));
+			if (getpeername (m->user, fsocket, &len) != -1)
+				cp = strdup (psocket (fsocket));
+			else
+				cp = strdup ("unknown");
 
 			upl[0] = '\0';
 			down[0] = '\0';
@@ -2227,8 +2316,10 @@ char temp[AXBUF], *cp2, *cp3;
 							continue;
 						up1 = itop (m->user);
 						if (up->owner == up1->owner) {
-							(void) getpeername (s, fsocket, &len);
-							cp = strdup (psocket (fsocket));
+							if (getpeername (s, fsocket, &len) != -1)
+								cp = strdup (psocket (fsocket));
+							else
+								cp = strdup ("unknown");
 							switch (up->type) {
 								case TYPE_TCP:
 #ifdef notdef
@@ -2433,6 +2524,7 @@ char *cp;
 }
 
 
+#ifdef ALLSERV
 extern int CHAToneshotBypass;
 
 
@@ -2463,7 +2555,7 @@ struct mbx *m = NULLMBX;
 		tprintf (usernoton, argv[1]);
 	return 0;
 }
-
+#endif
 
 
 void

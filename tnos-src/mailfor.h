@@ -21,7 +21,7 @@ extern int Rdate;
 /* List of area names to exclude from mail-for beacon */
 struct no_mf {
     struct no_mf *next;
-    char area[9];
+    char area[20];
 };
 #define NULLMF (struct no_mf *)0
 
@@ -30,7 +30,7 @@ struct no_mf {
 /* List of area names to monitor for incoming mail */
 struct mfalert {
     struct mfalert 	*next;
-    char 		area[9];
+    char 		area[20];
 };
 
 #define NULLMFA (struct mfalert *)0

@@ -14,7 +14,7 @@
 #include "files.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: position.c,v 1.15 1996/12/23 22:44:37 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: position.c,v 1.17 1997/09/07 21:18:28 root Exp root $";
 #endif
 
 static uint32 PosHost = 0xffffffffU;
@@ -144,7 +144,7 @@ FILE *fp;
 				*cp = 0;
 			tprintf ("%s\n", buf);
 		}
-		fclose (fp);
+		(void) fclose (fp);
 	}
 	return 0;
 }
@@ -165,7 +165,7 @@ void *p OPTIONAL;
 	POStimer.func = (void (*)(void *))POStick;/* what to call on timeout */
 	POStimer.arg = NULL;		/* dummy value */
 	set_timer(&POStimer,atol(argv[1])*1000L); /* set timer duration */
-	start_timer(&POStimer);     /* fire it up */
+	start_detached_timer(&POStimer);     /* fire it up */
 	return 0;
 }
 
@@ -181,7 +181,7 @@ void *v OPTIONAL;
 #endif
 	if (CurrentPos && *CurrentPos)	/* not if nothing there */
 		(void) gps_tx();
-	start_timer(&POStimer);     /* fire it up */
+	start_detached_timer(&POStimer);     /* fire it up */
 }
 
 /* Process GPS input received from 'interface'. */
@@ -220,7 +220,7 @@ int hostnamelen;
 			}
 		}
 		fwrite (buf, 1, GPSMAXLEN, fp);
-		fclose (fp);
+		(void) fclose (fp);
 	}
 	return;		
 }

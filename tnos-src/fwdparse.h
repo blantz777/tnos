@@ -55,6 +55,7 @@ struct fwdbbs	{
 	char		limittype;		/* limit forwarding protocol type */
 	char		alwaysupdate;		/* whether to always update laston - for dumb TNCs */
 	char		eatenanyprompts;	/* this is to allow eating at most one stray prompt from remote */
+	char		dumbpms;		/* this is to work-around TNC PMSs that send no SID */
 	time_t		starttime;		/* time this forward session started */
 	time_t		limittime;		/* limit time this forward session can process */
 	struct fscript	*script;		/* connection script data */

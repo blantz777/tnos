@@ -20,7 +20,7 @@ struct time
     int ti_hund;
 };
 
-extern void getdate (struct date *);
+extern void tnos_getdate (struct date *);
 extern void gettime (struct time *);
 extern long secclock (void);
 extern long msclock (void);

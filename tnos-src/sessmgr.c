@@ -23,7 +23,7 @@
 #include "sessmgr.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: sessmgr.c,v 1.19 1997/06/01 22:10:46 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: sessmgr.c,v 1.20 1997/07/31 00:44:20 root Exp root $";
 #endif
 
 static int dosmstatus (int, char **, void *);
@@ -896,7 +896,7 @@ int i, c, statsize;
 				}
 				statsize = 0;
 				if (sp->screen->statline)
-					statsize = ((sp == Command) ? 2 : 1);
+					statsize = ((sp == Command) ? getStatlines() : 1);
 
 				if (sp->flowmode && c == '\n' && sp->row > 0 && --sp->row == statsize) {
 					scputs (sp, "--More--");

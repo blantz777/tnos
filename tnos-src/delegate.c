@@ -11,7 +11,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: delegate.c,v 1.16 1996/12/23 22:44:37 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: delegate.c,v 1.18 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 static void send_delegate_log (char *name);
@@ -32,7 +32,7 @@ FILE *reply, *msg = NULLFILE;
 char buf[1024];
 int notified = 0;
 
-	strcpy (subject, "Re: ");
+	strncpy (subject, "Re: ", 256);
 	parseheader (fp, realfrom, &subject[4], NULLCHAR, NULLCHAR, buf, &startat);
 	t = time ((time_t *)0);
 	if (!read_delegate (&del, to))
@@ -53,14 +53,14 @@ int notified = 0;
 				break;
 			}
 		}
-		fclose (reply);
+		(void) fclose (reply);
 	}
 
 	sprintf (buf, "%s/%s.del", Mailspool, to);
 	reply = fopen (buf, APPEND_TEXT);
 	if (reply)	{
 		fprintf (reply, "From: '%s' on %s", realfrom, ptime(&t));
-		fclose (reply);
+		(void) fclose (reply);
 	}
 
 	kwait (NULL);
@@ -88,7 +88,7 @@ int notified = 0;
 								break;
 							fputs (buf, reply);
 						}
-						fclose (msg);
+						(void) fclose (msg);
 					}
 					sprintf(buf,"%s/%s.sig",Signature,to);
 					if((msg = fopen(buf,READ_TEXT)) != NULLFILE)		{
@@ -96,12 +96,12 @@ int notified = 0;
 							kwait (NULL);		/* just to be nice to others */
 							fputs(buf,reply);
 						}
-						fclose (msg);
+						(void) fclose (msg);
 					}
 				}
 				rewind(reply);
 				(void) rdaemon (reply, NULLCHAR, to, realfrom, subject, 'P', 0);
-				fclose(reply);
+				(void) fclose(reply);
 				log(-1, "Sending delegation notify message to '%s'", realfrom);
 			}
 		} else
@@ -196,9 +196,9 @@ time_t t = (time_t)0;
 	fpout = fopen (DelegateFile, APPEND_TEXT);
 	if (fpout)	{
 		if (del.date)
-			strcpy (lasttime, ptime(&del.date));
+			strncpy (lasttime, ptime(&del.date), 30);
 		else
-			strcpy (lasttime, "No ending date set\n");
+			strncpy (lasttime, "No ending date set\n", 30);
 		fprintf (fpout, "[%s]\n:hold o%s:\n:forward %s:\n:begin %lu: %s:end %lu: %s:notify o%s:\n",
 			m->name, (del.hold) ? "n" : "ff",
 			(del.forward) ? del.forward : "", (unsigned long) del.start, ptime(&del.start),
@@ -213,10 +213,10 @@ time_t t = (time_t)0;
 						continue;
 					fputs (buf, fpout);
 				}
-				fclose (fpin);
+				(void) fclose (fpin);
 			}
 		}
-		fclose (fpout);
+		(void) fclose (fpout);
 	}
 	tputs ("Delegation setup complete!\n\n");
 /*	display_delegation (m->name);	*/
@@ -270,7 +270,7 @@ time_t t;
 		fprintf (fpout, "\nLog completed: %s", ptime(&t));
 		rewind (fpout);
 		(void) rdaemon (fpout, NULLCHAR, NULLCHAR, name, "Delegation log", 'P', 0);
-		fclose (fpout);
+		(void) fclose (fpout);
 	}
 	unlink (buf);
 }
@@ -303,9 +303,9 @@ int intheentry = 0;
 				if (!intheentry)
 					fputs (buf, fpout);
 			}
-			fclose (fpout);
+			(void) fclose (fpout);
 		}
-		fclose (fpin);
+		(void) fclose (fpin);
 		send_delegate_log (m->name);
 	}
 }
@@ -371,7 +371,7 @@ int foundit = 0;
 				}
 			}
 		}
-		fclose (fpin);
+		(void) fclose (fpin);
 	}
 	return (foundit);
 }
@@ -446,9 +446,9 @@ int keep, firstline;
 				send_delegate_log (&name[1]);
 			}
 		}
-		fclose (fpout);
+		(void) fclose (fpout);
 	}
-	fclose (fpin);
+	(void) fclose (fpin);
 }
 
 

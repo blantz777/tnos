@@ -5,7 +5,7 @@
 #include "dirutil.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: glob.c,v 1.9 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: glob.c,v 1.10 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 
@@ -93,7 +93,7 @@ findnext(struct ffblk *ff)
 	    ff->ff_attrib |= FA_HIDDEN;
 	if (!(sb.st_mode & m & 0222))
 	    ff->ff_attrib |= FA_RDONLY;
-	strcpy(ff->ff_name, ff->ff_cur->d_name);
+	strncpy(ff->ff_name, ff->ff_cur->d_name, sizeof(ff->ff_name));
 	return 0;
     }
 }
@@ -137,7 +137,7 @@ ff1(const char *prefix, const char *thedir, const char *pat, struct ffblk *ff, i
     }
     if (!xp)			/* no wildcards; just return it */
     {
-	strcpy(ff->ff_name, bp);
+	strncpy(ff->ff_name, bp, sizeof(ff->ff_name));
 	if ((*bp == '.' && !(attr & FA_HIDDEN)) ||
 	    stat(ff->ff_pfx, &sb) == -1 ||
 	    (!(attr & FA_DIREC) && S_ISDIR(sb.st_mode)) ||

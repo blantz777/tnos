@@ -14,7 +14,7 @@
 #include "commands.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ip.c,v 1.15 1997/05/24 13:01:42 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ip.c,v 1.18 1997/09/07 21:18:28 root Exp root $";
 #endif
 
 static struct mbuf *fraghandle (struct ip * ip, struct mbuf * bp);
@@ -261,8 +261,7 @@ int16 last;		/* Index of first byte beyond fragment */
 		}
 	}
 	/* Keep restarting timer as long as we keep getting fragments */
-	stop_timer (&rp->timer);
-	start_timer (&rp->timer);
+	start_detached_timer (&rp->timer);
 
 	/* If this is the last fragment, we now know how long the
 	 * entire datagram is; record it
@@ -462,7 +461,7 @@ creat_reasm (register struct ip *ip)
 {
 register struct reasm *rp;
 
-	if ((rp = (struct reasm *) calloc (1, sizeof (struct reasm))) == NULLREASM)
+	if ((rp = (struct reasm *) callocw (1, sizeof (struct reasm))) == NULLREASM)
 		      return rp;/* No space for descriptor */
 
 	rp->source = ip->source;
@@ -531,7 +530,7 @@ newfrag (int16 offset, int16 last, struct mbuf *bp)
 {
 struct frag *fp;
 
-	if ((fp = (struct frag *) calloc (1, sizeof (struct frag))) == NULLFRAG) {
+	if ((fp = (struct frag *) callocw (1, sizeof (struct frag))) == NULLFRAG) {
 		/* Drop fragment */
 		free_p (bp);
 		return NULLFRAG;

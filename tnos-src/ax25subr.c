@@ -12,7 +12,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ax25subr.c,v 1.13 1997/05/24 13:04:53 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ax25subr.c,v 1.14 1997/09/14 14:37:46 root Exp root $";
 #endif
 
 struct ax25_cb *Ax25_cb;
@@ -56,10 +56,6 @@ struct ax25_cb *axlast = NULLAX25;
 				axp->next = Ax25_cb;
 				Ax25_cb = axp;
 			}
-#ifdef AXNEGOTIATION
-			/* update the remote, in case 'Q' bit changed */
-			memcpy (axp->remote, theremote, AXALEN);
-#endif
 			return axp;
 		}
 	}
@@ -146,10 +142,6 @@ struct ax_route *axr;
 			(void) ax_drop (theremote, iface, AX_SETUP);
 	}
 
-#ifdef AXNEGOTIATION
-	if (AXNegotiation)
-		axp->local[AXALEN - 1] &= ~AXN;
-#endif
 	axp->user = -1;
 	axp->state = LAPB_DISCONNECTED;
 
@@ -272,34 +264,13 @@ char extension;
 		if (c != ' ')
 			*cp++ = c;
 	}
-#ifdef AXNEGOTIATION
-	if (AXNegotiation)
-		switch ((*addr) & (AXN | Q)) {
-			case Q:/* AXN clear, Q set */
-				extension = '+';
-				break;
-			case AXN:	/* AXN set, Q clear - shouldn't occur */
-				extension = '?';
-				break;
-			case 0:/* AXN clear, Q clear */
-				extension = '#';
-				break;
-			default:	/* AXN set, Q set */
-				extension = '-';
-		}
-	else
-#endif
-		extension = '-';	/*lint !e539 */
+	extension = '-';	/*lint !e539 */
 
 	if ((*addr & SSID) != 0)
 		sprintf (cp, "%c%d", extension, (*addr >> 1) & 0xf);	/*lint !e702 * ssid */
-	else {
-#ifdef AXNEGOTIATION
-		if (AXNegotiation && extension != '-')
-			*cp++ = extension;
-#endif
+	else
 		*cp = '\0';
-	}
+
 	return e;
 }
 

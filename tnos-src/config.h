@@ -6,7 +6,7 @@
  */
 
 /*
- * TNOS configuration for release 2.22
+ * TNOS configuration for release 2.30
  */
 #define ISUNIX		1	/* Compiling on a Unix-based machine */
 
@@ -104,8 +104,8 @@
 /*
  * AX.25 Options
  */
-#undef  AXNEGOTIATION		/* Include AX25 Negotiation Extensions */
 #define TTYCALL		1	/* Include AX.25 ttylink call support */
+#define NODECALL	1	/* Include AX.25 dumb node support */
 #define AXBCSTR		1	/* Include "ax bc <if> <str>" support */
 #define AXUI		1	/* Include AX UI client */
 
@@ -124,7 +124,9 @@
 #define MONITOR		1	/* Include user-port monitor trace support */
 #define IPACCESS	1	/* Include IP access control support */
 #define TCPACCESS	1	/* Include TCP access control support */
+#define UDPACCESS	1	/* Include UDP access control support */
 #define ENCAP		1	/* Include IP encapsulation within IP support */
+#define ROUTESERVER	1	/* Include Dynamic ENCAP route server */
 #define AUTOROUTE	1	/* Include AX.25 IP auto-route support */
 #define HOPCHECK	1	/* Include IP path tracing support */
 #define LOOKSESSION	1	/* Include sysop LOOK session support */
@@ -139,6 +141,7 @@
 #define STATS_AREA	1	/* Include area statistics support */
 #define STATS_FWD	1	/* Include forwarding statistics support */
 #define STATS_TFC	1	/* Include traffic statistics support */
+#define STATS_HTTP	1	/* Include http statistics support */
 
 /*
  * Callbook Support
@@ -161,6 +164,7 @@
 #undef  SM_RAW			/* Include raw terminfo session manager */
 #define SM_CURSES	1	/* Include curses session manager */
 #define UNIX_SOCKETS	1	/* Allow using remote TCP port as async dev */
+#undef  PIPECMD			/* Enable PIPE command support (incomplete!) */
 #define SOUNDS		1	/* Include Unix sound support */
 #define SETPSINFO	1	/* Update 'ps' info with uptime */
 

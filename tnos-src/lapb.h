@@ -128,9 +128,7 @@ struct ax25_cb {
 #define RLOGIN_LINK 4096    /* sysop rlogin connection */
 #define TIP_LINK    8192
 #define TTY_LINK    16384   /* new connection to the ttylink call */
-#ifdef AXNEGOTIATION
-	struct ax_neg *facilities; /* AX25 negotiable facilities */
-#endif
+#define NODE_LINK   32768   /* new connection to the node call */
 	struct ax_route *route;	/* route connection was created with */
 };
 #define	NULLAX25	((struct ax25_cb *)0)
@@ -144,7 +142,7 @@ void est_link (struct ax25_cb *axp);
 void lapbstate (struct ax25_cb *axp,int s);
 int lapb_input (struct ax25_cb *axp,int cmdrsp,struct mbuf *bp);
 int lapb_output (struct ax25_cb *axp);
-struct mbuf *segmenter (struct mbuf *bp,int16 ssize);
+struct mbuf *segmenter (struct mbuf *bp,int16 ssize, struct ax25_cb *axp);
 int sendctl (struct ax25_cb *axp,int cmdrsp,int cmd);
 
 /* In lapbtimer.c: */

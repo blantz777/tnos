@@ -20,7 +20,7 @@
 #include "mailbox.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: iface.c,v 1.22 1997/01/19 21:13:05 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: iface.c,v 1.25 1997/09/07 00:31:16 root Exp root $";
 #endif
 
 #ifdef NETROM
@@ -118,7 +118,7 @@ struct iface Loopback =
 	NULLPROC,		/* txproc	*/
 	NULLPROC,		/* supv		*/
 	0,			/* dev		*/
-	(int32 (*)(struct iface *, int, int, int32)) NULL,	/*lint !e611 * (*ioctl)     */
+	(int32 (*)(struct iface *, int, int, int32)) 0,
 	NULLFP ((struct iface *, int, int32)),	/* (*iostatus)  */
 	NULLFP ((struct iface *)),	/* (*stop)      */
 	NULLCHAR,		/* hwaddr	*/
@@ -126,6 +126,8 @@ struct iface Loopback =
 	NULLCHAR,		/* rmtaddr	*/
 #ifdef AX25
 	NULL,			/* ax25 protocol data */
+	{ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+				/* ax25 counters */
 #endif /* AX25 */
 	&def_iftcp,		/* tcp protocol data */
 	NULL,			/* extension	*/
@@ -177,7 +179,7 @@ struct iface Encap =
 	NULLPROC,		/* txproc	*/
 	NULLPROC,		/* supv		*/
 	0,			/* dev		*/
-	(int32 (*)(struct iface *, int, int, int32)) NULL,	/*lint !e611 * (*ioctl)     */
+	(int32 (*)(struct iface *, int, int, int32)) 0,	/* (*ioctl)     */
 	NULLFP ((struct iface *, int, int32)),	/* (*iostatus)  */
 	NULLFP ((struct iface *)),	/* (*stop)      */
 	NULLCHAR,		/* hwaddr	*/
@@ -185,6 +187,8 @@ struct iface Encap =
 	NULLCHAR,		/* rmtaddr	*/
 #ifdef AX25
 	NULL,			/* ax25 protocol data */
+	{ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+				/* ax25 counters */
 #endif /* AX25 */
 	&def_iftcp,		/* tcp protocol data */
 	NULL,			/* extension	*/
@@ -561,7 +565,7 @@ struct iface *ifp = p;
 	if (!strlen (argv[1]))
 		return 0;	/* clearing the buffer */
 
-	ifp->descr = mallocw (strlen (argv[1]) + 5);	/* allow for the EOL char etc */
+	ifp->descr = mallocw (strlen (argv[1]) + 2);	/* allow for the EOL char etc */
 	strcpy (ifp->descr, argv[1]);
 	strcat (ifp->descr, "\n");	/* add the EOL char */
 
@@ -875,3 +879,42 @@ struct iface *ifp;
 	}
 	return 0;
 }
+
+
+/* attach a dummy interface.  no parms for now. */
+int
+dummy_attach (argc, argv, p)
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
+{
+struct iface *dummy;
+uint32 n;
+
+	if ((n = resolve (argv[2])) == 0) {
+		tprintf (Badhost, argv[2]);
+		return 1;
+	}
+
+	dummy = (struct iface *) callocw (1, sizeof (struct iface));
+
+	dummy->addr = n;
+	dummy->iface_metric = 1;
+
+	/* The strdup is needed to keep the detach routine happy (it'll
+	 * free the allocated memory)
+	 */
+	dummy->name = strdup (argv[1]);
+	dummy->hwaddr = mallocw (AXALEN);
+	memcpy (dummy->hwaddr, Mycall, AXALEN);
+
+	dummy->mtu = MAXINT16;
+	(void) setencap (dummy, "None");
+	dummy->next = Ifaces;
+	Ifaces = dummy;
+
+	return 0;
+}
+
+
+

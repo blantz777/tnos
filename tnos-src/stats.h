@@ -94,16 +94,23 @@ void eachcycle_tfc (time_t now);
 void init_tfc (time_t now);
 #endif
 
-#if defined(STATS_USE) || defined(STATS_MSG) || defined(STATS_AREA) || defined(STATS_FWD) || defined(STATS_TFC)
+#ifdef STATS_HTTP
+int doSTATclear_http (int argc,char *argv[],void *p);
+void loadstats_http (void);
+void savestats_http (void);
+int doSTAThttp (int argc,char *argv[],void *p);
+void newhour_http (int hour);
+void newday_http (int hour);
+void endmonthclear_http (int hour,int month);
+void endday_http (int hour);
+void eachcycle_http (time_t now);
+void init_http (time_t now);
+#endif
+
+#if defined(STATS_USE) || defined(STATS_MSG) || defined(STATS_AREA) || defined(STATS_FWD) || defined(STATS_TFC) || defined(STATS_HTTP)
 void doGraph (int num,long array[][2]);
 #endif
 
-#if defined(STATS_USE) || defined(STATS_MSG) || defined(STATS_TFC)
-void loadstats (const char *name,void *beginning, void *ending);
-#endif
-
-void saveastat (FILE *fp,int num,long *data,const char *str);
-void finishSavingStat (FILE *fp, time_t *data);
 
 extern const char dailyhdr[];
 extern const char weeklyhdr[];

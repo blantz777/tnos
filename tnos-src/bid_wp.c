@@ -12,7 +12,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: bid_wp.c,v 1.21 1997/05/24 13:05:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: bid_wp.c,v 1.25 1997/09/07 21:18:28 root Exp root $";
 #endif
 
 extern char *wpageCheck (char *string, int bbs, int updateit, char which);
@@ -215,7 +215,7 @@ int didit;
 
 	if (expired)
 		log (-1, "%s: %d expired", funcname, expired);
-	start_timer (thetimer);
+	start_detached_timer (thetimer);
 	return;
 }
 #endif /* WPAGES */
@@ -278,7 +278,7 @@ char buf[LEN];
 		return;
 	}
 	if ((new = fopen (newfile, WRITE_TEXT)) == NULLFILE) {
-		fclose (old);
+		(void) fclose (old);
 		log (-1, OpenErr, errno, newfile);
 		free (newfile);
 		return;
@@ -316,8 +316,8 @@ char buf[LEN];
 	}
 
 	i = ferror (new);
-	fclose (old);
-	fclose (new);
+	(void) fclose (old);
+	(void) fclose (new);
 
 	if (!i) {
 		unlink (Historyfile);
@@ -329,7 +329,7 @@ char buf[LEN];
 	free (newfile);
 	if (hasexpired)
 		log (-1, "Oldbid: %d expired", hasexpired);
-	start_timer (&Oldbidtimer);
+	start_detached_timer (&Oldbidtimer);
 	return;
 }
 
@@ -387,7 +387,7 @@ time_t then, now;
 			wpageAdd (buf, 0, 1, 'T');
 			mark_forwarded (fp, offset, '$');
 		}
-		fclose (fp);
+		(void) fclose (fp);
 		if (!validentries) {
 			sprintf (buf, "%s.tmp", WhitePages);
 			unlink (buf);
@@ -456,7 +456,7 @@ void (*thefunc) (void *);	/* Function to call at expiration */
 	thetimer->arg = NULL;	/* dummy value */
 	set_timer (thetimer, atol (argv[1]) * MSPMINUTE);	/* set timer duration */
 	/*	(*thefunc)(NULL);    *//*  Do one now and start it all!*/
-	start_timer (thetimer);	/* fire it up */
+	start_detached_timer (thetimer);	/* fire it up */
 	return 0;
 }
 
@@ -512,7 +512,7 @@ struct membid *mb;
 	if (hasexpired)
 		log (-1, "Oldbid: %d expired", hasexpired);
 	bid_load (0);
-	start_timer (&Oldbidtimer);
+	start_detached_timer (&Oldbidtimer);
 	return 0;
 #endif
 }
@@ -568,7 +568,7 @@ long count = 0;
 			bid_add (buf, atol (cp), 0, cp2);
 			count++;
 		}
-		fclose (fp);
+		(void) fclose (fp);
 	}
 	if (mode)
 		tprintf ("There were %ld bids read\n", count);
@@ -605,7 +605,7 @@ struct membid *mb;
 #endif
 	if (tofile && (fp = fopen (Historyfile, APPEND_TEXT)) != NULL) {
 		fprintf (fp, "%-13.13s %-14ld %s\n", bid, now, to);	/* Save BID */
-		fclose (fp);
+		(void) fclose (fp);
 	}
 }
 
@@ -649,7 +649,7 @@ struct membid *mb;
 				break;
 			}
 		}
-		fclose (fp);
+		(void) fclose (fp);
 #ifdef POOLED
 	}
 #endif
@@ -706,7 +706,7 @@ struct membid *mb;
 				break;
 			}
 		}
-		fclose (fp);
+		(void) fclose (fp);
 #ifdef POOLED
 	}
 #endif
@@ -746,20 +746,20 @@ dowpclicall (int argc, char *argv[], void *p OPTIONAL)
 {
 char buf[128], *cp;
 
-	strcpy (buf,
+	strncpy (buf,
 #ifdef MBFWD	/* just in case ;-) */
 		(BIDsuffix) ? BIDsuffix :
 #endif
-		Hostname);
+		Hostname, 128);
 	if ((cp = strchr (buf, '.')) != NULLCHAR)
 		*cp = 0;
 
-	if (argc > 2)	{
+	if (argc > 1)	{
 		free (WPcall);
 		WPcall = strdup (argv[1]);
 	}
 		
-	tputs ("WP updates will be sent from");
+	tputs ("WP updates will be sent from ");
 	if (!WPcall)
 		tprintf ("WP@%s - no clientcall set\n", buf);
 	else
@@ -816,7 +816,7 @@ dowpupdate (int argc, char *argv[], void *p OPTIONAL)
 	WPUpdatetimer.func = (void (*)(void *)) WPUpdatetick;	/* what to call on timeout */
 	WPUpdatetimer.arg = NULL;	/* dummy value */
 	set_timer (&WPUpdatetimer, atol (argv[1]) * MSPHOUR);	/* set timer duration */
-	start_timer (&WPUpdatetimer);
+	start_detached_timer (&WPUpdatetimer);
 	return 0;
 }
 
@@ -830,13 +830,13 @@ FILE *fp;
 char here[128];
 char there[128];
 
-	start_timer (&WPUpdatetimer);
+	start_detached_timer (&WPUpdatetimer);
 
 	if (WPClient) {
 		fp = fopen (WPUpdateFile, READ_TEXT);
 		if (!fp)
 			return;
-		sprintf (here, "WP@%s", Hostname);
+		sprintf (here, "%s@%s", (WPcall) ? WPcall : "WP", Hostname);
 		for (k = 0; k < WPDEST; k++) {
 			if (WPdestinations[k]) {
 				log (-1, "WP Update sent to: %s", WPdestinations[k]);
@@ -845,7 +845,7 @@ char there[128];
 				(void) rdaemon (fp, NULLCHAR, here, there, "WP Update", 'P', 0);
 			}
 		}
-		fclose (fp);
+		(void) fclose (fp);
 	}
 	unlink (WPUpdateFile);
 }
@@ -878,7 +878,7 @@ char *call;
 	if (cp)
 		*cp = 0;
 	if (mbxRCall)
-		strcpy (here, mbxRCall);
+		strncpy (here, mbxRCall, 80);
 	else
 		(void) pax25 (here, Mycall);
 	if (!home || !stricmp (here, home)) {
@@ -904,7 +904,7 @@ char *call;
 		free (bbshier);
 	}
 	free (call);
-	fclose (fp);
+	(void) fclose (fp);
 }
 
 
@@ -1002,7 +1002,7 @@ struct membid *mb;
 			cp = skipwhite (cp);
 			break;
 		}
-		fclose (fp);
+		(void) fclose (fp);
 #ifdef POOLED
 	}
 #endif

@@ -99,7 +99,7 @@ extern int unlink (const char *);
 extern int rmdir (const char *);
 extern int access (const char *, int);
 extern int close (int);
-extern char *getcwd (char *, int);
+extern char *getcwd (char *, size_t);
 #endif
 
 /* In 8250.c: */

@@ -92,6 +92,10 @@ extern const char *CRONTABFile;		/* Crontab file */
 extern const char *DelegateFile;	/* delegation data file */
 #endif
 
+#ifdef ENCAP
+extern const char *EncapRoutes;		/* Dynamic encap routes */
+#endif
+
 #ifdef EXPIRY
 extern const char *Expirefile;		/* Message expiration control file */
 #endif
@@ -114,6 +118,9 @@ extern const char *WordHoldFile;	/* file w/words to hold mail if found in */
 extern const char *Cookiefile;		/* last cookie number assigned */
 extern const char *Cookiedata;		/* cookies assigned */
 extern const char *HTTPdir;		/* http root directory */
+extern const char *HTTPheadfile;	/* http directory 'head' file */
+extern const char *HTTPinclude;		/* http directory 'include' file */
+extern const char *HTTPtailfile;	/* http directory 'tail' file */
 #endif
 
 #if defined(MAILBOX) || defined(DELEGATE) || defined(REQSVR) || defined(MAILFILTER)
@@ -141,6 +148,11 @@ extern const char *Forwardfile;		/* Mail forwarding file */
 extern const char *Netromfile;		/* Netrom node save file */
 #endif
 
+#ifdef NODECALL
+extern const char *NODEHelp;		/* NODE Help file */
+extern const char *NODEInfo;		/* NODE Info file */
+#endif
+
 #if (defined(NNTP) || defined(NNTPS))
 extern const char *NNTPdir;		/* News messages and NNTP data */
 extern const char *NNTPaccess;
@@ -163,6 +175,10 @@ extern const char *Popusers;		/* POP user and password file */
 
 #ifdef REJECT
 extern const char *REJECTFile;		/* Message rejection file */
+#endif
+
+#ifdef ROUTESERVER
+extern const char *RouteServer;		/* Enabled remote encap routes */
 #endif
 
 #ifdef STATS

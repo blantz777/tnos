@@ -15,7 +15,7 @@
 #include "usock.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: telnet.c,v 1.21 1997/05/24 12:59:47 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: telnet.c,v 1.23 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 #if !defined(TNOS_68K) && !defined(UNIX)
@@ -74,10 +74,11 @@ struct sockaddr_in fsocket;
 		return 0;
 
 	/* Allocate a session descriptor */
-	if ((sp = newsession ("Local BBS", TELNET, 0)) == NULLSESSION) {
+	if ((sp = newsession ("Local PBBS access", TELNET, 0)) == NULLSESSION) {
 		tputs (TooManySessions);
 		return 1;
 	}
+	chname (Curproc, "Local PBBS access");
 	fsocket.sin_family = AF_INET;
 	fsocket.sin_port = IPPORT_TELNET;
 
@@ -120,23 +121,30 @@ dorlogin (int argc OPTIONAL, char *argv[], void *p)
 int
 doconf (int argc OPTIONAL, char *argv[], void *p)
 {
-char buf[32], buf2[32];
+char buf[32], buf2[96];
 char *cptr;
+
+	if (CConsole[0])
+		(void) strlwr (CConsole);	/* just in case */
+
+	sprintf (buf, "/NA %s %s\n", (CConsole[0]) ? CConsole : "sysop", (argc > 2 && argv[2]) ? argv[2] : "-1");
 
 	free (argv[0]);
 	argv[0] = strdup ("telnet");
-	strcpy (buf2, Hostname);
-	cptr = strchr (buf2, '.');
-	if (cptr)
-		*cptr = 0;
-	(void) strlwr (buf2);
-	(void) strlwr (CConsole);	/* just in case */
-	sprintf (buf, "/NA %s %s\n", CConsole, (argv[2]) ? argv[2] : "-1");
-	if (argv[2])
+
+	if (argc > 1 && !argv[1])	{
+		strncpy (buf2, Hostname, 96);
+		cptr = strchr (buf2, '.');
+		if (cptr)
+			*cptr = 0;
+		(void) strlwr (buf2);
+		argv[1] = strdup (buf2);
+	}
+
+	if (argc > 2 && argv[2])
 		free (argv[2]);
 	argv[2] = strdup ("3600");
-	if (!argv[1])
-		argv[1] = strdup (buf2);
+
 	conversinit = buf;		/*lint !e789 */
 	usesplit = 1;
 	return dotelnet (3, argv, p);

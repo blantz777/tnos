@@ -7,7 +7,7 @@
 #include "session.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ssaver.c,v 1.15 1997/05/24 18:31:15 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ssaver.c,v 1.16 1997/07/31 00:44:20 root Exp root $";
 #endif
 
 #if defined(TNOS_68K) || defined(UNIX)
@@ -26,8 +26,14 @@ void setscreens (int back, int fore, int clr);
 
 #if defined(TNOS_68K) || defined(UNIX)
 #undef tputs
+#undef newscreen
 /*lint -save -e659 */
+#undef newscreen
+#ifdef HAVE_NCURSES_H
 #include <ncurses.h>
+#else
+#include <curses.h>
+#endif
 /*lint -restore */
 static WINDOW *saved;
 #ifdef TNOS_68K

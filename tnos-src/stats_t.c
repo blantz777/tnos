@@ -1,47 +1,14 @@
 #include "global.h"
 #ifdef STATS_TFC
 #include "stats.h"
-
+#include "stats_t.h"
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: stats_t.c,v 1.9 1996/12/23 22:44:37 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: stats_t.c,v 1.10 1997/07/31 00:44:20 root Exp root $";
 #endif
 
-static struct tfc_stats	{
-	long	days;			/* days that stats are valid for */
-
-	/* there are two 2 element arrays used:
-	   xxx[0] is bulletins, xxx[1] is personal
-	   xxx2[0] is NTS, xxx2[1] is forwarded */
-	long	messages[2];		/* total cumulative traffic */
-	long	messages2[2];		/* total cumulative traffic */
-
-	/* these are for daily and weekly stats - two 2 element arrays, as before */
-	long	hourly[24][2];		/* hourly info */
-	long	hourly2[24][2];		/* hourly info */
-	long	daily[7][2];		/* daily info */
-	long	daily2[7][2];		/* daily info */
-	long	monthly[31][2];		/* day/month info */
-	long	monthly2[31][2];	/* day/month info */
-	long	yearly[12][2];		/* month/year info */
-	long	yearly2[12][2];		/* month/year info */
-
-	/* these are the current hour and day - not updated till period is complete */
-	long	hour[2];		/* current hour's info */
-	long	hour2[2];		/* current hour's info */
-	long	day[2];			/* current day's info */
-	long	day2[2];		/* current day's info */
-	long	month[2];		/* current month's info */
-	long	month2[2];		/* current month's info */
-
-	/* last stats start time */
-	time_t	start;
-
-	/* last update time */
-	time_t	last;
-} tfcstats;
-
+static struct tfc_stats tfcstats;
 
 static const char tfcdailyhdr[] = "%8.8s%-35.35sPERSONAL\n\n";
 static const char tfcdailyhdr2[] = "%10.10s%-32.32sFORWARDED\n\n";
@@ -245,7 +212,15 @@ updatestats_tfc (void)
 void
 loadstats_tfc(void)
 {
-	loadstats ("traffic", &tfcstats, &tfcstats.last);
+FILE *fp;
+char buffer[256];
+
+	sprintf (buffer, "%s/traffic.dat", STATSDir);
+	fp = fopen (buffer, "r");
+	if (fp != NULLFILE)	{
+		(void) fread (&tfcstats, sizeof (struct tfc_stats), 1, fp);
+		(void) fclose (fp);
+	}
 }
 
 
@@ -255,30 +230,13 @@ savestats_tfc(void)
 FILE *fp;
 char buffer[256];
 
-	sprintf (buffer, "%s/traffic", STATSDir);
+	sprintf (buffer, "%s/traffic.dat", STATSDir);
 	fp = fopen (buffer, "w");
 	if (fp != NULLFILE)	{
-		kwait (NULL);
-		fprintf (fp, "Days: %ld\nMessages: %ld %ld\n",
-			tfcstats.days, tfcstats.messages[0], tfcstats.messages[1]);
-		fprintf (fp, "Messages2: %ld %ld\n", tfcstats.messages2[0], tfcstats.messages2[1]);
-		saveastat (fp, 24, &tfcstats.hourly[0][0], "Hourly");
-		saveastat (fp, 24, &tfcstats.hourly2[0][0], "Hourly2");
-		saveastat (fp, 7, &tfcstats.daily[0][0], "Daily");
-		saveastat (fp, 7, &tfcstats.daily2[0][0], "Daily2");
-		saveastat (fp, 31, &tfcstats.monthly[0][0], "Monthly");
-		saveastat (fp, 31, &tfcstats.monthly2[0][0], "Monthly2");
-		saveastat (fp, 12, &tfcstats.yearly[0][0], "Yearly");
-		saveastat (fp, 12, &tfcstats.yearly2[0][0], "Yearly2");
-		fprintf (fp, "Hour: %ld %ld\n", tfcstats.hour[0], tfcstats.hour[1]);
-		fprintf (fp, "Hour2: %ld %ld\n", tfcstats.hour2[0], tfcstats.hour2[1]);
-		fprintf (fp, "Day: %ld %ld\n", tfcstats.day[0], tfcstats.day[1]);
-		fprintf (fp, "Day2: %ld %ld\n", tfcstats.day2[0], tfcstats.day2[1]);
-		fprintf (fp, "Month: %ld %ld\n", tfcstats.month[0], tfcstats.month[1]);
-		fprintf (fp, "Month2: %ld %ld\n", tfcstats.month2[0], tfcstats.month2[1]);
-		finishSavingStat (fp, &tfcstats.start);
+		fwrite (&tfcstats, sizeof (struct tfc_stats), 1, fp);
+		(void) fclose (fp);
 	} else
-		log (-1, "Can't open stats file '%s/traffic'", STATSDir);
+		log (-1, "Can't open stats file '%s/traffic.dat'", STATSDir);
 }
 
 
@@ -326,7 +284,7 @@ FILE *fp;
 			tfcstats.month[0], tfcstats.month[1], tfcstats.month2[0], tfcstats.month2[1]);
 		rewind (fp);
 		(void) rdaemon (fp, NULLCHAR, NULLCHAR, "sysop", "Monthly Traffic Stats", 'P', 0);
-		fclose (fp);
+		(void) fclose (fp);
 	}
 	tfcstats.month[0] = tfcstats.month[1] = 0;
 	tfcstats.month2[0] = tfcstats.month2[1] = 0;

@@ -11,7 +11,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: search.c,v 1.14 1996/12/23 22:44:37 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: search.c,v 1.15 1997/07/31 00:44:20 root Exp root $";
 #endif
 
 static int searchfileFP (register char *searchfor,register FILE *fp,register char *buf,int entrysize, int *passes, int searchlen);
@@ -94,7 +94,7 @@ FILE *fp;
 	if ((fp = fopen (fname, "rb")) == NULL)
 		return (-1);
 	result = searchfileFP (searchfor, fp, buf, entrysize, passes, searchlen);
-	fclose (fp);
+	(void) fclose (fp);
 	return (result);	
 }
 

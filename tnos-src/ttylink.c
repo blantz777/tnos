@@ -14,7 +14,7 @@
 #include "stats.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ttylink.c,v 1.20 1997/01/19 21:13:05 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ttylink.c,v 1.21 1997/07/31 00:44:20 root Exp root $";
 #endif
 
 #ifdef ALLSERV
@@ -57,7 +57,8 @@ time_t nowtime;
 
 	ksignal (Curproc, 0);	/* Don't keep the parser waiting */
 	chname (Curproc, "TTYlink listener");
-
+	server_disconnect_io ();
+	
 	lsocket.sin_family = AF_INET;
 	lsocket.sin_addr.s_addr = INADDR_ANY;
 	if (argc < 2)
@@ -90,8 +91,10 @@ close:			(void) shutdown (s, 1);
 #endif
 					tcmdprintf ("\007");
 				(void) time (&nowtime);		/* current time */
-				(void) getpeername (s, addr, &len);
-				ScreenedCaller = strdup (psocket (addr));
+				if (getpeername (s, addr, &len) != -1)
+					ScreenedCaller = strdup (psocket (addr));
+				else
+					ScreenedCaller = strdup ("unknown");
 #ifdef XSERVER
 				xnotify (X_SCREEN);
 #endif
@@ -151,6 +154,7 @@ char addr[MAXSOCKSIZE];
 int len = MAXSOCKSIZE;
 struct telnet tn;
 time_t nowtime;
+int validaddr;
 
 	type = * (int *)t;
 	(void) sockmode (s, SOCK_ASCII);
@@ -178,7 +182,7 @@ time_t nowtime;
 
 	(void) time (&nowtime);		/* current time */
 
-	(void) getpeername (s, addr, &len);
+	validaddr = getpeername (s, addr, &len);
 #ifdef SOUNDS
 	if (CONNECTsound)
 		(void) playsound (CONNECTsound);
@@ -187,7 +191,7 @@ time_t nowtime;
 		tputc ('\007');
 
 	tprintf ("Incoming %s session %u from %s on %s",
-		Sestypes[type], theindex, psocket(addr), ctime (&nowtime));
+		Sestypes[type], theindex, (validaddr != -1) ? psocket(addr) : "unknown host", ctime (&nowtime));
 
 	usprintf (s, Tnbanner, Hostname, Attended ? "attended" : "unattended");
 	if (Motd != NULLCHAR)

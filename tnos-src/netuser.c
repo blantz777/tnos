@@ -7,7 +7,7 @@
 #include "domain.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: netuser.c,v 1.11 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: netuser.c,v 1.12 1997/08/19 01:19:22 root Exp root $";
 #endif
 
 
@@ -56,7 +56,7 @@ static char buf[25];
 char *name;
 
 	buf[0] = '\0';
-	if (DTranslate && (name = resolve_a (a, !DVerbose)) != NULLCHAR) {	/*lint !e730 */
+	if (DTranslate && (name = resolve_a (a, !DVerbose)) != NULLCHAR) {
 		strncpy (buf, name, 24);
 		buf[24] = '\0';
 		free (name);

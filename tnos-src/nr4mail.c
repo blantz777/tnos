@@ -17,7 +17,7 @@
 #include "nr4mail.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: nr4mail.c,v 1.12 1996/12/23 22:44:37 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: nr4mail.c,v 1.13 1997/07/31 00:44:20 root Exp root $";
 #endif
 
 static int Nrsocket = -1;
@@ -32,6 +32,7 @@ int s;
 		return -1;
 
 	ksignal (Curproc, 0);	/* Don't keep the parser waiting */
+	server_disconnect_io ();
 	chname (Curproc, "NETROM listener");
 	Nrsocket = socket (AF_NETROM, SOCK_SEQPACKET, 0);
 	/* bind() is done automatically */

@@ -13,7 +13,7 @@
 #include "mailbox.h"
   
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: look.c,v 1.15 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: look.c,v 1.17 1997/09/07 00:31:16 root Exp root $";
 #endif
 
 static void look_input (int unused,void *p1,void *p2);
@@ -35,7 +35,7 @@ char *cp;
 char const *cp2;
 char name[20];
 char buf[MBXLINE];
-int i;
+int i, block;
   
 	/* Check if this comes from console - WG7J*/
 	if (Curproc->input != Command->input)
@@ -49,12 +49,12 @@ int i;
 			continue;
 		if (!stricmp (Mbox[i]->name, argv[1]))
 			break;
-		if (Mbox[i]->user == lk.user)
+		if (lk.user && Mbox[i]->user == lk.user)
 			break;
 	}
 	if (i != NUMMBX) {
 		lk.user = Mbox[i]->user;
-		strcpy (name, Mbox[i]->name);
+		strncpy (name, Mbox[i]->name, 20);
 	} else {
 #endif
 		lk.user = atoi (argv[1]);
@@ -83,12 +83,15 @@ int i;
   
 	up->look = Curproc;     /* Tell the socket to echo data to this process ! */
 	chat = 0;
+	block = sockblock (Curproc->input, SOCK_NORXBLOCK);
   
 	tprintf ("%s session %d looking at %s\n", Sestypes[lk.sp->type], lk.sp->index, argv[1]);
   
 	/* Process whatever's typed on the terminal */
 	memset (buf, 0, MBXLINE);   /* Clear the input buffer */
-	while (recvline (Curproc->input, (unsigned char *) buf, sizeof(buf) - 1) >= 0) {
+	while (nb_recvline (Curproc->input, (unsigned char *) buf, sizeof(buf) - 1) >= 0) {
+		if (itop (lk.user) == NULLUSOCK)
+			break;
 		if (buf[0] == '/')	{
 			cp = skipnonwhite (buf);
 			cp = skipwhite (cp);
@@ -139,16 +142,18 @@ int i;
 				case 'e':
 				case 'q':   /* quit chat mode, or look mode */
 #ifdef MAILBOX
-					if (chat) {
-						killproc (lk.sp->proc1);
-						lk.sp->proc1 = NULLPROC;
-						up->look = Curproc; /* Enable echoing in socket layer */
-						(void) usputs (lk.user, "*** BACK in mailbox\n");
-						resume (up->owner);
-						chat = 0;
-					} else
-#endif
+					if (!chat)
 						goto done;
+
+					lk.sp->proc1 = NULLPROC;
+					up->look = Curproc; /* Enable echoing in socket layer */
+					(void) usputs (lk.user, "*** BACK in mailbox\n");
+					kpause (500);
+					kwait (NULL);	/* wait for the death of look_input */
+					chat = 0;
+#else
+					goto done;
+#endif
 					break;
 				default:
 					break;
@@ -162,8 +167,9 @@ int i;
 		usflush (lk.user);
 		usflush (Curproc->output);
 		memset (buf, 0, MBXLINE);   /* Clear the input buffer */
-	}
+	}	
 done:
+	(void) sockblock (Curproc->input, block);
 	/* A 'close' command was given, or user disconnected.
 	 * Notify the user, kill the receiver input task and wait for a response
 	 * from the user before freeing the session.
@@ -177,13 +183,10 @@ done:
 #ifdef MAILBOX
 	if (lk.sp->proc1 != NULLPROC) {
 		/* kill the receive process */
-		killproc (lk.sp->proc1);
 		lk.sp->proc1 = NULLPROC;
-		if(up) {
+		if (up) {
 			(void) usputs (lk.user, "*** BACK in mailbox\n");
 			usflush (lk.user);
-			/* restart the mailbox process */
-			resume (up->owner);
 		}
 	}
 #endif
@@ -207,6 +210,7 @@ struct session *sp;
 struct usock *up;
 int user,c;
 int block;
+int done = 0;
 
 	sp = ((struct look *)p1)->sp;
 	user = ((struct look *)p1)->user;
@@ -221,11 +225,22 @@ int block;
 	suspend (up->owner);
 
 	/* Get current blocking mode and set to non-block */
-	block = sockblock (user, SOCK_BLOCK);
+	block = sockblock (user, SOCK_NORXBLOCK);
 
 	/* Process input on the users socket connection */
-	while ((c = recvchar (user)) != EOF)
-		tputc ((unsigned char)c);
+	while (!done)	{
+		while ((c = recvchar (user)) == EOF)	{
+			if (errno != EWOULDBLOCK || sp->proc1 == NULLPROC)	{
+				done = 1;
+				break;
+			}
+			kpause (500);
+		}
+		if (!done)
+			tputc ((unsigned char)c);
+	}
+	if (sp->proc1 != NULLPROC)
+		tputs ("*** Remote user disconnected!\n");
 
 	/* Reset to original blocking mode */
 	(void) sockblock (user, block);
