@@ -15,9 +15,9 @@
  * WARRANTIES OF MERCHANTIBILITY AND FITNESS FOR A PARTICULAR PURPOSE.
  */
 
-#ifndef lint
-static char sccsid[] = "@(#)uuencode.c	5.6 (Berkeley) 7/6/88";
-#endif /* not lint */
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: uuencode.c,v 1.5 1996/06/22 18:20:37 root Exp root $";
+#endif
 
 /*
  * uuencode [input] output

@@ -1,0 +1,37 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "chname" 3 "14 July 1996" "c2man kernel.c" "TNOS Development Manual"
+.SH "NAME"
+chname \- Rename a process
+.SH "SYNOPSIS"
+.ft B
+void chname
+.br
+(
+.br
+	struct proc *pp,
+.br
+	const char *newname
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct proc *pp"
+Not Documented.
+.TP
+.B "const char *newname"
+Not Documented.
+.SH "DESCRIPTION"
+Rename a process.
+.SH "SEE ALSO"
+mainproc(3),
+newproc(3),
+killproc(3),
+killself(3),
+killer(3),
+suspend(3),
+resume(3),
+alert(3),
+pwait(3),
+j_psignal(3)

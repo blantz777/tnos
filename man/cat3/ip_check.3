@@ -1,0 +1,66 @@
+
+
+
+ip_check(3)          TNOS Development Manual          ip_check(3)
+
+
+NNAAMMEE
+       ip_check - check to see if packet is "authorized".
+
+SSYYNNOOPPSSIISS
+       iinntt iipp__cchheecckk
+       ((
+            ssttrruucctt rrttaacccceessss **aaccccppttrr,,
+            iinntt1166 pprroottooccooll,,
+            uuiinntt3322 ssrrcc,,
+            uuiinntt3322 ddeesstt,,
+            iinntt1166 ppoorrtt
+       ));;
+
+PPAARRAAMMEETTEERRSS
+       ssttrruucctt rrttaacccceessss **aaccccppttrr
+              Not Documented.
+
+       iinntt1166 pprroottooccooll
+              Not Documented.
+
+       uuiinntt3322 ssrrcc
+              Not Documented.
+
+       uuiinntt3322 ddeesstt
+              Not Documented.
+
+       iinntt1166 ppoorrtt
+              Not Documented.
+
+DDEESSCCRRIIPPTTIIOONN
+       Check to see if packet is "authorized".
+
+RREETTUURRNNSS
+       0  if  matching permit record is found, -1 if not found or
+       deny record found.
+
+SSEEEE AALLSSOO
+       ipinit(3), ip_route(3), rt_add(3), rt_drop(3),  ip_mtu(3),
+       locaddr(3),   rt_lookup(3),   rt_blookup(3),  rt_merge(3),
+       addaccess(3)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+c2man iproute.c            14 July 1996                         1
+
+

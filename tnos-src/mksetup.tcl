@@ -1,10 +1,26 @@
-#!/usr/bin/tcl -f
+#!/usr/local/bin/tclsh
 
 set NOSDIR "/nos"
 
-set RELEASE "2.02"
+set RELEASE "2.10"
 set TAB1 16
 set TAB2 8
+proc getdir {} {
+	global AUTOMATIC NOSDIR
+	if {$AUTOMATIC != 1} {
+		set prompt "Use default installation directory of $NOSDIR (Y/n) ?"
+		if {[info tclversion] > "7.4"} {
+			puts "$prompt"
+		} else {
+			puts -nonewline "$prompt"
+		}
+		set ans [gets stdin]
+		if {$ans != "y" && $ans != ""} {
+			puts "Enter new installation base directory:"
+			set NOSDIR [gets stdin]
+		}
+	}
+}
 proc setbool {description flag value} {
 	puts "* $description ($flag) $value"
 	bool2 "$description" "$flag" "$value"
@@ -72,7 +88,11 @@ proc commentend {description} {
 
 proc readln {prompt {default ""}} {
 	global ans AUTOMATIC
-	puts -nonewline "$prompt"
+	if {[info tclversion] > "7.4"} {
+		puts "$prompt"
+	} else {
+		puts -nonewline "$prompt"
+	}
 	if {$AUTOMATIC == 0} {
 		set ans [gets stdin]
 		if {$ans == ""} {
@@ -122,7 +142,13 @@ if {[info exists argv] == 1 && [lindex $argv 0] == "auto"} {
 	set AUTOMATIC 1
 }
 
-source $NOSDIR/etc/config.cfg
+getdir
+set NOSDIR "[string trimleft [string trimright $NOSDIR " \t\n\r"] " \t\n\r"]"
+puts "mksetup.tcl: Using installation directory of: '$NOSDIR'"
+
+if [catch (source $NOSDIR/etc/config.cfg}]	{
+	puts "mksetup.tcl: No $NOSDIR/etc/config.cfg found!"
+}
 
 source $CONFIG_IN
 
@@ -131,7 +157,7 @@ close $fdh
 
 
 puts "Adding your hostname to the domain.txt file"
-set $fd [open spool/domain.txt a+]
+set fd [open spool/domain.txt a+]
 puts $fd "$HOSTNAME.\tIN\tA\t$IPADDR"
 close $fd
 

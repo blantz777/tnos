@@ -8,19 +8,21 @@
  comments translated by Haruhiko Okumura 4/7/1989
  ************************************************************
  */
+#include "ctype.h"
+
+#ifndef STANDALONE
+#include "global.h"
+#include <time.h>
+#else
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <ctype.h>
-#ifndef UNIX
-#include <alloc.h>
+#define LZHUF 1
+#define mallocw malloc
 #endif
 
-#ifndef STANDALONE
-#include <time.h>
-#include "global.h"
-#else
-#define LZHUF 1
+#ifndef UNIX
+#include <alloc.h>
 #endif
 
 #if defined(LZHUF) || defined(FBBCMP)
@@ -36,7 +38,11 @@
 #undef  DEBUG  1
 #undef  DEBUG2 1
 
-#ifdef CATALOG
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: lzhuf.c,v 1.10 1996/06/22 18:20:37 root Exp root $";
+#endif
+
+#if defined(CATALOG) && !defined(STANDALONE)
 #include "catalog.h"
 
 #define CAT lzhuf_catalog
@@ -49,18 +55,24 @@
 #define DECODEratio	__STR(5)
 
 #else /* CATALOG */
-static const char DFAR ErrorEncode[] = "FBBFWD: Error from Encode() rc = %d";
+static const char DFAR ErrorEncode[] = "FWDCMP: Error from Encode() rc = %d";
 static const char DFAR lostremote[] = "FBBFWD: Lost the remote connection in recv_yapp()";
-static const char DFAR ErrorDecode[] = "FBBFWD: Error from Decode() rc = %d";
+static const char DFAR ErrorDecode[] = "FWDCMP: Error from Decode() rc = %d";
 static const char DFAR Erroropening[] = "FBBFWD: Error opening %s in %s\n";
-static const char DFAR ENCODEratio[] = "FBBCMP: ENCODE:  In: %-8ld  Out: %-8ld (%ld%%)\n";
-static const char DFAR DECODEratio[] = "FBBCMP: DECODE:  In: %-8ld  Out: %-8ld (%ld%%)\n";
+static const char DFAR ENCODEratio[] = "FWDCMP: ENCODE:  In: %-8ld  Out: %-8ld (%ld%%)\n";
+static const char DFAR DECODEratio[] = "FWDCMP: DECODE:  In: %-8ld  Out: %-8ld (%ld%%)\n";
 #endif /* CATALOG */
 
 
 static const char DFAR Encodestr[] = "Encode()";
 static const char DFAR Decodestr[] = "Decode()";
 
+#ifdef STANDALONE
+#undef free
+#undef malloc
+#define tcmdprintf printf
+int FBBtrace = 1;
+#endif
 
 void AllocDataBuffers(struct fwd *f) {
    f->lzhuf           = mallocw(sizeof(struct lzhufstruct));
@@ -125,8 +137,8 @@ void FreeDataBuffers(struct fwd *f) {
    f->lzhuf = NULLLZHUFSTRUCT;
 }
 
-int  Encode    (int, char *, char *,struct lzhufstruct *);
-int  Decode    (int, char *, char *, struct lzhufstruct *);
+int  Encode    (int, char *, char *,struct lzhufstruct *, int trace);
+int  Decode    (int, char *, char *, struct lzhufstruct *, int addex, int trace);
 int  GetBit    (struct lzhufstruct *);
 unsigned short GetByte   (struct lzhufstruct *);
 void Putcode   (struct lzhufstruct *, int, unsigned);
@@ -213,6 +225,7 @@ void InsertNode(struct lzhufstruct *lzhuf, int r)  /* insert to tree */
       lzhuf->lson[lzhuf->dad[p]] = r;
    lzhuf->dad[p] = NIL;  /* remove p */
 }
+
 
 void DeleteNode(struct lzhufstruct *lzhuf, int p)  /* remove from tree */
 {
@@ -349,55 +362,41 @@ uchar d_len[MAX_D_LEN] = {
 
 int GetBit(struct lzhufstruct *lzhuf)        /* get one bit */
 {
-   short i;
-   #ifdef notdef
-   int i;
-   union uintchar2union {
-      int  intx;
-      char charx[2];
-   } intchar2;
-   char cp;
-   #endif
-
-   while(lzhuf->getlen <= 8) {
-      /* This was needed when i was signed. Now it's unsigned.
-      if((i = getc(lzhuf->iFile)) < 0) i = 0;
-      */
+   register unsigned i;
+   register unsigned dx = lzhuf->getbuf;
+   register unsigned char glen = lzhuf->getlen;
+   
+   while(glen <= 8) {
       i = getc(lzhuf->iFile);
-      lzhuf->getbuf |= i << (8 - lzhuf->getlen);
-      lzhuf->getlen += 8;
+      if ((int)i < 0)
+	   i = 0;
+      dx |= i << (8 - glen);
+      glen += 8;
    }
-   i = lzhuf->getbuf;
-   lzhuf->getbuf <<= 1;
-   lzhuf->getlen--;
-   return (i < 0);
+   lzhuf->getbuf = dx << 1;
+   lzhuf->getlen = glen - 1;
+   return (dx & 0x8000) ? 1 : 0;
 }
+
 
 unsigned short GetByte(struct lzhufstruct *lzhuf)       /* get one byte */
 {
-   unsigned short i;
-   #ifdef notdef
-   unsigned i;
-   union uintchar2union {
-      unsigned int  intx;
-      unsigned char charx[2];
-   } intchar2;
-   char cp;
-   #endif
+   register unsigned i;
+   register unsigned dx = lzhuf->getbuf;
+   register unsigned char glen = lzhuf->getlen;
 
-   while(lzhuf->getlen <= 8) {
-      /*
-      if((i = getc(lzhuf->iFile)) < 0) i = 0;
-      */
+   while(glen <= 8) {
       i = getc(lzhuf->iFile);
-      lzhuf->getbuf |= i << (8 - lzhuf->getlen);
-      lzhuf->getlen += 8;
+      if ((int)i < 0)
+	   i = 0;
+      dx |= i << (8 - glen);
+      glen += 8;
    }
-   i = lzhuf->getbuf;
-   lzhuf->getbuf <<= 8;
-   lzhuf->getlen -= 8;
-   return i >> 8;
+   lzhuf->getbuf = dx << 8;
+   lzhuf->getlen = glen - 8;
+   return (dx >> 8) & 0xff;
 }
+
 
 void Putcode(struct lzhufstruct *lzhuf, int l, unsigned c)         /* output c bits of code */
 {
@@ -441,6 +440,8 @@ void StartHuff(struct lzhufstruct *lzhuf)
    }
    lzhuf->freq[T] = 0xffff;
    lzhuf->prnt[R] = 0;
+   lzhuf->putlen = lzhuf->getlen = 0;
+   lzhuf->putbuf = lzhuf->getbuf = 0;
 }
 
 
@@ -448,7 +449,7 @@ void StartHuff(struct lzhufstruct *lzhuf)
 void reconst(struct lzhufstruct *lzhuf)
 {
    int i, j, k;
-   unsigned first, last;
+   unsigned first;
 
    /* collect leaf nodes in the first half of the table */
    /* and replace the freq by (freq + 1) / 2. */
@@ -466,11 +467,16 @@ void reconst(struct lzhufstruct *lzhuf)
        first = lzhuf->freq[j] = lzhuf->freq[i] + lzhuf->freq[k];
        for (k = j - 1; first < lzhuf->freq[k]; k--);
        k++;
-       last = (j - k) * 2;
-       memmove(&lzhuf->freq[k + 1], &lzhuf->freq[k], last);
-       lzhuf->freq[k] = first;
-       memmove(&lzhuf->son[k + 1], &lzhuf->son[k], last);
-       lzhuf->son[k] = i;
+	{	register unsigned *p, *e;
+		for (p = &lzhuf->freq[j], e = &lzhuf->freq[k]; p > e; p--)
+			p[0] = p[-1];
+		lzhuf->freq[k] = first;
+	}
+	{	register int *p, *e;
+		for (p = &lzhuf->son[j], e = &lzhuf->son[k]; p > e; p--)
+			p[0] = p[-1];
+		lzhuf->son[k] = i;
+	}
    }
    /* connect prnt */
    for(i = 0; i < T; i++) {
@@ -497,7 +503,7 @@ void update(struct lzhufstruct *lzhuf, int c)
 
       /* if the order is disturbed, exchange nodes */
       if((unsigned)k > lzhuf->freq[l = c + 1]) {
-         while ((unsigned)k > lzhuf->freq[++l]);
+         while ((unsigned) k > lzhuf->freq[++l]);
          l--;
          lzhuf->freq[c] = lzhuf->freq[l];
          lzhuf->freq[l] = k;
@@ -609,7 +615,7 @@ int DecodePosition(struct lzhufstruct *lzhuf)
 }
 
 /* compression */
-int Encode(int usock OPTIONAL, char *txtFileName, char *binFileName, struct lzhufstruct *lzhuf)
+int Encode(int usock OPTIONAL, char *txtFileName, char *binFileName, struct lzhufstruct *lzhuf, int trace)
 {
    int  i, c, len, r, s, last_match_length;
 
@@ -621,13 +627,13 @@ int Encode(int usock OPTIONAL, char *txtFileName, char *binFileName, struct lzhu
 
    /* Open input and output files. */
    if((lzhuf->iFile = fopen(txtFileName, "rb")) == NULLFILE) {
-      if (FBBtrace)
+      if (trace)
            tcmdprintf(Erroropening, txtFileName, Encodestr);
       return 0;
    }
 
    if((lzhuf->oFile = fopen(binFileName, "wb")) == NULLFILE) {
-      if (FBBtrace)
+      if (trace)
            tcmdprintf(Erroropening, binFileName, Encodestr);
       return 0;
    }
@@ -691,13 +697,13 @@ int Encode(int usock OPTIONAL, char *txtFileName, char *binFileName, struct lzhu
 
    if(lzhuf->iFileSize == 0)
       lzhuf->iFileSize  = 1;
-   if (FBBtrace)
+   if (trace)
          tcmdprintf(ENCODEratio, lzhuf->iFileSize, lzhuf->codesize,
                 (100 - ((lzhuf->codesize*100) / lzhuf->iFileSize)));
    return 1;
 }
 
-int Decode(int usock OPTIONAL, char *iFile, char *oFile, struct lzhufstruct *lzhuf)
+int Decode(int usock OPTIONAL, char *iFile, char *oFile, struct lzhufstruct *lzhuf, int addex, int trace)
 {
    int  i = 0;
    int  j = 0;
@@ -714,13 +720,13 @@ int Decode(int usock OPTIONAL, char *iFile, char *oFile, struct lzhufstruct *lzh
 
    /* Open input and output files. */
    if((lzhuf->iFile = fopen(iFile, "rb")) == NULLFILE)	{
-      if (FBBtrace)
+      if (trace)
            tcmdprintf(Erroropening, iFile, Decodestr);
       return 0;
    }
 
    if ((lzhuf->oFile = fopen(oFile, "wb")) == NULLFILE)	{
-      if (FBBtrace)
+      if (trace)
            tcmdprintf (Erroropening, oFile, Decodestr);
       return 0;
    }
@@ -768,8 +774,9 @@ int Decode(int usock OPTIONAL, char *iFile, char *oFile, struct lzhufstruct *lzh
    }
 
    #ifndef STANDALONE
-   /* This terminates a note. */
-   fputs("\n/EX\n",lzhuf->oFile);
+   if (addex)
+	   /* This terminates a note. */
+	   fputs("\n/EX\n",lzhuf->oFile);
    #endif
 
    fclose(lzhuf->iFile);
@@ -777,7 +784,7 @@ int Decode(int usock OPTIONAL, char *iFile, char *oFile, struct lzhufstruct *lzh
 
    if(count == 0)
       count  = 1;
-   if (FBBtrace)
+   if (trace)
          tcmdprintf (DECODEratio, lzhuf->iFileSize, count,
                 (100 - ((lzhuf->iFileSize*100) / count)));
    return 1;
@@ -825,10 +832,14 @@ int send_yapp(struct fwd *f, char *txtFileName, char *subj) {
 
       Error = FALSE;
 
+      pwait(NULL);
       AllocDataBuffers(f);
-      rc = Encode(usock, txtFileName, binFileName, f->lzhuf);
+      rc = Encode(usock, txtFileName, binFileName, f->lzhuf, FBBtrace);
       FreeDataBuffers(f);
+      pwait(NULL);
       if(!rc) {
+	 if (FBBtrace)
+	 	tcmdprintf (ErrorEncode, rc);
          log(f->m->user, ErrorEncode, rc);
          Error = TRUE;
 	 unlink(binFileName);	/* just in case */
@@ -847,7 +858,7 @@ int send_yapp(struct fwd *f, char *txtFileName, char *subj) {
 
    /* Debug info. */
       #ifdef DEBUG
-         tcmdprintf("we opended %s for input.\n",  f->oFile);
+         tcmdprintf("we opened %s for input.\n",  f->oFile);
       #endif
 
       /* Grab some space. Largest YAPP packet is 250+ bytes. */
@@ -896,11 +907,14 @@ int send_yapp(struct fwd *f, char *txtFileName, char *subj) {
          /* prepare the buffer. */
          buffer[0]  = STX;                         /* buffer_Type       */
          buffer[1]  = x;                           /* buffer_Len        */
+
          b_checksum = 0;
          for (cnt=0;cnt<x;cnt++) {
              b_checksum += buffer[2 + cnt];        /* buffer checksum.  */
          }
+#if 0	/* must be for FBB 4.15C ?? */
          buffer[x + 2] = ((-b_checksum) & 0xff);   /* Store b_checksum. */
+#endif
 
          /* and send it. */
          usputbuf(usock, buffer, (x + 2));
@@ -941,13 +955,13 @@ int send_yapp(struct fwd *f, char *txtFileName, char *subj) {
 int recv_yapp(struct fwd *f) {
    int  recvcnt;
    int  packet_type;
-   int  packet_size;
-   char packet_data[256];
+   unsigned int  packet_size;
+   char packet_data[258];
    int  GetSubject;
    int  NoteDone;
    int  NoteError;
-   int  rx_checksumctr;
-   int  rx_checksum;
+   unsigned int  rx_checksumctr;
+   unsigned int  rx_checksum;
    int  rc;
    int  oldmode;                             /* Socket Mode holder. */
    FILE *iFile = NULLFILE;
@@ -970,15 +984,17 @@ int recv_yapp(struct fwd *f) {
 
          if (GetSubject) {
              if (packet_type != SOH) {
-                 FBBerror(0,usock);
-                 return 0;
+                 FBBerror (0, usock, f->m);
+		 NoteDone = NoteError = TRUE;
+                 continue;
              }
          } else
          if ((packet_type != STX) && (packet_type != EOT))  {
              /* Get the packet size. */
              packet_size = recvchar(usock);
-             FBBerror(3,usock);
-             return 0;
+             FBBerror (3, usock, f->m);
+	     NoteDone = NoteError = TRUE;
+             continue;
          }
 
          /* Get the packet size. */
@@ -992,21 +1008,21 @@ int recv_yapp(struct fwd *f) {
             GetSubject = FALSE;
 
             /* Open the output file. */
-               iFile = fopen(f->iFile, "wb");
+	       if (iFile == NULLFILE)	/* shouldn't be needed, but just in case */
+                    iFile = fopen(f->iFile, "wb");
 
             /* This is a subject packet (with the offset hiding behind it). */
             recvcnt = recvbuf(usock, &packet_data[0], packet_size+1);
 	    /* we have now read the subject (which we'll use) and the
 	       offset (which we are assuming to be zero), which we ignore */
             if(recvcnt == -1) {
-	       if (FBBtrace)
+	       if (FBBtrace)	{
 		   tcmdprintf (lostremote);
+		   tcmdprintf ("\n");
+	       }
                log(f->m->user, lostremote);
                /* We've lost the connection.... */
-               /* Close the data file.          */
-               fclose(iFile);
-               NoteDone  = TRUE;
-               NoteError = TRUE;
+               NoteDone = NoteError = TRUE;
             } else
                f->m->subject = strdup(packet_data);
          } /* endif */
@@ -1016,19 +1032,20 @@ int recv_yapp(struct fwd *f) {
             /* and write it to the file. */
             recvcnt = recvbuf(usock, &packet_data[0], packet_size+1);
             if(recvcnt == -1) {
+	       if (FBBtrace)	{
+		   tcmdprintf (lostremote);
+		   tcmdprintf ("\n");
+	       }
                log(f->m->user, lostremote);
                /* We've lost the connection.... */
-               /* Close the data file.          */
-               fclose(iFile);
-               NoteDone  = TRUE;
-               NoteError = TRUE;
+               NoteDone = NoteError = TRUE;
             } else {
                /* Write to disk */
                fwrite(packet_data, recvcnt, 1, iFile);
 
                /* add the data to the rx_checksum count. */
                for(rx_checksumctr=0;rx_checksumctr<packet_size;rx_checksumctr++) {
-                  rx_checksum += packet_data[rx_checksumctr] & 0xff;
+                  rx_checksum += (unsigned char) packet_data[rx_checksumctr];
                }
             }
          } /* endif */
@@ -1039,8 +1056,19 @@ int recv_yapp(struct fwd *f) {
             /* erase the file if Checksum fails.*/
             /* Get ready to read next message.  */
 
+	    if (packet_size == 256)
+	    	packet_size = 0;
+	    if (packet_size != ((-rx_checksum) & 0xff))	{
+		    NoteDone = NoteError = TRUE;
+		    usputs (usock, "*** CHECKSUM ERROR\n");
+		    if (FBBtrace)
+		    	tcmdprintf ("FBBCMP: Checksum Error in message data\n");
+		    log (f->m->user, "Checksum Error in message data");
+	    } else if (FBBtrace)
+	    	tcmdprintf ("FBBCMP: YAPP Message Checksum verified\n");
             /* Close the data file. */
             fclose(iFile);
+            iFile = NULLFILE;
 
             /* We're done with this message. Return. */
             NoteDone  = TRUE;
@@ -1048,12 +1076,20 @@ int recv_yapp(struct fwd *f) {
       } /* End while !NoteDone */
 
       if(!NoteError) {
+         pwait(NULL);
          AllocDataBuffers(f);
-         rc = Decode(usock, f->iFile, f->oFile, f->lzhuf);
+         rc = Decode(usock, f->iFile, f->oFile, f->lzhuf, 1, FBBtrace);
          FreeDataBuffers(f);
-         if(!rc)
+         pwait(NULL);
+         if(!rc)	{
+            if (FBBtrace)
+		    tcmdprintf (ErrorDecode, rc);
             log(f->m->user, ErrorDecode, rc);
+            NoteError = TRUE;
+         }
       }
+      if (iFile != NULLFILE)
+         fclose(iFile);
 
       /* delete compressed file. */
       unlink(f->iFile);
@@ -1085,17 +1121,155 @@ int recvbuf(int s, char *buf, unsigned len) {
 }
 #endif
 
-#ifdef STANDALONE
-main(argc, argv, envp)
-   int argc;
-   char *argv[];
-   char *envp[];
+
+#ifdef XFWD
+int send_lzhuf (struct fwd *f, char *txtFileName)
 {
-   if (argv[1] == 'd') {
-      Decode(argv[2], argv[3]);
-   } else {
-      Encode(argv[2], argv[3]);
-   } /* endif */
+int oldmode;                             /* Socket Mode holder. */
+int rc, c;
+int Error;
+int usock;
+FILE *binFile;
+char  binFileName[80];
+int16 newchecksum = 0;
+
+	/* User socket */
+	usock = f->m->user;
+
+	/* Encode code. */
+	tmpnam (binFileName);
+
+	Error = FALSE;
+
+	pwait (NULL);
+	AllocDataBuffers (f);
+	rc = Encode (usock, txtFileName, binFileName, f->lzhuf, Xtrace);
+	FreeDataBuffers (f);
+	pwait(NULL);
+	if (!rc) {
+		if (Xtrace)
+			tcmdprintf (ErrorEncode, rc);
+		log (f->m->user, ErrorEncode, rc);
+		Error = TRUE;
+		unlink (binFileName);	/* just in case */
+	}
+	unlink (txtFileName);
+
+	if (Error)	{
+		tprintf ("SS 0\n");
+		return 0;
+	}
+
+	/* open the compressed data file. */
+	/* Now... we're going to read from the file and close it when we exit. */
+
+	pwait (NULL);
+
+	/* Open the input file. */
+	binFile = fopen (binFileName, "rb");
+
+	pwait (NULL);
+
+	/* Calculate checksum */
+	while ((c = fgetc (binFile)) != EOF)
+		newchecksum += c;
+
+	rewind (binFile);
+	pwait (NULL);
+	
+	tprintf ("SS %ld %u\n", filelength (fileno(binFile)), newchecksum);
+	if (Xtrace)
+		tcmdprintf ("XFWD: Sending 'SS %ld %u'\n", filelength (fileno(binFile)), newchecksum);
+
+	/* Set the socket to Binary mode since we'll be sending Binary data. */
+	oldmode = sockmode (usock, SOCK_BINARY);
+
+	while ((c = fgetc (binFile)) != EOF)
+		tputc (c);
+
+	/* Terminate. */
+	fclose (binFile);
+
+	/* Delete binFileName */
+	unlink (binFileName);
+
+	/* Set the socket back to it's orginal mode. */
+	sockmode (usock, oldmode);
+	return 1;
+}
+
+
+int recv_lzhuf (struct fwd *f, int msgsize, int16 *newchecksum)
+{
+int c;
+int Error = FALSE;
+int rc;
+int oldmode;                             /* Socket Mode holder. */
+FILE *iFile = NULLFILE;
+int  usock;
+
+	*newchecksum = 0;
+
+	/* User socket */
+	usock = f->m->user;
+
+	/* Set the socket to Binary mode since we'll be sending Binary data. */
+	oldmode = sockmode (usock, SOCK_BINARY);
+
+	iFile = fopen(f->iFile, "wb");
+	
+	while(msgsize--) {
+		/* Get the data. */
+		c = recvchar (usock);
+		*newchecksum += c;
+		fputc (c, iFile);
+	}
+
+	fclose (iFile);
+	AllocDataBuffers (f);
+	rc = Decode (usock, f->iFile, f->oFile, f->lzhuf, 0, Xtrace);
+	FreeDataBuffers (f);
+	if (!rc)	{
+		if (Xtrace)
+			tcmdprintf (ErrorDecode, rc);
+		log (f->m->user, ErrorDecode, rc);
+		Error = TRUE;
+	}
+
+	/* delete compressed file. */
+	unlink (f->iFile);
+
+	pwait (NULL);
+
+	/* Set the socket back to it's orginal mode. */
+	sockmode (usock, oldmode);
+	if (!Error)
+		return 1;
+	else
+		return 0;
+}
+
+#endif
+
+
+#ifdef STANDALONE
+int pwait (volatile void *event)
+{
+}
+
+main(argc, argv, envp)
+int argc;
+char *argv[];
+char *envp[];
+{
+struct fwd f;
+
+	AllocDataBuffers (&f);
+	if (argv[1][0] == 'd') {
+		Decode(0, argv[2], argv[3], f.lzhuf, 0, FBBtrace);
+	} else {
+		Encode(0, argv[2], argv[3], f.lzhuf, FBBtrace);
+	} /* endif */
 }
 #endif
 #endif

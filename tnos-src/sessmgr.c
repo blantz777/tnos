@@ -11,17 +11,19 @@
  * assigned slots in the session manager definition, but are not yet supported.
  */
 
-#include <signal.h>
 #include "global.h"
+#include "commands.h"
+#include <signal.h>
 #include "hardware.h"
 #include "proc.h"
 #include "socket.h"
 #undef tputs
 #include "tty.h"
 #include "sessmgr.h"
-#include "cmdparse.h"
-#include "commands.h"
-#include "config.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: sessmgr.c,v 1.11 1996/06/22 22:45:24 root Exp root $";
+#endif
 
 static int dosmstatus __ARGS((int, char **, void *));
 static int dosmdefault __ARGS((int, char **, void *));

@@ -1,0 +1,30 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "reset" 3 "14 July 1996" "c2man tcpin.c" "TNOS Development Manual"
+.SH "NAME"
+reset \- Send an acceptable reset (RST) response for this segment
+.SH "SYNOPSIS"
+.ft B
+void reset
+.br
+(
+.br
+	struct ip *ip,
+.br
+	register struct tcp *seg
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct ip *ip"
+Offending IP header.
+.TP
+.B "register struct tcp *seg"
+Offending TCP header.
+.SH "DESCRIPTION"
+The RST reply is composed in place on the input segment.
+.SH "SEE ALSO"
+tcp_input(3),
+tcp_icmp(3),
+send_syn(3)

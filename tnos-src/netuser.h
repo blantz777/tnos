@@ -10,7 +10,7 @@
 
 #define	NCONN	20		/* Maximum number of open network connections */
 
-extern int32 Ip_addr;	/* Our IP address */
+extern uint32 Ip_addr;	/* Our IP address */
 extern int Net_error;	/* Error return code */
 #define	NONE		0	/* No error */
 #define	CON_EXISTS	1	/* Connection already exists */
@@ -46,7 +46,7 @@ extern int Net_error;	/* Error return code */
 #endif
 /* Socket structure */
 struct socket {
-	int32 address;		/* IP address */
+	uint32 address;		/* IP address */
 	int16 port;		/* port number */
 };
 #define	NULLSOCK	(struct socket *)0
@@ -57,15 +57,15 @@ struct connection {
 	struct socket remote;
 };
 /* In domain.c: */
-int32 resolve __ARGS((const char *name));
-int32 resolve_mx __ARGS((const char *name));
-int   resolve_amx __ARGS((char *name,int32 not_thisone,int32 Altmx[]));
+uint32 resolve __ARGS((const char *name));
+uint32 resolve_mx __ARGS((const char *name));
+int   resolve_amx __ARGS((char *name,uint32 not_thisone,uint32 Altmx[]));
 
 /* In netuser.c: */
-int32 aton __ARGS((const char *s));
-char *inet_ntoa __ARGS((int32 a));
+uint32 aton __ARGS((const char *s));
+char *inet_ntoa __ARGS((uint32 a));
 char *pinet __ARGS((struct socket *s));
-char *inet_ntobos __ARGS((int32 a));
+char *inet_ntobos __ARGS((uint32 a));
 
 #endif	/* _NETUSER_H */
 

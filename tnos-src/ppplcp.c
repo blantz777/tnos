@@ -10,8 +10,8 @@
  */
 
 #include "global.h"
-#include <errno.h>
 #ifdef PPP
+#include <errno.h>
 #include "mbuf.h"
 #include "iface.h"
 #include "socket.h"
@@ -23,6 +23,10 @@
 #include "devparam.h"
 #include "trace.h"
 
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: ppplcp.c,v 1.8 1996/06/22 18:20:37 root Exp root $";
+#endif
 
 /* These defaults are defined in the PPP RFCs, and must not be changed */
 static struct lcp_value_s lcp_default = {

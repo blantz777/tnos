@@ -1,0 +1,66 @@
+
+
+
+j_shutdown(3)        TNOS Development Manual        j_shutdown(3)
+
+
+NNAAMMEE
+       j_shutdown - Close down a socket three ways.
+
+SSYYNNOOPPSSIISS
+       iinntt jj__sshhuuttddoowwnn
+       ((
+            iinntt ss,,
+            iinntt hhooww
+       ));;
+
+PPAARRAAMMEETTEERRSS
+       iinntt ss  Socket index.
+
+       iinntt hhooww
+              (See above).
+
+DDEESSCCRRIIPPTTIIOONN
+       Type  0 means "no more receives"; this replaces the incom-
+       ing data upcall with a routine that discards further data.
+       Type 1 means "no more sends", and obviously corresponds to
+       sending a TCP FIN. Type  2  means  "no  more  receives  or
+       sends". This I interpret as "abort the connection".
+
+SSEEEE AALLSSOO
+       sockinit(3),    j_socket(3),    j_bind(3),    j_listen(3),
+       j_connect(3),  j_accept(3),  recv_mbuf(3),   send_mbuf(3),
+       j_getsockname(3),   j_getpeername(3),   socklen(3),  sock-
+       kick(3),     sockowner(3),     close_s(3),     usesock(3),
+       freesock(3),    s_arcall(3),   s_atcall(3),   s_ascall(3),
+       j_socketpair(3)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+c2man socket.c             22 June 1996                         1
+
+

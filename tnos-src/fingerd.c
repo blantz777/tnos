@@ -1,16 +1,16 @@
 /* Internet Finger server */
 /* Mods by KO4KS */
-#include <stdio.h>
-#include <string.h>
 #include "global.h"
+#include "commands.h"
 #include "files.h"
 #include "mbuf.h"
 #include "socket.h"
 #include "session.h"
-#include "proc.h"
-#include "dirutil.h"
-#include "commands.h"
 #include "mailbox.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: fingerd.c,v 1.15 1996/07/06 14:27:10 root Exp root $";
+#endif
 
 static int Sfinger = -1;    /* Prototype socket for service */
 static void fingerd __ARGS((int s,void *unused,void *p));
@@ -25,24 +25,19 @@ extern int BbsUsers, FtpUsers;
 extern int Tutored;
 #endif
 
-extern int ShowConfUsers __ARGS((int s, char *athost));
-extern int ShowConfLinks __ARGS((int s, int full));
 extern int cb_lookup __ARGS((int, char *, FILE *));
 
 extern int donrroute __ARGS((int argc,char *argv[],void *p));
 extern int dotcpview __ARGS((int argc,char *argv[],void *p));
-extern int doripstat __ARGS((int argc,char *argv[],void *p));
-extern int doasystat __ARGS((int argc,char *argv[],void *p));
 extern int doaxstat __ARGS((int argc,char *argv[],void *p));
-extern int doaxheard __ARGS((int argc,char *argv[],void *p));
 extern int donrstatus __ARGS((int argc,char *argv[],void *p));
 extern int dombpast __ARGS((int argc,char *argv[],void *p));
-extern int dombuserinfo __ARGS((int argc,char *argv[],void *p));
-extern int dombmailfor __ARGS((int argc,char *argv[],void *p));
+extern int domflist __ARGS((int argc,char *argv[],void *p));
 extern int dombmailstats __ARGS((int argc,char *argv[],void *p));
 extern int dombstatus __ARGS((int argc,char *argv[],void *p));
+#if !defined(UNIX) && !defined(TNOS_68K)
 extern int domemstat __ARGS((int argc,char *argv[],void *p));
-extern int dosock __ARGS((int argc,char *argv[],void *p));
+#endif
 #ifdef FOQ_CMDS
 extern int dombfinger __ARGS((int argc,char *argv[],void *p));
 #endif
@@ -112,7 +107,7 @@ struct finger_cmds {
 	{ "links",	"Conference Links", (FPT)ShowConfLinks,	0,	1},
 #endif
 #if defined(MAILFOR) && defined(AX25) && defined(MAILBOX)
-	{ "mailfor",	"BBS mailfor data",	dombmailfor,	1,	0},
+	{ "mailfor",	"BBS mailfor data",	domflist,	1,	0},
 #endif
 #if !defined(UNIX) && !defined(TNOS_68K)
 	{ "memstat",	"TNOS memory data",	domemstat,	1,	0},
@@ -148,6 +143,7 @@ struct finger_cmds {
 #ifdef MAILBOX
 	{ "users",	"BBS users online",	dombstatus,	1,	0},
 #endif
+	{ "uptime",	"System Uptime",	douptime,	1,	0},
 	{ "version",	"TNOS version info",	doversion,	1,	0},
 #ifdef STATS_MSG
 	{ "weekly_msg",	"Weekly Message stats",	STATweekly_msg,	1,	0},
@@ -180,14 +176,14 @@ char *newargv[2];
 #endif
 struct finger_cmds *cmd;
 
-	sockmode(s,SOCK_ASCII);
-	sockowner(s,Curproc);
+	(void) sockmode(s,SOCK_ASCII);
+	(void) sockowner(s,Curproc);
 	log(s,"open Finger");
-	if (recvline(s,user,80) == -1)
+	if (recvline(s, (unsigned char *) user,80) == -1)
 		return;
 	rip(user);
 	uptr = skipwhite(user);
-	ulen = strlen(uptr);
+	ulen = (int) strlen(uptr);
 	if (ulen)	{
 #ifdef MSDOS
     		if (!strcmp (uptr, "con") || !strcmp (uptr, "aux"))	{
@@ -216,7 +212,7 @@ struct finger_cmds *cmd;
 		m.privs = TELNET_CMD + AMPR_CMD + NO_ESCAPE + SYS_CHAT + ALL_AREAS;
 		old = Curproc->output;
 		Curproc->output = s;
-		dombfinger(2, myargv, &m);
+		(void) dombfinger(2, myargv, &m);
 		Curproc->output = old;
 		goto done;
 	}
@@ -232,10 +228,10 @@ struct finger_cmds *cmd;
 		if (cmd->savestate)	{
 			outsave = Curproc->output;
 			Curproc->output = s;
-			(*cmd->func)(1,NULLCHARP,NULL);
+			(void) (*cmd->func)(1,NULLCHARP,NULL);
 			Curproc->output = outsave;
 		} else
-			(*cmd->func)(s, (char **)cmd->arg, (void *)0);
+			(void) (*cmd->func)(s, (char **)cmd->arg, (void *)0);
 	} else if (dotheconf || dothebbs)	{
 		usprintf (s, "Current Status at %s\n\n", Hostname);
     		if (dothebbs)	{
@@ -245,11 +241,12 @@ struct finger_cmds *cmd;
 		    		usputs (s, "Bulletin Board ");
 				(*Listusers)(s);
 			}
+			if (dothebbs
 #ifdef CONVERS
-			if (dotheconf && dothebbs)	{
-#else
-			if (dothebbs)	{
+				&& dotheconf
 #endif
+				)	{
+
 				if (Sftp == -1)
 					usprintf (s, "\nFTP Server not started\n");
 				else
@@ -262,7 +259,7 @@ struct finger_cmds *cmd;
 			if (dothebbs)	{
 				outsave = Curproc->output;
 				Curproc->output = s;
-				dombmailstats(0,NULLCHARP,NULL);
+				(void) dombmailstats(0,NULLCHARP,NULL);
 				Curproc->output = outsave;
 			}
 		}
@@ -272,7 +269,7 @@ struct finger_cmds *cmd;
 				usputs(s,"Conference not started\n");
 			else	{
 				usputs (s, "Conference Bridge Users:\n");
-				ShowConfUsers(s, NULLCHAR);
+				(void) ShowConfUsers(s, NULLCHAR);
 			}
 		}
 #endif
@@ -298,7 +295,7 @@ struct finger_cmds *cmd;
 			outsave = Curproc->output;
 			Curproc->output = s;
 			newargv[1] = uptr;
-			dombuserinfo(0,newargv,NULL);
+			(void) dombuserinfo(0,newargv,NULL);
 			Curproc->output = outsave;
 #endif
 			file = pathname(Fdir,uptr);
@@ -332,7 +329,7 @@ struct finger_cmds *cmd;
 #if defined(SAMCALLB) || defined(QRZCALLB)
 				if (Scallbook != -1)	{
 		                        usprintf(s,"\nThe callbook reports:");
-        		                cb_lookup (s, uptr, (FILE *) 0);
+					(void) cb_lookup (s, uptr, (FILE *) 0);
         		        }
 #endif
 			}
@@ -340,7 +337,7 @@ struct finger_cmds *cmd;
 			free(file);
 		}
 		if(fp != NULLFILE){
-			sendfile(fp,s,ASCII_TYPE,0);
+			(void) sendfile(fp,s,ASCII_TYPE,0);
 			fclose(fp);
 		}
 	}

@@ -17,12 +17,14 @@
 #ifdef RIP
 #include "mbuf.h"
 #include "netuser.h"
-#include "timer.h"
 #include "rip.h"
 #include "trace.h"
-#include "socket.h"  
 
   
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: ripdump.c,v 1.9 1996/06/24 02:54:26 root Exp root $";
+#endif
+
 void
 rip_dump(fp,bpp)
 FILE *fp;
@@ -32,7 +34,7 @@ struct rip_route entry;
 struct rip_authenticate *ripauth;
 int i;
 int cmd, version;
-int16 len;
+int16 len = 0;
 int16 domain;
 char ipaddmask[25];
   
@@ -50,7 +52,8 @@ char ipaddmask[25];
   
 	domain = pull16 (bpp);
   
-	len = len_p (*bpp);
+	if (bpp)
+		len = len_p (*bpp);
 	traceprintf (fp, " vers %u entries %u domain %u:\n", version, len / RIP_ENTRY, domain);
   
 	i = 0;
@@ -60,7 +63,7 @@ char ipaddmask[25];
 		len -= RIP_ENTRY;
   
 		if (entry.rip_family == RIP_AF_AUTH) {
-			ripauth = (struct rip_authenticate *)&entry;
+			ripauth = (struct rip_authenticate *)&entry;	/*lint !e740 */
 			traceprintf (fp, "RIP: AUTHENTICATION Type %d  Password: %.16s\n",
 				ripauth->rip_auth_type, ripauth->rip_auth_str);
 			continue;

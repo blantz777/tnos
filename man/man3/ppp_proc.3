@@ -1,0 +1,31 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "ppp_proc" 3 "23 June 1996" "c2man ppp.c" "TNOS Development Manual"
+.SH "NAME"
+ppp_proc \- Process incoming PPP packets
+.SH "SYNOPSIS"
+.ft B
+void ppp_proc
+.br
+(
+.br
+	struct iface *ifp,
+.br
+	struct mbuf *bp
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct iface *ifp"
+Not Documented.
+.TP
+.B "struct mbuf *bp"
+Not Documented.
+.SH "DESCRIPTION"
+(Called from network task).
+.SH "SEE ALSO"
+ppp_send(3),
+ppp_output(3),
+ppp_recv(3),
+ppp_init(3)

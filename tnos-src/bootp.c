@@ -11,20 +11,18 @@
  */
 
 
-#include <time.h>
 #include "global.h"
+#include "commands.h"
+#include <time.h>
 #include "mbuf.h"
-#include "socket.h"
 #include "netuser.h"
 #include "udp.h"
-#include "iface.h"
-#include "ip.h"
-#include "internet.h"
 #include "domain.h"
-#include "rip.h"
-#include "cmdparse.h"
 #include "bootp.h"
-#include "commands.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: bootp.c,v 1.11 1996/07/06 14:27:10 root Exp root $";
+#endif
 
 static int bootp_rx __ARGS((struct iface *ifp,struct mbuf *bp));
 static void ntoh_bootp __ARGS((struct mbuf **bpp,struct bootp *bootpp));
@@ -84,7 +82,8 @@ void *p;
 	lsock.address = ifp->addr;
 	lsock.port = IPPORT_BOOTPC;
 
-	bootp_cb = open_udp(&lsock,NULLVFP((struct iface*,struct udp_cb*,int)));
+	if ((bootp_cb = open_udp(&lsock,NULLVFP((struct iface*,struct udp_cb*,int)))) == NULLUDP)
+		return 0;
 
 	fsock.address = ifp->broadcast;
 	fsock.port = IPPORT_BOOTPS;

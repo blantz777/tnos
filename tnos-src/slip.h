@@ -14,7 +14,8 @@
 #include "slhc.h"
 #endif
   
-#define SLIP_MAX 5      /* Maximum number of slip channels */
+#define _SLIP_MAX 5      /* Default maximum number of slip channels */
+extern int SLIP_MAX;	 /* Selected maximum number of slip channels */
   
 /* SLIP definitions */
 #define SLIP_ALLOC  100 /* Receiver allocation increment */
@@ -28,8 +29,8 @@
 struct slip {
     struct iface *iface;
     char escaped;       /* Receiver State control flag */
-#define SLIP_FLAG   0x01        /* Last char was a frame escape */
-#define SLIP_VJCOMPR    0x02        /* TCP header compression enabled */
+#define SLIP_FLAG	0x01		/* Last char was a frame escape */
+#define SLIP_VJCOMPR	0x02		/* TCP header compression enabled */
     struct mbuf *rbp_head;  /* Head of mbuf chain being filled */
     struct mbuf *rbp_tail;  /* Pointer to mbuf currently being written */
     char *rcp;      /* Write pointer */
@@ -45,6 +46,7 @@ struct slip {
     int polled;                 /* Indicate a polled kiss link */
     int usecrc;                 /* Should we use a CRC on a kiss link */
     char rxcrc;                 /* CRC for receiving polled frames */
+    int tracepoll;		/* set if outgoing poll requests are to display in trace */
 };
   
 /* In slip.c: */
@@ -53,7 +55,7 @@ extern struct slip Slip[];
 void asy_rx __ARGS((int xdev,void *p1,void *p2));
 void asytxdone __ARGS((int dev));
 int slip_raw __ARGS((struct iface *iface,struct mbuf *data));
-int slip_send __ARGS((struct mbuf *bp,struct iface *iface,int32 gateway,int prec,
+int slip_send __ARGS((struct mbuf *bp,struct iface *iface,uint32 gateway,int prec,
 int del,int tput,int rel));
 void slip_status __ARGS((struct iface *iface));
   

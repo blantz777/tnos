@@ -47,9 +47,13 @@ were, I'd use the code I mentioned above.
    argument. Each part of the string that matches '*' is returned as a
    null-terminated, malloced string in this array.
  */
-#include <ctype.h>
 #include "global.h"
+#include "ctype.h"
 
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: wildmat.c,v 1.9 1996/07/06 14:27:10 root Exp root $";
+#endif
 
 static int Star __ARGS((const char *s,char *p,char **argv,int single));
 static int haveDot __ARGS((register const char *c,register int len));
@@ -99,12 +103,12 @@ register char **argv;
 		switch(*p){
 		case '\\':
 			/* Literal match with following character; fall through. */
-			p++;
+			p++;		/*lint !e616 */
 		default:
 		     /*   if(*s != *p)   */
 		     if (tolower(*s) != tolower(*p))
 				return FALSE;
-			continue;
+		     continue;
 		case '?':
 			/* Match anything. */
 			if(*s == '\0')
@@ -118,7 +122,7 @@ register char **argv;
 			if(argv == NULLCHARP)
 				return *++p ? 1 + Star(s, p, NULLCHARP, single) : TRUE;
 			if(*++p == '\0'){
-				cnt = strlen(s);
+				cnt = (int) strlen(s);
 				if ((single == TRUE) && haveDot(s, cnt))
 					return FALSE;
 			} else {

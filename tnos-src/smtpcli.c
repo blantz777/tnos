@@ -11,14 +11,17 @@
  *	this notice is retained.
  */
 /* Mods by G1EMM and PA0GRI */
-#include <stdio.h>
+#include "global.h"
+#include "commands.h"
 #include <fcntl.h>
 #include <time.h>
 #include <setjmp.h>
-#ifdef UNIX
-#include <sys/types.h>
-#include <sys/param.h>
 #include <errno.h>
+#ifdef UNIX
+#ifdef BSD
+#undef BSD
+#endif
+#include <sys/param.h>
 #if defined(BSD) && BSD >= 199306
 #define USE_QUAD_OFF_T
 #endif
@@ -32,13 +35,10 @@
 #include <dir.h>
 #include <io.h>
 #endif
-#include "global.h"
-#include "config.h"
 #ifdef	ANSIPROTO
 #include <stdarg.h>
 #endif
 #include "mbuf.h"
-#include "cmdparse.h"
 #include "proc.h"
 #include "socket.h"
 #ifdef	LZW
@@ -48,9 +48,13 @@
 #include "netuser.h"
 #include "smtp.h"
 #include "dirutil.h"
-#include "commands.h"
 #include "session.h"
 #include "files.h"
+#include "iface.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: smtpcli.c,v 1.21 1996/07/22 05:14:45 root Exp root $";
+#endif
 
 #ifdef HOPPER
 #include "ip.h"
@@ -63,7 +67,7 @@ extern void sm_status __ARGS((int pos, char *str));
 #endif
 
 struct timer Smtpcli_t;
-static int32 Gateway;
+static uint32 Gateway;
 
 int Rewritetrace = 0;		/* used for rewrite trace mode */
 #ifdef SMTPTRACE
@@ -78,10 +82,8 @@ static int Smtpsessions = 0;		/* number of client connections
 #ifdef	LZW
 int Smtpslzw = 1;
 int Smtpclzw = 1;
-static int Smtpbatch = 1;
-#else
-static int Smtpbatch = 0;
 #endif
+static int Smtpbatch = 0;
 #ifdef MBFWD
 int Smtpbidcheck = 1;
 int Smtpheaders = 1;
@@ -320,7 +322,9 @@ void *p OPTIONAL;
 
 	if(argc < 2){
 		tprintf("%s\n",inet_ntoa(Gateway));
-	} else if((n = resolve(argv[1])) == 0){
+	} else if (!stricmp (argv[1], "none"))
+		Gateway = 0;
+	else if((n = resolve(argv[1])) == 0){
 		tprintf(Badhost,argv[1]);
 		return 1;
 	} else
@@ -402,7 +406,13 @@ void *p OPTIONAL;
 		else
 			status = 'L';
 		sprintf(tstring,"%s/%s.txt",Mailqdir,line);
-		stat(tstring,&stbuf);
+		if (stat(tstring,&stbuf) == -1) {
+			sprintf(tstring,"%s/%s.lck",Mailqdir,line);
+			unlink (tstring);
+			sprintf(tstring,"%s/%s.wrk",Mailqdir,line);
+			unlink (tstring);
+			goto skip;
+		}
 		tminfo = localtime(&stbuf.st_ctime);
 		fgets(host,sizeof(host),fp);
 		rip(host);
@@ -432,7 +442,7 @@ void *p OPTIONAL;
 			tprintf("%s ",to);
 		}
 		tputc('\n');
-		(void) fclose(fp);
+skip:		(void) fclose(fp);
 		pwait(NULL);
 		filedir(Mailqueue,1,line);
 	}
@@ -572,6 +582,18 @@ void *p1, *p2 OPTIONAL;
 		*cp1 = '\0';
 
 		pwait (NULL);
+
+		/* first check to see if the *.txt file is missing */
+		sprintf(tmpstring,"%s/%s",Mailqdir,wfilename);
+		strcpy (&tmpstring[strlen(tmpstring) - 3], "txt");
+		if (access (tmpstring, 0))	{
+			/* it's missing, remove *.wrk and *.lck (if exists) */
+			sprintf(tmpstring,"%s/%s",Mailqdir,wfilename);
+			unlink (tmpstring);
+			rmlock(Mailqdir,prefix);
+			continue;
+		}
+		
 		/* lock this file from the smtp daemon */
 		if (mlock(Mailqdir,prefix))
 			continue;
@@ -580,7 +602,7 @@ void *p1, *p2 OPTIONAL;
 		sprintf(tmpstring,"%s/%s",Mailqdir,wfilename);
 		if ((wfile = fopen(tmpstring,READ_TEXT)) == NULLFILE) {
 			/* probably too many open files */
-			(void) rmlock(Mailqdir,prefix);
+			rmlock(Mailqdir,prefix);
 			/* continue to next message. The failure may be temporary */
 			continue;
 		}
@@ -592,12 +614,12 @@ void *p1, *p2 OPTIONAL;
 		if ((destaddr = mailroute(tmpstring)) == 0) {
 			fclose(wfile);
 			printf("** smtp: Unknown address %s\n",tmpstring);
-			(void) rmlock(Mailqdir,prefix);
+			rmlock(Mailqdir,prefix);
 			continue;
 		}
 		if(target != 0 && destaddr != target){
 			fclose(wfile);
-			(void) rmlock(Mailqdir,prefix);
+			rmlock(Mailqdir,prefix);
 			continue;	/* Not the proper target of a kick */
 		}
 		pwait (NULL);
@@ -610,12 +632,12 @@ void *p1, *p2 OPTIONAL;
 #endif
 				log (-1, "smtp daemon: too many processes");
 				fclose(wfile);
-				(void) rmlock(Mailqdir,prefix);
+				rmlock(Mailqdir,prefix);
 				break;
 			}
 			if ((cb = newcb()) == NULLSMTPCLI) {
 				fclose(wfile);
-				(void) rmlock(Mailqdir,prefix);
+				rmlock(Mailqdir,prefix);
 				pwait (NULL);
 				break;
 			} 
@@ -627,7 +649,7 @@ void *p1, *p2 OPTIONAL;
 				* interfere with its send queue.
 				*/
 				fclose(wfile);
-				(void) rmlock(Mailqdir,prefix);
+				rmlock(Mailqdir,prefix);
 				continue;
 			}
 		}
@@ -637,7 +659,7 @@ void *p1, *p2 OPTIONAL;
 		rip(from);
 		if ((jp = setupjob(cb,prefix,from)) == NULLJOB) {
 			fclose(wfile);
-			(void) rmlock(Mailqdir,prefix);
+			rmlock(Mailqdir,prefix);
 			del_session(cb);
 			break;
 		}
@@ -689,7 +711,7 @@ void *p OPTIONAL;
 	register struct list *tp;
 	struct sockaddr_in fsocket;
 	char const *cp;
-	int32 Altmx[5];
+	uint32 Altmx[5];
 	int rcode;
 	int rcpts;
 	int goodrcpt;
@@ -697,7 +719,7 @@ void *p OPTIONAL;
 	int smtpbatch;
 	int init = 1;
 #ifdef	LZW
-	int lzwmode, lzwbits;
+	int lzwmode, lzwbits, ampr;
 #endif
 
 	cb = (struct smtpcli *)cb1;
@@ -721,8 +743,8 @@ void *p OPTIONAL;
         close_s(cb->s);     /* to make sure it's closed */
 
         /* Selcuk: Let's try other MX's before Gateway */
-        if(UseMX && (int32) fsocket.sin_addr.s_addr != Gateway
-        && (int32) fsocket.sin_addr.s_addr != Ip_addr) {
+        if(UseMX && fsocket.sin_addr.s_addr != Gateway
+        && fsocket.sin_addr.s_addr != Ip_addr) {
             if(resolve_amx(cb->destname,fsocket.sin_addr.s_addr,Altmx)) {
 #ifdef SMTPTRACE
                 if (Smtptrace > 1)
@@ -749,7 +771,7 @@ void *p OPTIONAL;
             }
         }
 
-        if(Smtpt4 && Gateway && ((int32)fsocket.sin_addr.s_addr != Gateway) 
+        if(Smtpt4 && Gateway && (fsocket.sin_addr.s_addr != Gateway) 
 #ifdef HOPPER
            && (Gateway != Ip_addr)       /* g8fsl via g0mhd */
 #endif
@@ -795,12 +817,16 @@ connected:
 	if(rcode == -1 || rcode >= 400)
 		goto quit;
 
-	/* even if LZW is enabled, don't use it for local connections */
-#if 1
-	if (Smtpclzw && strncmp (&cb->buf[4], Hostname, strlen(Hostname))) {
+#ifdef __GNUC__
+	ampr = (((fsocket.sin_addr.s_addr & 0xff000000LU) >> 24) == 44);
 #else
-	if (Smtpclzw && ismyaddr (fsocket.sin_addr.s_addr) != NULLIF) {
+	ampr = (((fsocket.sin_addr.s_addr & 0xff000000) >> 24) == 44);
 #endif
+
+	/* even if LZW is enabled, don't use it for local connections
+	   or for hosts not on net 44 */
+	if (Smtpclzw && ampr &&
+	    strncmp (&cb->buf[4], Hostname, strlen(Hostname))) {
 		char cpp[LINELEN];
 		sendcmd(cb,"XLZW %d %d\n",Lzwbits,Lzwmode);
 		usflush(cb->s);
@@ -972,7 +998,7 @@ quit:
 		(void) unlink(cb->wname);	/* unlink workfile */
 		(void) unlink(cb->tname);	/* unlink text */
 	}
-	(void) close_s(cb->s);
+	close_s(cb->s);
 	if(cb->tfile != NULLFILE)
 		fclose(cb->tfile);
 	cb->lock = 0;
@@ -1042,7 +1068,7 @@ del_job(jp)
 register struct smtp_job *jp;
 {
 	if ( *jp->jobname != '\0')
-		(void) rmlock(Mailqdir,jp->jobname);
+		rmlock(Mailqdir,jp->jobname);
 	free(jp->from);
 	del_list(jp->to);
 	free((char *)jp);
@@ -1207,7 +1233,7 @@ int32
 mailroute(dest)
 char *dest;
 {
-int32 destaddr = 0L;
+uint32 destaddr = 0L;
 #ifdef HOPPER
 struct route *rp;
 #endif

@@ -1,0 +1,66 @@
+
+
+
+enet_send(3)         TNOS Development Manual         enet_send(3)
+
+
+NNAAMMEE
+       enet_send - Send an IP datagram on Ethernet
+
+SSYYNNOOPPSSIISS
+       iinntt eenneett__sseenndd
+       ((
+            ssttrruucctt mmbbuuff **bbpp,,
+            ssttrruucctt iiffaaccee **iiffaaccee,,
+            iinntt3322 ggaatteewwaayy,,
+            iinntt pprreecc,,
+            iinntt ddeell,,
+            iinntt ttppuutt,,
+            iinntt rreell
+       ));;
+
+PPAARRAAMMEETTEERRSS
+       ssttrruucctt mmbbuuff **bbpp
+              Buffer to send.
+
+       ssttrruucctt iiffaaccee **iiffaaccee
+              Pointer to interface control block.
+
+       iinntt3322 ggaatteewwaayy
+              IP address of next hop.
+
+       iinntt pprreecc
+              Not Documented.
+
+       iinntt ddeell
+              Not Documented.
+
+       iinntt ttppuutt
+              Not Documented.
+
+       iinntt rreell
+              Not Documented.
+
+DDEESSCCRRIIPPTTIIOONN
+       Send an IP datagram on Ethernet.
+
+SSEEEE AALLSSOO
+       htonether(3),    ntohether(3),    pether(3),    gether(3),
+       enet_output(3), eproc(3)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+c2man enet.c               25 May 1996                          1
+
+

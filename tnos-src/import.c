@@ -1,29 +1,31 @@
 /* PBBS Import file client
  * Copyright 1995 Brian A. Lantz, KO4KS
  */
-#include <ctype.h>
-#include <string.h>
 #include "global.h"
 #ifdef BBSIMPORT
+#include "ctype.h"
+#include "commands.h"
 #include "mbuf.h"
 #include "socket.h"
 #include "session.h"
-#include "proc.h"
 #include "netuser.h"
-#include "commands.h"
-#include "tty.h"
-#include "timer.h"
 #include "mailbox.h"
 #include "files.h"
 #include "smtp.h"
 #ifdef MSDOS
 #include <dir.h>
 #endif
+#include "mailutil.h"
 
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: import.c,v 1.10 1996/06/24 02:54:26 root Exp root $";
+#endif
 
 void importcmd __ARGS((int mode));
 int doimport __ARGS((int argc,char *argv[],void *p));
 void importtick __ARGS((void *p));
+void parseimport __ARGS((struct mbx *m));
 
 static struct timer importtimer;
 #define MSPMINUTE (1000L*60L)
@@ -96,16 +98,19 @@ int result = 0;
 			if ((m->quickfile = fopen (tempname, READ_TEXT)) != NULLFILE)	{
 				while (!feof(m->quickfile))	{
 					m->change = 0;
-					fgets (m->line, MBXLINE, m->quickfile);
+					(void) fgets (m->line, MBXLINE, m->quickfile);
 					if (feof(m->quickfile))
 						continue;
 					rip (m->line);
-					if (tolower(*m->line) != 's' || m->line[2] != ' ')
+					if (tolower(*m->line) != 's' || m->line[2] != ' ')	{
+						parseimport (m);
+						result = 1;
 						continue;
-					mbx_parse(m);
+					}
+					(void) mbx_parse(m);
 					if (!m->change)	{	/* skip till '/EX' */
 						while (!feof(m->quickfile))	{
-							fgets (m->line, MBXLINE, m->quickfile);
+							(void) fgets (m->line, MBXLINE, m->quickfile);
 							if (feof(m->quickfile))
 								continue;
 							if (!strnicmp (m->line, "/ex", 3))
@@ -132,5 +137,93 @@ int result = 0;
 	exitbbs(m);
 	return;
 }
+
+void
+parseimport (m)
+struct mbx *m;
+{
+char bid[24], to[80], from[60], subject[100];
+char msgtype = 'P', *cp, *retval;
+FILE *savefp;
+int done, headers, first = 1;
+
+	savefp = m->quickfile;
+	done = 0;
+	headers = 0;
+	while (!feof(savefp))	{
+		while (!done)	{
+			if (first)
+				first = 0;
+			else	{
+				retval = fgets (m->line, MBXLINE, savefp);
+				if (feof(savefp) || retval == NULLCHAR)
+					goto done;
+			}
+			rip (m->line);
+			if (!*m->line)	{
+				done = 1;
+				continue;
+			}
+			switch (htype (m->line))	{
+				case DATE:	/* do nothing with these */
+				case CC:	break;
+				case FROM:	cp = strchr (m->line, '@');
+						if (cp)
+							*cp = 0;
+						strncpy (from, &m->line[6], 59);
+						break;
+				case TO:	strncpy (to, &m->line[4], 79);
+						break;
+				case SUBJECT:	strncpy (subject, &m->line[9], 99);
+						break;
+				case XBID:	strncpy (bid, &m->line[7], 23);
+						break;
+				case MSGTYPE:	msgtype = m->line[11];
+						break;
+				case BBSTYPE:	msgtype = m->line[16];
+						break;
+				case MSGID:	cp = strchr (m->line, '>');
+						if (cp)
+							*cp = 0;
+						cp = strchr (m->line, '@');
+						if (cp)	{
+							if (!strnicmp (".bbs", &m->line[strlen (m->line) - 4], 4))
+								*cp = 0;
+							else
+								*cp = '_';
+						}
+						cp = strchr (m->line, '<');
+						if (cp)
+							strcpy (bid, ++cp);
+						break;
+				default:	continue;
+			}
+			headers = 1;
+		}
+		if (!headers)	{
+			done = 0;
+			continue;
+		}
+		m->quickfile = tmpfile ();
+		fprintf (m->quickfile, "%s\n", subject);
+		while (!feof(savefp))	{
+			retval = fgets (m->line, MBXLINE, savefp);
+			if (feof(savefp) || retval == NULLCHAR)
+				goto done;
+			fputs (m->line, m->quickfile);
+			if (!strnicmp (m->line, "/ex", 3))
+				break;
+		}
+		sprintf (m->line, "S%c %s < %s $%s", msgtype, to, from, bid);
+		rewind (m->quickfile);
+		(void) mbx_parse(m);
+		fclose (m->quickfile);
+		done = 0;
+		headers = 0;
+	}
+done:
+	m->quickfile = savefp;
+}
+
 
 #endif /* BBSIMPORT */

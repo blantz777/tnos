@@ -1,7 +1,10 @@
-#include <string.h>
-#include <ctype.h>
 #include "global.h"
+#include "ctype.h"
 #include "devparam.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: devparam.c,v 1.10 1996/06/24 02:54:26 root Exp root $";
+#endif
 
 struct param {
 	int number;
@@ -45,7 +48,7 @@ char *s;
 	struct param *sp;
 
 	if (s)	{
-		len = strlen(s);
+		len = (int) strlen(s);
 		if(isdigit(s[0]))
 			return atoi(s);
 

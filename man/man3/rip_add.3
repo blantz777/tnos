@@ -1,0 +1,69 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "rip_add" 3 "18 July 1996" "c2man rip.c" "TNOS Development Manual"
+.SH "NAME"
+rip_add \- Add an entry to the rip broadcast list
+.SH "SYNOPSIS"
+.ft B
+int rip_add
+.br
+(
+.br
+	uint32 dest,
+.br
+	int32 interval,
+.br
+	int flags,
+.br
+	int version,
+.br
+	char authpass[16 ],
+.br
+	int16 domain,
+.br
+	int16 route_tag,
+.br
+	uint32 proxy
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "uint32 dest"
+Not Documented.
+.TP
+.B "int32 interval"
+Not Documented.
+.TP
+.B "int flags"
+Not Documented.
+.TP
+.B "int version"
+Not Documented.
+.TP
+.B "char authpass[16 ]"
+Not Documented.
+.TP
+.B "int16 domain"
+Not Documented.
+.TP
+.B "int16 route_tag"
+Not Documented.
+.TP
+.B "uint32 proxy"
+Not Documented.
+.SH "DESCRIPTION"
+Add an entry to the rip broadcast list.
+.SH "SEE ALSO"
+rip_shout(3),
+riprefadd(3),
+ripauthadd(3),
+ripauthdrop(3),
+rip_drop(3),
+riprefdrop(3),
+rip_trigger(3),
+rip_init(3),
+nbits(3),
+ripreq(3),
+check_authentication(3),
+rt_timeout(3)

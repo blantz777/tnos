@@ -3,6 +3,10 @@
 #include <string.h>
 
 
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: buildcat.c,v 1.8 1996/06/22 18:20:37 root Exp root $";
+#endif
+
 #define DATFILE		"catalog.dat"
 #define HDRFILE		"catalog.h"
 #define CATFILE		"/etc/catalog.cat"
@@ -12,7 +16,6 @@
 #define NULLCHAR	((char *)0)
 #define CTL		'@'
 #define DOSEOF		('Z' - CTL)
-#define UNIXEOF		('D' - CTL)
 
 int
 main (void)
@@ -51,7 +54,7 @@ time_t now;
 
 	/* and place an identification record as the first one in the cat file */
 	memset (buffer, 0, 256);
-	time (&now);
+	(void) time (&now);
 	sprintf (buffer, "TNOS catalog file, based on TNOS %s\nCatalog built on %s"
 		"\n\n\n\n\n\n\n\n%c", VERSION, ctime (&now), DOSEOF);
 	fwrite (buffer, 1, 256, cat);
@@ -80,7 +83,7 @@ time_t now;
 		}
 
 		/* make sure there is a string in quotation marks */
-		if (!(cp = strchr (input, '\"')) || !(cp2 = strrchr (++cp, '\"')))	{
+		if ((cp = strchr (input, '\"')) == NULLCHAR || (cp2 = strrchr (++cp, '\"')) == NULLCHAR)	{
 			printf ("buildcat: parsing error. Line missing quotation marks!\n"
 				"> %s\n", input);
 			return(1);
@@ -124,6 +127,7 @@ time_t now;
 	}
 	/* write trailer to header file */
 	fprintf (header, "\n\nchar * catalog __ARGS((int base, int theindex));"
+		"\nint catalog_check __ARGS((void));"
 		"\n\n#endif /* %s */\n\n/* File complete */\n", LABEL);
 
 	/* and close the files */
@@ -132,7 +136,7 @@ time_t now;
 	fclose (in);
 
 	/* tell the user all is well */
-	printf ("buildcat: catalog file building complete!\n");
+	printf ("-- buildcat: catalog file building complete! --\n");
 	return 0;
 }
 

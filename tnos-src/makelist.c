@@ -1,6 +1,8 @@
-#include <stdio.h>
-#include <string.h>
 #include "global.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: makelist.c,v 1.4 1996/06/22 18:20:37 root Exp root $";
+#endif
 
 static char include[] = "#include";
 static char nameline[1024];

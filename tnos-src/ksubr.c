@@ -2,18 +2,18 @@
  * Turbo-C version for PC
  * Copyright 1991 Phil Karn, KA9Q
  */
-#include <stdio.h>
+#include "global.h"
+#include "commands.h"
 #ifdef MSDOS
 #include <dos.h>
-#endif
-#include "global.h"
-#include "config.h"
-#include "proc.h"
-#ifndef UNIX
 #include "pc.h"
 #endif
-#include "commands.h"
+#include "proc.h"
 #include "socket.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: ksubr.c,v 1.13 1996/07/06 14:27:10 root Exp root $";
+#endif
 
 #if !defined(TNOS_68K) && !defined(UNIX)
 static char *Taskers[] = {
@@ -117,8 +117,6 @@ static int chkintstk __ARGS((void));
 #endif
 int stkutil __ARGS((struct proc *pp));
 
-
-extern int Stkchk;
 
 int
 dostackcheck(argc,argv,p)
@@ -371,12 +369,12 @@ struct proc *pp;
 #else
 	if (FP_SEG(pp->stack) == 0x80000000LU)
 #endif
-		return pp->stksize;
+		return ((int)pp->stksize);
 #endif
 	i = pp->stksize;
 	for(sp = pp->stack;*sp == STACKPAT && sp < pp->stack + pp->stksize;sp++)
 		i--;
-	return i;
+	return ((int)i);
 }
 /* Return number of used words in interrupt stack. Note hardwired value
  * for stack size; this is also found in the various .asm files
@@ -480,9 +478,9 @@ chkstk()
 void
 psetup(pp,iarg,parg1,parg2,pc)
 struct proc *pp;	/* Pointer to task structure */
-int iarg;		/* Generic integer arg */
-void *parg1;		/* Generic pointer arg #1 */
-void *parg2;		/* Generic pointer arg #2 */
+int iarg OPTIONAL;	/* Generic integer arg */
+void *parg1 OPTIONAL;	/* Generic pointer arg #1 */
+void *parg2 OPTIONAL;	/* Generic pointer arg #2 */
 void (*pc)__ARGS((int,void*,void*));           /* Initial execution address */
 {
 #ifndef USE_SETSTACK

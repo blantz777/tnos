@@ -1,7 +1,9 @@
 #ifndef _MAILUTIL_H
 #define _MAILUTIL_H
 
+#ifndef _STDIO_H
 #include <stdio.h>
+#endif
 
 /* Header types */
 #define	NOHEADER 	-1
@@ -26,7 +28,9 @@
 #define PATH		18
 #define XBBSHOLD	19
 #define XMAILGROUP	20
-#define UNKNOWN		21
+#define MSGTYPE		21
+#define XBID		22
+#define UNKNOWN		23
 
 extern const char *Hdrs[];
 
@@ -35,11 +39,16 @@ extern const char *Hdrs[];
 int recvmail __ARGS((int s, char *buf, unsigned len, FILE *fp, int trace));
 int copymail __ARGS((char *buf, unsigned len, FILE *fp, char* mail_to));
 
+#ifndef _SMTP_H
 int mlock __ARGS((const char *thedir,char *id));
-int rmlock __ARGS((const char *thedir,char *id));
+void rmlock __ARGS((const char *thedir,char *id));
 char *getname __ARGS((char *cp));
+#endif
+
 char *getaddress __ARGS((char *string,int cont));
 int htype __ARGS((char *s));
+#ifndef _MAILBOX_H
 char *rewrite_address __ARGS((const char *addr, int recursionlevel));
+#endif
 
 #endif  /* _MAILUTIL_H */

@@ -1,0 +1,49 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "userlookup" 3 "14 July 1996" "c2man files.c" "TNOS Development Manual"
+.SH "NAME"
+userlookup \- Read through FTPUSERS looking for user record
+.SH "SYNOPSIS"
+.ft B
+char *userlookup
+.br
+(
+.br
+	const char *username,
+.br
+	char **password,
+.br
+	char **directory,
+.br
+	long *permission,
+.br
+	uint32 *ip_address
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "const char *username"
+Not Documented.
+.TP
+.B "char **password"
+Not Documented.
+.TP
+.B "char **directory"
+Not Documented.
+.TP
+.B "long *permission"
+Not Documented.
+.TP
+.B "uint32 *ip_address"
+Not Documented.
+.SH "DESCRIPTION"
+Read through FTPUSERS looking for user record.
+.SH "RETURNS"
+Line which matches username, or NULLCHAR when no match.
+Each of the other variables must be copied before freeing the line.
+.SH "SEE ALSO"
+initroot(3),
+rootdircat(3),
+userlogin(3),
+usercvt(3)

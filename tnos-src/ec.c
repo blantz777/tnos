@@ -10,9 +10,8 @@
 
 #define	TIMER	20000	/* Timeout on transmissions */
 
-#include <stdio.h>
-#include <dos.h>
 #include "global.h"
+#include <dos.h>
 #include "mbuf.h"
 #include "enet.h"
 #include "iface.h"
@@ -22,6 +21,10 @@
 #include "arp.h"
 #include "trace.h"
 #include "pc.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: ec.c,v 1.7 1996/06/22 18:20:37 root Exp root $";
+#endif
 
 static int ec_init __ARGS((struct iface *iface,unsigned bufsize));
 static int ec_raw __ARGS((struct iface *iface,struct mbuf *bp));

@@ -5,8 +5,11 @@
  * Copyright 1991 Phil Karn, KA9Q
  */
 #include <stdio.h>
-#include <stdio.h>
 #include <string.h>
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: mkdep.c,v 1.6 1996/06/24 02:54:26 root Exp root $";
+#endif
 
 char include[] = "#include";
 main(argc,argv)

@@ -21,12 +21,15 @@
 /* Mods by PA0GRI */
 
 #include "global.h"
-#include "config.h"
+#if defined(ALLCMD) && defined(SWATCH)
 #include "cmdparse.h"
 #include "pc.h"
 
-#ifdef ALLCMD
-#ifdef SWATCH
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: sw.c,v 1.5 1996/07/19 21:56:20 root Exp root $";
+#endif
+
+
 struct stopwatch Sw[NSW];
 char Swflag = 1;                        /* default is allow stop watch functions */
 
@@ -88,5 +91,5 @@ void *p;
 	}
 	return 0;
 }
-#endif /*SWATCH*/
-#endif /*ALLCMD*/
+#endif /* SWATCH && ALLCMD */
+

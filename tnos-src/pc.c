@@ -3,14 +3,12 @@
  * Copyright 1991 Phil Karn, KA9Q
  * Mods by KO4KS
  */
-#include <stdio.h>
 #include <conio.h>
+#include "global.h"
+#include "commands.h"
 #include <dir.h>
 #include <dos.h>
 #include <io.h>
-#ifdef UNIX
-#include <sys/types.h>
-#endif
 #include <sys/stat.h>
 #include <string.h>
 #include <process.h>
@@ -18,8 +16,6 @@
 #include <alloc.h>
 #include <stdarg.h>
 #include <bios.h>
-#include "global.h"
-#include "config.h"
 #include "mbuf.h"
 #include "proc.h"
 #include "iface.h"
@@ -28,10 +24,12 @@
 #include "tty.h"
 #include "socket.h"
 #include "smtp.h"
-#include "cmdparse.h"
 #include "dirutil.h"
 #include "pc.h"
-#include "commands.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: pc.c,v 1.13 1996/07/15 04:47:11 root Exp root $";
+#endif
 
 #ifdef XSPAWN
 #include "xspawn.h"

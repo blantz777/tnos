@@ -11,6 +11,10 @@
 #include <sys/time.h>
 #include <fcntl.h>
 
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: u2j.c,v 1.4 1996/06/22 18:20:37 root Exp root $";
+#endif
+
 const char *queue = "/usr/src/jnos/spool/mqueue/";
 
 int

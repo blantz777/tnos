@@ -29,28 +29,27 @@
  *     July 19, 1990 pa0gri Delinted and cleaned up. (calls and includes)
  *
  */
-#include <stdio.h>
-#include <sys/types.h>
+#include "global.h"
+#include "files.h"
+#include "ctype.h"
 #include <time.h>
-#include <sys/timeb.h>
-#include <ctype.h>
-#include <string.h>  /* for strchr() */
 #ifdef	__TURBOC__
 #include <dir.h>
 #endif
-#include "global.h"
-#include "config.h"
+#ifdef MSDOS
+#include <sys/timeb.h>
+#endif
 #include "timer.h"
-#include "cmdparse.h"
-#include "commands.h"
 #include "socket.h"
 #include "usock.h"
-#include "netuser.h"
-#include "proc.h"
+#include "commands.h"
 #include "smtp.h"
 #include "mailutil.h"
-#include "files.h"
 #include "hardware.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: nntpcli.c,v 1.14 1996/07/20 01:46:12 root Exp root $";
+#endif
 
 #ifdef	NNTP
 #define NNTPMAXLEN	512
@@ -68,7 +67,9 @@ struct nntpservers {
 #define MAXGROUPDIRS 10
 
 extern int Smtpquiet;
+#ifndef MSDOS
 extern int mkdir __ARGS((const char *pathname, mode_t mode));
+#endif
 
 struct grouploc {
 	char *prefix;        /* e.g. comp, rec, net, talk, alt ... */
@@ -76,7 +77,7 @@ struct grouploc {
 };
 
 static struct grouploc groupdirs[MAXGROUPDIRS] = {
-	{ NULL, NULL }
+	{ NULL, NULL }		/*lint !e785 */
 };
 
 static struct nntpservers *Nntpservers = NULLNNTP;
@@ -103,7 +104,6 @@ static int dolists __ARGS((int argc,char *argv[],void *p));
 static int donntrace __ARGS((int argc,char *argv[],void *p));
 static int donnquiet __ARGS((int argc,char *argv[],void *p));
 static int dondir __ARGS((int argc,char *argv[],void *p));
-extern int subcmd __ARGS((struct cmds tab[],int argc,char *argv[],void *p));
 
 /* Tracing levels:
 	0 - no tracing
@@ -204,7 +204,7 @@ void *p OPTIONAL;
 				Nntpservers = np->next;
 			free((char *)np);
 			return 0;
-	}
+		}
 	tputs("No such server enabled.\n");
 	return 0;
 }
@@ -324,7 +324,7 @@ void *p OPTIONAL;
 			}
 			nntptick((void *)np);
 			return 0;
-	}
+		}
 	tputs("No such server enabled.\n");
 	return 1;
 }
@@ -361,7 +361,7 @@ static void
 nntptick(tp)
 void *tp;
 {
-	newproc("NNTP client", 3072, nntp_job, 0, tp, NULL,0);
+	(void) newproc("NNTP client", 3072, nntp_job, 0, tp, NULL,0);
 }
 
 static void
@@ -391,7 +391,7 @@ void *v1 OPTIONAL;
 	}
 #endif
 
-	time(&t);	/* more portable than gettime() */
+	(void) time(&t);	/* more portable than gettime() */
 	ltm = localtime(&t);
 	now = ltm->tm_hour * 100 + ltm->tm_min;
 	if (np->lowtime < np->hightime) {  /* doesn't cross midnight */
@@ -422,7 +422,7 @@ void *v1 OPTIONAL;
 	fsocket.sin_port = IPPORT_NNTP;
 
 	s = socket(AF_INET,SOCK_STREAM,0);
-	sockmode(s,SOCK_ASCII);
+	(void) sockmode(s,SOCK_ASCII);
 	if(connect(s,(char *)&fsocket,SOCKSIZE) == -1){
 		const char *cp2;
 		cp2 = sockerr(s);
@@ -474,7 +474,7 @@ void *v1 OPTIONAL;
 	if(lastdate == NULLCHAR)
 		lastdate = strdup("700101 000000");
 	/* snapshot the time for use later in re-writing nntp.dat */
-	time(&t);
+	(void) time(&t);
 	ltm = localtime(&t);
 				
 	/* Get a list of new message-id's */
@@ -555,7 +555,7 @@ void *v1 OPTIONAL;
 		tcmdprintf("==>QUIT\n");
 	usprintf(s,"QUIT\n");
 	/* Eat the response */
-	getreply(s);
+	(void) getreply(s);
 	/* NOW, update the nntp.dat file */
 	if (mlock(Newsdir, nntpstring)) {
 		if (nntptrace >= 2)
@@ -588,8 +588,8 @@ void *v1 OPTIONAL;
 	fclose(tmpf);
 	sprintf(buf, "%s/nntp.dat", Newsdir);
 	sprintf(tbuf, "%s/nntp.tmp", Newsdir);
-	unlink(buf);
-	rename(tbuf, buf);
+	(void) unlink(buf);
+	(void) rename(tbuf, buf);
 	rmlock(Newsdir, nntpstring);
 quit:
 	if (nntptrace >= 3)
@@ -607,7 +607,7 @@ FILE *fp;
 {
 	char buf[NNTPMAXLEN];
 	int nlines;
-	for (nlines = 0; recvline(s,buf,NNTPMAXLEN) != -1; ++nlines) {
+	for (nlines = 0; recvline(s, (unsigned char *)buf,NNTPMAXLEN) != -1; ++nlines) {
 		if (nntptrace >= 4)
 			tcmdprintf("<==%s", buf);
 		if(strcmp(buf,".\n") == 0) {
@@ -632,7 +632,7 @@ int s;
 {
 	char buf[NNTPMAXLEN];
 	int response;
-	while(recvline(s,buf,NNTPMAXLEN) != -1) {
+	while(recvline(s, (unsigned char *)buf,NNTPMAXLEN) != -1) {
 		/* skip informative messages and blank lines */
 		if(buf[0] == '\0' || buf[0] == '1')
 			continue;

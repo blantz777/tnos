@@ -1,5 +1,10 @@
-#ifndef _DELEGATE_H
+#if defined(DELEGATE) && !defined(_DELEGATE_H)
 #define _DELEGATE_H
+
+#ifdef MSDOS
+#include "hardware.h"
+#endif
+
 struct delegate {
 	int 	hold;		/* are we holding a copy */
 	int	notify;		/* are we to notify the sender */

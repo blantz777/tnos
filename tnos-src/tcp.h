@@ -209,7 +209,7 @@ struct tcb {
 #define	NULLTCB	(struct tcb *)0
 /* TCP round-trip time cache */
 struct tcp_rtt {
-	int32 addr;		/* Destination IP address */
+	uint32 addr;		/* Destination IP address */
 	int32 srtt;		/* Most recent SRTT */
 	int32 mdev;		/* Most recent mean deviation */
 };
@@ -273,25 +273,25 @@ void reset __ARGS((struct ip *ip,struct tcp *seg));
 void send_syn __ARGS((struct tcb *tcb));
 void tcp_input __ARGS((struct iface *iface,struct ip *ip,struct mbuf *bp,
 	int rxbroadcast));
-void tcp_icmp __ARGS((int32 icsource,int32 source,int32 dest,
+void tcp_icmp __ARGS((uint32 icsource,uint32 source,uint32 dest,
 	char type,char code,struct mbuf **bpp));
 
 /* In tcpsubr.c: */
 void close_self __ARGS((struct tcb *tcb,int reason));
 struct tcb *create_tcb __ARGS((struct connection *conn));
 struct tcb *lookup_tcb __ARGS((struct connection *conn));
-void rtt_add __ARGS((int32 addr,int32 rtt));
-struct tcp_rtt *rtt_get __ARGS((int32 addr));
+void rtt_add __ARGS((uint32 addr,int32 rtt));
+struct tcp_rtt *rtt_get __ARGS((uint32 addr));
 int seq_ge __ARGS((int32 x,int32 y));
 int seq_gt __ARGS((int32 x,int32 y));
 int seq_le __ARGS((int32 x,int32 y));
 int seq_lt __ARGS((int32 x,int32 y));
 int seq_within __ARGS((int32 x,int32 low,int32 high));
 #ifdef UNIX
-#ifdef setstate
 #undef setstate
-#endif
+/*lint -save -e652 */
 #define setstate j_setstate
+/*lint -restore */
 #endif
 void setstate __ARGS((struct tcb *tcb,int newstate));
 void tcp_garbage __ARGS((int red));
@@ -307,7 +307,7 @@ void tcp_timeout __ARGS((void *p));
 void set_irtt __ARGS((struct tcb *tcb));
 int close_tcp __ARGS((struct tcb *tcb));
 int del_tcp __ARGS((struct tcb *tcb));
-int kick __ARGS((int32 addr));
+int kick __ARGS((uint32 addr));
 int kick_tcp __ARGS((struct tcb *tcb));
 struct tcb *open_tcp __ARGS((struct socket *lsocket,struct socket *fsocket,
 	int mode,int16 thewindow,
@@ -323,6 +323,6 @@ char *tcp_port __ARGS((int16 n));
 int tcpval __ARGS((struct tcb *tcb));
 
 /* In tcpcmd.c */
-int tcp_check __ARGS((struct rtaccess *,int32,int16 port));
+int tcp_check __ARGS((struct rtaccess *,uint32,int16 port));
 
 #endif	/* _TCP_H */

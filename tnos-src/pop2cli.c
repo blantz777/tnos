@@ -17,17 +17,13 @@
  *	Some code culled from previous releases of SMTP.
  *	See that code for applicable copyright notices.
  */
-#include <time.h>
 #include "global.h"
 #include "timer.h"
 #include "proc.h"
-#include "netuser.h"
-#include "socket.h"
-#include "cmdparse.h"
-#include "files.h"
-#include "mailcli.h"
-#include "mailutil.h"
-#include "smtp.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: pop2cli.c,v 1.8 1996/06/24 02:54:26 root Exp root $";
+#endif
 
 #ifdef POP2CLIENT
 extern char Badhost[];
@@ -153,7 +149,7 @@ quitcmd:
 
 quit:
 	log (s, "POP2 daemon exiting");
-	(void) close_s (s);
+	close_s (s);
 
 	if (wfp != NULLFILE)
 		fclose (wfp);

@@ -1,13 +1,12 @@
 /* Miscellaneous Internet servers: discard, echo and remote
  * Copyright 1991 Phil Karn, KA9Q
  */
-#include <stdio.h>
+#include "global.h"
+#include "commands.h"
 #include <time.h>
 #ifdef MSDOS
 #include <dos.h>
 #endif
-#include "global.h"
-#include "config.h"
 #include "netuser.h"
 #include "mbuf.h"
 #include "socket.h"
@@ -16,16 +15,20 @@
 #include "smtp.h"
 #include "tcp.h"
 #include "nr4.h"
-#include "commands.h"
 #include "hardware.h"
 #include "mailbox.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: smisc.c,v 1.16 1996/07/14 20:15:33 root Exp root $";
+#endif
 
 #ifdef STATS_USE
 extern long MiscUsers;
 #endif
 
 char const *Rempass = "";	/* Remote access password */
-extern char *Quotes, *MMotd;
+
+extern char *MMotd;
 
 static int chkrpass __ARGS((struct mbuf *bp));
 static void discserv __ARGS((int s,void *unused,void *p));
@@ -42,8 +45,10 @@ int trace0 __ARGS((int argc,char *argv[],void *p));
 static void traceserv __ARGS((int s,void *unused,void *p));
 extern void removetrace __ARGS((void));
 #endif
+#ifdef ALLSERV
 char *getquote __ARGS((void));
 int doquote __ARGS((int argc,char *argv[],void *p));
+#endif
 #ifdef TUTOR
 static void tutorserver __ARGS((int s,void *mode,void *p));
 #endif
@@ -543,7 +548,7 @@ struct mbuf *bp;
 	int rval = 0;
 
 	len = len_p(bp);
-	if(strlen(Rempass) != len)
+	if(strlen(Rempass) == 0 || strlen(Rempass) != len)
 		return rval;
 	lbuf = mallocw(len);
 	pullup(&bp,lbuf,len);
@@ -563,7 +568,7 @@ void *p OPTIONAL;
 	return 0;
 }
 
-
+#ifdef ALLSERV
 /* Start up TCP quote server */
 int
 quote1(argc,argv,p)
@@ -636,7 +641,7 @@ struct date dt;
 	fclose (fp);
 	return (strdup (buf3));
 }
-
+#endif /* ALLSERV */
 
 /* Execute user quote command */
 int
@@ -665,7 +670,7 @@ char *argv[];
 void *p OPTIONAL;
 {
 	return (installserver (argc, argv, &Srlogin, RLoginlistener, IPPORT_RLOGIN,
-		RLoginserver, mbx_incom, 2048, (void *) RLOGIN_LINK));
+		RLoginserver, pbbs_incom, 2048, (void *) RLOGIN_LINK));
 }
 
 /* Stop RLOGIN server */

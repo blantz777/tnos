@@ -183,7 +183,7 @@ void nr_route __ARGS((struct mbuf *bp,struct ax25_cb *iaxp));
 int nr_routeadd __ARGS((const char *, char *, struct iface *,
 	unsigned, char *, unsigned, unsigned));
 int nr_routedrop __ARGS((char *, char *, struct iface *));
-int nr_send __ARGS((struct mbuf *bp,struct iface *iface,int32 gateway,int prec,
+int nr_send __ARGS((struct mbuf *bp,struct iface *iface,uint32 gateway,int prec,
 	int del,int tput,int rel));
 void nr_sendraw __ARGS((char *dest,unsigned family,unsigned proto,
 	struct mbuf *data));

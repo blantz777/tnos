@@ -1,0 +1,66 @@
+
+
+
+rtt_add(3)           TNOS Development Manual           rtt_add(3)
+
+
+NNAAMMEE
+       rtt_add - Round trip timing cache routines.
+
+SSYYNNOOPPSSIISS
+       vvooiidd rrtttt__aadddd
+       ((
+            uuiinntt3322 aaddddrr,,
+            iinntt3322 rrtttt
+       ));;
+
+PPAARRAAMMEETTEERRSS
+       uuiinntt3322 aaddddrr
+              Destination IP address.
+
+       iinntt3322 rrtttt
+              Not Documented.
+
+DDEESSCCRRIIPPTTIIOONN
+       These functions implement a very simple system for keeping
+       track of network performance for future use in new connec-
+       tions.   The  emphasis  here is on speed of update (rather
+       than optimum cache hit  ratio)  since  rtt_add  is  called
+       every  time  a TCP connection updates its round trip esti-
+       mate.
+
+SSEEEE AALLSSOO
+       lookup_tcb(3), create_tcb(3), close_self(3), seq_within(3)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+c2man tcpsubr.c            23 June 1996                         1
+
+

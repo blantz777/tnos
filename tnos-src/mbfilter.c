@@ -1,23 +1,23 @@
-#include <stdio.h>
-#include <string.h>
-#include <ctype.h>
+#if defined(linux) || defined(__FreeBSD__)
+#include <unistd.h>
+#endif
+#include "global.h"
+#include "commands.h"
 #include <time.h>
 #ifdef MSDOS
 #include <dir.h>
-#else
-#ifdef linux
-#include <unistd.h>
 #endif
-#endif
-#include "global.h"
 #include "mailbox.h"
-#include "config.h"
 #include "files.h"
-#include "commands.h"
 
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: mbfilter.c,v 1.11 1996/07/23 12:27:37 root Exp root $";
+#endif
 
 #ifdef MAILFILTER
 
+extern char *mktemp __ARGS((char *));
 extern char *reqsvr_filter_subject;
 extern int reqsvr_bypass_permissions;
 static char *makeone __ARGS((char *buf));
@@ -154,13 +154,16 @@ int override = 0;
 							strcpy (&buf[2], "XXXXXX");
 							filename = strdup ((char *)mktemp (buf));
 						}
-						temp = strchr (filename, '@');
-						if (temp)
-							*temp = 0;
-						if (strlen(filename) > 12)
-							filename[12] = 0;
+						if (filename)	{
+							temp = strchr (filename, '@');
+							if (temp)
+								*temp = 0;
+							if (strlen(filename) > 12)
+								filename[12] = 0;
+						}
 					}
-					strlwr (filename);
+					if (filename)
+						(void) strlwr (filename);
 				}
 			}
 			if (state == COMPLETE)
@@ -185,8 +188,8 @@ int override = 0;
 			log(-1, "mbfilter: '%s' received", &buf[12]);
 #if 1
 			reqsvr_bypass_permissions = override;
-			reqsvr_filter_subject = buf;
-			reqsvr (fp, from);
+			reqsvr_filter_subject = buf;		/*lint !e789 */
+			(void) reqsvr (fp, from);
 #endif
 		}
 		if (!retval)

@@ -9,7 +9,9 @@
 #include "iface.h"
 #endif
 
+#ifndef _SOCKET_H
 #include "socket.h"
+#endif
 
 
 /* Definitions for packet dumping */
@@ -54,7 +56,7 @@ void ether_dump __ARGS((FILE *fp,struct mbuf **bpp,int check));
 int ether_forus __ARGS((struct iface *iface,struct mbuf *bp));
 
 /* In icmpdump.c: */
-void icmp_dump __ARGS((FILE *fp,struct mbuf **bpp,int32 source,int32 dest,int check));
+void icmp_dump __ARGS((FILE *fp,struct mbuf **bpp,uint32 source,uint32 dest,int check));
 
 /* In ipdump.c: */
 void ip_dump __ARGS((FILE *fp,struct mbuf **bpp,int check));
@@ -73,17 +75,17 @@ void ppp_dump __ARGS((FILE *fp,struct mbuf **bpp,int check));
 void rip_dump __ARGS((FILE *fp,struct mbuf **bpp));
 
 /* In ripdump.c: */
-void rspf_dump __ARGS((FILE *fp,struct mbuf **bpp,int32 source,int32 dest,int check));
+void rspf_dump __ARGS((FILE *fp,struct mbuf **bpp,uint32 source,uint32 dest,int check));
 
 /* In slcompdump.c: */
 void sl_dump __ARGS((FILE *fp,struct mbuf **bpp,int check));
 void vjcomp_dump __ARGS((FILE *fp,struct mbuf **bpp,int unused));
 
 /* In tcpdump.c: */
-void tcp_dump __ARGS((FILE *fp,struct mbuf **bpp,int32 source,int32 dest,int check));
+void tcp_dump __ARGS((FILE *fp,struct mbuf **bpp,uint32 source,uint32 dest,int check));
 
 /* In udpdump.c: */
-void udp_dump __ARGS((FILE *fp,struct mbuf **bpp,int32 source,int32 dest,int check));
+void udp_dump __ARGS((FILE *fp,struct mbuf **bpp,uint32 source,uint32 dest,int check));
 
 
 #endif	/* _TRACE_H */

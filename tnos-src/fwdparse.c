@@ -1,27 +1,26 @@
 /* #define TEST */
 #ifdef TEST
 #include <stdio.h>
-#else
-#include "global.h"
-#endif
 #include <string.h>
 #include <stdlib.h>
-#include <ctype.h>
+#else
+#include "global.h"
+#include "commands.h"
+#endif
 #include <time.h>
 
-#include "fwdparse.h"
-#include "commands.h"
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: fwdparse.c,v 1.10 1996/07/14 02:59:57 root Exp root $";
+#endif
 
 
 #define OUTSIDE_BBS	0
-#define CONNECT_BBS	1
-#define INSIDE_BBS	2
-#define FWD_SCRIPT	3
-#define FWD_AREAS	4
+#define INSIDE_BBS	1
+#define FWD_SCRIPT	2
+#define FWD_AREAS	3
 
 
-void rip (register char *s);
-
+extern int FWDmode;
 
 #ifdef TEST
 #define Forwardfile "new.bbs"
@@ -31,6 +30,12 @@ void rip (register char *s);
 #define strnicmp strncasecmp
 #define DFAR
 #define NUMMBX	40
+#define MBFWD 1
+#define READ_TEXT "rt"
+int FWDmode = 1;
+char *skipnonwhite (char *cp);
+char *skipwhite (char *cp);
+void rip (register char *s);
 #else
 #include "files.h"
 #include "mailbox.h"
@@ -39,29 +44,33 @@ void rip (register char *s);
 
 
 static const char DFAR *tokens[] = {
-	"alttime", "areas", "clockoffset", "clockset", "connect", "elif",
-	"else",	"endif", "fbbsize", "if", "poll", "revincoming", "script",
-	"size",	"subchannel", "tries"
+	"alttime", "areas", "bulletins", "clockoffset", "clockset",
+	"connect", "elif", "else", "endif", "fbbsize", "if", "limittype",
+	"personals", "poll", "revincoming", "script", "size", "subchannel",
+	"tries"
 };
 
 
 #define TOKEN_ALTTIME		0
 #define TOKEN_AREAS		1
-#define TOKEN_CLOCKOFFSET	2
-#define TOKEN_CLOCKSET		3
-#define TOKEN_CONNECT		4
-#define TOKEN_ELIF		5
-#define TOKEN_ELSE		6
-#define TOKEN_ENDIF		7
-#define TOKEN_FBBSIZE		8
-#define TOKEN_IF		9
-#define TOKEN_POLL		10
-#define TOKEN_REVINCOMING	11
-#define TOKEN_SCRIPT		12
-#define TOKEN_SIZE		13
-#define TOKEN_SUBCHANNEL	14
-#define TOKEN_TRIES		15
-#define MAXTOKENS		16
+#define TOKEN_BULLETINS		2
+#define TOKEN_CLOCKOFFSET	3
+#define TOKEN_CLOCKSET		4
+#define TOKEN_CONNECT		5
+#define TOKEN_ELIF		6
+#define TOKEN_ELSE		7
+#define TOKEN_ENDIF		8
+#define TOKEN_FBBSIZE		9
+#define TOKEN_IF		10
+#define TOKEN_LIMITTYPE		11
+#define TOKEN_PERSONALS		12
+#define TOKEN_POLL		13
+#define TOKEN_REVINCOMING	14
+#define TOKEN_SCRIPT		15
+#define TOKEN_SIZE		16
+#define TOKEN_SUBCHANNEL	17
+#define TOKEN_TRIES		18
+#define MAXTOKENS		19
 
 
 #define IFTRUE			1
@@ -95,7 +104,7 @@ struct tm *t;
 	m2 = (*line++ - '0') * 10;
 	m2 += (*line++ - '0');
 
-	time(&now);
+	(void) time(&now);
 	t = localtime (&now);
 	if (h1 > t->tm_hour || h2 < t->tm_hour)
 		return 0;
@@ -104,7 +113,7 @@ struct tm *t;
 	if (h2 == t->tm_hour && m2 < t->tm_min)
 		return 0;
 
-	return 1;	/* too early or too late */
+	return 1;	/* not too early or too late */
 }
 
 static int
@@ -122,10 +131,13 @@ int k;
 struct fwdbbs *
 fwdread (char *name, int try)
 {
+#ifndef MBFWD
+	return NULLFWDBBS;
+#else
 struct fwdbbs *f;
-FILE *fp;
+FILE *fp, *fpsave = NULLFILE;
 char buffer[81], *cp, *tp, *next;
-int thestate;
+int thestate = OUTSIDE_BBS;
 struct fscript *s, *lasts = NULLFSCRIPT;
 struct arealist *a, *lasta = NULLAREALIST;
 struct altlist *alt, *lastalt = NULLALTLIST;
@@ -138,6 +150,9 @@ int cnt = 0;
 
 	ifcondition[iflevel] = IFINVALID;
 	f = calloc (1, sizeof (struct fwdbbs));
+	if (f == NULLFWDBBS)
+		return f;
+
 	while (fgets (buffer, 80, fp))	{
 		if (*buffer != '[')
 			continue;
@@ -146,6 +161,8 @@ int cnt = 0;
 		*cp = 0;
 		if ((!name && cnt++ == try) || (name && !stricmp (&buffer[1], name)))	{
 			f->name = strdup (&buffer[1]);
+			(void) strlwr (f->name);
+			try = 1;
 			break;
 		}
 	}
@@ -159,9 +176,20 @@ int cnt = 0;
 	f->ALTtime = 720;
 	f->subchannel = -1;
 	f->maxtries = 1;
-	f->subchannel = NOSUBCHANNEL;
+	f->subchannel = (char) NOSUBCHANNEL;
+	f->personals = f->bulletins = 1;
+	f->limittype = FWDTYPE_FBB;
 
-	while (fgets (buffer, 80, fp))	{
+	while (1)	{			/*lint !e716 !e774 */
+		if (fgets (buffer, 80, fp) == NULLCHAR)	{
+			if (fpsave)	{
+				fclose (fp);
+				fp = fpsave;
+				fpsave = NULLFILE;
+				continue;
+			}
+			break;
+		}
 		rip (buffer);
 		cp = skipwhite (buffer);
 		if (*cp == '-' || *cp == '[')
@@ -170,6 +198,15 @@ int cnt = 0;
 			continue;
 		if (*cp == '}')	{
 			thestate = INSIDE_BBS;
+			continue;
+		}
+		if (!strnicmp (cp, "include", 7)) {
+			cp = skipwhite (&cp[7]);
+			fpsave = fp;
+			if((fp = fopen (cp, READ_TEXT)) == NULLFILE)	{
+				fp = fpsave;
+				fpsave = NULLFILE;
+			}
 			continue;
 		}
 
@@ -203,7 +240,9 @@ int cnt = 0;
 									if (!strnicmp (tp, "try", 3))
 										ifcondition[++iflevel] = (try == atoi (next));
 									else if (!strnicmp (tp, "time", 4))
-										ifcondition[++iflevel] = timeok (next);
+										ifcondition[++iflevel] = (char) timeok (next);
+									else if (!strnicmp (tp, "mode", 4))
+										ifcondition[++iflevel] = (FWDmode == atoi (next));
 									else if (token == TOKEN_ELIF)
 										iflevel++;
 								}
@@ -228,118 +267,142 @@ int cnt = 0;
 								break;
 					case TOKEN_FBBSIZE:	f->fbbsize = atol (next);
 								break;
-					case TOKEN_TRIES:	f->maxtries = atol (next);
+					case TOKEN_LIMITTYPE:	if (!strnicmp (next, "FBB-NON", 7))
+									f->limittype = FWDTYPE_FBBNON;
+								else if (!strnicmp (next, "MBL", 3) || !strnicmp (next, "RLI", 3))
+									f->limittype = FWDTYPE_MBLRLI;
+								else if (!strnicmp (next, "FBB", 3))
+									f->limittype = FWDTYPE_FBB;
+								else if (!strnicmp (next, "X-", 2))
+									f->limittype = FWDTYPE_XFWD;
 								break;
-					case TOKEN_SUBCHANNEL:	f->subchannel = atoi (next);
+					case TOKEN_TRIES:	f->maxtries = (short) atol (next);
+								break;
+					case TOKEN_SUBCHANNEL:	f->subchannel = (char) atoi (next);
 								break;
 					case TOKEN_REVINCOMING:	f->noreverseincoming = !stricmp (next, "no");
 								break;
+					case TOKEN_PERSONALS:	f->personals = !stricmp (next, "yes");
+								break;
+					case TOKEN_BULLETINS:	f->bulletins = !stricmp (next, "yes");
+								break;
 					case TOKEN_POLL:	f->poll = !stricmp (next, "yes");
 								break;
-					case TOKEN_CONNECT:	f->connect = strdup (next);
+					case TOKEN_CONNECT:	f->conn = strdup (next);	/*lint !e40 !e63 */
+								break;
+					default:		break;
 				}
 				break;
 			case FWD_SCRIPT:
 				s = calloc (1, sizeof(struct fscript));
-				if (!strnicmp(cp, "wait", 4))	{
-					s->linetype = SCRIPT_WAIT;
-					tp = skipnonwhite (cp);
-					tp = skipwhite (tp);
-					s->timeout = atoi (tp);
-					tp = skipnonwhite (tp);
-					tp = skipwhite (tp);
-					s->string = strdup (tp);
-				} else if (!strnicmp (cp, "send", 4) || !strnicmp (cp, "sid", 3))	{
-					tp = skipnonwhite (cp);
-					tp = skipwhite (tp);
-					s->string = strdup (tp);
-					if (!strnicmp(cp, "sid", 3))
-						s->linetype = SCRIPT_SID;
+				if (s != NULLFSCRIPT)	{
+					if (!strnicmp(cp, "wait", 4))	{
+						s->linetype = SCRIPT_WAIT;
+						tp = skipnonwhite (cp);
+						tp = skipwhite (tp);
+						s->timeout = (short) atoi (tp);
+						tp = skipnonwhite (tp);
+						tp = skipwhite (tp);
+						s->string = strdup (tp);
+					} else if (!strnicmp (cp, "send", 4) || !strnicmp (cp, "sid", 3))	{
+						tp = skipnonwhite (cp);
+						tp = skipwhite (tp);
+						s->string = strdup (tp);
+						if (!strnicmp(cp, "sid", 3))
+							s->linetype = SCRIPT_SID;
+						else
+							s->linetype = SCRIPT_SEND;
+					} else	{
+						free (s);
+						break;
+					}
+					if (lasts)
+						lasts->next = s;
 					else
-						s->linetype = SCRIPT_SEND;
-				} else	{
-					free (s);
-					break;
+						f->script = s;
+					lasts = s;
 				}
-				if (lasts)
-					lasts->next = s;
-				else
-					f->script = s;
-				lasts = s;
 				break;
 			case FWD_AREAS:
 				a = calloc (1, sizeof(struct arealist));
-				tp = skipnonwhite (cp);
-				*tp++ = 0;
-				a->name = strdup (cp);
-				tp = skipwhite (tp);
-				if (*tp && strnicmp (tp, "ALT", 3))	{
-					cp = tp;
-					tp = skipnonwhite (tp);
+				if (a != NULLAREALIST)	{
+					tp = skipnonwhite (cp);
 					*tp++ = 0;
-					a->forceaddr = strdup (cp);
-				}
-				lastalt = NULLALTLIST;
-				while ((tp = skipwhite (tp)) != NULLCHAR)	{
-					if (strnicmp (tp, "ALT", 3))
-						break;
-					if (tp[3] != '=')	{
-						a->isALT = 1;
-						break;
+					a->name = strdup (cp);
+					tp = skipwhite (tp);
+					if (*tp && strnicmp (tp, "ALT", 3))	{
+						cp = tp;
+						tp = skipnonwhite (tp);
+						*tp++ = 0;
+						a->forceaddr = strdup (cp);
 					}
-					alt = calloc (1, sizeof(struct altlist));
-					alt->minutes = f->ALTtime;
-					cp = &tp[4];
-					tp = strpbrk (cp, ", \t");
-					if (tp)	{
-						next = tp;
-						if (*tp++ == ',')	{
-							alt->minutes = atoi(tp);
-							tp = skipnonwhite(tp);
+					lastalt = NULLALTLIST;
+					while ((tp = skipwhite (tp)) != NULLCHAR)	{
+						if (strnicmp (tp, "ALT", 3))
+							break;
+						if (tp[3] != '=')	{
+							a->isALT = 1;
+							break;
 						}
-						*next = 0;
-					} else
-						tp = &cp[strlen(cp)];
-					alt->name = strdup (cp);
-					if (lastalt)
-						lastalt->next = alt;
+						alt = calloc (1, sizeof(struct altlist));
+						if (alt != NULLALTLIST)	{
+							alt->minutes = f->ALTtime;
+							cp = &tp[4];
+							tp = strpbrk (cp, ", \t");
+							if (tp)	{
+								next = tp;
+								if (*tp++ == ',')	{
+									alt->minutes = atoi(tp);
+									tp = skipnonwhite(tp);
+								}
+								*next = 0;
+							} else
+								tp = &cp[strlen(cp)];
+							alt->name = strdup (cp);
+							if (lastalt)
+								lastalt->next = alt;
+							else
+								a->alternates = alt;
+							lastalt = alt;
+						}
+					}
+					if (lasta)
+						lasta->next = a;
 					else
-						a->alternates = alt;
-					lastalt = alt;
+						f->areas = a;
+					lasta = a;
 				}
-				if (lasta)
-					lasta->next = a;
-				else
-					f->areas = a;
-				lasta = a;
+				break;
+			default:
 				break;
 		}
 	}
 
 	fclose (fp);
 	return f;
+#endif
 }
 
 
 void
-fwdfree (struct fwdbbs *f)
+fwdfree (struct fwdbbs **f)
 {
 struct fscript *s, *stmp;
 struct arealist *a, *atmp;
 struct altlist *alt, *alttmp;
 
-	if (f == NULLFWDBBS)
+	if (*f == NULLFWDBBS)
 		return;
-	free (f->name);
-	free (f->connect);
-	s = f->script;
+	free ((*f)->name);
+	free ((*f)->conn);
+	s = (*f)->script;
 	while (s)	{
 		free (s->string);
 		stmp = s;
 		s = s->next;
 		free (stmp);
 	}
-	a = f->areas;
+	a = (*f)->areas;
 	while (a)	{
 		free (a->name);
 		free (a->forceaddr);
@@ -354,8 +417,8 @@ struct altlist *alt, *alttmp;
 		a = a->next;
 		free (atmp);
 	}
-	free (f);
-	f = NULLFWDBBS;
+	free (*f);
+	*f = NULLFWDBBS;
 }
 
 
@@ -416,10 +479,12 @@ int try = 1;
 		exit (1);
 	}
 	printf ("[%s]\nCONNECT = %s\nALTTIME = %ld\nSIZE = %ld\nPOLL = %s\n",
-		f->name, f->connect, f->ALTtime, f->maxsize, (f->poll) ? "YES" : "NO");
+		f->name, f->conn, f->ALTtime, f->maxsize, (f->poll) ? "YES" : "NO");
 	printf ("SUBCHANNEL = %d\nREVINCOMING = %s\nFBBSIZE = %ld\n",
 		f->subchannel, (f->noreverseincoming) ? "NO" : "YES",
 		f->fbbsize);
+	printf ("PERSONALS = %s\nBULLETINS = %s\n", (f->personals) ? "YES" : "NO",
+		(f->bulletins) ? "YES" : "NO");
 	printf ("CLOCKSET = %s\nCLOCKOFFSET = %d\nTRIES = %d\n",
 		(f->noclockset) ? "NO" : "YES", f->clockoffset, f->maxtries);
 	s = f->script;
@@ -462,7 +527,7 @@ int try = 1;
 		}
 		printf ("}\n\n");
 	}
-	fwdfree (f);
+	fwdfree (&f);
 	return 0;
 }
 

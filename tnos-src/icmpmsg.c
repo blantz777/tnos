@@ -4,6 +4,10 @@
 
 #include "global.h"
 
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: icmpmsg.c,v 1.5 1996/06/22 18:20:37 root Exp root $";
+#endif
+
 /* ICMP message types */
 const char *Icmptypes[] = {
 	"Echo Reply",

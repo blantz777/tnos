@@ -1,0 +1,66 @@
+
+
+
+j_psignal(3)         TNOS Development Manual         j_psignal(3)
+
+
+NNAAMMEE
+       j_psignal - Make ready the first 'n' processes waiting for
+       a given event.
+
+SSYYNNOOPPSSIISS
+       iinntt jj__ppssiiggnnaall
+       ((
+            vvoollaattiillee vvooiidd **eevveenntt,,
+            iinntt nn
+       ));;
+
+PPAARRAAMMEETTEERRSS
+       vvoollaattiillee vvooiidd **eevveenntt
+              Event to signal.
+
+       iinntt nn  Max number of processes to wake up.
+
+DDEESSCCRRIIPPTTIIOONN
+       The ready processes will see a  return  value  of  0  from
+       pwait().   Note that they don't actually get control until
+       we explicitly give up the CPU ourselves through a pwait().
+       Psignal may be called from interrupt level. It returns the
+       number of processes that were woken up.
+
+SSEEEE AALLSSOO
+       mainproc(3),   newproc(3),    killproc(3),    killself(3),
+       killer(3),   suspend(3),  resume(3),  alert(3),  pwait(3),
+       chname(3)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+c2man kernel.c             14 July 1996                         1
+
+

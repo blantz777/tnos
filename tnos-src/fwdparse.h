@@ -32,10 +32,14 @@ struct fscript	{
 #define SCRIPT_WAIT	1
 #define SCRIPT_SID	2
 
+#define FWDTYPE_MBLRLI	0
+#define FWDTYPE_XFWD	1
+#define FWDTYPE_FBBNON	2
+#define FWDTYPE_FBB	3
 
 struct fwdbbs	{
-	char		*name;			/* name of BBS */
-	char		*connect;		/* connect string (if null, can't do it now */
+	char 		*name;			/* name of BBS */
+	char 		*conn;			/* connect string (if null, can't do it now) */
 	long		ALTtime;		/* default ALT BBS time */
 	long		maxsize;		/* maximum size of message to send */
 	long		fbbsize;		/* maximum FBB negotiation size */
@@ -45,6 +49,9 @@ struct fwdbbs	{
 	char		noreverseincoming;	/* if set, no reverse requested (non FBB) */
 	char		noclockset;		/* if set, no clock set to this PMS */
 	char		clockoffset;		/* clock set offset (in hours) */
+	char		personals;		/* forwarding personal areas permitted */
+	char		bulletins;		/* forwarding public areas permitted */
+	char		limittype;		/* limit forwarding protocol type */
 	struct fscript	*script;		/* connection script data */
 	struct arealist	*areas;			/* information on the areas */
 };
@@ -54,7 +61,7 @@ struct fwdbbs	{
 #define NOSUBCHANNEL	(NUMMBX + 10)
 #define IFLEVELS	20
 
-void fwdfree (struct fwdbbs *f);
+void fwdfree (struct fwdbbs **f);
 struct fwdbbs *fwdread (char *name, int try);
 
 #endif /* _FWDPARSE_H */

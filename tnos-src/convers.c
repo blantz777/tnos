@@ -9,12 +9,11 @@
 #ifdef MSDOS
 #define extern extern far
 #endif
-#include <stdio.h>
-#include <string.h>
+#include "global.h"
+#include "ctype.h"
+#include "commands.h"
 #include <time.h>
-#include <ctype.h>
 #ifdef	UNIX
-#include <sys/types.h>
 #include <sys/stat.h>
 #endif
 #ifdef MSDOS
@@ -22,15 +21,12 @@
 #else
 #define DFAR
 #endif
-#include "global.h"
-#include "config.h"
 #ifdef MAILBOX
 #include "mailbox.h"
 #include "netuser.h"
 #endif
 #include "pktdrvr.h"
 #include "timer.h"
-#include "cmdparse.h"
 #include "socket.h"
 #include "session.h"
 #include "files.h"
@@ -39,10 +35,15 @@
 #include "lzw.h"
 #endif
 #include "usock.h"
-#include "commands.h"
 #include "x.h"
 
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: convers.c,v 1.21 1996/07/19 00:46:20 root Exp root $";
+#endif
+
 char stars[] = "*** ";
+
+static int conv_rand __ARGS((void));
 
 #ifdef CONVERS
 
@@ -322,7 +323,9 @@ extern const char *displayMBstatus __ARGS((int state, int issysop));
 extern int colorchange __ARGS((register const char *input, register char *last));
 int ShowConfDest __ARGS((int s,const char *dest,const char *name));
 void update_destinations __ARGS((struct permlink *p,char *name,long rtt,const char *rev));
+#ifdef ALLSERV
 extern char *getquote __ARGS((void));
+#endif
 static void sysinfo_command __ARGS((struct convection *cp));
 static void h_sysi_command __ARGS((struct convection *cp));
 static void cmdsummary_command __ARGS((struct convection *cp));
@@ -426,9 +429,8 @@ static void nonet_command __ARGS((struct convection *cp));
 static void gpassword_command __ARGS((struct convection *cp,char *cptr));
 static void gprivate_command __ARGS((struct convection *cp,char *cptr));
 static void group_command __ARGS((struct convection *cp,char *cptr));
-static int conv_rand __ARGS((void));
-static void conv_randomize __ARGS((void));
-static int conv_random __ARGS((int num, int base));
+void conv_randomize __ARGS((void));
+int conv_random __ARGS((int num, int base));
 static void smiley_command __ARGS((struct convection *cp));
 #ifdef SAMCALLB
 static void call_command __ARGS((struct convection *cp));
@@ -1505,7 +1507,7 @@ register struct convection *p;
 			} else 		{
 				if(!p->locked) 		{
 					if(strcmp(fromname,conversd)) 	{
-						char buffer[18+NAMELEN];
+						char buffer[8+(NAMELEN * 2)];
 						time_t currtime;
 						currtime = time(&currtime);
 						convcolorchange (p, INFOCOLORS);
@@ -1527,7 +1529,7 @@ const char  *fromname;
 int  channel;
 const char  *text;
 {
-char  buffer[12+NAMELEN];
+char  buffer[8+(NAMELEN * 2)];
 register struct convection *p;
 register struct group *gp;
 time_t currtime;
@@ -1589,7 +1591,7 @@ time_t currtime;
 		        if((m = Mbox[i]) != NULLMBX){
 #endif
 		            if(m->state == MBX_CMD && !stricmp(m->name,toname)) {
-		                (void) usprintf(m->user,mbinvitetext,amessage,fromname,timestring(currtime),stars,channel,channel);
+		                usprintf(m->user,mbinvitetext,amessage,fromname,timestring(currtime),stars,channel,channel);
 				if (msg[0])
 					usprintf (m->user, msgtext, fromname, msg);
                 		usflush(m->user);
@@ -2618,19 +2620,26 @@ char *athost;
 {
 struct convection *p;
 int cnt;
-int remaining, channel = 0;
+int next_channel, channel = 0;
 
 	cnt = usprintf (s, headerstr);
+	next_channel = 0;
 	clear_locks();
 	do {
-		remaining = 0;
+		channel = next_channel;
+		next_channel = 0;
 		for (p = convections; p; p = p->next)	{
 			pwait(NULL);
 	        	if (p->type == CT_USER && !p->locked)	{
 				if (athost && strnicmp(athost, p->host, strlen(athost)))
 					continue;
-				if (channel < p->channel)
-					remaining = 1;
+				if (channel < p->channel)	{
+					if (next_channel)	{
+						if (p->channel < next_channel)
+							next_channel = p->channel;
+					} else
+						next_channel = p->channel;
+				} 
 				else if (channel == p->channel) {
 					cnt += usprintf(s,userdata,p->name,p->host,(p->via) ? p->via->name : getVia(p->name),
 						p->channel,timestring(p->time),(p->data) ? p->data : empty);
@@ -2639,8 +2648,7 @@ int remaining, channel = 0;
 				}
 			}
 		}
-		channel++;
-	} while (remaining);
+	} while (next_channel > channel);
 	return (cnt);
 }
 
@@ -2718,6 +2726,7 @@ static void
 quote_command(cp)
 struct convection *cp;
 {
+#ifdef ALLSERV
 char *p;
 
 	p = getquote();
@@ -2730,6 +2739,7 @@ char *p;
 		send_msg_to_channel(conversd,cp->channel,trailer);
 		free (p);
 	}
+#endif	
 }
 
 
@@ -2743,21 +2753,27 @@ struct convection *cp;
 char buffer[80];
 struct convection *p;
 int channel;
-int remaining, header;
+int next_channel, header;
 struct group *gp;
 char buf[(NAMELEN * 2) + 2];
 
 	cp->xmitted += usprintf(cp->fd,"%s  %ss\n", channelstr, userstr);
-	channel = 0;
+	next_channel = 0;
 	clear_locks();
 	do {
-		remaining = 0;
+		channel = next_channel;
+		next_channel = 0;
 		header = 0;
 		for(p = convections; p; p = p->next) {
 			pwait(NULL);
 			if(p->type == CT_USER && !p->locked)	{
-				if (channel < p->channel)
-					remaining = 1;
+				if (channel < p->channel)	{
+					if (next_channel)	{
+						if (p->channel < next_channel)
+							next_channel = p->channel;
+					} else
+						next_channel = p->channel;
+				}
 				else if (channel == p->channel) {
 					if (!header)	{
 						header = 1;
@@ -2779,12 +2795,9 @@ char buf[(NAMELEN * 2) + 2];
 				}
 			}
 		}
-		channel++;
-		if (header) {
+		if (header)
 			cp->xmitted += usprintf(cp->fd,fullstrcr,buffer);
-			header = 0;
-		}
-	} while(remaining);
+	} while (next_channel > channel);
 }
 
 
@@ -2792,20 +2805,20 @@ static void
 who_command(cp)
 struct convection *cp;
 {
-char buffer[80];
-int channel,quick = 1, realname = 0;
+char buffer[80], buf[(NAMELEN * 2) + 2];
+int next_channel, channel = 0, quick = 0, realname = 0, here = 0;
 struct convection *p;
+struct group *gp;
 char whois[16];
 #ifdef MAILBOX
 int i;
 struct mbx *m = 0;
 #endif
-int remaining;
 char *athost = NULLCHAR;
 
 	convcolorchange (cp, INFOCOLORS);
 	whois[0] = buffer[0] = '\0';
-	sscanf(cp->ibuf,"%*s %2s %15s",buffer, whois);
+	sscanf(cp->ibuf,"%*s %5s %15s",buffer, whois);
 	switch(tolower(buffer[0])) {
 	case 'q':
 		quick = 1;
@@ -2819,21 +2832,63 @@ char *athost = NULLCHAR;
 	case '@':
 		athost = whois;
 		break;
+	case '*':
+		here = 1;
+		channel = cp->channel;
+		break;
+	default :
+		if (buffer[0] == '0')	{
+			here = 1;
+			channel = 0;
+		}
+		else if ((channel = atoi(buffer)) != 0)
+			here = 1;
+		else
+			quick = 1;
 	}
 
-	if(quick)
+	if (quick)
 		list_command(cp);
+	else if (here)	{
+		cp->xmitted += usprintf(cp->fd,"%s  %ss\n", channelstr, userstr);
+		sprintf(buffer,"%7d ",channel);
+		if ((gp = find_group(channel)) != NULLGROUP)	{
+			sprintf (&buffer[8], "       %s", gp->name);
+			cp->xmitted += usprintf(cp->fd,fullstrcr,buffer);
+			strcpy (buffer, "        ");
+		}
+		for(p = convections; p; p = p->next) {
+			pwait(NULL);
+			if (p->type == CT_USER && p->channel == channel)	{
+				strcat(buffer," ");
+				if (strlen (buffer) > 65)	{
+					cp->xmitted += usprintf(cp->fd,fullstrcr,buffer);
+					strcpy (buffer, "         ");
+				}
+				getTXname(p, buf);
+				strcat(buffer,buf);
+			}
+		}
+		cp->xmitted += usprintf(cp->fd,fullstrcr,buffer);
+		quick =1;
+	}
 	else	if (realname)	{
 		cp->xmitted += usprintf (cp->fd, whobanner, userstr, nicknmstr, channelstr);
-		channel = 0;
+		next_channel = 0;
 		clear_locks();
 		do	{
-			remaining = 0;
+			channel = next_channel;
+			next_channel = 0;
 			for (p = convections; p; p = p->next)		{
 				pwait(NULL);
 				if (p->type == CT_USER && !p->locked)	{
-					if (channel < p->channel)
-						remaining = 1;
+					if (channel < p->channel)	{
+						if (next_channel)	{
+							if (p->channel < next_channel)
+								next_channel = p->channel;
+						} else
+							next_channel = p->channel;
+					}
 					else {
 					     if (!*whois || !strnicmp (whois, p->nickname, strlen (whois)) || !strnicmp (whois, p->name, strlen(whois)))
 						cp->xmitted += usprintf (cp->fd, "%-16.16s %-16.16s %7d %s\n",
@@ -2842,11 +2897,11 @@ char *athost = NULLCHAR;
 					}
 				}
 			}
-			channel++;
-		} while (remaining);
-	} else {
-		cp->xmitted += ShowConfUsers (cp->fd, athost);
+		} while (next_channel > channel);
 	}
+	else
+		cp->xmitted += ShowConfUsers (cp->fd, athost);
+
 #ifdef MAILBOX
 	if (!realname)		{
 		cp->xmitted += usprintf (cp->fd, "\nMailbox %ss\n", userstr);
@@ -3322,6 +3377,8 @@ int channel, private, logged, nextq, totalq, madenew = 0;
 
 	sscanf (cp->ibuf, "%*s %d %d %d %d %d", &channel, &private, &logged,
 		&nextq, &totalq);
+	if (!channel && !ConvNet0)
+		return;
 	cptr = cp->ibuf;
 	cptr = skipone (cptr, 6);
 	name = cptr;
@@ -3977,29 +4034,6 @@ int channel;
 }
 
 
-static long seed = 1L;
-#define CONV_RAND_MAX 0x7fffffff
-
-static int
-conv_rand()
-{
-	seed = (1103515245L * seed + 12345) & CONV_RAND_MAX;
-	return((int) (seed & 077777));
-}
-
-static void
-conv_randomize()
-{
-	seed = (time (0) & CONV_RAND_MAX);
-}
-
-static int
-conv_random(num, base)
-int num, base;
-{
-	return (((long)conv_rand() % num) + base);
-}
-
 static const char DFAR *suits[] = {"Hearts", "Clubs", "Diamonds", "Spades"};
 static const char DFAR *cards[] = {"Ace", "Deuce", "Three", "Four", "Five", "Six",
 			"Seven", "Eight", "Nine", "Ten", "Jack", "Queen", "King"};
@@ -4504,7 +4538,9 @@ struct cmdtable {
 		{ "password",	password_command,	CM_USER },
 		{ "personal",	personal_command,	CM_USER },
 		{ "quit",	bye_command,		CM_USER },
+#ifdef ALLSERV		
 		{ "quote",	quote_command,		CM_USER },
+#endif		
 		{ "realname",   realname_command,	CM_USER },
 		{ "roll",	roll_command,		CM_USER },
 		{ "send",	msg_command,		CM_USER },
@@ -4913,3 +4949,28 @@ struct extendedcmds *eadd;
 
 
 #endif /* CONVERS */
+
+static long seed = 1L;
+#define CONV_RAND_MAX 0x7fffffff
+
+static int
+conv_rand()
+{
+	seed = (1103515245L * seed + 12345) & CONV_RAND_MAX;
+	return((int) (seed & 077777));
+}
+
+void
+conv_randomize()
+{
+	seed = (time (0) & CONV_RAND_MAX);
+}
+
+int
+conv_random(num, base)
+int num, base;
+{
+	return (((long)conv_rand() % num) + base);
+}
+
+

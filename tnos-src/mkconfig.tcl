@@ -1,10 +1,28 @@
-#!/usr/bin/tcl -f
+#!/usr/local/bin/tclsh
 
 set NOSDIR "/nos"
 
-set RELEASE "2.02"
+set RELEASE "2.10"
 set TAB1 16
 set TAB2 8
+set AUTONOSDIR 0
+
+proc getdir {} {
+	global AUTOMATIC NOSDIR
+	if {$AUTOMATIC != 1} {
+		set prompt "Use default installation directory of $NOSDIR (Y/n) ?"
+		if {[info tclversion] > "7.4"} {
+			puts "$prompt"
+		} else {
+			puts -nonewline "$prompt"
+		}
+		set ans [gets stdin]
+		if {$ans != "y" && $ans != ""} {
+			puts "Enter new installation base directory:"
+			set NOSDIR [gets stdin]
+		}
+	}
+}
 proc tabit {flag {size 0}} {
 	global fdh TAB1
 	if {$size == 0} {
@@ -33,25 +51,38 @@ proc bool2 {indent description flag value} {
 		puts -nonewline $fdh "#undef  $flag"
 	}
 	tabit $flag
-	puts $fdh "1\t/* $description */"
+	if {$value == "y"} {
+		puts -nonewline $fdh "1"
+	}
+	puts $fdh "\t/* $description */"
 	global $flag
 	set $flag $value
 }
 
 proc bool {indent description flag {default "y"}} {
-	global fdh fdc $flag
+	global fdh fdc $flag help
 	set choices "Y/n"
+	set helpfound 0
+	set new ""
 	if {[info exists $flag]} {
 		set default "[set $flag]"
+	} else {
+		set new " <NEW>"
 	}
 	if {$default != "y"} {
 		set choices "y/N"
 	}
 	set done 0
+	if [info exists help($flag)] {
+		set choices "${choices}/?"
+		set helpfound 1
+	}
 	while {$done == 0} {
-		readln $indent "$description ($flag) \[$choices] " "$default"
+		readln $indent "$description ($flag) \[$choices]$new " "$default"
 		set ans [string tolower $ans]
-		if {$ans == "y" || $ans == "n"} {
+		if {$helpfound && $ans == "?"} {
+			puts "\n$help($flag)\n"
+		} elseif {$ans == "y" || $ans == "n"} {
 			set done 1
 		} else	{
 			puts ">> Enter either 'y' or 'n'....."
@@ -101,7 +132,11 @@ proc readln {indent prompt {default ""}} {
 	upvar ans ans
 	global AUTOMATIC
 	doindent $indent
-	puts -nonewline "$prompt"
+	if {[info tclversion] > "7.4"} {
+		puts "$prompt"
+	} else {
+		puts -nonewline "$prompt"
+	}
 	if {$AUTOMATIC == 0} {
 		set ans [gets stdin]
 		if {$ans == ""} {
@@ -116,13 +151,16 @@ proc readln {indent prompt {default ""}} {
 proc number {indent description flag {default ""}} {
 	global fdh fdc $flag TAB2
 	set prompt "$description ($flag) "
+	set new ""
 	if {[info exists $flag]} {
 		set default "[set $flag]"
+	} else {
+		set new " <NEW>"
 	}
 	if {$default != ""} {
 		set prompt "${prompt}\[$default] "
 	}
-	readln $indent "$prompt" "$default"
+	readln $indent "${prompt}${new}" "$default"
 	puts $fdc "set ${flag} $ans"
 	puts -nonewline $fdh "#define $flag"
 	tabit $flag
@@ -151,12 +189,37 @@ proc label {indent description flag {default ""}} {
 	set $flag $ans
 }
 
+set AUTOMATIC 0
+if {[info exists argv] == 1 && [lindex $argv 0] == "auto"} {
+	set AUTOMATIC 1
+}
+
+if [info exists env(NOSDIR)]	{
+	set NOSDIR $env(NOSDIR)
+	set AUTONOSDIR 1
+}
+
+if [file exists nosdir]	{
+	set fd [open nosdir r]
+	set NOSDIR [gets $fd]
+	close $fd
+	set AUTONOSDIR 1
+}
+
+if {$AUTONOSDIR != 1}	{
+	getdir
+}
+
+set NOSDIR "[string trimleft [string trimright $NOSDIR " \t\n\r"] " \t\n\r"]"
+puts "\nmkconfig.tcl: Using installation directory of: '$NOSDIR'"
+
 set CONFIG ${NOSDIR}/etc/config.cfg
 set CONFIG_OLD ${NOSDIR}/etc/config.old
 set TMPCONFIG tmpconf
 set CONFIG_H config.h
 set TMPCONFIG_H tmpconf.h
 set CONFIG_IN config.in
+set CONFIG_HLP config.hlp
 
 #
 # Open the output files
@@ -168,16 +231,15 @@ set fdh [open $TMPCONFIG_H w]
 puts $fdh "#ifndef _CONFIG_H\n#define _CONFIG_H\n"
 puts $fdh "/*\n * Automatically generated C config file: don't edit\n */"
 
-catch {source $CONFIG}
-
-set AUTOMATIC 0
-if {[info exists argv] == 1 && [lindex $argv 0] == "auto"} {
-	set AUTOMATIC 1
-	if {[llength $argv] > 1} {
-		catch {source [lindex $argv 1]}
-	}
+if [file exists $CONFIG] {
+	catch {source $CONFIG}
 }
 
+if {$AUTOMATIC == 1 && [llength $argv] > 1} {
+	catch {source [lindex $argv 1]}
+}
+
+catch {source $CONFIG_HLP}
 source $CONFIG_IN
 
 puts $fdc "\n# configuration complete..."
@@ -191,12 +253,17 @@ if {[info exists ISUNIX] == 1 && $ISUNIX == "y"} {
 	exec mv -f $TMPCONFIG_H $CONFIG_H
 } else {
 	regsub -all "/" $CONFIG "\\" temp
-	set CONFIG $temp
+	set CONFIG "$temp"
 	regsub -all "/" $CONFIG_OLD "\\" temp
-	set CONFIG_OLD $temp
-	catch {exec "copy $CONFIG $CONFIG_OLD"}
+	set CONFIG_OLD "$temp"
+	if [file exists $CONFIG]	{
+		catch {exec "copy $CONFIG $CONFIG_OLD"}
+	}
 	exec "copy $TMPCONFIG $CONFIG"
-	exec move /Y $TMPCONFIG_H $CONFIG_H
+	if [file exists $CONFIG_H]	{
+	        catch {exec "del $CONFIG_H"}
+	}
+        exec "rename $TMPCONFIG_H $CONFIG_H"
 }
 
 puts " "

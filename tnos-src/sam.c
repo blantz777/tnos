@@ -1,15 +1,16 @@
-#include <stdio.h>
-#include <string.h>
 #include "global.h"
+#include "commands.h"
 #include "mbuf.h"
 #include "socket.h"
 #include "session.h"
 #include "proc.h"
 #include "netuser.h"
-#include "commands.h"
 #include "tty.h"
-#include "config.h"
 #include "samapi.h"			/* samapi interface spec */
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: sam.c,v 1.7 1996/06/22 22:45:24 root Exp root $";
+#endif
 
 #ifdef SAMCALLB
 /*

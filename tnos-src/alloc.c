@@ -12,15 +12,18 @@
  * Mods by G1EMM , PA0GRI, KO4KS
  */
 
-#include <stdio.h>
+#include "global.h"
 #include <dos.h>
 #include <alloc.h>
-#include "global.h"
-#include "config.h"
 #include "proc.h"
 #include "cmdparse.h"
 #include "mbuf.h"
 #include "socket.h"
+#include "timer.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: alloc.c,v 1.10 1996/07/19 00:46:20 root Exp root $";
+#endif
 
 static unsigned long Memfail;	/* Count of allocation failures */
 static unsigned long Allocs;	/* Total allocations */
@@ -40,6 +43,7 @@ static int Efficient = 1;	/* 0 = normal/fast, 1 = effecient/slow */
 #endif
 static int Memdebug = 0;	/* 0 = normal, 1 = call logstat() */
 #ifdef MULTITASK
+extern int Nokeys;
 unsigned Minheap = 16 * 1024;	/* Min free heap when shelling out */
 #endif
 static char freewarn[] ="free: WARNING! %s (%Fp) pc = %04x:%04x proc %s%c";

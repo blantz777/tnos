@@ -1,0 +1,6 @@
+#!/bin/sh
+
+ln -s makefile.unx Makefile
+make make.inc
+echo "Premake complete!"
+

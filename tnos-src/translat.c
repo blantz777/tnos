@@ -1,12 +1,13 @@
-#include <stdio.h>
-#include <string.h>
+#include "global.h"
+#include "commands.h"
 #ifdef MSDOS
 #include <io.h>
 #endif
-#include "global.h"
-#include "config.h"
 #include "files.h"
-#include "commands.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: translat.c,v 1.7 1996/06/22 22:45:24 root Exp root $";
+#endif
 
 #ifdef TRANSLATE
 char *translate __ARGS((register char *searchfor, int *didwe));
@@ -27,7 +28,7 @@ char *retval, *trans;
 	if ((fp = fopen (buf, "rt")) == NULL)
 		return (retval);
 	while (!feof(fp))	{
-		fgets(buf, 256, fp);
+		(void) fgets(buf, 256, fp);
 		if (feof(fp))
 			continue;
 		rip (buf);

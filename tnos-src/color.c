@@ -1,8 +1,11 @@
-#include <stdio.h>
-#include <ctype.h>
 #include "global.h"
+#include "ctype.h"
 #include "color.h"
 #include "socket.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: color.c,v 1.11 1996/07/06 14:27:10 root Exp root $";
+#endif
 
 #ifndef DEMO
 #undef DEMO
@@ -50,9 +53,7 @@ static int bold __ARGS((unsigned char c));
 
 
 int
-colorprintf (escapeflag, usecolor, str)
-char *escapeflag, usecolor;
-const unsigned char *str;
+colorprintf (char *escapeflag, char usecolor, const unsigned char *str)
 {
 unsigned char c;
 int foundone = 0;
@@ -84,8 +85,7 @@ int foundone = 0;
 
 
 static int
-getcolor (color)
-unsigned char color;
+getcolor (unsigned char color)
 {
 int retval = 30;
 
@@ -96,7 +96,7 @@ int retval = 30;
 		case '4': case 'C':	retval += 1;	break;
 		case '5': case 'D':	retval += 5;	break;
 		case '6': case 'E':	retval += 3;	break;
-		case '7': case 'F':	retval += 7;
+		case '7': case 'F':	retval += 7;	break;
 		default:		break;
 	}
 	return (retval);
@@ -126,7 +126,7 @@ int k;
 
 	do	{
 		for (k = 0; k < 15; k++)	{
-			input[k] = c = getone (fp);
+			input[k] = c = uchar(getone (fp));
 			if (!c || (c == '@'))
 				break;
 		}
@@ -155,7 +155,7 @@ unsigned char *input;
 {
 int retval = 0;
 
-	if (!strcmp ("CLS", input))	{
+	if (!strcmp ("CLS", (char *) input))	{
 		colorcls();
 		retval = 1;
 	}
@@ -164,16 +164,14 @@ int retval = 0;
 
 
 static int
-blinking (c)
-unsigned char c;
+blinking (unsigned char c)
 {
 	return ((c > '7') ? 1 : 0);
 }
 
 
 static int
-bold (c)
-unsigned char c;
+bold (unsigned char c)
 {
 	return ((c > '7') ? 1 : 0);
 }
@@ -201,26 +199,26 @@ int retval = 0, putone = 0, temp, putall = 0;
 		retval = 2;
 		if (!*last)
 			putall++;
-		if (putall || (blinking(*last) && !blinking(*input)) || (bold (last[1]) && !bold(input[1]))) {
+		if (putall || (blinking(uchar(*last)) && !blinking(uchar(*input))) || (bold (uchar(last[1])) && !bold(uchar(input[1])))) {
 			tputc ('0');
 			retval++;
 			putone++;
 			putall++;
 		}
-		if (blinking(*input))	{
+		if (blinking(uchar(*input)))	{
 			tprintf ("%s5", putone ? ";" : "");
 			putone++;
 			retval++;
 		}
-		temp = getcolor(*input);
-		if (putall || temp != getcolor (*last))		{
+		temp = getcolor(uchar(*input));
+		if (putall || temp != getcolor (uchar(*last)))		{
 			tprintf ("%s%d", putone ? ";" : "", temp + 10);
 			retval += (2 + putone);
 			putone++;
 		}
 		if (putall || (input[1] != last[1]))	{
 			tprintf ("%s%s%d", putone ? ";" : "", (input[1] > '7') ? "1;" : "",
-				getcolor (input[1]));
+				getcolor (uchar(input[1])));
 			retval += (putone + 2 + ((input[1] > 7) ? 2 : 0));
 		}
 		tputc ('m');
@@ -240,17 +238,17 @@ FILE *fp;
 unsigned char c, input[16];
 char invalid = 0;
 
-	if (!(fp = fopen (filenm, "rb")))
+	if ((fp = fopen (filenm, "rb")) == NULLFILE)
 		return;
 	while (!feof (fp))	{
-		if (!(c = getone (fp)))
+		if ((c = (unsigned char) getone (fp)) == '\0')
 			continue;
 		if (c == 0x1b)
 			invalid = 1;
 		if (c == '@')	{
 			invalid = 0;
 			getkeyword (input, fp);
-			if (!colorchange (input, last))
+			if (!colorchange ((char *) input, last))
 				if (!cmdmatch (input))
 					tprintf ("@%s@", input);
 		} else

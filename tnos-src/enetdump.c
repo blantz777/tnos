@@ -1,11 +1,14 @@
 /* Ethernet header tracing routines
  * Copyright 1991 Phil Karn, KA9Q
  */
-#include <stdio.h>
 #include "global.h"
 #include "mbuf.h"
 #include "enet.h"
 #include "trace.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: enetdump.c,v 1.7 1996/06/22 18:20:37 root Exp root $";
+#endif
 
 void
 ether_dump(fp,bpp,check)

@@ -7,6 +7,10 @@ long totallines = 0;
 char buffer[256];
 FILE *fp;
 
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: wpfix.c,v 1.4 1996/06/22 18:20:37 root Exp root $";
+#endif
+
 struct entry	{
 	char  *call;
 };

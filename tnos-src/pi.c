@@ -28,11 +28,10 @@
  *
  */
 
+#include "global.h"
 #include <time.h>
-#include <stdio.h>
 #include <dos.h>
 #include <bios.h>
-#include "global.h"
 #include "mbuf.h"
 #include "iface.h"
 #include "pktdrvr.h"
@@ -48,6 +47,10 @@
 #include "proc.h"
 #include "ip.h"
 #include "devparam.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: pi.c,v 1.9 1996/06/22 18:20:37 root Exp root $";
+#endif
 
 #ifndef FP_OFF
 #define FP_OFF(fp)	((unsigned)(fp))

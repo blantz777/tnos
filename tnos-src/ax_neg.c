@@ -1,6 +1,10 @@
 #include "lapb.h"
 #ifdef AXNEGOTIATION
 
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: ax_neg.c,v 1.4 1996/06/22 18:20:37 root Exp root $";
+#endif
+
 
 
 void AXNegotiation_request (axp, data, size)

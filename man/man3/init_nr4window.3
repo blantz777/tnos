@@ -1,0 +1,35 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "init_nr4window" 3 "6 July 1996" "c2man nr4subr.c" "TNOS Development Manual"
+.SH "NAME"
+init_nr4window \- Set the window size for a circuit and allocate the buffers for
+.SH "SYNOPSIS"
+.ft B
+int init_nr4window
+.br
+(
+.br
+	struct nr4cb *cb,
+.br
+	unsigned window
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct nr4cb *cb"
+Not Documented.
+.TP
+.B "unsigned window"
+Not Documented.
+.SH "DESCRIPTION"
+The transmit and receive windows.  Set the control block window
+parameter.  Return 0 if successful, -1 if not.
+.SH "SEE ALSO"
+new_n4circ(3),
+free_n4circ(3),
+match_n4circ(3),
+get_n4circ(3),
+nr4between(3),
+nr4defaults(3),
+nr4valcb(3)

@@ -6,7 +6,7 @@
 #include "global.h"
 #endif
 
-#ifdef	ANSIPROTO
+#if defined(ANSIPROTO) && !defined(_STDARG_H)
 #include <stdarg.h>
 #endif
 
@@ -23,7 +23,9 @@
 #endif
 
 /* Local IP wildcard address */
+#ifndef INADDR_ANY
 #define	INADDR_ANY	0x0L
+#endif
 
 /* IP protocol numbers */
 /* now in internet.h */
@@ -40,6 +42,7 @@
 #define	IPPORT_TIME	37	/* Time data port */
 #define IPPORT_TFTPD    69	/* TFTP data port */
 #define	IPPORT_FINGER	79	/* Finger port */
+#define IPPORT_HTTP	80	/* HTTP port */
 #define	IPPORT_TTYLINK	87	/* Chat port */
 #define	IPPORT_POP	109	/* Pop port */
 #define	IPPORT_POP2	109	/* Pop port */
@@ -53,6 +56,7 @@
 #define IPPORT_TUTOR    3599    /* Tutorial */
 #define	IPPORT_CONVERS	3600	/* Converse */
 #define IPPORT_XCONVERS 3601    /* LZW Convers */
+#define IPPORT_TERM	5000	/* Serial interface server port */
 #define IPPORT_X	7388	/* X server control port (out of the air) */
 
 /* UDP port numbers */
@@ -182,15 +186,12 @@ int sendto __ARGS((int s,char *buf,int len,int flags,char *to,int tolen));
 int seteol __ARGS((int s,const char *seq));
 int sockmode __ARGS((int s,int mode));
 void tflush __ARGS((void));
-int tprintf __ARGS((const char *fmt,...));
+/* declared in global.h
+	int tprintf __ARGS((const char *fmt,...));
+ */
 int tputc __ARGS((unsigned char c));
 int getblock __ARGS((int s));
-#ifdef UNIX
-#define tputs j_tputs
-#else
-int tputs __ARGS((const unsigned char *s));
-#endif
-int traceprintf __ARGS((FILE *fp, const char *fmt, ...))
+void traceprintf __ARGS((FILE *fp, const char *fmt, ...))
 #ifdef UNIX
 #ifdef __GNUC__
     __attribute__ ((format (printf, 2, 3)))
@@ -212,9 +213,9 @@ int tfprintf __ARGS((FILE *fp, const char *fmt, ...))
 int usflush __ARGS((int s));
 int usprintf __ARGS((int s,const char *fmt,...));
 int usputc __ARGS((int s,const unsigned char c));
-int usputs __ARGS((int s,const unsigned char *x));
+int usputs __ARGS((int s,const char *x));
 int usputbuf __ARGS((int s,const unsigned char *x, int len));
-int usvprintf __ARGS((int s,const char *fmt, va_list args));
+int usvprintf __ARGS((int s,const char *fmt, va_list args));	/*lint !e49 !e601 !e10 !e49 */
 int nullsocket __ARGS((int s));
 
 /* In file sockutil.c: */

@@ -2,20 +2,20 @@
 /* Position reporting-related user commands (derived from RIP)
  *   (c) 1993 Brian A. Lantz
  */
-#include <stdio.h>
 #include "global.h"
+#include "commands.h"
 #include "mbuf.h"
 #include "netuser.h"
 #include "internet.h"
-#include "cmdparse.h"
-#include "timer.h"
 #include "iface.h"
 #include "udp.h"
-#include "rip.h"
-#include "commands.h"
 #include "gps.h"
 
-static int32 PosHost = -1;
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: position.c,v 1.10 1996/07/14 02:59:57 root Exp root $";
+#endif
+
+static uint32 PosHost = 0xffffffffU;
 char *CurrentPos;
 static struct udp_cb *GPS_cb;
 static struct timer POStimer;
@@ -54,7 +54,7 @@ int argc OPTIONAL;
 char *argv[] OPTIONAL;
 void *p OPTIONAL;
 {
-	del_udp(GPS_cb);
+	(void) del_udp(GPS_cb);
 	GPS_cb = NULLUDP;
 	return 0;
 }
@@ -126,7 +126,7 @@ FILE *fp;
 		tputs ("Current GPS Data:\n\n");
 /*		rewind (fp);		*/
 		while (!feof (fp))	{
-			fread (buf, 1, GPSMAXLEN, fp);
+			(void) fread (buf, 1, GPSMAXLEN, fp);
 			if (feof (fp))
 				continue;
 #ifdef nope
@@ -138,7 +138,8 @@ FILE *fp;
 			*(++cp) = 0;
 #endif
 			cp = strchr (buf, '*'); /* find beginning of checksum */
-			*cp = 0;
+			if (cp != NULLCHAR)
+				*cp = 0;
 			tprintf ("%s\n", buf);
 		}
 		fclose (fp);
@@ -177,7 +178,7 @@ void *v OPTIONAL;
 	}
 #endif
 	if (CurrentPos && *CurrentPos)	/* not if nothing there */
-		gps_tx();
+		(void) gps_tx();
 	start_timer(&POStimer);     /* fire it up */
 }
 
@@ -188,7 +189,7 @@ struct iface *iface OPTIONAL;
 struct udp_cb *sock;
 int cnt OPTIONAL;
 {
-struct mbuf *bp;
+struct mbuf *bp, **bpp;
 struct socket fsock;
 char buf[GPSMAXLEN + 1], *cp = buf;
 char inbuff[GPSMAXLEN + 1];
@@ -196,25 +197,29 @@ FILE *fp;
 int hostnamelen;
 
 	/* receive the RIP packet */
-	recv_udp(sock,&fsock,&bp);
+	(void) recv_udp(sock,&fsock,&bp);
 
 	memset (buf, 0x20, GPSMAXLEN);
-	while(len_p(bp))
-		*cp++ = PULLCHAR(&bp);
-	if (!(cp = strchr (buf, ':')))	/* not a valid gps frame */
+	while(len_p(bp))	{
+		bpp = &bp;
+		*cp++ = (char) PULLCHAR(bpp);
+	}
+	if ((cp = strchr (buf, ':')) == NULLCHAR)	/* not a valid gps frame */
 		return;
 	hostnamelen = (int) (cp - buf + 1);	/* include the ":" */
 	fp = fopen (GPSfile, "a+");	/* no error checking yet */
-	fseek (fp, GPSMAXLEN, 0);	/* don't touch 1st entry */
-	while (!feof (fp))	{
-		fread (inbuff, 1, GPSMAXLEN, fp);
-		if (!strncmp (inbuff, buf, (unsigned)hostnamelen))		{ /* found it */
-			fseek (fp, (long) (ftell (fp) - (long) GPSMAXLEN), 0L);
-			break;
+	if (fp != NULLFILE)	{
+		fseek (fp, GPSMAXLEN, 0);	/* don't touch 1st entry */
+		while (!feof (fp))	{
+			(void) fread (inbuff, 1, GPSMAXLEN, fp);
+			if (!strncmp (inbuff, buf, (unsigned)hostnamelen))		{ /* found it */
+				fseek (fp, (long) (ftell (fp) - (long) GPSMAXLEN), 0L);
+				break;
+			}
 		}
+		fwrite (buf, 1, GPSMAXLEN, fp);
+		fclose (fp);
 	}
-	fwrite (buf, 1, GPSMAXLEN, fp);
-	fclose (fp);
 	return;		
 }
 
@@ -233,9 +238,9 @@ struct socket lsock,fsock;
 	if((bp = alloc_mbuf(GPSMAXLEN)) == NULLBUF)
 		return -1;
 
-	strncpy (bp->data, CurrentPos, GPSMAXLEN);
-	bp->cnt = strlen (bp->data);
-	send_udp(&lsock, &fsock,0,0,bp,bp->cnt,0,0);
+	strncpy ((char *) bp->data, CurrentPos, GPSMAXLEN);
+	bp->cnt = (int16) strlen ((char *) bp->data);
+	(void) send_udp(&lsock, &fsock,0,0,bp,bp->cnt,0,0);
 	return 0;
 }
 

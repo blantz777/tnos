@@ -9,8 +9,13 @@
 /* BOOTP is documented in RFC 951 and RFC 1048   */
 /*************************************************/
 
+#ifndef _SOCKET_H
 #include "socket.h"
+#endif
+
+#ifndef _ARP_H
 #include "arp.h"
+#endif
 
 #define MHOSTS  12     /* max number of 'hosts' structs */
 #define BP_MAXDNS 5

@@ -1,7 +1,10 @@
 #include "global.h"
-#include "config.h"
 #include "cmdparse.h"
 #include "netuser.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: security.c,v 1.11 1996/06/24 02:54:26 root Exp root $";
+#endif
 
 #ifdef TIPMAIL
 int32 Mbtipperms = 0;		/* disabled */

@@ -11,7 +11,7 @@ struct rspfpacketh {
 };
 #define RSPFPKTLEN	10
 struct rspfnodeh {
-    int32 addr;
+    uint32 addr;
     short seq;			/* 16 bit signed int */
     unsigned char subseq;
     unsigned char links;
@@ -34,7 +34,7 @@ struct rspfrouter {
 #define NULLRROUTER	(struct rspfrouter *)0
 struct rspfreasm {
     struct rspfreasm *next;
-    int32 addr;			/* Address of originating station */
+    uint32 addr;		/* Address of originating station */
     int32 time;			/* Time when a fragment was last received */
     struct mbuf *data;		/* A queue of fragments */
 };
@@ -47,7 +47,7 @@ struct rrh {
     char version;
     char type;
     int16 csum;
-    int32 addr;
+    uint32 addr;
     int16 seq;
     char flags;
 #define RSPFMODE	1	/* Tells whether we want a VC link or not */
@@ -70,7 +70,7 @@ union rspf {
 
 struct rspfadj {
     struct rspfadj *next;
-    int32 addr;
+    uint32 addr;
     unsigned char cost;		/* Cost to reach this adjacency */
     int16 seq;			/* Number of AX.25 frames it has sent */
     int32 heard;		/* Number of heard AX.25 frames */
@@ -135,11 +135,11 @@ struct pseudo_header;
 
 void rspfmain __ARGS((int v,void *v1,void *v2));
 void rspf_input __ARGS((struct iface *iface,struct ip *ip,struct mbuf *bp,int rxbroadcast));
-void rspfarpupcall __ARGS((int32 addr,int16 hardware,struct iface *iface));
-void rspfrouteupcall __ARGS((int32 addr,unsigned bits,int32 gateway));
+void rspfarpupcall __ARGS((uint32 addr,int16 hardware,struct iface *iface));
+void rspfrouteupcall __ARGS((uint32 addr,unsigned bits,uint32 gateway));
 void rspfevent __ARGS((void *t));
 void rspfsuspect __ARGS((void *t));
-struct mbuf *makeownupdate __ARGS((int32 dest,int new));
+struct mbuf *makeownupdate __ARGS((uint32 dest,int new));
 int ntohrspf __ARGS((union rspf *rspf,struct mbuf **bpp));
 int ntohrspfnode __ARGS((struct rspfnodeh *nodeh,struct mbuf **bpp));
 int ntohrspflink __ARGS((struct rspflinkh *linkh,struct mbuf **bpp));

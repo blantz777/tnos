@@ -1,4 +1,5 @@
 #include "global.h"
+#include <signal.h>
 #include "proc.h"
 #include "hardware.h"
 #include "session.h"
@@ -10,10 +11,16 @@ extern int recvchar __ARGS((int s));
 extern int setflush __ARGS((int s,int c));
 extern int socketalive __ARGS((int s));
 extern int dup __ARGS((int oldfd));
-#include <signal.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <sys/time.h>
+#ifdef BSD
+#include <errno.h>
+#endif
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: pipe.c,v 1.8 1996/07/21 23:54:49 root Exp root $";
+#endif
 
 #ifdef SOCK_STREAM
 #undef SOCK_STREAM

@@ -1,14 +1,19 @@
 #ifdef MSDOS
 
 /* #define TEST 1 */
+#ifdef TEST
+#define LARGEDATA 1
 #include <stdio.h>
+#else
+#include "global.h"
+#endif
+
 #include <dos.h>
 #include <errno.h>
 #include <alloc.h>
-#ifdef TEST
-#define LARGEDATA 1
-#else
-#include "global.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: umb.c,v 1.6 1996/06/22 18:20:37 root Exp root $";
 #endif
 
 #ifdef	LARGEDATA

@@ -1,0 +1,41 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "j_psignal" 3 "14 July 1996" "c2man kernel.c" "TNOS Development Manual"
+.SH "NAME"
+j_psignal \- Make ready the first 'n' processes waiting for a given event.
+.SH "SYNOPSIS"
+.ft B
+int j_psignal
+.br
+(
+.br
+	volatile void *event,
+.br
+	int n
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "volatile void *event"
+Event to signal.
+.TP
+.B "int n"
+Max number of processes to wake up.
+.SH "DESCRIPTION"
+The ready
+processes will see a return value of 0 from pwait().  Note that they don't
+actually get control until we explicitly give up the CPU ourselves through
+a pwait(). Psignal may be called from interrupt level. It returns the
+number of processes that were woken up.
+.SH "SEE ALSO"
+mainproc(3),
+newproc(3),
+killproc(3),
+killself(3),
+killer(3),
+suspend(3),
+resume(3),
+alert(3),
+pwait(3),
+chname(3)

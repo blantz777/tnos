@@ -1,0 +1,43 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "recvfile" 3 "6 July 1996" "c2man ftpsubr.c" "TNOS Development Manual"
+.SH "NAME"
+recvfile \- Receive a file (opened by caller) from a network socket.
+.SH "SYNOPSIS"
+.ft B
+long recvfile
+.br
+(
+.br
+	register FILE *fp,
+.br
+	register int s,
+.br
+	int mode,
+.br
+	int hash
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "register FILE *fp"
+Not Documented.
+.TP
+.B "register int s"
+Not Documented.
+.TP
+.B "int mode"
+Not Documented.
+.TP
+.B "int hash"
+Not Documented.
+.SH "DESCRIPTION"
+Normal return: count of bytes received
+Error return: -1
+re-written by KO4KS to (1) reduce code size (2) all binary compression.
+.SH "SEE ALSO"
+sendfile(3),
+isbinary(3),
+checksum(3),
+md5hash(3)

@@ -1,0 +1,70 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "open_tcp" 3 "6 July 1996" "c2man tcpuser.c" "TNOS Development Manual"
+.SH "NAME"
+open_tcp \- open a tcp connection
+.SH "SYNOPSIS"
+.ft B
+struct tcb *open_tcp
+.br
+(
+.br
+	struct j_socket *lsocket,
+.br
+	struct j_socket *fsocket,
+.br
+	int mode,
+.br
+	int16 thewindow,
+.br
+	void (*r_upcall)(struct tcb *,int),
+.br
+	void (*t_upcall)(struct tcb *,int),
+.br
+	void (*s_upcall)(struct tcb *,int,int),
+.br
+	int tos,
+.br
+	int user
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct j_socket *lsocket"
+Local socket.
+.TP
+.B "struct j_socket *fsocket"
+Remote socket.
+.TP
+.B "int mode"
+Active/passive/server.
+.TP
+.B "int16 thewindow"
+Receive window (and send buffer) sizes.
+.TP
+.B "void (*r_upcall)(struct tcb *,int)"
+Function to call when data arrives.
+.TP
+.B "void (*t_upcall)(struct tcb *,int)"
+Function to call when ok to send more data.
+.TP
+.B "void (*s_upcall)(struct tcb *,int,int)"
+Function to call when connection state changes.
+.TP
+.B "int tos"
+Not Documented.
+.TP
+.B "int user"
+User linkage area.
+.SH "DESCRIPTION"
+Open a tcp connection.
+.SH "SEE ALSO"
+send_tcp(3),
+recv_tcp(3),
+close_tcp(3),
+del_tcp(3),
+tcpval(3),
+kick_tcp(3),
+kick(3),
+reset_all(3)

@@ -1,7 +1,6 @@
 /* Stuff generic to all ARCnet controllers
  * Copyright 1990 Russ Nelson
  */
-#include <stdio.h>
 #include "global.h"
 #include "mbuf.h"
 #include "iface.h"
@@ -9,6 +8,10 @@
 #include "arp.h"
 #include "ip.h"
 #include "arcnet.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: arcnet.c,v 1.4 1996/06/22 18:20:37 root Exp root $";
+#endif
 
 char ARC_bdcst[] = { 0 };
 

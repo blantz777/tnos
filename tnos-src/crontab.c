@@ -1,20 +1,18 @@
 #include "global.h"
-
-#include <sys/types.h>
-
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <ctype.h>
-
+#include "ctype.h"
+#include "commands.h"
 #include "mbuf.h"
 #include "netuser.h"
 #include "tcp.h"
 #include "usock.h"
-#include "socket.h"
-#include "commands.h"
 #include "files.h"
+#ifdef MSDOS
+#include "socket.h"
+#endif
 
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: crontab.c,v 1.8 1996/07/19 00:46:20 root Exp root $";
+#endif
 
 #ifdef CRONTAB
 
@@ -75,7 +73,7 @@ char *argv[];
 void *p OPTIONAL;
 {
 	if (argc >= 7)
-		addline (--argc, ++argv);
+		addline (--argc, ++argv);		/*lint !e608 */
 	return 0;
 }
 
@@ -142,7 +140,7 @@ char buffer[1024 + 9], *cp;
 	if (argc > 1)	{
 		filename = argv[1];
 	} else {
-		docronclear (1, (char **)0, (void *)0);
+		(void) docronclear (1, (char **)0, (void *)0);
 	}
 	if ((fp = fopen (filename, READ_TEXT)) != NULLFILE)	{
 		while (!feof(fp))	{
@@ -193,13 +191,13 @@ void *p OPTIONAL;
 	if (CRONactive != -1)
 		return 0;
 
-	psignal (Curproc, 0);   /* Don't keep the parser waiting */
+	(void) psignal (Curproc, 0);   /* Don't keep the parser waiting */
 	chname (Curproc, "Cron server");
 	CRONactive = Curproc->output;
-	docronload (1, (char **)0, (void *)0);
+	(void) docronload (1, (char **)0, (void *)0);
 	while (CRONactive != -1)	{
 		processcrontab ();
-		mspause (60000);
+		(void) mspause (60000);
 	}
 	return 0;
 }
@@ -327,18 +325,20 @@ struct crontab *c;
 int i;
 
 	c = (struct crontab *) calloc (1, sizeof (struct crontab));
-	parsesegment (c->minute, 60, argv[0], 0, (char **)0);
-	parsesegment (c->hour, 24, argv[1], 0, (char **)0);
-	parsesegment (c->day, 31, argv[2], 1, (char **)0);
-	parsesegment (c->month, 12, argv[3], 1, (char **)Months);
-	parsesegment (c->dayofweek, 7, argv[4], 0, (char **)Days);
-	argc--;
-	for (i = 5; i < argc; i++)	{
-		argv[i][strlen(argv[i])] = ' ';
+	if (c != NULLCRONTAB)	{
+		parsesegment (c->minute, 60, argv[0], 0, (char **)0);
+		parsesegment (c->hour, 24, argv[1], 0, (char **)0);
+		parsesegment (c->day, 31, argv[2], 1, (char **)0);
+		parsesegment (c->month, 12, argv[3], 1, (char **)Months);
+		parsesegment (c->dayofweek, 7, argv[4], 0, (char **)Days);
+		argc--;
+		for (i = 5; i < argc; i++)	{
+			argv[i][strlen(argv[i])] = ' ';
+		}
+		c->cmd = strdup (argv[5]);
+		c->next = CRON;
+		CRON = c;
 	}
-	c->cmd = strdup (argv[5]);
-	c->next = CRON;
-	CRON = c;
 }
 
 
@@ -367,7 +367,7 @@ char *cmd;
 		if (!c->month[t.tm_mon])
 			continue;
 		cmd = _variable_expansion (strdup (c->cmd));
-		cmdparse (Cmds, cmd, NULL);
+		(void) cmdparse (Cmds, cmd, NULL);
 		free (cmd);
 	}
 }

@@ -1,0 +1,48 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "match_n4circ" 3 "6 July 1996" "c2man nr4subr.c" "TNOS Development Manual"
+.SH "NAME"
+match_n4circ \- See if any open circuit matches the given parameters.
+.SH "SYNOPSIS"
+.ft B
+struct nr4cb *match_n4circ
+.br
+(
+.br
+	int theindex,
+.br
+	int id,
+.br
+	char *user,
+.br
+	char *node
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "int theindex"
+Index of remote circuit.
+.TP
+.B "int id"
+Id of remote circuit.
+.TP
+.B "char *user"
+Address of remote user.
+.TP
+.B "char *node"
+Address of originating node.
+.SH "DESCRIPTION"
+This is used
+to prevent opening multiple circuits on a duplicate connect request.
+.SH "RETURNS"
+The control block address if a match is found, or NULLNR4CB
+otherwise.
+.SH "SEE ALSO"
+new_n4circ(3),
+init_nr4window(3),
+free_n4circ(3),
+get_n4circ(3),
+nr4between(3),
+nr4defaults(3),
+nr4valcb(3)

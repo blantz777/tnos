@@ -2,7 +2,7 @@
 /* OS- and machine-dependent stuff for OS-9
  * Copyright 1993 Brian A. Lantz, KO4KS
  */
-#include <stdio.h>
+#include "global.h"
 #include <conio.h>
 #include <dir.h>
 #include <dos.h>
@@ -15,8 +15,6 @@
 #include <alloc.h>
 #include <stdarg.h>
 #include <bios.h>
-#include "global.h"
-#include "config.h"
 #include "mbuf.h"
 #include "proc.h"
 #include "iface.h"
@@ -34,6 +32,10 @@
 
 #define	CTLC	0x3
 #define	DEL	0x7f
+
+#ifndef MSDOS
+static char rcsid[] OPTIONAL = "$Id: osk.c,v 1.7 1996/06/22 18:20:37 root Exp root $";
+#endif
 
 static int kbchar __ARGS((void));
 extern int Curdisp;

@@ -1,0 +1,23 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "j_mktime" 3 "6 July 1996" "c2man expire.c" "TNOS Development Manual"
+.SH "NAME"
+j_mktime \- If you're using BC++ 2.
+.SH "SYNOPSIS"
+.ft B
+time_t j_mktime(struct tm *t);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct tm *t"
+Not Documented.
+.SH "DESCRIPTION"
+0 or higher, you don't need this,
+but TCC 2.0 doesn't have it...
+
+Simple emulation of the mktime() call (sort-of works :-) )
+doesn't do any error checking,
+no timezone adjustments or value adjustments
+neglects seconds,
+and might be off by a day for leap year corrections
+Simply 'sort-a' calculates the number of seconds since 1970 - WG7J.

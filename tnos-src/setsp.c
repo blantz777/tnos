@@ -1,4 +1,4 @@
-/* @(#) $Header: setsp.c,v 1.9 93/09/10 16:05:27 deyke Exp $ */
+/* @(#) $Id: setsp.c,v 1.3 1996/05/26 01:51:29 root Exp root $ */
 
 #ifndef __lint
 

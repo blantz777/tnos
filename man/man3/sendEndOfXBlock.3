@@ -1,0 +1,42 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "sendEndOfXBlock" 3 "6 July 1996" "c2man xfwd.c" "TNOS Development Manual"
+.SH "NAME"
+sendEndOfXBlock \- This code is called when we've 25 X-Blocks, or we don't have any more
+.SH "SYNOPSIS"
+.ft B
+void sendEndOfXBlock
+.br
+(
+.br
+	struct fwd *f,
+.br
+	int msgcnt,
+.br
+	int *Xok,
+.br
+	int *Xdone
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct fwd *f"
+Not Documented.
+.TP
+.B "int msgcnt"
+Not Documented.
+.TP
+.B "int *Xok"
+Not Documented.
+.TP
+.B "int *Xdone"
+Not Documented.
+.SH "DESCRIPTION"
+Messages to send.
+.SH "SEE ALSO"
+xdosy(3),
+doxrecv(3),
+xfwdthisarea(3),
+doxsend(3),
+doxfwd(3)

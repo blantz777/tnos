@@ -1,0 +1,28 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "ntoharp" 3 "23 June 1996" "c2man arphdr.c" "TNOS Development Manual"
+.SH "NAME"
+ntoharp \- Convert an incoming ARP packet into a host-format structure
+.SH "SYNOPSIS"
+.ft B
+int ntoharp
+.br
+(
+.br
+	register struct arp *arp,
+.br
+	struct mbuf **bpp
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "register struct arp *arp"
+Not Documented.
+.TP
+.B "struct mbuf **bpp"
+Not Documented.
+.SH "DESCRIPTION"
+Convert an incoming ARP packet into a host-format structure.
+.SH "SEE ALSO"
+htonarp(3)

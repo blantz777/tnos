@@ -49,6 +49,10 @@
 #include "pppipcp.h"
 #include "trace.h"
 
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: ppp.c,v 1.8 1996/06/24 02:54:26 root Exp root $";
+#endif
+
 #ifdef PPP
 /* Routines local to this file */
 static struct mbuf *htonppp __ARGS((struct ppp_hdr *ppp, struct mbuf *data));
@@ -181,9 +185,9 @@ const char *comment;
 /* Send IP datagram with Point-to-Point Protocol */
 int
 ppp_send(bp,ifp,gateway,prec,del,tput,rel)
-struct mbuf *bp;	/* Buffer to send */
-struct iface *ifp;	/* Pointer to interface control block */
-int32 gateway OPTIONAL;	/* Ignored (PPP is point-to-point) */
+struct mbuf *bp;		/* Buffer to send */
+struct iface *ifp;		/* Pointer to interface control block */
+uint32 gateway OPTIONAL;	/* Ignored (PPP is point-to-point) */
 int prec OPTIONAL;
 int del OPTIONAL;
 int tput OPTIONAL;

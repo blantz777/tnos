@@ -4,10 +4,12 @@
 #define SMTPTRACE			/* enable tracing for smtp */
 #define MAXSESSIONS	10		/* most connections allowed */
 #define JOBNAME		13		/* max size of a job name with null */
+#undef  LINELEN
 #define	LINELEN		256
 #define PLINELEN    256
 #define RLINELEN	512
 #define TLINELEN    1024
+#undef  SLINELEN
 #define SLINELEN    64
 #define MBOXLEN		8		/* max size of a mail box name */
 
@@ -73,19 +75,18 @@ struct smtpcli {
 #define NULLJOB		(struct smtp_job *)0
 
 extern int Smtpmode;
-extern const char *Mailspool;
-extern const char *Maillog;
-extern const char *Mailqdir;		/* Outgoing spool directory */
-extern const char *Routeqdir;	/* spool directory for a router program */
-extern const char *Mailqueue;	/* Prototype of work file */
-extern const char *Maillock;		/* Mail system lock */
-extern const char *Alias;		/* File of local aliases */
-extern const char *Group;		/* File of local groups */
+#ifndef _FILES_H
+#include "files.h"
+#endif
 
 /* In smtpserv.c: */
+#ifndef _COMMANDS_H
 char *ptime __ARGS((long *t));
+#endif
 long get_msgid __ARGS((int));
+#ifndef _MAILUTIL_H
 char *getname __ARGS((char *cp));
+#endif
 int validate_address __ARGS((const char *s));
 int queuejob __ARGS((FILE *dfile,char *host,struct list *to,const char *from));
 struct list *addlist __ARGS((struct list **head,const char *val,int type,const char *orig));
@@ -93,8 +94,10 @@ int mdaemon __ARGS((FILE *data,const char *to,struct list *lp,int bounce));
 
 /* In smtpcli.c: */
 void smtptick __ARGS((void *t));
+#ifndef _MAILUTIL_H
 int mlock __ARGS((const char *thedir,char *id));
-int rmlock __ARGS((const char *thedir,char *id));
+void rmlock __ARGS((const char *thedir,char *id));
+#endif
 void del_list __ARGS((struct list *lp));
 int32 mailroute __ARGS((char *dest));
 extern const char *Months[];

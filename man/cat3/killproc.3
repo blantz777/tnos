@@ -1,0 +1,66 @@
+
+
+
+killproc(3)          TNOS Development Manual          killproc(3)
+
+
+NNAAMMEE
+       killproc  - Free resources allocated to specified process.
+
+SSYYNNOOPPSSIISS
+       vvooiidd kkiillllpprroocc((rreeggiisstteerr ssttrruucctt pprroocc **pppp));;
+
+PPAARRAAMMEETTEERRSS
+       rreeggiisstteerr ssttrruucctt pprroocc **pppp
+              Not Documented.
+
+DDEESSCCRRIIPPTTIIOONN
+       If a process wants to kill itself, the reaper is called to
+       do  the dirty work. This avoids some messy situations that
+       would otherwise occur, like freeing your own stack.
+
+SSEEEE AALLSSOO
+       mainproc(3),  newproc(3),  killself(3),  killer(3),   sus-
+       pend(3),   resume(3),  alert(3),  pwait(3),  j_psignal(3),
+       chname(3)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+c2man kernel.c             14 July 1996                         1
+
+

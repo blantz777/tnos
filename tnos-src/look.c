@@ -3,17 +3,22 @@
  * send messages and initiate chats...
  * (C) 1994, Johan. K. Reinalda, WG7J
  */
-#include <ctype.h>
-#include <errno.h>
 #include "global.h"
 #ifdef LOOKSESSION
+#include "ctype.h"
+#include "commands.h"
 #include "session.h"
 #include "smtp.h"
 #include "usock.h"
-#include "socket.h"
 #include "mailbox.h"
-#include "commands.h"
+#ifdef BSD
+#include <errno.h>
+#endif
   
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: look.c,v 1.12 1996/07/21 23:54:49 root Exp root $";
+#endif
+
 static void look_input __ARGS((int unused,void *p1,void *p2));
 extern int sockblock __ARGS((int s,int value));
   
@@ -86,7 +91,7 @@ int i;
   
 	/* Process whatever's typed on the terminal */
 	memset (buf, 0, MBXLINE);   /* Clear the input buffer */
-	while (recvline (Curproc->input, buf, sizeof(buf) - 1) >= 0) {
+	while (recvline (Curproc->input, (unsigned char *) buf, sizeof(buf) - 1) >= 0) {
 		if (buf[0] == '/')	{
 			cp = skipnonwhite (buf);
 			cp = skipwhite (cp);
@@ -115,7 +120,7 @@ int i;
 					if (chat || i == NUMMBX)
 						/* Already in 'chat' mode or not a mailbox user */
 						break;
-					usputs (lk.user, "*** SYSOP Initiated CHAT.\n");
+					(void) usputs (lk.user, "*** SYSOP Initiated CHAT.\n");
 					up->look = NULL;    /* Disable echoing in socket layer */
 					/* Now we need to redirect the network input
 					 * from the user's bbs process to the chat process
@@ -131,7 +136,7 @@ int i;
 					cp = skipwhite (cp);
 #endif
 					up->insertptr = up->insertbuf = strdup (cp);
-					usputs (lk.user, cp);
+					(void) usputs (lk.user, cp);
 					break;
 				case 'b':
 				case 'e':
@@ -141,12 +146,14 @@ int i;
 						killproc (lk.sp->proc1);
 						lk.sp->proc1 = NULLPROC;
 						up->look = Curproc; /* Enable echoing in socket layer */
-						usputs (lk.user, "*** BACK in mailbox\n");
+						(void) usputs (lk.user, "*** BACK in mailbox\n");
 						resume (up->owner);
 						chat = 0;
 					} else
 #endif
 						goto done;
+					break;
+				default:
 					break;
 			}
 		}
@@ -176,14 +183,14 @@ done:
 		killproc (lk.sp->proc1);
 		lk.sp->proc1 = NULLPROC;
 		if(up) {
-			usputs (lk.user, "*** BACK in mailbox\n");
+			(void) usputs (lk.user, "*** BACK in mailbox\n");
 			usflush (lk.user);
 			/* restart the mailbox process */
 			resume (up->owner);
 		}
 	}
 #endif
-	keywait (NULLCHAR, 1);
+	(void) keywait (NULLCHAR, 1);
 	freesession (lk.sp);
 	return 0;
 }

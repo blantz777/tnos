@@ -1,0 +1,67 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "ip_send" 3 "13 July 1996" "c2man ip.c" "TNOS Development Manual"
+.SH "NAME"
+ip_send \- Send an IP datagram.
+.SH "SYNOPSIS"
+.ft B
+int ip_send
+.br
+(
+.br
+	uint32 source,
+.br
+	uint32 dest,
+.br
+	int protocol,
+.br
+	int tos,
+.br
+	int ttl,
+.br
+	struct mbuf *bp,
+.br
+	int16 length,
+.br
+	int16 id,
+.br
+	int df
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "uint32 source"
+Source address.
+.TP
+.B "uint32 dest"
+Destination address.
+.TP
+.B "int protocol"
+Protocol.
+.TP
+.B "int tos"
+Type of service.
+.TP
+.B "int ttl"
+Time-to-live.
+.TP
+.B "struct mbuf *bp"
+Data portion of datagram.
+.TP
+.B "int16 length"
+Optional length of data portion.
+.TP
+.B "int16 id"
+Optional identification.
+.TP
+.B "int df"
+Don't-fragment flag.
+.SH "DESCRIPTION"
+Modeled after the example interface on p 32 of
+RFC 791.
+.SH "SEE ALSO"
+ip_recv(3),
+ipip_recv(3),
+raw_ip(3),
+del_ip(3)

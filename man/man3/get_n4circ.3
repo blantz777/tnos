@@ -1,0 +1,34 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "get_n4circ" 3 "6 July 1996" "c2man nr4subr.c" "TNOS Development Manual"
+.SH "NAME"
+get_n4circ \- Validate the index and id of a local circuit, returning the control
+.SH "SYNOPSIS"
+.ft B
+struct nr4cb *get_n4circ
+.br
+(
+.br
+	int theindex,
+.br
+	int id
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "int theindex"
+Local circuit index.
+.TP
+.B "int id"
+Local circuit id.
+.SH "DESCRIPTION"
+Block if it is valid, or NULLNR4CB if it is not.
+.SH "SEE ALSO"
+new_n4circ(3),
+init_nr4window(3),
+free_n4circ(3),
+match_n4circ(3),
+nr4between(3),
+nr4defaults(3),
+nr4valcb(3)

@@ -1,4 +1,3 @@
-#include <stdio.h>
 #ifdef MSDOS
 #include <conio.h>
 #include <dir.h>
@@ -6,10 +5,13 @@
 #include <io.h>
 #endif
 #include "global.h"
-#include "session.h"
-#include "config.h"
 #include "commands.h"
+#include "session.h"
 #include "timer.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: ssaver.c,v 1.9 1996/07/15 04:47:11 root Exp root $";
+#endif
 
 #ifdef SCREENSAVER
 extern unsigned char SCREENwidth, SCREENlength;

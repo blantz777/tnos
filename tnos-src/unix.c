@@ -11,16 +11,12 @@
    GCC 4.6.x that causes code in ding() to DEVOUR CPU time */
 
 
+#define J_FREE_HACK 1	/* this eliminates a compiler warning */
+#include "global.h"
+#include "ctype.h"
 #ifdef linux
 #undef IS_LITTLE_ENDIAN
 #endif
-#define J_FREE_HACK 1	/* this eliminates a compiler warning */
-#include <stdio.h>
-#ifdef __bsdi__
-#include <stdlib.h>
-#endif
-#include <ctype.h>
-#include <sys/types.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <signal.h>
@@ -39,6 +35,10 @@
 
 #ifdef NO_GETTOD
 #include <sys/timeb.h>
+#endif
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: unix.c,v 1.15 1996/07/06 14:27:10 root Exp root $";
 #endif
 
 #ifdef M_UNIX
@@ -178,7 +178,7 @@ char *buf;
 
 int16
 hash_ip(ipaddr)
-long ipaddr;
+uint32 ipaddr;
 {
 int h;
 
@@ -265,7 +265,7 @@ int waited = 0;
 	while (!(p = malloc(size)))	{
 		mspause (1000);
 		if (++waited > 30)
-			where_outta_here(1, "callocw");
+			where_outta_here(1, "mallocw");
 	}
 #ifdef LMCHECK
 	mwhash(p);
@@ -700,6 +700,9 @@ struct sigaction sa;
 #if 0
 	sigaction (SIGHUP, &sa, (struct sigaction *) 0);
 #endif
+	sa.sa_handler = SIG_IGN;
+	sa.sa_flags = 0;
+	sigaction (SIGWINCH, &sa, (struct sigaction *) 0);
 	if (!no_itimer)
 		init_tick();
 }

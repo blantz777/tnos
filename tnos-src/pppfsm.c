@@ -9,15 +9,18 @@
  *	Acknowledgements and correction history may be found in PPP.C
  */
 
-#include <stdio.h>
-#include <ctype.h>
 #include "global.h"
+#include "ctype.h"
 #include "mbuf.h"
 #include "iface.h"
 #include "ppp.h"
 #include "pppfsm.h"
 #include "ppplcp.h"
 #include "trace.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: pppfsm.c,v 1.7 1996/06/22 18:20:37 root Exp root $";
+#endif
 
 #ifdef PPP
 
@@ -660,7 +663,8 @@ void *vp;
 	case fsmACK_Sent:
 		if (fsm_p->retry > 0) {
 			fsm_sendreq(fsm_p);
-			fsm_p->state = fsmREQ_Sent;
+			if (fsm_p->state == fsmACK_Rcvd)
+ 				fsm_p->state = fsmREQ_Sent;
 		} else {
 			fsm_log(fsm_p, "Request retry exceeded");
 			fsm_reset(fsm_p);

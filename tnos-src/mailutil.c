@@ -2,20 +2,21 @@
  *	culled from other files to reduce unnecessary cross references.
  *	This material is believed to be in the public domain.
  */
-#include <stdio.h>
+#include "global.h"
+#include "ctype.h"
+#include "commands.h"
 #ifdef MSDOS
 #include <io.h>
 #endif
 #include <fcntl.h>
-#include <ctype.h>
-#include "global.h"
-#include "config.h"
 #include "socket.h"
 #include "mailutil.h"
 #include "smtp.h"
-#include "files.h"
 #include "hardware.h"
-#include "commands.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: mailutil.c,v 1.16 1996/07/20 04:02:00 root Exp root $";
+#endif
 
 extern int Rewritetrace;
 extern FILE *subdir_fopen __ARGS((char *name, const char *mode));
@@ -42,7 +43,7 @@ int trace;	/* to trace or not to trace */
 {
 int lines = 0;
 
-	while (recvline (s, buf, len) != -1) {
+	while (recvline (s, (unsigned char *) buf, len) != -1) {
 		register char *p = buf;
 
 		if (trace >= 4)
@@ -102,29 +103,29 @@ char from[256], to[256];
 			mfp = tmpfile();
 			if (!mfp)
 				return -1;
-			putc ('>', mfp);
+			(void) putc ('>', mfp);
 			first = 1;
 		} else if (!strncmp (buf, "From ", 5))	{
-			addlist (&cclist, to, 0, to);
-			fseek (mfp, 0L, 0);
+			(void) addlist (&cclist, to, 0, to);
+			fseek (mfp, 0L, 0);	/*lint !e668 */
 			pwait (NULL);		/* just to be nice to others */
 			if (to[0] && from[0])
 #if 0
-				mailit (mfp, from, cclist, NULLCHAR);
+				mailit (mfp, from, cclist, NULLCHAR, (char **)0);
 #else
-				queuejob (mfp, Hostname, cclist, from);
+				(void) queuejob (mfp, Hostname, cclist, from);	/*lint !e668 */
 #endif
 			del_list (cclist);
 			cclist = NULLLIST;
-			fclose (mfp);
+			fclose (mfp);		/*lint !e668 */
 			from[0] = 0;
 			to[0] = 0;
 			mfp = tmpfile();
 			if (!mfp)
 				return -1;
-			putc ('>', mfp);
+			(void) putc ('>', mfp);
 		}
-		fputs (buf, mfp);
+		fputs (buf, mfp);		/*lint !e668 */
 		
 
 		if (!from[0] && !strncmp ("From: ", buf, 6))	{
@@ -134,12 +135,12 @@ char from[256], to[256];
 				*cp = 0;
 		}
 	}
-	addlist (&cclist, to, 0, to);
-	fseek (mfp, 0L, 0);
+	(void) addlist (&cclist, to, 0, to);
+	fseek (mfp, 0L, 0);			/*lint !e668 */
 	pwait (NULL);		/* just to be nice to others */
 	if (to[0] && from[0])
-		queuejob (mfp, Hostname, cclist, from);
-	fclose (mfp);
+		(void) queuejob (mfp, Hostname, cclist, from);	/*lint !e668 */
+	fclose (mfp);						/*lint !e668 */
 
 	return 0;
 }
@@ -163,7 +164,7 @@ FILE *fp;
 
 	/* Try to create the lock file in an atomic operation */
 	sprintf (lockname, "%s/%s", dir, id);
-	nntp_name_expansion (lockname);
+	(void) nntp_name_expansion (lockname);
 	strcat (lockname, ".lck");
 
 	if (access (lockname, 0) == 0)
@@ -187,7 +188,7 @@ FILE *fp;
 
 
 /* remove mail lockfile */
-int
+void
 rmlock (dir, id)
 const char *dir;
 char *id;
@@ -195,9 +196,9 @@ char *id;
 char lockname[FILE_PATH_SIZE];
 
 	sprintf (lockname, "%s/%s", dir, id);
-	nntp_name_expansion (lockname);
+	(void) nntp_name_expansion (lockname);
 	strcat (lockname, ".lck");
-	return (unlink (lockname));
+	unlink (lockname);
 }
 
 
@@ -291,6 +292,8 @@ const char *Hdrs[] = {
 	"Path: ",
 	"X-BBS-Hold: ",
 	"X-Mail-Group: ",
+	"X-msgtype: ",
+	"X-BID: ",
 	NULLCHAR
 };
 
@@ -336,7 +339,7 @@ int recursionlevel;
 char *argv[10], buf[PLINELEN];
 register char *cp, *cp2, *retstr;
 register int cnt;
-register FILE *fp;
+register FILE *fp = NULLFILE;
 
 	if (recursionlevel > MAXREWRITERECURSION)	{
 		if (Rewritetrace)
@@ -347,7 +350,7 @@ register FILE *fp;
 	if ((fp = fopen (Rewritefile, READ_TEXT)) == NULLFILE)
 		return NULLCHAR;
 	memset ((char *)argv, 0, 10 * sizeof (char *));
-	while (fgets (buf, sizeof (buf), fp) != NULLCHAR) {
+	while (fp != NULLFILE && fgets (buf, sizeof (buf), fp) != NULLCHAR) {
 		pwait (NULL);
 		if(*buf == '#')		/* skip commented lines */
 			continue;
@@ -363,7 +366,7 @@ register FILE *fp;
 		while (*cp != '\0' && *cp != ' ' && *cp != '\t')
 			if (*cp == '$') {
 				if (isdigit (*(++cp)))
-					if (argv[*cp - '0'-1] != '\0')
+					if (argv[*cp - '0'-1] != '\0')	/*lint !e58 */
 						strcat (cp2, argv[*cp - '0'-1]);
 				if (*cp == 'h' || *cp == 'H') /* Our hostname */
 					strcat (cp2,Hostname);
@@ -377,6 +380,7 @@ register FILE *fp;
 		for (cnt=0; argv[cnt] != NULLCHAR; ++cnt)
 			free (argv[cnt]);
 		fclose (fp);
+		fp = NULLFILE;
 
 		if (Rewritetrace)
 			tcmdprintf ("Rewrite[%d]: %s->%s\n", recursionlevel, addr, retstr);
@@ -392,7 +396,8 @@ register FILE *fp;
 		}
 		return retstr;
 	}
-	fclose (fp);
+	if (fp != NULLFILE)
+		fclose (fp);
 	return NULLCHAR;
 }
 

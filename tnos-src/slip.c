@@ -7,19 +7,20 @@
  *			reflect changes to header compression calls
  *			revise status display
  */
-#include <stdio.h>
 #include "global.h"
-#include "config.h"
 #include "mbuf.h"
 #include "iface.h"
-#include "ip.h"
 #include "slhc.h"
 #include "asy.h"
 #include "slip.h"
 #include "trace.h"
 
-static struct mbuf *slip_decode __ARGS((struct slip *sp,unsigned char c));
-static struct mbuf *slip_encode __ARGS((struct mbuf *bp, int usecrc));
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: slip.c,v 1.12 1996/07/19 21:56:20 root Exp root $";
+#endif
+
+static struct mbuf *slip_decode __ARGS ((struct slip * sp, unsigned char c));
+static struct mbuf *slip_encode __ARGS ((struct mbuf * bp, int usecrc));
 
 /* Slip level control structure */
 struct slip Slip[ASY_MAX];
@@ -28,9 +29,9 @@ struct slip Slip[ASY_MAX];
 /* Send routine for point-to-point slip */
 int
 slip_send (bp, iface, gateway, prec, del, tput, rel)
-struct mbuf *bp;	/* Buffer to send */
-struct iface *iface;	/* Pointer to interface control block */
-int32 gateway OPTIONAL;	/* Ignored (SLIP is point-to-point) */
+struct mbuf *bp;		/* Buffer to send */
+struct iface *iface;		/* Pointer to interface control block */
+uint32 gateway OPTIONAL;	/* Ignored (SLIP is point-to-point) */
 int prec OPTIONAL;
 int del OPTIONAL;
 int tput OPTIONAL;
@@ -41,7 +42,7 @@ register struct slip *sp;
 int type;
 #endif
 
-	if (iface == NULLIF)	{
+	if (iface == NULLIF) {
 		free_p (bp);
 		return -1;
 	}
@@ -50,10 +51,10 @@ int type;
 	if (sp->escaped & SLIP_VJCOMPR) {
 		/* Attempt IP/ICP header compression */
 		type = slhc_compress (sp->slcomp, &bp, TRUE);
-		bp->data[0] |= type;
+		bp->data[0] |= uchar (type);
 	}
 #endif
-	return (*iface->raw)(iface,bp);
+	return (*iface->raw) (iface, bp);
 }
 
 
@@ -67,9 +68,10 @@ struct mbuf *bp1;
 struct slip *sp;
 
 	sp = &Slip[iface->xdev];
-	dump (iface, IF_TRACE_OUT, (unsigned)sp->type, bp);
+	if (sp->usecrc == 0 || sp->tracepoll == 1 || bp->cnt != 2 || *bp->data != 0x0e)
+		dump (iface, IF_TRACE_OUT, (unsigned) sp->type, bp);
 	iface->rawsndcnt++;
-	iface->lastsent = secclock();
+	iface->lastsent = secclock ();
 
 	if ((bp1 = slip_encode (bp, sp->usecrc)) == NULLBUF)
 		return -1;
@@ -90,12 +92,13 @@ int usecrc;
 struct mbuf *lbp;	/* Mbuf containing line-ready packet */
 register unsigned char *cp;
 int c, crc, done;
+struct mbuf **bpp = &bp;
 
 	/* Allocate output mbuf that's twice as long as the packet.
 	 * This is a worst-case guess (consider a packet full of FR_ENDs!)
 	 */
-	lbp = alloc_mbuf ((int16)((2 * len_p (bp)) + 3));
-	if (lbp == NULLBUF)	{
+	lbp = alloc_mbuf ((int16) ((2 * len_p (bp)) + 3));
+	if (lbp == NULLBUF) {
 		/* No space; drop */
 		free_p (bp);
 		return NULLBUF;
@@ -111,16 +114,16 @@ int c, crc, done;
 
 
 	/* Copy input to output, escaping special characters */
-	while(1)	{
-		c = PULLCHAR(&bp);
-		if (c == -1)	{	/* If we reached the end of the data */
+	while (1) {		/*lint !e716 !e774 */
+		c = PULLCHAR (bpp);
+		if (c == -1) {	/* If we reached the end of the data */
 			if (!usecrc)	/* and we don't use a CRC, */
 				break;	/* we're done... */
-			c = crc;	/* otherwise, encode the crc as well */
+			c = crc;/* otherwise, encode the crc as well */
 			done = 1;
-		} else			/* A regular data char, calculate crc */
+		} else		/* A regular data char, calculate crc */
 			crc ^= c;
-		switch (c)	{
+		switch (c) {
 			case FR_ESC:
 				*cp++ = FR_ESC;
 				*cp++ = T_FR_ESC;
@@ -130,69 +133,73 @@ int c, crc, done;
 				*cp++ = T_FR_END;
 				break;
 			default:
-				*cp++ = c;
+				*cp++ = uchar (c);
 		}
 		if (done)
 			break;
 	}
 	*cp++ = FR_END;
-	lbp->cnt = cp - lbp->data;
+	lbp->cnt = (int16) (cp - lbp->data);
 	return lbp;
 }
 
 
+/*lint -esym(18,slip_decode) */
 /* Process incoming bytes in SLIP format
  * When a buffer is complete, return it; otherwise NULLBUF
  */
-static
-struct mbuf *
+static struct mbuf *
 slip_decode (sp, c)
 register struct slip *sp;
 unsigned char c;		/* Incoming character */
 {
-struct mbuf *bp, *bp1;
-
-	switch (uchar (c))	{
-	    case FR_END:
-		bp = sp->rbp_head;
-		sp->rbp_head = NULLBUF;
+struct mbuf *bp;
 #ifdef POLLEDKISS
-		if (sp->polled)	{
-			sp->rx = 0;
-			psignal (&sp->rx, 1); /* tell the poller we're done */
-		}
-		if (sp->usecrc)	{
-			if (bp)	{
-				/* Check the crc. After an ex-or of data and checksum
+struct mbuf *bp1;
+#endif
+
+	switch (uchar (c)) {
+		case FR_END:
+			bp = sp->rbp_head;
+			sp->rbp_head = NULLBUF;
+#ifdef POLLEDKISS
+			if (sp->polled) {
+				sp->rx = 0;
+				psignal (&sp->rx, 1);	/* tell the poller we're done */
+			}
+			if (sp->usecrc) {
+				if (bp) {
+					/* Check the crc. After an ex-or of data and checksum
 				 * the result should be 0 - WG7J
 				 */
-				if (sp->rxcrc)	{
-					free_p (bp);
-					bp = NULLBUF;
-				}
-				/* If valid, delete the crc byte from the data */
-				/* If the length of the last mbuf in chain becomes
-				 * zero, we must delete it. Otherwise upper level code
-				 * thinks we lost connection - OH2BNS
-				 */
-				else if (--sp->rbp_tail->cnt == 0)	{
-					for (bp1 = bp; bp1->next->cnt != 0; bp1 = bp1->next)
-						;
-					free_p (bp1->next);
-					bp1->next = NULLBUF;
+					if (sp->rxcrc) {
+						free_p (bp);
+						bp = NULLBUF;
+					}
+					/* If valid, delete the crc byte from the data */
+					/* If the length of the last mbuf in chain becomes
+					 * zero, we must delete it. Otherwise upper level code
+					 * thinks we lost connection - OH2BNS
+					 */
+					else if (--sp->rbp_tail->cnt == 0) {
+						for (bp1 = bp; bp1->next->cnt != 0; bp1 = bp1->next) ;
+						free_p (bp1->next);
+						bp1->next = NULLBUF;
+					}
 				}
 			}
-		}
 #endif
-		return bp;	/* Will be NULLBUF if empty frame */
-	    case FR_ESC:
-		sp->escaped |= SLIP_FLAG;
-		return NULLBUF;
+			return bp;	/* Will be NULLBUF if empty frame */
+		case FR_ESC:
+			sp->escaped |= SLIP_FLAG;
+			return NULLBUF;
+		default:
+			break;
 	}
-	if (sp->escaped & SLIP_FLAG)	{
+	if (sp->escaped & SLIP_FLAG) {
 		/* Translate 2-char escape sequence back to original char */
 		sp->escaped &= ~SLIP_FLAG;
-		switch (uchar (c))	{
+		switch (uchar (c)) {
 			case T_FR_ESC:
 				c = FR_ESC;
 				break;
@@ -207,38 +214,38 @@ struct mbuf *bp, *bp1;
 	/* We reach here with a character for the buffer;
 	 * make sure there's space for it
 	 */
-	if (sp->rbp_head == NULLBUF)	{
+	if (sp->rbp_head == NULLBUF) {
 		/* Allocate first mbuf for new packet */
 		if ((sp->rbp_tail = sp->rbp_head = alloc_mbuf (SLIP_ALLOC)) == NULLBUF)
-			return NULLBUF; /* No memory, drop */
-		sp->rcp = sp->rbp_head->data;
+			return NULLBUF;	/* No memory, drop */
+		sp->rcp = (char *) sp->rbp_head->data;
 #ifdef POLLEDKISS
 		/* If polled kiss, signal poller that we are receiving a packet */
 		if (sp->polled)
 			sp->rx = 1;
-		if (sp->usecrc)  /* clear the crc - WG7J */
+		if (sp->usecrc)	/* clear the crc - WG7J */
 			sp->rxcrc = 0;
 #endif
-	} else if (sp->rbp_tail->cnt == SLIP_ALLOC)	{
+	} else if (sp->rbp_tail->cnt == SLIP_ALLOC) {
 		/* Current mbuf is full; link in another */
-		if ((sp->rbp_tail->next = alloc_mbuf (SLIP_ALLOC)) == NULLBUF)	{
+		if ((sp->rbp_tail->next = alloc_mbuf (SLIP_ALLOC)) == NULLBUF) {
 			/* No memory, drop whole thing */
 			free_p (sp->rbp_head);
 			sp->rbp_head = NULLBUF;
 			return NULLBUF;
 		}
 		sp->rbp_tail = sp->rbp_tail->next;
-		sp->rcp = sp->rbp_tail->data;
+		sp->rcp = (char *) sp->rbp_tail->data;
 	}
 	/* Store the character, increment fragment and total
 	 * byte counts
 	 */
-	*sp->rcp++ = c;
+	*sp->rcp++ = (char) c;
 	sp->rbp_tail->cnt++;
 #ifdef POLLEDKISS
 	/* If this interface uses CRC, adjust the crc */
 	if (sp->usecrc)
-		sp->rxcrc ^= c;
+		sp->rxcrc ^= (char) c;
 #endif
 	return NULLBUF;
 }
@@ -246,7 +253,7 @@ struct mbuf *bp, *bp1;
 
 /* Process SLIP line input */
 void
-asy_rx(xdev,p1,p2)
+asy_rx (xdev, p1, p2)
 int xdev;
 void *p1 OPTIONAL;
 void *p2 OPTIONAL;
@@ -260,7 +267,7 @@ int cdev;
 	cdev = sp->iface->dev;
 
 	while ((c = sp->get (cdev)) != -1) {
-		if ((bp = slip_decode (sp, (char)c)) == NULLBUF)
+		if ((bp = slip_decode (sp, uchar(c))) == NULLBUF)
 			continue;	/* More to come */
 #ifdef VJCOMPRESS
 		if (sp->iface->trace & IF_TRACE_RAW)
@@ -268,14 +275,14 @@ int cdev;
 
 		if (sp->escaped & SLIP_VJCOMPR) {
 			if ((c = bp->data[0]) & SL_TYPE_COMPRESSED_TCP) {
-				if ( slhc_uncompress (sp->slcomp, &bp) <= 0 ) {
+				if (slhc_uncompress (sp->slcomp, &bp) <= 0) {
 					free_p (bp);
 					sp->errors++;
 					continue;
 				}
 			} else if (c >= SL_TYPE_UNCOMPRESSED_TCP) {
 				bp->data[0] &= 0x4f;
-				if (slhc_remember (sp->slcomp, &bp) <= 0 ) {
+				if (slhc_remember (sp->slcomp, &bp) <= 0) {
 					free_p (bp);
 					sp->errors++;
 					continue;
@@ -283,7 +290,7 @@ int cdev;
 			}
 		}
 #endif
-		if (net_route (sp->iface, sp->type, bp) != 0 ) {
+		if (net_route (sp->iface, sp->type, bp) != 0) {
 			free_p (bp);
 			bp = 0;
 		}
@@ -296,7 +303,7 @@ int cdev;
 
 /* Show serial line status */
 void
-slip_status(iface)
+slip_status (iface)
 struct iface *iface;
 {
 struct slip *sp;
@@ -314,10 +321,8 @@ struct slip *sp;
 #ifdef VJCOMPRESS
 	slhc_i_status (sp->slcomp);
 #endif
-	tprintf ("  OUT:  %lu pkts\n", iface->rawsndcnt);
+	tprintf ("  OUT:   %lu pkts\n", iface->rawsndcnt);
 #ifdef VJCOMPRESS
 	slhc_o_status (sp->slcomp);
 #endif
 }
-
-

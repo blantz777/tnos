@@ -1,9 +1,12 @@
 #include "global.h"
-#include "cmdparse.h"
 #include "commands.h"
 #include "socket.h"
 
-#ifdef UNIX
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: sounds.c,v 1.7 1996/07/19 00:46:20 root Exp root $";
+#endif
+
+#ifdef SOUNDS
 struct sounds {
 	const char *name;		/* name of the sound */
 	char *cmd;			/* command to be executed to produce the sound */
@@ -177,7 +180,7 @@ const char *name;
 {
 struct sounds *s;
 
-	s = calloc (1, sizeof(struct sounds));
+	s = callocw (1, sizeof(struct sounds));
 	s->next = snds;
 	snds = s;
 	s->name = strdup (name);
@@ -197,7 +200,7 @@ struct sounds *s;
 			return 0;
 		buf = malloc (strlen(s->cmd) + 18);
 		sprintf (buf, "(%s &) 2>/dev/null", s->cmd);
-		system (buf);
+		(void) system (buf);
 		return 1;
 	} else
 		return 0;
@@ -221,4 +224,4 @@ char **sound;
 	return 0;
 }
 
-#endif /* UNIX */
+#endif /* SOUNDS */

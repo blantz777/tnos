@@ -41,7 +41,7 @@ struct iface;			/* forward declaration for gcc */
 
 struct iftype {
 	const char *name;	/* Name of encapsulation technique */
-    int (*send) __ARGS((struct mbuf *,struct iface *,int32,int,int,int,int));
+    int (*send) __ARGS((struct mbuf *,struct iface *,uint32,int,int,int,int));
 				/* Routine to send an IP datagram */
 	int (*output) __ARGS((struct iface *,const char *,char *,int16,struct mbuf *));
 				/* Routine to send link packet */
@@ -60,11 +60,11 @@ extern struct iftype Iftypes[];
 struct iface {
 	struct iface *next;	/* Linked list pointer */
 	const char *name;	/* Ascii string with interface name */
-    char *descr;    /* Description of interface */
+	char *descr;		/* Description of interface */
 
-	int32 addr;		/* IP address */
-	int32 broadcast;	/* Broadcast address */
-	int32 netmask;		/* Network mask */
+	uint32 addr;		/* IP address */
+	uint32 broadcast;	/* Broadcast address */
+	uint32 netmask;		/* Network mask */
   
 	int16 mtu;		/* Maximum transmission unit size */
         /*  
@@ -74,26 +74,26 @@ struct iface {
         **      some interfaces are of higher quality than others.
         **
         */
-    int iface_metric;
+	int iface_metric;
 
 	int32 flags;		/* Configuration flags */
-#define DATAGRAM_MODE   0L   /* Send datagrams in raw link frames */
-#define CONNECT_MODE    1L   /* Send datagrams in connected mode */
-#define IS_NR_IFACE     2L   /* Activated for NET/ROM - WG7J */
-#define NR_VERBOSE      4L   /* NET/ROM broadcast is verbose - WG7J */
-#define IS_CONV_IFACE   8L   /* Activated for conference call access - WG7J */
-#define AX25_BEACON     16L  /* Broadcast AX.25 beacons */
-#define MAIL_BEACON     32L  /* Send MAIL beacons */
-#define HIDE_PORT       64L  /* Don't show port in mbox P command */
-#define AX25_DIGI       128L /* Allow digipeating */
-#define ARP_EAVESDROP   256L /* Listen to ARP replies */
-#define ARP_KEEPALIVE   512L /* Keep arp entries alive after timeout */
-#define LOG_AXHEARD    1024L /* Do ax.25 heard logging on this interface */
-#define LOG_IPHEARD    2048L /* Do IP heard logging on this interface */
-#define NO_AX25        4096L /* No ax.25 mbox connections on this port */
-#define BBS_ONLY       8192L /* BBS's only in mbox via this port */
-#define USERS_ONLY     16384L /* Users only on this port */
-#define SYSOP_ONLY     32768L /* Sysops only on this port */
+#define DATAGRAM_MODE   0L	/* Send datagrams in raw link frames */
+#define CONNECT_MODE    1L	/* Send datagrams in connected mode */
+#define IS_NR_IFACE     2L	/* Activated for NET/ROM - WG7J */
+#define NR_VERBOSE      4L	/* NET/ROM broadcast is verbose - WG7J */
+#define IS_CONV_IFACE   8L	/* Activated for conference call access - WG7J */
+#define AX25_BEACON     16L	/* Broadcast AX.25 beacons */
+#define MAIL_BEACON     32L	/* Send MAIL beacons */
+#define HIDE_PORT       64L	/* Don't show port in PBBS P command */
+#define AX25_DIGI       128L	/* Allow digipeating */
+#define ARP_EAVESDROP   256L	/* Listen to ARP replies */
+#define ARP_KEEPALIVE   512L	/* Keep arp entries alive after timeout */
+#define LOG_AXHEARD    1024L	/* Do ax.25 heard logging on this interface */
+#define LOG_IPHEARD    2048L	/* Do IP heard logging on this interface */
+#define NO_AX25        4096L	/* No ax.25 PBBS connections on this port */
+#define BBS_ONLY       8192L	/* BBS's only in PBBS via this port */
+#define USERS_ONLY     16384L	/* Users only on this port */
+#define SYSOP_ONLY     32768L	/* Sysops only on this port */
 
 #ifdef NETROM
 	int quality;            /* Netrom interface quality */
@@ -142,13 +142,13 @@ struct iface {
 	int port;		/* Sub port for multy port kiss */
 	struct iftype *iftype;	/* Pointer to appropriate iftype entry */
 
-			/* Encapsulate an IP datagram */
-	int (*send) __ARGS((struct mbuf *,struct iface *,int32,int,int,int,int));
-			/* Encapsulate any link packet */
+				/* Encapsulate an IP datagram */
+	int (*send) __ARGS((struct mbuf *,struct iface *,uint32,int,int,int,int));
+				/* Encapsulate any link packet */
 	int (*output) __ARGS((struct iface *,const char *,char *,int16,struct mbuf *));
-			/* Send raw packet */
+				/* Send raw packet */
 	int (*raw)		__ARGS((struct iface *,struct mbuf *));
-			/* Display status */
+				/* Display status */
 	void (*show)		__ARGS((struct iface *));
 
 	int (*discard)		__ARGS((struct iface *,struct mbuf *));
@@ -176,7 +176,7 @@ struct phdr {
 /* Header put on front of each packet sent to an interface */
 struct qhdr {
 	char tos;
-	int32 gateway;
+	uint32 gateway;
 };
    
 extern char Noipaddr[];
@@ -184,13 +184,13 @@ extern struct mbuf *Hopper;
 
 /* In iface.c: */
 struct iface *if_lookup __ARGS((const char *name));
-struct iface *ismyaddr __ARGS((int32 addr));
+struct iface *ismyaddr __ARGS((uint32 addr));
 int if_detach __ARGS((struct iface *ifp));
 int setencap __ARGS((struct iface *ifp,const char *mode));
 char *if_name __ARGS((struct iface *ifp,const char *comment));
 int bitbucket __ARGS((struct iface *ifp,struct mbuf *bp));
 int dosetflag __ARGS((int argc,char *argv[],void *p,int flagtoset, int AX25only));
-int mask2width __ARGS((int32 mask));         /* Added N0POY, for rip code */
+int mask2width __ARGS((uint32 mask));         /* Added N0POY, for rip code */
 
 /* In config.c: */
 int net_route __ARGS((struct iface *ifp,int type,struct mbuf *bp));

@@ -45,6 +45,10 @@
 #include "samapi.h"
 
 
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: samlib.c,v 1.4 1996/06/22 18:20:37 root Exp root $";
+#endif
+
 int SamMuxid = DEFAULT_SAMMUX;
 int SamCountry = 0;				/* 0 == USA, 1 == Canada */
 

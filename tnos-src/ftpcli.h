@@ -2,7 +2,10 @@
 #ifndef _FTPCLI_H
 #define _FTPCLI_H
 
+#ifndef _STDIO_H_
+#define _STDIO_H_	1
 #include <stdio.h>
+#endif
 
 #ifndef _FTP_H
 #include "ftp.h"
@@ -16,6 +19,7 @@
 #include "dirutil.h"
 #endif
 
+#undef LINELEN
 #define LINELEN 256             /* Length of user command buffer */
 
 #ifndef CTLZ

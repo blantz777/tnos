@@ -1,14 +1,22 @@
 #ifndef _LZHUF_H
 #define _LZHUF_H
 
+#ifdef MSDOS
+#include "hardware.h"
+#endif
+
+#ifndef _MAILBOX_H
 #include "mailbox.h"
+#endif
 /* Defines for the ax.25 mailbox facility */
 
+#ifndef _GLOBAL_H
 #include "global.h"
+#endif
 
-#ifdef FBBCMP
-#define FBBerror(x,y) {tprintf("*** Protocole Error (%d)\n", x);}
-typedef unsigned char uchar;
+#if defined(FBBCMP) || defined(XFWD)
+extern void FBBerror __ARGS((int x, int y, struct mbx *m));
+typedef unsigned char uchar;		/*lint !e123 */
 
 #define SOH    1
 #define STX    2
@@ -70,5 +78,7 @@ int send_yapp(struct fwd *, char *, char *);
 int recv_yapp(struct fwd *);
 void AllocDataBuffers(struct fwd *);
 void FreeDataBuffers(struct fwd *);
+int recv_lzhuf (struct fwd *f, int msgsize, int16 *newchecksum);
+int send_lzhuf (struct fwd *f, char *txtFileName);
 #endif
 #endif

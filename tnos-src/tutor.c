@@ -1,19 +1,15 @@
 #ifndef STANDALONE
-#include <stdio.h>
+#include "global.h"
+#include "ctype.h"
 #ifdef MSDOS
 #include <dir.h>
 #include <dos.h>
 #include <io.h>
-#else
-#include <errno.h>
 #endif
 #define SKIP_HACK 1	/* a quick hack to get around a compiler warning */
-#include <ctype.h>
-#include <stdlib.h>
-#include <string.h>
+#include "commands.h"
+#include <errno.h>
 #include <time.h>
-#include "config.h"
-#include "global.h"
 #include "files.h"
 #include "mailbox.h"
 #include "socket.h"
@@ -21,10 +17,8 @@
 #include "ax25.h"
 #include "session.h"
 #include "dirutil.h"
-#include "cmdparse.h"
 #include "usock.h"
 #include "pktdrvr.h"
-#include "commands.h"
 #include "color.h"
 #include "x.h"
 #include "sql.h"
@@ -33,6 +27,10 @@ void *_malloc __ARGS((unsigned nb));
 #endif
 #endif
 
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: tutor.c,v 1.17 1996/06/22 22:45:24 root Exp root $";
+#endif
 
 struct world	{
 	int mode;
@@ -82,6 +80,9 @@ static void mytprintf __ARGS((struct world *here,const unsigned char *str));
 static void mygets __ARGS((char *buf,int size,struct world *here));
 #else
 void mygets __ARGS((char *buf, int size, struct world *here));
+#endif
+#ifdef SQL
+static void expand_buf __ARGS((char *buf,struct world *here));
 #endif
 static char *nextarg __ARGS((char *cp,long *i));
 static char *nextnum __ARGS((char *cp,int defval,struct world *here,long *i));
@@ -561,6 +562,28 @@ time_t tm;
 }
 
 
+#ifdef SQL
+static void
+expand_buf (buf, here)
+char *buf;
+struct world *here;
+{
+char *cp, *put;
+char newbuf[256];
+
+	cp = buf;
+	newbuf[0] = 0;
+	while (*cp)	{
+		cp = getnext (cp, &put, here);
+		strcat (newbuf, put);
+		free (put);
+		cp++;
+	}
+	strcpy (buf, newbuf);
+}
+#endif
+
+
 static void
 process (here)
 struct world *here;
@@ -869,6 +892,8 @@ another:		case 'y':	/* on yes, goto label */
 						/* sql query */
 						cp = skipnonwhite (cp);
 						cp = skipwhite (cp);
+						expand_buf (cp, here);
+						usflush(Curproc->output);
 						sql_query (cp);
 					} else
 #endif
@@ -1103,11 +1128,19 @@ struct ffblk ff;
 				tprintf ("    %2d", here->maxselect);
 				mycolorchange (here, "07", here->last);
 				tprintf (" -  %s", cp);
-				}
-			} while (findnext(&ff) == 0);
+			}
+			if (here->maxselect == 100)
+				break;
+		} while (findnext(&ff) == 0);
 	}
 }
 
+
+#ifdef MSDOS
+#define SUBDIRSIZE 8
+#else
+#define SUBDIRSIZE 256
+#endif
 
 void
 #ifndef STANDALONE
@@ -1121,7 +1154,7 @@ char *call;
 int mode, color, ip;
 #endif
 {
-char selection[10], filename[80], *cp;
+char selection[SUBDIRSIZE + 2], filename[80], *cp;
 int k, sel, inited = 0;
 struct world here;
 #ifndef STANDALONE
@@ -1219,7 +1252,7 @@ char tmp[AXBUF];
 		cp = filename;
 		if (*cp == '~')		{	/* Yep! Sub-directory time! */
 			cp = skipwhite (++cp);
-			for (k = 0; k < 8 && *cp && cp[k] != '\t' && cp[k] != ' '; k++)
+			for (k = 0; k < SUBDIRSIZE && *cp && cp[k] != '\t' && cp[k] != ' '; k++)
 				selection[k] = cp[k];
 			selection[k++] = '/';
 			selection[k] = 0;
@@ -1499,6 +1532,7 @@ long startat;
 FILE *out;
 char const *args[2];
 int oldin, oldout;
+int skiptoblank = 0;
 
 	parseheader (fp, realfrom, subject, NULLCHAR, NULLCHAR, buf, &startat);
 	cp = strchr(realfrom, '@');
@@ -1508,8 +1542,16 @@ int oldin, oldout;
 	out = fopen (buf, "w");
 	fprintf (out, "[%s]\n", realfrom);
 	fseek(fp, startat, SEEK_SET);
-	while(fgets(buf,512,fp) != NULLCHAR)
-		fputs (buf, out);
+	while(fgets(buf,512,fp) != NULLCHAR)	{
+		if (!strncmp ("Message-Id: ", buf, 12))
+			skiptoblank = 1;
+		else	{
+			if (skiptoblank && buf[0] == '\n')
+				skiptoblank = 0;
+			else if (!skiptoblank)
+				fputs (buf, out);
+		}
+	}
 	fclose (out);
 	numCalling = 1;
 	argsCalling = args;

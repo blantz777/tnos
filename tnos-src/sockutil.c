@@ -2,17 +2,19 @@
  * Copyright 1991 Phil Karn, KA9Q
  */
 #include "global.h"
-#ifdef UNIX
-#include <errno.h>
-#endif
 #include "mbuf.h"
 #include "netuser.h"
-#include "socket.h"
 #include "usock.h"
-#include "lapb.h"
-#include "tcp.h"
-#include "nr4.h"
-#include "config.h"
+#ifdef MSDOS
+#include "hardware.h"
+#endif
+#ifdef BSD
+#include <errno.h>
+#endif
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: sockutil.c,v 1.11 1996/07/21 23:54:49 root Exp root $";
+#endif
 
 /* Convert a socket (address + port) to an ascii string of the form
  * aaa.aaa.aaa.aaa:ppppp
@@ -40,21 +42,23 @@ void *p;	/* Pointer to structure to decode */
 		break;
 #ifdef	AX25
 	case AF_AX25:
-		pax25(tmp,sp.ax->ax25_addr);
+		(void) pax25(tmp,sp.ax->ax25_addr);
 		if(strlen(sp.ax->iface) != 0)
-            sprintf(buf,"%s on port %s",tmp,sp.ax->iface);
+			sprintf(buf,"%s on port %s",tmp,sp.ax->iface);
 		else
 			strcpy(buf,tmp);
 		break;
 #endif
 #ifdef	NETROM
 	case AF_NETROM:
-		pax25(tmp,sp.nr->nr_addr.user);
+		(void) pax25(tmp,sp.nr->nr_addr.user);
 		sprintf(buf,"%s @ ",tmp);
-		pax25(tmp,sp.nr->nr_addr.node);
+		(void) pax25(tmp,sp.nr->nr_addr.node);
 		strcat(buf,tmp);
 		break;
 #endif
+	default:
+		break;
 	}
 	return buf;
 }

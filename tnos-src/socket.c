@@ -3,19 +3,15 @@
  *
  * Copyright 1991 Phil Karn, KA9Q
  */
-#include <stdio.h>
+#include "global.h"
 #include <time.h>
 #ifdef  __STDC__
 #include <stdarg.h>
 #endif
-#ifdef UNIX
 #include <errno.h>
-#endif
 #ifdef MSDOS
 #include <dos.h>
 #endif
-#include "global.h"
-#include "config.h"
 #include "mbuf.h"
 #include "netuser.h"
 #include "timer.h"
@@ -31,6 +27,10 @@
 #include "lzw.h"
 #include "usock.h"
 #include "socket.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: socket.c,v 1.15 1996/06/22 18:20:37 root Exp root $";
+#endif
 
 /* In connect(), accept() and recv_mbuf()
  * the noblock options have been removed, since they never occur anyway.
@@ -294,8 +294,10 @@ int namelen;	/* Length of name */
 		local.in = (struct sockaddr_in *)up->name;
 		lsock.address = local.in->sin_addr.s_addr;
 		lsock.port = local.in->sin_port;
-		up->cb.udp = open_udp(&lsock,s_urcall);
-		up->cb.udp->user = s;
+		if ((up->cb.udp = open_udp(&lsock,s_urcall)) != NULLUDP)
+			up->cb.udp->user = s;
+		else
+			return -1;
 		break;
 #ifdef  notdef
 	case TYPE_AX25UI:
@@ -638,9 +640,13 @@ int *peernamelen;	/* Length of peer name */
 		*peernamelen = min(up->peernamelen,*peernamelen);
 		memcpy(peername,up->peername,(size_t)*peernamelen);
 	}
-    /* set the time this was created - WG7J */
-    up->created = time(NULL);
-    return i;
+	/* set the time this was created - WG7J */
+    	if (up == NULLUSOCK)	{
+		errno = EBADF;
+		return -1;
+	}
+	up->created = time(NULL);
+	return i;
 }
 /* Low-level receive routine. Passes mbuf back to user; more efficient than
  * higher-level functions recv() and recvfrom(). Datagram sockets ignore
@@ -654,260 +660,247 @@ int flags OPTIONAL;	/* Unused; will control out-of-band data, etc */
 char *from;		/* Peer address (only for datagrams) */
 int *fromlen;		/* Length of peer address */
 {
-	register struct usock *up;
-	int cnt;
-	union cb cb;
-	struct socket fsocket;
+register struct usock *up;
+int cnt;
+union cb cb;
+struct socket fsocket;
 #ifdef	NETROM
-	struct nr3hdr n3hdr;
+struct nr3hdr n3hdr;
 #endif
-	union sp remote;
-	struct ip ip;
-	struct mbuf *bp;
+union sp remote;
+struct ip ip;
+struct mbuf *bp;
 
-	if((up = itop(s)) == NULLUSOCK){
+	if ((up = itop(s)) == NULLUSOCK)	{
 		errno = EBADF;
 		return -1;
 	}
-	if(up->ibuf != NULLBUF){
+	if (up->ibuf != NULLBUF)	{
 		/* Return input buffer */
-		cnt = len_p(up->ibuf);
-		if(bpp != NULLBUFP)
+		cnt = len_p (up->ibuf);
+		if (bpp != NULLBUFP)
 			*bpp = up->ibuf;
 		else
-			free_p(up->ibuf);
+			free_p (up->ibuf);
 		up->ibuf = NULLBUF;		
 		return cnt;
 	}
 #ifdef __GNUC__
 	cnt = 0;	/* silence warning */
 #endif
-	switch(up->type){
-	case TYPE_LOCAL_STREAM:
-	case TYPE_LOCAL_DGRAM:
-		while(up->cb.local != NULLLOC && up->cb.local->q == NULLBUF
-		      && up->cb.local->peer != NULLUSOCK){
+	switch (up->type)	{
+		case TYPE_LOCAL_STREAM:
+		case TYPE_LOCAL_DGRAM:
+			while(up->cb.local != NULLLOC && up->cb.local->q == NULLBUF
+			    && up->cb.local->peer != NULLUSOCK)	{
 #ifdef useblock
-            if(up->noblock & SOCK_NORXBLOCK){
-				errno = EWOULDBLOCK;
-				return -1;
-            } else
+				if (up->noblock & SOCK_NORXBLOCK)	{
+					errno = EWOULDBLOCK;
+					return -1;
+				} else
 #endif
-                if((errno = pwait(up)) != 0){
+				if ((errno = pwait (up)) != 0)
+					return -1;
+			}
+			if (up->cb.local == NULLLOC)	{
+				errno = EBADF;
 				return -1;
 			}
-		}
-		if(up->cb.local == NULLLOC){
-			errno = EBADF;
-			return -1;
-		}
-		if(up->cb.local->q == NULLBUF &&
-		   up->cb.local->peer == NULLUSOCK){
-			errno = ENOTCONN;
-			return -1;
-		}
-		/* For datagram sockets, this will return the
-		 * first packet on the queue. For stream sockets,
-		 * this will return everything.
-		 */
-		bp = dequeue(&up->cb.local->q);
-		if(up->cb.local->q == NULLBUF
-		 && (up->cb.local->flags & LOC_SHUTDOWN))
-			close_s(s);
-		psignal(up,0);
-		cnt = len_p(bp);
-		break;
-	case TYPE_TCP:
-		while((cb.tcb = up->cb.tcb) != NULLTCB
-		 && cb.tcb->r_upcall != trdiscard
-                 && (cnt = recv_tcp(cb.tcb,&bp,(int16)0)) == -1){
-#ifdef useblock
-            if(up->noblock & SOCK_NORXBLOCK){
-				errno = EWOULDBLOCK;
-				return -1;
-            } else
-#endif
-                if((errno = pwait(up)) != 0){
+			if(up->cb.local->q == NULLBUF && up->cb.local->peer == NULLUSOCK)	{
+				errno = ENOTCONN;
 				return -1;
 			}
-		}
-		if(cb.tcb == NULLTCB){
-			/* Connection went away */
-			errno = ENOTCONN;
-			return -1;
-		} else if(cb.tcb->r_upcall == trdiscard){
-			/* Receive shutdown has been done */
-			errno = ENOTCONN;	/* CHANGE */
-			return -1;
-		}
-		break;
-	case TYPE_UDP:
-		while((cb.udp = up->cb.udp) != NULLUDP
-		&& (cnt = recv_udp(cb.udp,&fsocket,&bp)) == -1){
+			/* For datagram sockets, this will return the
+			 * first packet on the queue. For stream sockets,
+			 * this will return everything.
+			 */
+			bp = dequeue (&up->cb.local->q);
+			if (up->cb.local->q == NULLBUF && (up->cb.local->flags & LOC_SHUTDOWN))
+				close_s (s);
+			psignal (up, 0);
+			cnt = len_p (bp);
+			break;
+		case TYPE_TCP:
+			while ((cb.tcb = up->cb.tcb) != NULLTCB
+			    && cb.tcb->r_upcall != trdiscard
+			    && (cnt = recv_tcp(cb.tcb,&bp,(int16)0)) == -1)	{
 #ifdef useblock
-            if(up->noblock & SOCK_NORXBLOCK){
-				errno = EWOULDBLOCK;
-				return -1;
-            } else
+				if (up->noblock & SOCK_NORXBLOCK)	{
+					errno = EWOULDBLOCK;
+					return -1;
+				} else
 #endif
-                if((errno = pwait(up)) != 0){
+			if((errno = pwait(up)) != 0)
 				return -1;
 			}
-		}
-		if(cb.udp == NULLUDP){
-			/* Connection went away */
-			errno = ENOTCONN;
-			return -1;
-		}
-		if(from != NULLCHAR && fromlen != (int *)NULL && *fromlen >= (int) SOCKSIZE){
-			remote.in = (struct sockaddr_in *)from;
-			remote.in->sin_family = AF_INET;
-			remote.in->sin_addr.s_addr = fsocket.address;
-			remote.in->sin_port = fsocket.port;
-			*fromlen = SOCKSIZE;
-		}
-		break;
-	case TYPE_RAW:
-		while((cb.rip = up->cb.rip) != NULLRIP
-		 && cb.rip->rcvq == NULLBUF){
-#ifdef useblock
-            if(up->noblock & SOCK_NORXBLOCK){
-				errno = EWOULDBLOCK;
+			if (cb.tcb == NULLTCB)	{
+				/* Connection went away */
+				errno = ENOTCONN;
 				return -1;
-            } else
-#endif
-                if((errno = pwait(up)) != 0){
+			} else if (cb.tcb->r_upcall == trdiscard)	{
+				/* Receive shutdown has been done */
+				errno = ENOTCONN;	/* CHANGE */
 				return -1;
 			}
-		}
-		if(cb.rip == NULLRIP){
-			/* Connection went away */
-			errno = ENOTCONN;
-			return -1;
-		}
-		bp = dequeue(&cb.rip->rcvq);
-		ntohip(&ip,&bp);
+			break;
+		case TYPE_UDP:
+			while ((cb.udp = up->cb.udp) != NULLUDP	&& (cnt = recv_udp(cb.udp,&fsocket,&bp)) == -1)	{
+#ifdef useblock
+				if (up->noblock & SOCK_NORXBLOCK)	{
+					errno = EWOULDBLOCK;
+					return -1;
+				} else
+#endif
+				if ((errno = pwait(up)) != 0)
+					return -1;
+			}
+			if (cb.udp == NULLUDP)	{
+				/* Connection went away */
+				errno = ENOTCONN;
+				return -1;
+			}
+			if (from != NULLCHAR && fromlen != (int *)NULL && *fromlen >= (int) SOCKSIZE)	{
+				remote.in = (struct sockaddr_in *)from;
+				remote.in->sin_family = AF_INET;
+				remote.in->sin_addr.s_addr = fsocket.address;
+				remote.in->sin_port = fsocket.port;
+				*fromlen = SOCKSIZE;
+			}
+			break;
+		case TYPE_RAW:
+			while ((cb.rip = up->cb.rip) != NULLRIP && cb.rip->rcvq == NULLBUF)	{
+#ifdef useblock
+				if(up->noblock & SOCK_NORXBLOCK){
+					errno = EWOULDBLOCK;
+					return -1;
+				} else
+#endif
+				if ((errno = pwait(up)) != 0)
+				return -1;
+			}
+			if (cb.rip == NULLRIP)	{
+				/* Connection went away */
+				errno = ENOTCONN;
+				return -1;
+			}
+			bp = dequeue (&cb.rip->rcvq);
+			ntohip (&ip, &bp);
 
-		cnt = len_p(bp);
-		if(from != NULLCHAR && fromlen != (int *)NULL && *fromlen >= (int)SOCKSIZE){
-			remote.in = (struct sockaddr_in *)from;
-			remote.in->sin_family = AF_INET;
-			remote.in->sin_addr.s_addr = ip.source;
-			remote.in->sin_port = 0;
-			*fromlen = SOCKSIZE;
-		}
-		break;
+			cnt = len_p (bp);
+			if (from != NULLCHAR && fromlen != (int *)NULL && *fromlen >= (int)SOCKSIZE)	{
+				remote.in = (struct sockaddr_in *)from;
+				remote.in->sin_family = AF_INET;
+				remote.in->sin_addr.s_addr = ip.source;
+				remote.in->sin_port = 0;
+				*fromlen = SOCKSIZE;
+			}
+			break;
 #ifdef	AX25
-	case TYPE_AX25I:
-		while((cb.ax25 = up->cb.ax25) != NULLAX25
-		 && (bp = recv_ax25(cb.ax25,(int16)0)) == NULLBUF){
+		case TYPE_AX25I:
+			while ((cb.ax25 = up->cb.ax25) != NULLAX25
+			    && (bp = recv_ax25(cb.ax25,(int16)0)) == NULLBUF)	{
 #ifdef useblock
-            if(up->noblock & SOCK_NORXBLOCK){
-				errno = EWOULDBLOCK;
-				return -1;
-            } else
+				if (up->noblock & SOCK_NORXBLOCK)	{
+					errno = EWOULDBLOCK;
+					return -1;
+				} else
 #endif
-                if((errno = pwait(up)) != 0){
+				if((errno = pwait(up)) != 0)
+					return -1;
+			}
+			if (cb.ax25 == NULLAX25)	{
+				/* Connection went away */
+				errno = ENOTCONN;
 				return -1;
 			}
-		}
-		if(cb.ax25 == NULLAX25){
-			/* Connection went away */
-			errno = ENOTCONN;
-			return -1;
-		}
-		cnt = bp->cnt;
-		break;
+			cnt = bp->cnt;
+			break;
 #ifdef notdef
-	case TYPE_AX25UI:
-		while(s == Axui_sock && Bcq == NULLBUF){
+		case TYPE_AX25UI:
+			while (s == Axui_sock && Bcq == NULLBUF)	{
 #ifdef useblock
-            if(up->noblock & SOCK_NORXBLOCK){
-				errno = EWOULDBLOCK;
-				return -1;
-            } else
+				if (up->noblock & SOCK_NORXBLOCK)	{
+					errno = EWOULDBLOCK;
+					return -1;
+				} else
 #endif
-                if((errno = pwait(&Bcq)) != 0){
+				if ((errno = pwait(&Bcq)) != 0)
 				return -1;
 			}
-		}
-		if(s != Axui_sock){
-			errno = ENOTCONN;
-			return -1;
-		}
-		bp = dequeue(&Bcq);
+			if (s != Axui_sock)	{
+				errno = ENOTCONN;
+				return -1;
+			}
+			bp = dequeue (&Bcq);
 
-		if(from != NULLCHAR && fromlen != NULLINT
-		   && *fromlen >= sizeof(struct sockaddr_ax)){
-			pullup(&bp,from,sizeof(struct sockaddr_ax));
-			*fromlen = sizeof(struct sockaddr_ax);
-		} else {
-			pullup(&bp,NULLCHAR,sizeof(struct sockaddr_ax));
-		}
-		cnt = len_p(bp);
-		break;
+			if (from != NULLCHAR && fromlen != NULLINT
+			    && *fromlen >= sizeof(struct sockaddr_ax))	{
+				pullup (&bp, from, sizeof(struct sockaddr_ax));
+				*fromlen = sizeof(struct sockaddr_ax);
+			} else
+				pullup (&bp, NULLCHAR, sizeof(struct sockaddr_ax));
+			cnt = len_p (bp);
+			break;
 #endif /* notdef */
 #endif /* ax25 */
 #ifdef NETROM
-	case TYPE_NETROML3:
-		while((cb.rnr = up->cb.rnr) != NULLRNR
-		 && cb.rnr->rcvq == NULLBUF){
+		case TYPE_NETROML3:
+			while ((cb.rnr = up->cb.rnr) != NULLRNR && cb.rnr->rcvq == NULLBUF)	{
 #ifdef useblock
-            if(up->noblock & SOCK_NORXBLOCK){
-				errno = EWOULDBLOCK;
-				return -1;
-            } else
+				if (up->noblock & SOCK_NORXBLOCK)	{
+					errno = EWOULDBLOCK;
+					return -1;
+				} else
 #endif
-                if((errno = pwait(up)) != 0){
+				if ((errno = pwait(up)) != 0)
+					return -1;
+			}
+			if (cb.rnr == NULLRNR)	{
+				/* Connection went away */
+				errno = ENOTCONN;
 				return -1;
 			}
-		}
-		if(cb.rnr == NULLRNR){
-			/* Connection went away */
-			errno = ENOTCONN;
-			return -1;
-		}
-		bp = dequeue(&cb.rnr->rcvq);
-		ntohnr3(&n3hdr,&bp);
-		cnt = len_p(bp);
-		if(from != NULLCHAR && fromlen != NULLINT
-		   && *fromlen >= (int)sizeof(struct sockaddr_nr)){
-			remote.nr = (struct sockaddr_nr *)from;
-			remote.nr->nr_family = AF_NETROM;
-			/* The callsign of the local user is not part of
-			   NET/ROM level 3, so that field is not used here */
-			memcpy(remote.nr->nr_addr.node,n3hdr.source,AXALEN);
-			*fromlen = sizeof(struct sockaddr_nr);
-		}
-		break;
-	case TYPE_NETROML4:
-		while((cb.nr4 = up->cb.nr4) != NULLNR4CB
-		 && (bp = recv_nr4(cb.nr4,(int16)0)) == NULLBUF){
+			bp = dequeue (&cb.rnr->rcvq);
+			ntohnr3 (&n3hdr, &bp);
+			cnt = len_p (bp);
+			if (from != NULLCHAR && fromlen != NULLINT
+			    && *fromlen >= (int)sizeof(struct sockaddr_nr)){
+				remote.nr = (struct sockaddr_nr *)from;
+				remote.nr->nr_family = AF_NETROM;
+				/* The callsign of the local user is not part of
+				   NET/ROM level 3, so that field is not used here */
+				memcpy (remote.nr->nr_addr.node, n3hdr.source, AXALEN);
+				*fromlen = sizeof(struct sockaddr_nr);
+			}
+			break;
+		case TYPE_NETROML4:
+			while ((cb.nr4 = up->cb.nr4) != NULLNR4CB && (bp = recv_nr4(cb.nr4,(int16)0)) == NULLBUF)	{
 #ifdef useblock
-            if(up->noblock & SOCK_NORXBLOCK){
-				errno = EWOULDBLOCK;
-				return -1;
-            } else
+				if (up->noblock & SOCK_NORXBLOCK)	{
+					errno = EWOULDBLOCK;
+					return -1;
+				} else
 #endif
-                if((errno = pwait(up)) != 0){
+				if ((errno = pwait(up)) != 0)
+					return -1;
+			}
+			if (cb.nr4 == NULLNR4CB)	{
+				/* Connection went away */
+				errno = ENOTCONN;
 				return -1;
 			}
-		}
-		if(cb.nr4 == NULLNR4CB){
-			/* Connection went away */
-			errno = ENOTCONN;
-			return -1;
-		}
-		cnt = bp->cnt;
-		break;
+			cnt = bp->cnt;
+			break;
 #endif
 	}
-	if(bpp != NULLBUFP)
+	if (bpp != NULLBUFP)
 		*bpp = bp;
 	else
-		free_p(bp);
+		free_p (bp);
 	return cnt;
 }
+
+
 /* Low level send routine; user supplies mbuf for transmission. More
  * efficient than send() or sendto(), the higher level interfaces.
  * The "to" and "tolen" parameters are ignored on connection-oriented

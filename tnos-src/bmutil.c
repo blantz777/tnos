@@ -15,53 +15,37 @@
  *  920307 and later, by Johan. K. Reinalda, WG7J/PA3DIS
  *  920719 and later, by Brian A. Lantz, KO4KS
  */
-#include <stdio.h>
-#include <string.h>
-#include <ctype.h>
+#include "global.h"
+#include "ctype.h"
+#include "commands.h"
+#include "files.h"
+#ifdef BSD
+#include <errno.h>
+#endif
 #include <time.h>
 #ifdef MSDOS
 #include <io.h>
 #include <dir.h>
-#else
-#include <errno.h>
 #endif
-#include "global.h"
-#include "config.h"
 #include "ftpserv.h"
 #include "smtp.h"
 #include "proc.h"
 #include "usock.h"
-#include "socket.h"
 #include "telnet.h"
-#include "timer.h"
-#include "session.h"
-#include "files.h"
 #include "mailbox.h"
-#include "cmdparse.h"
 #include "bm.h"
-#include "mailutil.h"
 #include "color.h"
-#include "commands.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: bmutil.c,v 1.23 1996/07/21 23:54:49 root Exp root $";
+#endif
 
 #ifndef UNIX
 #define		SETVBUF
 #else
 #include <sys/stat.h>
 #endif
-#if	defined(UNIX) || defined(MICROSOFT)
-#include	<sys/types.h>
-#endif
-/*
-#if	defined(UNIX) || defined(MICROSOFT) || defined(__TURBOC__)
-#include	<sys/stat.h>
-#endif
-#ifdef AZTEC
-#include <stat.h>
-#endif
-*/
-#include <fcntl.h>
-#include "bm.h"
-#include "mailbox.h"
+
 
 #ifdef SETVBUF
 #define		MYBUF	1024
@@ -103,6 +87,8 @@ void leadingCaps __ARGS((char *str,int others));
 char *mblookname __ARGS((struct mbx *m,char *str));
 void notifynewmail __ARGS((struct mbx *m));
 void backEmUp __ARGS((int len));
+
+static char logdelmsg[] = "Msg %d in area '%s' made %s by '%s'";
 
 const char hitEnter[] = "Hit enter to continue";
 
@@ -374,6 +360,8 @@ int headerseen = 0;
 		}
 		return 0;
 	}
+	if (m->sid & MBX_HTTP)
+		tprintf ("<PRE>\n");
 	for (cmsg = &m->mbox[start]; start <= stop; start++, cmsg++) {
 		*smtp_date = '\0';
 		*smtp_from = '\0';
@@ -497,6 +485,8 @@ int headerseen = 0;
 				if (!(headerseen++ % 50))
 					noteheader(m, usebid);
 				bbscolorchange (m, "07");
+				if (m->sid & MBX_HTTP) 
+					tprintf ("<A HREF=\"/bbs/message/%s/%d.html\">", m->area, start);
 				tprintf("%c%c%c%c%3d ",
 					(start == m->current ? '>' : ' '),
 					(cmsg->status & BM_DELETE ? 'D' : 
@@ -530,6 +520,8 @@ int headerseen = 0;
 				}
 				bbscolorchange (m, "0E");
 				tprintf("%.34s\n", smtp_subject);
+				if (m->sid & MBX_HTTP)
+					tprintf ("</A>");
 #ifdef STATS_AREA
 				STATS_addarea (0, 1, m->area);
 #endif
@@ -556,6 +548,8 @@ int headerseen = 0;
 
 		}
 	}
+	if (m->sid & MBX_HTTP)
+		tprintf ("</PRE>\n");
 	return 0;
 }
 
@@ -614,21 +608,29 @@ int msg;
 				break;
 		case 'A':	m->mbox[msg].status &= ~BM_ONHOLD;
 				tprintf("Msg %d Available.\n", msg);
+				log(m->user, logdelmsg, msg, m->area, "available", m->name);
 				break;
 		case 'H':	m->mbox[msg].status |= BM_ONHOLD;
 				tprintf("Msg %d Held.\n", msg);
+				log(m->user, logdelmsg, msg, m->area, "held", m->name);
 				break;
 		case 'T':	m->mbox[msg].status &= ~BM_PERMANENT;
 				tprintf("Msg %d Temporary.\n", msg);
+				log(m->user, logdelmsg, msg, m->area, "temporary", m->name);
 				break;
 		case 'P':	m->mbox[msg].status |= BM_PERMANENT;
 				tprintf("Msg %d Permanent.\n", msg);
+				log(m->user, logdelmsg, msg, m->area, "permanent", m->name);
 				break;
-		default :	m->mbox[msg].status |= BM_DELETE;
-				m->mbox[msg].status &= ~BM_ONHOLD;
-				tprintf("Msg %d Killed.\n", msg);
-				if (!issysarea (m->area))
-					m->change |= CHG_DELETE;
+		default :	if (m->mbox[msg].status & BM_PERMANENT)	{
+					tprintf ("Can't kill message %d - Message is permanent!\n", msg);
+				} else {
+					m->mbox[msg].status |= BM_DELETE;
+					m->mbox[msg].status &= ~BM_ONHOLD;
+					tprintf("Msg %d Killed.\n", msg);
+					if (!issysarea (m->area))
+						m->change |= CHG_DELETE;
+				}
 				break;
 	}
 	statusCtl (m->area, "ctl", &m->mbox[msg], msg, 0);
@@ -739,7 +741,10 @@ void *p;
     /* See if x - y format was used and use a for i = x to y loop */
     if(argc > 2 && myargv[2][0] == '-') {
         start = atoi(myargv[1]);
-        end   = atoi(myargv[3]);
+        if (myargv[2][1])
+        	end = atoi (&myargv[2][1]);
+        else
+	        end   = atoi(myargv[3]);
 	if(start < 0 || start > m->nmsgs || end < 0 || end > m->nmsgs )
            tprintf(Badrange, start, end);
         else
@@ -955,7 +960,7 @@ struct clparms *cl;
 	/* If not a SYSOP, not an "nts" area, not our area, AND deletions, must be BBS forward */
 	if (m->change & CHG_DELETE)	{
 		nodelete = 0;
-		log(-1,"MBOX forwarding rewrite of personal area '%s' by %s ", m->area, m->name);
+		log(-1,"PBBS forwarding rewrite of personal area '%s' by %s ", m->area, m->name);
 	}
 
 	if(nostatus && nodelete)	{
@@ -1251,6 +1256,8 @@ long msgid;
 		if (m->stype != 'M')
 			bbscolorcls (m);
 		bbscolorchange (m, "07");
+		if (m->sid & MBX_HTTP)
+			tprintf ("<PRE>\n");
 		tprintf ("Message #%d %s\n", msg,
 			m->mbox[msg].status & BM_ONHOLD ? "[On Hold - Awaiting Review of SYSOP]" :
 			m->mbox[msg].status & BM_DELETE ? "[Deleted]" : "");
@@ -1386,6 +1393,10 @@ long msgid;
 					case ORGANIZATION:
 						tputs (buf);
 						break;
+					case XBBSHOLD:
+						if (m->privs & SYSOP_CMD)
+							tputs (buf);
+						break;
 					default:
 						++lin;
 				}
@@ -1468,6 +1479,8 @@ iamdone:
 		for (i = 1; i < argc; i++)
 			free (myargv[i]);
 	}
+	if (m->sid & MBX_HTTP)
+		tprintf ("</PRE>\n");
 	return 0;
 }
 
@@ -1955,6 +1968,7 @@ char *cp,buf[FILE_PATH_SIZE];
 int
 is_area2(char *name)
 {
+#ifdef MAILCMDS
 struct areas *a;
 
 	if(!Areas)
@@ -1967,6 +1981,7 @@ struct areas *a;
 			return 1;
 		a = a->next;
 	}
+#endif
 	return 0;
 }
 

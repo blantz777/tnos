@@ -3,7 +3,9 @@
 
 #ifdef XSERVER
 
+#ifndef	_TIMER_H
 #include "timer.h"
+#endif
 
 struct xcontrol {
 	int		s;		/* socket for status info */

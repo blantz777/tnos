@@ -1,3 +1,7 @@
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: maca.c,v 1.4 1996/06/22 18:20:37 root Exp root $";
+#endif
+
 void
 maca_recv(iface,axp,src,dest,bp,mcast)
 struct iface *iface;

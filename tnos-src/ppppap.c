@@ -10,13 +10,11 @@
  *
  * Mods by PA0GRI
  */
-#include <errno.h>
 #include "global.h"
 #include "mbuf.h"
 #include "proc.h"
 #include "iface.h"
 #include "session.h"
-#include "socket.h"
 #include "ppp.h"
 #include "pppfsm.h"
 #include "ppplcp.h"
@@ -25,35 +23,34 @@
 #include "files.h"
 #include "trace.h"
 #include "main.h"
+#ifdef BSD
+#include <errno.h>
+#endif
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: ppppap.c,v 1.11 1996/07/21 23:54:49 root Exp root $";
+#endif
 
 #ifdef PPP
 
-static int dopap_user		__ARGS((int argc, char *argv[], void *p));
-
-static void pap_monitor __ARGS((int mustask, void *v1, void *v2));
-static void pap_pwdlookup __ARGS((struct pap_s *pap_p));
-
-static struct mbuf *pap_makereq __ARGS((struct fsm_s *fsm_p));
-
-static int pap_verify __ARGS((char *username, char *password));
-static void pap_shutdown __ARGS((struct fsm_s *fsm_p));
-static void pap_opening __ARGS((struct fsm_s *fsm_p, int flag));
-
-static int pap_request	__ARGS((struct fsm_s *fsm_p,
-			struct config_hdr *hdr,
-			struct mbuf *data));
-static int pap_check	__ARGS((struct fsm_s *fsm_p,
-			struct config_hdr *hdr,
-			struct mbuf *data));
-static void pap_timeout	__ARGS((void *vp));
-
-static void pap_free	__ARGS((struct fsm_s *fsm_p));
+static int dopap_user __ARGS ((int argc, char *argv[], void *p));
+static void pap_monitor __ARGS ((int mustask, void *v1, void *v2));
+static void pap_pwdlookup __ARGS ((struct pap_s * pap_p));
+static struct mbuf *pap_makereq __ARGS ((struct fsm_s * fsm_p));
+static int pap_verify __ARGS ((char *username, char *password));
+static void pap_shutdown __ARGS ((struct fsm_s * fsm_p));
+static void pap_opening __ARGS ((struct fsm_s * fsm_p, int flag));
+static int pap_request __ARGS ((struct fsm_s * fsm_p, struct config_hdr * hdr, struct mbuf * data));
+static int pap_check __ARGS ((struct fsm_s * fsm_p, struct config_hdr * hdr, struct mbuf * data));
+static void pap_timeout __ARGS ((void *vp));
+static void pap_free __ARGS ((struct fsm_s * fsm_p));
 
 
-static struct fsm_constant_s pap_constants = {
+static struct fsm_constant_s pap_constants =
+{
 	"Pap",
 	PPP_PAP_PROTOCOL,
-	0x000E,				/* codes 1-3 recognized */
+	0x000E,			/* codes 1-3 recognized */
 
 	Pap,
 	PAP_REQ_TRY,
@@ -77,60 +74,57 @@ static struct fsm_constant_s pap_constants = {
 };
 
 
+
 /****************************************************************************/
 
 /* "ppp <iface> pap" subcommands */
-static struct cmds Papcmds[] = {
-	{ "timeout",	doppp_timeout,	0,	0,	NULLCHAR },
-	{ "try",	doppp_try,	0,	0,	NULLCHAR },
-	{ "user",	dopap_user,	0,	0,	NULLCHAR },
-	{ NULLCHAR }
+static struct cmds Papcmds[] =
+{
+	{ "timeout",	doppp_timeout,	0, 0, NULLCHAR },
+	{ "try",	doppp_try,	0, 0, NULLCHAR },
+	{ "user",	dopap_user,	0, 0, NULLCHAR },
+	{ NULLCHAR,	NULL,		0, 0, NULLCHAR }
 };
 
 
-int
-doppp_pap(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
-{
-	register struct iface *ifp = p;
-	register struct ppp_s *ppp_p = ifp->edv;
 
-	return subcmd(Papcmds, argc, argv, &(ppp_p->fsm[Pap]));
+int
+doppp_pap (int argc, char *argv[], void *p)
+{
+register struct iface *ifp = p;
+register struct ppp_s *ppp_p = ifp->edv;
+
+	return subcmd (Papcmds, argc, argv, &(ppp_p->fsm[Pap]));
 }
+
 
 
 /* Set user/password */
 int
-dopap_user(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+dopap_user (int argc, char *argv[], void *p)
 {
-	register struct fsm_s *fsm_p = p;
-	register struct pap_s *pap_p = fsm_p->pdv;
+register struct fsm_s *fsm_p = p;
+register struct pap_s *pap_p = fsm_p->pdv;
 
 	if (argc < 2) {
-		tprintf("%s\n",
-			(pap_p->username == NULLCHAR) ? "None" : pap_p->username);
+		tprintf ("%s\n", (pap_p->username == NULLCHAR) ? "None" : pap_p->username);
 		return 0;
 	}
-	free(pap_p->username);
+	free (pap_p->username);
 	pap_p->username = NULLCHAR;
-	free(pap_p->password);
+	free (pap_p->password);
 	pap_p->password = NULLCHAR;
 
-	if (stricmp(argv[1],"none") != 0) {
-		pap_p->username = strdup(argv[1]);
-		if (argc > 2) {
-			pap_p->password = strdup(argv[2]);
-		} else {
-			pap_pwdlookup( pap_p );
-		}
+	if (stricmp (argv[1], "none") != 0) {
+		pap_p->username = strdup (argv[1]);
+		if (argc > 2)
+			pap_p->password = strdup (argv[2]);
+		else
+			pap_pwdlookup (pap_p);
 	}
 	return 0;
 }
+
 
 
 /****************************************************************************/
@@ -138,282 +132,259 @@ void *p;
  * Return a NULLCHAR in either username or password if aborted.
  */
 static void
-pap_monitor(unused, v1, v2)
-int unused OPTIONAL;
-void *v1;
-void *v2;
+pap_monitor (int unused OPTIONAL, void *v1, void *v2)
 {
-	struct iface *iface = v1;
-	struct fsm_s *fsm_p = v2;
-	struct pap_s *pap_p = fsm_p->pdv;
-	char buf[21];
-	struct session *sp;
-	int wait_code = 0;
+struct iface *iface = v1;
+struct fsm_s *fsm_p = v2;
+struct pap_s *pap_p = fsm_p->pdv;
+char buf[21];
+struct session *sp;
+int wait_code = 0;
 
 	/* Allocate a session control block */
-	if((sp = newsession("PPP/PAP",PPPPASS,0)) == NULLSESSION){
-        tputs(TooManySessions);
+	if ((sp = newsession ("PPP/PAP", PPPPASS, 0)) == NULLSESSION) {
+		tputs (TooManySessions);
 		return;
 	}
-
-	while ( !main_exit && wait_code == 0 ) {
+	while (!main_exit && wait_code == 0) {
 		/* get user name */
 		if (pap_p->username == NULLCHAR) {
 			tprintf ("%s: PPP/PAP  Username: ", iface->name);
-			usflush(sp->output);
-			if (recvline(sp->input,buf,20) > 0) {
-				rip(buf);
-				if (strlen(buf) > 0) {
-					pap_p->username = strdup(buf);
-				}
+			usflush (sp->output);
+			if (recvline (sp->input, (unsigned char *) buf, 20) > 0) {
+				rip (buf);
+				if (strlen (buf) > 0)
+					pap_p->username = strdup (buf);
 			}
 		} else {
-			tprintf ("%s: PPP/PAP  Username: %s\n",
-				iface->name, pap_p->username);
-			usflush(sp->output);
+			tprintf ("%s: PPP/PAP  Username: %s\n", iface->name, pap_p->username);
+			usflush (sp->output);
 		}
 
 		/* get pass word */
-		if (pap_p->username != NULLCHAR
-		 && pap_p->password == NULLCHAR) {
+		if (pap_p->username != NULLCHAR && pap_p->password == NULLCHAR) {
 			/* turn off echo */
 			sp->ttystate.echo = 0;
-			tprintf("%s: PPP/PAP  Password: ",iface->name);
-			usflush(sp->output);
-			if (recvline(sp->input,buf,20) > 0) {
-				rip(buf);
-				if ( strlen(buf) > 0 ) {
-					pap_p->password = strdup(buf);
-				}
+			tprintf ("%s: PPP/PAP  Password: ", iface->name);
+			usflush (sp->output);
+			if (recvline (sp->input, (unsigned char *) buf, 20) > 0) {
+				rip (buf);
+				if (strlen (buf) > 0)
+					pap_p->password = strdup (buf);
 			}
-            tputc('\n');
-			usflush(sp->output);
+			tputc ('\n');
+			usflush (sp->output);
 			/* Turn echo back on */
 			sp->ttystate.echo = 1;
 		}
-
 		/* send pap request */
-		fsm_sendreq(fsm_p);
-		wait_code = pwait ( pap_p );
+		(void) fsm_sendreq (fsm_p);
+		wait_code = pwait (pap_p);
 
 		/* show ack/nak reply */
-		if ( wait_code != EABORT && pap_p->message != NULLCHAR ) {
-			tprintf ("%s: PPP/PAP  %s\n",
-				iface->name, pap_p->message );
-		}
-        tputc('\n');
-		usflush(sp->output);
+		if (wait_code != EABORT && pap_p->message != NULLCHAR)
+			tprintf ("%s: PPP/PAP  %s\n", iface->name, pap_p->message);
+
+		tputc ('\n');
+		usflush (sp->output);
 
 	}
 
 	/* clean up */
-	if ( wait_code != EABORT ) {
-		mspause ( 10000L );
-	}
-	freesession(sp);
+	if (wait_code != EABORT)
+		mspause (10000L);
+
+	freesession (sp);
 	pap_p->pp = NULLPROC;
 }
 
 
+
 /* Check the FTP userfile for this user; get password if available */
 static void
-pap_pwdlookup(pap_p)
-struct pap_s *pap_p;
+pap_pwdlookup (struct pap_s *pap_p)
 {
-	char *buf;
-	char *password;
-    long permission;
+char *buf;
+char *password;
+long permission;
 
-	if ( pap_p->username == NULLCHAR )
+	if (pap_p->username == NULLCHAR)
 		return;
 
-	if ( (buf = userlookup( pap_p->username, &password, NULLCHARP,
-			&permission, NULL )) == NULLCHAR )
+	if ((buf = userlookup (pap_p->username, &password, NULLCHARP, &permission, NULL)) == NULLCHAR)
 		return;
 
 	/* Check permissions for this user */
-	if ( (permission & PPP_PWD_LOOKUP) == 0 ) {
+	if ((permission & PPP_PWD_LOOKUP) == 0) {
 		/* Not in ftpuser file for password lookup */
-		free(buf);
+		free (buf);
 		return;
 	}
-
 	/* Save the password from this userfile record */
-	if ( strlen(password) != 0 )
-		pap_p->password = strdup(password);
-	free(buf);
+	if (strlen (password) != 0)
+		pap_p->password = strdup (password);
+	free (buf);
 }
+
 
 
 /*******************************************/
 /* Verify user and password sent by remote host */
 static int
-pap_verify(username,password)
-char *username;
-char *password;
+pap_verify (char *username, char *password)
 {
-	int privs;
-	char *path;
-	int anony = 0;
+int privs;
+char *path;
+int anony = 0;
 
 	/* Use same login as FTP server */
-	path = mallocw(128);
-	privs = userlogin(username,password,&path,128,&anony);
-	free(path);
+	path = mallocw (128);
+	privs = userlogin (username, password, &path, 128, &anony);
+	free (path);
 
 	/* Check privs for this user */
 	if (privs == -1) {
-		trace_log(PPPiface,"PAP: username/password incorrect or not found: %s",
-				username);
+		trace_log (PPPiface, "PAP: username/password incorrect or not found: %s", username);
 		return -1;
 	}
-
 	if ((privs & PPP_ACCESS_PRIV) == 0) {
-		trace_log(PPPiface,"PAP: no permission for PPP access: %s",
-				username);
+		trace_log (PPPiface, "PAP: no permission for PPP access: %s", username);
 		return -1;
 	}
 	return 0;
 }
 
 
+
 /****************************************************************************/
 /* Build a request to send to remote host */
 static struct mbuf *
-pap_makereq(fsm_p)
-struct fsm_s *fsm_p;
+pap_makereq (struct fsm_s *fsm_p)
 {
-	struct pap_s *pap_p = fsm_p->pdv;
-	struct mbuf *req_bp = NULLBUF;
-	register char *cp;
-	int len;
+struct pap_s *pap_p = fsm_p->pdv;
+struct mbuf *req_bp = NULLBUF;
+register char *cp;
+int len;
 
-	PPP_DEBUG_ROUTINES("pap_makereq()");
+	PPP_DEBUG_ROUTINES ("pap_makereq()");
 
-	if ( pap_p->username == NULLCHAR
-	 ||  pap_p->password == NULLCHAR ) {
-		fsm_log( fsm_p, "NULL username or password" );
+	if (pap_p->username == NULLCHAR || pap_p->password == NULLCHAR) {
+		fsm_log (fsm_p, "NULL username or password");
 		return NULLBUF;
 	}
-
 #ifdef PPP_DEBUG_OPTIONS
 	if (PPPtrace & PPP_DEBUG_OPTIONS)
-		trace_log(PPPiface, "    making user id %s", pap_p->username);
+		trace_log (PPPiface, "    making user id %s", pap_p->username);
 #endif
 
 	/* Get buffer for authenticate request packet */
-	len = 2 + strlen(pap_p->username) + strlen(pap_p->password);
-	if ((req_bp = alloc_mbuf(len)) == NULLBUF)
+	len = (int) (2 + strlen (pap_p->username) + strlen (pap_p->password));
+	if ((req_bp = alloc_mbuf ((int16) len)) == NULLBUF)
 		return NULLBUF;
 
 	/* Load user id and password for authenticate packet */
-	cp = req_bp->data;
-	*cp++ = (char)strlen(pap_p->username);
-	if ( strlen(pap_p->username) > 0 )
-		cp = stpcpy(cp, pap_p->username);
+	cp = (char *) req_bp->data;
+	*cp++ = (char) strlen (pap_p->username);
+	if (strlen (pap_p->username) > 0)
+		cp = stpcpy (cp, pap_p->username);
 
-	*cp++ = (char)strlen(pap_p->password);
-	if ( strlen(pap_p->password) > 0 )
-		cp = stpcpy(cp, pap_p->password);
+	*cp++ = (char) strlen (pap_p->password);
+	if (strlen (pap_p->password) > 0)
+		cp = stpcpy (cp, pap_p->password);
 
-	req_bp->cnt += len;
-	return(req_bp);
+	req_bp->cnt += (int16) len;
+	return (req_bp);
 }
+
 
 
 /****************************************************************************/
 
 /* abandon PAP attempt; shutdown LCP layer */
 static void
-pap_shutdown(fsm_p)
-struct fsm_s *fsm_p;
+pap_shutdown (struct fsm_s *fsm_p)
 {
-	struct ppp_s *ppp_p = fsm_p->ppp_p;
+struct ppp_s *ppp_p = fsm_p->ppp_p;
 
-	PPP_DEBUG_ROUTINES("pap_shutdown()");
+	PPP_DEBUG_ROUTINES ("pap_shutdown()");
 
 	if (PPPtrace > 1)
-		fsm_log( fsm_p, "Failed; close connection" );
+		fsm_log (fsm_p, "Failed; close connection");
 
-	fsm_close( &(ppp_p->fsm[Lcp]) );
+	fsm_close (&(ppp_p->fsm[Lcp]));
 }
+
 
 
 /* Configuration negotiation complete */
 static void
-pap_opening(fsm_p, flag)
-struct fsm_s *fsm_p;
-int flag;
+pap_opening (struct fsm_s *fsm_p, int flag)
 {
-	register struct ppp_s *ppp_p = fsm_p->ppp_p;
+register struct ppp_s *ppp_p = fsm_p->ppp_p;
 
-	fsm_log(fsm_p, "Open");
+	fsm_log (fsm_p, "Open");
 
-	stop_timer(&(fsm_p->timer));
+	stop_timer (&(fsm_p->timer));
 
-	if ( !((fsm_p->flags &= ~flag) & (PPP_AP_LOCAL | PPP_AP_REMOTE)) ) {
+	if (!((fsm_p->flags &= ~flag) & (PPP_AP_LOCAL | PPP_AP_REMOTE)))	/*lint !e502 */
 		fsm_p->state = fsmOPENED;
-	}
-	ppp_p->flags &= ~flag;
-	ppp_ready(ppp_p);
+
+	ppp_p->flags &= ~flag;		/*lint !e502 */
+	ppp_ready (ppp_p);
 }
+
 
 
 /****************************************************************************/
 /* Check request from remote host */
 static int
-pap_request(fsm_p, hdr, data)
-struct fsm_s *fsm_p;
-struct config_hdr *hdr;
-struct mbuf *data;
+pap_request (struct fsm_s *fsm_p, struct config_hdr *hdr, struct mbuf *data)
 {
-	struct mbuf *reply_bp;
-	int result;
-	char const *message;
-	int mess_length;
-	char *username = NULLCHAR;
-	int userlen;
-	char *password = NULLCHAR;
-	int passwordlen;
+struct mbuf *reply_bp, **datap = &data;
+int result;
+char const *message;
+int mess_length;
+char *username = NULLCHAR;
+int userlen;
+char *password = NULLCHAR;
+int passwordlen;
 
-	PPP_DEBUG_ROUTINES("pap_request()");
+	PPP_DEBUG_ROUTINES ("pap_request()");
 
 	/* Extract userID/password sent by remote host */
-	if ( (userlen = pullchar(&data)) != -1 ) {
+	if ((userlen = pullchar (&data)) != -1) {
 		register int i;
 		register char *cp;
 
-		cp = username = mallocw((unsigned)userlen+1);
-		for ( i = userlen; i-- > 0; ) {
-			*cp++ = PULLCHAR(&data);
-		}
+		cp = username = mallocw ((unsigned) userlen + 1);
+		for (i = userlen; i-- > 0; )
+			*cp++ = (char) PULLCHAR (datap);
+
 		*cp = '\0';
 	}
-
 #ifdef PPP_DEBUG_OPTIONS
 	if (PPPtrace & PPP_DEBUG_OPTIONS)
-		trace_log(PPPiface,"    checking user: %s", username);
+		trace_log (PPPiface, "    checking user: %s", username);
 #endif
 
-	if ( (passwordlen = pullchar(&data)) != -1 ) {
+	if ((passwordlen = pullchar (&data)) != -1) {
 		register int i;
 		register char *cp;
 
-		cp = password = mallocw((unsigned)passwordlen+1);
-		for ( i = passwordlen; i-- > 0; ) {
-			*cp++ = PULLCHAR(&data);
-		}
+		cp = password = mallocw ((unsigned) passwordlen + 1);
+		for (i = passwordlen; i-- > 0; )
+			*cp++ = (char) PULLCHAR (datap);
+
 		*cp = '\0';
 	}
-
 #ifdef PPP_DEBUG_OPTIONS
 	if (PPPtrace & PPP_DEBUG_OPTIONS)
-		trace_log(PPPiface,"    checking password: %s", password);
+		trace_log (PPPiface, "    checking password: %s", password);
 #endif
 
-	if (pap_verify(username,password) == 0) {
-		free( fsm_p->ppp_p->peername );
-		fsm_p->ppp_p->peername = strdup(username);
+	if (pap_verify (username, password) == 0) {
+		free (fsm_p->ppp_p->peername);
+		fsm_p->ppp_p->peername = strdup (username);
 		result = CONFIG_ACK;
 		message = " Welcome";
 	} else {
@@ -423,75 +394,69 @@ struct mbuf *data;
 
 	/* the space at the beginning of the message is crucial */
 	/* it is replaced with the length of the message */
-	mess_length = strlen(message);
-	reply_bp = qdata(message,mess_length);
-	reply_bp->data[0] = (char)(mess_length - 1);
+	mess_length = (int) strlen (message);
+	reply_bp = qdata ((unsigned const char *) message, (int16) mess_length);
+	reply_bp->data[0] = uchar(mess_length - 1);
 
-	fsm_send(fsm_p, result, hdr->id, reply_bp);
+	(void) fsm_send (fsm_p, uchar(result), hdr->id, reply_bp);
 
 	if (result == CONFIG_NAK) {
-		if ( fsm_p->retry_nak > 0 ) {
+		if (fsm_p->retry_nak > 0)
 			fsm_p->retry_nak--;
-		} else {
-			pap_shutdown(fsm_p);
-		}
+		else
+			pap_shutdown (fsm_p);
 	}
-	free_p(data);
-	free(username);
-	free(password);
+	free_p (data);
+	free (username);
+	free (password);
 	return (result != CONFIG_ACK);
 }
 
 
+
 /* Check acknowledgement from remote host */
 static int
-pap_check(fsm_p, hdr, data)
-struct fsm_s *fsm_p;
-struct config_hdr *hdr;
-struct mbuf *data;
+pap_check (struct fsm_s *fsm_p, struct config_hdr *hdr, struct mbuf *data)
 {
-	struct pap_s *pap_p = fsm_p->pdv;
-	char *message;
-	int mess_length;
-	int full_length;
-	int len;
+struct pap_s *pap_p = fsm_p->pdv;
+char *message;
+int mess_length;
+int full_length;
+int len;
 
-	PPP_DEBUG_ROUTINES("pap_check()");
+	PPP_DEBUG_ROUTINES ("pap_check()");
 
 	/* ID field must match last request we sent */
 	if (hdr->id != fsm_p->lastid) {
-		PPP_DEBUG_CHECKS("PAP: wrong ID");
-		tprintf ("id mismatch hdrid=%d, lastid=%d\n",
-			hdr->id, fsm_p->lastid);
-		free_p(data);
+		PPP_DEBUG_CHECKS ("PAP: wrong ID");
+		tprintf ("id mismatch hdrid=%d, lastid=%d\n", hdr->id, fsm_p->lastid);
+		free_p (data);
 		return -1;
 	}
-
 	/* Log ASCII message from remote host, if any */
-	if ( (mess_length = pullchar(&data)) != -1 ) {
-		message = mallocw((unsigned) mess_length+1 );
-		full_length = len_p(data);
-		len = dqdata(data, message,(unsigned) mess_length);
+	if ((mess_length = pullchar (&data)) != -1) {
+		message = mallocw ((unsigned) mess_length + 1);
+		full_length = len_p (data);
+		len = dqdata (data, (unsigned char *) message, (unsigned) mess_length);
 		message[len] = '\0';
 
-		free( pap_p->message );
+		free (pap_p->message);
 		pap_p->message = message;
 
 		if (PPPtrace) {
-			trace_log(PPPiface,"%s PPP/PAP %s %s: %s",
+			trace_log (PPPiface, "%s PPP/PAP %s %s: %s",
 				fsm_p->ppp_p->iface->name,
 				(len < mess_length) ? "Short"
-				   : (mess_length < full_length) ? "Long"
-					: "Valid",
-				(hdr->code == CONFIG_ACK) ? "Ack" : "Nak",
-				message);
+				: (mess_length < full_length) ? "Long" : "Valid",
+				(hdr->code == CONFIG_ACK) ? "Ack" : "Nak", message);
 		}
-		return (len < mess_length  ||  mess_length < full_length);
+		return (len < mess_length || mess_length < full_length);
 	}
-	free_p(data);
-	PPP_DEBUG_CHECKS( "PAP: missing message count" );
+	free_p (data);
+	PPP_DEBUG_CHECKS ("PAP: missing message count");
 	return -1;
 }
+
 
 
 /************************************************************************/
@@ -500,96 +465,89 @@ struct mbuf *data;
 
 /* Process incoming packet */
 void
-pap_proc(fsm_p,bp)
-struct fsm_s *fsm_p;
-struct mbuf *bp;
+pap_proc (struct fsm_s *fsm_p, struct mbuf *bp)
 {
-	struct pap_s *pap_p = fsm_p->pdv;
-	struct config_hdr hdr;
+struct pap_s *pap_p = fsm_p->pdv;
+struct config_hdr hdr;
 
 	PPPtrace = fsm_p->ppp_p->trace;
 	PPPiface = fsm_p->ppp_p->iface;
 
-	if ( ntohcnf(&hdr, &bp) == -1 )
-		fsm_log( fsm_p, "short authentication packet" );
+	if (ntohcnf (&hdr, &bp) == -1)
+		fsm_log (fsm_p, "short authentication packet");
 
 	if (PPPtrace > 1)
-		trace_log(PPPiface, "%s PPP/%s Recv,"
-			"  option: %s, id: %d, len: %d",
-			fsm_p->ppp_p->iface->name,
-			fsm_p->pdc->name,
-			fsmCodes[hdr.code],
-			hdr.id,	hdr.len);
+		trace_log (PPPiface, "%s PPP/%s Recv,  option: %s, id: %d, len: %d",
+			fsm_p->ppp_p->iface->name, fsm_p->pdc->name,
+			fsmCodes[hdr.code], hdr.id, hdr.len);
 
-	hdr.len -= CONFIG_HDR_LEN;		/* Length includes envelope */
-	trim_mbuf(&bp, hdr.len);		/* Trim off padding */
+	hdr.len -= CONFIG_HDR_LEN;	/* Length includes envelope */
+	trim_mbuf (&bp, hdr.len);	/* Trim off padding */
 
-	switch(hdr.code) {
-	case CONFIG_REQ:
-		if ( pap_request(fsm_p, &hdr, bp) == 0) {
-			pap_opening(fsm_p, PPP_AP_LOCAL);
-		}
-		break;
+	switch (hdr.code) {
+		case CONFIG_REQ:
+			if (pap_request (fsm_p, &hdr, bp) == 0)
+				pap_opening (fsm_p, PPP_AP_LOCAL);
+			break;
 
-	case CONFIG_ACK:
-		if (pap_check(fsm_p, &hdr, bp) == 0) {
-			alert ( pap_p->pp, -1 );
-			pap_opening(fsm_p, PPP_AP_REMOTE);
-		}
-		break;
+		case CONFIG_ACK:
+			if (pap_check (fsm_p, &hdr, bp) == 0) {
+				alert (pap_p->pp, -1);
+				pap_opening (fsm_p, PPP_AP_REMOTE);
+			}
+			break;
 
-	case CONFIG_NAK:
-		if (pap_check(fsm_p, &hdr, bp) == 0) {
-			stop_timer(&(fsm_p->timer));
+		case CONFIG_NAK:
+			if (pap_check (fsm_p, &hdr, bp) == 0) {
+				stop_timer (&(fsm_p->timer));
 
-			/* Must have sent a bad username or password */
-			free ( pap_p->username );
-			pap_p->username = NULLCHAR;
-			free ( pap_p->password );
-			pap_p->password = NULLCHAR;
+				/* Must have sent a bad username or password */
+				free (pap_p->username);
+				pap_p->username = NULLCHAR;
+				free (pap_p->password);
+				pap_p->password = NULLCHAR;
 
-			psignal ( pap_p, 1 );
-		}
-		break;
+				psignal (pap_p, 1);
+			}
+			break;
 
-	default:
-		if (PPPtrace)
-			trace_log(PPPiface, "%s PPP/Pap Unknown packet type: %d;"
-				" dropping packet",
-				fsm_p->ppp_p->iface->name,
-				hdr.code);
-		free_p(bp);
-		break;
+		default:
+			if (PPPtrace)
+				trace_log (PPPiface, "%s PPP/Pap Unknown packet type: %d;"
+					   " dropping packet", fsm_p->ppp_p->iface->name, hdr.code);
+			free_p (bp);
+			break;
 	}
 }
+
 
 
 /* Timeout while waiting for reply from remote host */
 static void
-pap_timeout(vp)
-void *vp;
+pap_timeout (void *vp)
 {
-	struct fsm_s *fsm_p = (struct fsm_s *)vp;
-	struct pap_s *pap_p = fsm_p->pdv;
+struct fsm_s *fsm_p = (struct fsm_s *) vp;
+struct pap_s *pap_p = fsm_p->pdv;
 
 	PPPtrace = fsm_p->ppp_p->trace;
 	PPPiface = fsm_p->ppp_p->iface;
 
-	fsm_log( fsm_p, "Timeout" );
+	fsm_log (fsm_p, "Timeout");
 
 	if (fsm_p->retry > 0) {
-		free ( pap_p->message );
-		pap_p->message = strdup("Request timeout");
-		psignal ( pap_p, 1 );
+		free (pap_p->message);
+		pap_p->message = strdup ("Request timeout");
+		psignal (pap_p, 1);
 	} else {
-		free ( pap_p->message );
-		pap_p->message = strdup("Request retry exceeded");
-		psignal ( pap_p, 1 );
-		pwait ( NULL );
-		fsm_log(fsm_p, "Request retry exceeded");
-		pap_shutdown(fsm_p);
+		free (pap_p->message);
+		pap_p->message = strdup ("Request retry exceeded");
+		psignal (pap_p, 1);
+		pwait (NULL);
+		fsm_log (fsm_p, "Request retry exceeded");
+		pap_shutdown (fsm_p);
 	}
 }
+
 
 
 /************************************************************************/
@@ -597,70 +555,71 @@ void *vp;
 /************************************************************************/
 
 void
-pap_down(fsm_p)
-struct fsm_s *fsm_p;
+pap_down (struct fsm_s *fsm_p)
 {
-	struct pap_s *pap_p = fsm_p->pdv;
+struct pap_s *pap_p = fsm_p->pdv;
 
-	if ( pap_p == NULL )
+	if (pap_p == NULL)
 		return;
 
 	PPPtrace = fsm_p->ppp_p->trace;
 	PPPiface = fsm_p->ppp_p->iface;
 
-	fsm_log(fsm_p, "Down");
+	fsm_log (fsm_p, "Down");
 
 	fsm_p->flags = FALSE;
 
-	switch ( fsm_p->state ) {
-	case fsmREQ_Sent:
-		stop_timer(&(fsm_p->timer));
-		alert ( pap_p->pp, EABORT );
-		/* fallthru */
-	case fsmOPENED:
-	case fsmLISTEN:
-	case fsmTERM_Sent:
-		fsm_p->state = fsmCLOSED;
-		break;
+	switch (fsm_p->state) {
+		case fsmREQ_Sent:
+			stop_timer (&(fsm_p->timer));
+			alert (pap_p->pp, EABORT);
+			/* fallthru */
+		case fsmOPENED:
+		case fsmLISTEN:
+		case fsmTERM_Sent:
+			fsm_p->state = fsmCLOSED;
+			break;
 
-	case fsmCLOSED:
-		/* Already closed; nothing to do */
-		break;
-	};
+		case fsmCLOSED:
+			/* Already closed; nothing to do */
+			break;
+		default:
+			break;
+	}
 }
+
 
 
 static void
-pap_free(fsm_p)
-struct fsm_s *fsm_p;
+pap_free (struct fsm_s *fsm_p)
 {
-	struct pap_s *pap_p = fsm_p->pdv;
+struct pap_s *pap_p = fsm_p->pdv;
 
-	free( pap_p->username );
-	free( pap_p->password );
-	free( pap_p->message );
+	free (pap_p->username);
+	free (pap_p->password);
+	free (pap_p->message);
 }
+
 
 
 /* Initialize configuration structure */
 void
-pap_init(ppp_p)
-struct ppp_s *ppp_p;
+pap_init (struct ppp_s *ppp_p)
 {
-	struct fsm_s *fsm_p = &(ppp_p->fsm[Pap]);
-	struct timer *t;
+struct fsm_s *fsm_p = &(ppp_p->fsm[Pap]);
+struct timer *t;
 
 	PPPtrace = ppp_p->trace;
 	PPPiface = ppp_p->iface;
 
-	PPP_DEBUG_ROUTINES("pap_init()");
+	PPP_DEBUG_ROUTINES ("pap_init()");
 
 	if (fsm_p->pdv != NULL)
 		return;		/* already initialized */
 
 	fsm_p->ppp_p = ppp_p;
 	fsm_p->pdc = &pap_constants;
-	fsm_p->pdv = callocw(1,sizeof(struct pap_s));
+	fsm_p->pdv = callocw (1, sizeof (struct pap_s));
 
 	fsm_p->try_req = fsm_p->pdc->try_req;
 	fsm_p->try_nak = fsm_p->pdc->try_nak;
@@ -672,24 +631,24 @@ struct ppp_s *ppp_p;
 
 	/* Initialize timer */
 	t = &(fsm_p->timer);
-    t->func = (void (*)__ARGS((void*)))pap_timeout;
-	t->arg = (void *)fsm_p;
-	set_timer(t, fsm_p->pdc->timeout);
-	fsm_timer(fsm_p);
-	stop_timer(t);
+	t->func = (void (*)__ARGS ((void *))) pap_timeout;
+	t->arg = (void *) fsm_p;
+	set_timer (t, fsm_p->pdc->timeout);
+	fsm_timer (fsm_p);
+	stop_timer (t);
 }
+
 
 
 /* Initialize state machine for local */
 int
-pap_local(ppp_p)
-struct ppp_s *ppp_p;
+pap_local (struct ppp_s *ppp_p)
 {
-	struct fsm_s *fsm_p = &(ppp_p->fsm[Pap]);
+struct fsm_s *fsm_p = &(ppp_p->fsm[Pap]);
 
 	PPPtrace = ppp_p->trace;
 
-	PPP_DEBUG_ROUTINES("pap_local()");
+	PPP_DEBUG_ROUTINES ("pap_local()");
 
 	fsm_p->state = fsmLISTEN;
 	fsm_p->flags |= PPP_AP_LOCAL;
@@ -699,31 +658,28 @@ struct ppp_s *ppp_p;
 }
 
 
+
 /* Initialize state machine for remote */
 int
-pap_remote(ppp_p)
-struct ppp_s *ppp_p;
+pap_remote (struct ppp_s *ppp_p)
 {
-	struct fsm_s *fsm_p = &(ppp_p->fsm[Pap]);
-	struct pap_s *pap_p = fsm_p->pdv;
-	char *ifn;
+struct fsm_s *fsm_p = &(ppp_p->fsm[Pap]);
+struct pap_s *pap_p = fsm_p->pdv;
+char *ifn;
 
 	PPPtrace = ppp_p->trace;
 
-	PPP_DEBUG_ROUTINES("pap_remote()");
+	PPP_DEBUG_ROUTINES ("pap_remote()");
 
 	fsm_p->state = fsmREQ_Sent;
 	fsm_p->flags |= PPP_AP_REMOTE;
 	ppp_p->flags |= PPP_AP_REMOTE;
 
 	/* build a process/session to monitor user/password progress */
-	ifn = if_name( ppp_p->iface, " PAP" );
-	pap_p->pp = newproc( ifn,
-		512, pap_monitor, 0, ppp_p->iface, fsm_p, 0);
-	free( ifn );
-
+	ifn = if_name (ppp_p->iface, " PAP");
+	pap_p->pp = newproc (ifn, 512, pap_monitor, 0, ppp_p->iface, fsm_p, 0);
+	free (ifn);
 	return 0;
 }
-
 
 #endif /* PPP */

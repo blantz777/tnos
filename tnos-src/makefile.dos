@@ -2,91 +2,120 @@
 # Makefile for Tampa Network Operating System (TNOS)
 #
 
+##############################################################################
+#                                                                            #
+# The values in this Makefile SHOULD NOT need to be altered, and temptation  #
+# to do so should be resisted. Doing so will make it easier to have major    #
+# problems down the road as you upgrade to later versions.                   #
+#                                                                            #
+# Instead, all local customizations should be placed in a separate file,     #
+# named 'make.inc'. This file is included in the processing of this          #
+# Makefile, and anything in that file can override settings in this file.    #
+#                                                                            #
+# Just say NO to editing the Makefile! If the author can resist the          #
+# temptation, so can you ;-)                                                 #
+#                                                                            #
+# There ARE notes throughout this Makefile as to things that you MAY wish    #
+# to override in 'make.inc', so you are encouraged to look through here, and #
+# build your own 'make.inc' as needed.                                       #
+#                                                                            #
+##############################################################################
+
+
 #######################
+#                     #
 #  Version Variables  #
+#                     #
+# DO NOT change these #
+#                     #
 #######################
 
 VERSION = 2
-RELEASE = 0
-LEVEL = 2
+RELEASE = 1
+LEVEL = 0
 
 # This defines whether this is a beta-test version or not. Make it blank
 # for release level compiles
-#BETA = # -DBETA
+BETA = # -DBETA
 
 !ifdef BETA
 # This is either 'a' for alpha, 'b' for beta, 'pl' for a interim patch
 # level, or blank for release level compiles
-SUBTYPE = # b
+SUBTYPE = b
 
 # This should be blank for release level compiles
-SUBLEVEL = # 2
+SUBLEVEL = 11
 !endif
 
+VSTR = $(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)
 VERS = $(BETA) -DVERSION="$(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)"
 
 
-#######################
-#  Supported Patches  #
-#######################
 
-#
-# switches:
-#	define the ones you want in the CFLAGS definition...
-#
-#	TRACE		- turn on tracing/debugging code
-#
-#	AMIGA		- include Amiga specific code
-#	MSDOS		- include Messy-Dos specific code
-#	UNIX		- Use UNIX file format conventions
-#	CPM		- Use CP/M file format conventions
-#
+#################
+#               #
+#  Common Flags #
+#               #
+#################
+
 #
 # These flags are the same for all the different compiler sets
 #
-COMMONCFLAGS = -a -d -f- -Ff=127 -w-par -w-aus -w-use -O1 -DMSDOS $(VERS) \
-#	-DOPTIONAL=""
+COMMONCFLAGS = -a -d -f- -Ff=127 -w-par -w-aus -w-use -O1 -DMSDOS $(VERS) -DOPTIONAL=
 COMMONAFLAGS=-mx -t -DMEMMOD=LARGE
 
 
 #######################
+#                     #
 #  Compiler Variables #
+#                     #
 #######################
 
-# Specific compiler flags - uncomment only ONE set
+# Specific compiler flags - default is for 286, which is a safe value
+# for all machines. If you wish to use one of the other values (8086,
+# 186, or 386/486), take the appropriate lines from here, and place them
+# in your 'make.inc' file, remembering to remove the '#' from the beginning
+# of the CFLAGS and AFLAGS lines.
 #
-# for Borland C++ 3.x
 #for 8086 class
 #CFLAGS= -w-ias -Z $(COMMONCFLAGS)
 #AFLAGS=$(COMMONAFLAGS)
-
+#
 #for 186 and up
 #CFLAGS= -1 -I. -Z -DCPU286 $(COMMONCFLAGS)
 #AFLAGS= -j.186 $(COMMONAFLAGS)
-
-#for 286 and up
-CFLAGS= -2 $(COMMONCFLAGS)
-AFLAGS= -j.286 $(COMMONAFLAGS)
-
+#
 #for 386/486, BORLAND C++ 3.1
 # Use -Ff=x only if needed to avoid DGROUP link error and then
 # make X only as small as needed - true for all above compile versions
 #CFLAGS=  -I. -DCPU386 -3 -Z $(COMMONCFLAGS)
 #AFLAGS=-j.386 $(COMMONAFLAGS)
+#
 
+#
+#for 286 and up (the default)
+#
+CFLAGS= -2 $(COMMONCFLAGS)
+AFLAGS= -j.286 $(COMMONAFLAGS)
+
+
+#
 # extra define for turbo C 2.0 and turbo C++
+#
 TMPNAM=tmpnam
 
 
 #######################
+#                     #
 # Commands/Parameters #
+#                     #
 #######################
 
+#
 # Executable command names
 # Borland C compiler
+#
 CC=bcc
-# Turbo C compiler
-#CC=tcc
 ASM=tasm
 LIB=tlib
 RM=del
@@ -94,21 +123,72 @@ PACK=c:\misc\pklite\pklite
 AR=pkzip
 MKDIR=md
 
-
 MODEL=-ml
 
 
+#
 # This is for use in testing.  Don't worry about it unless you want to be
 # able to build custom versions.
+#
 NOS=tnos
 
-# This defines the root directory that you want TNOS installed into.
-NOSDIR=c:/nos
 
-#Tdebug=  -y -v
-Tdebug=
+###############
+#             #
+# Directories #
+#             #
+###############
+
+#
+# This defines the root directory that you want TNOS installed into. You
+# *WILL* want to override this in 'make.inc', if you wish to install TNOS
+# anywhere else but '/nos'. The NOSDIRSTR *MUST* be the same thing, but with
+# forward slashes. NOSDIR *MUST* be backslashes. Thanks, DOS!
+#
+NOSDIR=c:\nos
+NOSDIRSTR=c:/nos
+
+
+#######################
+#                     #
+# Debugging Variables #
+#                     #
+#######################
+
+Tdebug=  # -y -v
+
+
+
+##################
+#                #
+# User Overrides #
+#                #
+##################
+
+#
+# Include the file that allows overridding any of these variables
+#
+!include make.inc
+
+
+
+####################################################
+#                                                  #
+# No user overridable variables beyond this point! #
+#                                                  #
+####################################################
+
+
 
 MISCEXE = ctlcheck.exe buildctl.exe deldep.exe cnvfwd.exe buildcat.exe checkcat.exe
+
+
+############################
+#                          #
+# The primary targets used #
+#                          #
+############################
+
 
 all:    config.h hardware.h $(MISCEXE) basics
 	mkvers $(NOSDIR)
@@ -120,35 +200,70 @@ most: realclean dep all install
 
 basics: mkvers.exe $(NOS).exe
 
-Version: zapVersion all
+REQUIRED= main.obj color.obj config.obj version.obj session.obj tnosdos.obj
 
-zapVersion:
-	-$(RM) mkvers.exe
-	-$(RM) version.obj
-	-$(RM) mailbox.obj
+LIBS=	clients.lib servers.lib bootp.lib stats.lib internet.lib ax25.lib \
+	netrom.lib ppp.lib vms.lib net.lib dump.lib misc.lib pc.lib \
+	xspawn.lib # gps.lib
+
+$(NOS).exe: catalog.h $(REQUIRED) $(LIBS)
+    $(CC) -c $(MODEL) $(CFLAGS) version.c
+    $(CC) $(MODEL) -ls -M -f- $(Tdebug) -e$(NOS) $(REQUIRED) *.lib
+
+link: main.obj
+    $(CC) $(MODEL) -ls -M -f- $(Tdebug) -e$(NOS) $(REQUIRED) *.lib
+
+
+
+###################################
+#                                 #
+# Targets for support executables #
+#                                 #
+###################################
+
 
 mkvers.exe: mkvers.c version.c config.h
-	$(CC) $(COMMONCFLAGS) $(VERS) mkvers.c
+	$(CC) $(COMMONCFLAGS) mkvers.c
 
 ctlcheck.exe: ctlcheck.c
-	$(CC) $(COMMONCFLAGS) -DNOSDIR="$(NOSDIR)" ctlcheck.c
+	$(CC) $(COMMONCFLAGS) -DNOSDIR="$(NOSDIRSTR)" ctlcheck.c
 
 buildctl.exe: buildctl.c
-	$(CC) $(COMMONCFLAGS) -DNOSDIR="$(NOSDIR)" buildctl.c
+	$(CC) $(COMMONCFLAGS) -DNOSDIR="$(NOSDIRSTR)" buildctl.c
 
 buildcat.exe: buildcat.c
-	$(CC) $(VERS) -DNOSDIR="$(NOSDIR)" buildcat.c
+	$(CC) $(VERS) -DNOSDIR="$(NOSDIRSTR)" -DOPTIONAL= buildcat.c
 
 checkcat.exe: checkcat.c
-	$(CC) $(VERS) -DNOSDIR="$(NOSDIR)" checkcat.c
+	$(CC) $(VERS) -DNOSDIR="$(NOSDIRSTR)" -DOPTIONAL= checkcat.c
 
 cnvfwd.exe: cnvfwd.c
 
 cleanup.exe: cleanup.c
-	$(CC) -DNOSDIR="$(NOSDIR)" cleanup.c 
+	$(CC) -DNOSDIR="$(NOSDIRSTR)" -DOPTIONAL= cleanup.c 
 
 umb.exe: umb.obj umbglue.obj
 	$(CC) $(MODEL) $(Tdebug) umb.obj umbglue.obj
+
+mkdep.exe: mkdep.c
+	$(CC) -DOPTIONAL= mkdep.c c:\borlandc\lib\wildargs.obj
+	$(RM) mkdep.obj
+
+deldep.exe: deldep.c
+	$(CC) -DOPTIONAL= deldep.c c:\borlandc\lib\wildargs.obj
+	$(RM) deldep.obj
+
+makelist.exe:	makelist.obj getopt.obj
+	$(CC) $(MODEL) makelist.obj getopt.obj
+
+
+
+##############################################
+#                                            #
+# Definition for making certain header files #
+#                                            #
+##############################################
+
 
 # Define PC-specific include file
 hardware.h: pc.h
@@ -158,36 +273,18 @@ catalog.h: catalog.dat
 	buildcat
 
 config.h: mkconfig.tcl config.in
+	echo $(NOSDIR) >nosdir
 	tclsh
+	-$(RM) nosdir
 
-.c.obj:
-    $(CC) -c $(MODEL) $(Tdebug) $(CFLAGS) {$< }
 
-.cpp.obj:
-    $(CC) -c $(MODEL) $(CFLAGS) {$< }
 
-.asm.obj:
-	$(ASM) $(AFLAGS) $<;
+#######################################
+#                                     #
+# Definition of the various libraries #
+#                                     #
+#######################################
 
-sccvec.obj: sccvec.asm
-	$(ASM) $(AFLAGS) sccvec.asm;
-
-xspawn.obj: xspawn.asm
-        tasm xspawn.asm /mx /dLCODE /dLDATA
-
-!if ($(TMPNAM) == tmpnam)
-mkname.obj: mkname.c global.h
-	$(CC) -c $(MODEL) $(CFLAGS) -zC_TEXT $*.c
-!else
-mkname.obj: mkname.c global.h
-	$(CC) -c $(MODEL) $(CFLAGS) $*.c
-!endif
-
-REQUIRED= main.obj color.obj config.obj version.obj session.obj tnosdos.obj
-
-LIBS=	clients.lib servers.lib bootp.lib stats.lib internet.lib ax25.lib \
-	netrom.lib ppp.lib vms.lib net.lib dump.lib misc.lib pc.lib \
-	xspawn.lib # gps.lib
 
 CLIENTS= telnet.obj ftpcli.obj finger.obj smtpcli.obj hop.obj \
         tip.obj nntpcli.obj popcli.obj dialer.obj rlogin.obj callcli.obj \
@@ -195,11 +292,12 @@ CLIENTS= telnet.obj ftpcli.obj finger.obj smtpcli.obj hop.obj \
 	export.obj
 
 SERVERS= ttylink.obj ftpserv.obj smisc.obj smtpserv.obj convers.obj fbbfwd.obj \
-        lzhuf.obj nntpserv.obj fingerd.obj mboxcmd.obj mailbox.obj fwdparse.obj \
+        lzhuf.obj nntpserv.obj fingerd.obj pbbscmd.obj mailbox.obj fwdparse.obj \
 	mailbox2.obj mailfor.obj bmutil.obj popserv.obj forward.obj tipmail.obj \
 	mailutil.obj expire.obj calldbd.obj buckbook.obj pop2serv.obj \
 	pop3serv.obj tutor.obj reqsvr.obj sam.obj samlib.obj delegate.obj \
-	security.obj mbfilter.obj fwdcmd.obj bid_wp.obj stats.obj qrz.obj
+	security.obj mbfilter.obj fwdcmd.obj bid_wp.obj stats.obj qrz.obj \
+	http.obj base64.obj term.obj xfwd.obj reject.obj
 
 BOOTP=	bootp.obj bootpd.obj bootpcmd.obj bootpdip.obj
 
@@ -228,7 +326,7 @@ VMS=	vmsmgr.obj dmsmgr.obj xmsmgr.obj
 
 NET=	ftpsubr.obj sockcmd.obj sockuser.obj socket.obj sockutil.obj  \
 	iface.obj timer.obj ttydriv.obj cmdparse.obj \
-	mbuf.obj misc.obj pathname.obj audit.obj files.obj  \
+	mbuf.obj misc.obj pathname.obj files.obj  \
 	kernel.obj ksubr.obj alloc.obj getopt.obj wildmat.obj lzw.obj \
 	getline.obj  devparam.obj  md5.obj view.obj pool.obj
 
@@ -239,7 +337,8 @@ DUMP= 	trace.obj enetdump.obj arcdump.obj rspfdump.obj  \
 GPS=	position.obj gps.obj
 
 MISC=	at.obj xmodem.obj help.obj ssaver.obj merge.obj sort.obj crontab.obj \
-	search.obj color.obj translat.obj catalog.obj assoc.obj script.obj
+	search.obj color.obj translat.obj catalog.obj assoc.obj script.obj \
+	register.obj warnings.obj
 
 PCOBJS= pc.obj dirutil.obj eccmd.obj ec.obj pktdrvr.obj enet.obj hapn.obj \
 	hs.obj pc100.obj eagle.obj drsi.obj drsivec.obj pi.obj mkname.obj \
@@ -250,45 +349,6 @@ PCOBJS= pc.obj dirutil.obj eccmd.obj ec.obj pktdrvr.obj enet.obj hapn.obj \
 	search.obj umb.obj umbglue.obj
 
 XSPAWN= XSPAWN.OBJ XSPAWNVP.OBJ XSPWNVPE.OBJ XSPAWNVE.OBJ
-
-mkdep.exe: mkdep.c
-	$(CC) mkdep.c c:\borlandc\lib\wildargs.obj
-	$(RM) mkdep.obj
-
-deldep.exe: deldep.c
-	$(CC) deldep.c c:\borlandc\lib\wildargs.obj
-	$(RM) deldep.obj
-
-makelist.exe:	makelist.obj getopt.obj
-	$(CC) $(MODEL) makelist.obj getopt.obj
-
-$(NOS).exe: catalog.h $(REQUIRED) $(LIBS)
-    $(CC) -c $(MODEL) $(CFLAGS) $(VERS) version.c
-    $(CC) $(MODEL) -ls -M -f- $(Tdebug) -e$(NOS) $(REQUIRED) *.lib
-
-link: main.obj
-    $(CC) $(MODEL) -ls -M -f- $(Tdebug) -e$(NOS) $(REQUIRED) *.lib
-
-xref.out: main.obj config.obj version.obj session.obj tnos.obj clients.lib servers.lib internet.lib \
-	net.lib netrom.lib ax25.lib pc.lib dump.lib ppp.lib
-        objxref /Oxref.out \tc\lib\c0l.obj main.obj config.obj version.obj session.obj tnos.obj *.lib \usr\tc\lib\cl.lib
-
-clean:
-	$(RM) *.obj
-	$(RM) *.lib
-	$(RM) ctlcheck.exe
-	$(RM) buildctl.exe
-	$(RM) deldep.exe
-	$(RM) cnvfwd.exe
-	$(RM) buildcat.exe
-	$(RM) checkcat.exe
-	$(RM) mkvers
-
-realclean: clean
-	$(RM) hardware.h
-	$(RM) depend
-	$(RM) $(NOS).exe
-	touch depend
 
 
 clients.lib: $(CLIENTS) clients.tl
@@ -352,7 +412,46 @@ xspawn.lib: $(XSPAWN) xspawn.tl
         $(LIB) /c xspawn.lib @xspawn.tl
 
 
-depend dep: hardware.h mkdep.exe
+
+##########################
+#                        #
+# Administrative targets #
+#                        #
+##########################
+
+
+Version: zapVersion all
+
+zapVersion:
+	-$(RM) mkvers.exe
+	-$(RM) version.obj
+	-$(RM) mailbox.obj
+	-$(RM) catalog.obj
+
+
+xref.out: main.obj config.obj version.obj session.obj tnos.obj clients.lib servers.lib internet.lib \
+	net.lib netrom.lib ax25.lib pc.lib dump.lib ppp.lib
+        objxref /Oxref.out \tc\lib\c0l.obj main.obj config.obj version.obj session.obj tnos.obj *.lib \usr\tc\lib\cl.lib
+
+clean:
+	$(RM) *.obj
+	$(RM) *.lib
+	$(RM) ctlcheck.exe
+	$(RM) buildctl.exe
+	$(RM) deldep.exe
+	$(RM) cnvfwd.exe
+	$(RM) buildcat.exe
+	$(RM) checkcat.exe
+	$(RM) mkvers
+
+realclean: clean
+	-$(RM) hardware.h
+	-$(RM) depend
+	-$(RM) $(NOS).exe
+	echo. >depend
+
+
+depend dep: hardware.h config.h mkdep.exe
 	mkdep *.c *.cpp >depend
 
 initial:
@@ -385,6 +484,13 @@ touch:
 vertest:
 	@echo VERSION = $(VERS)
 
+applypatch:
+	@patch -p1 -s -l <patchkit*
+	@del patchkit*
+
+cleanpatch:
+	@del *.c~ *.h~
+
 
 zip:    nul
 	$(AR) -u nossrc.zip makefile.* readme.* \
@@ -392,6 +498,50 @@ zip:    nul
 #	$(AR) -u nosobj.zip *.obj
 
 
+
+###################################
+#                                 #
+# Special cases for certain files #
+#                                 #
+###################################
+
+
+sccvec.obj: sccvec.asm
+	$(ASM) $(AFLAGS) sccvec.asm;
+
+xspawn.obj: xspawn.asm
+        tasm xspawn.asm /mx /dLCODE /dLDATA
+
+!if ($(TMPNAM) == tmpnam)
+mkname.obj: mkname.c global.h
+	$(CC) -c $(MODEL) $(CFLAGS) -zC_TEXT $*.c
+!else
+mkname.obj: mkname.c global.h
+	$(CC) -c $(MODEL) $(CFLAGS) $*.c
+!endif
+
+
+
+##################
+#                #
+# Explicit rules #
+#                #
+##################
+
+
+.c.obj:
+    $(CC) -c $(MODEL) $(Tdebug) $(CFLAGS) {$< }
+
+.cpp.obj:
+    $(CC) -c $(MODEL) $(CFLAGS) {$< }
+
+.asm.obj:
+	$(ASM) $(AFLAGS) $<;
+
+
+#
+# and include the dependency file
+#
 !include depend
 
 

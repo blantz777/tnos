@@ -3,6 +3,10 @@
 #include "stats.h"
 
 
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: stats_u.c,v 1.6 1996/06/24 02:54:26 root Exp root $";
+#endif
+
 long MiscUsers = 0;
 
 
@@ -298,14 +302,16 @@ FILE *fp;
 	usestats.yearly[month][0] = usestats.month[0];
 	usestats.yearly[month][1] = usestats.month[1];
 	fp = tmpfile();
-	fprintf (fp, "Monthly Usage Stats for the month of %s: %s\n\n", Months[month], Hostname);
-	fprintf (fp, "BBS Usage: %d hrs, %d min, %d sec\n",
-		(int)(usestats.month[0] / 600L), (int) ((usestats.month[0] % 600L) / 10L), (int)(((usestats.month[0] % 600L) % 10L) * 6L));
-	fprintf (fp, "SERVERS Usage: %d hrs, %d min, %d sec\n",
-		(int)(usestats.month[1] / 600L), (int) ((usestats.month[1] % 600L) / 10L), (int)(((usestats.month[1] % 600L) % 10L) * 6L));
-	rewind (fp);
-	rdaemon (fp, NULLCHAR, NULLCHAR, "sysop", "Monthly Usage Stats", 'P', 0);
-	fclose (fp);
+	if (fp)	{
+		fprintf (fp, "Monthly Usage Stats for the month of %s: %s\n\n", Months[month], Hostname);
+		fprintf (fp, "BBS Usage: %d hrs, %d min, %d sec\n",
+			(int)(usestats.month[0] / 600L), (int) ((usestats.month[0] % 600L) / 10L), (int)(((usestats.month[0] % 600L) % 10L) * 6L));
+		fprintf (fp, "SERVERS Usage: %d hrs, %d min, %d sec\n",
+			(int)(usestats.month[1] / 600L), (int) ((usestats.month[1] % 600L) / 10L), (int)(((usestats.month[1] % 600L) % 10L) * 6L));
+		rewind (fp);
+		(void) rdaemon (fp, NULLCHAR, NULLCHAR, "sysop", "Monthly Usage Stats", 'P', 0);
+		fclose (fp);
+	}
 	usestats.month[0] = usestats.month[1] = 0;
 }
 

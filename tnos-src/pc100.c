@@ -3,9 +3,8 @@
 /* UNFINISHED, DOESN'T WORK YET - work in progress by Bdale */
 /* currently only attempting to use the AMD7910 on Channel A */
 
-#include <stdio.h>
-#include <dos.h>
 #include "global.h"
+#include <dos.h>
 #include "mbuf.h"
 #include "iface.h"
 #include "pktdrvr.h"
@@ -15,6 +14,10 @@
 #include "ax25.h"
 #include "trace.h"
 #include "pc.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: pc100.c,v 1.8 1996/06/22 18:20:37 root Exp root $";
+#endif
 
 static void hspint __ARGS((struct hdlc *hp));
 static void hexint __ARGS((struct hdlc *hp));

@@ -45,7 +45,9 @@ extern void (*Cfunc[]) __ARGS((void));	/* List of clock tick functions */
 
 /* In timer.c: */
 void alarm __ARGS((int32 ms));
-int mspause __ARGS((int32 ms));
+/* declared in global.h
+	int mspause __ARGS((int32 ms));
+ */
 int32 read_timer __ARGS((struct timer *t));
 void set_timer __ARGS((struct timer *t,int32 x));
 void start_timer __ARGS((struct timer *t));
@@ -53,7 +55,9 @@ void stop_timer __ARGS((struct timer *timer));
 char *tformat __ARGS((int32 t));
 
 /* In hardware.c: */
+#ifdef MSDOS
 int32 msclock __ARGS((void));
 int32 secclock __ARGS((void));
+#endif		/* else, defined in unixtm.h */
 
 #endif	/* _TIMER_H */

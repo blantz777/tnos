@@ -1,20 +1,19 @@
+#ifdef DEMO
 #include <stdio.h>
 #include <string.h>
-#include <time.h>
 #include <stdlib.h>
-#ifndef DEMO
-#include "config.h"
-#include "global.h"
-#include "hardware.h"
-#include "commands.h"
-#include "proc.h"
-#else
 #ifdef  __STDC__
 #define __ARGS(x)       x
 #else
 #define __ARGS(x)       ()
 #endif
+#else
+#include "global.h"
+#include "commands.h"
+#include "hardware.h"
+#include "proc.h"
 #endif
+
 #ifdef __MSDOS__
 #undef MSDOS
 #define MSDOS 1
@@ -22,6 +21,11 @@
 #ifdef MSDOS
 #include <io.h>
 #include <alloc.h>
+#endif
+#include <time.h>
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: sort.c,v 1.12 1996/07/06 14:27:10 root Exp root $";
 #endif
 
 #define USEXMS 1
@@ -199,7 +203,7 @@ int newnum = 0;
 		fclose (fp);
 		return;
 	}
-	size0 = filelength(fileno(fp));
+	size0 = (long) filelength(fileno(fp));
 	size = size0 / (long) entrysize;
 	size += 1;
 #ifdef DEMO
@@ -237,7 +241,7 @@ int newnum = 0;
 #ifdef DEMO
 	printf ("Using Conventional memory storage....\n");
 #endif
-	e = (struct entries *) malloc ((unsigned)(size * sizeof(struct entries)));
+	e = (struct entries *) malloc ((unsigned)((unsigned long)size * sizeof(struct entries)));
 	for (current = 0; current < (size_t) size; current++)	{
 		e[current].name = (char *)malloc ((unsigned)(searchsize + 1));
 		e[current].name[0] = 0;
@@ -255,7 +259,7 @@ int newnum = 0;
 		currentindex = ftell(fp);
 		if ((long)current == size)
 			break;
-		fgets (buf, entrysize, fp);
+		(void) fgets (buf, entrysize, fp);
 #ifdef DEMO
 		printf ("Reading Entry %d/%d - ", current, count);
 #endif
@@ -286,8 +290,12 @@ int newnum = 0;
 		/* now check for expired date stamp, if used */
 		if (date)	{
 			cp = strchr (buf, ' ');
-			cp = skipwhite (cp);
-			stamptime = atol(cp);
+			if (!cp)	{
+				stamptime = 0;
+			} else {
+				cp = skipwhite (cp);
+				stamptime = atol(cp);
+			}
 			if ((stamptime == 0) || (now - stamptime >= date))	{
 #ifdef DEMO
 				printf ("Expiring: now=%ld, age=%ld, stamptime=%ld\n", now, date, stamptime);
@@ -306,7 +314,7 @@ int newnum = 0;
 #ifdef DEMO
 	putchar ('\n');
 #endif
-	fflush (stdout);
+	(void) fflush (stdout);		/*lint !e740 */
 	if (expired || wassorted || sortdups)		{
 		for (theindex = sorthead,k=0; k < (unsigned)count && theindex != ENDING; k++,theindex = temp->nextindex)	{
 #if defined(MSDOS) && defined(USEXMS)
@@ -320,7 +328,7 @@ int newnum = 0;
 #endif
 				pwait (NULL);
 				fseek (fp, (long) temp->theindex, 0);
-				fgets (buf, entrysize, fp);
+				(void) fgets (buf, entrysize, fp);
 
 				if (strsize)	{
 					/* we now re-format it, just in case it is bad */
@@ -371,10 +379,10 @@ int newnum = 0;
 #endif
 	makesortname (buf, fname);
 	if (expired || wassorted || sortdups)	{
-		remove (fname);
-		rename (buf, fname);
+		(void) remove (fname);
+		(void) rename (buf, fname);
 	} else
-		remove (buf);
+		(void) remove (buf);
 }
 
 

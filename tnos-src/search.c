@@ -1,13 +1,18 @@
+#ifdef DEMO
 #include <stdio.h>
 #include <string.h>
+#else
+#include "global.h"
+#include "commands.h"
+#include "hardware.h"
+#include "proc.h"
+#endif
 #ifdef MSDOS
 #include <io.h>
 #endif
-#ifndef DEMO
-#include "config.h"
-#include "hardware.h"
-#include "proc.h"
-#include "commands.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: search.c,v 1.11 1996/06/24 02:54:26 root Exp root $";
 #endif
 
 int searchfileFP (searchfor, fp, buf, entrysize, passes, searchlen)
@@ -26,8 +31,8 @@ char *cp, origchar = 0;
 	if (passes)
 		*passes = 0;
 	if (!searchlen)
-		searchlen = strlen (searchfor);
-	size = filelength (fileno(fp));
+		searchlen = (int) strlen (searchfor);
+	size = (long) filelength (fileno(fp));
 	if (size < entrysize)
 		return (-1);
 	size /= entrysize;
@@ -36,7 +41,7 @@ char *cp, origchar = 0;
 	for ( ; ; )	{
 		pwait (NULL);
 		fseek (fp, (long) ((long)theindex * (long)entrysize), 0);
-		fread (buf, 1, (unsigned)entrysize, fp);
+		(void) fread (buf, 1, (unsigned)entrysize, fp);
 		if (feof(fp))
 			continue;
 		if (passes)
@@ -50,7 +55,8 @@ char *cp, origchar = 0;
 		if (!result)	{
 			if (searchlen == (int)strlen(buf))	{
 				found = 1;
-				*cp = origchar;
+				if (cp)
+					*cp = origchar;
 				break;
 			}
 		}
@@ -68,7 +74,7 @@ char *cp, origchar = 0;
 	}
 	if (found)	{		/* refresh it */
 		fseek (fp, (long) ((long)theindex * (long)entrysize), 0);
-		fread (buf, 1, (unsigned) entrysize, fp);
+		(void) fread (buf, 1, (unsigned) entrysize, fp);
 	}
 	return ((found) ? theindex : -1);
 }

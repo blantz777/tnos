@@ -1,8 +1,11 @@
-#include <stdio.h>
-#include <time.h>
 #include "global.h"
+#include <time.h>
 #include "mbuf.h"
 #include "trace.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: rwhodump.c,v 1.7 1996/06/22 18:20:37 root Exp root $";
+#endif
 
 struct outmp {
 	char out_line[9];   /* tty name */

@@ -27,30 +27,30 @@
  *
  */
   
-#include <stdarg.h>
-#include <ctype.h>
-#include <time.h>
 #include "global.h"
 #ifdef RIP
+#include <stdarg.h>
+#include <time.h>
 #include "mbuf.h"
 #include "netuser.h"
 #include "udp.h"
-#include "timer.h"
-#include "iface.h"
-#include "ip.h"
-#include "internet.h"
 #include "rip.h"
-#include "arp.h"
+#ifdef MSDOS
 #include "socket.h"
+#endif
   
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: rip.c,v 1.12 1996/07/19 00:46:20 root Exp root $";
+#endif
+
 struct rip_stat Rip_stat;
 int16 Rip_trace;
 FILE *Rip_trace_file = NULLFILE;
 char *Rip_trace_fname = NULLCHAR;
-int16 Rip_merge;
+int Rip_merge;
 int32 Rip_ttl = RIP_TTL;
 int16 Rip_ver_refuse = 0;
-int16 Rip_default_refuse = FALSE;
+int Rip_default_refuse = FALSE;
 struct rip_list *Rip_list;
 struct udp_cb *Rip_cb;
 struct rip_auth *Rip_auth;
@@ -58,19 +58,19 @@ struct rip_refuse *Rip_refuse;
 char Rip_nullpass[RIP_AUTH_SIZE];
   
 static void rip_rx __ARGS((struct iface *iface,struct udp_cb *sock,int cnt));
-static void proc_rip __ARGS((struct iface *iface,int32 gateway,
+static void proc_rip __ARGS((struct iface *iface,uint32 gateway,
 struct rip_route *ep,unsigned char version));
 static char *putheader __ARGS((char *cp,char command,char version,int16 domain));
-static char *putentry __ARGS((char *cp,int16 fam,int16 tag,int32 target,
-int32 targmask,int32 router,int32 metric));
-static void send_routes __ARGS((int32 dest,int16 port,int trig,
+static char *putentry __ARGS((char *cp,int16 fam,int16 tag,uint32 target,
+uint32 targmask,uint32 router,int32 metric));
+static void send_routes __ARGS((uint32 dest,int16 port,int trig,
 int flags,char version, struct rip_list *rdata));
 #if 0
 static void pullauthentication __ARGS((struct rip_authenticate *ep, struct mbuf **bpp));
 #endif
 static void pullheader __ARGS((struct rip_head *ep, struct mbuf **bpp));
 static int check_authentication __ARGS((struct rip_auth *auth,
-	struct mbuf **bpp, struct rip_head *header, int32 srcaddr, char const *ifcname,
+	struct mbuf **bpp, struct rip_head *header, uint32 srcaddr, char const *ifcname,
 struct rip_authenticate *entry));
 static char *putauth  __ARGS((char *cp, int16 authtype,
 char *authpass));
@@ -94,7 +94,7 @@ void *p;
 /* Send the routing table. */
 static void
 send_routes(dest,port,trig,flags,version,rdata)
-int32 dest;                   /* IP destination address to send to */
+uint32 dest;                   /* IP destination address to send to */
 int16 port;
 int trig;                     /* Send only triggered updates? */
 int flags;
@@ -235,14 +235,14 @@ struct rip_list *rdata;       /* Used for RIP-2 packets */
   
 int
 rip_add(dest,interval,flags,version,authpass,domain,route_tag,proxy)
-int32 dest;
+uint32 dest;
 int32 interval;
 char flags;
 char version;
 char authpass[RIP_AUTH_SIZE];
 int16 domain;
 int16 route_tag;
-int32 proxy;
+uint32 proxy;
 {
     register struct rip_list *rl;
     struct route *rp;
@@ -294,7 +294,7 @@ int32 proxy;
   
 int
 riprefadd(gateway)
-int32 gateway;
+uint32 gateway;
 {
     register struct rip_refuse *rl;
   
@@ -384,7 +384,7 @@ int16 domain;
   
 int
 rip_drop(dest,domain)
-int32   dest;
+uint32   dest;
 int16 domain;
 {
     register struct rip_list *rl;
@@ -417,7 +417,7 @@ int16 domain;
   
 int
 riprefdrop(gateway)
-int32 gateway;
+uint32 gateway;
 {
     register struct rip_refuse *rl;
   
@@ -668,7 +668,7 @@ int cnt OPTIONAL;
   
 int
 nbits(target)
-int32 target;
+uint32 target;
 {
     int bits = 0;
   
@@ -719,12 +719,12 @@ int32 target;
 static void
 proc_rip(iface,gateway,ep,version)
 struct iface *iface;
-int32 gateway;
+uint32 gateway;
 register struct rip_route *ep;
 unsigned char version;
 {
     int32 interval;
-    int32 target;
+    uint32 target;
     unsigned int bits;
     register struct route *rp;
     struct rip_list *rl;
@@ -878,7 +878,7 @@ unsigned char version;
   
 int
 ripreq(dest,replyport,version)
-int32 dest;
+uint32 dest;
 int16 replyport;
 int16 version;
 {
@@ -980,9 +980,9 @@ putentry(cp,fam,tag,target,targmask,router,metric)
 register char *cp;
 int16 fam;
 int16 tag;
-int32 target;
-int32 targmask;
-int32 router;
+uint32 target;
+uint32 targmask;
+uint32 router;
 int32 metric;
   
 {
@@ -1000,7 +1000,7 @@ check_authentication(auth,bpp,header,srcaddr,ifcname,entry)
 struct rip_auth *auth;
 struct mbuf **bpp OPTIONAL;
 struct rip_head *header;
-int32 srcaddr;
+uint32 srcaddr;
 char const *ifcname;
 struct rip_authenticate *entry;
 {
@@ -1114,7 +1114,7 @@ struct mbuf **bpp;
   
 void rip_trace(short level, char const *errstr, ...)
 {
-    if (level <= Rip_trace) {
+    if ((int16)level <= Rip_trace) {
         char *timestr;
         time_t timer;
         va_list argptr;

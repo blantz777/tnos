@@ -1,0 +1,66 @@
+
+
+
+newproc(3)           TNOS Development Manual           newproc(3)
+
+
+NNAAMMEE
+       newproc  -  Create a new, ready process and return pointer
+       to descriptor.
+
+SSYYNNOOPPSSIISS
+       ssttrruucctt pprroocc **nneewwpprroocc
+       ((
+            ccoonnsstt cchhaarr **nnaammee,,
+            uunnssiiggnneedd iinntt ssttkkssiizzee,,
+            vvooiidd ((**ppcc))((iinntt,,vvooiidd **,,vvooiidd **)),,
+            iinntt iiaarrgg,,
+            vvooiidd **ppaarrgg11,,
+            vvooiidd **ppaarrgg22,,
+            iinntt ffrreeeeaarrggss
+       ));;
+
+PPAARRAAMMEETTEERRSS
+       ccoonnsstt cchhaarr **nnaammee
+              Arbitrary user-assigned name string.
+
+       uunnssiiggnneedd iinntt ssttkkssiizzee
+              Stack size in words to allocate.
+
+       vvooiidd ((**ppcc))((iinntt,,vvooiidd **,,vvooiidd **))
+              Initial execution address.
+
+       iinntt iiaarrgg
+              Integer argument (argc).
+
+       vvooiidd **ppaarrgg11
+              Generic pointer argument #1 (argv).
+
+       vvooiidd **ppaarrgg22
+              Generic pointer argument #2 (session ptr).
+
+       iinntt ffrreeeeaarrggss
+              If set, free arg list on parg1 at termination.
+
+DDEESSCCRRIIPPTTIIOONN
+       The general registers are not  initialized,  but  optional
+       args  are  pushed  on the stack so they can be seen by a C
+       function.
+
+SSEEEE AALLSSOO
+       mainproc(3),  killproc(3),  killself(3),  killer(3),  sus-
+       pend(3),   resume(3),  alert(3),  pwait(3),  j_psignal(3),
+       chname(3)
+
+
+
+
+
+
+
+
+
+
+c2man kernel.c             14 July 1996                         1
+
+

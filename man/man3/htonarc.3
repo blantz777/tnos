@@ -1,0 +1,33 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "htonarc" 3 "25 May 1996" "c2man arcnet.c" "TNOS Development Manual"
+.SH "NAME"
+htonarc \- Convert ARCnet header in host form to network mbuf
+.SH "SYNOPSIS"
+.ft B
+struct mbuf *htonarc
+.br
+(
+.br
+	struct arc *arc,
+.br
+	struct mbuf *data
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct arc *arc"
+Not Documented.
+.TP
+.B "struct mbuf *data"
+Not Documented.
+.SH "DESCRIPTION"
+Convert ARCnet header in host form to network mbuf.
+.SH "SEE ALSO"
+ntoharc(3),
+parc(3),
+garc(3),
+anet_send(3),
+anet_output(3),
+aproc(3)

@@ -1,9 +1,12 @@
 /* Experimental FAX interface code
  * Copyright 1991 Phil Karn, KA9Q
  */
-#include <stdio.h>
 #include "global.h"
 #include "smtp.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: sendfax.c,v 1.4 1996/06/22 18:20:37 root Exp root $";
+#endif
 
 /* Send a mail message by FAX using Gamma Link interface board and software */
 int

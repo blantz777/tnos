@@ -1,0 +1,44 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "expandalias" 3 "23 July 1996" "c2man smtpserv.c" "TNOS Development Manual"
+.SH "NAME"
+expandalias \- check for and alias and expand alias into a address list
+.SH "SYNOPSIS"
+.ft B
+struct list *expandalias
+.br
+(
+.br
+	struct list **head,
+.br
+	const char *user,
+.br
+	const char *orig
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct list **head"
+Not Documented.
+.TP
+.B "const char *user"
+Not Documented.
+.TP
+.B "const char *orig"
+Not Documented.
+.SH "DESCRIPTION"
+Check for and alias and expand alias into a address list.
+.SH "SEE ALSO"
+smtp1(3),
+smtp0(3),
+statusCtl(3),
+updateCtl(3),
+updateFwd(3),
+mailit(3),
+ptime(3),
+validate_address(3),
+queuejob(3),
+addlist(3),
+mailuser(3),
+mdaemon(3)

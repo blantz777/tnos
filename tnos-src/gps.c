@@ -1,16 +1,13 @@
 /* GPS port-related user commands
  *   (c) 1993 Brian A. Lantz
  */
-#include <stdio.h>
 #include "global.h"
+#include "commands.h"
 #include "mbuf.h"
 #include "proc.h"
 #include "netuser.h"
 #include "internet.h"
-#include "cmdparse.h"
-#include "timer.h"
 #include "iface.h"
-#include "udp.h"
 #ifndef UNIX
 #include "i8250.h"
 #endif
@@ -18,11 +15,11 @@
 #ifdef UNIX
 #include "unixasy.h"
 #endif
-#include "socket.h"
-#include "usock.h"
-#include "commands.h"
 #include "gps.h"
-#include "config.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: gps.c,v 1.11 1996/06/24 02:54:26 root Exp root $";
+#endif
 
 #define GPSDIAG 1
 
@@ -39,7 +36,6 @@ static char *TimeStr;
 
 void GPSrawsend __ARGS((unsigned char *str, int len));
 char *GPSgetstr __ARGS((void));
-int GPSstart __ARGS((int argc,char *argv[],void *p));
 static int dostr __ARGS((int argc,char *argv[],const char *label, const char *description, char **str));
 
 extern struct asy Asy[ASY_MAX];
@@ -53,7 +49,7 @@ const char *str;
 char *arg;
 {
 	tcmdprintf (str, arg);
-	fflush(stdout);
+	(void) fflush(stdout);		/*lint !e740 */
 }
 #endif
 
@@ -76,7 +72,7 @@ int len;
 #endif
 	if (!len)
 		return;
-	asy_send (dev, qdata (str, len));
+	(void) asy_send (dev, qdata (str, (int16) len));
 }
 
 
@@ -89,7 +85,7 @@ int c;
 	cp = incoming;
 	memset (incoming, 0x20, 1024);
 	while((c = get_asy(dev)) != -1){
-		*cp++ = ((c == '\r') || (c == 0x0a)) ? ' ' : c;
+		*cp++ = ((c == '\r') || (c == 0x0a)) ? ' ' : (char)c;
 		if (c == 0x0a)
 			break;
 	}
@@ -199,11 +195,14 @@ int (*rawsave)__ARGS((struct iface *,struct mbuf *));
 				free (CurrentPos);
 			CurrentPos = strdup (fullbuf);
 			fp = fopen (GPSfile, "a+");	/* no error checking yet */
-			rewind (fp);
-			fwrite (fullbuf, 1, GPSMAXLEN, fp);
-			fclose (fp);
+			if (fp)	{
+				rewind (fp);
+				fwrite (fullbuf, 1, GPSMAXLEN, fp);
+				fclose (fp);
+			}
 		}
 	}
+	/*lint -e527 */
 #ifdef GPSDIAG
 	pprintf("GPS shutting down\n", NULLCHAR);
 #endif

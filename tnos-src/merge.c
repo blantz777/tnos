@@ -1,9 +1,13 @@
+#ifdef DEMO
 #include <stdio.h>
-#ifndef DEMO
-#include "config.h"
+#else
 #include "global.h"
 #include "commands.h"
 #include "proc.h"
+#endif
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: merge.c,v 1.8 1996/06/24 02:54:26 root Exp root $";
 #endif
 
 FILE *
@@ -40,7 +44,7 @@ char buf[128], name[128];
 		return 0;
 	if ((fp = fopen(fname, "r+t")) == (FILE *)NULL)		{
 		fclose (fpnew);
-		rename(name, fname);
+		(void) rename(name, fname);
 		return 1;
 	}
 	pwait (NULL);
@@ -51,7 +55,7 @@ char buf[128], name[128];
 	}
 	fclose (fp);
 	fclose (fpnew);
-	remove (name);
+	(void) remove (name);
 	return 1;
 }
 

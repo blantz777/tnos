@@ -5,6 +5,10 @@
 #include "mbuf.h"
 #include "enet.h"
 
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: enethdr.c,v 1.4 1996/06/22 18:20:37 root Exp root $";
+#endif
+
 /* Convert Ethernet header in host form to network mbuf */
 struct mbuf *
 htonether(ether,data)

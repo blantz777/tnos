@@ -5,7 +5,9 @@
 #include "osk.h"
 #endif
 
+#ifndef _SETJMP_H
 #include <setjmp.h>
+#endif
 
 #ifndef _MBUF_H
 #include "mbuf.h"
@@ -70,7 +72,9 @@ extern struct proc *Susptab;	/* Suspended processes */
 extern int Stkchk;		/* Stack checking flag */
 
 #ifdef UNIX
+/*lint -save -e652 */
 #define psignal j_psignal
+/*lint -restore */
 int j_psignal __ARGS((volatile void *event,int n));
 #endif
 

@@ -1,0 +1,34 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "setlastread" 3 "21 July 1996" "c2man bmutil.c" "TNOS Development Manual"
+.SH "NAME"
+setlastread \- WG7J
+.SH "SYNOPSIS"
+.ft B
+void setlastread(struct mbx *m);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct mbx *m"
+Not Documented.
+.SH "DESCRIPTION"
+Only update if this is not a bbs,
+current area is a public area and not 'help',
+or anything that starts with 'sys',
+and a new message was actually listed/read.
+.SH "SEE ALSO"
+dolistnotes(3),
+msgtofile(3),
+dodelmsg(3),
+closenotes(3),
+isarea(3),
+issysarea(3),
+doreadnext(3),
+doreadmsg(3),
+mbx_reply(3),
+getlastread(3),
+isnewprivmail(3),
+fsize(3),
+backEmUp(3),
+tkeywait(3),
+mykeywait(3)

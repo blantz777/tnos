@@ -8,14 +8,14 @@
  * (adopted for 911229 based code by Johan, WG7J)
  */
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <dos.h>
-#include <string.h>
-#include <time.h>
 #include "global.h"
-#include "config.h"
+#include <dos.h>
+#include <time.h>
 #include "proc.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: stktrace.c,v 1.5 1996/06/22 18:20:37 root Exp root $";
+#endif
 
 #ifdef STKTRACE
 

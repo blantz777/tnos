@@ -40,10 +40,9 @@
  *
  */
 
-#include <stdio.h>
+#include "global.h"
 #include <dos.h>
 #include <time.h>
-#include "global.h"
 #include "mbuf.h"
 #include "iface.h"
 #include "pktdrvr.h"
@@ -54,6 +53,10 @@
 #include "pc.h"
 #include "z8530.h"
 #include "devparam.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: drsi.c,v 1.8 1996/06/22 18:20:37 root Exp root $";
+#endif
 
 static int32 dr_ctl __ARGS((struct iface *iface,int cmd,int set,int32 val));
 static int dr_raw __ARGS((struct iface *iface,struct mbuf *bp));

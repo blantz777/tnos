@@ -1,0 +1,66 @@
+
+
+
+tcp_input(3)         TNOS Development Manual         tcp_input(3)
+
+
+NNAAMMEE
+       tcp_input  -  This  function is called from IP with the IP
+       header in machine byte order,
+
+SSYYNNOOPPSSIISS
+       vvooiidd ttccpp__iinnppuutt
+       ((
+            ssttrruucctt iiffaaccee **iiffaaccee,,
+            ssttrruucctt iipp **iipp,,
+            ssttrruucctt mmbbuuff **bbpp,,
+            iinntt rrxxbbrrooaaddccaasstt
+       ));;
+
+PPAARRAAMMEETTEERRSS
+       ssttrruucctt iiffaaccee **iiffaaccee
+              Incoming interface (ignored).
+
+       ssttrruucctt iipp **iipp
+              IP header.
+
+       ssttrruucctt mmbbuuff **bbpp
+              Data field, if any.
+
+       iinntt rrxxbbrrooaaddccaasstt
+              Incoming broadcast - discard if true.
+
+DDEESSCCRRIIPPTTIIOONN
+       Along with a mbuf chain pointing to the TCP header.
+
+SSEEEE AALLSSOO
+       tcp_icmp(3), reset(3), send_syn(3)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+c2man tcpin.c              14 July 1996                         1
+
+

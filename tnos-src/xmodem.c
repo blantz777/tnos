@@ -13,9 +13,8 @@
 #include <stdio.h>
 #ifdef MSDOS
 #include <io.h>
-#else
-#include <errno.h>
 #endif
+#include <errno.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <stdarg.h>
@@ -23,6 +22,10 @@
 #include "timer.h" 
 #include "socket.h"
 #include "mailbox.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: xmodem.c,v 1.9 1996/07/19 00:52:41 root Exp root $";
+#endif
 
 #ifdef TIPMAIL
 #ifdef XMODEM
@@ -55,8 +58,8 @@ extern int unlink __ARGS((const char *));
 #define BS        8      /* Backspace */ 
 #endif
 
-static int recvfile __ARGS((char*,struct mbx *m));
-static int sendfile __ARGS((char*,struct mbx *m));
+static int xm_recvfile __ARGS((char*,struct mbx *m));
+static int xm_sendfile __ARGS((char*,struct mbx *m));
 static char getchar_t __ARGS((int thesocket));
 static void update_crc __ARGS((unsigned char c, unsigned char *crc1, unsigned char *crc2));
 static void error __ARGS((struct mbx *m));
@@ -78,11 +81,11 @@ void *p;
         switch (mode) {
                 case 'r':
                 case 'R':        
-                        exit_return=recvfile(filename,m);
+                        exit_return=xm_recvfile(filename,m);
                         break;
                 case 's':
                 case 'S':
-                        exit_return=sendfile(filename,m);
+                        exit_return=xm_sendfile(filename,m);
                         break;
                 default :
                         print_text(m,"Xmodem: Invalid Option\n");
@@ -96,7 +99,7 @@ void *p;
  
 /* send a file to the remote */
 static int
-sendfile(tfile, m)
+xm_sendfile(tfile, m)
 char *tfile;
 struct mbx *m;
 {
@@ -252,7 +255,7 @@ rec_loop:
  
 /* receive a file from the remote */
 static int
-recvfile(tfile, m)
+xm_recvfile(tfile, m)
 char *tfile;
 struct mbx *m;
 {

@@ -2,31 +2,34 @@
  * Copyright 1991 Phil Karn, KA9Q
  */
 #include "global.h"
-#include "config.h"
 #include "mbuf.h"
 #include "ip.h"
-#include "internet.h"
 #include "udp.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: udphdr.c,v 1.7 1996/06/22 22:45:24 root Exp root $";
+#endif
+
 
 /* Convert UDP header in internal format to an mbuf in external format */
 struct mbuf *
-htonudp(udp,data,ph)
+htonudp (udp, data, ph)
 struct udp *udp;
 struct mbuf *data;
 struct pseudo_header *ph;
 {
-	struct mbuf *bp;
-	register char *cp;
-	int16 checksum;
+struct mbuf *bp;
+register char *cp;
+int16 checksum;
 
 	/* Allocate UDP protocol header and fill it in */
-	if((bp = pushdown(data,UDPHDR)) == NULLBUF)
+	if ((bp = pushdown (data, UDPHDR)) == NULLBUF)
 		return NULLBUF;
 
-	cp = bp->data;
-	cp = put16(cp,udp->source);	/* Source port */
-	cp = put16(cp,udp->dest);	/* Destination port */
-	cp = put16(cp,udp->length);	/* Length */
+	cp = (char *) bp->data;
+	cp = put16 (cp, udp->source);	/* Source port */
+	cp = put16 (cp, udp->dest);	/* Destination port */
+	cp = put16 (cp, udp->length);	/* Length */
 	*cp++ = 0;			/* Clear checksum */
 	*cp-- = 0;
 
@@ -34,42 +37,46 @@ struct pseudo_header *ph;
 	 * the spec requires us to change zeros into ones to distinguish an
  	 * all-zero checksum from no checksum at all
 	 */
-	if((checksum = cksum(ph,bp,ph->length)) == 0)
+	if ((checksum = cksum (ph, bp, ph->length)) == 0)
 #ifdef __GNUC__
-		checksum = (int16)0xffffffffLU;
+		checksum = (int16)0xffffU;
 #else
-		checksum = 0xffffffff;
+		checksum = (int16)0xfffff;
 #endif
-	put16(cp,checksum);
+	(void) put16 (cp, checksum);
 	return bp;
 }
+
+
 /* Convert UDP header in mbuf to internal structure */
 int
-ntohudp(udp,bpp)
+ntohudp (udp, bpp)
 struct udp *udp;
 struct mbuf **bpp;
 {
-	char udpbuf[UDPHDR];
+char udpbuf[UDPHDR];
 
-	if(pullup(bpp,udpbuf,UDPHDR) != UDPHDR)
+	if (pullup (bpp, (unsigned char *)udpbuf, UDPHDR) != UDPHDR)
 		return -1;
-	udp->source = get16(&udpbuf[0]);
-	udp->dest = get16(&udpbuf[2]);
-	udp->length = get16(&udpbuf[4]);
-	udp->checksum = get16(&udpbuf[6]);
+	udp->source = get16 (&udpbuf[0]);
+	udp->dest = get16 (&udpbuf[2]);
+	udp->length = get16 (&udpbuf[4]);
+	udp->checksum = get16 (&udpbuf[6]);
 	return 0;
 }
+
+
 /* Extract UDP checksum value from a network-format header without
  * disturbing the header
  */
 int16
-udpcksum(bp)
+udpcksum (bp)
 struct mbuf *bp;
 {
-	struct mbuf *dup;
+struct mbuf *dup;
 
-	if(dup_p(&dup,bp,6,2) != 2)
+	if (dup_p (&dup, bp, 6, 2) != 2)
 		return 0;
-	return pull16(&dup);
+	return ((int16)pull16 (&dup));
 }
 

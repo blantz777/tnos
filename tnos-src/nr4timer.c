@@ -3,86 +3,84 @@
  * non-commercial distribution only.
  */
 
-#include <stdio.h>
 #include "global.h"
 #ifdef NETROM
 #include "mbuf.h"
 #include "timer.h"
 #include "ax25.h"
-#include "lapb.h"
 #include "netrom.h"
-#include "nr4.h"
-#include <ctype.h>
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: nr4timer.c,v 1.7 1996/07/06 14:27:10 root Exp root $";
+#endif
 
 #undef NR4DEBUG
 
-unsigned Nr_timertype = 0;		/* default to binary exponential */
+unsigned Nr_timertype = 0;	/* default to binary exponential */
+
 
 /* The ACK timer has expired without any data becoming available.
  * Go ahead and send an ACK.
  */
 
 void
-nr4ackit(p)
-void *p ;
+nr4ackit (void *p)
 {
-	struct nr4cb *cb  = (struct nr4cb *)p ;
-	struct nr4hdr rhdr ;
+struct nr4cb *cb = (struct nr4cb *) p;
+struct nr4hdr rhdr;
 
 #ifdef NR4DEBUG
-	printf("ACKIT called.\n") ;
+	printf ("ACKIT called.\n");
 #endif
 
-    stop_timer(&cb->tack);  /* fixed N1BEE 920811 */
-    if (cb->qfull)              /* Are we choked? */
-		rhdr.opcode = NR4OPACK | NR4CHOKE ;
+	stop_timer (&cb->tack);	/* fixed N1BEE 920811 */
+	if (cb->qfull)		/* Are we choked? */
+		rhdr.opcode = NR4OPACK | NR4CHOKE;
 	else
-		rhdr.opcode = NR4OPACK ;
-	rhdr.yourindex = cb->yournum ;
-	rhdr.yourid = cb->yourid ;
-	rhdr.u.ack.rxseq = cb->rxpected ;
+		rhdr.opcode = NR4OPACK;
+	rhdr.yourindex = uchar (cb->yournum);
+	rhdr.yourid = uchar (cb->yourid);
+	rhdr.u.ack.rxseq = cb->rxpected;
 
-	nr4sframe(cb->remote.node, &rhdr, NULLBUF) ;
+	nr4sframe (cb->remote.node, &rhdr, NULLBUF);
 }
+
 
 /* Called when one of the transmit timers has expired */
 
 void
-nr4txtimeout(p)
-void *p ;
+nr4txtimeout (void *p)
 {
-	struct nr4cb *cb = (struct nr4cb *)p ;
-	unsigned seq ;
-	struct nr4txbuf *t ;
+struct nr4cb *cb = (struct nr4cb *) p;
+unsigned seq;
+struct nr4txbuf *t;
 
 	/* Sanity check */
-
 	if (cb->state != NR4STCON)
-		return ;
+		return;
 
 	/* Scan through the send window looking for expired timers */
-	
-	for (seq = cb->ackxpected ;
-		 nr4between((unsigned)cb->ackxpected, seq, (unsigned)cb->nextosend) ;
-		 seq = (seq + 1) & NR4SEQMASK) {
-		
-		t = &cb->txbufs[seq % cb->window] ;
+
+	for (seq = cb->ackxpected;
+	     nr4between ((unsigned) cb->ackxpected, seq, (unsigned) cb->nextosend);
+	     seq = (seq + 1) & NR4SEQMASK) {
+
+		t = &cb->txbufs[seq % cb->window];
 
 		if (t->tretry.state == TIMER_EXPIRE) {
-			t->tretry.state = TIMER_STOP ;	/* So we don't do it again */
-            /* This thing above fails because the timer code
+			t->tretry.state = TIMER_STOP;	/* So we don't do it again */
+			/* This thing above fails because the timer code
 			   itself does the reverse, changing TIMER_STOP to
 			   TIMER_EXPIRE.  What we really want to do here
 			   is properly restart the timer.  -- N1BEE */
-            /* start_timer(&(t->tretry)); */
+			/* start_timer(&(t->tretry)); */
 
 			if (t->retries == Nr4retries) {
-				cb->dreason = NR4RTIMEOUT ;
-				nr4state(cb, NR4STDISC) ;
+				cb->dreason = NR4RTIMEOUT;
+				nr4state (cb, NR4STDISC);
 			}
+			t->retries++;
 
-			t->retries++ ;
-			
 			/* We keep track of the highest retry count in the window. */
 			/* If packet times out and its new retry count exceeds the */
 			/* max, we update the max and bump the backoff level.  This */
@@ -92,97 +90,98 @@ void *p ;
 			/* size! */
 
 			if (t->retries > cb->txmax) {
-				cb->blevel++ ;
-				cb->txmax = t->retries ;	/* update the max */
+				cb->blevel++;
+				cb->txmax = t->retries;	/* update the max */
 			}
-			
-			nr4sbuf(cb,seq) ;	/* Resend buffer */
+			nr4sbuf (cb, seq);	/* Resend buffer */
 		}
-	 }
-	
+	}
+
 }
+
 
 /* Connect/disconnect acknowledgement timeout */
 
 void
-nr4cdtimeout(p)
-void *p ;
+nr4cdtimeout (void *p)
 {
-	struct nr4cb *cb = (struct nr4cb *)p ;
-	struct nr4hdr hdr ;
+struct nr4cb *cb = (struct nr4cb *) p;
+struct nr4hdr hdr;
 
-	switch(cb->state) {
-	  case NR4STCPEND:
-	  	if (cb->cdtries == Nr4retries) {	/* Have we tried long enough? */
-			cb->dreason = NR4RTIMEOUT ;
-			nr4state(cb, NR4STDISC) ;		/* Give it up */
-		} else {
-			/* Set up header */
-			
-			hdr.opcode = NR4OPCONRQ ;
-			hdr.u.conreq.myindex = cb->mynum ;
-			hdr.u.conreq.myid = cb->myid ;
-			hdr.u.conreq.window = Nr4window ;
-			memcpy(hdr.u.conreq.user,cb->local.user,AXALEN) ;
-			memcpy(hdr.u.conreq.node,cb->local.node,AXALEN) ;
+	switch (cb->state) {
+		case NR4STCPEND:
+			if (cb->cdtries == Nr4retries) {	/* Have we tried long enough? */
+				cb->dreason = NR4RTIMEOUT;
+				nr4state (cb, NR4STDISC);	/* Give it up */
+			} else {
+				/* Set up header */
 
-			/* Bump tries counter and backoff level, and restart timer */
-			/* We use a linear or binary exponential backoff. */
-			
-			cb->cdtries++ ;
-			cb->blevel++ ;
+				hdr.opcode = NR4OPCONRQ;
+				hdr.u.conreq.myindex = uchar (cb->mynum);
+				hdr.u.conreq.myid = uchar (cb->myid);
+				hdr.u.conreq.window = uchar (Nr4window);
+				memcpy (hdr.u.conreq.user, cb->local.user, AXALEN);
+				memcpy (hdr.u.conreq.node, cb->local.node, AXALEN);
 
-			if(Nr_timertype)
-				/* linear */
-				set_timer(&cb->tcd,dur_timer(&cb->tcd)+cb->srtt);
-			else
-				/* exponential */
-				set_timer(&cb->tcd,dur_timer(&cb->tcd)*2);
+				/* Bump tries counter and backoff level, and restart timer */
+				/* We use a linear or binary exponential backoff. */
 
-			start_timer(&cb->tcd) ;
+				cb->cdtries++;
+				cb->blevel++;
 
-			/* Send connect request packet */
+				if (Nr_timertype)
+					/* linear */
+					set_timer (&cb->tcd, dur_timer (&cb->tcd) + cb->srtt);
+				else
+					/* exponential */
+					set_timer (&cb->tcd, dur_timer (&cb->tcd) * 2);
 
-			nr4sframe(cb->remote.node,&hdr, NULLBUF) ;
-		}
-		break ;
-		
-	  case NR4STDPEND:
-	  	if (cb->cdtries == Nr4retries) {	/* Have we tried long enough? */
-			cb->dreason = NR4RTIMEOUT ;
-			nr4state(cb, NR4STDISC) ;		/* Give it up */
-		} else {
-			/* Format header */
-			
-			hdr.opcode = NR4OPDISRQ ;
-			hdr.yourindex = cb->yournum ;
-			hdr.yourid = cb->yourid ;
+				start_timer (&cb->tcd);
 
-			/* Bump retry count and start timer */
-			/* We don't really need to be fancy here, since we */
-			/* should have a good idea of the round trip time by now. */
-			
-			cb->cdtries++ ;
-			start_timer(&cb->tcd) ;
+				/* Send connect request packet */
 
-			/* Send disconnect request packet */
+				nr4sframe (cb->remote.node, &hdr, NULLBUF);
+			}
+			break;
 
-			nr4sframe(cb->remote.node,&hdr, NULLBUF) ;
-		}
-		break ;
+		case NR4STDPEND:
+			if (cb->cdtries == Nr4retries) {	/* Have we tried long enough? */
+				cb->dreason = NR4RTIMEOUT;
+				nr4state (cb, NR4STDISC);	/* Give it up */
+			} else {
+				/* Format header */
+
+				hdr.opcode = NR4OPDISRQ;
+				hdr.yourindex = uchar (cb->yournum);
+				hdr.yourid = uchar (cb->yourid);
+
+				/* Bump retry count and start timer */
+				/* We don't really need to be fancy here, since we */
+				/* should have a good idea of the round trip time by now. */
+
+				cb->cdtries++;
+				start_timer (&cb->tcd);
+
+				/* Send disconnect request packet */
+
+				nr4sframe (cb->remote.node, &hdr, NULLBUF);
+			}
+			break;
+		default:
+			break;
 	}
 }
+
 
 /* The choke timer has expired.  Unchoke and kick. */
 
 void
-nr4unchoke(p)
-void *p ;
+nr4unchoke (void *p)
 {
-	struct nr4cb *cb = (struct nr4cb *)p ;
+struct nr4cb *cb = (struct nr4cb *) p;
 
-	cb->choked = 0 ;
-	nr4output(cb) ;
+	cb->choked = 0;
+	(void) nr4output (cb);
 }
 
 #endif /* NETROM */

@@ -1,0 +1,55 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "ip_check" 3 "14 July 1996" "c2man iproute.c" "TNOS Development Manual"
+.SH "NAME"
+ip_check \- check to see if packet is "authorized".
+.SH "SYNOPSIS"
+.ft B
+int ip_check
+.br
+(
+.br
+	struct rtaccess *accptr,
+.br
+	int16 protocol,
+.br
+	uint32 src,
+.br
+	uint32 dest,
+.br
+	int16 port
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct rtaccess *accptr"
+Not Documented.
+.TP
+.B "int16 protocol"
+Not Documented.
+.TP
+.B "uint32 src"
+Not Documented.
+.TP
+.B "uint32 dest"
+Not Documented.
+.TP
+.B "int16 port"
+Not Documented.
+.SH "DESCRIPTION"
+Check to see if packet is "authorized".
+.SH "RETURNS"
+0 if matching
+permit record is found, -1 if not found or deny record found.
+.SH "SEE ALSO"
+ipinit(3),
+ip_route(3),
+rt_add(3),
+rt_drop(3),
+ip_mtu(3),
+locaddr(3),
+rt_lookup(3),
+rt_blookup(3),
+rt_merge(3),
+addaccess(3)

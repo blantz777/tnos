@@ -1,177 +1,172 @@
 /* AX25 header tracing
  * Copyright 1991 Phil Karn, KA9Q
  */
- /* Mods by PA0GRI */
+/* Mods by PA0GRI */
 #include "global.h"
 #ifdef AX25
 #include "mbuf.h"
 #include "ax25.h"
-#include "lapb.h"
 #include "trace.h"
-#include "socket.h"
 
-static const char *decode_type __ARGS((int16 type));
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: ax25dump.c,v 1.9 1996/06/24 02:54:26 root Exp root $";
+#endif
+
+static const char *decode_type __ARGS ((int16 type));
+
 
 /* Dump an AX.25 packet header */
 void
-ax25_dump(fp,bpp,check)
+ax25_dump (fp, bpp, check)
 FILE *fp;
 struct mbuf **bpp;
-int check OPTIONAL;	/* Not used */
+int check OPTIONAL;		/* Not used */
 {
-	char tmp[AXBUF];
-	char frmr[3];
-	int control,pid,seg;
-	int16 type;
-	int unsegmented;
-	struct ax25 hdr;
-	char *hp;
+char tmp[AXBUF];
+char frmr[3];
+int control, pid, seg;
+int16 type;
+int unsegmented;
+struct ax25 hdr;
+char *hp;
 
-	traceprintf(fp,"AX25: ");
+	traceprintf (fp, "AX25: ");
 	/* Extract the address header */
-	if(ntohax25(&hdr,bpp) < 0){
+	if (ntohax25 (&hdr, bpp) < 0) {
 		/* Something wrong with the header */
-		traceprintf(fp," bad header!\n");
+		traceprintf (fp, " bad header!\n");
 		return;
 	}
-	traceprintf(fp,"%s",pax25(tmp,hdr.source));
-	traceprintf(fp,"->%s",pax25(tmp,hdr.dest));
-	if(hdr.ndigis > 0){
-		traceprintf(fp," v");
-		for(hp = hdr.digis[0]; hp < &hdr.digis[hdr.ndigis][0];
-		 hp += AXALEN){
+	traceprintf (fp, "%s", pax25 (tmp, hdr.source));
+	traceprintf (fp, "->%s", pax25 (tmp, hdr.dest));
+	if (hdr.ndigis > 0) {
+		traceprintf (fp, " v");
+		for (hp = hdr.digis[0]; hp < &hdr.digis[hdr.ndigis][0];
+		     hp += AXALEN) {
 			/* Print digi string */
-			traceprintf(fp," %s%s",pax25(tmp,hp),
-			 (hp[ALEN] & REPEATED) ? "*":"");
+			traceprintf (fp, " %s%s", pax25 (tmp, hp),
+				     (hp[ALEN] & REPEATED) ? "*" : "");
 		}
 	}
-	if((control = PULLCHAR(bpp)) == -1)
+	if ((control = PULLCHAR (bpp)) == -1)
 		return;
 
-	traceprintf(fp, " ");
-	type = ftype(control);
-	traceprintf(fp,"%s",decode_type(type));
+	traceprintf (fp, " ");
+	type = ftype (control);
+	traceprintf (fp, "%s", decode_type (type));
 	/* Dump poll/final bit */
-	if(control & PF){
-		switch(hdr.cmdrsp){
-		case LAPB_COMMAND:
-			traceprintf(fp,"(P)");
-			break;
-		case LAPB_RESPONSE:
-			traceprintf(fp,"(F)");
-			break;
-		default:
-			traceprintf(fp,"(P/F)");
-			break;
+	if (control & PF) {
+		switch (hdr.cmdrsp) {
+			case LAPB_COMMAND:
+				traceprintf (fp, "(P)");
+				break;
+			case LAPB_RESPONSE:
+				traceprintf (fp, "(F)");
+				break;
+			default:
+				traceprintf (fp, "(P/F)");
+				break;
 		}
 	}
 	/* Dump sequence numbers */
-	if((type & 0x3) != U)	/* I or S frame? */
-		traceprintf(fp," NR=%d",(control>>5)&7);
-	if(type == I || type == UI){	
-		if(type == I)
-			traceprintf(fp," NS=%d",(control>>1)&7);
+	if ((type & 0x3) != U)	/* I or S frame? */
+		traceprintf (fp, " NR=%d", (control >> 5) & 7);	/*lint !e702 */
+	if (type == I || type == UI) {
+		if (type == I)
+			traceprintf (fp, " NS=%d", (control >> 1) & 7);	/*lint !e702 */
 		/* Decode I field */
-		if((pid = PULLCHAR(bpp)) != -1){	/* Get pid */
-			if(pid == PID_SEGMENT){
+		if ((pid = PULLCHAR (bpp)) != -1) {	/* Get pid */
+			if (pid == PID_SEGMENT) {
 				unsegmented = 0;
-				seg = PULLCHAR(bpp);
-				traceprintf(fp,"%s remain %u",seg & SEG_FIRST ?
-				 " First seg;" : "",seg & SEG_REM);
-				if(seg & SEG_FIRST)
-					pid = PULLCHAR(bpp);
+				seg = PULLCHAR (bpp);
+				traceprintf (fp, "%s remain %u", seg & SEG_FIRST ?
+					 " First seg;" : "", seg & SEG_REM);
+				if (seg & SEG_FIRST)
+					pid = PULLCHAR (bpp);
 			} else
 				unsegmented = 1;
 
-			switch(pid){
-			case PID_SEGMENT:
-				traceprintf (fp, "\n");
-				break;	/* Already displayed */
-			case PID_ARP:
-				traceprintf(fp," pid=ARP (0x%x)\n",pid);
-				arp_dump(fp,bpp);
-				break;
-			case PID_RARP:
-				traceprintf(fp," pid=RARP (0x%x)\n",pid);
-				arp_dump(fp,bpp);
-				break;
-			case PID_NETROM:
-				traceprintf(fp," pid=NET/ROM (0x%x)\n",pid);
-				/* Don't verify checksums unless unsegmented */
+			switch (pid) {
+				case PID_SEGMENT:
+					traceprintf (fp, "\n");
+					break;	/* Already displayed */
+				case PID_ARP:
+					traceprintf (fp, " pid=ARP (0x%x)\n", pid);
+					arp_dump (fp, bpp);
+					break;
+				case PID_RARP:
+					traceprintf (fp, " pid=RARP (0x%x)\n", pid);
+					arp_dump (fp, bpp);
+					break;
+				case PID_NETROM:
+					traceprintf (fp, " pid=NET/ROM (0x%x)\n", pid);
+					/* Don't verify checksums unless unsegmented */
 #ifdef NETROM
-				netrom_dump(fp,bpp,unsegmented);
+					netrom_dump (fp, bpp, unsegmented);
 #endif
-				break;
-			case PID_IP:
-				traceprintf(fp," pid=IP (0x%x)\n",pid);
-				/* Don't verify checksums unless unsegmented */
-				ip_dump(fp,bpp,unsegmented);
-				break;
-			case PID_X25:
-				traceprintf(fp," pid=X.25 (0x%x)\n",pid);
-				break;
-			case PID_TEXNET:
-				traceprintf(fp," pid=TEXNET (0x%x)\n",pid);
-				break;
-			case PID_NO_L3:
-				traceprintf(fp," pid=Text (0x%x)\n",pid);
-				break;
-			default:
-				traceprintf(fp," pid=0x%x\n",pid);
+					break;
+				case PID_IP:
+					traceprintf (fp, " pid=IP (0x%x)\n", pid);
+					/* Don't verify checksums unless unsegmented */
+					ip_dump (fp, bpp, unsegmented);
+					break;
+				case PID_X25:
+					traceprintf (fp, " pid=X.25 (0x%x)\n", pid);
+					break;
+				case PID_TEXNET:
+					traceprintf (fp, " pid=TEXNET (0x%x)\n", pid);
+					break;
+				case PID_NO_L3:
+					traceprintf (fp, " pid=Text (0x%x)\n", pid);
+					break;
+				default:
+					traceprintf (fp, " pid=0x%x\n", pid);
 			}
 		}
-	} else if(type == FRMR && pullup(bpp,frmr,3) == 3){
-		traceprintf(fp,": %s",decode_type(ftype(frmr[0])));
-		traceprintf(fp," Vr = %d Vs = %d",(frmr[1] >> 5) & MMASK,
-			(frmr[1] >> 1) & MMASK);
-		if(frmr[2] & W)
-			traceprintf(fp," Invalid control field");
-		if(frmr[2] & X)
-			traceprintf(fp," Illegal I-field");
-		if(frmr[2] & Y)
-			traceprintf(fp," Too-long I-field");
-		if(frmr[2] & Z)
-			traceprintf(fp," Invalid seq number");
-			traceprintf (fp, "\n");
+	} else if (type == FRMR && pullup (bpp, (unsigned char *) frmr, 3) == 3) {
+		traceprintf (fp, ": %s", decode_type (ftype (frmr[0])));
+		traceprintf (fp, " Vr = %d Vs = %d", (frmr[1] >> 5) & MMASK, (frmr[1] >> 1) & MMASK);	/*lint !e702 */
+		if (frmr[2] & W)
+			traceprintf (fp, " Invalid control field");
+		if (frmr[2] & X)
+			traceprintf (fp, " Illegal I-field");
+		if (frmr[2] & Y)
+			traceprintf (fp, " Too-long I-field");
+		if (frmr[2] & Z)
+			traceprintf (fp, " Invalid seq number");
+		traceprintf (fp, "\n");
 	} else
 		traceprintf (fp, "\n");
 
 }
+
+
+/*lint -esym(18,decode_type) */
 static const char *
-decode_type(type)
+decode_type (type)
 int16 type;
 {
-	switch(type){
-	case I:
-		return "I";
-	case SABM:
-		return "SABM";
-	case DISC:
-		return "DISC";
-	case DM:
-		return "DM";
-	case UA:
-		return "UA";
-	case RR:
-		return "RR";
-	case RNR:
-		return "RNR";
-	case REJ:
-		return "REJ";
-	case FRMR:
-		return "FRMR";
-	case UI:
-		return "UI";
-	default:
-		return "[invalid]";
+	switch (type) {
+		case I:		return "I";
+		case SABM:	return "SABM";
+		case DISC:	return "DISC";
+		case DM:	return "DM";
+		case UA:	return "UA";
+		case RR:	return "RR";
+		case RNR:	return "RNR";
+		case REJ:	return "REJ";
+		case FRMR:	return "FRMR";
+		case UI:	return "UI";
+		default:	return "[invalid]";
 	}
 }
+
 
 /* Return 1 if this packet is directed to us, 0 otherwise. Note that
  * this checks only the ultimate destination, not the digipeater field
  */
 int
-ax_forus(iface,bp)
+ax_forus (iface, bp)
 struct iface *iface;
 struct mbuf *bp;
 {
@@ -179,17 +174,16 @@ struct mbuf *bp;
 	char dest[AXALEN];
 
 	/* Duplicate the destination address */
-	if(dup_p(&bpp,bp,0,AXALEN) != AXALEN){
-		free_p(bpp);
+	if (dup_p (&bpp, bp, 0, AXALEN) != AXALEN) {
+		free_p (bpp);
 		return 0;
 	}
-	if(pullup(&bpp,dest,AXALEN) < AXALEN)
+	if (pullup (&bpp, (unsigned char *) dest, AXALEN) < AXALEN)
 		return 0;
-	if(addreq(dest,iface->hwaddr))
+	if (addreq (dest, iface->hwaddr))
 		return 1;
 	else
 		return 0;
 }
 
 #endif /* AX25 */
-

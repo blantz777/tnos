@@ -6,7 +6,7 @@
  */
 
 /*
- * TNOS configuration for release 2.02
+ * TNOS configuration for release 2.10
  */
 #define ISUNIX		1	/* Compiling on a Unix-based machine */
 
@@ -18,14 +18,16 @@
 #define TUTOR		1	/* Include Tutorial Server */
 #define RDATE		1	/* Include Time Protocol Server */
 #define XSERVER		1	/* Include X-windows Server */
+#define TERMSERVER	1	/* Include Term Server */
+#define HTTP		1	/* Include HTTP Server */
+#define HTTPPBBS	1	/* Include HTTP PBBS Server */
 #define CRONTAB		1	/* Include Cron Server */
 #define TCPGATE		1	/* Include TCP gateway server */
 #define SQL		1	/* Include SQL server support */
 #define TRACESERVER	1	/* Include trace server */
 #define GPS		1	/* Include GPS position support */
 #define CONVERS		1	/* Include enhanced Conference Server */
-#undef  NNTPS		1	/* Include NNTP Server and client */
-#undef  NNTP		1	/* Include NNTP Client only */
+#define NNTPS		1	/* Include NNTP Server and client */
 #define RLOGINSERV	1	/* Include Rlogin server */
 
 /*
@@ -45,19 +47,22 @@
 #define FOQ_CMDS	1	/* Include Finger, Operator, Query commands */
 #define MAILCMDS	1	/* Include mail commands (S, R, V etc) */
 #define USERLOG		1	/* Include last-message-read user tracking */
-#define ASKHOME		1	/* Include code to ask new user for home BBS */
-#define WPAGES		1	/* Include White Pages support */
 #define MAILFOR		1	/* Include Mailbox 'Mail for' beacon support */
-#define RLINE		1	/* Include BBS R:-line interpretation support */
 #define DELEGATE	1	/* Include mail forwarding delegation server */
 #define MBFWD		1	/* Include PBBS forwarding support */
+#define ASKHOME		1	/* Include code to ask new user for home BBS */
+#define WPAGES		1	/* Include White Pages support */
+#define RLINE		1	/* Include BBS R:-line interpretation support */
+#define ALTERBID	1	/* Include code to check for altered BIDs */
 #define FBBFWD		1	/* Include FBB forwarding support */
 #define FBBCMP		1	/* Include FBB Compressed forwarding support */
+#define XFWD		1	/* Include X-Forwarding support */
 #define BBSIMPORT	1	/* Include PBBS import file support */
 #define BBSEXPORT	1	/* Include PBBS export file support */
 #define MBXTDISC	1	/* Include BBS timeout-disconnect support */
 #define EXPIRY		1	/* Include message and bid expiry support */
-#undef  AX25PASSWORD	1	/* Ask AX.25 users for their passwords */
+#define REJECT		1	/* Include message rejection support */
+#undef  AX25PASSWORD		/* Ask AX.25 users for their passwords */
 #define EDITHEADERS	1	/* Allow the sysop to edit message headers */
 #define TIPMAIL		1	/* Include TIP mailbox server */
 #define XMODEM		1	/* Xmodem file transfer support */
@@ -131,7 +136,7 @@
 /*
  * Callbook Support
  */
-#undef  CALLBOOK	1	/* Simple (obsolete) IP callbook server */
+#undef  CALLBOOK		/* Simple (obsolete) IP callbook server */
 #define CALLCLI		1	/* An improved, generic IP callbook client */
 #define QRZCALLB	1	/* Include QRZ callbook support */
 
@@ -147,10 +152,11 @@
  * Unix Specific options - do not use with MSDOS!
  */
 #define SM_DUMB		1	/* Include dumb session manager */
-#undef  SM_RAW		1	/* Include raw terminfo session manager */
+#undef  SM_RAW			/* Include raw terminfo session manager */
 #define SM_CURSES	1	/* Include curses session manager */
 #define UNIX_SOCKETS	1	/* Allow using remote TCP port as async dev */
 #define SOUNDS		1	/* Include Unix sound support */
+#define SETPSINFO	1	/* Update 'ps' info with uptime */
 
 /*
  * Assorted Software options
@@ -163,9 +169,9 @@
 #define LOCK		1	/* Include keyboard locking support */
 #define ESCAPE		1	/* Include Unix style escape support */
 #define SHELL		1	/* Include shell command support */
-#undef  LOG_GMT_TZ	1	/* Use GMT time for logfiles, not localtime */
+#undef  LOG_GMT_TZ		/* Use GMT time for logfiles, not localtime */
 #define USE_TZOFFSET	1	/* Use a timezone offset timezone name */
-#undef  STRICT_CALL	1	/* Enforce valid calls for login & PBBS fwd */
+#undef  STRICT_CALL		/* Enforce valid calls for login & PBBS fwd */
 #define POOLED		1	/* Use POOLED memory allocs where possible */
 
 /*

@@ -76,9 +76,9 @@ struct arp {
 	char pralen;			/* Length of protocol address */
 	int16 opcode;			/* ARP opcode (request/reply) */
 	char shwaddr[MAXHWALEN];	/* Sender hardware address field */
-	int32 sprotaddr;		/* Sender Protocol address field */
+	uint32 sprotaddr;		/* Sender Protocol address field */
 	char thwaddr[MAXHWALEN];	/* Target hardware address field */
-	int32 tprotaddr;		/* Target protocol address field */
+	uint32 tprotaddr;		/* Target protocol address field */
 };
 		
 /* Format of ARP table */
@@ -87,7 +87,7 @@ struct arp_tab {
 	struct arp_tab *prev;	
 	struct timer timer;	/* Time until aging this entry */
 	struct mbuf *pending;	/* Queue of datagrams awaiting resolution */
-	int32 ip_addr;		/* IP Address, host order */
+	uint32 ip_addr;		/* IP Address, host order */
 	int16 hardware;		/* Hardware type */
 	char state;		/* (In)complete */
 #define	ARP_PENDING	0
@@ -118,15 +118,15 @@ struct arp_stat {
 extern struct arp_stat Arp_stat, Rarp_stat;
 
 /* In arp.c: */
-struct arp_tab *arp_add __ARGS((int32 ipaddr,int16 hardware,char *hw_addr,
+struct arp_tab *arp_add __ARGS((uint32 ipaddr,int16 hardware,char *hw_addr,
     int pub,struct iface *iface));
 void arp_drop __ARGS((void *p));
 int arp_init __ARGS((unsigned int hwtype,int hwalen,int iptype,int arptype,
 	int pendtime,char *bdcst,char *(*format) __ARGS((char *,char *)),
 	int  (*scan) __ARGS((char *,char *)) ));
 void arp_input __ARGS((struct iface *iface,struct mbuf *bp));
-struct arp_tab *arp_lookup __ARGS((int16 hardware,int32 ipaddr,struct iface *iface));
-char *res_arp __ARGS((struct iface *iface,int16 hardware,int32 target,struct mbuf *bp));
+struct arp_tab *arp_lookup __ARGS((int16 hardware,uint32 ipaddr,struct iface *iface));
+char *res_arp __ARGS((struct iface *iface,int16 hardware,uint32 target,struct mbuf *bp));
 
 /* In arphdr.c: */
 struct mbuf *htonarp __ARGS((struct arp *arp));

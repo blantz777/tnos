@@ -19,27 +19,24 @@
  *
  */
 
-#include <stdio.h>
-#include <ctype.h>
-#include <time.h>
-#include <sys/types.h>
-#include <sys/stat.h>
-#ifdef UNIX
-#include <errno.h>
-#endif
 #include "global.h"
+#include "ctype.h"
+#include "commands.h"
+#include <time.h>
+#include <sys/stat.h>
 #include "mbuf.h"
 #include "netuser.h"
 #include "ip.h"
-#include "socket.h"
-#include "cmdparse.h"
-#include "proc.h"
 #include "domain.h"
-#include "commands.h"
 #include "files.h"
-#include "getline.h"
 #include "session.h"
-#include "config.h"
+#ifdef BSD
+#include <errno.h>
+#endif
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: domain.c,v 1.18 1996/07/21 23:54:49 root Exp root $";
+#endif
 
 #ifdef UNIX
 #define fprintf tfprintf
@@ -82,7 +79,7 @@ static int Dserver_retries = 3;         /* Attempts to reach servers */
 static int32 Dserver_maxwait = 60L;     /* maximum server timeout limit (seconds) */
 
 /* KG7CP -  */
-static int Dfile_upd = 1;        /* update the domain file (flag) */
+static int Dfile_upd = 0;        /* update the domain file (flag) */
 #ifdef DSERVER
 static int32 Dns_ttl = 0L;      /* time-to-live of dns answers */
 static int dns_maxcli = 6;      /* max number of simultaneous DNS processes */
@@ -510,7 +507,7 @@ int argc;
 char *argv[];
 void *p OPTIONAL;
 {
-int32 address;
+uint32 address;
 int timeout = 0;
 
 	if((address = resolve(argv[1])) == 0L){
@@ -523,7 +520,7 @@ int timeout = 0;
 }
 int
 add_nameserver(address,timeout)
-int32 address;
+uint32 address;
 int timeout;
 {
 struct dserver *dp;
@@ -547,7 +544,7 @@ char *argv[];
 void *p OPTIONAL;
 {
 	struct dserver *dp;
-	int32 addr;
+	uint32 addr;
 
 	addr = resolve(argv[1]);
 	for(dp = Dservers;dp != NULLDOM;dp = dp->next)
@@ -1907,7 +1904,7 @@ register struct rr *rrlp;
  */
 struct rr *
 inverse_a(ip_address)
-int32 ip_address;
+uint32 ip_address;
 {
 	struct rr *prrp;
 	struct rr *result_rrlp;
@@ -1996,7 +1993,7 @@ int looping;
  */
 char *
 resolve_a(ip_address,shorten)
-int32 ip_address;               /* search address */
+uint32 ip_address;               /* search address */
 int shorten;                    /* return only first part of name (flag)*/
 {
     struct rr *save_rrlp, *rrlp;
@@ -2059,12 +2056,12 @@ int shorten;                    /* return only first part of name (flag)*/
 /* Main entry point for domain name -> address resolution.
  * Returns 0 if name is currently unresolvable.
  */
-int32
+uint32
 resolve(name)
 const char *name;
 {
 	register struct rr *rrlp;
-	int32 ip_address = 0;
+	uint32 ip_address = 0;
 
 	if(name == NULLCHAR)
 		return 0;
@@ -2100,11 +2097,11 @@ const char *name;
 
 /* Lookup alternative MX records. Upto 5 of them. -- Selcuk */
 int
-resolve_amx(char *name,int32 not_this_one,int32 Altmx[])
+resolve_amx(char *name,uint32 not_this_one,uint32 Altmx[])
 {
     register struct rr *rrp, *arrp;
     char *sname;
-    int32 addr;
+    uint32 addr;
     int16 exists = 0, i, n, tmp[5];
 
     if(name == NULLCHAR)
@@ -2158,13 +2155,13 @@ resolve_amx(char *name,int32 not_this_one,int32 Altmx[])
  * TODO: If we have MX records of equal cost, we should randomize which
  * one we select.
  */
-int32
+uint32
 resolve_mx(name)
 const char *name;
 {
 	register struct rr *rrp, *arrp;
 	char *sname, *tmp, *cp;
-	int32 addr, ip_address = 0;
+	uint32 addr, ip_address = 0;
 	int16 pref = MAXINT16;
 	int16 localpref = MAXINT16;
 
@@ -2670,7 +2667,7 @@ char *argv[];
 void *p OPTIONAL;
 {
 	struct session *sp = (struct session *)0; 
- 	int32 addr;
+ 	uint32 addr;
  	int trans;
  	int insession=0;
  
@@ -2728,7 +2725,8 @@ void *p;
 	struct rr *rrp;
 	struct sockaddr_in server_in;
 	
-	int32 address,ip_address,rtt,timeout,y;
+	uint32 address,ip_address;
+	int32 rtt,timeout,y;
 	int insession = 0,len,s,rval = 0,maxtries,x,count=0;
 	int i,Type=0;
 	char *sname, *buf;

@@ -1,21 +1,14 @@
 #include "global.h"
-
-#include <sys/types.h>
-
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-
+#include "commands.h"
 #include "mbuf.h"
 #include "netuser.h"
 #include "tcp.h"
-#include "usock.h"
-#include "socket.h"
-#include "sockaddr.h"
-#include "bldsaddr.h"
-#include "commands.h"
 #include "domain.h"
 #include "x.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: x.c,v 1.9 1996/06/24 02:54:26 root Exp root $";
+#endif
 
 #ifdef XSERVER
 
@@ -33,16 +26,19 @@ extern int ALERTindicator;
 static struct xcontrol *Xclients = NULLX;
 static struct xhost *Xhosts = NULLXHOST;
 
+#ifdef ALLSERV
 extern int ScreenedCall;
 extern char *ScreenedCaller;
+#endif
 static int Sx = -1;
 static const char DFAR xlistener[] = "Xwindows listener";
 static const char DFAR xserver[] = "Xwindows server";
 void variable_expansion __ARGS((struct mbuf **bp));
 extern int BbsUsers, FtpUsers, Tutored;
+#ifdef CONVERS
 int CountConfUsers (void);
+#endif
 extern struct cmds DFAR Cmds[];
-void netPrompt __ARGS((void));
 extern char *NextCmdMsg;
 extern short NextCmd;
 
@@ -83,7 +79,7 @@ int i;
 
 	if(argc == 1)		{ 	/*just list them*/
 		for (x = Xhosts; x != NULLXHOST; x = x->next)
-	                tprintf("%s ", x->host);
+			tprintf("%s ", x->host);
 		tputc('\n');
 	} else { 	/* add some xhost(s) */
 		for(i = 1; i < argc; i++) {
@@ -108,7 +104,7 @@ void *p OPTIONAL;
 struct xcontrol *x;
 
 	for (x = Xclients; x != NULLX; x = x->next)
-                tprintf("%s ", x->host);
+		tprintf("%s ", x->host);
 	tputc('\n');
        	return 0;
 }
@@ -153,7 +149,7 @@ struct mbuf *bp;
 int datalen;
 struct xcontrol x;
 
-	sockowner(s,Curproc);	/* We own it now */
+	(void) sockowner(s,Curproc);	/* We own it now */
 	/* Secede from the parent's sockets, and use the network socket that
 	 * was passed to us for both input and output. The reference
 	 * count on this socket will still be 1; this allows the domboxbye()
@@ -164,7 +160,7 @@ struct xcontrol x;
 	close_s(Curproc->input);
 	Curproc->output = Curproc->input = x.s = s;
 
-	if (!(x.host = xhostchk (s)))	{
+	if ((x.host = xhostchk (s)) == NULLCHAR)	{
 		usprintf (s,"TNOS XSession denied! No permission........\n");
 		log (s, "XServer access denied!");
 	} else	{
@@ -176,35 +172,35 @@ struct xcontrol x;
 #endif
 		x.txstatusinfo = 0;
 		x.next = Xclients;
-		Xclients = &x;
+		Xclients = &x;		/*lint !e789 */
 		netPrompt();
 	
 		/* Process input on the connection */
-		while(1)	{
+		while(1)	{	/*lint !e716 !e774 */
 			if((datalen = socklen(s,0)) > 0)	{
 				if (recv_mbuf(s,&bp,0,NULLCHAR,0) == -1)
 					break;
 				variable_expansion (&bp);
-				if (!strnicmp (bp->data, "ex", 2))
+				if (!strnicmp ((char *)bp->data, "ex", 2))
 					break;
-				if (!strnicmp (bp->data, "bbs", 2))	{
+				if (!strnicmp ((char *)bp->data, "bbs", 2))	{
 					tprintf (SCMD"start_bbs_session"ECMD);
 					continue;
 				}
-				if (!strnicmp (bp->data, "txstat", 6))	{
+				if (!strnicmp ((char *)bp->data, "txstat", 6))	{
 					char *cp;
-					cp = skipnonwhite (bp->data);
+					cp = skipnonwhite ((char *)bp->data);
 					cp = skipwhite (cp);
 					x.txstatusinfo = atoi(cp);
 					xnotify (X_ALL);
 				} else
-					(void)cmdparse(Cmds,bp->data, NULL);
+					(void)cmdparse(Cmds, (char *)bp->data, NULL);
 				free_p(bp);
 				netPrompt();
 			} else if(datalen < 0)
 				break;
 			if (!datalen)
-				mspause (500);
+				(void) mspause (500);
 		}
 #ifdef STATS_USE
 		MiscUsers--;
@@ -240,17 +236,21 @@ struct xcontrol *x;
 			continue;
 		if (which & X_BBS)
 			usprintf (x->s, SCMD"set STATbbs %d"ECMD, BbsUsers);
+#ifdef CONVERS
 		if (which & X_CONF)
 			usprintf (x->s, SCMD"set STATconf %d"ECMD, CountConfUsers());
+#endif
 		if (which & X_FTP)
 			usprintf (x->s, SCMD"set STATftp %d"ECMD, FtpUsers);
 		if (which & X_TUT)
 			usprintf (x->s, SCMD"set STATtut %d"ECMD, Tutored);
-		if (which & X_SCREEN)	{
+#ifdef ALLSERV		
+		if (which & X_SCREEN)  {
 			usprintf (x->s, SCMD"set STATscreencaller %s"ECMD,
 				(ScreenedCaller) ? ScreenedCaller : "(none)");
 			usprintf (x->s, SCMD"set STATscreen %d"ECMD, ScreenedCall);
 		}
+#endif	
 #ifdef HOLDMONITOR
 		if (which & X_HOLD)
 			usprintf (x->s, SCMD"set STAThold %d"ECMD, HOLDindicator);
@@ -283,7 +283,7 @@ char *cptr, *cptr2;
 	i = SOCKSIZE;
 	trans = DTranslate; /* Save IP address translation state */
 	DTranslate = 0;     /* Force output to be numeric IP addr*/
-	getpeername(s,(char *)&fsocket,&i);
+	(void) getpeername(s,(char *)&fsocket,&i);
 	cptr = psocket(&fsocket);
 	if ((cptr2 = strchr(cptr, ':')) != NULLCHAR)
 		*cptr2 = 0;

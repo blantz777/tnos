@@ -1,0 +1,66 @@
+
+
+
+psetup(3)            TNOS Development Manual            psetup(3)
+
+
+NNAAMMEE
+       psetup - Machine-dependent initialization of a task
+
+SSYYNNOOPPSSIISS
+       vvooiidd ppsseettuupp
+       ((
+            ssttrruucctt pprroocc **pppp,,
+            iinntt iiaarrgg,,
+            vvooiidd **ppaarrgg11,,
+            vvooiidd **ppaarrgg22,,
+            vvooiidd ((**ppcc))((iinntt,,vvooiidd **,,vvooiidd **))
+       ));;
+
+PPAARRAAMMEETTEERRSS
+       ssttrruucctt pprroocc **pppp
+              Pointer to task structure.
+
+       iinntt iiaarrgg
+              Generic integer arg.
+
+       vvooiidd **ppaarrgg11
+              Generic pointer arg #1.
+
+       vvooiidd **ppaarrgg22
+              Generic pointer arg #2.
+
+       vvooiidd ((**ppcc))((iinntt,,vvooiidd **,,vvooiidd **))
+              Initial execution address.
+
+DDEESSCCRRIIPPTTIIOONN
+       Machine-dependent initialization of a task.
+
+SSEEEE AALLSSOO
+       stkutil(3)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+c2man ksubr.c              6 July 1996                          1
+
+

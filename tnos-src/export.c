@@ -1,17 +1,13 @@
 /* PBBS Export file client
  * Copyright 1995 Brian A. Lantz, KO4KS
  */
-#include <string.h>
 #include "global.h"
 #ifdef BBSEXPORT
+#include "commands.h"
 #include "mbuf.h"
 #include "socket.h"
 #include "session.h"
-#include "proc.h"
 #include "netuser.h"
-#include "commands.h"
-#include "tty.h"
-#include "timer.h"
 #include "mailbox.h"
 #include "files.h"
 #include "smtp.h"
@@ -20,7 +16,10 @@
 #endif
 
 
-void importcmd __ARGS((int mode));
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: export.c,v 1.8 1996/06/24 02:54:26 root Exp root $";
+#endif
+
 int doexport __ARGS((int argc,char *argv[],void *p));
 void exporttick __ARGS((void *p));
 
@@ -66,7 +65,7 @@ struct tm *tp;
 		tp = localtime (&t);
 		sprintf (tempname2, "%s/%02d%02d%02d%02d.exp", EXPORTDir,
 			tp->tm_mon + 1, tp->tm_mday, tp->tm_hour, tp->tm_min);
-		rename (tempname, tempname2);
+		(void) rename (tempname, tempname2);
 	}
 	start_timer(&exporttimer);
 }

@@ -10,4 +10,6 @@
 +catalog.obj &
 +assoc.obj &
 +script.obj &
++register.obj &
++warnings.obj &
 +crontab.obj

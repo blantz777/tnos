@@ -17,20 +17,17 @@
  */
 
 #include "global.h"
+#include "ctype.h"
+#include "commands.h"
 #ifdef POP3SERVER
 #include <fcntl.h>
 #include <time.h>
 #include <sys/stat.h>
-#ifdef UNIX
-#include <sys/types.h>
-#endif
 #if     defined(__STDC__) || defined(__TURBOC__)
 #include <stdarg.h>
 #endif
-#include <ctype.h>
 #include <setjmp.h>
 #include "mbuf.h"
-#include "commands.h"
 #include "socket.h"
 #include "proc.h"
 #include "files.h"
@@ -51,6 +48,10 @@ static int poplzw = TRUE;   /* no way yet to reset this */
 #endif
 #endif
 
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: pop3serv.c,v 1.15 1996/06/24 02:54:26 root Exp root $";
+#endif
 
 #ifdef STATS_USE
 extern long MiscUsers;
@@ -206,7 +207,7 @@ void *p OPTIONAL;
         scb->challenge = strdup(challenge);
 
         sockmode(s,SOCK_ASCII);         /* N1BEE */
-        (void) usprintf(s,greeting_msg,Hostname, scb->challenge);
+        usprintf(s,greeting_msg,Hostname, scb->challenge);
 
 loop:   if ((scb->count = recvline(s,scb->buf,TLINELEN)) == -1){
                 /* He closed on us */
@@ -348,7 +349,7 @@ struct pop_scb *scb;
         sscanf(scb->buf,"XLZW %d %d", &lzwbits,&lzwmode);
         if((lzwmode == 0 || lzwmode == 1)
            && (lzwbits > 8 && lzwbits < 17) && poplzw) {
-               (void) usprintf(scb->socket,xlzw_rsp,lzwbits,lzwmode);
+               usprintf(scb->socket,xlzw_rsp,lzwbits,lzwmode);
                lzwinit(scb->socket,lzwbits,lzwmode);
         } else if (!poplzw)
             state_error(scb,"(AUTH) LZW compression disabled");
@@ -468,7 +469,7 @@ struct pop_scb *scb;
 const char *msg;
 #endif
 {
-        (void) usprintf(scb->socket,error_rsp,msg);
+        usprintf(scb->socket,error_rsp,msg);
         /* scb->state = DONE; */  /* Don't automatically hang up */
 }
 
@@ -481,7 +482,7 @@ struct pop_scb *scb;
 const char *msg;
 #endif
 {
-        (void) usprintf(scb->socket,error_rsp,msg);
+        usprintf(scb->socket,error_rsp,msg);
         scb->state = DONE;
 }
 
@@ -634,7 +635,7 @@ struct pop_scb *scb;
         scb->folder_file_size = 0;
         /* if (stat(folder_pathname,&folder_stat)){ */
         if((folder_stat.st_size = fsize(folder_pathname)) == -1) { /* N1BEE */
-                (void) usprintf(scb->socket,count_rsp,scb->folder_len);
+                usprintf(scb->socket,count_rsp,scb->folder_len);
                 scb->state  = TRANS;
                 return;         /* no file = OK */
         }
@@ -696,7 +697,7 @@ struct pop_scb *scb;
         fclose(fd);
         scb->high_num=0;  /* reset high read */
 
-        (void) usprintf(scb->socket,count_rsp,scb->folder_len);
+        usprintf(scb->socket,count_rsp,scb->folder_len);
 
         scb->state  = TRANS;
 }
@@ -721,7 +722,7 @@ struct pop_scb *scb;
                         if (!msg->deleted)
                                 {       total += msg->len; ++count;}
 
-        (void) usprintf(scb->socket,stat_rsp,count,total);
+        usprintf(scb->socket,stat_rsp,count,total);
 }
 
 static void
@@ -747,7 +748,7 @@ struct pop_scb *scb;
                 if (msg==NULL || msg->deleted)
                         state_error(scb,"non existent or deleted message");
                 else
-                        (void) usprintf(scb->socket,list_single_rsp,
+                        usprintf(scb->socket,list_single_rsp,
                         msg_no,msg->len);
         } else  /* multiline */
         {
@@ -757,14 +758,14 @@ struct pop_scb *scb;
                 total += msg->len,++msg_no;
 
 		oldf = setflush(scb->socket,-1); /* we will flush it explicitely */
-                (void) usprintf(scb->socket,list_multi_rsp,
+                usprintf(scb->socket,list_multi_rsp,
                                 msg_no,total);
 
                 if (scb->folder_len)
                         for (msg=scb->msg->next,msg_no=1; msg!=NULL;
                                         msg=msg->next,msg_no++)
                                 if (!msg->deleted) {
-                                        (void) usprintf(scb->socket,"%d %ld\n",
+                                        usprintf(scb->socket,"%d %ld\n",
                                                 msg_no,msg->len);
                                 }
                 (void) usputs(scb->socket,multi_end_rsp);
@@ -812,10 +813,10 @@ struct pop_scb *scb;
 			first_line = FALSE;
         		if (isSOM(line)) {
         			cnt -= strlen(line) + 2;
-				(void) usprintf(scb->socket,retr_rsp,cnt);
+				usprintf(scb->socket,retr_rsp,cnt);
 			} else {
-				(void) usprintf(scb->socket,retr_rsp,cnt);
-				(void) usprintf(scb->socket,msg_line,line);
+				usprintf(scb->socket,retr_rsp,cnt);
+				usprintf(scb->socket,msg_line,line);
 			}
 			continue;
 		}
@@ -823,7 +824,7 @@ struct pop_scb *scb;
                         (void) usputc(scb->socket,'.');
                         cnt--;
                 }
-                (void) usprintf(scb->socket,msg_line,line);
+                usprintf(scb->socket,msg_line,line);
                 cnt -= (strlen(line)+2); /* Compensate for CRLF */
         }
         (void) usputs(scb->socket,".\n");
@@ -852,7 +853,7 @@ last_message(scb)
 struct pop_scb *scb;
 #endif
 {
-        (void) usprintf(scb->socket,last_rsp,scb->high_num);
+        usprintf(scb->socket,last_rsp,scb->high_num);
 }
 
 static void
@@ -872,7 +873,7 @@ struct pop_scb *scb;
 
         scb->high_num=0;  /* reset last */
         scb->folder_modified=FALSE;
-        (void) usprintf(scb->socket,list_multi_rsp,scb->folder_len,total);
+        usprintf(scb->socket,list_multi_rsp,scb->folder_len,total);
 }
 
 static void
@@ -923,7 +924,7 @@ struct pop_scb *scb;
                         total--;
                 }
                 total -= strlen(line)+2;
-                (void) usprintf(scb->socket,msg_line,line);
+                usprintf(scb->socket,msg_line,line);
         } while (*line!='\0' && total>0);
         for ( ; total > 0 && lines; --lines) {
                 fgets(line,TLINELEN,scb->wf);
@@ -933,7 +934,7 @@ struct pop_scb *scb;
                         total--;
                 }
                 total -= strlen(line)+2;
-                (void) usprintf(scb->socket,msg_line,line);
+                usprintf(scb->socket,msg_line,line);
         }
         (void) usputs(scb->socket,multi_end_rsp);
 	usflush(scb->socket);
@@ -1092,7 +1093,7 @@ struct pop_scb *scb;
         }
         msg->deleted=TRUE;
         scb->folder_modified = TRUE;
-        (void) usprintf(scb->socket,dele_rsp,msg_no);
+        usprintf(scb->socket,dele_rsp,msg_no);
 }
 
 static int

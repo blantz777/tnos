@@ -6,8 +6,12 @@
 #include <errno.h>
 #include <string.h>
 #include <stdlib.h>
-#include <ctype.h>
+#include "ctype.h"
 
+
+#ifndef _lint
+static char rcsid[] OPTIONAL = "$Id: cnvfwd.c,v 1.5 1996/06/22 18:20:37 root Exp root $";
+#endif
 
 #define NULLFILE	((FILE *)0)
 #define NULLCHAR	((char *)0)
@@ -117,7 +121,7 @@ int starttime = 0, endtime = 0, foundtime = 0;
 							cp += 4;
 						} else	
 							starttime = endtime = foundtime = 0;
-						if (strpbrk (cp, "pP"))
+						if (cp && strpbrk (cp, "pP"))
 							fputs ("POLL = YES\n", out);
 						thestate = CONNECT_BBS;
 					} else	if (thestate == CONNECT_BBS)	{

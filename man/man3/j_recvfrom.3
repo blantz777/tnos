@@ -1,0 +1,73 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "j_recvfrom" 3 "21 July 1996" "c2man sockuser.c" "TNOS Development Manual"
+.SH "NAME"
+j_recvfrom \- Higher level receive routine, intended for datagram sockets.
+.SH "SYNOPSIS"
+.ft B
+int j_recvfrom
+.br
+(
+.br
+	int s,
+.br
+	char *buf,
+.br
+	int len,
+.br
+	int flags,
+.br
+	char *from,
+.br
+	int *fromlen
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "int s"
+Socket index.
+.TP
+.B "char *buf"
+User buffer.
+.TP
+.B "int len"
+Maximum length.
+.TP
+.B "int flags"
+Unused; will eventually select oob data, etc.
+.TP
+.B "char *from"
+Source address, only for datagrams.
+.TP
+.B "int *fromlen"
+Length of source address.
+.SH "DESCRIPTION"
+Can also
+be used for connection-oriented sockets, although from and fromlen are
+ignored.
+.SH "SEE ALSO"
+j_recv(3),
+j_send(3),
+j_sendto(3),
+nb_recvline(3),
+recvline(3),
+usprintf(3),
+tprintf(3),
+traceprintf(3),
+tcmdprintf(3),
+tfprintf(3),
+usvprintf(3),
+usputc(3),
+tputc(3),
+usputs(3),
+j_tputs(3),
+rrecvchar(3),
+recvchar(3),
+usflush(3),
+tflush(3),
+keywait(3),
+seteol(3),
+sockmode(3),
+j_setflush(3),
+sockblock(3)

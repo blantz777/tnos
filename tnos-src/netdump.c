@@ -6,6 +6,10 @@
 /*  1=alias / 0=call                             */
 /* Add after includes in nrcmd.c                 */
 
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: netdump.c,v 1.6 1996/06/22 18:20:37 root Exp root $";
+#endif
+
 unsigned Nr_sorttype=1;
 
 /* Add to prototypes in nrcmd.c */

@@ -13,6 +13,11 @@
 #include "global.h"
 #include "ip.h"
 
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: lcsum.c,v 1.6 1996/06/24 02:54:26 root Exp root $";
+#endif
+
+/*lint -esym(18,lcsum) */
 int16
 lcsum(wp,len)
 register int16 *wp;
@@ -26,7 +31,7 @@ register int16 len;
 	result = eac(sum);
 #ifdef	IS_LITTLE_ENDIAN
 	/* Swap the result because of the (char *) to (int *) type punning */
-	result = (result << 8) | (result >> 8);
+	result = (int16) (result << 8) | (result >> 8);
 #endif
 	return result;
 }

@@ -1,0 +1,40 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "rt_drop" 3 "14 July 1996" "c2man iproute.c" "TNOS Development Manual"
+.SH "NAME"
+rt_drop \- Remove an entry from the IP routing table.
+.SH "SYNOPSIS"
+.ft B
+int rt_drop
+.br
+(
+.br
+	uint32 target,
+.br
+	unsigned int bits
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "uint32 target"
+Not Documented.
+.TP
+.B "unsigned int bits"
+Not Documented.
+.SH "DESCRIPTION"
+Remove an entry from the IP routing table.
+.SH "RETURNS"
+0 on success, -1
+if entry was not in table.
+.SH "SEE ALSO"
+ipinit(3),
+ip_route(3),
+rt_add(3),
+ip_mtu(3),
+locaddr(3),
+rt_lookup(3),
+rt_blookup(3),
+rt_merge(3),
+ip_check(3),
+addaccess(3)

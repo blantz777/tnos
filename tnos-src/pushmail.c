@@ -14,6 +14,10 @@
 #include <string.h>
 #define MAXLINE 256
 
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: pushmail.c,v 1.7 1996/06/22 18:20:37 root Exp root $";
+#endif
+
 main(int argc,char *argv[])
 {
 	struct ffblk block;

@@ -11,6 +11,10 @@
 #include <errno.h>
 #include "xspawnp.h"
 
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: xspwnvpe.c,v 1.6 1996/06/22 18:20:37 root Exp root $";
+#endif
+
 int xspawnvpe( modeflag, path, argv, envp )
 int modeflag;                    /* execution mode for parent process */
 char *path;                      /* file to be executed */

@@ -1,0 +1,47 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "xfwdthisarea" 3 "6 July 1996" "c2man xfwd.c" "TNOS Development Manual"
+.SH "NAME"
+xfwdthisarea \- This code is called for each message area we forward to.
+.SH "SYNOPSIS"
+.ft B
+int xfwdthisarea
+.br
+(
+.br
+	struct fwd *f,
+.br
+	char *area,
+.br
+	int *Xok,
+.br
+	int *Xdone,
+.br
+	int *checklp
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct fwd *f"
+Not Documented.
+.TP
+.B "char *area"
+Not Documented.
+.TP
+.B "int *Xok"
+Not Documented.
+.TP
+.B "int *Xdone"
+Not Documented.
+.TP
+.B "int *checklp"
+Not Documented.
+.SH "DESCRIPTION"
+This code is called for each message area we forward to.
+.SH "SEE ALSO"
+xdosy(3),
+doxrecv(3),
+sendEndOfXBlock(3),
+doxsend(3),
+doxfwd(3)

@@ -1,0 +1,61 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "send_udp" 3 "6 July 1996" "c2man udp.c" "TNOS Development Manual"
+.SH "NAME"
+send_udp \- Send a UDP datagram
+.SH "SYNOPSIS"
+.ft B
+int send_udp
+.br
+(
+.br
+	struct j_socket *lsocket,
+.br
+	struct j_socket *fsocket,
+.br
+	int tos,
+.br
+	int ttl,
+.br
+	struct mbuf *data,
+.br
+	int16 length,
+.br
+	int16 id,
+.br
+	int df
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct j_socket *lsocket"
+Source socket.
+.TP
+.B "struct j_socket *fsocket"
+Destination socket.
+.TP
+.B "int tos"
+Type-of-service for IP.
+.TP
+.B "int ttl"
+Time-to-live for IP.
+.TP
+.B "struct mbuf *data"
+Data field, if any.
+.TP
+.B "int16 length"
+Length of data field.
+.TP
+.B "int16 id"
+Optional ID field for IP.
+.TP
+.B "int df"
+Don't Fragment flag for IP.
+.SH "DESCRIPTION"
+Send a UDP datagram.
+.SH "SEE ALSO"
+open_udp(3),
+recv_udp(3),
+del_udp(3),
+udp_input(3)

@@ -3,8 +3,12 @@
 #ifdef __bsdi__
 #include <stdlib.h>
 #endif
-#include <ctype.h>
+#include "ctype.h"
 #include <string.h>
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: gendom.c,v 1.5 1996/06/22 18:20:37 root Exp root $";
+#endif
 
 #define LINELEN 256
 /* copyright 1989 - John D. Hays, KD7UW */

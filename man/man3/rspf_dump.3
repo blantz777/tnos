@@ -1,0 +1,41 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "rspf_dump" 3 "23 June 1996" "c2man rspfdump.c" "TNOS Development Manual"
+.SH "NAME"
+rspf_dump \- Dump an RSPF packet
+.SH "SYNOPSIS"
+.ft B
+void rspf_dump
+.br
+(
+.br
+	FILE *fp,
+.br
+	struct mbuf **bpp,
+.br
+	uint32 source,
+.br
+	uint32 dest,
+.br
+	int check
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "FILE *fp"
+Not Documented.
+.TP
+.B "struct mbuf **bpp"
+Not Documented.
+.TP
+.B "uint32 source"
+Not Documented.
+.TP
+.B "uint32 dest"
+Not Documented.
+.TP
+.B "int check"
+If 0, bypass checksum verify.
+.SH "DESCRIPTION"
+Dump an RSPF packet.

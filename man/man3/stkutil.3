@@ -1,0 +1,23 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "stkutil" 3 "6 July 1996" "c2man ksubr.c" "TNOS Development Manual"
+.SH "NAME"
+stkutil \- There are several different ways to implement jmp_buf's.
+.SH "SYNOPSIS"
+.ft B
+int stkutil(struct proc *pp);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct proc *pp"
+Not Documented.
+.SH "DESCRIPTION"
+We use macros to
+extract the fields.  Note that these must expand into lvalues, because we
+load them during process initialization.  Current code only uses _SP and
+_PC; this may change.
+
+I should fold the DOS code into this, but then I need to worry about
+segments.  No thanks.
+.SH "SEE ALSO"
+psetup(3)

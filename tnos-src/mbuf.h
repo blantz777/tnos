@@ -1,7 +1,10 @@
 #ifndef	_MBUF_H
 #define	_MBUF_H
 
+#ifndef _STDIO_H_
+#define _STDIO_H_	1
 #include <stdio.h>
+#endif
 
 #ifndef _GLOBAL_H
 #include "global.h"
@@ -54,13 +57,13 @@ struct mbuf *pushdown __ARGS((struct mbuf *bp,int16 size));
 int16 pullup __ARGS((struct mbuf **bph,unsigned char *buf,int16 cnt));
 
 int pullchar __ARGS((struct mbuf **bpp));       /* returns -1 if nothing */
-long pull16 __ARGS((struct mbuf **bpp));	/* returns -1 if nothing */
-int32 pull32 __ARGS((struct mbuf **bpp));	/* returns  0 if nothing */
+int16 pull16 __ARGS((struct mbuf **bpp));	/* returns -1 if nothing */
+uint32 pull32 __ARGS((struct mbuf **bpp));	/* returns  0 if nothing */
 
 int16 get16 __ARGS((char *cp));
-int32 get32 __ARGS((char *cp));
-char *put16 __ARGS((char *cp,int16 x));
-char *put32 __ARGS((char *cp,int32 x));
+uint32 get32 __ARGS((char *cp));
+unsigned char *put16 __ARGS((unsigned char *cp,int16 x));
+unsigned char *put32 __ARGS((unsigned char *cp,uint32 x));
 
 #ifndef UNIX
 void iqclear __ARGS((void));

@@ -2,9 +2,12 @@
  * not be up to date.
  * Copyright 1991 Phil Karn, KA9Q
  */
-#include <stdio.h>
 #include "global.h"
 #include "mbuf.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: audit.c,v 1.5 1996/06/22 18:20:37 root Exp root $";
+#endif
 
 extern char _Uend;
 extern int _STKRED;
@@ -14,7 +17,7 @@ union header {
 		union header *ptr;
 		unsigned size;
 	} s;
-	long l;
+	long l;		/*lint !e754 */
 };
 
 void audit __ARGS((struct mbuf *bp,char *file,int line));
@@ -61,7 +64,7 @@ int line;
 		printf("Garbage bp %lx\n",(long)bp);
 		errors++;
 	}
-	if((datasize = blk->s.size*sizeof(union header) - overhead) != 0){
+	if((datasize = (int16)(blk->s.size*sizeof(union header)) - overhead) != 0){
 		/* mbuf has data area associated with it, verify that
 		 * pointers are within it
 		 */
@@ -100,7 +103,7 @@ int line;
 	if(errors != 0){
 		dumpbuf(bp);
 		printf("PANIC: buffer audit failure in %s line %d\n",file,line);
-		fflush(stdout);
+		fflush(stdout);		/*lint !e740 !e534 */
 		for(;;)
 			;
 	}

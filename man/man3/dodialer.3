@@ -1,0 +1,36 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "dodialer" 3 "21 July 1996" "c2man dialer.c" "TNOS Development Manual"
+.SH "NAME"
+dodialer \- dial <iface> <filename> [ <seconds> [ <pings> [<hostid>] ] ]
+.SH "SYNOPSIS"
+.ft B
+int dodialer
+.br
+(
+.br
+	int argc,
+.br
+	char **argv,
+.br
+	void *p
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "int argc"
+Not Documented.
+.TP
+.B "char **argv"
+Not Documented.
+.TP
+.B "void *p"
+Not Documented.
+.SH "DESCRIPTION"
+<Iface>		must be asy type
+<filename>	contains commands which are executed.
+Missing: kill outstanding dialer.
+<Seconds>	interval to check for activity on <iface>.
+<Pings> 	number of missed pings before redial.
+<Hostid>	interface to ping.

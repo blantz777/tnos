@@ -1,0 +1,37 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "fwdinit" 3 "21 July 1996" "c2man forward.c" "TNOS Development Manual"
+.SH "NAME"
+fwdinit \- Read the forward file for a record for the connected BBS.
+.SH "SYNOPSIS"
+.ft B
+int fwdinit
+.br
+(
+.br
+	struct mbx *m,
+.br
+	int try
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct mbx *m"
+Not Documented.
+.TP
+.B "int try"
+Not Documented.
+.SH "DESCRIPTION"
+If found,
+return 0 if this is the right time to forward, m->tfile is left pointing
+at the first message area to be forwarded.
+.SH "RETURNS"
+-1, also, if nothing queued for forwarding.
+.SH "SEE ALSO"
+sendmsg(3),
+mbxtime(3),
+makecl(3),
+dorevfwd(3),
+checksubchannel(3),
+fwdproc(3)

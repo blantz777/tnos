@@ -10,7 +10,9 @@
 /*************************************************/
 
 #ifndef BOOTREQUEST
+#ifndef	_SOCKET_H
 #include "socket.h"
+#endif
 
 
 struct bootp {
@@ -34,8 +36,6 @@ struct bootp {
 /*
  * UDP port numbers, server and client.
  */
-#define	IPPORT_BOOTPS		67
-#define	IPPORT_BOOTPC		68
 
 #define BOOTREQUEST		1
 #define BOOTREPLY		2

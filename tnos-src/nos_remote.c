@@ -35,6 +35,10 @@
 #include <unistd.h>
 #endif
 
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: nos_remote.c,v 1.4 1996/06/22 18:20:37 root Exp root $";
+#endif
+
 extern int errno;
 
 int s;				/* socket descriptor */

@@ -1,0 +1,38 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "recv_udp" 3 "6 July 1996" "c2man udp.c" "TNOS Development Manual"
+.SH "NAME"
+recv_udp \- Accept a waiting datagram, if available.
+.SH "SYNOPSIS"
+.ft B
+int recv_udp
+.br
+(
+.br
+	register struct udp_cb *up,
+.br
+	struct j_socket *fsocket,
+.br
+	struct mbuf **bp
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "register struct udp_cb *up"
+Not Documented.
+.TP
+.B "struct j_socket *fsocket"
+Place to stash incoming socket.
+.TP
+.B "struct mbuf **bp"
+Place to stash data packet.
+.SH "DESCRIPTION"
+Accept a waiting datagram, if available.
+.SH "RETURNS"
+Length of datagram.
+.SH "SEE ALSO"
+open_udp(3),
+send_udp(3),
+del_udp(3),
+udp_input(3)

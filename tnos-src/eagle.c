@@ -15,9 +15,8 @@
  *			  masked for receive interrupts.
  */
 
-#include <stdio.h>
-#include <dos.h>
 #include "global.h"
+#include <dos.h>
 #include "mbuf.h"
 #include "iface.h"
 #include "pktdrvr.h"
@@ -29,6 +28,10 @@
 #include "pc.h"
 #include "devparam.h"
 #include <time.h>
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: eagle.c,v 1.8 1996/06/22 18:20:37 root Exp root $";
+#endif
 
 static int32 eg_ctl __ARGS((struct iface *iface,int cmd,int set,int32 val));
 static int eg_raw __ARGS((struct iface *iface,struct mbuf *bp));

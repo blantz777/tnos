@@ -1,0 +1,44 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "sendframe" 3 "20 July 1996" "c2man ax25.c" "TNOS Development Manual"
+.SH "NAME"
+sendframe \- General purpose AX.
+.SH "SYNOPSIS"
+.ft B
+int sendframe
+.br
+(
+.br
+	struct ax25_cb *axp,
+.br
+	int cmdrsp,
+.br
+	int ctl,
+.br
+	struct mbuf *data
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct ax25_cb *axp"
+Not Documented.
+.TP
+.B "int cmdrsp"
+Not Documented.
+.TP
+.B "int ctl"
+Not Documented.
+.TP
+.B "struct mbuf *data"
+Not Documented.
+.SH "DESCRIPTION"
+25 frame output.
+.SH "SEE ALSO"
+ax_send(3),
+ax_output(3),
+axip_input(3),
+ax_lookup(3),
+ax_add(3),
+axnl3(3),
+axip_attach(3)

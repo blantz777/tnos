@@ -23,12 +23,12 @@
  */
 
 #include "global.h"
+#ifdef MSDOS
 #define index strchr
+#endif
 /* extern char *index(); */
 #ifdef BSD
 #include <strings.h>
-#else
-#include <string.h>
 #endif
 
 #ifdef	__TURBOC__
@@ -36,6 +36,10 @@
 #endif
 #ifdef	AMIGA
 #include <fcntl.h>
+#endif
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: getopt.c,v 1.8 1996/06/24 02:54:26 root Exp root $";
 #endif
 
 /*LINTLIBRARY*/
@@ -78,7 +82,7 @@ const char *opts;
 		}
 	optopt = c = argv[optind][sp];
 	if(c == ':' || (cp=index(opts, c)) == NULL) {
-		ERR(": illegal option -- ", c);
+		ERR(": illegal option -- ", (char)c);
 		if(argv[optind][++sp] == '\0') {
 			optind++;
 			sp = 1;
@@ -89,7 +93,7 @@ const char *opts;
 		if(argv[optind][sp+1] != '\0')
 			optarg = &argv[optind++][sp+1];
 		else if(++optind >= argc) {
-			ERR(": option requires an argument -- ", c);
+			ERR(": option requires an argument -- ", (char)c);
 			sp = 1;
 			return('?');
 		} else

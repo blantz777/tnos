@@ -1,0 +1,34 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "htonudp" 3 "22 June 1996" "c2man udphdr.c" "TNOS Development Manual"
+.SH "NAME"
+htonudp \- Convert UDP header in internal format to an mbuf in external format
+.SH "SYNOPSIS"
+.ft B
+struct mbuf *htonudp
+.br
+(
+.br
+	struct udp *udp,
+.br
+	struct mbuf *data,
+.br
+	struct pseudo_header *ph
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct udp *udp"
+Not Documented.
+.TP
+.B "struct mbuf *data"
+Not Documented.
+.TP
+.B "struct pseudo_header *ph"
+Not Documented.
+.SH "DESCRIPTION"
+Convert UDP header in internal format to an mbuf in external format.
+.SH "SEE ALSO"
+ntohudp(3),
+udpcksum(3)

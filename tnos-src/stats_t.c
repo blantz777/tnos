@@ -4,6 +4,10 @@
 
 
 
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: stats_t.c,v 1.6 1996/06/24 02:54:26 root Exp root $";
+#endif
+
 static struct tfc_stats	{
 	long	days;			/* days that stats are valid for */
 
@@ -316,12 +320,14 @@ FILE *fp;
 	tfcstats.yearly2[month][0] = tfcstats.month2[0];
 	tfcstats.yearly2[month][1] = tfcstats.month2[1];
 	fp = tmpfile();
-	fprintf (fp, "Monthly Traffic Stats for the month of %s: %s\n\n", Months[month], Hostname);
-	fprintf (fp, "Bulletins: %ld\nPersonal: %ld\nNTS: %ld\nForwarded: %ld\n",
-		tfcstats.month[0], tfcstats.month[1], tfcstats.month2[0], tfcstats.month2[1]);
-	rewind (fp);
-	rdaemon (fp, NULLCHAR, NULLCHAR, "sysop", "Monthly Traffic Stats", 'P', 0);
-	fclose (fp);
+	if (fp)		{
+		fprintf (fp, "Monthly Traffic Stats for the month of %s: %s\n\n", Months[month], Hostname);
+		fprintf (fp, "Bulletins: %ld\nPersonal: %ld\nNTS: %ld\nForwarded: %ld\n",
+			tfcstats.month[0], tfcstats.month[1], tfcstats.month2[0], tfcstats.month2[1]);
+		rewind (fp);
+		(void) rdaemon (fp, NULLCHAR, NULLCHAR, "sysop", "Monthly Traffic Stats", 'P', 0);
+		fclose (fp);
+	}
 	tfcstats.month[0] = tfcstats.month[1] = 0;
 	tfcstats.month2[0] = tfcstats.month2[1] = 0;
 }

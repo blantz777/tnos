@@ -6,7 +6,7 @@
 #include "config.h"
 #endif
 
-#ifndef	time_t
+#if !defined(time_t) && !defined(_TIME_H)
 #include "time.h"
 #endif
 

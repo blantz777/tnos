@@ -5,20 +5,24 @@
  * not much.
  */
 
+/*lint -save -e10 -e19 -e36 -e18 -e652 */
+#ifdef __FreeBSD__
+#include <ncurses.h>
+#else
 #include <curses.h>
+#endif
 #include <term.h>
 #undef FALSE
 #undef TRUE
-#include <sys/types.h>
-#include <termios.h>
-#include <errno.h>
+#include "global.h"
 #include "hardware.h"
 #include "proc.h"
-#include "socket.h"
-#include "tty.h"
-#include "sessmgr.h"
+/*lint -restore */
 #undef tputs
-#include "config.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: rawcons.c,v 1.10 1996/07/23 12:27:37 root Exp root $";
+#endif
 
 #ifdef SM_RAW
 

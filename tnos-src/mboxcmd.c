@@ -28,29 +28,22 @@
  * Inactivity timeout-disconnect added 920325 and later - WG7J
  *
  */
-#include <stdio.h>
+#include "global.h"
+#include "ctype.h"
+#include "commands.h"
 #ifdef MSDOS
 #include <io.h>
+#include <dir.h>
+#include <dos.h>
 #endif
 #include <time.h>
-#include <ctype.h>
 #ifdef MSDOS
 #include <alloc.h>
 #include <fcntl.h>
 #endif
-#include <stdlib.h>
-#include <string.h>
-#include <time.h>
 #ifdef  UNIX
-#include <sys/types.h>
 #include <sys/stat.h>
 #endif
-#ifdef MSDOS
-#include <dir.h>
-#include <dos.h>
-#endif
-#include "global.h"
-#include "config.h"
 #include "timer.h"
 #include "proc.h"
 #include "socket.h"
@@ -61,7 +54,6 @@
 #include "telnet.h"
 #include "ftp.h"
 #include "ftpserv.h"
-#include "commands.h"
 #include "netuser.h"
 #include "files.h"
 #include "bm.h"
@@ -70,14 +62,15 @@
 #include "mailbox.h"
 #include "ax25mail.h"
 #include "nr4mail.h"
-#include "cmdparse.h"
 #include "mailfor.h"
 #include "tty.h"
-#ifdef POOLED
 #include "pool.h"
-#endif
 #include "assoc.h"
 
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: mboxcmd.c,v 1.16 1996/07/06 14:27:10 root Exp root $";
+#endif
 
 #ifdef MAILBOX
 
@@ -216,6 +209,9 @@ extern int dombmailfor __ARGS((int argc,char *argv[],void *p));
 extern int dombstatus __ARGS((int argc,char *argv[],void *p));
 int dombmailstats __ARGS((int argc,char *argv[],void *p));
 static int dombtmsg __ARGS((int argc,char *argv[],void *p));
+static int dombprune __ARGS((int argc,char *argv[],void *p));
+static void mbpruning __ARGS((int a,void *v1, void *v2));
+extern void expire __ARGS((char *,int));
 static int dombremote __ARGS((int argc,char *argv[],void *p));
 static int dobump __ARGS((int argc,char *argv[],void *p));
 static int dozap __ARGS((int argc,char *argv[],void *p));
@@ -408,7 +404,7 @@ static struct cmds DFAR Mbtab[] = {
 #if defined(MAILCMDS) && defined(AX25)
 	{ "bbsonly",	dombbonly,	0, 0, NULLCHAR },
 #endif
-	{ "bump",	dobump,		0, 0, NULLCHAR },
+	{ "bump",	dobump,		0, 2, "mb bump <bbsuser>" },
 #ifdef FOQ_CMDS
 	{ "chat",	dombchat,	0, 2, "mb chat <bbsuser>" },
 #endif
@@ -467,6 +463,7 @@ static struct cmds DFAR Mbtab[] = {
 	{ "past",	dombpast,	0, 0, NULLCHAR },
 	{ "password",	dombpasswd,	0, 0, NULLCHAR },
 	{ "prompt",	dombprompt,	0, 0, NULLCHAR },
+	{ "prune",	dombprune,	0, 0, NULLCHAR },
 	{ "remote",	dombremote,	0, 0, NULLCHAR },
 #ifdef MAILCMDS
 	{ "sendquery",	dombsendquery,	0, 0, NULLCHAR },
@@ -1225,8 +1222,8 @@ time_t t;
 
     if((tfile = fopen(UDefbak,"r")) == NULLFILE) {
         /* What on earth happened ???? */
-        rename(UDefbak,UDefaults);
         fclose(Ufile);
+        rename(UDefbak,UDefaults);
         return;
     }
     while(fgets(buf,sizeof(buf),tfile) != NULLCHAR) {
@@ -1377,8 +1374,9 @@ char name[80], here[AXBUF];
 		m->change |= CHG_WP;
 	}
 	tprintf (homeset_str, (m->home) ? m->home: here);
-/*	if (!initial)	*/
-		m->update = 1;
+/*	if (!initial)
+		m->update = 1;	*/
+	updatedefaults (m, 0);
 #endif
 }
 
@@ -1905,8 +1903,12 @@ int trans;
             *cp = '\0'; /* remove SSID */
         strupr (buf);
         tputs (buf);
+#ifdef MBFWD
 	sprintf(buf,"%s%s'\n", (Mbhaddress != NULLCHAR) ? "." : "",
 		(Mbhaddress != NULLCHAR) ? Mbhaddress : "");
+#else
+	sprintf(buf,"'\n");
+#endif
 	strupr (buf);
         tputs (buf);
     }    
@@ -2099,7 +2101,7 @@ void *p;
 				cp1 += 3;
 				setcall(temp,cp1);
 				np = find_nrroute(temp);
-				if (np)
+				if (np != NULLNRRTAB)
 			                cp2 = strdup(np->alias);
 				else
 					cp2 = strdup(" ");
@@ -2204,6 +2206,9 @@ void *p;
                                 cp1 += 3;   /*get rid of ' @ '*/
                                 setcall(temp,cp1);      /*get node call*/
                                 np = find_nrroute(temp);/*find alias, if any*/
+				if (np == NULLNRRTAB)
+					cp2 = strdup("???");
+				else {
                                 cp2 = strdup(np->alias);
                                 if((cp3 = strchr(cp2,' ')) != NULLCHAR)
                                     *cp3 = '\0';
@@ -2211,6 +2216,7 @@ void *p;
                                 memcpy(cp,m->call,AXALEN);
                                 cp[ALEN] ^= 0x1e;
                                 */
+	                        }
                                 /*
                                 if(*cp2 == '#' || *cp2 == '\0')
                                     sprintf(down,outcircuit,"","",cp1);
@@ -2384,6 +2390,8 @@ char *cp;
 }
 
 
+extern int CHAToneshotBypass;
+
 int
 dombchat(argc,argv,p)
 int argc OPTIONAL;
@@ -2402,6 +2410,7 @@ struct mbx *m;
 	}
 	if(i != NUMMBX)	{
 		MAttended = TRUE;		/* force to attended */
+		CHAToneshotBypass = 1;
 		if (m->state == MBX_CMD)	{
 			usputc (m->user, '\007');
 			usputs (m->user, sysopchat);
@@ -2446,4 +2455,38 @@ clearMaintenance()
 	MBXMaint -= 1;
 }
 
+int
+dombprune(argc,argv,p)
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
+{
+	if (newproc("Pruning", 2048, mbpruning, 0, NULL, NULL, 0) == NULLPROC)
+		log (-1, "Couldn't start Pruning process");
+	return 0;
+}
+
+static void
+mbpruning (a, v1, v2)
+int a OPTIONAL;
+void *v1 OPTIONAL, *v2 OPTIONAL;
+{
+char buf[MBXLINE];
+struct ffblk ff;
+
+	log (-1, "BBS Pruning process started");
+	setMaintenance();
+	sprintf(buf,"%s/*.txt",Mailspool);
+	if (findfirst(buf, &ff, 0) == 0)	{
+		do	{
+			pwait(NULL);    /* Let others run */
+			*(strchr(ff.ff_name,'.')) = '\0';
+			if(!issysarea(ff.ff_name)) {
+				expire (ff.ff_name, -1);
+			}
+		} while (findnext(&ff) == 0);
+	}
+	clearMaintenance();
+	log (-1, "BBS Pruning process completed");
+}
 #endif /* MAILBOX */

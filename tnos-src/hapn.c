@@ -5,9 +5,8 @@
  *  John Tanner VK2ZXQ 6th Feb 1988
  *  Adapted back into 871225.9 by KA9Q 15 Feb 1988
  */
-#include <stdio.h>
-#include <dos.h>
 #include "global.h"
+#include <dos.h>
 #ifdef	ANSIPROTO
 #include <stdarg.h>
 #endif
@@ -21,6 +20,10 @@
 #include "trace.h"
 #include "pc.h"
 #include "proc.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: hapn.c,v 1.7 1996/06/22 18:20:37 root Exp root $";
+#endif
 
 static void cmd_8273 __ARGS((int16 base,int cmd,int np,...));
 static int hapn_init __ARGS((struct hapn *hp));

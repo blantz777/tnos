@@ -112,7 +112,7 @@ struct rip_list {
     * this address must have a direct network interface route and an
     * ARP entry for the appropriate  hardware broadcast address, if approp.
     */
-    int32 dest;
+    uint32 dest;
   
    /* basic rate of RIP clocks on this net interface */
     int32 interval;
@@ -125,7 +125,7 @@ struct rip_list {
     int16 flags;
     int16 domain;              /* Routing domain in */
     int16 route_tag;           /* Route tag to send */
-    int32 proxy_route;         /* For Proxy RIP-2, 0 if none */
+    uint32 proxy_route;        /* For Proxy RIP-2, 0 if none */
     char rip_auth_code[RIP_AUTH_SIZE+1];
                               /* Authentication code to send */
 };
@@ -134,7 +134,7 @@ struct rip_list {
 struct rip_refuse {
     struct rip_refuse *prev;
     struct rip_refuse *next;
-    int32    target;
+    uint32    target;
 };
 #define  NULLREF  (struct rip_refuse *)0
   
@@ -161,9 +161,9 @@ struct rip_head {
 struct rip_route {
     int16 rip_family;
     int16 rip_tag;
-    int32 rip_dest;
-    int32 rip_dest_mask;
-    int32 rip_router;
+    uint32 rip_dest;
+    uint32 rip_dest_mask;
+    uint32 rip_router;
     int32 rip_metric;
 };
   
@@ -179,15 +179,15 @@ struct rip_authenticate {
 int rip_init __ARGS((void));
 void rt_timeout __ARGS((void *s));
 void rip_trigger __ARGS((void));
-int rip_add __ARGS((int32 dest,int32 interval,char flags, char version,
-char authpass[RIP_AUTH_SIZE], int16 domain, int16 route_tag, int32 proxy));
-int riprefadd __ARGS((int32 gateway));
-int riprefdrop __ARGS((int32 gateway));
-int ripreq __ARGS((int32 dest,int16 replyport,int16 version));
-int rip_drop __ARGS((int32 dest,int16 domain));
+int rip_add __ARGS((uint32 dest,int32 interval,char flags, char version,
+char authpass[RIP_AUTH_SIZE], int16 domain, int16 route_tag, uint32 proxy));
+int riprefadd __ARGS((uint32 gateway));
+int riprefdrop __ARGS((uint32 gateway));
+int ripreq __ARGS((uint32 dest,int16 replyport,int16 version));
+int rip_drop __ARGS((uint32 dest,int16 domain));
 int ripauthdrop __ARGS((char *ifcname,int16 domain));
 int ripauthadd __ARGS((char const *ifcname,int16 domain,char const *password));
-int nbits __ARGS((int32 target));
+int nbits __ARGS((uint32 target));
 void pullentry __ARGS((struct rip_route *ep,struct mbuf **bpp));
 void rip_shout __ARGS((void *p));
   
@@ -196,10 +196,10 @@ void rip_shout __ARGS((void *p));
 extern int16 Rip_trace;
 extern FILE *Rip_trace_file;
 extern char *Rip_trace_fname;
-extern int16 Rip_merge;
+extern int Rip_merge;
 extern int32 Rip_ttl;
 extern int16 Rip_ver_refuse;
-extern int16 Rip_default_refuse;
+extern int Rip_default_refuse;
 extern struct rip_stat Rip_stat;
 extern struct rip_list *Rip_list;
 extern struct rip_refuse *Rip_refuse;

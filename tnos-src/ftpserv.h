@@ -1,7 +1,9 @@
 #ifndef	_FTPSERV_H
 #define	_FTPSERV_H
 
+#ifndef _STDIO_H
 #include <stdio.h>
+#endif
 
 #ifndef	_SOCKADDR_H
 #include "sockaddr.h"
@@ -15,7 +17,9 @@
 #define CTLZ	26		/* EOF for CP/M systems */
 #endif
 
+#ifndef _FILES_H
 extern const char *Userfile;	/* List of user names and permissions */
+#endif
 
 struct ftpserv {
 	int control;		/* Control socket */
@@ -64,11 +68,13 @@ struct ftpserv {
 #define	XMD5_CMD	22
 #define RSME_CMD        23
 #define RPUT_CMD        24
-#define XLZW_CMD	25
-#define RNFR_CMD	26
-#define RNTO_CMD	27
-#define CDUP_CMD	28
-#define APPE_CMD	29
-#define NOOP_CMD	30
+#define RNFR_CMD	25
+#define RNTO_CMD	26
+#define CDUP_CMD	27
+#define APPE_CMD	28
+#define NOOP_CMD	29
+#define SIZE_CMD	30
+#define PASV_CMD	31
+#define XLZW_CMD	32
 
 #endif	/* _FTPSERV_H */

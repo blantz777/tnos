@@ -2,13 +2,15 @@
  *
  * Copyright 1993 Brian A. Lantz, KO4KS
  */
-#include <stdio.h>
-#include "config.h"
 #include "global.h"
 #include "cmdparse.h"
 #include "help.h"
 #include "files.h"
 #include "socket.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: help.c,v 1.12 1996/06/24 02:54:26 root Exp root $";
+#endif
 
 extern struct cmds DFAR Mbcmds[];
 extern struct cmds DFAR Cmds[];
@@ -29,8 +31,8 @@ char buf2[82], search2[82];
 	strcpy (buf2, buf);
 	strcpy (&search2[1], search);
 	search2[0] = ':';
-	strlwr (buf2);
-	strlwr (search2);
+	(void) strlwr (buf2);
+	(void) strlwr (search2);
 	return ((int)strstr (buf2, search2));
 }
 
@@ -48,7 +50,7 @@ FILE *fp;
 
 	saved = cmdp;
 	for ( ; cmdp && cmdp->name != NULL; cmdp++)
-		width = ((int)strlen(cmdp->name) > width) ? strlen(cmdp->name) : width;
+		width = ((int)strlen(cmdp->name) > width) ? (int) strlen(cmdp->name) : width;
 	width += 1;
 	count = (79 / width);
 	cmdp = saved;
@@ -132,7 +134,7 @@ void *p OPTIONAL;
 char buf[255];
 
 	sprintf (buf, "Mailbox Commands for %s at %s\n\n", Version, Hostname);
-	dohelper (buf, &Mbcmds[1], "[", (argv[0][0] == '?' && argc == 1) ? NULLCHAR : MBOXHelp, (argc == 2) ? argv[1] : NULLCHAR);
+	dohelper (buf, &Mbcmds[1], "[", (argv[0][0] == '?' && argc == 1) ? NULLCHAR : PBBSHelp, (argc == 2) ? argv[1] : NULLCHAR);
 	return 0;
 }
 
@@ -141,7 +143,7 @@ int
 mbxsyntax(cmd)
 char *cmd;
 {
-	dohelper (NULLCHAR, &Mbcmds[1], "[", MBOXHelp, cmd);
+	dohelper (NULLCHAR, &Mbcmds[1], "[", PBBSHelp, cmd);
 	return 0;
 }
 

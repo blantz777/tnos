@@ -1,0 +1,29 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "rt_timeout" 3 "18 July 1996" "c2man rip.c" "TNOS Development Manual"
+.SH "NAME"
+rt_timeout \- Route timeout handler.
+.SH "SYNOPSIS"
+.ft B
+void rt_timeout(void *s);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "void *s"
+Not Documented.
+.SH "DESCRIPTION"
+If route has already been marked for deletion
+then delete it. Otherwise mark for deletion and restart timer.
+.SH "SEE ALSO"
+rip_shout(3),
+rip_add(3),
+riprefadd(3),
+ripauthadd(3),
+ripauthdrop(3),
+rip_drop(3),
+riprefdrop(3),
+rip_trigger(3),
+rip_init(3),
+nbits(3),
+ripreq(3),
+check_authentication(3)

@@ -1,7 +1,11 @@
 #include <stdio.h>
 #include <unistd.h>
 #include <string.h>
-#include <ctype.h>
+#include "ctype.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: cleanup.c,v 1.4 1996/06/22 18:20:37 root Exp root $";
+#endif
 
 int main (int argc, char *argv[]);
 

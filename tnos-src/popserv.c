@@ -6,28 +6,22 @@
  *  Added to NOS by PA0GRI 2/6/90 (and linted into "standard" C)
  */
 
-#include <stdio.h>
-#include <time.h>
-#ifdef UNIX
-#include <sys/types.h>
-#endif
-#include <sys/stat.h>
-#if	defined(__STDC__) || defined(__TURBOC__)
-#include <stdarg.h>
-#endif
-#include <ctype.h>
-#include <setjmp.h>
 #include "global.h"
+#include <sys/stat.h>
+#include <setjmp.h>
 #ifdef POP
 #include "mbuf.h"
-#include "cmdparse.h"
 #include "socket.h"
 #include "proc.h"
 #include "files.h"
 #include "pop.h"
 #include "dirutil.h"
-#include "commands.h"
 #include "hardware.h"
+#include "commands.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: popserv.c,v 1.14 1996/07/13 17:36:45 root Exp root $";
+#endif
 
 extern char Nospace[];
 
@@ -60,7 +54,7 @@ void print_message_length __ARGS((struct pop_scb *scb));
 int isdeleted __ARGS((struct pop_scb *scb,int msg_no));
 int newmail __ARGS((struct pop_scb *scb));
 #ifdef POP_FOLDERS
-	void select_folder __ARGS((struct pop_scb *));
+void select_folder __ARGS((struct pop_scb *));
 #endif
 
 
@@ -112,7 +106,7 @@ void *p OPTIONAL;
 	scb->socket = s;
 	scb->state  = AUTH;
 
-	(void) usprintf(s,greeting_msg,Hostname);
+	usprintf(s,greeting_msg,Hostname);
 
 loop:	if ((scb->count = recvline(s,scb->buf,BUF_LEN)) == -1){
 		/* He closed on us */
@@ -321,7 +315,7 @@ do_cleanup(scb)
 struct pop_scb *scb;
 {
 	close_folder(scb);
-	(void) usprintf(scb->socket,signoff_msg);
+	usprintf(scb->socket,signoff_msg);
 	scb->state = DONE;
 }
 
@@ -330,7 +324,7 @@ state_error(scb,msg)
 struct pop_scb *scb;
 const char *msg;
 {
-	(void) usprintf(scb->socket,error_rsp,msg);
+	usprintf(scb->socket,error_rsp,msg);
 	scb->state = DONE;
 }
 
@@ -445,7 +439,7 @@ struct pop_scb	*scb;
 	sprintf(folder_pathname,"%s/%s.txt",Mailspool,scb->username);
 	scb->folder_len       = 0;
     if((scb->folder_file_size=fsize(folder_pathname)) <= 0L) {
-		 (void) usprintf(scb->socket,no_mail_rsp);
+		 usprintf(scb->socket,no_mail_rsp);
 		 return;
 	}
 
@@ -486,7 +480,7 @@ struct pop_scb	*scb;
 		return;
 	}
 
-	(void) usprintf(scb->socket,count_rsp,scb->folder_len);
+	usprintf(scb->socket,count_rsp,scb->folder_len);
 
 	scb->state  = MBOX;
 }
@@ -526,7 +520,7 @@ struct pop_scb	*scb;
 		fgets(line,BUF_LEN,scb->wf);
 		rrip(line);
 
-		(void) usprintf(scb->socket,msg_line,line);
+		usprintf(scb->socket,msg_line,line);
 		cnt -= (strlen(line)+2);	/* Compensate for CRLF */
 	}
 

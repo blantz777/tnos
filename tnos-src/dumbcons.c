@@ -3,16 +3,19 @@
  * aren't ttys.  But stdin must still be usable for input.
  */
 
-#include <stdio.h>
-#include <sys/types.h>
+#include "global.h"
 #include <termios.h>
+#ifdef BSD
 #include <errno.h>
-#include "config.h"
+#endif
 #include "hardware.h"
 #include "proc.h"
-#include "socket.h"
 #include "tty.h"
 #include "sessmgr.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: dumbcons.c,v 1.13 1996/07/21 23:54:49 root Exp root $";
+#endif
 
 #ifdef SM_DUMB
 

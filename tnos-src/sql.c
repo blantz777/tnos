@@ -4,12 +4,18 @@
 #include "sql.h"
 
 
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: sql.c,v 1.7 1996/06/24 02:54:26 root Exp root $";
+#endif
+
 #ifdef SQL
 
 static char *SQL_HOST;
 static char *SQL_DATABASE;
 static void separatorline __ARGS((m_result *result));
 static int SQL_LIMIT = 1;
+
+#define SQLRETRIES 20
 
 
 static int dosqlquery __ARGS((int argc,char *argv[],void *p));
@@ -126,8 +132,8 @@ char *dbname;
 {
 int sock;
 
-	if ((sock = msqlConnect (SQL_HOST)) >= 0)
-		if (msqlSelectDB (sock, dbname) >= 0)
+	if ((sock = msqlConnect (SQL_HOST)) != -1)
+		if (msqlSelectDB (sock, dbname) != -1)
 			return sock;
 	return -1;
 }
@@ -165,11 +171,12 @@ m_result *result;
 int count;
 int retries;
 
-	for (retries = 0; retries < 10; retries++) {
-		if (msqlQuery (sock, query) >= 0)
+	for (retries = 0; retries < SQLRETRIES; retries++) {
+		if (msqlQuery (sock, query) != -1)
 			break;
+		(void) mspause (500);
 	}
-	if (retries == 10)	{
+	if (retries == SQLRETRIES)	{
 		sql_error ();
 		return NULLSQLRESULT;
 	}
@@ -195,23 +202,26 @@ int k;
 	tputs (" +");
 
 	/* first calculate size */
-	while((curField = msqlFetchField(result)))	{
+	while((curField = msqlFetchField(result)) != ((m_field *)0))	{
 		switch(curField->type)	{
 		    	case REAL_TYPE:
-				length = strlen(curField->name);
+				length = (int) strlen(curField->name);
 				if (length < 12)
 					length = 12;
 				break;
 
 		    	case INT_TYPE:
-				length = strlen(curField->name);
+				length = (int) strlen(curField->name);
 				if (length < 8)
 					length = 8;
 				break;
 
 		    	case CHAR_TYPE:
-				length = max((int)strlen(curField->name),
-						curField->length);
+				length = (int)strlen(curField->name);
+				length = max(length, curField->length);
+				break;
+
+			default:
 				break;
 		}
 		for (k = 0; k < length; k++)
@@ -231,23 +241,26 @@ int length = 0;
 
 	separatorline (result);
 	tprintf(" |");
-	while((curField = msqlFetchField(result)))	{
+	while((curField = msqlFetchField(result)) != ((m_field *)0))	{
 		switch(curField->type)	{
 		    	case INT_TYPE:
-				length = strlen(curField->name);
+				length = (int) strlen(curField->name);
 				if (length < 8)
 					length = 8;
 				break;
 
 		    	case REAL_TYPE:
-				length = strlen(curField->name);
+				length = (int) strlen(curField->name);
 				if (length < 12)
 					length = 12;
 				break;
 
 		    	case CHAR_TYPE:
-				length = max((int)strlen(curField->name),
-						curField->length);
+				length = (int)strlen(curField->name);
+				length = max(length, curField->length);
+				break;
+
+			default:
 				break;
 		}
 		tprintf(" %-*.*s|", length, length, curField->name);
@@ -267,28 +280,31 @@ m_field *curField;
 int off, length = 0;
 
 	/* Print the returned data */
-	while ((cur = msqlFetchRow(result)))	{
+	while ((cur = msqlFetchRow(result)) != ((m_row)0))	{
 		off = 0;
 		tprintf(" |");
 		while(off < msqlNumFields(result))	{
 			curField = msqlFetchField(result);
 			switch(curField->type)		{
 			    case INT_TYPE:
-				length = strlen(curField->name);
+				length = (int) strlen(curField->name);
 				if (length < 8)
 					length = 8;
 				break;
 
 			    case REAL_TYPE:
-				length = strlen(curField->name);
+				length = (int) strlen(curField->name);
 				if (length < 12)
 					length = 12;
 				break;
 
 			    case CHAR_TYPE:
-				length = max((int)strlen(curField->name),
-						curField->length);
+				length = (int)strlen(curField->name);
+				length = max(length, curField->length);
 				break;
+
+			    default:
+			    	break;
 			}
 			if (cur[off])
 				tprintf(" %-*.*s|", length, length, cur[off]);
@@ -312,11 +328,12 @@ int sock;
 m_result *result;
 int retries;
 
-	for (retries = 0; retries < 10; retries++)	{
-		if ((sock = sql_open (SQL_DATABASE)) >= 0)
+	for (retries = 0; retries < SQLRETRIES; retries++)	{
+		if ((sock = sql_open (SQL_DATABASE)) != -1)
 			break;
+		(void) mspause (500);
 	}
-	if (retries == 10)	{
+	if (retries == SQLRETRIES)	{
 		sql_error ();
 		return -1;
 	}

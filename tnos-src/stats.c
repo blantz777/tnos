@@ -3,6 +3,10 @@
 #include "stats.h"
 
 
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: stats.c,v 1.7 1996/06/24 02:54:26 root Exp root $";
+#endif
+
 void statsdaemon __ARGS((int i,void *v1,void *v2));
 static void updatestats __ARGS((void));
 static void newhour __ARGS((int hour));
@@ -91,26 +95,26 @@ int done = 0;
 		else	{
 			tputs ("\007Clear all statistics: Are you sure? ");
 			tflush ();
-			recv_mbuf(Command->input,&bp,0,NULLCHAR,0);
+			(void) recv_mbuf(Command->input,&bp,0,NULLCHAR,0);
 			c = bp->data[0];
 		}
 
 		if(c == 'y' || c == 'Y')	{
 			done = 1;
 #ifdef STATS_AREA
-			doSTATclear_area(argc, argv, p);
+			(void) doSTATclear_area(argc, argv, p);
 #endif
 #ifdef STATS_USE
-			doSTATclear_use(argc, argv, p);
+			(void) doSTATclear_use(argc, argv, p);
 #endif
 #ifdef STATS_FWD
-			doSTATclear_fwd(argc, argv, p);
+			(void) doSTATclear_fwd(argc, argv, p);
 #endif
 #ifdef STATS_MSG
-			doSTATclear_msg(argc, argv, p);
+			(void) doSTATclear_msg(argc, argv, p);
 #endif
 #ifdef STATS_TFC
-			doSTATclear_tfc(argc, argv, p);
+			(void) doSTATclear_tfc(argc, argv, p);
 		}
 #endif
 	}
@@ -225,7 +229,7 @@ FILE *fp;
 	if (fp != NULLFILE)	{
 		while (!feof(fp))	{
 			pwait (NULL);
-			fgets (buffer, 79, fp);
+			(void) fgets (buffer, 79, fp);
 			if (feof(fp))
 				continue;
 			rip (buffer);
@@ -301,7 +305,7 @@ int multiplyit[2];
 	for (m = 10; m ; m--)	{	/* each line */
 		for (l = 0; l < 2; l ++)	{
 			for (k = 0; k < num; k++)	{
-				if (chart[k][l] >= m)	{
+				if (chart[k][l] >= m)	{	/*lint !e771 */
 					if (num != 7)
 						tputc ('*');
 					else
@@ -489,7 +493,7 @@ int lastmin = -1, hour, day;
 
 	then = now = time((time_t *)0);
 	init(now);
-	doSTATload(0, (char **)0, (void *)0);
+	(void) doSTATload(0, (char **)0, (void *)0);
 	t = localtime(&now);
 	t->tm_min = 0;
 	then = mktime (t);
@@ -529,7 +533,7 @@ int lastmin = -1, hour, day;
 	}
 
 	for(;;){
-		mspause(6000L);	/* Run stats 10 times a minute, every 6 seconds */
+		(void) mspause(6000L);	/* Run stats 10 times a minute, every 6 seconds */
 		updatestats();
 		now = time((time_t *)0);
 		t = localtime(&now);
@@ -563,7 +567,7 @@ int lastmin = -1, hour, day;
 		eachcycle (now);
 
 		if (!(t->tm_min % 10) && lastmin != t->tm_min)
-			doSTATsave(0, (char **)0, (void *)0);
+			(void) doSTATsave(0, (char **)0, (void *)0);
 
 		lastmin = t->tm_min;
 	}

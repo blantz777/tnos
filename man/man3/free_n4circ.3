@@ -1,0 +1,24 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "free_n4circ" 3 "6 July 1996" "c2man nr4subr.c" "TNOS Development Manual"
+.SH "NAME"
+free_n4circ \- Free a circuit.
+.SH "SYNOPSIS"
+.ft B
+void free_n4circ(struct nr4cb *cb);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct nr4cb *cb"
+Not Documented.
+.SH "DESCRIPTION"
+Deallocate the control block and buffers, and
+increment the circuit ID.  No return value.
+.SH "SEE ALSO"
+new_n4circ(3),
+init_nr4window(3),
+match_n4circ(3),
+get_n4circ(3),
+nr4between(3),
+nr4defaults(3),
+nr4valcb(3)

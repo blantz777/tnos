@@ -66,11 +66,12 @@ mkname.obj: mkname.c
 
 #ifdef __TURBOC__  /* defined in all turboc versions thru BCC C++ 3.0 */
 
-#include <stdio.h>		/* for sprintf() */
-#include <stdlib.h>
-#include <string.h>		/* for strlen() */
-#include <io.h>
 #include "global.h"
+#include <io.h>
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: mkname.c,v 1.8 1996/06/22 18:20:37 root Exp root $";
+#endif
 
 char *getnenv (char *name);	/* In pc.c */
 char *tmpnam(char *);

@@ -1,0 +1,66 @@
+
+
+
+j_send(3)            TNOS Development Manual            j_send(3)
+
+
+NNAAMMEE
+       j_send - High level send routine
+
+SSYYNNOOPPSSIISS
+       iinntt jj__sseenndd
+       ((
+            iinntt ss,,
+            cchhaarr **bbuuff,,
+            iinntt lleenn,,
+            iinntt ffllaaggss
+       ));;
+
+PPAARRAAMMEETTEERRSS
+       iinntt ss  Socket index.
+
+       cchhaarr **bbuuff
+              User buffer.
+
+       iinntt lleenn
+              Length of buffer.
+
+       iinntt ffllaaggss
+              Unused; will eventually select oob data, etc.
+
+DDEESSCCRRIIPPTTIIOONN
+       High level send routine.
+
+SSEEEE AALLSSOO
+       j_recv(3),   j_recvfrom(3),  j_sendto(3),  nb_recvline(3),
+       recvline(3),  usprintf(3),   tprintf(3),   traceprintf(3),
+       tcmdprintf(3),   tfprintf(3),   usvprintf(3),   usputc(3),
+       tputc(3),     usputs(3),     j_tputs(3),     rrecvchar(3),
+       recvchar(3), usflush(3), tflush(3), keywait(3), seteol(3),
+       sockmode(3), j_setflush(3), sockblock(3)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+c2man sockuser.c           21 July 1996                         1
+
+

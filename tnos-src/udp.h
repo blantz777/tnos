@@ -67,8 +67,7 @@ int del_udp __ARGS((struct udp_cb *up));
 struct udp_cb *open_udp __ARGS((struct socket *lsocket,
 	void (*r_upcall) __ARGS((struct iface *iface,struct udp_cb *,int))));
 int recv_udp __ARGS((struct udp_cb *up,struct socket *fsocket,struct mbuf **bp));
-int send_udp __ARGS((struct socket *lsocket,struct socket *fsocket,char tos,
-	char ttl,struct mbuf *data,int16 length,int16 id,char df));
+int send_udp __ARGS((struct socket *lsocket,struct socket *fsocket,char tos, char ttl,struct mbuf *data,int16 length,int16 id,char df));
 void udp_input __ARGS((struct iface *iface,struct ip *ip,struct mbuf *bp,
 	int rxbroadcast));
 void udp_garbage __ARGS((int drastic));

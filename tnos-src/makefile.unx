@@ -1,84 +1,141 @@
-#
+
 # Makefile for Tampa Network Operating System (TNOS)
 #
 
+##############################################################################
+#                                                                            #
+# The values in this Makefile SHOULD NOT need to be altered, and temptation  #
+# to do so should be resisted. Doing so will make it easier to have major    #
+# problems down the road as you upgrade to later versions.                   #
+#                                                                            #
+# Instead, all local customizations should be placed in a separate file,     #
+# named 'make.inc'. This file (if it exists) is included in the processing   #
+# of this Makefile, and anything in that file can override settings in       #
+# this file.                                                                 #
+#                                                                            #
+# Just say NO to editing the Makefile! If the author can resist the          #
+# temptation, so can you ;-)                                                 #
+#                                                                            #
+# There ARE notes throughout this Makefile as to things that you MAY wish    #
+# to override in 'make.inc', so you are encouraged to look through here, and #
+# build your own 'make.inc' as needed.                                       #
+#                                                                            #
+##############################################################################
+
+
 #######################
+#                     #
 #  Version Variables  #
+#                     #
+# DO NOT change these #
+#                     #
 #######################
 
 VERSION = 2
-RELEASE = 0
-LEVEL = 2
+RELEASE = 1
+LEVEL = 0
 
 # This defines whether this is a beta-test version or not. Make it blank
 # for release level compiles
-#BETA = -DPATCH
+BETA = # -DBETA
 
 ifdef BETA
 # This is either 'a' for alpha, 'b' for beta, 'pl' for a interim patch
 # level, or ignored for release level compiles
-SUBTYPE = pl
+SUBTYPE = b
 
 # This will be ignored for release level compiles
-SUBLEVEL = 3
+SUBLEVEL = 12
 endif
 
-VERS = $(BETA) -DVERSION=\"$(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)\"
+VSTR = $(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)
+VERS = $(BETA) -DVERSION=\"$(VSTR)\"
 
 
 #######################
+#                     #
 #  Compiler Variables #
+#                     #
 #######################
 
 #
-# Define whether or not you are using GCC 2.6.x which support ELF and a.out
-# 
-USEELF = 1
-# Use this for GCC 2.5.x or for 2.6.x a.out-only compiler setup
-#USEELF =
+# Defines whether or not you are using GCC 2.6.x (or greater)
+# which support ELF *and* a.out - Redefine this in 'make.inc' to
+# 'USEELF = 1' if you have a system that compiles BOTH ELF and a.out.
+#
+# Use this for GCC 2.5.x or for 2.6.x a.out-only compiler setup, or
+# for an ELF-only setup
+#
+# This variable is ONLY used to help determine the flags for the CC variable
+# for systems that can compile both types of executable formats.
+#
+USEELF =
 
 #
-# Define whether or not you wish to compile an ELF executable
+# Defines whether or not you wish to compile an ELF executable. On a
+# mixed mode system (able to compile a.out AND ELF), you will want to choose
+# which method to compile as. To compile as ELF, redefine this in 'make.inc'
+# to 'MAKEELF = 1'.
 #
-#MAKEELF = 1
 # Use this to be safe, not sorry ;-)
+#
 MAKEELF =
 
 #
-# Linking type - uncomment ONLY one of these
+# Linking type - default is static linking - For dynamic linking, redefine
+# this in 'make.inc' as 'LTYPE ='
 #
-# use static linking
 LTYPE = -static
-# use dynamic linking
-#LTYPE =
 
 
 #######################
+#                     #
 # Commands/Parameters #
+#                     #
 #######################
 
+#
 # Executable command names
-ifdef USEELF
-ifndef MAKEELF
-CC = gcc -b i486-linuxaout
+#
+# These are processed BEFORE the inclusion of any 'make.inc' files, to allow
+# you to easily override them to your needs.
+#
+# NOTE: If you alter the USEELF or MAKEELF variables, you *MAY* wish to
+# also change the definition for CC in your 'make.inc' file.
+#
+ifeq (USEELF,1)
+ifneq (MAKEELF,1)
+CC		= gcc -b i486-linuxaout
 else
-CC = gcc -DMAKEELF
+CC		= gcc -DMAKEELF
 endif
 else
-CC = gcc
+CC		= gcc
 endif
-RM = rm -f
-AR = ar rc
-MV = mv -f
-MKDIR = mkdir
-RANLIB = ranlib
-CHMOD = chmod
-DIRMODE= 777
-INSTALL= install -c
+RM		= rm -f
+AR		= ar rc
+MV		= mv -f
+MKDIR		= mkdir
+RANLIB		= ranlib
+CHMOD		= chmod
+DIRMODE		= 777
+INSTALL		= install -c
+CO		= co
+CI		= ci
+RCS		= rcs
+COFLAGS		= -q -M
+TCL		= tclsh
+C2MAN		= c2man ${VERS} ${PATCHES} -DOPTIONAL="" -DUNIX -oman/man3 \
+		    -DNOSDIR=\"$(NOSDIR)\" ${ICURSES} ${ISQL} \
+		    "-MTNOS Development Manual"
+C2MAN_AUTO	= ${C2MAN}
+POSTPROCESS	= true
 
 
 #######################
+#                     #
 #  Supported Patches  #
+#                     #
 #######################
 
 #
@@ -98,17 +155,21 @@ INSTALL= install -c
 # Be aware that the non-IS_LITTLE_ENDIAN code has not yet been tested; and there
 # are *no* definitions for thread switching on such systems.
 #
-PATCHES = -DIS_LITTLE_ENDIAN # -DUSE_SETSTACK
-#PATCHES = -DIS_LITTLE_ENDIAN
+PATCHES = -DIS_LITTLE_ENDIAN
 
-# Comment this out if you aren't using USE_SETSTACK
-SETSTACK= # setsp.o
-
+#
+# Change this to 'SETSTACK= setsp.o' in 'make.inc' if you redefine PATCHES to
+# use -DUSE_SETSTACK. NOTE: PATCHES and SETSTACK **MUST** agree on
+# whether or not SETSTACK is being used.
+#
+SETSTACK= 
 
 
 
 #######################
+#                     #
 #   Curses Library    #
+#                     #
 #######################
 
 #
@@ -128,30 +189,35 @@ SETSTACK= # setsp.o
 # While the ncurses 1.9.1 WORKS, it's performance is not as good as 1.8.5,
 # so moving to a newer ncurses is NOT recommended at this time.
 #
-# FreeBSD installs ncurses in /usr/include, so comment this out
+# FreeBSD installs ncurses in /usr/include, so for that OS, you will want
+# to override these lines in 'make.inc'
+#
 ICURSES = -I/usr/include/ncurses
 LCURSES = -lncurses
 
 
 #######################
+#                     #
 #     SQL Library     #
+#                     #
 #######################
 
 #
 # Location of the needed SQL library, if you are using the SQL support.
-# If SQL is NOT defined for you compile, use the first two, blank lines. If
-# you ARE using SQL, then make sure that you edit the third line to
-# point to the location of your SQL library, and the fourth line to point
-# to the directory with any needed include files for you SQL library.
-# Only use ONE set of these lines...
-#LSQL =
-#ISQL =
+# If SQL is NOT defined for your compile, redefine the next two lines in
+# 'make.inc' as 'LSQL=' and 'ISQL='. If you ARE using SQL, then make sure
+# that the LSQL and ISQL lines point to the location of your SQL library,
+# and the directory with any needed include files for you SQL library.
+# If they do not, override these lines in 'make.inc'.
+#
 LSQL = -L/usr/local/Minerva/lib -lmsql
 ISQL = -I/usr/local/Minerva/include
 
 
 #######################
+#                     #
 # Warnings -- friends #
+#                     #
 #######################
 
 #
@@ -162,73 +228,149 @@ ISQL = -I/usr/local/Minerva/include
 # TNOS/Linux is much cleaner in this area, but there are some portability
 # warnings still (-Wtraditional) and some non-globally-prototyped functions.
 #
-WARNINGS = -W -Wall -Wpointer-arith -Wcast-qual -Wcast-align \
-	   -Waggregate-return -Wuninitialized -Wtraditional \
-	   -Wstrict-prototypes -Wmissing-prototypes -Wnested-externs \
-	   -Wcomment -Winline -Wid-clash-31 \
-	   -Wwrite-strings $(TOUGHWARNINGS) $(OPTIONAL) # -Wconversion
+WARNINGS = -W -Wall -Wpointer-arith -Wcast-qual -Wcast-align -Wtraditional \
+	-Waggregate-return -Wstrict-prototypes -Wmissing-prototypes \
+	-Wnested-externs -Wcomment -Winline -Wid-clash-31 \
+	-Wwrite-strings $(TOUGHWARNINGS) $(OPTIONAL) # -Wconversion
 
 
-TOUGHWARNINGS = -Wshadow
-#	   -Wredundant-decls \
-#	   -Werror \
-# next one can't be used with gcc 2.7.0
-#	   -Wenum-clash 
-
-
-# if you are using GCC 2.7.0, you need this line.....
-OPTIONAL = "-DOPTIONAL=__attribute__ ((unused))"
-# otherwise, use this one....
-#OPTIONAL = "-DOPTIONAL="
-
-
-
-#######################
-# Debugging Variables #
-#######################
-
-# The following definition can be used to compile in code to help profile
-# the performance of TNOS. I do NOT suggest it's use in real-world situations,
-# as it adds to the size of the executable, uses more memory, and slows down
-# the execution of the program.
-PROFILE = # -pg
-
-
-# I strongly advise leaving the debugging information in, because this is NOT
-# production-quality code.  -g1 instead of -g3 will make nos smaller, however,
-# and leaving off -g entirely will make it a LOT smaller.
-DEBUG =  -s # $(PROFILE) -g3
-DBGLIB = # -lefence
-
-# This is for use in testing.  Don't worry about it unless you want to be
-# able to build custom versions.
-NOS = tnos
-
-# This defines the root directory that you want TNOS installed into.
-NOSDIR = /nos
-
-# This defines the directory that lock files are expected. Uncomment only ONE!
-# This one for Linux
-LOCKDIR = /usr/spool/uucp
-# This one for BSD
-#LOCKDIR = /var/spool/lock
-# This one for BSDI
-#LOCKDIR = /var/spool/uucp
+TOUGHWARNINGS = -Wshadow    # -Wredundant-decls -Werror
 
 
 #
-# and include a file overridding any of these variables, if the file exists
+# If you are using a non-GCC compiler, or a GCC compiler prior to 2.7.0, you
+# will want to keep this next line as it is. You will probably get several
+# warnings about unused parameters to functions, but those are to be expected.
+# If you are using GCC 2.7.0 or later, override this line in 'make.inc' to
+# 'OPTIONAL = "-DOPTIONAL=__attribute__ ((unused))"'
+#
+OPTIONAL = "-DOPTIONAL="
+
+
+#######################
+#                     #
+#     OPTIMIZATION    #
+#                     #
+#######################
+
+#
+# This should normally be fine, but if you encounter unusual errors compiling,
+# and the code LOOKS good, try redefining this in 'make.inc' as 'OPTIMIZE='
+#
+OPTIMIZE = -O2 -Wuninitialized 
+
+
+
+#######################
+#                     #
+# Debugging Variables #
+#                     #
+#######################
+
+#
+# The following definition can be used to compile in code to help profile
+# the performance of TNOS. I do NOT suggest it's use in real-world situations,
+# as it adds to the size of the executable, uses more memory, and slows down
+# the execution of the program. If you DO wish to use it, though, then
+# override it in 'make.inc' as 'PROFILE = -pg'
+#
+PROFILE =
+
+
+#
+# I strongly advise leaving the debugging information in, because this is NOT
+# production-quality code.  -g1 instead of -g3 will make nos smaller, however,
+# and leaving off -g entirely will make it a LOT smaller.
+#
+# I *DO*, though, remove the debugging info from official distribution
+# executables, in the interest of keeping download sizes smaller.
+#
+# The DBGLIB could be overriden in 'make.inc' to 'DBGLIB=-lefence' to compile
+# using the publicly available memory debugging tool 'Electric Fence', or
+# for other debugging libraries. 'Electric Fence' is not required for TNOS.
+#
+DEBUG =  $(PROFILE) -g3
+DBGLIB =
+
+
+#
+# This is for use in testing.  Don't worry about it unless you want to be
+# able to build custom versions.
+#
+NOS = tnos
+
+
+
+###############
+#             #
+# Directories #
+#             #
+###############
+
+#
+# This defines the root directory that you want TNOS installed into. You
+# *WILL* want to override this in 'make.inc', if you wish to install TNOS
+# anywhere else but '/nos'.
+#
+NOSDIR = /nos
+
+
+#
+# This defines the directory that lock files are expected. It MUST be set
+# to the correct value for your system! If you do NOT, you will get an error
+# saying that TNOS couldn't lock a device when trying to attach it.
+#
+# The following line is for Linux, though some systems may have a different
+# path. For BSD, override this in 'make.inc' as 'LOCKDIR = /var/spool/lock',
+# and for BSDI, use the value '/var/spool/uucp'.
+#
+LOCKDIR = /usr/spool/uucp
+
+
+
+#############################
+#                           #
+# User and System Overrides #
+#                           #
+#############################
+
+
+#
+# Include any files overridding any of these variables, if they exist
 #
 ifeq (make.inc,$(wildcard make.inc))
 include make.inc
 endif
+ifeq (make.inc-${OSTYPE},$(wildcard make.inc-${OSTYPE}))
+include make.inc-${OSTYPE}
+endif
 
 
-MISCEXE = ctlcheck buildctl deldep cnvfwd buildcat checkcat
-CFLAGS = $(LTYPE) -DUNIX -O2 $(DEBUG) $(PATCHES) $(WARNINGS) $(ICURSES) $(ISQL) $(VERS)
-CDEPFLAGS = -DUNIX $(PATCHES) $(ICURSES)
 
-all:    config.h hardware.h $(MISCEXE) basics
+####################################################
+#                                                  #
+# No user overridable variables beyond this point! #
+#                                                  #
+####################################################
+
+
+MISCEXE1 = buildcat buildctl checkcat ctlcheck 
+MISCEXE2 = deldep cnvfwd
+MISCEXE  = $(MISCEXE1) $(MISCEXE2)
+CFLAGS = $(LTYPE) -DUNIX $(OPTIMIZE) $(DEBUG) $(PATCHES) $(WARNINGS) $(ICURSES) $(ISQL) $(VERS)
+CDEPFLAGS = -DUNIX $(PATCHES) $(ICURSES) $(ISQL)
+RCSFILELIST= *.[ch] *.tl *.asm *.[ch]pp *.dat *.in *.tcl *.chk *.hlp premake* makefile.* README* *make.inc*
+
+
+
+############################
+#                          #
+# The primary targets used #
+#                          #
+############################
+
+
+all:    make.inc config.h chk4headers hardware.h $(MISCEXE) basics
 
 doeverything: initial most
 
@@ -236,189 +378,200 @@ most: realclean dep all install
 
 basics: mkvers $(NOS)
 
-Version: zapVersion all
 
-zapVersion:
-	-$(RM) mkvers version.o mailbox.o
+
+REQUIRED= main.o config.o version.o session.o tnos.o $(SETSTACK)
+
+
+LIBS=	ax25.a bootp.a clients.a dump.a fwding.a gps.a internet.a net.a \
+	netrom.a ppp.a servers.a stats.a unix.a various.a 
+
+$(NOS): improper catalog.h $(REQUIRED) $(LIBS)
+	echo -- Indexing All Archives --
+	$(RANLIB) $(LIBS)
+	if [ -e $(NOS) ] ; \
+	then \
+		$(MV) $(NOS) $(NOS).bak; \
+	fi
+	echo -- Linking: $(NOS) --
+	$(CC) $(CFLAGS) -o $(NOS) $(REQUIRED) $(LIBS) $(LCURSES) $(DBGLIB) $(LSQL)
+	-./mkvers $(NOSDIR)
+	${POSTPROCESS}
+#	echo -- Removing unneeded RCS files --
+#	rcsclean $(RCSFILELIST)
+
+
+
+###################################
+#                                 #
+# Targets for support executables #
+#                                 #
+###################################
+
 
 mkvers: mkvers.c version.c config.h
-	$(CC) $(CFLAGS) mkvers.c -o mkvers
+	echo -- Compiling: $@ --
+	$(CC) $(CFLAGS) $< -o $@
+
 
 buildctl: buildctl.c
-	$(CC) $(CFLAGS) -DNOSDIR=\"$(NOSDIR)\" buildctl.c -o buildctl $(DBGLIB)
-
 buildcat: buildcat.c
-	$(CC) $(CFLAGS) -DNOSDIR=\"$(NOSDIR)\" buildcat.c -o buildcat $(DBGLIB)
-
 checkcat: checkcat.c
-	$(CC) $(CFLAGS) -DNOSDIR=\"$(NOSDIR)\" checkcat.c -o checkcat $(DBGLIB)
-
 ctlcheck: ctlcheck.c
-	$(CC) $(CFLAGS) -DNOSDIR=\"$(NOSDIR)\" ctlcheck.c -o ctlcheck $(DBGLIB)
+cleanup : cleanup.c
 
-deldep: deldep.c
-	$(CC) $(CFLAGS) deldep.c -o deldep $(DBGLIB)
+$(MISCEXE1) cleanup:
+	echo -- Compiling: $@ --
+	$(CC) $(CFLAGS) -DNOSDIR=\"$(NOSDIR)\" $^ -o $@ $(DBGLIB)
 
-cnvfwd: cnvfwd.c
-	$(CC) $(CFLAGS) cnvfwd.c -o cnvfwd $(DBGLIB)
-
+deldep    : deldep.c
+cnvfwd    : cnvfwd.c
 nos_remote: nos_remote.c
-	$(CC) $(CFLAGS) nos_remote.c -o nos_remote $(DBGLIB)
 
-cleanup: cleanup.c
-	$(CC) $(CFLAGS) -DNOSDIR=\"$(NOSDIR)\" cleanup.c -o cleanup $(DBGLIB) 
+$(MISCEXE2) nos_remote:
+	echo -- Compiling: $@ --
+	$(CC) $(CFLAGS) $^ -o $@ $(DBGLIB)
+
+lzhuf: lzhuf.c lzhuf.h
+	echo -- Compiling: $@ --
+	$(CC) -DFBBCMP -DUNIX $(OPTIONAL) $< -o $@
+
+
+improper:
+ifneq (make.inc,$(wildcard make.inc))
+	echo "You have NOT read the README file, obviously! Please do so..."
+	exit 1
+endif
+
+
+##############################################
+#                                            #
+# Definition for making certain header files #
+#                                            #
+##############################################
+
+
+# the chk4headers target is simply used to insure that these are checked
+# out of RCS, if not already
+chk4headers: global.h config.chk unixtm.h hardware.h
 
 hardware.h: unix.h
 	cp unix.h hardware.h
 
 config.h: mkconfig.tcl config.in
-	mkconfig.tcl
- 
+	NOSDIR=${NOSDIR} $(TCL) mkconfig.tcl
+
 catalog.h: catalog.dat buildcat
-	buildcat
+	./buildcat
 
-REQUIRED= main.o config.o version.o session.o tnos.o $(SETSTACK)
+make.inc:
+	./build-make.inc
+	
 
 
-LIBS=	clients.a servers.a bootp.a stats.a internet.a unix.a ax25.a \
-	netrom.a ppp.a net.a dump.a misc.a gps.a 
+#######################################
+#                                     #
+# Definition of the various libraries #
+#                                     #
+#######################################
 
-CLIENTS= telnet.o ftpcli.o finger.o smtpcli.o hop.o \
-        tip.o nntpcli.o popcli.o dialer.o rlogin.o callcli.o \
-        mailcli.o pop2cli.o pop3cli.o rdate.o look.o import.o export.o
 
-SERVERS= ttylink.o ftpserv.o smisc.o smtpserv.o convers.o fbbfwd.o lzhuf.o \
-        nntpserv.o fingerd.o mboxcmd.o mailbox.o mailbox2.o mailfor.o \
-        bmutil.o popserv.o forward.o tipmail.o mailutil.o fwdcmd.o fwdparse.o \
-        expire.o calldbd.o buckbook.o pop2serv.o pop3serv.o bid_wp.o \
-        tutor.o reqsvr.o sam.o samlib.o delegate.o security.o mbfilter.o qrz.o
+AX25=   ax25.o ax25aar.o ax25cmd.o ax25hdr.o ax25mail.o ax25subr.o \
+	ax25user.o axheard.o axui.o ax_neg.o kiss.o lapb.o \
+	lapbtime.o
 
-BOOTP=	bootp.o bootpd.o bootpcmd.o bootpdip.o
+BOOTP=	bootp.o bootpcmd.o bootpd.o bootpdip.o
 
-STATS=	stats.o stats_u.o stats_m.o stats_t.o stats_f.o stats_a.o
+CLIENT= callcli.o dialer.o export.o finger.o ftpcli.o hop.o import.o \
+	look.o mailcli.o nntpcli.o pop2cli.o pop3cli.o popcli.o rdate.o \
+	rdate.o rlogin.o smtpcli.o telnet.o tip.o
 
-INTERNET= tcpcmd.o tcpuser.o tcptimer.o tcpout.o tcpin.o \
-	tcpsubr.o tcphdr.o tcpgate.o udpcmd.o udp.o udphdr.o \
-	domain.o domhdr.o ripcmd.o rip.o \
-	ipcmd.o ip.o iproute.o iphdr.o \
-	icmpcmd.o icmp.o icmpmsg.o icmphdr.o \
-	arpcmd.o arp.o arphdr.o rarp.o \
-	netuser.o rspf.o rspfcmd.o rspfhdr.o bldsaddr.o
+DUMP= 	arpdump.o ax25dump.o icmpdump.o ipdump.o kissdump.o nrdump.o \
+	ripdump.o rspfdump.o rwhodump.o tcpdump.o trace.o udpdump.o 
 
-AX25=   ax25cmd.o ax25user.o ax25.o axheard.o ax25aar.o kisspoll.o ax_neg.o\
-	lapbtime.o lapb.o kiss.o ax25subr.o ax25hdr.o ax25mail.o axui.o
+FWDING=	fbbfwd.o forward.o fwdcmd.o fwdparse.o lzhuf.o xfwd.o
 
-NETROM=	nrcmd.o nr4user.o nr4timer.o nr4.o nr4subr.o nr4hdr.o \
-	nr3.o nrs.o nrhdr.o nr4mail.o
+GPS=	gps.o position.o
 
-PPP=	asy.o ppp.o pppcmd.o pppfsm.o ppplcp.o \
-	ppppap.o pppipcp.o pppdump.o \
-	slhc.o slhcdump.o slip.o
+INET=	arp.o arpcmd.o arphdr.o bldsaddr.o domain.o domhdr.o icmp.o \
+	icmpcmd.o icmphdr.o icmpmsg.o ip.o ipcmd.o iphdr.o iproute.o \
+	netuser.o rarp.o rip.o ripcmd.o rspf.o rspfcmd.o rspfhdr.o \
+	tcpcmd.o tcpgate.o tcphdr.o tcpin.o tcpout.o tcpsubr.o tcptimer.o \
+	tcpuser.o udp.o udpcmd.o udphdr.o
 
-NET=	ftpsubr.o sockcmd.o sockuser.o socket.o sockutil.o  \
-	iface.o timer.o ttydriv.o cmdparse.o \
-	mbuf.o misc.o pathname.o audit.o files.o  \
-	kernel.o ksubr.o getopt.o wildmat.o lzw.o \
-	getline.o devparam.o md5.o view.o pool.o
+NET=	cmdparse.o devparam.o files.o ftpsubr.o getline.o getopt.o \
+	iface.o kernel.o ksubr.o lzw.o mbuf.o md5.o misc.o pathname.o \
+	pool.o sockcmd.o sockuser.o socket.o sockutil.o timer.o ttydriv.o \
+	view.o
 
-DUMP= 	trace.o rspfdump.o \
-	kissdump.o ax25dump.o arpdump.o nrdump.o rwhodump.o \
-	ipdump.o icmpdump.o udpdump.o tcpdump.o ripdump.o
+NETROM=	nr3.o nr4.o nr4hdr.o nr4mail.o nr4subr.o  nr4timer.o nr4user.o\
+	nrcmd.o nrhdr.o nrs.o 
 
-GPS=	position.o gps.o
+PPP=	asy.o ppp.o pppcmd.o pppdump.o pppfsm.o pppipcp.o ppplcp.o \
+	ppppap.o slhc.o slhcdump.o slip.o
 
-MISC=	at.o xmodem.o help.o merge.o sort.o \
-	search.o color.o translat.o catalog.o \
-	assoc.o script.o crontab.o sql.o # ssaver.o 
+SERVER= base64.o bid_wp.o bmutil.o buckbook.o calldbd.o convers.o \
+	delegate.o expire.o fingerd.o ftpserv.o http.o mailbox.o \
+	mailbox2.o mailfor.o mailutil.o mbfilter.o nntpserv.o pbbscmd.o \
+	pop2serv.o pop3serv.o popserv.o qrz.o reject.o reqsvr.o security.o \
+	smisc.o smtpserv.o term.o tipmail.o ttylink.o tutor.o x.o
 
-UNIX=	unix.o unixasy.o dirutil.o lcsum.o curses.o glob.o \
-	sessmgr.o dumbcons.o rawcons.o sounds.o x.o # pipe.o
+STATS=	stats.o stats_a.o stats_f.o stats_m.o stats_t.o stats_u.o
 
-$(NOS): catalog.h $(REQUIRED) $(LIBS)
-	$(RANLIB) $(LIBS)
-	-$(MV) $(NOS) $(NOS).bak
-	$(CC) $(CFLAGS) -o $(NOS) $(REQUIRED) $(LIBS) $(LCURSES) $(DBGLIB) $(LSQL)
-	-./mkvers $(NOSDIR)
-	-@echo $(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL) >current-development
+UNIX=	curses.o dirutil.o dumbcons.o glob.o kisspoll.o lcsum.o pipe.o\
+	rawcons.o sessmgr.o sounds.o unix.o unixasy.o
+
+VARIED= assoc.o at.o catalog.o color.o crontab.o help.o merge.o register.o \
+	script.o search.o sort.o sql.o translat.o warnings.o wildmat.o xmodem.o
+
+
+
+ax25.a	  : $(AX25)
+bootp.a	  : $(BOOTP)
+clients.a : $(CLIENT)
+dump.a	  : $(DUMP)
+fwding.a  : $(FWDING)
+gps.a	  : $(GPS)
+internet.a: $(INET)
+net.a	  : $(NET)
+netrom.a  : $(NETROM)
+ppp.a	  : $(PPP)
+servers.a : $(SERVER)
+stats.a	  : $(STATS)
+unix.a	  : $(UNIX)
+various.a : $(VARIED)
+
+
+$(LIBS):
+	echo -- Completing Archive: $@ --
+	$(RM) $@
+	$(AR) $@ $^
+
+
+
+##########################
+#                        #
+# Administrative targets #
+#                        #
+##########################
+
+
+Version: zapVersion all
+
+zapVersion:
+	echo -- Removing Version-specific object files --
+	-$(RM) mkvers version.o mailbox.o catalog.o register.o
 
 clean:
-	$(RM) *.[oa] $(MISCEXE) mkvers
+	$(RM) *.[oas] $(MISCEXE) mkvers
 
 realclean: clean
 	$(RM) config.h hardware.h .depend
 	$(RM) $(NOS) $(NOS).bak
 
-clients.a: $(CLIENTS)
-	$(RM) clients.a
-	$(AR) clients.a $(CLIENTS)
 
-servers.a: $(SERVERS)
-	$(RM) servers.a
-	$(AR) servers.a $(SERVERS)
-
-ppp.a: $(PPP)
-	$(RM) ppp.a
-	$(AR) ppp.a $(PPP)
-
-bootp.a: $(BOOTP)
-	$(RM) bootp.a
-	$(AR) bootp.a $(BOOTP)
-
-stats.a: $(STATS)
-	$(RM) stats.a
-	$(AR) stats.a $(STATS)
-
-internet.a: $(INTERNET)
-	$(RM) internet.a
-	$(AR) internet.a $(INTERNET)
-
-ax25.a: $(AX25)
-	$(RM) ax25.a
-	$(AR) ax25.a $(AX25)
-
-netrom.a: $(NETROM)
-	$(RM) netrom.a
-	$(AR) netrom.a $(NETROM)
-
-net.a: $(NET)
-	$(RM) net.a
-	$(AR) net.a $(NET)
-
-dump.a: $(DUMP)
-	$(RM) dump.a
-	$(AR) dump.a $(DUMP)
-
-misc.a: $(MISC)
-	$(RM) misc.a
-	$(AR) misc.a $(MISC)
-
-gps.a:	$(GPS)
-	$(RM) gps.a
-	$(AR) gps.a $(GPS)
-
-unix.a: $(UNIX)
-	$(RM) unix.a
-	$(AR) unix.a $(UNIX)
-
-setsp.o: setsp.c
-	$(CC) -E $< >setsp.s; cc -c setsp.s
-
-
-# unix.o is special cased, because of a bug in GCC 4.6.x that improperly
-# optimizes, causing CPU time to DEVOUR all available.
-
-unix.o: unix.c
-	$(CC) $(LTYPE) -DUNIX $(DEBUG) $(PATCHES) $(WARNINGS) $(ICURSES) $(VERS) -c unix.c -o unix.o
-
-
-# unixasy.o is special cased to pass the LOCKDIR, and not have to send it to
-# all modules.
-
-unixasy.o: unixasy.c
-	$(CC) -DLOCKDIR=\"$(LOCKDIR)\" $(CFLAGS) -c unixasy.c -o unixasy.o
-
-
-depend dep: hardware.h
+depend dep: hardware.h config.h
+	echo -- Determining Dependencies --
 	$(CC) -MM $(CDEPFLAGS) *.c >.depend
 
 initial:
@@ -439,30 +592,179 @@ install:
 
 
 touch:
-	-@touch *.o
-	-@touch *.a
-	-@touch ctlcheck buildctl deldep mkvers
+	-touch config.h catalog.h
+	-touch *.o
+	-touch *.a
+	-touch ctlcheck buildctl deldep mkvers
 
 
 vertest:
-	@echo VERSION = $(VERS)
+	echo VERSION = $(VERS)
 
 tgz: 
-	tar cvf Tnos-$(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)-src.tar readme *.[ch] \
-		*.*pp *.asm makefile.* *.tl config.* catalog.dat *.in *.tcl
-	gzip Tnos-$(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)-src.tar
-	mv Tnos-$(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)-src.tar.gz Tnos-$(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)-src.tgz
+	-rm -f Tnos-$(VSTR)-src.tgz
+	echo -- Adding source files to TGZ file --
+	tar czf Tnos-$(VSTR)-src.tgz README *.[ch] premake* \
+		*.*pp *.asm makefile.[du]* *.tl config.[chi]* catalog.dat *.in \
+		*.tcl build-make.inc make.inc-*
+
+zip:
+	-rm -f Tnos-$(VSTR)-src.zip
+	echo -- Adding source files to ZIP file --
+	zip -lkzq Tnos-$(VSTR)-src.zip README *.[ch] premake* \
+		*.*pp *.asm makefile.[du]* *.tl config.[chi]* \
+		catalog.dat *.in mkconfig.tcl depend -x CONFIG.H \
+		-x CATALOG.H -x TNOS.C -x HARDWARE.H <tnos.zipheader
+	echo -- Adding DOS executable files to ZIP file --
+	zip -qk Tnos-$(VSTR)-src.zip tclsh.exe
+
+customkt:
+	-rm -f customkt.zip
+	echo -- Creating CUSTOMKT.ZIP --
+	zip -lkzq customkt.zip README.KIT mkconfig.tcl <tnoskt.zipheader
+	echo -- Adding DOS executable files to ZIP file --
+	zip -qk customkt.zip tclsh.exe
+	
 
 patch:
-	-diff -C 2 -P -w -X patchkit old . >../Tnos-$(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)-src-diff
+	-diff -C 2 -P -w -X patchkit old . >../Tnos-$(VSTR)-src-diff
 
 patch.gz: patch
-	gzip ../Tnos-$(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)-src-diff
+	gzip ../Tnos-$(VSTR)-src-diff
 
-dummy:
+applypatch:
+	-patch -p1 -s -l <patchkit*
+	-rm patchkit*
+
+cleanpatch:
+	-rm *.orig
+
+co:
+	$(CO) $(COFLAGS) -l RCS/*.[ch],v RCS/*.[ch]pp,v RCS/*.in,v RCS/*.tcl,v \
+		catalog.dat RCS/README* RCS/*.tl,v RCS/*.asm,v \
+		RCS/makefile.[du]*,v RCS/premake*,v RCS/make.inc-*,v \
+		config.chk make.inc config.hlp build-make.inc
+	-touch config.h
+
+ci:
+	$(CI) "-mInterim checkin $(VSTR)" $(RCSFILELIST)
+
+update:
+	$(CI) -l "-mInterim checkin $(VSTR)" $(RCSFILELIST) Makefile
+
+rcsset:
+	echo -- Setting all source files to Release$(VERSION)_$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL) --
+	$(RCS) -q -nRelease$(VERSION)_$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL): RCS/* >/dev/null
+
+rcsclean:
+	rcsclean -u $(RCSFILELIST) Makefile
+
+rcsbase:
+	$(CO) $(COFLAGS) config.h mkconfig.tcl config.in config.hlp
+	-touch config.h
+
+unlock:
+	rcs -u *.[ch] *.tl *.asm *.[ch]pp *.dat *.in *.tcl *.chk makefile*
+
+makeman:
+	echo -- Creating MAN pages from the C files --
+	for fname in `ls *.c | grep -v setsp | grep -v netdump | grep -v mboxcmd` ; do \
+		${C2MAN} $${fname}; \
+	done
+
+makecat:
+	echo -- Creating CAT pages from the MAN pages --
+	nroff -man man/man1/tnos.1 >man/cat1/tnos.1
+	( cd man/man3; \
+	for fname in `ls *` ; do \
+		echo -- Creating cat file from $${fname} --; \
+		nroff -man $${fname} >../cat3/$${fname}; \
+	done )
+
+
+manfiles: makeman makecat
+
+release: rcsset
+	echo -- Obtaining Current MAIN.C file --
+	rm -f main.c main.o
+	$(CO) $(COFLAGS) -lRelease$(VERSION)_$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL) main.c
+	$(MAKE) tgz
+	$(MAKE) zip
+
+releasebase:
+	echo -- Creating DOS base files archive --
+	cd /dos/nos.dos
+	zip -krqz /home/src/tnos/base.zip * <info.*
+	cd /dos/nos.lnx
+	echo -- Preparing Linux executable for UNIX base files archive --
+	cp /home/src/tnos/tnos tnos
+	strip tnos
+	echo -- Creating UNIX base files archive --
+	tar czf /home/src/tnos/base.tgz *
+
+releaseman:
+	echo -- Creating DOS MAN archive --
+	zip -klrq man.zip man
+	echo -- Creating UNIX MAN archive --
+	tar czf man.tgz man
+
+releaseall: release Version releasebase makecat releaseman customkt
+
+
+
+#######################################
+#                                     #
+# Special cases for certain *.c files #
+#                                     #
+#######################################
+
+
+setsp.o:
+	echo -- Compiling: $< --
+	$(CC) -E $< >setsp.s; cc -c setsp.s
+
+
 #
-# include a dependency file if one exists
+# unix.o is special cased, because of a bug in GCC 4.6.x that improperly
+# optimizes, causing CPU time to DEVOUR all available.
+#
+unix.o:
+	echo -- Compiling: $< --
+	$(CC) $(LTYPE) -DUNIX $(DEBUG) $(PATCHES) $(WARNINGS) $(ICURSES) $(VERS) -c unix.c -o unix.o
+
+
+#
+# unixasy.o is special cased to pass the LOCKDIR, and not have to send it to
+# all modules.
+#
+unixasy.o:
+	echo -- Compiling: $< --
+	$(CC) -DLOCKDIR=\"$(LOCKDIR)\" $(CFLAGS) -c unixasy.c -o unixasy.o
+
+
+
+
+##################
+#                #
+# Explicit rules #
+#                #
+##################
+
+
+.c.o:
+	echo -- Compiling: $< --
+	$(CC) -c $(CPPFLAGS) $(CFLAGS) -o $@ $<
+	${C2MAN_AUTO} $<
+
+#
+# and include a dependency file if one exists, which it SHOULD
 #
 ifeq (.depend,$(wildcard .depend))
 include .depend
 endif
+
+
+.SILENT:
+
+
+.PHONY: man makeman makecat improper

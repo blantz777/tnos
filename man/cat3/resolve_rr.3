@@ -1,0 +1,66 @@
+
+
+
+resolve_rr(3)        TNOS Development Manual        resolve_rr(3)
+
+
+NNAAMMEE
+       resolve_rr  -  general  entry  point  for  domain  name ->
+       resource resolution.
+
+SSYYNNOOPPSSIISS
+       ssttrruucctt rrrr **rreessoollvvee__rrrr
+       ((
+            ccoonnsstt cchhaarr **ddnnaammee,,
+            iinntt1166 ddttyyppee,,
+            iinntt rreeccuurrssee
+       ));;
+
+PPAARRAAMMEETTEERRSS
+       ccoonnsstt cchhaarr **ddnnaammee
+              Not Documented.
+
+       iinntt1166 ddttyyppee
+              Not Documented.
+
+       iinntt rreeccuurrssee
+              Not Documented.
+
+DDEESSCCRRIIPPTTIIOONN
+       General entry point for domain name  ->  resource  resolu-
+       tion.
+
+RREETTUURRNNSS
+       RR list, or NULLRR if no record found.  Optional recursive
+       search to resolve CNAME records that prevents proper  han-
+       dling  of  CNAME  queries.  Forces recursion to take place
+       only at the resolver of the node  originating  the  query.
+       Modification  introducted by Don Sandstrom, KG7CP, October
+       15, 1992.  Additional mod by WG7J .
+
+SSEEEE AALLSSOO
+       free_rr(3),   inverse_a(3),   resolve_a(3),    resolve(3),
+       resolve_amx(3),  resolve_mx(3),  resolve_mailb(3), domain-
+       suffix(3)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+c2man domain.c             21 July 1996                         1
+
+

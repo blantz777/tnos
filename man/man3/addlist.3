@@ -1,0 +1,49 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "addlist" 3 "23 July 1996" "c2man smtpserv.c" "TNOS Development Manual"
+.SH "NAME"
+addlist \- add an element to the front of the list pointed to by head
+.SH "SYNOPSIS"
+.ft B
+struct list *addlist
+.br
+(
+.br
+	struct list **head,
+.br
+	const char *val,
+.br
+	int type,
+.br
+	const char *orig
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct list **head"
+Not Documented.
+.TP
+.B "const char *val"
+Not Documented.
+.TP
+.B "int type"
+Not Documented.
+.TP
+.B "const char *orig"
+Not Documented.
+.SH "DESCRIPTION"
+Return NULLLIST if out of memory.
+.SH "SEE ALSO"
+smtp1(3),
+smtp0(3),
+statusCtl(3),
+updateCtl(3),
+updateFwd(3),
+mailit(3),
+ptime(3),
+validate_address(3),
+queuejob(3),
+expandalias(3),
+mailuser(3),
+mdaemon(3)

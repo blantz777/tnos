@@ -1,0 +1,66 @@
+
+
+
+rewrite_address(3)   TNOS Development Manual   rewrite_address(3)
+
+
+NNAAMMEE
+       rewrite_address  -  Read  the rewrite file for lines where
+       the first word is a regular
+
+SSYYNNOOPPSSIISS
+       cchhaarr **rreewwrriittee__aaddddrreessss
+       ((
+            rreeggiisstteerr ccoonnsstt cchhaarr **aaddddrr,,
+            iinntt rreeccuurrssiioonnlleevveell
+       ));;
+
+PPAARRAAMMEETTEERRSS
+       rreeggiisstteerr ccoonnsstt cchhaarr **aaddddrr
+              Not Documented.
+
+       iinntt rreeccuurrssiioonnlleevveell
+              Not Documented.
+
+DDEESSCCRRIIPPTTIIOONN
+       Expression and the second word are  rewriting  rules.  The
+       special  character  '$'  followed  by  a digit denotes the
+       string that matched a '*' character.  The  '*'  characters
+       are  numbered  from  1  to  9.   Example:  the line "*@*.*
+       $2@$1.ampr.org" would rewrite the address "foo@bar.xxx" to
+       "bar@foo.ampr.org".   $H  is replaced by our hostname, and
+       $$ is an escaped $ character.  If the third  word  on  the
+       line has an 'r' character in it, the function will recurse
+       with the new address.
+
+SSEEEE AALLSSOO
+       recvmail(3), copymail(3), mlock(3), rmlock(3), getname(3),
+       getaddress(3), htype(3)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+c2man mailutil.c           20 July 1996                         1
+
+

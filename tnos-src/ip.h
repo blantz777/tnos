@@ -61,8 +61,8 @@ extern struct mib_entry Ip_mib[];
 #define IPLEN		20	/* Length of standard IP header */
 #define IP_MAXOPT	40	/* Largest option field, bytes */
 struct ip {
-	int32 source;		/* Source address */
-	int32 dest;		/* Destination address */
+	uint32 source;		/* Source address */
+	uint32 dest;		/* Destination address */
 	int16 length;		/* Total length */
 	int16 id;		/* Identification */
 	int16 offset;		/* Fragment offset in bytes */
@@ -107,9 +107,9 @@ struct ip {
 struct route {
 	struct route *prev;	/* Linked list pointers */
 	struct route *next;
-	int32 target;		/* Target IP address */
+	uint32 target;		/* Target IP address */
 	unsigned int bits;	/* Number of significant bits in target */
-	int32 gateway;		/* IP address of local gateway for this target */
+	uint32 gateway;		/* IP address of local gateway for this target */
 	int32 metric;		/* Hop count or whatever */
 	struct iface *iface;	/* Device interface structure */
 	int flags;
@@ -131,9 +131,9 @@ struct rtaccess{
 	struct rtaccess *nxtbits;
 	int16 status;		/* 0=permit, 1=deny */
 	int16 protocol;		/* 0=any, otherwise IP protocol # */
-	int32 source;		/* Source IP address */
+	uint32 source;		/* Source IP address */
 	unsigned int sbits;	/* Number of significant bits in source */
-	int32 target;		/* Target IP address */
+	uint32 target;		/* Target IP address */
 	unsigned int bits;	/* Number of significant bits in target */
 	struct iface *iface;	/* Device interface structure */
 	int16 lowport;		/* tcp & udp port range. low=0 implies all */
@@ -147,7 +147,7 @@ extern struct rtaccess *IPaccess;
  * we handle a burst of packets to the same destination
  */
 struct rt_cache {
-	int32 target;
+	uint32 target;
 	struct route *route;
 };
 extern struct rt_cache Rt_cache;
@@ -158,8 +158,8 @@ struct reasm {
 	struct timer timer;	/* Reassembly timeout timer */
 	struct frag *fraglist;	/* Head of data fragment chain */
 	int16 length;		/* Entire datagram length, if known */
-	int32 source;		/* src/dest/id/protocol uniquely describe a datagram */
-	int32 dest;
+	uint32 source;		/* src/dest/id/protocol uniquely describe a datagram */
+	uint32 dest;
 	int16 id;
 	char protocol;
 };
@@ -199,7 +199,7 @@ extern struct iplink Iplink[];
 /* IP heard structure */
 struct iph {
     struct iph *next;
-    int32 addr;
+    uint32 addr;
     struct iface *iface;
     long count;
     long time;
@@ -214,28 +214,28 @@ void ip_recv __ARGS((struct iface *iface,struct ip *ip,struct mbuf *bp,
 	int rxbroadcast));
 void ipip_recv __ARGS((struct iface *iface,struct ip *ip,struct mbuf *bp,
 	int rxbroadcast));
-int ip_send __ARGS((int32 source,int32 dest,char protocol,char tos,char ttl,
+int ip_send __ARGS((uint32 source,uint32 dest,char protocol,char tos,char ttl,
 	struct mbuf *bp,int16 length,int16 id,char df));
 struct raw_ip *raw_ip __ARGS((int protocol,void (*r_upcall) __ARGS((struct raw_ip *)) ));
 void del_ip __ARGS((struct raw_ip *rrp));
 
 /* In iproute.c: */
 void ipinit __ARGS((void));
-int16 ip_mtu __ARGS((int32 addr));
-int ip_encap __ARGS((struct mbuf *bp,struct iface *iface,int32 gateway,
+int16 ip_mtu __ARGS((uint32 addr));
+int ip_encap __ARGS((struct mbuf *bp,struct iface *iface,uint32 gateway,
 	int prec,int del,int tput,int rel));
 int ip_route __ARGS((struct iface *i_iface,struct mbuf *bp,int rxbroadcast));
-int32 locaddr __ARGS((int32 addr));
+uint32 locaddr __ARGS((uint32 addr));
 void rt_merge __ARGS((int trace));
-struct route *rt_add __ARGS((int32 target,unsigned int bits,int32 gateway,
+struct route *rt_add __ARGS((uint32 target,unsigned int bits,uint32 gateway,
 	struct iface *iface,int32 metric,int32 ttl,char private));
-int rt_drop __ARGS((int32 target,unsigned int bits));
-struct route *rt_lookup __ARGS((int32 target));
-struct route *rt_blookup __ARGS((int32 target,unsigned int bits));
+int rt_drop __ARGS((uint32 target,unsigned int bits));
+struct route *rt_lookup __ARGS((uint32 target));
+struct route *rt_blookup __ARGS((uint32 target,unsigned int bits));
 int ip_check __ARGS((struct rtaccess *accptr,int16 protocol,
-	int32 src,int32 dest,int16 port));
-void addaccess __ARGS((int16 protocol,int32 source,unsigned int sbits,
-	int32 target,unsigned int tbits,struct iface *ifp,
+	uint32 src,uint32 dest,int16 port));
+void addaccess __ARGS((int16 protocol,uint32 source,unsigned int sbits,
+	uint32 target,unsigned int tbits,struct iface *ifp,
 	int16 low,int16 high,int16 permit));
 
 /* In iphdr.c: */
@@ -248,6 +248,6 @@ int ntohip __ARGS((struct ip *ip,struct mbuf **bpp));
 int16 lcsum __ARGS((int16 *wp,int16 len));
 
 /* In ipcmd.c */
-void log_ipheard __ARGS((int32 addr, struct iface *iface));
+void log_ipheard __ARGS((uint32 addr, struct iface *iface));
 
 #endif /* _IP_H */

@@ -6,6 +6,10 @@ commentlocal ""
 commentlocal "Welcome to the compiler configuration program!"
 commentlocal "There are a LOT of questions, but it ends eventually ;-)"
 commentlocal ""
+commentlocal "If you are unsure of an option and the prompt contains a '?',"
+commentlocal "typing '?' will get you a brief description of the option."
+commentlocal ""
+#
 bool 0 "Compiling on a Unix-based machine" ISUNIX y
 #
 #
@@ -15,6 +19,11 @@ bool 0 "Include Domain Name Server" DSERVER y
 bool 0 "Include Tutorial Server" TUTOR y
 bool 0 "Include Time Protocol Server" RDATE y
 bool 0 "Include X-windows Server" XSERVER y
+bool 0 "Include Term Server" TERMSERVER y
+bool 0 "Include HTTP Server" HTTP n
+if {$HTTP == "y"} {
+  bool 0 "Include HTTP PBBS Server" HTTPPBBS n
+}
 bool 0 "Include Cron Server" CRONTAB y
 if {$ISUNIX == "y"} {
   bool 0 "Include TCP gateway server" TCPGATE y
@@ -38,6 +47,12 @@ bool 0 "Include these assorted servers" ALLSERV y
 #
 #
 comment "BBS Specific options"
+if {![info exists MAILCMDS]} {
+	set MAILCMDS y
+}
+if {![info exists FBBFWD]} {
+	set FBBFWD y
+}
 bool 0 "Include BBS server" MAILBOX y
 if {$MAILBOX == "y"} {
   bool 1 "Include file commands (D,U,W,Z etc)" FILECMDS y
@@ -49,21 +64,28 @@ if {$MAILBOX == "y"} {
   bool 1 "Include mail commands (S, R, V etc)" MAILCMDS y
   if {$MAILCMDS == "y"} {
     bool 2 "Include last-message-read user tracking" USERLOG y
-    if {$USERLOG == "y"} {
-      bool 3 "Include code to ask new user for home BBS" ASKHOME y
-      bool 3 "Include White Pages support" WPAGES y
-    }
     bool 2 "Include Mailbox 'Mail for' beacon support" MAILFOR y
-    bool 2 "Include BBS R:-line interpretation support" RLINE y
     bool 2 "Include mail forwarding delegation server" DELEGATE y
     bool 2 "Include PBBS forwarding support" MBFWD y
     if {$MBFWD == "y"} {
+      if {$USERLOG == "y"} {
+        bool 3 "Include code to ask new user for home BBS" ASKHOME y
+        bool 3 "Include White Pages support" WPAGES y
+      }
+      bool 3 "Include BBS R:-line interpretation support" RLINE y
+      if {$RLINE == "y"} {
+        bool 4 "Include code to check for altered BIDs" ALTERBID y
+      }
       bool 3 "Include FBB forwarding support" FBBFWD y
       if {$FBBFWD == "y"} {
         bool 4 "Include FBB Compressed forwarding support" FBBCMP y
       }
+      bool 3 "Include X-Forwarding support" XFWD y
     }
+  } else {
+    set FBBFWD n
   }
+
   if {$FBBFWD == "y"} {
     setbool 4 "Include PBBS import file support" BBSIMPORT y
     setbool 4 "Include PBBS export file support" BBSEXPORT y
@@ -73,12 +95,16 @@ if {$MAILBOX == "y"} {
   }
   bool 1 "Include BBS timeout-disconnect support" MBXTDISC y
   bool 1 "Include message and bid expiry support" EXPIRY y
+  bool 1 "Include message rejection support" REJECT y
   bool 1 "Ask AX.25 users for their passwords" AX25PASSWORD n
   bool 1 "Allow the sysop to edit message headers" EDITHEADERS y
   bool 1 "Include TIP mailbox server" TIPMAIL y
   if {$TIPMAIL == "y"} {
     bool 2 "Xmodem file transfer support" XMODEM y
   }
+} else {
+	set MAILCMDS n
+	set FBBFWD n
 }
 #
 #
@@ -214,6 +240,7 @@ if {$ISUNIX == "n"} {
   }
   bool 0 "Allow using remote TCP port as async dev" UNIX_SOCKETS y
   bool 0 "Include Unix sound support" SOUNDS y
+  bool 0 "Update 'ps' info with uptime" SETPSINFO y
 }
 #
 #

@@ -1,0 +1,60 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "dup_p" 3 "6 July 1996" "c2man mbuf.c" "TNOS Development Manual"
+.SH "NAME"
+dup_p \- Duplicate first 'cnt' bytes of packet starting at 'offset'.
+.SH "SYNOPSIS"
+.ft B
+int16 dup_p
+.br
+(
+.br
+	struct mbuf **hp,
+.br
+	register struct mbuf *bp,
+.br
+	register int16 offset,
+.br
+	register int16 cnt
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct mbuf **hp"
+Not Documented.
+.TP
+.B "register struct mbuf *bp"
+Not Documented.
+.TP
+.B "register int16 offset"
+Not Documented.
+.TP
+.B "register int16 cnt"
+Not Documented.
+.SH "DESCRIPTION"
+This is done without copying data; only the headers are duplicated,
+but without data segments of their own. The pointers are set up to
+share the data segments of the original copy. The return pointer is
+passed back through the first argument, and the return value is the
+number of bytes actually duplicated.
+.SH "SEE ALSO"
+alloc_mbuf(3),
+ambufw(3),
+free_mbuf(3),
+free_p(3),
+free_q(3),
+len_p(3),
+len_q(3),
+trim_mbuf(3),
+copy_p(3),
+pullup(3),
+append(3),
+pushdown(3),
+enqueue(3),
+dequeue(3),
+qdata(3),
+dqdata(3),
+pull32(3),
+pull16(3),
+pullchar(3)

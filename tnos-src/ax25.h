@@ -242,7 +242,7 @@ int ax_drop __ARGS((char *,struct iface *));
 struct ax_route *ax_lookup __ARGS((const char *,struct iface *));
 void axip_input __ARGS((struct iface *iface,struct ip *ip,struct mbuf *bp,int rxbroadcast));
 void ax_recv __ARGS((struct iface *,struct mbuf *));
-int ax_send __ARGS((struct mbuf *bp,struct iface *iface,int32 gateway,int prec,
+int ax_send __ARGS((struct mbuf *bp,struct iface *iface,uint32 gateway,int prec,
 	int del,int tput,int rel));
 int ax_output __ARGS((struct iface *iface,const char *dest,char *source,int16 pid,
 	struct mbuf *data));
@@ -293,8 +293,10 @@ char *pax25 __ARGS((char *e,char *addr));
 int setcall __ARGS((char *out,const char *call));
 
 /* In axui.c: */
+#ifdef AXUI
 int doaxui __ARGS((int argc, char *argv[],void *p));
 void axui_input __ARGS((struct iface *iface,struct ax25_cb *axp,char *src,char *dest,struct mbuf *bp,int mcast));
+#endif
 
 /* In socket.c: */
 void beac_input __ARGS((struct iface *iface,char *src,struct mbuf *bp));

@@ -1,6 +1,6 @@
 /* NOTE: because of size, the previous 'mailbox.c' has been
  * split in 3 parts:
- * mboxcmd.c, containing the 'mbox' subcommands, and
+ * pbbscmd.c, containing the 'pbbs' subcommands, and
  * mailbox.c, containing some user mailbox commands, and
  * mailbox2.c, containing the remaining user commands.
  * 921125 - WG7J
@@ -27,29 +27,23 @@
  *
  * Inactivity timeout-disconnect added 920325 and later - WG7J
  *
- * Removed mbox overhead from calling Convers directly from ax25 - KO4KS
+ * Removed pbbs overhead from calling Convers directly from ax25 - KO4KS
  * Several other additions - KO4KS
  */
-#include <stdio.h>
+#include "global.h"
+#include "ctype.h"
+#include "commands.h"
 #include <time.h>
-#include <ctype.h>
 #ifdef MSDOS
 #include <io.h>
 #include <alloc.h>
-#endif
-#include <stdlib.h>
-#include <string.h>
-#ifdef  UNIX
-#include <sys/types.h>
-#include <sys/stat.h>
-#include <errno.h>
-#endif
-#ifdef MSDOS
 #include <dir.h>
 #include <dos.h>
 #endif
-#include "global.h"
-#include "config.h"
+#ifdef  UNIX
+#include <sys/stat.h>
+#endif
+#include <errno.h>
 #include "timer.h"
 #include "proc.h"
 #include "socket.h"
@@ -60,7 +54,6 @@
 #include "telnet.h"
 #include "ftp.h"
 #include "ftpserv.h"
-#include "commands.h"
 #include "netuser.h"
 #include "files.h"
 #include "bm.h"
@@ -71,6 +64,10 @@
 #include "nr4mail.h"
 #include "mailfor.h"
 #include "help.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: mailbox2.c,v 1.19 1996/07/23 12:27:37 root Exp root $";
+#endif
 
 #ifdef DELEGATE
 #include "delegate.h"
@@ -265,25 +262,25 @@ static const char DFAR wa_syntax[] = "Syntax: WA \"message\"\n";
 static const char DFAR noread[] = "Can't read directory: \"%s\": %s\n";
 static const char DFAR dirdenied[] = "%s: directory denied: %s\n";
 static const char DFAR zapfailed[] = "Zap failed: %s\n";
-static const char DFAR logzap[] = "MBOX Zap: %s";
+static const char DFAR logzap[] = "PBBS Zap: %s";
 static const char DFAR zapdenied[] = "%s: zap denied: %s\n";
-static const char DFAR attemptsysop[] = "MBOX: %s attempting SYSOP";
+static const char DFAR attemptsysop[] = "PBBS: %s attempting SYSOP";
 static const char DFAR sysopdenied[] = "%s: SYSOP denied!\n";
 static const char DFAR validationcomplete[] = "Validation %somplete!\n";
 static const char DFAR sysopwarning[] = "\nType 'exit' to return\n\nBe VERY careful!!\n";
-static const char DFAR logsysop[] = "MBOX sysop: %s";
-static const char DFAR loglinkdenied[] = "MBOX LINKED: %s permission denied";
-static const char DFAR loglink[] = "MBOX LINKED: %s changed to %s";
+static const char DFAR logsysop[] = "PBBS sysop: %s";
+static const char DFAR loglinkdenied[] = "PBBS LINKED: %s permission denied";
+static const char DFAR loglink[] = "PBBS LINKED: %s changed to %s";
 static const char DFAR linkhello[] = "Oh, hello %s.\n";
 static const char DFAR ampronly_str[] = "Sorry, but only Amateur Radio IP stations can be reached from here!\n";
 static const char DFAR telnetdenied[] = "%s: Telnet denied: %s\n";
-static const char DFAR logtelnet[] = "MBOX TELNET: %s to %s:%d";
+static const char DFAR logtelnet[] = "PBBS TELNET: %s to %s:%d";
 static const char DFAR incomingcall[] = "*** Incoming call from %s@%s ***\n";
 static const char DFAR finger_usage[] = "Usage: F user@host  or  F @host  or  F user.\n";
 static const char DFAR confnotenabled[] = "Conference server not enabled\n";
 static const char DFAR convdenied[] = "%s: converse denied\n";
-static const char DFAR logconf[] = "MBOX CONFERENCE: %s";
-static const char DFAR logtutor[] = "MBOX TUTORIAL: %s";
+static const char DFAR logconf[] = "PBBS CONFERENCE: %s";
+static const char DFAR logtutor[] = "PBBS TUTORIAL: %s";
 static const char DFAR nohelp[] = "No help available.\n";
 static const char DFAR onlyfirst[] = "Only first %d arguments used\n";
 static const char DFAR cannotlock[] = "Can't lock '%s', please try later\n";
@@ -313,7 +310,7 @@ static const char DFAR systemtime[] = "The system time at '%s' is now: %s\n";
 static const char DFAR inform_str[] = "%s: SUBSCRIBED %s";
 static const char DFAR groupindex[] = "Index of mailing lists/groups\n\n";
 static const char DFAR newsdisabled[] = "News Center not enabled\n";
-static const char DFAR lognews[] = "MBOX NEWS: %s";
+static const char DFAR lognews[] = "PBBS NEWS: %s";
 static const char DFAR wp_syntax[] = "Syntax: WP user%s\n";
 static const char DFAR notinwp[] = "Sorry, user not in whitepages! If local user, try \"ML user\"...\n";
 static const char DFAR wplists[] = "White Pages lists this person as '%s@%s'\n";
@@ -326,7 +323,7 @@ static const char DFAR xmodemtip[] = "Xmodem on TIP connects only\n";
 static const char DFAR uploaddenied[] = "%s: upload denied: %s\n";
 static const char DFAR cannotopen[] = "Can't open \"%s\": %s\n";
 static const char DFAR cannotcreate[] = "Can't create \"%s\": %s\n";
-static const char DFAR logupload[] = "MBOX upload: %s";
+static const char DFAR logupload[] = "PBBS upload: %s";
 #endif
 
 
@@ -644,7 +641,7 @@ char *cp;
 			return 0;
 	}
 
-	log(m->user,"MBOX: %s is now SYSOP",m->name);
+	log(m->user,"PBBS: %s is now SYSOP",m->name);
 	m->state = MBX_SYSOP;
 	tputs(sysopwarning);
 
@@ -1071,7 +1068,7 @@ char *cp;
 FILE * Mfile;           /* file to move to */
 struct let *cmsg;
 long size;
-int thisone, wrcntr;
+int thisone, wrcntr, sawempty;
 #ifdef nope
 int nextisBID;
 long msgid;
@@ -1173,10 +1170,15 @@ int msg, maxmsg;
         lt.status = 0;
         lt.start = filelength (fileno(Mfile));
 	wrcntr = 0;
+	sawempty = 0;
         
         /* now read this message */
         while(size > 0 && fgets(buf,MBXLINE,m->mfile)!= NULLCHAR) {
 	    pwait (NULL);
+	    if (!sawempty && strlen(buf) == 1)	/* "\n" - dunno about DOS */
+		sawempty = 1;
+	    if (m->stype == 'W' && !sawempty)	/* trim headers on "MW" */
+		trimrightCR(buf);
 	    if (m->stype != 'W' || wrcntr > 2)
 	            fputs(buf,Mfile);
 	    wrcntr += 1;
@@ -1191,11 +1193,13 @@ int msg, maxmsg;
 #endif						
             size -= strlen(buf);
         }
+#ifdef USERLOG
+        if (m->stype == 'M' || m->stype == 'C')	{
+	        updateCtl (to, &lt);
+	}
+#endif
         /* delete this message, if moving */
         if (m->stype == 'M')	{
-#ifdef USERLOG
-	        updateCtl (to, &lt);
-#endif
 	        cmsg->status |= BM_DELETE;
 	        cmsg->status &= ~BM_ONHOLD;
 		statusCtl (m->area, "ctl", cmsg, thisone, 0);
@@ -1468,7 +1472,7 @@ int loopindex;
 	free (orig);
 	if (strcmp(list->val,arg) == 0 && list->next == NULLLIST)
 		if(newaddr == NULLCHAR){
-			(void) tprintf("'%s'\n",arg);
+			tprintf("'%s'\n",arg);
 			del_list(list);
 			return 0;
 		}
@@ -1478,7 +1482,7 @@ int loopindex;
 		if (!(loopindex++ % 2))
 			tputc ('\n');
 		tputs ("     ");
-		(void) tprintf("%-32.32s",ap->val);
+		tprintf("%-32.32s",ap->val);
 		ap = ap->next;
 	}
 	tprintf ("%s     %s\n", (loopindex % 2) ? "" : "\n", ap->val);
@@ -1525,7 +1529,7 @@ int k, loopindex;
 		if (AREAlookup (newaddr, k))	{
 			if (!(loopindex++ % 3))
 				tputs ("\n   ");
-			(void) tprintf("%-25.25s",MyFwds[k].name);
+			tprintf("%-25.25s",MyFwds[k].name);
 		}
 	tputc ('\n');
 	free (newaddr);
@@ -1932,17 +1936,18 @@ void *p;
 {
 struct mbx *m;
 char cmd;
+int retval = 1;
 
 	m = (struct mbx *) p;
 
 	cmd = tolower (*argv[1]);
-	if (cmd != 's' && cmd != 'u' && cmd != 'l')
-		if (m->privs == -1 || !(m->privs & SYSOP_CMD))
-			goto denied;
-	if (cmd != 'l' && argc < 3)
-		goto denied;
-	if (!groupcommand (argv[1], (argc > 2) ? argv[2] : NULLCHAR, (argc > 3 && m->privs & SYSOP_CMD) ? argv[3] : m->name, 1, (FILE **)0, (FILE *)0))
-denied:		tputs ("Denied!\n");
+	if (cmd != 's' && cmd != 'u' && cmd != 'l' && (m->privs == -1 || !(m->privs & SYSOP_CMD)))
+		retval = 0;
+			
+	if (!retval || (cmd != 'l' && argc < 3) || !groupcommand (argv[1], (argc > 2) ? argv[2] : NULLCHAR, (argc > 3 && m->privs & SYSOP_CMD) ? argv[3] : m->name, 1, (FILE **)0, (FILE *)0))
+		tputs ("Denied!\n");
+	else
+		tputs ("Approved!\n");
 	return 0;
 }
 
@@ -1995,14 +2000,19 @@ struct mbx *m;
 char *
 wpage_exp (to, hier, exphome)
 char *to;
-int hier;
-int exphome;	/* append and expand home bbs name ? */
+int hier OPTIONAL;
+int exphome OPTIONAL;	/* append and expand home bbs name ? */
 {
 #if (defined(ASKHOME) || defined(WPAGES))
-char DFAR *cp;
+char DFAR *cp = (char DFAR *) -1;
 char DFAR *cp2;
-char origbbs[40], buf[12];
+char origbbs[40];
+#ifdef WPAGES
+char buf[12];
+#endif
 
+	if (strchr (to, '%'))
+		return (to);
 #ifdef ASKHOME
 /* This section adds the HOME BBS to any messages to known users that do
    not have "@bbs" portions of the TO address, except when user is a BBS	*/
@@ -2363,7 +2373,7 @@ char name[14];
 #endif
 	
 	m = (struct mbx *) p;
-	if (!(file = permtest (m->path, m->privs, argv[1], RETR_CMD, NULLCHAR, 0)))	{
+	if ((file = permtest (m->path, m->privs, argv[1], RETR_CMD, NULLCHAR, 0)) == NULLCHAR)	{
 		tputs (Noperm);
 		return 0;
 	}
@@ -2421,7 +2431,7 @@ char *file;
 	if (m->stype == 'E')
 		return (dozap (argc, argv, p));
 
-	if (!(file = permtest(m->path, m->privs,argv[1],RETR_CMD, NULLCHAR, 0)))	{
+	if ((file = permtest(m->path, m->privs,argv[1],RETR_CMD, NULLCHAR, 0)) == NULLCHAR)	{
 	        tputs(Noperm);
         	mail_error(downloaddenied,m->name,cmd_line(argc,argv,m->stype));
 		return 0;
@@ -2492,7 +2502,7 @@ char *file;
 		sprintf (m->line, "%s/%s.del", Signature, m->name);
 		file = strdup(m->line);
 #endif
-	} else if(!(file = permtest(m->path, m->privs,argv[1],STOR_CMD, NULLCHAR, 0)))	{
+	} else if((file = permtest(m->path, m->privs,argv[1],STOR_CMD, NULLCHAR, 0)) == NULLCHAR)	{
 		tputs(Noperm);
 	        mail_error(uploaddenied,m->name,cmd_line(argc,argv,m->stype));
 		return 0;
@@ -2561,7 +2571,7 @@ char *user;
 int zap;	/* if zap=1, remove entry, else just mark for bumping */
 {
 int i;
-struct mbx *m;
+struct mbx *m = NULLMBX;
 
 	/* check the mailbox users */
 	for(i = 0; i < NUMMBX; i++)	{

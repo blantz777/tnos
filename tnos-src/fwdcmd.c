@@ -1,45 +1,43 @@
-#include <stdio.h>
-#include <string.h>
-#include <ctype.h>
-#include <time.h>
-#ifdef UNIX
-#include <errno.h>
-#endif
 #include "global.h"
-#include "config.h"
-#include "bm.h"
-#include "mailbox.h"
-#include "smtp.h"
-#include "cmdparse.h"
-#include "proc.h"
-#include "socket.h"
-#include "timer.h"
-#include "usock.h"
-#include "netuser.h"
-#include "ax25.h"
-#include "netrom.h"
-#include "nr4.h"
+#include "ctype.h"
 #include "files.h"
-#include "mailfor.h"
-#include "hardware.h"
+#include <time.h>
+#include "bm.h"
+#include "cmdparse.h"
+#ifdef MSDOS
+#include "socket.h"
+#endif
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: fwdcmd.c,v 1.13 1996/07/19 00:46:20 root Exp root $";
+#endif
+
+int UtcOffset = 0;
 
 #ifdef MBFWD
-#define NOSUBCHANNEL (NUMMBX + 10)
-extern unsigned subchannels[NUMMBX];
-extern int subchannelusage[NUMMBX];
 extern const char DFAR *continents[];
 #define numcontinents 19
 
+#ifdef ALTERBID
+int chkBidAltered = 1;
+int holdBidAltered = 1;
+#endif
 int MbBID = 0;
 int MbMID = 1;
 char *BIDsuffix;
-int UtcOffset = 0;
 int MbRSTYLE = 0;
 char *Mbqth = NULLCHAR;
 char *Mbzip = NULLCHAR;
 char *Mbfwdinfo = NULLCHAR;
 char *Mbhaddress = NULLCHAR;
 int Mtrace = 0;
+#if defined(XFWD) || defined(FBBFWD)
+int FWDareatrace = 1;
+#endif
+#ifdef XFWD
+int MXfwd = 0;
+int Xtrace = 0;
+#endif
 #ifdef FBBFWD
 int FBBtrace = 0;
 int Mfbb = 0;
@@ -49,20 +47,26 @@ int Mfbbcmp = 0;
 #endif
 int Mbsmtptoo = 0;
 char *mbxRCall;
-int FWDlzw = 1;
-int FWDctlz = 0;
+int FWDctlz = 1;
 char FWDCall[AXALEN];
 int FWDmode = 1, FWDpersonal = 1, FWDbulletins = 1, FWDreverse = 1, FWDinreverse = 1;
+int FWDminidle = 30;
+int SYSOPprotect = 1;
 static int TAPRspec = 1;
 
 
 extern void updateFwd __ARGS((char *who, char *area,long bid,long size));
-extern int dostr __ARGS((int argc,char *argv[],const char *label, char **str));
+extern int dostr __ARGS((int argc,char *argv[],const char *cmdstr,const char *label, char **str));
 extern int forwardreset __ARGS((int argc,char *argv[],void *p));
 extern void forwardingSummary __ARGS((void));
 extern char *mbxtime __ARGS((char *line));
 extern void fwdproc __ARGS((int, void *, void *));
+extern void checkforALTs __ARGS((void));
 
+#ifdef ALTERBID
+static int dombalterbid __ARGS((int argc,char *argv[],void *p));
+static int dombalterhold __ARGS((int argc,char *argv[],void *p));
+#endif
 static int dombbid __ARGS((int argc,char *argv[],void *p));
 static int dobidsuffix __ARGS((int argc,char *argv[],void *p));
 static int dombutc __ARGS((int argc,char *argv[],void *p));
@@ -75,27 +79,31 @@ static int dombfwdinfo __ARGS((int argc,char *argv[],void *p));
 static int dombhaddress __ARGS((int argc,char *argv[],void *p));
 static int dombtapr __ARGS((int argc,char *argv[],void *p));
 static int dombtrace __ARGS((int argc,char *argv[],void *p));
+#if defined(XFWD) || defined(FBBFWD)
+static int doareatrace __ARGS((int argc,char *argv[],void *p));
+#endif
 static void fwdqueuearea __ARGS((char *bbs, char *area));
 static int dofwdqueue __ARGS((int argc,char *argv[],void *p));
 #ifdef FBBFWD
 static int dofbbtrace __ARGS((int argc,char *argv[],void *p));
 #endif
 static int dombsubchannel __ARGS((int argc,char *argv[],void *p));
+static int dombsysopprotect __ARGS((int argc,char *argv[],void *p));
 static int dombsmtptoo __ARGS((int argc,char *argv[],void *p));
 static int dombrcall __ARGS((int argc,char *argv[],void *p));
-#ifdef LZW
-static int dolzw __ARGS((int argc,char *argv[],void *p));
-#endif
 static int domycall __ARGS((int argc,char *argv[],void *p));
 static int domode __ARGS((int argc,char *argv[],void *p));
 static int dopersonal __ARGS((int argc,char *argv[],void *p));
+static int doactive __ARGS((int argc,char *argv[],void *p));
+static int dolaston __ARGS((int argc,char *argv[],void *p));
+static int dominidle __ARGS((int argc,char *argv[],void *p));
 static int dobulletins __ARGS((int argc,char *argv[],void *p));
 static int doreverse __ARGS((int argc,char *argv[],void *p));
 static int doinreverse __ARGS((int argc,char *argv[],void *p));
 static int dosummary __ARGS((int argc,char *argv[],void *p));
 static int dostatus __ARGS((int argc,char *argv[],void *p));
 static int doctlz __ARGS((int argc,char *argv[],void *p));
-static int dombkickone __ARGS((int argc,char *argv[],void *p));
+int dombkickone __ARGS((int argc,char *argv[],void *p));
 int doforward __ARGS((int argc,char *argv[],void *p));
 #ifdef FBBFWD
 #ifdef FBBCMP
@@ -103,14 +111,17 @@ static int dofbbcmpstyle __ARGS((int argc,char *argv[],void *p));
 #endif
 static int dofbbstyle __ARGS((int argc,char *argv[],void *p));
 #endif
-
+#ifdef XFWD
+static int doxstyle __ARGS((int argc,char *argv[],void *p));
+static int doxtrace __ARGS((int argc,char *argv[],void *p));
+#endif
 
 #ifdef CATALOG
 #include "catalog.h"
 
 #define CAT fwdcmd_catalog
 
-#define usingLZW	__STR(0)
+#define LASTCompleted	__STR(0)
 #define enabled		__STR(1)
 #define tapr1		__STR(2)
 #define tapr2		__STR(3)
@@ -141,8 +152,8 @@ static int dofbbstyle __ARGS((int argc,char *argv[],void *p));
 #define forwardSMTP	__STR(28)
 
 #else	/* CATALOG */
-static const char DFAR usingLZW[] = "Forward using lzw";
-static const char DFAR enabled[] = "Forwarding enabled";
+static const char DFAR LASTCompleted[] = "\nLast completed forwarding sessions:\n";
+static const char DFAR enabled[] = "Forwarding mode";
 static const char DFAR tapr1[] = "Make haddress conform to TAPR X.3.4 specification";
 static const char DFAR tapr2[] =
 	"Unless you *MUST*, PLEASE use a haddress that conforms to the X.3.4 spec!\n"
@@ -169,8 +180,8 @@ static const char DFAR tapr4[] =
 	"The sooner we all use 4-character continents, the better\n\007";
 static const char DFAR fwdtraceflag[] = "Forward trace flag";
 static const char DFAR FBBtraceflag[] = "FBB Forwarding trace flag";
-static const char DFAR subchanneldata[] = "Subchannel %2d: Maximum Fwds - %2d, Currently - %2d\n";
-static const char DFAR usagesubchannel[] = "Usage: forward subchannel channel# [maxfwds]\n";
+static const char DFAR subchanneldata[] = "  Subchannel %2d: Maximum Fwds - %2d, Currently - %2d";
+static const char DFAR usagesubchannel[] = "Usage: forward subchannel channel# [maxfwds [description]]\n";
 static const char DFAR validsubchannels[] = "Valid subchannel numbers are 0 through %d\n";
 static const char DFAR maxonsubchannel[] = "Maximum Forwarding Sessions on Subchannel %d";
 static const char DFAR forwardSMTP[] = "Forward to PBBS w/SMTP headers";
@@ -183,6 +194,14 @@ static const char DFAR reversestr[] = "Reverse ";
 
 
 static struct cmds DFAR FWDcmds[] = {
+	{ "active",	doactive,	0,	0,	NULLCHAR },
+#ifdef ALTERBID
+	{ "alteredbids",dombalterbid,	0,	0,	NULLCHAR },
+	{ "alteredhold",dombalterhold,	0,	0,	NULLCHAR },
+#endif
+#if defined(XFWD) || defined(FBBFWD)
+	{ "areatrace",	doareatrace,	0,	0,	NULLCHAR },
+#endif
 	{ "bid",	dombbid,	0, 	0,	NULLCHAR },
 	{ "bidsuffix",	dobidsuffix,	0, 	0,	NULLCHAR },
 	{ "bulletins",	dobulletins,	0,	0,	NULLCHAR },
@@ -199,10 +218,9 @@ static struct cmds DFAR FWDcmds[] = {
 	{ "inreverse",	doinreverse,	0,	0,	NULLCHAR },
 	{ "kick",	dombkick,	0, 	0,	NULLCHAR },
 	{ "kickone",	dombkickone,	2048, 	2,	"forward kickone <bbs> [poll | export]" },
-#ifdef	LZW
-	{ "lzw",	dolzw,		0,	0,	NULLCHAR },
-#endif
+	{ "laston",	dolaston,	0,	0,	NULLCHAR },
 	{ "mid",	dombmid,	0,	0,	NULLCHAR },
+	{ "minidle",	dominidle,	0,	0,	NULLCHAR },
 	{ "mode",	domode,		0,	0,	NULLCHAR },
 	{ "mycall",	domycall,	0,	0,	NULLCHAR },
 	{ "personal",	dopersonal,	0,	0,	NULLCHAR },
@@ -213,14 +231,19 @@ static struct cmds DFAR FWDcmds[] = {
 	{ "reverse",	doreverse,	0,	0,	NULLCHAR },
 	{ "rsample",	dombrsample,	0,	0,	NULLCHAR },
 	{ "rstyle",	dombrstyle,	0,	0,	NULLCHAR },
+	{ "summary",	dosummary,	0,	0,	NULLCHAR },
 	{ "smtptoo",	dombsmtptoo,	0,	0,	NULLCHAR },
 	{ "status",	dostatus,	0,	0,	NULLCHAR },
 	{ "subchannel",	dombsubchannel,	0,	0,	NULLCHAR },
-	{ "summary",	dosummary,	0,	0,	NULLCHAR },
+	{ "sysopprotect",dombsysopprotect,0,	0,	NULLCHAR },
 	{ "tapr",	dombtapr,	0,	0,	NULLCHAR },
 	{ "timer",	dombtimer,	0,	0,	NULLCHAR },
 	{ "trace",	dombtrace,	0,	0,	NULLCHAR },
 	{ "utc",	dombutc,	0,	0,	NULLCHAR },
+#ifdef XFWD
+	{ "x-style",	doxstyle,	0,	0,	NULLCHAR },
+	{ "xtrace",	doxtrace,	0,	0,	NULLCHAR },
+#endif
 	{ "zipcode",	dombzipcode,	0,	0,	NULLCHAR },
 	{ NULLCHAR,	NULL,		0,	0,	NULLCHAR }
 };
@@ -238,7 +261,7 @@ void *p;
 }
 
 
-static int
+int
 dombkickone(argc,argv,p)
 int argc;
 char *argv[];
@@ -252,22 +275,11 @@ int poll = 0;
 		else if (tolower(argv[2][0]) == 'e')
 			poll = 2;
 	}
-	forwardreset(0, NULLCHARP, 0);
+	checkforALTs ();
+	(void) forwardreset(0, NULLCHARP, 0);
 	fwdproc (poll, argv[1], (void *)0);
 	return 0;
 }
-
-
-#ifdef LZW
-static int
-dolzw(argc,argv,p)
-int argc;
-char *argv[];
-void *p OPTIONAL;
-{
-	return setbool(&FWDlzw, usingLZW, argc, argv);
-}
-#endif
 
 
 static int
@@ -276,7 +288,17 @@ int argc;
 char *argv[];
 void *p OPTIONAL;
 {
-	return setbool(&FWDmode, enabled, argc, argv);
+	return setint(&FWDmode, enabled, argc, argv);
+}
+
+
+static int
+dominidle(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+	return setint(&FWDminidle, "Minimum idle time (in secs) between fwding to same station", argc, argv);
 }
 
 
@@ -292,6 +314,16 @@ int retval;
 	if (!TAPRspec)
 		tputs (tapr2);
 	return (retval);
+}
+
+
+static int
+dombsysopprotect(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+	return setbool(&SYSOPprotect, "Protect 'SYSOP' area from forward deletion", argc, argv);
 }
 
 
@@ -313,6 +345,64 @@ void *p OPTIONAL;
 {
 	return setbool(&FWDbulletins, bulletins, argc, argv);
 }
+
+
+#ifdef ALTERBID
+int
+dombalterbid(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+    return setbool(&chkBidAltered,"Check for altered BIDS",argc,argv);
+}
+
+
+
+int
+dombalterhold(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+    return setbool(&holdBidAltered,"Hold altered BID messages (rather than delete them)",argc,argv);
+}
+#endif
+
+
+#ifdef XFWD
+static int
+doxstyle(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+	return (setbool(&MXfwd, "X-style forwarding", argc, argv));
+}
+
+static int
+doxtrace(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+	return setbool (&Xtrace, "X-Forwarding trace flag", argc, argv);
+}
+
+#endif
+
+
+#if defined(XFWD) || defined(FBBFWD)
+static int
+doareatrace(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+	return setbool (&FWDareatrace, "Display area scan in traces flag", argc, argv);
+}
+#endif
+
 
 
 #ifdef FBBFWD
@@ -414,24 +504,41 @@ int argc OPTIONAL;
 char *argv[] OPTIONAL;
 void *p OPTIONAL;
 {
+	(void) domode (0, 0, 0);
+	(void) dombsysopprotect (0, 0, 0);
+	(void) dobulletins (0, 0, 0);
+	(void) dopersonal (0, 0, 0);
+	(void) doreverse (0, 0, 0);
+	(void) doinreverse (0, 0, 0);
+	(void) dombtrace (0, 0, 0);
+#if defined(XFWD) || defined(FBBFWD)
+	(void) doareatrace (0, 0, 0);
+#endif
+#ifdef FBBFWD
+	(void) dofbbtrace (0, 0, 0);
+	(void) dofbbstyle(0, 0, 0);
+#endif
+#ifdef FBBCMP
+	(void) dofbbcmpstyle(0, 0, 0);
+#endif
+#ifdef XFWD
+	(void) doxtrace (0, 0, 0);
+	(void) doxstyle(0, 0, 0);
+#endif
+	(void) doactive (0, 0, 0);
+	return (0);
+}
+
+
+static int
+doactive(argc,argv,p)
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
+{
 int i, first = 0;
 
-	dobulletins (0, 0, 0);
-#ifdef LZW
-	dolzw (0, 0, 0);
-#endif
-	domode (0, 0, 0);
-	dopersonal (0, 0, 0);
-	doreverse (0, 0, 0);
-	doinreverse (0, 0, 0);
-#ifdef FBBFWD
-	dofbbstyle(0, 0, 0);
-#endif
-#ifdef FBBCMD
-	dofbbcmpstyle(0, 0, 0);
-#endif
-
-	/* also give forwarding in progress report */
+	/* give forwarding in progress report */
 	for(i = 0; i < NUMMBX; ++i)	{
 		if(Mbox[i] == NULLMBX)
 			continue;
@@ -442,6 +549,27 @@ int i, first = 0;
 			}
 			tprintf (sessstr, Mbox[i]->name, (Mbox[i]->state == MBX_REVFWD) ? reversestr : "");
 		}
+	}
+	return (0);
+}
+
+
+static int
+dolaston(argc,argv,p)
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
+{
+int i;
+
+	/* give last forwarding time */
+	tputs (LASTCompleted);
+	for (i = 0; i < Numfwds; i++)	{
+		tprintf ("\t%-9s - ", MyFwds[i].name);
+		if (MyFwds[i].laston)
+			tputs (ptime(&MyFwds[i].laston));
+		else
+			tputs ("(none)\n");
 	}
 	return (0);
 }
@@ -463,10 +591,10 @@ int argc;
 char *argv[];
 void *p OPTIONAL;
 {
-	dostr (argc,argv,"bidsuffix",&BIDsuffix);
+	(void) dostr (argc,argv,"forward","bidsuffix",&BIDsuffix);
 	if (BIDsuffix)	{
 		rip(BIDsuffix);
-		strupr(BIDsuffix);
+		(void) strupr(BIDsuffix);
 	}
 	return 0;
 }
@@ -515,11 +643,11 @@ void *p OPTIONAL;
 time_t t;
 char *cp, buf[40], thetime[100];
 
-	time(&t);
+	(void) time(&t);
 	if (mbxRCall)
 		strcpy (buf, mbxRCall);
 	else
-		pax25(buf,Mycall);
+		(void) pax25(buf,Mycall);
 	if((cp = strpbrk(buf, DIGI_IDS)) != NULLCHAR)
 		*cp = '\0'; /* remove SSID */
 	strcpy(thetime, ptime(&t));
@@ -536,7 +664,7 @@ char *cp, buf[40], thetime[100];
 			tprintf("Z:%s ", Mbzip);
 		if (MbBID)	{
 			strncpy (buf, (BIDsuffix) ? BIDsuffix : Hostname, 40);
-			strupr (buf);
+			(void) strupr (buf);
 			if((cp = strchr(buf,'.')) != NULLCHAR)
 				*cp = '\0';
 			tprintf("$:7388_%s", buf);
@@ -606,7 +734,7 @@ int len;
 		if (Mbzip != NULLCHAR)
 			tprintf (strCR, Mbzip);
 	} else {
-		len = strlen (argv[1]);
+		len = (int) strlen (argv[1]);
 	        if (Mbzip != NULLCHAR)	{
 			free (Mbzip);
 			Mbzip = NULLCHAR;   /* reset the pointer */
@@ -668,7 +796,7 @@ char *cp;
 			tprintf (strCR, Mbhaddress);
 	} else {
 		/*make sure they're lower case*/
-		strlwr (argv[1]);
+		(void) strlwr (argv[1]);
 		/* check for a proper, 4 character continent */
 		for (k = 0; k < numcontinents; k++)	{
 			if (((cp = strstr(argv[1], continents[k])) != NULLCHAR) && (*(cp-1) == '.') && (*(cp-5) == '.') && !cp[4])
@@ -691,7 +819,7 @@ char *cp;
 		Mbhaddress = mallocw (strlen(argv[1]) + 1);
 		strcpy (Mbhaddress, argv[1]);
 		/*make sure they're upper case*/
-		strupr (Mbhaddress);
+		(void) strupr (Mbhaddress);
 	}
 	return 0;
 }
@@ -725,12 +853,25 @@ int argc;
 char *argv[];
 void *p OPTIONAL;
 {
-int netnum;
+int netnum, didheader = 0;
 char buf[60], *cp;
 
 	if (argc == 1)	{
-		for (netnum = 0; netnum < NUMMBX; netnum++)
-			tprintf (subchanneldata, netnum, (int) subchannels[netnum], (int) subchannelusage[netnum]);
+		tprintf ("Total available subchannels: %-d (0-%-d)\n", NUMMBX, NUMMBX - 1);
+		for (netnum = 0; netnum < NUMMBX; netnum++)	{
+			if (subchannels[netnum].limit || subchannels[netnum].used || subchannels[netnum].description)	{
+				if (!didheader)	{
+					didheader = 1;
+					tputs ("Subchannels defined or in use:\n");
+				}
+				tprintf (subchanneldata, netnum, subchannels[netnum].limit, subchannels[netnum].used);
+				if (subchannels[netnum].description)
+					tprintf ("  (%s)", subchannels[netnum].description);
+				tputs ("\n");
+			}
+		}
+		if (!didheader)
+			tputs ("No subchannels defined or in use...\n");
 		return 0;
 	}
 	if (argv[1][0] == '?')	{
@@ -739,14 +880,22 @@ char buf[60], *cp;
 	}
 	netnum = atoi (argv[1]);
 	if (netnum > NUMMBX)	{
-		tprintf (validsubchannels, NUMMBX);
+		tprintf (validsubchannels, NUMMBX - 1);
 		return 0;
+	}
+	if (argc > 3)	{
+		if (subchannels[netnum].description)	{
+			free (subchannels[netnum].description);
+			subchannels[netnum].description = NULLCHAR;
+		}
+		if (*argv[3])
+			subchannels[netnum].description = strdup (argv[3]);
 	}
 	sprintf (buf, maxonsubchannel, netnum);
 	cp = argv[1];
 	argv[1] = argv[2];
 	argv[2] = cp;
-	return setuns(&subchannels[netnum],buf,argc - 1,argv);
+	return setint(&subchannels[netnum].limit,buf,argc - 1,argv);
 }
 
 
@@ -766,10 +915,10 @@ int argc;
 char *argv[];
 void *p OPTIONAL;
 {
-	dostr (argc,argv,"rcall",&mbxRCall);
+	(void) dostr (argc,argv,"forward","rcall",&mbxRCall);
 	if (mbxRCall)	{
 		rip(mbxRCall);
-		strupr(mbxRCall);
+		(void) strupr(mbxRCall);
 	}
 	return 0;
 }
@@ -793,7 +942,7 @@ long size = 0L;
 			size += cmsg->size;
 			messages++;
 		}
-	closenotes (m);
+	(void) closenotes (m);
 	free (m);
 	if (size)	{
 		size += 1023;
@@ -826,7 +975,7 @@ struct arealist *a;
 			fwdqueuearea (f->name, a->name);
 	}
 
-	fwdfree (f);
+	fwdfree (&f);
 	return 0;
 }
 

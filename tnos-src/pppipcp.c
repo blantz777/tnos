@@ -9,11 +9,10 @@
  *	Acknowledgements and correction history may be found in PPP.C
  */
 
-#include <stdio.h>
-#include <ctype.h>
-#include <time.h>
 #include "global.h"
 #ifdef PPP
+#include "ctype.h"
+#include <time.h>
 #include "mbuf.h"
 #include "iface.h"
 #include "slhc.h"
@@ -24,6 +23,10 @@
 #include "files.h"
 #include "trace.h"
 
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: pppipcp.c,v 1.8 1996/06/24 02:54:26 root Exp root $";
+#endif
 
 /* These defaults are defined in the PPP RFCs, and must not be changed */
 static struct ipcp_value_s ipcp_default = {
@@ -87,9 +90,9 @@ static int ipcp_reject	__ARGS((struct fsm_s *fsm_p,
 
 static void ipcp_reset	__ARGS((struct fsm_s *fsm_p));
 
-static int32 ipcp_addr_idle __ARGS((int32 addr));
-static int32 ipcp_lookuppeer __ARGS((char *peerid));
-static int32 ipcp_poolnext __ARGS((struct ipcp_s *ipcp_p));
+static uint32 ipcp_addr_idle __ARGS((uint32 addr));
+static uint32 ipcp_lookuppeer __ARGS((char *peerid));
+static uint32 ipcp_poolnext __ARGS((struct ipcp_s *ipcp_p));
 
 static void ipcp_starting __ARGS((struct fsm_s *fsm_p));
 static void ipcp_stopping __ARGS((struct fsm_s *fsm_p));
@@ -202,7 +205,7 @@ void *p;
 {
 	struct fsm_s *fsm_p = p;
 	struct ipcp_s *ipcp_p = fsm_p->pdv;
-	int32 pool_addr;
+	uint32 pool_addr;
 	int pool_cnt;
 
 	if (argc < 2) {
@@ -257,7 +260,7 @@ char *argv[];
 void *p;
 {
 	struct ipcp_side_s *side_p = p;
-	int32 x32;
+	uint32 x32;
 
 	if (argc < 2) {
 		tprintf("%s\n", inet_ntoa(side_p->want.address));
@@ -939,7 +942,7 @@ struct fsm_s *fsm_p;
 {
 	struct ipcp_s *ipcp_p = 	fsm_p->pdv;
 	struct iface *ifp = 		fsm_p->ppp_p->iface;
-	int32 address = ipcp_p->local.work.address;
+	uint32 address = ipcp_p->local.work.address;
 	int rslots = 0;
 	int tslots = 0;
 
@@ -1001,9 +1004,9 @@ struct fsm_s *fsm_p;
 
 /************************************************************************/
 /* Check the address against all other assigned addresses */
-static int32
+static uint32
 ipcp_addr_idle(addr)
-int32 addr;
+uint32 addr;
 {
 	struct iface *ifp;
 
@@ -1019,12 +1022,12 @@ int32 addr;
 
 /************************************************************************/
 /* Assign the next unused address from a pool */
-static int32
+static uint32
 ipcp_poolnext(ipcp_p)
 struct ipcp_s *ipcp_p;
 {
 	int32 i = 1L + ipcp_p->peer_max - ipcp_p->peer_min;
-	int32 nextaddr = 0L;
+	uint32 nextaddr = 0L;
 
 	while ( i-- > 0  &&  nextaddr == 0L ) {
 		if (++ipcp_p->local.want.other < ipcp_p->peer_min
@@ -1040,12 +1043,12 @@ struct ipcp_s *ipcp_p;
 /************************************************************************/
 /* Check if we have a specific IP address to assign to remote peer host */
 /* !!! TO DO: subnet mask, and routing */
-static int32
+static uint32
 ipcp_lookuppeer(peerid)
 char *peerid;
 {
 	char *buf;
-	int32 peer_addr = 0L;
+	uint32 peer_addr = 0L;
 
 	if (peerid == NULLCHAR)
 		return 0L;

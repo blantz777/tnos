@@ -1,0 +1,19 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "ax25_check_corruption" 3 "23 June 1996" "c2man ax25aar.c" "TNOS Development Manual"
+.SH "NAME"
+ax25_check_corruption \- Inspect the AX.
+.SH "SYNOPSIS"
+.ft B
+int ax25_check_corruption(struct ax25 *header);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct ax25 *header"
+Not Documented.
+.SH "DESCRIPTION"
+25 header to determine if it is legal.  If it has anything
+wrong with it, dump this packet...
+.SH "SEE ALSO"
+ax25eavesdrop(3),
+ax25_legal(3)

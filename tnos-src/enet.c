@@ -2,13 +2,16 @@
  * Copyright 1991 Phil Karn, KA9Q
  */
 /* Mods by PA0GRI */
-#include <stdio.h>
 #include "global.h"
 #include "mbuf.h"
 #include "iface.h"
 #include "arp.h"
 #include "ip.h"
 #include "enet.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: enet.c,v 1.6 1996/07/15 05:11:21 root Exp root $";
+#endif
 
 char Ether_bdcst[] = { 0xff, 0xff, 0xff, 0xff, 0xff, 0xff };
 
@@ -79,7 +82,7 @@ int
 enet_send(bp,iface,gateway,prec,del,tput,rel)
 struct mbuf *bp;	/* Buffer to send */
 struct iface *iface;	/* Pointer to interface control block */
-int32 gateway;		/* IP address of next hop */
+uint32 gateway;		/* IP address of next hop */
 int prec;
 int del;
 int tput;

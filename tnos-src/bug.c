@@ -3,6 +3,8 @@
 
 #include <stdio.h>
 
+static char rcsid[] OPTIONAL = "$Id: bug.c,v 1.4 1996/05/26 01:51:29 root Exp root $";
+
 #define NULLFILE (FILE *) 0
 #define NULLCHAR (char *) 0
 

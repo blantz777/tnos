@@ -106,7 +106,7 @@ INTERRUPT pkint __ARGS((unsigned short bp, unsigned short di,
      unsigned short dx, unsigned short cx, unsigned short bx,
      unsigned short ax, unsigned short ip, unsigned short cs,
      unsigned short flags, int dev));
-int pk_send __ARGS((struct mbuf *bp,struct iface *iface,int32 gateway,
+int pk_send __ARGS((struct mbuf *bp,struct iface *iface,uint32 gateway,
 	int prec,int del,int tput,int rel));
 
 /* In pkvec.asm: */

@@ -10,7 +10,6 @@
 +mbuf.obj &
 +misc.obj &
 +pathname.obj &
-+audit.obj &
 +files.obj &
 +kernel.obj &
 +ksubr.obj &

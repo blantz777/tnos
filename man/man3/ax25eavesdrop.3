@@ -1,0 +1,40 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "ax25eavesdrop" 3 "23 June 1996" "c2man ax25aar.c" "TNOS Development Manual"
+.SH "NAME"
+ax25eavesdrop \- Create an ARP_RESPONSE packet for any IP packet we hear via an ax25 interface
+.SH "SYNOPSIS"
+.ft B
+void ax25eavesdrop
+.br
+(
+.br
+	struct iface *iface,
+.br
+	char *source,
+.br
+	char *dest,
+.br
+	struct mbuf *bp
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct iface *iface"
+Not Documented.
+.TP
+.B "char *source"
+Not Documented.
+.TP
+.B "char *dest"
+Not Documented.
+.TP
+.B "struct mbuf *bp"
+Not Documented.
+.SH "DESCRIPTION"
+This will automatically update any preexisting entry.
+If no route is currently defined, then add that as well...
+.SH "SEE ALSO"
+ax25_check_corruption(3),
+ax25_legal(3)

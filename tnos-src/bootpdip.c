@@ -23,18 +23,15 @@
  *	Timer, and arp on address with little activity
  *   Reassignment to same machine if possible.
  */     
-#include <stdio.h>
-#include <time.h>	
-
 #include "global.h"
+#include <time.h>	
 #include "arp.h"
-#include "iface.h"
-#include "mbuf.h"
-#include "netuser.h"
-#include "pktdrvr.h"
-#include "timer.h"
 #include "bootpd.h"
 
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: bootpdip.c,v 1.8 1996/07/06 14:27:10 root Exp root $";
+#endif
 
 #define E_NOMEM 3101
 #define ERR_NOIPADDRESS	3103		/* No IP address available. */

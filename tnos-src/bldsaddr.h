@@ -1,4 +1,4 @@
-/* @(#) $Header: buildsaddr.h,v 1.3 93/05/17 13:44:48 deyke Exp $ */
+/* @(#) $Header: /opt3/src/tnos/RCS/bldsaddr.h,v 1.1 1996/05/05 04:49:58 root Exp root $ */
 
 #ifndef _BUILDSADDR_H
 #define _BUILDSADDR_H

@@ -3,6 +3,10 @@
 #include "stats.h"
 
 
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: stats_m.c,v 1.6 1996/06/24 02:54:26 root Exp root $";
+#endif
+
 static struct msg_stats	{
 	long	days;			/* days that stats are valid for */
 
@@ -256,11 +260,13 @@ FILE *fp;
 	msgstats.yearly[month][0] = msgstats.month[0];
 	msgstats.yearly[month][1] = msgstats.month[1];
 	fp = tmpfile();
-	fprintf (fp, "Monthly Message Stats for the month of %s: %s\n\n", Months[month], Hostname);
-	fprintf (fp, "Incoming: %ld\nOutgoing: %ld\n", msgstats.month[0], msgstats.month[1]);
-	rewind (fp);
-	rdaemon (fp, NULLCHAR, NULLCHAR, "sysop", "Monthly Message Stats", 'P', 0);
-	fclose (fp);
+	if (fp)	{
+		fprintf (fp, "Monthly Message Stats for the month of %s: %s\n\n", Months[month], Hostname);
+		fprintf (fp, "Incoming: %ld\nOutgoing: %ld\n", msgstats.month[0], msgstats.month[1]);
+		rewind (fp);
+		(void) rdaemon (fp, NULLCHAR, NULLCHAR, "sysop", "Monthly Message Stats", 'P', 0);
+		fclose (fp);
+	}
 	msgstats.month[0] = msgstats.month[1] = 0;
 }
 

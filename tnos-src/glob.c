@@ -1,12 +1,14 @@
 #include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 #include <dirent.h>
 #include <time.h>
 #include <sys/stat.h>
-
 #define GLOB_INTERNAL
 #include "dirutil.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: glob.c,v 1.6 1996/07/06 14:27:10 root Exp root $";
+#endif
+
 
 #ifdef __cplusplus
 extern "C" {
@@ -50,12 +52,12 @@ findnext(struct ffblk *ff)
 	return -1;
     for (;;)
     {
-	while ((ff->ff_cur = readdir(ff->ff_dir)) &&
-		!wildmat(ff->ff_cur->d_name, ff->ff_pat, 0))
+	while ((ff->ff_cur = readdir(ff->ff_dir)) != 0 &&
+		wildmat(ff->ff_cur->d_name, ff->ff_pat, 0) == 0)
 	    ;
 	if (!ff->ff_cur)
 	{
-	    closedir(ff->ff_dir);
+	    (void) closedir(ff->ff_dir);
 	    ff->ff_dir = 0;
 	    j_free(ff->ff_pat);
 	    j_free(ff->ff_pfx);
@@ -186,7 +188,7 @@ ff1(const char *prefix, const char *thedir, const char *pat, struct ffblk *ff, i
     }
     ff->ff_pat = strdup(cp);	/* the wildcarded component */
     j_free(pp);
-    if (!(ff->ff_dir = opendir(*ff->ff_pfx? ff->ff_pfx: ".")))
+    if ((ff->ff_dir = opendir(*ff->ff_pfx? ff->ff_pfx: ".")) == (DIR *)0)
     {
 	j_free(ff->ff_pat);
 	j_free(ff->ff_pfx);
@@ -207,7 +209,7 @@ findlast(struct ffblk *ff)
 {
     if (!ff->ff_dir)
       return;
-    closedir(ff->ff_dir);
+    (void) closedir(ff->ff_dir);
     j_free(ff->ff_pat);
     j_free(ff->ff_pfx);
 }

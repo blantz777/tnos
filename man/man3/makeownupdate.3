@@ -1,0 +1,32 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "makeownupdate" 3 "23 June 1996" "c2man rspf.c" "TNOS Development Manual"
+.SH "NAME"
+makeownupdate \- This function creates our own routing update and returns it in an mbuf
+.SH "SYNOPSIS"
+.ft B
+struct mbuf *makeownupdate
+.br
+(
+.br
+	uint32 dest,
+.br
+	int new
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "uint32 dest"
+Address of a station that will get this update.
+.TP
+.B "int new"
+True if the sequence number should be incremented.
+.SH "DESCRIPTION"
+This function creates our own routing update and returns it in an mbuf.
+.SH "SEE ALSO"
+rspf_input(3),
+rspfmain(3),
+rspfarpupcall(3),
+rspfrouteupcall(3),
+rspfsuspect(3)

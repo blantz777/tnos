@@ -7,10 +7,7 @@
  * Mods by PA0GRI
  */
 #include "global.h"
-#ifdef UNIX
 #include <errno.h>
-#endif
-#include "config.h"
 #include "mbuf.h"
 #include "proc.h"
 #include "timer.h"
@@ -25,8 +22,11 @@
 #include "socket.h"
 #include "rspf.h"
 
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: rspf.c,v 1.13 1996/06/24 02:54:26 root Exp root $";
+#endif
+
 #ifdef RSPF
-extern struct route *rt_lookup __ARGS((int32 target));
 
 #ifdef	AX25
 extern struct lq *al_lookup __ARGS((struct iface *ifp,char *addr,int sort));
@@ -48,25 +48,25 @@ static int16 Envelopeid = 0;
 static int Nrspfproc = 0;
 static unsigned char Rspfsubseq = 0;
 static short Rspfseq = -32768L + 1;
-static char *findlowroute __ARGS((int32 addr,int *low,int add,int32 *resaddr,int *resbits));
+static char *findlowroute __ARGS((uint32 addr,int *low,int add,uint32 *resaddr,int *resbits));
 static void makeroutes __ARGS((void));
 static void partialupdate __ARGS((struct rspfrouter *rr,struct mbuf *bp));
-static struct rspfrouter *rr_lookup __ARGS((int32 addr));
-static void rr_delete __ARGS((int32 addr));
-static struct rspfiface *rtif_lookup __ARGS((int32 addr));
-static void rspfcsum __ARGS((struct mbuf **bpp,int32 dest));
-static void update_in __ARGS((struct mbuf *bp,int32 addr));
-static void node_in __ARGS((struct mbuf *bp,int32 addr,int full));
-static void sendonerspf __ARGS((int32 addr,int32 dest));
+static struct rspfrouter *rr_lookup __ARGS((uint32 addr));
+static void rr_delete __ARGS((uint32 addr));
+static struct rspfiface *rtif_lookup __ARGS((uint32 addr));
+static void rspfcsum __ARGS((struct mbuf **bpp,uint32 dest));
+static void update_in __ARGS((struct mbuf *bp,uint32 addr));
+static void node_in __ARGS((struct mbuf *bp,uint32 addr,int full));
+static void sendonerspf __ARGS((uint32 addr,uint32 dest));
 static void sendtoall __ARGS((struct mbuf *bp,int nodecnt,struct rspfiface *riface));
-static int sendupdate __ARGS((struct mbuf *bp,int nodecnt,int32 addr));
+static int sendupdate __ARGS((struct mbuf *bp,int nodecnt,uint32 addr));
 static int isnewer __ARGS((short a,short b));
 static void del_reasm __ARGS((struct rspfreasm *re));
 static void reasmtimeout __ARGS((void *t));
-static struct mbuf *rspfreasm __ARGS((struct mbuf *bp,struct rspfpacketh *rph,int32 addr));
+static struct mbuf *rspfreasm __ARGS((struct mbuf *bp,struct rspfpacketh *rph,uint32 addr));
 static struct mbuf *fragmenter __ARGS((struct mbuf *bp,int nodes,int16 mtu));
-static struct mbuf *makeadjupdate __ARGS((int32 addr,struct rspfrouter *rr));
-static void pushadj __ARGS((struct mbuf **bpp,int32 addr,int bits));
+static struct mbuf *makeadjupdate __ARGS((uint32 addr,struct rspfrouter *rr));
+static void pushadj __ARGS((struct mbuf **bpp,uint32 addr,int bits));
 static void sendrrh __ARGS((struct rspfiface *ri));
 static void sendrspf __ARGS((void));
 static void goodbadnews __ARGS((struct rspfadj *adj));
@@ -119,7 +119,7 @@ void *v1 OPTIONAL,*v2 OPTIONAL;
 	struct rspfiface *riface;
 	struct iface *iface;
 	struct route *rp;
-	int32 source;			/* Source address */
+	uint32 source;			/* Source address */
 	int cmd;
 	
 	for(;;) {
@@ -524,7 +524,7 @@ void *p, *v OPTIONAL;
  */
 void
 rspfarpupcall(addr,hardware,iface)
-int32 addr;			/* Address being added to ARP table */
+uint32 addr;			/* Address being added to ARP table */
 int16 hardware;			/* Hardware type */
 struct iface *iface;		/* Interface used, if known */
 {
@@ -583,9 +583,9 @@ struct iface *iface;		/* Interface used, if known */
 /* Called by "route add" command. */
 void
 rspfrouteupcall(addr,bits,gateway)
-int32 addr;			/* Address added to routing table */
+uint32 addr;			/* Address added to routing table */
 unsigned bits;			/* Significant bits in address */
-int32 gateway;			/* Address of gateway station */
+uint32 gateway;			/* Address of gateway station */
 {
     /* We are only interested in 32 bit specific routes that use a
      * gateway. Direct routes will be discovered anyway.
@@ -642,7 +642,7 @@ void *t OPTIONAL;
 static
 struct rspfiface *
 rtif_lookup(addr)
-int32 addr;
+uint32 addr;
 {
     struct rspfiface *riface;
     struct route *rp;
@@ -770,8 +770,8 @@ sendrspf()
 /* This function is used to answer "poll" messages */
 static void
 sendonerspf(addr,dest)
-int32 addr;	/* address of station whose routing update we will make */
-int32 dest;	/* address of station to send the update to */
+uint32 addr;	/* address of station whose routing update we will make */
+uint32 dest;	/* address of station to send the update to */
 {
     struct mbuf *bp;
     if(ismyaddr(addr)){
@@ -827,7 +827,7 @@ static int
 sendupdate(bp,nodecnt,addr)
 struct mbuf *bp;	/* Full packet, except for the packet header */
 int nodecnt;		/* Number of reporting nodes in the packet */
-int32 addr;		/* Station to send update to */
+uint32 addr;		/* Station to send update to */
 {
     struct rspfadj *adj;
     struct mbuf *tmp;
@@ -944,7 +944,7 @@ int16 mtu;	/* The maximum transmission unit */
 static void
 rspfcsum(bpp,dest)
 struct mbuf **bpp;
-int32 dest;
+uint32 dest;
 {
     struct pseudo_header ph;
     int16 thechecksum;
@@ -962,7 +962,7 @@ int32 dest;
 /* This function creates our own routing update and returns it in an mbuf */
 struct mbuf *
 makeownupdate(dest,new)
-int32 dest;		/* Address of a station that will get this update */
+uint32 dest;		/* Address of a station that will get this update */
 int new;		/* True if the sequence number should be incremented */
 {
     struct rspfadj *adj;
@@ -1124,7 +1124,7 @@ int new;		/* True if the sequence number should be incremented */
 static void
 pushadj(bpp,addr,bits)
 struct mbuf **bpp;
-int32 addr;
+uint32 addr;
 int bits;
 {
      if(bpp == NULLBUFP)
@@ -1145,7 +1145,7 @@ int bits;
  */
 static struct mbuf *
 makeadjupdate(addr,rr)
-int32 addr;
+uint32 addr;
 struct rspfrouter *rr;	/* pointer to stored routing entry, if known */
 {
     struct mbuf *tmp, *tmp2, *tmp3, *bp = NULLBUF;
@@ -1210,7 +1210,7 @@ static struct mbuf *
 rspfreasm(bp,rph,addr)
 struct mbuf *bp;	  /* Routing update packet without packet header */
 struct rspfpacketh *rph;  /* Packet header */
-int32 addr;		  /* Address of station we got the packet from */
+uint32 addr;		  /* Address of station we got the packet from */
 {
     union rspf rspf;
     struct rspfreasm *re, *rtmp;
@@ -1358,7 +1358,7 @@ void *t OPTIONAL;
 	    low = re->time;
     if(low){
 	/* KF8NH 1993.01.17: clock() on below line changed to secclock() */
-	set_timer(&Rspfreasmt,RSPF_RTIME*1000L - secclock() + low);
+	set_timer(&Rspfreasmt,(RSPF_RTIME - (secclock() - low))*1000L);
 	if(dur_timer(&Rspfreasmt) > 0) /* just to be safe */
 	    start_timer(&Rspfreasmt);
     }
@@ -1368,7 +1368,7 @@ void *t OPTIONAL;
 static void
 update_in(bp,addr)
 struct mbuf *bp;	/* Reassembled data packet, without packet header */
-int32 addr;		/* Senders address (in host order) */
+uint32 addr;		/* Senders address (in host order) */
 {
     struct rspfnodeh nodeh;
     struct rspflinkh linkh;
@@ -1455,7 +1455,7 @@ int32 addr;		/* Senders address (in host order) */
 static void
 node_in(bp,addr,full)
 struct mbuf *bp;	/* A single update, starting with the node header */
-int32 addr;		/* Address of station we got packet from */
+uint32 addr;		/* Address of station we got packet from */
 int full;		/* False if we got a partial update */
 {
     struct mbuf *tbp;
@@ -1536,7 +1536,7 @@ int full;		/* False if we got a partial update */
 /* Return the matching RSPF route entry for addr (in host order) */
 static struct rspfrouter *
 rr_lookup(addr)
-int32 addr;
+uint32 addr;
 {
     struct rspfrouter *rr;
     for(rr = Rspfrouters; rr != NULLRROUTER; rr = rr->next)
@@ -1549,7 +1549,7 @@ int32 addr;
 /* Delete the route entry for address addr */
 static void
 rr_delete(addr)
-int32 addr;
+uint32 addr;
 {
     struct rspfrouter *rr, *prev = NULLRROUTER;
     for(rr = Rspfrouters; rr != NULLRROUTER; prev = rr, rr = rr->next)
@@ -1577,7 +1577,7 @@ struct mbuf *bp;	/* data packet, starting with node header */
     struct rspfnodeh rnodeh;
     struct mbuf *wbp, *tbp, *tmp, *b;
     int adjcnt = 0, radjcnt, rlinkcnt = 0, bits, rbits, added = 0;
-    int32 addr, raddr;
+    uint32 addr, raddr;
 
     rlinkh.adjn = 0;
     rr->time = secclock();
@@ -1668,7 +1668,7 @@ makeroutes()
     struct route *rp, *rp2, *saved[HASHMOD];
     struct rspfadj *adj, *lowadj, *gateway;
     char *lowp, *r;
-    int32 lowaddr;
+    uint32 lowaddr;
     struct rspflinkh linkh;
     struct rspfrouter *rr, *rrprev;
 
@@ -1842,10 +1842,10 @@ makeroutes()
  */
 static char *
 findlowroute(addr,low,add,resaddr,resbits)
-int32 addr;			/* The node whose routes will be examined */
+uint32 addr;			/* The node whose routes will be examined */
 int *low;			/* Lowest cost so far */
 int add;			/* Cost of this node */
-int32 *resaddr;			/* Resulting route stored here */
+uint32 *resaddr;		/* Resulting route stored here */
 int *resbits;			/* Significant bits of resulting route */
 {
     struct mbuf *bp;

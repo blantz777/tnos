@@ -1,23 +1,19 @@
 /* Socket status display code
  * Copyright 1991 Phil Karn, KA9Q
  */
-#include <stdio.h>
+#include "global.h"
+#include "commands.h"
 #ifdef MSDOS
 #include <dos.h>
+#include "hardware.h"
 #endif
-#include "global.h"
-#include "config.h"
 #include "mbuf.h"
 #include "proc.h"
 #include "lzw.h"
-#include "usock.h"
-#include "socket.h"
-#include "ax25.h"
-#include "netrom.h"
-#include "tcp.h"
-#include "udp.h"
-#include "commands.h"
-#include "config.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: sockcmd.c,v 1.13 1996/07/15 03:52:39 root Exp root $";
+#endif
 
 /* Socket status display command */
 int
@@ -77,7 +73,7 @@ char const *cp;
 		(up->flag == SOCK_ASCII) ? "ascii" : "binary");
 	if (up->eol[0] != '\0')	{
 		tputs (" eol seq:");
-		for (i = 0; up->eol[i] != '\0' && i < (int)sizeof(up->eol); i++)
+		for (i = 0; i < (int)sizeof(up->eol) && up->eol[i] != '\0'; i++)
 			tprintf (" %02x", up->eol[i]);
 	}
 	tprintf ("  Since: %s", ctime (&up->created));
@@ -97,7 +93,7 @@ char const *cp;
 			st_tcp (up->cb.tcb);
 			break;
 		case TYPE_UDP:
-			st_udp (up->cb.udp, 0);
+			(void) st_udp (up->cb.udp, 0);
 			break;
 #ifdef	AX25
 		case TYPE_AX25I:
@@ -109,6 +105,8 @@ char const *cp;
 			donrdump (up->cb.nr4);
 			break;
 #endif
+		default:
+			break;
 	}
 #ifdef LZW
 	if (up->zout != NULLLZW)
@@ -185,7 +183,7 @@ int s;				/*socket to kick*/
 	if(up->cb.p == NULLCHAR)
 		close_s (s);
 	else
-		shutdown (s, 2);
+		(void) shutdown (s, 2);
 	return 0;
 }
 

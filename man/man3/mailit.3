@@ -1,0 +1,61 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "mailit" 3 "23 July 1996" "c2man smtpserv.c" "TNOS Development Manual"
+.SH "NAME"
+mailit \- General mailit function.
+.SH "SYNOPSIS"
+.ft B
+int mailit
+.br
+(
+.br
+	FILE *data,
+.br
+	const char *from,
+.br
+	struct list *tolist,
+.br
+	char *sender,
+.br
+	int enablehold,
+.br
+	char **destarea
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "FILE *data"
+Not Documented.
+.TP
+.B "const char *from"
+Not Documented.
+.TP
+.B "struct list *tolist"
+Not Documented.
+.TP
+.B "char *sender"
+Not Documented.
+.TP
+.B "int enablehold"
+Not Documented.
+.TP
+.B "char **destarea"
+Not Documented.
+.SH "DESCRIPTION"
+It takes a list of addresses which have already
+been verified and expanded for aliases. Base on the current mode the message
+is place in an mbox, the outbound smtp queue or the rqueue interface.
+.SH "SEE ALSO"
+smtp1(3),
+smtp0(3),
+statusCtl(3),
+updateCtl(3),
+updateFwd(3),
+ptime(3),
+validate_address(3),
+queuejob(3),
+addlist(3),
+expandalias(3),
+mailuser(3),
+mdaemon(3)

@@ -9,7 +9,7 @@
 +pop2serv.obj &
 +pop3serv.obj &
 +fingerd.obj &
-+mboxcmd.obj &
++pbbscmd.obj &
 +mailbox.obj &
 +mailbox2.obj &
 +mailfor.obj &
@@ -31,4 +31,9 @@
 +delegate.obj &
 +security.obj &
 +mbfilter.obj &
++http.obj &
++base64.obj &
++term.obj &
++xfwd.obj &
++reject.obj &
 +bid_wp.obj

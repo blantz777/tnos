@@ -1,0 +1,66 @@
+
+
+
+asy_attach(3)        TNOS Development Manual        asy_attach(3)
+
+
+NNAAMMEE
+       asy_attach - Attach a serial interface to the system
+
+SSYYNNOOPPSSIISS
+       iinntt aassyy__aattttaacchh
+       ((
+            iinntt aarrggcc,,
+            cchhaarr **aarrggvv[[]],,
+            vvooiidd **pp
+       ));;
+
+PPAARRAAMMEETTEERRSS
+       iinntt aarrggcc
+              Not Documented.
+
+       cchhaarr **aarrggvv[[]]
+              Not Documented.
+
+       vvooiidd **pp
+              Not Documented.
+
+DDEESSCCRRIIPPTTIIOONN
+       Argv[0]:   hardware  type,  must  be  "asy"  argv[1]:  I/O
+       address, e.g., "0x3f8" argv[2]: vector, e.g., "4"  In hex,
+       0x prefix optional.  Argv[3]: mode, may be: "slip" (point-
+       to-point SLIP) "ax25" (AX.25 frame format in SLIP for  raw
+       TNC)  "nrs" (NET/ROM format serial protocol) "ppp" (Point-
+       to-Point Protocol, RFC1171, RFC1172) "pkiss" (Polled  KISS
+       ala  G8BPQ) argv[4]: interface label, e.g., "Sl0" argv[5]:
+       receiver ring buffer size in bytes argv[6]: maximum trans-
+       mission  unit, bytes argv[7]: interface speed, e.g, "9600"
+       argv[8]: optional flags, use ppp command for  VJ  compres-
+       sion with PPP); (supressed by default).
+
+SSEEEE AALLSSOO
+       doasycomm(3)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+c2man asy.c                23 June 1996                         1
+
+

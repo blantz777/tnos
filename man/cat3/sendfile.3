@@ -1,0 +1,66 @@
+
+
+
+sendfile(3)          TNOS Development Manual          sendfile(3)
+
+
+NNAAMMEE
+       sendfile  -  Send  a  file (opened by caller) on a network
+       socket.
+
+SSYYNNOOPPSSIISS
+       lloonngg sseennddffiillee
+       ((
+            rreeggiisstteerr FFIILLEE **ffpp,,
+            rreeggiisstteerr iinntt ss,,
+            iinntt mmooddee,,
+            iinntt hhaasshh
+       ));;
+
+PPAARRAAMMEETTEERRSS
+       rreeggiisstteerr FFIILLEE **ffpp
+              File to be sent.
+
+       rreeggiisstteerr iinntt ss
+              Socket to be sent on.
+
+       iinntt mmooddee
+              Transfer mode.
+
+       iinntt hhaasshh
+              Print hash marks every BLKSIZE bytes.
+
+DDEESSCCRRIIPPTTIIOONN
+       Normal return: count of bytes sent Error  return:  -1  re-
+       written  by  KO4KS  to (1) reduce code size (2) all binary
+       compression.
+
+SSEEEE AALLSSOO
+       recvfile(3), isbinary(3), checksum(3), md5hash(3)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+c2man ftpsubr.c            6 July 1996                          1
+
+

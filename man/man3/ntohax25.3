@@ -1,0 +1,29 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "ntohax25" 3 "23 June 1996" "c2man ax25hdr.c" "TNOS Development Manual"
+.SH "NAME"
+ntohax25 \- Convert a network-format AX.
+.SH "SYNOPSIS"
+.ft B
+int ntohax25
+.br
+(
+.br
+	register struct ax25 *hdr,
+.br
+	struct mbuf **bpp
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "register struct ax25 *hdr"
+Output structure.
+.TP
+.B "struct mbuf **bpp"
+Not Documented.
+.SH "DESCRIPTION"
+25 header into a host format structure
+Return -1 if error, number of addresses if OK.
+.SH "SEE ALSO"
+htonax25(3)

@@ -1,0 +1,35 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "segmenter" 3 "20 July 1996" "c2man lapb.c" "TNOS Development Manual"
+.SH "NAME"
+segmenter \- New-style frame segmenter.
+.SH "SYNOPSIS"
+.ft B
+struct mbuf *segmenter
+.br
+(
+.br
+	struct mbuf *bp,
+.br
+	int16 ssize
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct mbuf *bp"
+Complete packet.
+.TP
+.B "int16 ssize"
+Max size of frame segments.
+.SH "DESCRIPTION"
+New-style frame segmenter.
+.SH "RETURNS"
+Queue of segmented fragments, or
+original packet if small enough.
+.SH "SEE ALSO"
+lapb_input(3),
+est_link(3),
+sendctl(3),
+lapb_output(3),
+lapbstate(3)

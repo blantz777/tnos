@@ -2,10 +2,8 @@
 /* OS- and machine-dependent stuff for asynch ports on OS-9
  * Copyright 1993 Brian A. Lantz, KO4KS
  */
-#include <stdio.h>
-#include <dos.h>
 #include "global.h"
-#include "config.h"
+#include <dos.h>
 #include "mbuf.h"
 #include "proc.h"
 #include "iface.h"
@@ -15,6 +13,10 @@
 #include "pc.h"
 #include <sgstat.h>
 #include <modes.h>
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: osk_asy.c,v 1.5 1996/06/22 18:20:37 root Exp root $";
+#endif
 
 extern int _gs_opt();
 extern void _ss_opt();

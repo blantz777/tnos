@@ -53,8 +53,8 @@
 
 /* Pseudo-header for TCP and UDP checksumming */
 struct pseudo_header {
-	int32 source;		/* IP source */
-	int32 dest;		/* IP destination */
+	uint32 source;		/* IP source */
+	uint32 dest;		/* IP destination */
 	char protocol;		/* Protocol */
 	int16 length;		/* Data field length */
 };
@@ -64,7 +64,7 @@ struct pseudo_header {
 struct mib_entry {
 	const char *name;
 	struct {
-		int32 integer;
+		uint32 integer;
 	} value;
 };
 

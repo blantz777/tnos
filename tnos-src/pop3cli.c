@@ -3,15 +3,12 @@
  *	partly based on a NNTP client design by Anders Klemets, SM0RGV
  *      and POP2 Client by Mike Stockett, WA7DYX, et alia.
  */
-#include <time.h>
-#include <string.h>
 #include "global.h"
 #ifdef POP3CLIENT
+#include <time.h>
 #include "timer.h"
 #include "proc.h"
 #include "netuser.h"
-#include "socket.h"
-#include "cmdparse.h"
 #include "files.h"
 #include "mailcli.h"
 #include "mailutil.h"
@@ -20,10 +17,15 @@
 #if defined(LZW)
 #include "lzw.h"
 extern int poplzw;
-extern int16 Lzwbits;
-extern int Lzwmode;
+#endif
+#ifdef MSDOS
+#include "hardware.h"
 #endif
  
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: pop3cli.c,v 1.11 1996/07/15 03:52:39 root Exp root $";
+#endif
 
 void
 pop3_job(unused,v1,p2)
@@ -61,7 +63,7 @@ int lzwmode, lzwbits;
 	fsocket.sin_port = IPPORT_POP3;
 
 	s = socket (AF_INET, SOCK_STREAM, 0);
-	sockmode (s, SOCK_ASCII);
+	(void) sockmode (s, SOCK_ASCII);
 
 	if (connect (s, (char *)&fsocket, SOCKSIZE) == -1) {
 		cp = sockerr (s);
@@ -85,7 +87,7 @@ int lzwmode, lzwbits;
 		strncpy (response, cp, sizeof (response));
 		strcat (response, np->password);
 		MD5Init (&mdContext);
-		MD5Update (&mdContext, response, strlen (response));
+		MD5Update (&mdContext, (unsigned char *) response, strlen (response));
 		MD5Final (&mdContext);
 		dp = mdContext.digest;
 		ep = dp + sizeof (mdContext.digest);
@@ -144,7 +146,7 @@ int lzwmode, lzwbits;
 		if (buf[0] == '-')
 			continue;
 
-		time (&t);
+		(void) time (&t);
 		fprintf (wfp, "From POP3@%s %s", np->hostname, ctime (&t));
 
 		if (recvmail (s, buf, TLINELEN, wfp, Mailtrace) == -1)
@@ -160,7 +162,7 @@ int lzwmode, lzwbits;
 	}
 
 	usputs (s,"QUIT\n");
-	mailresponse (s, buf, "QUIT");
+	(void) mailresponse (s, buf, "QUIT");
 
 	if (messages && Mailtrace) {
 		if (Mailquiet == 0)
@@ -174,7 +176,7 @@ quit:
 	log (s,"POP3 daemon exiting");
 	close_s (s);
 
-	if (wfp != NULLFILE)
+	if (wfp != NULLFILE)		/*lint !e644 */
 		fclose (wfp);
 	start_timer (&np->timer);
 }

@@ -5,8 +5,8 @@
 #include "commands.h"
 #include "socket.h"
 #include "session.h"
-#include <ctype.h>
-#include <time.h>
+#include "ctype.h"
+
 
 #define MSPHOUR (1000L*60L*60L)
 #define MSPDAY (1000L*60L*60L*24L)

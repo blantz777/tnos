@@ -1,0 +1,50 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "mailuser" 3 "23 July 1996" "c2man smtpserv.c" "TNOS Development Manual"
+.SH "NAME"
+mailuser \- send mail to a single user.
+.SH "SYNOPSIS"
+.ft B
+int mailuser
+.br
+(
+.br
+	FILE *data,
+.br
+	const char *from,
+.br
+	const char *to,
+.br
+	const char *origto
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "FILE *data"
+Not Documented.
+.TP
+.B "const char *from"
+Not Documented.
+.TP
+.B "const char *to"
+Not Documented.
+.TP
+.B "const char *origto"
+Not Documented.
+.SH "DESCRIPTION"
+Can be called from the ax25 mailbox or
+from the return mail function in the smtp client.
+.SH "SEE ALSO"
+smtp1(3),
+smtp0(3),
+statusCtl(3),
+updateCtl(3),
+updateFwd(3),
+mailit(3),
+ptime(3),
+validate_address(3),
+queuejob(3),
+addlist(3),
+expandalias(3),
+mdaemon(3)

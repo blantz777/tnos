@@ -7,56 +7,62 @@
  * Mods by PA0GRI
  * Copyright 1992 Gerard J van der Grinten, PA0GRI
  */
+#include "global.h"
+#include "ctype.h"
+#include "commands.h"
 #ifdef MSDOS
 #include <dos.h>
+#include "socket.h"
 #endif
-#include <ctype.h>
-#include "global.h"
 #include "timer.h"
 #include "mbuf.h"
 #include "netuser.h"
 #include "internet.h"
 #include "iface.h"
-#include "tcp.h"
-#include "cmdparse.h"
-#include "commands.h"
-#include "socket.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: tcpcmd.c,v 1.13 1996/07/19 00:46:20 root Exp root $";
+#endif
 
 #ifdef  TCPACCESS
-static int doaccess __ARGS((int argc,char *argv[],void *p));
-void addtaccess __ARGS((int32 target,unsigned int bits,int16 low,int16 high,int16 permit));
+static int doaccess __ARGS ((int argc, char *argv[], void *p));
+void addtaccess __ARGS ((uint32 target, unsigned int bits, int16 low, int16 high, int16 permit));
 #endif
-static int tcpirtt __ARGS((int argc,char *argv[],void *p));
-static int dotcpirtt __ARGS((int argc,char *argv[],void *p));
-static int tcpmss __ARGS((int argc,char *argv[],void *p));
-static int dotcpmss __ARGS((int argc,char *argv[],void *p));
-static int dortt __ARGS((int argc,char *argv[],void *p));
-static int dotcpclean __ARGS((int argc,char *argv[],void *p));
-static int dotcpkick __ARGS((int argc,char *argv[],void *p));
-static int dotcpreset __ARGS((int argc,char *argv[],void *p));
-static int dotcpretries __ARGS((int argc,char *argv[],void *p));
-static int tcpretries __ARGS((int argc,char *argv[],void *p));
-static int dotcpstat __ARGS((int argc,char *argv[],void *p));
-static int dotcpconnect __ARGS((int argc,char *argv[],void *p));
-static int dotcptimer __ARGS((int argc,char *argv[],void *p));
-static int tcptimer __ARGS((int argc,char *argv[],void *p));
-static int dotcptr __ARGS((int argc,char *argv[],void *p));
-static int dotcpwindow __ARGS((int argc,char *argv[],void *p));
-static int tcpwindow __ARGS((int argc,char *argv[],void *p));
-static int dotcpmaxwait __ARGS((int argc,char *argv[],void *p));
-static int tcpmaxwait __ARGS((int argc,char *argv[],void *p));
-static int dotcpsyndata __ARGS((int argc,char *argv[],void *p));
-static int tcpsyndata __ARGS((int argc,char *argv[],void *p));
-int dotcpview __ARGS((int argc,char *argv[],void *p));
-static int dotcpblimit __ARGS((int argc,char *argv[],void *p));
-static int tcpblimit __ARGS((int argc,char *argv[],void *p));
-void rxtx_data_compute __ARGS((struct tcb *tcb,int32 *sent,int32 *recvd));
-static int tstat __ARGS((int flag));
-static int tstat2 __ARGS((int flag));
+
+static int tcpirtt __ARGS ((int argc, char *argv[], void *p));
+static int dotcpirtt __ARGS ((int argc, char *argv[], void *p));
+static int tcpmss __ARGS ((int argc, char *argv[], void *p));
+static int dotcpmss __ARGS ((int argc, char *argv[], void *p));
+static int dortt __ARGS ((int argc, char *argv[], void *p));
+static int dotcpclean __ARGS ((int argc, char *argv[], void *p));
+static int dotcpkick __ARGS ((int argc, char *argv[], void *p));
+static int dotcpreset __ARGS ((int argc, char *argv[], void *p));
+static int dotcpretries __ARGS ((int argc, char *argv[], void *p));
+static int tcpretries __ARGS ((int argc, char *argv[], void *p));
+static int dotcpstat __ARGS ((int argc, char *argv[], void *p));
+static int dotcpconnect __ARGS ((int argc, char *argv[], void *p));
+static int dotcptimer __ARGS ((int argc, char *argv[], void *p));
+static int tcptimer __ARGS ((int argc, char *argv[], void *p));
+static int dotcptr __ARGS ((int argc, char *argv[], void *p));
+static int dotcpwindow __ARGS ((int argc, char *argv[], void *p));
+static int tcpwindow __ARGS ((int argc, char *argv[], void *p));
+static int dotcpmaxwait __ARGS ((int argc, char *argv[], void *p));
+static int tcpmaxwait __ARGS ((int argc, char *argv[], void *p));
+static int dotcpsyndata __ARGS ((int argc, char *argv[], void *p));
+static int tcpsyndata __ARGS ((int argc, char *argv[], void *p));
+int dotcpview __ARGS ((int argc, char *argv[], void *p));
+static int dotcpblimit __ARGS ((int argc, char *argv[], void *p));
+static int tcpblimit __ARGS ((int argc, char *argv[], void *p));
+void rxtx_data_compute __ARGS ((struct tcb * tcb, int32 * sent, int32 * recvd));
+static int tstat __ARGS ((int flag));
+static int tstat2 __ARGS ((int flag));
+
 #ifdef TCPACCESS
-struct rtaccess *TCPaccess = NULLACCESS; /* access list */
+struct rtaccess *TCPaccess = NULLACCESS;	/* access list */
 #endif
 extern int tcptimertype;
+extern long Tcp_maxwait;
+extern int Tcp_blimit;
 
 
 #ifdef CATALOG
@@ -118,20 +124,23 @@ static const char DFAR timertypesyntax[] = "use: tcp timertype [linear|exponenti
 static const char DFAR accesshdr[] = "IP Address      Mask  Low Port High Port State\n";
 static const char DFAR accesssyntax[] = " Format: tcp access <permit|deny|delete> <dest addr>[/<bits>] [lowport [highport]]\n";
 static const char DFAR notfound[] = "Not found.\n";
+
 #endif /* CATALOG */
 
-static const char DFAR tstat2hdr[] = 
+static const char DFAR tstat2hdr[] =
 #if !defined(TNOS_68K) && !defined(UNIX)
-	"&TCB Rcv-Q Snd-Q  Local socket           Remote socket          State\n";
+"&TCB Rcv-Q Snd-Q  Local socket           Remote socket          State\n";
 #else
-	"&TCB     Rcv-Q Snd-Q  Local socket           Remote socket          State\n";
+"&TCB     Rcv-Q Snd-Q  Local socket           Remote socket          State\n";
 #endif
-static const char DFAR tstat2fmt[] = 
+
+static const char DFAR tstat2fmt[] =
 #if !defined(TNOS_68K) && !defined(UNIX)
-	"%4.4x%6u%6u  ";
+"%4.4x%6u%6u  ";
 #else
-	"%-8.8lx%6u%6u  ";
+"%-8.8lx%6u%6u  ";
 #endif
+
 static const char DFAR str23[] = "%-23s";
 static const char DFAR tstatmib[] = "(%2u)%-20s%10lu";
 static const char DFAR str9lx[] = "%9lx";
@@ -153,111 +162,117 @@ static const char DFAR viewexp[] = "      Expired";
 
 
 /* TCP subcommand table */
-static struct cmds DFAR Tcpcmds[] = {
+static struct cmds DFAR Tcpcmds[] =
+{
 #ifdef  TCPACCESS
-	{ "access",	  doaccess,       0, 0,   NULLCHAR },
+	{ "access",		doaccess,	0, 0, NULLCHAR},
 #endif
-	{ "blimit",       dotcpblimit,    0, 0,   NULLCHAR },
-	{ "connections",  dotcpconnect,   0, 0,   NULLCHAR },
-	{ "clean",        dotcpclean,     0, 0,   NULLCHAR },
-	{ "irtt",         dotcpirtt,      0, 0,   NULLCHAR },
-	{ "kick",         dotcpkick,      0, 2,   "tcp kick <tcb>" },
-	{ "maxwait",      dotcpmaxwait,   0, 0,   NULLCHAR },
-	{ "mss",          dotcpmss,       0, 0,   NULLCHAR },
-	{ "reset",        dotcpreset,     0, 2,   "tcp reset <tcb>" },
-	{ "retries",      dotcpretries,   0, 0,   NULLCHAR },
-	{ "rtt",          dortt,       0, 3,   "tcp rtt <tcb> <val>" },
-	{ "status",       dotcpstat,      0, 0,   NULLCHAR },
-	{ "syndata",      dotcpsyndata,   0, 0,   NULLCHAR },
-	{ "timertype",    dotcptimer,     0, 0,   NULLCHAR },
-	{ "trace",        dotcptr,        0, 0,   NULLCHAR },
-	{ "view",         dotcpview,      0, 0,   NULLCHAR },
-	{ "window",       dotcpwindow,    0, 0,   NULLCHAR },
-	{ NULLCHAR,	  NULL,		  0, 0,	  NULLCHAR }
+	{ "blimit",		dotcpblimit,	0, 0, NULLCHAR},
+	{ "connections",	dotcpconnect,	0, 0, NULLCHAR},
+	{ "clean",		dotcpclean,	0, 0, NULLCHAR},
+	{ "irtt",		dotcpirtt,	0, 0, NULLCHAR},
+	{ "kick",		dotcpkick,	0, 2, "tcp kick <tcb>"},
+	{ "maxwait",		dotcpmaxwait,	0, 0, NULLCHAR},
+	{ "mss",		dotcpmss,	0, 0, NULLCHAR},
+	{ "reset",		dotcpreset,	0, 2, "tcp reset <tcb>"},
+	{ "retries",		dotcpretries,	0, 0, NULLCHAR},
+	{ "rtt",		dortt,		0, 3, "tcp rtt <tcb> <val>"},
+	{ "status",		dotcpstat,	0, 0, NULLCHAR},
+	{ "syndata",		dotcpsyndata,	0, 0, NULLCHAR},
+	{ "timertype",		dotcptimer,	0, 0, NULLCHAR},
+	{ "trace",		dotcptr,	0, 0, NULLCHAR},
+	{ "view",		dotcpview,	0, 0, NULLCHAR},
+	{ "window",		dotcpwindow,	0, 0, NULLCHAR},
+	{ NULLCHAR,		NULL,		0, 0, NULLCHAR}
 };
 
+
 int
-dotcp(argc,argv,p)
+dotcp (argc, argv, p)
 int argc;
 char *argv[];
 void *p;
 {
-	return subcmd(Tcpcmds,argc,argv,p);
+	return subcmd (Tcpcmds, argc, argv, p);
 }
+
+
 static int
-dotcptr(argc,argv,p)
+dotcptr (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
 {
-	return setbool(&Tcp_trace,tracingstr,argc,argv);
+	return setbool (&Tcp_trace, tracingstr, argc, argv);
 }
+
 
 /* Reset lingering FIN Wait 2 state connections */
 static int
-dotcpclean(argc,argv,p)
+dotcpclean (argc, argv, p)
 int argc OPTIONAL;
 char *argv[] OPTIONAL;
 void *p OPTIONAL;
 {
-    struct tcb *tcb;
+struct tcb *tcb;
 
-    for(tcb=Tcbs;tcb != NULLTCB;tcb = tcb->next){
-        if(tcb->state == TCP_FINWAIT2)	{
-           reset_tcp(tcb);
-	   tcb = Tcbs;	/* start at the top again */
+	for (tcb = Tcbs; tcb != NULLTCB; tcb = tcb->next) {
+		if (tcb->state == TCP_FINWAIT2) {
+			reset_tcp (tcb);
+			tcb = Tcbs;	/* start at the top again */
+		}
 	}
-    }
-    return 0;
+	return 0;
 }
-  
+
+
 /* Eliminate a TCP connection */
 static int
-dotcpreset(argc,argv,p)
+dotcpreset (argc, argv, p)
 int argc OPTIONAL;
 char *argv[];
 void *p OPTIONAL;
 {
-	register struct tcb *tcb;
-	
+register struct tcb *tcb;
+
 #ifndef TNOS_68K
-	tcb = MK_FP(htoi(argv[1]),8);
+	tcb = MK_FP (htoi (argv[1]), 8);
 #else
-	tcb = htoi(argv[1]);
+	tcb = htoi (argv[1]);
 #endif
-	if(!tcpval(tcb)){
-		tputs(Notval);
+	if (!tcpval (tcb)) {
+		tputs (Notval);
 		return 1;
 	}
-	reset_tcp(tcb);
+	reset_tcp (tcb);
 	return 0;
 }
 
+
 /* Set initial round trip time for new connections */
 static int
-tcpirtt(argc,argv,p)
+tcpirtt (argc, argv, p)
 int argc;
 char *argv[];
 void *p;
 {
-	return setlong((long *)p,irttstr,argc,argv);
+	return setlong ((long *) p, irttstr, argc, argv);
 }
 
+
 static int
-dotcpirtt(argc,argv,p)
+dotcpirtt (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
 {
-	struct tcp_rtt *tp;
+struct tcp_rtt *tp;
 
-	tcpirtt(argc,argv,(void *)&Tcp_irtt);
-	if(argc < 2){
-		for(tp = &Tcp_rtt[0];tp < &Tcp_rtt[RTTCACHE];tp++){
-			if(tp->addr != 0){
-				if(tprintf(irttdisp,
-				 inet_ntoa(tp->addr),
-				 tp->srtt,tp->mdev) == EOF)
+	(void) tcpirtt (argc, argv, (void *) &Tcp_irtt);
+	if (argc < 2) {
+		for (tp = &Tcp_rtt[0]; tp < &Tcp_rtt[RTTCACHE]; tp++) {
+			if (tp->addr != 0) {
+				if (tprintf (irttdisp, inet_ntoa (tp->addr), tp->srtt, tp->mdev) == EOF)
 					break;
 			}
 		}
@@ -265,223 +280,236 @@ void *p OPTIONAL;
 	return 0;
 }
 
+
 /* Set smoothed round trip time for specified TCB */
 static int
-dortt(argc,argv,p)
+dortt (argc, argv, p)
 int argc OPTIONAL;
 char *argv[];
 void *p OPTIONAL;
 {
-	register struct tcb *tcb;
+register struct tcb *tcb;
+
 #ifndef TNOS_68K
-	tcb = MK_FP(htoi(argv[1]),8);
+	tcb = MK_FP (htoi (argv[1]), 8);
 #else
-	tcb = htoi(argv[1]);
+	tcb = htoi (argv[1]);
 #endif
-	if(!tcpval(tcb)){
-		tputs(Notval);
+	if (!tcpval (tcb)) {
+		tputs (Notval);
 		return 1;
 	}
-	tcb->srtt = atol(argv[2]);
+	tcb->srtt = atol (argv[2]);
 	return 0;
 }
+
 
 /* Force a retransmission */
 static int
-dotcpkick(argc,argv,p)
+dotcpkick (argc, argv, p)
 int argc OPTIONAL;
 char *argv[];
 void *p OPTIONAL;
 {
-	register struct tcb *tcb;
+register struct tcb *tcb;
+
 #ifndef TNOS_68K
-	tcb = MK_FP(htoi(argv[1]),8);
+	tcb = MK_FP (htoi (argv[1]), 8);
 #else
-	tcb = htoi(argv[1]);
+	tcb = htoi (argv[1]);
 #endif
-	if(kick_tcp(tcb) == -1){
-		tputs(Notval);
+	if (kick_tcp (tcb) == -1) {
+		tputs (Notval);
 		return 1;
 	}
 	return 0;
 }
 
+
 /* Set default maximum segment size */
 static int
-tcpmss(argc,argv,p)
+tcpmss (argc, argv, p)
 int argc;
 char *argv[];
 void *p;
 {
-	return setshort((unsigned short *)p,mssstr,argc,argv);
+	return setshort ((unsigned short *) p, mssstr, argc, argv);
 }
 
+
 static int
-dotcpmss(argc,argv,p)
+dotcpmss (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
 {
-	return tcpmss(argc,argv,(void *)&Tcp_mss);
+	return tcpmss (argc, argv, (void *) &Tcp_mss);
 }
+
 
 /* Set default window size */
 static int
-tcpwindow(argc,argv,p)
+tcpwindow (argc, argv, p)
 int argc;
 char *argv[];
 void *p;
 {
-	return setshort((unsigned short *)p,windowstr,argc,argv);
+	return setshort ((unsigned short *) p, windowstr, argc, argv);
 }
 
+
 static int
-dotcpwindow(argc,argv,p)
+dotcpwindow (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
 {
-	return tcpwindow(argc,argv,(void *)&Tcp_window);
+	return tcpwindow (argc, argv, (void *) &Tcp_window);
 }
 
+
 static int
-tcpsyndata(argc,argv,p)
+tcpsyndata (argc, argv, p)
 int argc;
 char *argv[];
 void *p;
 {
-	return setbool((int *)p,syndatastr,argc,argv);
+	return setbool ((int *) p, syndatastr, argc, argv);
 }
 
+
 static int
-dotcpsyndata(argc,argv,p)
+dotcpsyndata (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
 {
-	return tcpsyndata(argc,argv,(void *)&Tcp_syndata);
+	return tcpsyndata (argc, argv, (void *) &Tcp_syndata);
 }
 
-extern int Tcp_retries;
 
 /* Set maximum number of backoffs before resetting the connection */
 static int
-tcpretries(argc,argv,p)
+tcpretries (argc, argv, p)
 int argc;
 char *argv[];
 void *p;
 {
-	return setint((int *)p,retriesstr,argc,argv);
+	return setint ((int *) p, retriesstr, argc, argv);
 }
 
+
 static int
-dotcpretries(argc,argv,p)
+dotcpretries (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
 {
-	return tcpretries(argc,argv,(void *)&Tcp_retries);
+	return tcpretries (argc, argv, (void *) &Tcp_retries);
 }
 
-extern long Tcp_maxwait;
-  
+
 /* Set maximum retry waittime in ms. */
 static int
-tcpmaxwait(argc,argv,p)
+tcpmaxwait (argc, argv, p)
 int argc;
 char *argv[];
 void *p;
 {
-    return setlong((long *)p,maxwaitstr,argc,argv);
+	return setlong ((long *) p, maxwaitstr, argc, argv);
 }
 
+
 static int
-dotcpmaxwait(argc,argv,p)
+dotcpmaxwait (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
 {
-    return tcpmaxwait(argc,argv,(void *)&Tcp_maxwait);
+	return tcpmaxwait (argc, argv, (void *) &Tcp_maxwait);
 }
-  
-extern int Tcp_blimit;
+
 
 /* Set backoff limit on the connection; from N1BEE */
 static int
-tcpblimit(argc,argv,p)
+tcpblimit (argc, argv, p)
 int argc;
 char *argv[];
 void *p;
 {
-    return setint((int *)p,backoffstr,argc,argv);
+	return setint ((int *) p, backoffstr, argc, argv);
 }
 
+
 static int
-dotcpblimit(argc,argv,p)
+dotcpblimit (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
 {
-    return tcpblimit(argc,argv,(void *)&Tcp_blimit);
+	return tcpblimit (argc, argv, (void *) &Tcp_blimit);
 }
-  
+
+
 /* Display status of TCBs */
 static int
-dotcpconnect(argc,argv,p)
+dotcpconnect (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
 {
 register struct tcb *tcb;
 
-	if(argc < 2)
-		tstat2(0);
+	if (argc < 2)
+		(void) tstat2 (0);
 	else {
-		if (toupper(argv[1][0])=='A')
-			tstat(1);
+		if (toupper (argv[1][0]) == 'A')
+			(void) tstat (1);
 		else {
 #ifndef TNOS_68K
-			tcb = MK_FP(htoi(argv[1]),8);
+			tcb = MK_FP (htoi (argv[1]), 8);
 #else
-			tcb = htoi(argv[1]);
+			tcb = htoi (argv[1]);
 #endif
-			if(!tcpval(tcb))
-				tputs(Notval);
+			if (!tcpval (tcb))
+				tputs (Notval);
 			else
-				st_tcp(tcb);
+				st_tcp (tcb);
 		}
 	}
 	return 0;
 }
+
 
 /* Display status of TCBs with MIB info*/
 static int
-dotcpstat(argc,argv,p)
+dotcpstat (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
 {
 register struct tcb *tcb;
 
-	if(argc < 2)
-		tstat(0);
+	if (argc < 2)
+		(void) tstat (0);
 	else {
-		if (toupper(argv[1][0])=='A')
-			tstat(1);
+		if (toupper (argv[1][0]) == 'A')
+			(void) tstat (1);
 		else {
 #ifndef TNOS_68K
-			tcb = MK_FP(htoi(argv[1]),8);
+			tcb = MK_FP (htoi (argv[1]), 8);
 #else
-			tcb = htoi(argv[1]);
+			tcb = htoi (argv[1]);
 #endif
-			if(!tcpval(tcb))
-				tputs(Notval);
+			if (!tcpval (tcb))
+				tputs (Notval);
 			else
-				st_tcp(tcb);
+				st_tcp (tcb);
 		}
 	}
 	return 0;
 }
+
 
 /* Dump TCP stats and summary of all TCBs
  *     &TCB Rcv-Q Snd-Q  Local socket           Remote socket          State
@@ -491,21 +519,21 @@ register struct tcb *tcb;
  *     123456       0     0  xxx.xxx.xxx.xxx:xxxxx  xxx.xxx.xxx.xxx:xxxxx  Established
  */
 static int
-tstat2(int flag)
+tstat2 (int flag)
 {
 register struct tcb *tcb;
 
-    tputs(tstat2hdr);
-	for(tcb=Tcbs;tcb != NULLTCB;tcb = tcb->next){
-		if(tcb->state == TCP_LISTEN && !flag)
+	tputs (tstat2hdr);
+	for (tcb = Tcbs; tcb != NULLTCB; tcb = tcb->next) {
+		if (tcb->state == TCP_LISTEN && !flag)
 			continue;
-		tprintf(tstat2fmt, FP_SEG(tcb),tcb->rcvcnt,tcb->sndcnt);
-		tprintf(str23,pinet(&tcb->conn.local));
-		tprintf(str23,pinet(&tcb->conn.remote));
-		tprintf("%-s",Tcpstates[(int)tcb->state]);
-		if(tcb->state == TCP_LISTEN && tcb->flags.clone)
-			tputs(" (S)");
-		if(tputc('\n') == EOF)
+		tprintf (tstat2fmt, FP_SEG (tcb), tcb->rcvcnt, tcb->sndcnt);
+		tprintf (str23, pinet (&tcb->conn.local));
+		tprintf (str23, pinet (&tcb->conn.remote));
+		tprintf ("%-s", Tcpstates[(int) tcb->state]);
+		if (tcb->state == TCP_LISTEN && tcb->flags.clone)
+			tputs (" (S)");
+		if (tputc ('\n') == EOF)
 			return 0;
 	}
 	return 0;
@@ -513,341 +541,355 @@ register struct tcb *tcb;
 
 
 static int
-tstat(int flag)
+tstat (int flag)
 {
 register int i;
 int j;
 
-	for(j=i=1;i<=NUMTCPMIB;i++){
-		if(Tcp_mib[i].name == NULLCHAR)
+	for (j = i = 1; i <= NUMTCPMIB; i++) {
+		if (Tcp_mib[i].name == NULLCHAR)
 			continue;
-		tprintf(tstatmib,i,Tcp_mib[i].name,
-		 Tcp_mib[i].value.integer);
-		if(j++ % 2)
-			tputs(spaces5);
+		tprintf (tstatmib, i, Tcp_mib[i].name,
+			 Tcp_mib[i].value.integer);
+		if (j++ % 2)
+			tputs (spaces5);
 		else
-			tputc('\n');
+			tputc ('\n');
 	}
-	if((j % 2) == 0)
-		tputc('\n');
+	if ((j % 2) == 0)
+		tputc ('\n');
 
-	return (tstat2(flag));
+	return (tstat2 (flag));
 }
 
 
 /* Dump a TCP control block in detail */
 void
-st_tcp(tcb)
+st_tcp (tcb)
 struct tcb *tcb;
 {
-	int32 sent,recvd;
+int32 sent, recvd;
 
-	if(tcb == NULLTCB)
+	if (tcb == NULLTCB)
 		return;
 
-	rxtx_data_compute(tcb,&sent,&recvd);
+	rxtx_data_compute (tcb, &sent, &recvd);
 
-	tprintf("Local: %s",pinet(&tcb->conn.local));
-	tprintf(" Remote: %s",pinet(&tcb->conn.remote));
-	tprintf(" State: %s\n",Tcpstates[(int)tcb->state]);
-	tputs(cbheader);
-	tprintf(str9lx,tcb->iss);
-	tprintf(str9lx,tcb->snd.una);
-	tprintf(str9lx,tcb->snd.nxt);
-	tprintf("%7lu",tcb->resent);
-	tprintf(str6u,tcb->cwind);
-	tprintf(str6u,tcb->ssthresh);
-	tprintf(str6u,tcb->snd.wnd);
-	tprintf("%5u",tcb->mss);
-	tprintf(str6u,tcb->sndcnt);
-	tprintf("%11lu\n",sent);
+	tprintf ("Local: %s", pinet (&tcb->conn.local));
+	tprintf (" Remote: %s", pinet (&tcb->conn.remote));
+	tprintf (" State: %s\n", Tcpstates[(int) tcb->state]);
+	tputs (cbheader);
+	tprintf (str9lx, tcb->iss);
+	tprintf (str9lx, tcb->snd.una);
+	tprintf (str9lx, tcb->snd.nxt);
+	tprintf ("%7lu", tcb->resent);
+	tprintf (str6u, tcb->cwind);
+	tprintf (str6u, tcb->ssthresh);
+	tprintf (str6u, tcb->snd.wnd);
+	tprintf ("%5u", tcb->mss);
+	tprintf (str6u, tcb->sndcnt);
+	tprintf ("%11lu\n", sent);
 
-	tputs("Recv:");
-	tprintf(str9lx,tcb->irs);
-	tputs("         ");
-	tprintf(str9lx,tcb->rcv.nxt);
-	tprintf("%7lu",tcb->rerecv);
-	tputs(spaces6);
-	tputs(spaces6);
-	tprintf(str6u,tcb->rcv.wnd);
-	tputs(spaces5);
-	tprintf(str6u,tcb->rcvcnt);
-	tprintf("%11lu\n",recvd);
+	tputs ("Recv:");
+	tprintf (str9lx, tcb->irs);
+	tputs ("         ");
+	tprintf (str9lx, tcb->rcv.nxt);
+	tprintf ("%7lu", tcb->rerecv);
+	tputs (spaces6);
+	tputs (spaces6);
+	tprintf (str6u, tcb->rcv.wnd);
+	tputs (spaces5);
+	tprintf (str6u, tcb->rcvcnt);
+	tprintf ("%11lu\n", recvd);
 
-	if(tcb->reseq != (struct reseq *)NULL){
+	if (tcb->reseq != (struct reseq *) NULL) {
 		register struct reseq *rp;
 
-		tputs(reassembly);
-		for(rp = tcb->reseq;rp != (struct reseq *)NULL; rp = rp->next){
-			if(tprintf(reassstr, rp->seg.seq,rp->length) == EOF)
+		tputs (reassembly);
+		for (rp = tcb->reseq; rp != (struct reseq *) NULL; rp = rp->next) {
+			if (tprintf (reassstr, rp->seg.seq, rp->length) == EOF)
 				return;
 		}
 	}
-	if(tcb->backoff > 0)
-		tprintf(backoffval,tcb->backoff);
-	if(tcb->flags.retran)
-		tputs(retrying);
-	switch(tcb->timer.state){
-	case TIMER_STOP:
-		tputs(timerstopped);
-		break;
-	case TIMER_RUN:
-		tprintf(timerrunning,
-		 (long)read_timer(&tcb->timer),
-		 (long)dur_timer(&tcb->timer));
-		break;
-	case TIMER_EXPIRE:
-		tputs(timerexp);
+	if (tcb->backoff > 0)
+		tprintf (backoffval, tcb->backoff);
+	if (tcb->flags.retran)
+		tputs (retrying);
+	switch (tcb->timer.state) {
+		case TIMER_STOP:
+			tputs (timerstopped);
+			break;
+		case TIMER_RUN:
+			tprintf (timerrunning,
+				 (long) read_timer (&tcb->timer),
+				 (long) dur_timer (&tcb->timer));
+			break;
+		case TIMER_EXPIRE:
+			tputs (timerexp);
+			break;
+		default:
+			break;
 	}
-	tprintf(rttval,tcb->srtt,tcb->mdev);
+	tprintf (rttval, tcb->srtt, tcb->mdev);
 }
 
+
 void
-rxtx_data_compute(tcb,sent,recvd)
+rxtx_data_compute (tcb, sent, recvd)
 struct tcb *tcb;
 int32 *sent;
 int32 *recvd;
 {
 
 	/* Compute total data sent and received; take out SYN and FIN */
-	*sent = tcb->snd.una - tcb->iss;        /* Acknowledged data only */
+	*sent = tcb->snd.una - tcb->iss;	/* Acknowledged data only */
 	*recvd = tcb->rcv.nxt - tcb->irs;
-	switch(tcb->state){
-	case TCP_LISTEN:
-	case TCP_SYN_SENT:      /* Nothing received or acked yet */
-		*sent = *recvd = 0;     
-		break;
-	case TCP_SYN_RECEIVED:
-		(*recvd)--;     /* Got SYN, no data acked yet */
-		*sent = 0;
-		break;
-	case TCP_ESTABLISHED:   /* Got and sent SYN */
-	case TCP_FINWAIT1:      /* FIN not acked yet */
-		(*sent)--;
-		(*recvd)--;
-		break;
-	case TCP_FINWAIT2:      /* Our SYN and FIN both acked */
-		*sent -= 2;
-		(*recvd)--;
-		break;
-	case TCP_CLOSE_WAIT:    /* Got SYN and FIN, our FIN not yet acked */
-	case TCP_CLOSING:
-	case TCP_LAST_ACK:
-		(*sent)--;
-		*recvd -= 2;
-		break;
-	case TCP_TIME_WAIT:     /* Sent and received SYN/FIN, all acked */
-		*sent -= 2;
-		*recvd -= 2;
-		break;
+	switch (tcb->state) {
+		case TCP_LISTEN:
+		case TCP_SYN_SENT:	/* Nothing received or acked yet */
+			*sent = *recvd = 0;
+			break;
+		case TCP_SYN_RECEIVED:
+			(*recvd)--;	/* Got SYN, no data acked yet */
+			*sent = 0;
+			break;
+		case TCP_ESTABLISHED:	/* Got and sent SYN */
+		case TCP_FINWAIT1:	/* FIN not acked yet */
+			(*sent)--;
+			(*recvd)--;
+			break;
+		case TCP_FINWAIT2:	/* Our SYN and FIN both acked */
+			*sent -= 2;
+			(*recvd)--;
+			break;
+		case TCP_CLOSE_WAIT:	/* Got SYN and FIN, our FIN not yet acked */
+		case TCP_CLOSING:
+		case TCP_LAST_ACK:
+			(*sent)--;
+			*recvd -= 2;
+			break;
+		case TCP_TIME_WAIT:	/* Sent and received SYN/FIN, all acked */
+			*sent -= 2;
+			*recvd -= 2;
+			break;
+		default:
+			break;
 	}
 }
+
 
 /* TCP View Command - D. Crompton 1/92 */
 /* Modified for sorted display and     */
 /* two views - tcp view b|t - 3/92     */
 
 int
-dotcpview(argc,argv,p)
+dotcpview (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
-
 {
-	register struct tcb *tcb;
-	int32 sent,recvd;
-	int i,j,k=0,vtype;
-	char temp[80];
-	char *buf;
+register struct tcb *tcb;
+int32 sent, recvd;
+int i, j, k = 0, vtype;
+char temp[80];
+char *buf, *cp;
 
-    if(argc == 1)
-        vtype = 1;
-    else {
-        switch (argv[1][0]) {
-            case 'b':  vtype=1;
-			   break;
-            case 't':  vtype=0;
-			   break;
-            default:   tputs(viewsyntax);
-			   return 0;
-        }
-    }
-	
-	for(tcb=Tcbs,i=0;tcb != NULLTCB;tcb = tcb->next){
-		if(tcb->state == TCP_LISTEN)
+	if (argc == 1)
+		vtype = 1;
+	else {
+		switch (argv[1][0]) {
+			case 'b':
+				vtype = 1;
+				break;
+			case 't':
+				vtype = 0;
+				break;
+			default:
+				tputs (viewsyntax);
+				return 0;
+		}
+	}
+
+	for (tcb = Tcbs, i = 0; tcb != NULLTCB; tcb = tcb->next) {
+		if (tcb->state == TCP_LISTEN)
 			continue;
 		i++;
 	}
-	
-	if (i) {
-	 buf=mallocw((unsigned)(i*80));
 
-	 if (vtype) {
-	  tputs(viewhdr1);
-	 } else {
-	  tputs(viewhdr2);
-	 }                                                                     
-	 for(tcb=Tcbs,j=0;tcb != NULLTCB;tcb = tcb->next){
-		if(tcb->state == TCP_LISTEN)
-			continue;
-		 
-		strcpy(temp,pinet(&tcb->conn.remote));
-		strcat(temp,strstr(pinet(&tcb->conn.local),":"));
-		strcat(temp,"/");
-		strcat(temp,Tcpstates[(int)tcb->state]);
-		temp[37]=0;
-		k=SPRINTF((&buf[j],"%-37s",temp));
-		sprintf(temp,"%8lx",ptol(tcb));
-		temp[4]=0;
-		k+=SPRINTF((&buf[j+k]," %4s",temp));
-		if (vtype) {
-		  rxtx_data_compute(tcb,&sent,&recvd);
-		  k+=SPRINTF((&buf[j+k],"%10lu ",sent));
-		  k+=SPRINTF((&buf[j+k],"%7lu ",tcb->resent));
-		  k+=SPRINTF((&buf[j+k],"%10lu ",recvd));
-		  sprintf(&buf[j+k],"%7lu",tcb->rerecv);
-		} else {
-		  k+=SPRINTF((&buf[j+k]," %4u",tcb->backoff));
-		  if(tcb->flags.retran)
-		      k+=SPRINTF((&buf[j+k],viewretrystr));
-		  else
-		      k+=SPRINTF((&buf[j+k],viewtrystr));
-		  switch(tcb->timer.state) {
-		       case TIMER_STOP:
-			    k+=SPRINTF((&buf[j+k],viewstopped));
-			    break;
-		       case TIMER_RUN:
-			    k+=SPRINTF((&buf[j+k],viewrun));
-			    if ((long)dur_timer(&tcb->timer)<10000) {
-			      k+=SPRINTF((&buf[j+k],"%ld/%ld)ms",
-			       (long)read_timer(&tcb->timer),
-			       (long)dur_timer(&tcb->timer)));
-			    } else {
-			    if (((long)read_timer(&tcb->timer)/1000)>9999) {
-			      k+=SPRINTF((&buf[j+k],view9999));
-			    } else {
-			      k+=SPRINTF((&buf[j+k],"%ld/%ld)s",
-			       (long)read_timer(&tcb->timer)/1000,
-			       (long)dur_timer(&tcb->timer)/1000));
-			     }
-			    }
-			    break;
-		       case TIMER_EXPIRE:
-			    k+=SPRINTF((&buf[j+k],viewexp));
-		  }
-		  for (;k<73;k++)
-		       buf[j+k]=' ';
-		  if ((tcb->srtt)<10000) {
-		      sprintf(&buf[j+73],"%4ldms",tcb->srtt);
-		  } else {
-		  if ((tcb->srtt/1000)>9999) {
-		      sprintf(&buf[j+73],">9999s");
-		  } else {
-		      sprintf(&buf[j+73],"%4lds",tcb->srtt/1000);
-		   }
-		  }
-		 }
-		 j+=80;
+	if (i) {
+		buf = mallocw ((unsigned) (i * 80));
+
+		if (vtype)
+			tputs (viewhdr1);
+		else
+			tputs (viewhdr2);
+
+		for (tcb = Tcbs, j = 0; tcb != NULLTCB; tcb = tcb->next) {
+			if (tcb->state == TCP_LISTEN)
+				continue;
+
+			strcpy (temp, pinet (&tcb->conn.remote));
+			cp = strstr (pinet (&tcb->conn.local), ":");
+			if (cp)
+				strcat (temp, cp);
+			strcat (temp, "/");
+			strcat (temp, Tcpstates[(int) tcb->state]);
+			temp[37] = 0;
+			k = SPRINTF ((&buf[j], "%-37s", temp));
+			sprintf (temp, "%8lx", ptol (tcb));
+			temp[4] = 0;
+			k += SPRINTF ((&buf[j + k], " %4s", temp));
+			if (vtype) {
+				rxtx_data_compute (tcb, &sent, &recvd);
+				k += SPRINTF ((&buf[j + k], "%10lu ", sent));
+				k += SPRINTF ((&buf[j + k], "%7lu ", tcb->resent));
+				k += SPRINTF ((&buf[j + k], "%10lu ", recvd));
+				sprintf (&buf[j + k], "%7lu", tcb->rerecv);
+			} else {
+				k += SPRINTF ((&buf[j + k], " %4u", tcb->backoff));
+				if (tcb->flags.retran)
+					k += SPRINTF ((&buf[j + k], viewretrystr));
+				else
+					k += SPRINTF ((&buf[j + k], viewtrystr));
+				switch (tcb->timer.state) {
+					case TIMER_STOP:
+						k += SPRINTF ((&buf[j + k], viewstopped));
+						break;
+					case TIMER_RUN:
+						k += SPRINTF ((&buf[j + k], viewrun));
+						if ((long) dur_timer (&tcb->timer) < 10000) {
+							k += SPRINTF ((&buf[j + k], "%ld/%ld)ms",
+								       (long) read_timer (&tcb->timer),
+								       (long) dur_timer (&tcb->timer)));
+						} else {
+							if (((long) read_timer (&tcb->timer) / 1000) > 9999) {
+								k += SPRINTF ((&buf[j + k], view9999));
+							} else {
+								k += SPRINTF ((&buf[j + k], "%ld/%ld)s",
+									       (long) read_timer (&tcb->timer) / 1000,
+									       (long) dur_timer (&tcb->timer) / 1000));
+							}
+						}
+						break;
+					case TIMER_EXPIRE:
+						k += SPRINTF ((&buf[j + k], viewexp));
+						break;
+					default:
+						break;
+				}
+				for (; k < 73; k++)
+					buf[j + k] = ' ';
+				if ((tcb->srtt) < 10000)
+					sprintf (&buf[j + 73], "%4ldms", tcb->srtt);
+				else {
+					if ((tcb->srtt / 1000) > 9999) {
+						sprintf (&buf[j + 73], ">9999s");
+					} else {
+						sprintf (&buf[j + 73], "%4lds", tcb->srtt / 1000);
+					}
+				}
+			}
+			j += 80;
 		}
 
-		qsort(buf,(size_t)i,80,(int (*)__ARGS((const void *, const void *)))strcmp);
-		for (j=0,k=0;j<i;j++,k+=80) {
-			tputs(&buf[k]);
-			if(tputc('\n') == EOF)
+		qsort (buf, (size_t) i, 80, (int (*)__ARGS ((const void *, const void *))) strcmp);
+		for (j = 0, k = 0; j < i; j++, k += 80) {
+			tputs (&buf[k]);
+			if (tputc ('\n') == EOF)
 				return 0;
 		}
-	    free(buf);
-	  }
+		free (buf);
+	}
 	return 0;
 }
 
+
 /* tcp timers type - linear v exponential */
 static int
-tcptimer(argc,argv,p)
-int argc ;
-char *argv[] ;
-void *p ;
+tcptimer (argc, argv, p)
+int argc;
+char *argv[];
+void *p;
 {
 	if (argc < 2) {
-		tprintf(timeris, *(int *)p  ? linearstr : exponentialstr ) ;
-		return 0 ;
+		tprintf (timeris, *(int *) p ? linearstr : exponentialstr);
+		return 0;
 	}
-	
 	switch (argv[1][0]) {
 		case 'l':
 		case 'L':
-			*(int *)p = 1 ;
-			break ;
+			*(int *) p = 1;
+			break;
 		case 'e':
 		case 'E':
-			*(int *)p = 0 ;
-			break ;
+			*(int *) p = 0;
+			break;
 		default:
-			tputs(timertypesyntax) ;
-			return -1 ;
+			tputs (timertypesyntax);
+			return -1;
 	}
 
-	return 0 ;
+	return 0;
 }
 
+
 static int
-dotcptimer(argc,argv,p)
-int argc ;
-char *argv[] ;
-void *p OPTIONAL;
-{
-  
-    return tcptimer(argc,argv,(void *)&tcptimertype);
-}
-  
-#ifdef  TCPACCESS
-static int
-doaccess(argc,argv,p)
+dotcptimer (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
 {
-	int32 target;
-	unsigned bits;
-	char *bitp;
-	int16 lport,hport,state;
-	char const *cp; /* for printing the table */
-	struct rtaccess *tpacc;
-	struct rtaccess *head;
-	struct rtaccess *prev;
 
-	if(argc == 1){ /* print out the table */
-		tputs(accesshdr);
-		for(tpacc = TCPaccess;tpacc != NULLACCESS;tpacc = tpacc->nxtbits){
-			if(tpacc->target != 0)
-				cp = inet_ntoa(tpacc->target);
+	return tcptimer (argc, argv, (void *) &tcptimertype);
+}
+
+
+#ifdef  TCPACCESS
+static int
+doaccess (argc, argv, p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+uint32 target;
+unsigned bits;
+char *bitp;
+int16 lport, hport, state;
+char const *cp;		/* for printing the table */
+struct rtaccess *tpacc;
+struct rtaccess *head;
+struct rtaccess *prev;
+
+	if (argc == 1) {	/* print out the table */
+		tputs (accesshdr);
+		for (tpacc = TCPaccess; tpacc != NULLACCESS; tpacc = tpacc->nxtbits) {
+			if (tpacc->target != 0)
+				cp = inet_ntoa (tpacc->target);
 			else
 				cp = allstr;
-			tprintf("%-16s",cp);
-			tprintf("%4u ",tpacc->bits);
-			tprintf("%9u",tpacc->lowport);
-			tprintf("%10u ",tpacc->highport);
-			if(tpacc->status)
+			tprintf ("%-16s", cp);
+			tprintf ("%4u ", tpacc->bits);
+			tprintf ("%9u", tpacc->lowport);
+			tprintf ("%10u ", tpacc->highport);
+			if (tpacc->status)
 				cp = denystr;
 			else
 				cp = permitstr;
-			tprintf("%-6s\n",cp);
+			tprintf ("%-6s\n", cp);
 		}
 		return 0;
 	}
-
-	if(strcmp(argv[1],permitstr) == 0){
+	if (strcmp (argv[1], permitstr) == 0)
 		state = 0;
-	} else {
-		if((strcmp(argv[1],"deny") == 0)
-		|| (strcmp(argv[1],"delete") == 0)){
-			state = (int16)-1;
-		} else {
-			tputs(accesssyntax);
+	else {
+		if ((strcmp (argv[1], "deny") == 0) || (strcmp (argv[1], "delete") == 0))
+			state = (int16) - 1;
+		else {
+			tputs (accesssyntax);
 			return 1;
 		}
 	}
-	if(strcmp(argv[2],allstr) == 0){
+	if (strcmp (argv[2], allstr) == 0) {
 		target = 0;
 		bits = 0;
 	} else {
@@ -855,81 +897,80 @@ void *p OPTIONAL;
 		 * a length field, (e.g., 128.96/16) get it;
 		 * otherwise assume a full 32-bit address
 		 */
-		if((bitp = strchr(argv[2],'/')) != NULLCHAR){
+		if ((bitp = strchr (argv[2], '/')) != NULLCHAR) {
 			/* Terminate address token for resolve() call */
 			*bitp++ = '\0';
-			bits = atoi(bitp);
+			bits = (unsigned) atoi (bitp);
 		} else
 			bits = 32;
 
-		if((target = resolve(argv[2])) == 0){
-			tprintf(Badhost,argv[2]);
+		if ((target = resolve (argv[2])) == 0) {
+			tprintf (Badhost, argv[2]);
 			return 1;
 		}
 	}
 
-	if(argc > 3){
-		if(strcmp(argv[3],allstr) == 0){
+	if (argc > 3) {
+		if (strcmp (argv[3], allstr) == 0) {
 			lport = 1;
 			hport = 65534L;
 		} else {
-			lport = atoi(argv[3]);
+			lport = (int16) atoi (argv[3]);
 			hport = lport;
 		}
 	} else {
 		lport = 0;
 		hport = 0;
 	}
-	if(argc > 4)
-		hport = atoi(argv[4]);
+	if (argc > 4)
+		hport = (int16) atoi (argv[4]);
 
-	if(strcmp(argv[1],deletestr) == 0){
+	if (strcmp (argv[1], deletestr) == 0) {
 		prev = NULLACCESS;
 		head = tpacc = TCPaccess;
-		while(tpacc != NULLACCESS){
+		while (tpacc != NULLACCESS) {
 			head = tpacc;
 			tpacc = tpacc->nxtbits;
-			if((head->target == target) &&
-			   (head->bits == bits)     &&
-			   (head->lowport == lport) &&
-			   (head->highport == hport)) { /*match*/
-
-
+			if ((head->target == target) && (head->bits == bits) &&
+			    (head->lowport == lport) && (head->highport == hport)) {	/*match*/
 				/*now delete. watch for special cases*/
-				if(head == TCPaccess) /* first in chain */
+				if (head == TCPaccess)	/* first in chain */
 					TCPaccess = head->nxtbits;
-				else
-					/*
-					  sanity check: we cant get here with
-					  prev == NULLACCESS !!
-					 */
-					prev->nxtbits = tpacc;
-				free(head);
+				else	{
+					/* sanity check: we cant get here with prev == NULLACCESS !! */
+					if (prev)
+						prev->nxtbits = tpacc;
+				}
+				free (head);
 				return 0;
 			}
 			prev = head;
 		}
-		tputs(notfound);
+		tputs (notfound);
 		return 1;
 	}
 	/* add the access */
-	addtaccess(target,bits,lport,hport,state);
+	addtaccess (target, bits, lport, hport, state);
 	return 0;
 }
+
+
+/*lint -esym(18,addtaccess) */
 /* add an entry to the access control list */
 /* not a lot of error checking 8-) */
 void
-addtaccess(target,bits,low,high,permit)
-int32 target;           /* Target IP address prefix */
-unsigned int bits;      /* Size of target address prefix in bits (0-32) */
+addtaccess (target, bits, low, high, permit)
+uint32 target;			/* Target IP address prefix */
+unsigned int bits;		/* Size of target address prefix in bits (0-32) */
 int16 low;
 int16 high;
 int16 permit;
 {
-	struct rtaccess *tpacc; /*temporary*/
-	struct rtaccess *holder; /*for the new record*/
+struct rtaccess *tpacc;		/*temporary*/
+struct rtaccess *holder;	/*for the new record*/
 
-	holder = (struct rtaccess *)callocw(1,sizeof(struct rtaccess));
+	holder = (struct rtaccess *) callocw (1, sizeof (struct rtaccess));
+
 	holder->nxtiface = NULLACCESS;
 	holder->nxtbits = NULLACCESS;
 	holder->target = target;
@@ -937,128 +978,163 @@ int16 permit;
 	holder->lowport = low;
 	holder->highport = high;
 	holder->status = permit;
-	if((tpacc = TCPaccess) == NULLACCESS){
+	if ((tpacc = TCPaccess) == NULLACCESS)
 		TCPaccess = holder;
-	} else {
-		while(tpacc->nxtbits != NULLACCESS)
+	else {
+		while (tpacc->nxtbits != NULLACCESS)
 			tpacc = tpacc->nxtbits;
 		tpacc->nxtbits = holder;
 	}
 }
+
+
+/*lint -esym(18,tcp_check) */
 /* check to see if port is "authorized".  Returns 0 if matching permit record
    is found or no access records exists, -1 if not found or deny record found */
 int
-tcp_check(accptr,src,port)
+tcp_check (accptr, src, port)
 struct rtaccess *accptr;
-int32 src;
+uint32 src;
 int16 port;
 {
-	unsigned long mask;
-        unsigned short tmp;
+unsigned long mask;
+unsigned short tmp;
 
-	if(accptr == NULLACCESS)
-		return 0;		/* no access control */
-	for(;accptr != NULLACCESS;accptr = accptr->nxtbits) {
-                tmp = 32 - accptr->bits;
-                if(tmp == 32)           /* accptr == 0 !! */
-                        mask = 0;       /* GCC bug??      */
-                else
-                        mask = ~0L << tmp;
-		if(( accptr->target == (int32)(mask & src)) &&
-		  ((( port >= accptr->lowport ) && (port <= accptr->highport))
-		   || (!accptr->lowport))){
+	if (accptr == NULLACCESS)
+		return 0;	/* no access control */
+	for (; accptr != NULLACCESS; accptr = accptr->nxtbits) {
+		tmp = (int16) (32 - accptr->bits);
+		if (tmp == 32)	/* accptr == 0 !! */
+			mask = 0;		/* GCC bug?? */
+		else
+			mask = ~0L << tmp;	/*lint !e703 */
+		if ((accptr->target == (uint32) (mask & src)) &&
+		  (((port >= accptr->lowport) && (port <= accptr->highport))
+		   || (!accptr->lowport))) {
 			return (accptr->status);
 		}
 	}
-	return -1; /* fall through to here if not found */
+	return -1;		/* fall through to here if not found */
 }
+
 #endif
 
-/* These are the interface dependent tcp parameters */
-static int doiftcpblimit __ARGS((int argc,char *argv[],void *p));
-static int doiftcpirtt __ARGS((int argc,char *argv[],void *p));
-static int doiftcpmaxwait __ARGS((int argc,char *argv[],void *p));
-static int doiftcpretries __ARGS((int argc,char *argv[],void *p));
-static int doiftcptimertype __ARGS((int argc,char *argv[],void *p));
-static int doiftcpwindow __ARGS((int argc,char *argv[],void *p));
-static int doiftcpsyndata __ARGS((int argc,char *argv[],void *p));
-static int doiftcpmss __ARGS((int argc,char *argv[],void *p));
-  
-struct cmds DFAR Iftcpcmds[] = {
-	{ "blimit",	doiftcpblimit,		0, 0, NULLCHAR },
-	{ "irtt",	doiftcpirtt,		0, 0, NULLCHAR },
-	{ "maxwait",	doiftcpmaxwait,		0, 0, NULLCHAR },
-	{ "mss",	doiftcpmss,		0, 0, NULLCHAR },
-	{ "retries",	doiftcpretries,		0, 0, NULLCHAR },
-	{ "syndata",	doiftcpsyndata,		0, 0, NULLCHAR },
-	{ "timertype",	doiftcptimertype,	0, 0, NULLCHAR },
-	{ "window",	doiftcpwindow,		0, 0, NULLCHAR },
-	{ NULLCHAR,	NULL,			0, 0, NULLCHAR }
-};
-  
-int doiftcp(int argc, char *argv[],void *p) {
-    if(!p)
-        return 0;
-    return subcmd(Iftcpcmds,argc,argv,p);
-}
-  
-int doiftcpblimit(int argc,char *argv[],void *p) {
-    struct iface *ifp = p;
-  
-    return tcpblimit(argc,argv,(void *)&ifp->tcp->blimit);
-}
-  
-int doiftcpirtt(int argc,char *argv[],void *p) {
-    struct iface *ifp = p;
-  
-    return tcpirtt(argc,argv,(void *)&ifp->tcp->irtt);
-}
-  
-int doiftcpmaxwait(int argc,char *argv[],void *p) {
-    struct iface *ifp = p;
-  
-    return tcpmaxwait(argc,argv,(void *)&ifp->tcp->maxwait);
-}
-  
-int doiftcpmss(int argc,char *argv[],void *p) {
-    struct iface *ifp = p;
-  
-    return tcpmss(argc,argv,(void *)&ifp->tcp->mss);
-}
-  
-int doiftcpretries(int argc,char *argv[],void *p) {
-    struct iface *ifp = p;
-  
-    return tcpretries(argc,argv,(void *)&ifp->tcp->retries);
-}
-  
-int doiftcptimertype(int argc,char *argv[],void *p) {
-    struct iface *ifp = p;
-  
-    return tcptimer(argc,argv,(void *)&ifp->tcp->timertype);
-}
-  
-int doiftcpwindow(int argc,char *argv[],void *p) {
-    struct iface *ifp = p;
-  
-    return tcpwindow(argc,argv,(void *)&ifp->tcp->window);
-}
-  
-int doiftcpsyndata(int argc,char *argv[],void *p) {
-    struct iface *ifp = p;
-  
-    return tcpsyndata(argc,argv,(void *)&ifp->tcp->syndata);
-}
-  
-void init_iftcp(struct iftcp *tcp) {
-    tcp->blimit = Tcp_blimit;
-    tcp->maxwait = Tcp_maxwait;
-    tcp->window = Tcp_window;
-    tcp->mss = Tcp_mss;
-    tcp->irtt = Tcp_irtt;
-    tcp->retries = Tcp_retries;
-    tcp->timertype = tcptimertype;
-    tcp->syndata = Tcp_syndata;
-}
-  
 
+/* These are the interface dependent tcp parameters */
+static int doiftcpblimit __ARGS ((int argc, char *argv[], void *p));
+static int doiftcpirtt __ARGS ((int argc, char *argv[], void *p));
+static int doiftcpmaxwait __ARGS ((int argc, char *argv[], void *p));
+static int doiftcpretries __ARGS ((int argc, char *argv[], void *p));
+static int doiftcptimertype __ARGS ((int argc, char *argv[], void *p));
+static int doiftcpwindow __ARGS ((int argc, char *argv[], void *p));
+static int doiftcpsyndata __ARGS ((int argc, char *argv[], void *p));
+static int doiftcpmss __ARGS ((int argc, char *argv[], void *p));
+
+
+struct cmds DFAR Iftcpcmds[] =
+{
+	{ "blimit",	doiftcpblimit,		0, 0, NULLCHAR},
+	{ "irtt",	doiftcpirtt,		0, 0, NULLCHAR},
+	{ "maxwait",	doiftcpmaxwait,		0, 0, NULLCHAR},
+	{ "mss",	doiftcpmss,		0, 0, NULLCHAR},
+	{ "retries",	doiftcpretries,		0, 0, NULLCHAR},
+	{ "syndata",	doiftcpsyndata,		0, 0, NULLCHAR},
+	{ "timertype",	doiftcptimertype,	0, 0, NULLCHAR},
+	{ "window",	doiftcpwindow,		0, 0, NULLCHAR},
+	{ NULLCHAR,	NULL,			0, 0, NULLCHAR}
+};
+
+
+int 
+doiftcp (int argc, char *argv[], void *p)
+{
+	if (!p)
+		return 0;
+	return subcmd (Iftcpcmds, argc, argv, p);
+}
+
+
+int 
+doiftcpblimit (int argc, char *argv[], void *p)
+{
+struct iface *ifp = p;
+
+	return tcpblimit (argc, argv, (void *) &ifp->tcp->blimit);
+}
+
+
+int 
+doiftcpirtt (int argc, char *argv[], void *p)
+{
+struct iface *ifp = p;
+
+	return tcpirtt (argc, argv, (void *) &ifp->tcp->irtt);
+}
+
+
+int 
+doiftcpmaxwait (int argc, char *argv[], void *p)
+{
+struct iface *ifp = p;
+
+	return tcpmaxwait (argc, argv, (void *) &ifp->tcp->maxwait);
+}
+
+
+int 
+doiftcpmss (int argc, char *argv[], void *p)
+{
+struct iface *ifp = p;
+
+	return tcpmss (argc, argv, (void *) &ifp->tcp->mss);
+}
+
+
+int 
+doiftcpretries (int argc, char *argv[], void *p)
+{
+struct iface *ifp = p;
+
+	return tcpretries (argc, argv, (void *) &ifp->tcp->retries);
+}
+
+
+int 
+doiftcptimertype (int argc, char *argv[], void *p)
+{
+struct iface *ifp = p;
+
+	return tcptimer (argc, argv, (void *) &ifp->tcp->timertype);
+}
+
+
+int 
+doiftcpwindow (int argc, char *argv[], void *p)
+{
+struct iface *ifp = p;
+
+	return tcpwindow (argc, argv, (void *) &ifp->tcp->window);
+}
+
+
+int 
+doiftcpsyndata (int argc, char *argv[], void *p)
+{
+struct iface *ifp = p;
+
+	return tcpsyndata (argc, argv, (void *) &ifp->tcp->syndata);
+}
+
+
+void 
+init_iftcp (struct iftcp *tcp)
+{
+	tcp->blimit = Tcp_blimit;
+	tcp->maxwait = Tcp_maxwait;
+	tcp->window = Tcp_window;
+	tcp->mss = Tcp_mss;
+	tcp->irtt = Tcp_irtt;
+	tcp->retries = Tcp_retries;
+	tcp->timertype = tcptimertype;
+	tcp->syndata = Tcp_syndata;
+}

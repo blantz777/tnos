@@ -17,25 +17,17 @@
  */
 
 
-#include <stdio.h>
-#include <sys/types.h>
-#include <sys/stat.h>
-#include <ctype.h>
-#include <time.h>
-
 #include "global.h"
-#include "config.h"
+#include <sys/stat.h>
+#include <time.h>
 #include "bootp.h"
-#include "cmdparse.h"
 #include "iface.h"
-#include "mbuf.h"
-#include "proc.h"
-#include "socket.h"
 #include "bootpd.h"
 #include "udp.h"
-#include "ip.h"
-#include "arp.h"
-#include "netuser.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: bootpd.c,v 1.8 1996/07/06 14:27:10 root Exp root $";
+#endif
 
 void bootpd __ARGS((struct iface *iface, struct udp_cb *sock, int cnt)); 
 

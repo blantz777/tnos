@@ -1,4 +1,4 @@
-#ifndef __POOL_H__
+#if defined(POOLED) && !defined(__POOL_H__)
 #define __POOL_H__
 
 struct mempoolblock	{

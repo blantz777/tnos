@@ -1,0 +1,51 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "j_shutdown" 3 "22 June 1996" "c2man socket.c" "TNOS Development Manual"
+.SH "NAME"
+j_shutdown \- Close down a socket three ways.
+.SH "SYNOPSIS"
+.ft B
+int j_shutdown
+.br
+(
+.br
+	int s,
+.br
+	int how
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "int s"
+Socket index.
+.TP
+.B "int how"
+(See above).
+.SH "DESCRIPTION"
+Type 0 means "no more receives"; this
+replaces the incoming data upcall with a routine that discards further
+data. Type 1 means "no more sends", and obviously corresponds to sending
+a TCP FIN. Type 2 means "no more receives or sends". This I interpret
+as "abort the connection".
+.SH "SEE ALSO"
+sockinit(3),
+j_socket(3),
+j_bind(3),
+j_listen(3),
+j_connect(3),
+j_accept(3),
+recv_mbuf(3),
+send_mbuf(3),
+j_getsockname(3),
+j_getpeername(3),
+socklen(3),
+sockkick(3),
+sockowner(3),
+close_s(3),
+usesock(3),
+freesock(3),
+s_arcall(3),
+s_atcall(3),
+s_ascall(3),
+j_socketpair(3)

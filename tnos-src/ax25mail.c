@@ -5,93 +5,87 @@
  *		move to separate file for compilation & linking
  */
 #include "global.h"
+#include "commands.h"
 #include "proc.h"
 #include "iface.h"
-#include "pktdrvr.h"
-#include "ax25.h"
 #include "usock.h"
-#include "socket.h"
-#include "session.h"
 #include "mailbox.h"
 #include "ax25mail.h"
-#include "commands.h"
+#ifdef MSDOS
+#include "hardware.h"
+#endif
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: ax25mail.c,v 1.14 1996/07/15 03:52:39 root Exp root $";
+#endif
 
 extern int Mbjumpstart;
 
-/* Axi_sock is kept in Socket.c, so that this module won't be called */
 
+/* Axi_sock is kept in Socket.c, so that this module won't be called */
 int
-ax25start(argc,argv,p)
+ax25start (argc, argv, p)
 int argc OPTIONAL;
 char *argv[] OPTIONAL;
 void *p OPTIONAL;
 {
-    int s,whatcall;
-	struct usock *up;
+int s, whatcall;
+struct usock *up;
 
 	if (Axi_sock != -1)
 		return 0;
 
-	psignal(Curproc,0);	/* Don't keep the parser waiting */
-	chname(Curproc,"AX25 listener");
-	Axi_sock = socket(AF_AX25,SOCK_STREAM,0);
+	psignal (Curproc, 0);	/* Don't keep the parser waiting */
+	chname (Curproc, "AX25 listener");
+	Axi_sock = socket (AF_AX25, SOCK_STREAM, 0);
 	/* bind() is done automatically */
-	if(listen(Axi_sock,1) == -1){
-		close_s(Axi_sock);
+	if (listen (Axi_sock, 1) == -1) {
+		close_s (Axi_sock);
 		return -1;
 	}
-	for(;;){
-		if((s = accept(Axi_sock,NULLCHAR,NULLINT)) == -1)
+	for (;;) {
+		if ((s = accept (Axi_sock, NULLCHAR, NULLINT)) == -1)
 			break;	/* Service is shutting down */
 
-#ifdef notdef
-        /* THIS is now done in LAPB.C - WG7J */
-        if(availmem() < Memthresh + 5120L) {
-            shutdown(s,1);
-        } else {
-#endif
-
-			/* Spawn a server */
-            up = itop(s);
-	    if (up == NULLUSOCK)	{	/* shouldn't happen */
-		close_s (s);
-		continue;
-	    }
-            whatcall = up->cb.ax25->jumpstarted;
-            if (whatcall & IP_LINK)	{	/* don't start MBOX for IP VC connect */
-            	continue;
-	    }
-            /* If jumpstart is off, then
-			 * eat the line that triggered the connection
-			 * and start the mailbox
+		/* Spawn a server */
+		up = itop (s);
+		if (up == NULLUSOCK || !up->cb.ax25) {	/* shouldn't happen */
+			close_s (s);
+			continue;
+		}
+		whatcall = up->cb.ax25->jumpstarted;
+		if (whatcall & IP_LINK) {	/* don't start PBBS for IP VC connect */
+			continue;
+		}
+		/* If jumpstart is off, then
+		 * eat the line that triggered the connection
+		 * and start the mailbox
+		 */
+		if (!Mbjumpstart) {
+			(void) sockmode (s, SOCK_ASCII);	/* To make recvline work */
+			(void) recvline (s, (unsigned char *)0, 80);
+		} else {
+			/* Check to see if jumpstart was actually used for
+			 * this connection.
+			 * If not, then again eat the line triggering this all
 			 */
-			if(!Mbjumpstart) {
-				sockmode(s,SOCK_ASCII);    /* To make recvline work */
-				recvline(s,NULLCHAR,80);
-			} else {
-				/* Check to see if jumpstart was actually used for
-				 * this connection.
-				 * If not, then again eat the line triggering this all
-				 */
-                if(!(whatcall&JUMPSTARTED)) {
-					sockmode(s,SOCK_ASCII);    /* To make recvline work */
-					recvline(s,NULLCHAR,80);
-				}
+			if (!(whatcall & JUMPSTARTED)) {
+				(void) sockmode (s, SOCK_ASCII);	/* To make recvline work */
+				(void) recvline (s, (unsigned char *)0, 80);
 			}
-            if(newproc("mbox",2048,mbx_incom,s,(void *)whatcall,NULL,0) == NULLPROC)
-		close_s(s);
-#ifdef notdef
-        }
-#endif
-    }
+		}
+		if (newproc ("pbbs", 2048, pbbs_incom, s, (void *) whatcall, NULL, 0) == NULLPROC)
+			close_s (s);
+	}
 	return (deleteserver (&Axi_sock));
 }
+
+
 int
-ax250(argc,argv,p)
+ax250 (argc, argv, p)
 int argc OPTIONAL;
 char *argv[] OPTIONAL;
 void *p OPTIONAL;
 {
 	return (deleteserver (&Axi_sock));
 }
-

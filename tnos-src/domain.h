@@ -45,9 +45,9 @@ struct dserver {
 	struct dserver *prev;	/* Linked list pointers */
 	struct dserver *next;
 
-	int32 address;		/* IP address of server */
-    int16 port;         /* TCP port for request */
-    int32 timeout;      /* Current timeout, ticks */
+	uint32 address;		/* IP address of server */
+	int16 port;		/* TCP port for request */
+	int32 timeout;		/* Current timeout, ticks */
 	int32 srtt;		/* Smoothed round trip time, ticks */
 	int32 mdev;		/* Mean deviation, ticks */
 	int32 queries;		/* Query packets sent to this server */
@@ -59,10 +59,12 @@ extern struct dserver *Dlist;
 extern int Dsocket;		/* Socket to use for domain queries */
 
 /* Round trip timing parameters */
+#ifndef AGAIN
 #define	AGAIN	8	/* Average RTT gain = 1/8 */
 #define	LAGAIN	3	/* Log2(AGAIN) */
 #define	DGAIN	4	/* Mean deviation gain = 1/4 */
 #define	LDGAIN	2	/* log2(DGAIN) */
+#endif
 
 #define DOM_RESPONSE    0x8000
 #define	DOM_AUTHORITY	0x0400
@@ -77,7 +79,7 @@ struct dhdr {
 #define	QUERY		0
 #define	RESPONSE	1
 	char opcode;
-#define QUERY       0
+/*      QUERY       0		*/
 #define IQUERY      1
 #define DOMSTATUS   2
 #define	ZONEINIT	14
@@ -119,7 +121,7 @@ struct minfo {
 };
 
 struct wks {
-	int32 addr;
+	uint32 addr;
 	unsigned char protocol;
 	unsigned char bitmap[64];
 };
@@ -162,7 +164,7 @@ struct rr {
 #define TYPE_MISSING	0
 	int16 rdlength;		/* Length of data field */
 	union {
-		int32 addr;		/* Used for type == A */
+		uint32 addr;		/* Used for type == A */
 		struct soa soa;		/* Used for type == SOA */
 		struct mx mx;		/* Used for type == MX */
 		struct hinfo hinfo;	/* Used for type == HINFO */
@@ -180,11 +182,11 @@ extern int DVerbose;
 
 /* In domain.c */
 void free_rr __ARGS((struct rr *rrlp));
-struct rr *inverse_a __ARGS((int32 ip_address));
+struct rr *inverse_a __ARGS((uint32 ip_address));
 struct rr *resolve_rr __ARGS((const char *dname,int16 dtype,int recurse));
-char *resolve_a __ARGS((int32 ip_address, int shorten));
+char *resolve_a __ARGS((uint32 ip_address, int shorten));
 struct rr *resolve_mailb __ARGS((const char *name));
-int add_nameserver __ARGS((int32 address,int timeout));
+int add_nameserver __ARGS((uint32 address,int timeout));
 char *domainsuffix __ARGS((const char *dname));
 
 /* In domhdr.c: */

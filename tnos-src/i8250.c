@@ -12,9 +12,8 @@
  *
  * Mods by PA0GRI
  */
-#include <stdio.h>
-#include <dos.h>
 #include "global.h"
+#include <dos.h>
 #include "mbuf.h"
 #include "proc.h"
 #include "iface.h"
@@ -22,8 +21,12 @@
 #include "asy.h"
 #include "devparam.h"
 #include "pc.h"
-#include "config.h"
 #include "kisspoll.h"
+#include "timer.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: i8250.c,v 1.9 1996/07/19 00:46:20 root Exp root $";
+#endif
 
 #ifdef TIPMAIL
 extern struct suspended {

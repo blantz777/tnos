@@ -1,0 +1,29 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "nbits" 3 "18 July 1996" "c2man rip.c" "TNOS Development Manual"
+.SH "NAME"
+nbits \- Apply a set of heuristics for determining the number of significant bits
+.SH "SYNOPSIS"
+.ft B
+int nbits(uint32 target);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "uint32 target"
+Not Documented.
+.SH "DESCRIPTION"
+(I.e., The address mask) in the target address. Needed since RIP doesn't
+include the address mask for each entry.  Applies only to RIP-1 packets.
+.SH "SEE ALSO"
+rip_shout(3),
+rip_add(3),
+riprefadd(3),
+ripauthadd(3),
+ripauthdrop(3),
+rip_drop(3),
+riprefdrop(3),
+rip_trigger(3),
+rip_init(3),
+ripreq(3),
+check_authentication(3),
+rt_timeout(3)

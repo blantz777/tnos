@@ -2,11 +2,13 @@
 #define	_GLOBAL_H
 
 #if defined(__cplusplus) || defined(__STDC__)
+#undef PROTOTYPES
 #define PROTOTYPES 1
 #endif
 
 #ifndef UNIX
 #define tcmdprintf printf
+#define OPTIONAL
 #endif
 
 #ifdef __cplusplus
@@ -24,9 +26,21 @@
  * Some may be compiler dependent.
  */
 
+#ifndef _STDIO_H
 #include <stdio.h>
+#endif
+#undef  _STDIO_H_
+#define _STDIO_H_	1
+#ifndef _STDLIB_H
 #include <stdlib.h>
+#endif
+#undef  _STDLIB_H_
+#define _STDLIB_H_
+#ifndef _STRING_H
 #include <string.h>
+#endif
+#undef  _STRING_H_
+#define _STRING_H_	1
 
 #if	defined(__TURBOC__) || defined(__STDC__) || defined(LATTICE)
 #define	ANSIPROTO	1
@@ -40,11 +54,16 @@
 #define _FAR
 #define near
 #define _NEAR
+#ifndef _SYS_TYPES_H
+/*lint -save -e10 -e19 */
 #include <sys/types.h>
+/*lint -restore */
+#endif
 #else
 typedef long off_t;
 #endif
 
+/*lint -save -e553 */
 /* Distinguish between Turbo C 2.0, and TC++ v1.0 and Borland C++ 2.0,3.0,3.1 */
 #if defined(__TURBOC__) && __TURBOC__ >= 0x0295 && __TURBOC__ < 0x0300
 #define __BORLANDC__ 0x0100     /* Pretend we're Borland C */
@@ -52,6 +71,7 @@ typedef long off_t;
 	passed as arguments.  We kludge something here to fix it...wa7tas
 	We use "-stu" to ignore the Warning: Undefined structure 'xxx' messages.
 */
+/*lint -restore */
 #pragma warn -stu
 extern struct ax25_cb;
 extern struct iface;
@@ -124,6 +144,7 @@ extern struct session;
  * but it doesn't matter if they're signed or unsigned.
  */
 typedef long int32;		/* 32-bit signed integer */
+typedef unsigned long uint32;	/* 32-bit unsigned integer */
 typedef unsigned short int16;	/* 16-bit unsigned integer */
 typedef unsigned char byte_t;	/*  8-bit unsigned integer */
 #define	uchar(x) ((unsigned char)(x))
@@ -255,14 +276,17 @@ extern double drand48();
 #define strtoul(s,cp,b) ((unsigned long) strtol((s),(cp),(b)))
 #endif
 /* minimal malloc checking is done, so intercept free() */
+#undef free
+/*lint -save -e652 */
 #define free j_free
+/*lint -restore */
 #ifdef J_FREE_HACK
 void j_free __ARGS((void *));
 #else
 void j_free __ARGS((const void *));
 #endif
 #endif
-int tputs __ARGS((const unsigned char *s));
+int tputs __ARGS((const char *s));
 
 /* string equality shorthand */
 #define STREQ(x,y) (strcmp(x,y) == 0)
@@ -291,6 +315,8 @@ int tputs __ARGS((const unsigned char *s));
 #define alarm j_alarm
 #define mspause j_pause
 int j_pause __ARGS((int32 ms));
+#else
+int mspause __ARGS((int32 ms));
 #endif
 #if 0
 int tcmdprintf __ARGS((const char *, ...))
@@ -329,7 +355,7 @@ int atoip __ARGS((char *));
 int htoi __ARGS((const char *));
 long htol __ARGS((char *));
 char *inbuf __ARGS((int16 port,char *buf,int16 cnt));
-int16 hash_ip __ARGS((int32 addr));
+int16 hash_ip __ARGS((uint32 addr));
 int istate __ARGS((void));
 void log __ARGS((int s,const char *fmt, ...));
 int log2 __ARGS((int16 x));
@@ -354,24 +380,18 @@ int tprintf __ARGS((const char *fmt,...))
     __attribute__ ((format (printf, 1, 2)))
 #endif
     ;
-#if	!defined __TURBOC__
-char *strdup __ARGS((const char *));
-#endif
 int wildmat __ARGS((const char *s,char *p,char **argv));
 
 #ifdef TNOS_68K
 #include "osk.h"
 #endif
 
-#include <stdlib.h>
-#include <string.h>
-
 #ifdef UNIX
 /* can't do this above, GNU libc defines malloc to gnu_malloc in stdlib.h */
-#ifdef malloc
 #undef malloc
-#endif
+/*lint -save -e652 */
 #define malloc mallocw
+/*lint -restore */
 #endif
 
 #ifdef UMB
@@ -435,8 +455,8 @@ extern char *sys_errlist[];
 #endif
 
 #ifdef BROKE_SPRINTF
-#define SPRINTF(x) strlen(sprintf x)
-#define VSPRINTF(x) strlen((char *)vsprintf x)
+#define SPRINTF(x) (int)strlen(sprintf x)
+#define VSPRINTF(x) (int)strlen((char *)vsprintf x)
 #else
 #define SPRINTF(x) sprintf x
 #define VSPRINTF(x) vsprintf x
@@ -470,22 +490,19 @@ extern char *Hostname;
 /* Your system's end-of-line convention */
 extern const char Eol[];
 
-#ifndef LINUX
-extern void (*Gcollect[]) __ARGS((int));
-#endif
-
 #ifdef UNIX
 /* PCs have a few pseudo-"standard" library functions used by NOS */
-extern char *stpcpy __ARGS((char *, const char *));
+extern char *stpcpy __ARGS((char *, const char *));		/*lint !e762 */
 extern char *strlwr __ARGS((char *));
 extern char *strupr __ARGS((char *));
 extern char *itoa __ARGS((int, char *, int));
+#else
+extern void (*Gcollect[]) __ARGS((int));
 #endif
+
 
 /* Your system OS - set in files.c */
 extern const char System[];
-
-extern void (*Gcollect[])__ARGS((int));
 
 /* I know this is cheating, but it definitely makes sure that
  * each module has config.h included ! - WG7J

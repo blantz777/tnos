@@ -1,9 +1,8 @@
 /* Non-Volatile Ram user commands
  * Copyright 1993 Brian A. Lantz, KO4KS
  */
-#include <stdio.h>
 #include "global.h"
-#include "config.h"
+#include "commands.h"
 #include "mbuf.h"
 #include "internet.h"
 #include "timer.h"
@@ -11,12 +10,14 @@
 #include "iface.h"
 #include "session.h"
 #include "ip.h"
-#include "cmdparse.h"
-#include "commands.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: nvram.c,v 1.8 1996/06/24 02:54:26 root Exp root $";
+#endif
 
 #define old
 
-extern int32 Ip_addr;
+extern uint32 Ip_addr;
 extern char Mycall[];
 #ifdef nope
 static int doipadd __ARGS((int argc,char *argv[],void *p));

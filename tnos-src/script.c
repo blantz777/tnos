@@ -1,11 +1,14 @@
 #include "global.h"
-#include "config.h"
+#include "ctype.h"
+#include "commands.h"
 #include "mbuf.h"
 #include "proc.h"
 #include "assoc.h"
 #include "socket.h"
-#include <ctype.h>
-#include "commands.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: script.c,v 1.8 1996/06/24 02:54:26 root Exp root $";
+#endif
 
 #ifdef SCRIPTING
 AarrayPtr Aliases = NULLASSOC;
@@ -14,22 +17,25 @@ AarrayPtr SetVariables = NULLASSOC;
 extern struct cmds DFAR Cmds[];
 extern const char hitEnter[];
 extern int MAttended;
+
+#ifdef ALLSERV
 extern int Attended;
 
-static void _adjust __ARGS((char *label,int offset));
-void variable_expansion __ARGS((struct mbuf **bp));
+#endif
+static void _adjust __ARGS ((char *label, int offset));
+void variable_expansion __ARGS ((struct mbuf ** bp));
 
-static int _ifdef __ARGS((int argc,char *argv[],int notflag));
-static int _ifequal __ARGS((int argc,char *argv[],int notflag));
-static int doifequal __ARGS((int argc,char *argv[],void *p));
-static int doifnequal __ARGS((int argc,char *argv[],void *p));
-static int doifless __ARGS((int argc,char *argv[],void *p));
-static int doifgreat __ARGS((int argc,char *argv[],void *p));
-static int doiflessequal __ARGS((int argc,char *argv[],void *p));
-static int doifgreatequal __ARGS((int argc,char *argv[],void *p));
-static int _ifstrequal __ARGS((int argc,char *argv[],int notflag));
-static int doifstrequal __ARGS((int argc,char *argv[],void *p));
-static int doifnstrequal __ARGS((int argc,char *argv[],void *p));
+static int _ifdef __ARGS ((int argc, char *argv[], int notflag));
+static int _ifequal __ARGS ((int argc, char *argv[], int notflag));
+static int doifequal __ARGS ((int argc, char *argv[], void *p));
+static int doifnequal __ARGS ((int argc, char *argv[], void *p));
+static int doifless __ARGS ((int argc, char *argv[], void *p));
+static int doifgreat __ARGS ((int argc, char *argv[], void *p));
+static int doiflessequal __ARGS ((int argc, char *argv[], void *p));
+static int doifgreatequal __ARGS ((int argc, char *argv[], void *p));
+static int _ifstrequal __ARGS ((int argc, char *argv[], int notflag));
+static int doifstrequal __ARGS ((int argc, char *argv[], void *p));
+static int doifnstrequal __ARGS ((int argc, char *argv[], void *p));
 
 #define _EQUAL		0
 #define _NEQUAL		1
@@ -40,12 +46,14 @@ static int doifnstrequal __ARGS((int argc,char *argv[],void *p));
 
 
 int
-dogone(argc,argv,p)
+dogone (argc, argv, p)
 int argc OPTIONAL;
 char *argv[] OPTIONAL;
 void *p OPTIONAL;
 {
+#ifdef ALLSERV
 	Attended = FALSE;
+#endif
 #ifdef MAILBOX
 	MAttended = FALSE;
 #endif
@@ -54,12 +62,14 @@ void *p OPTIONAL;
 
 
 int
-dohere(argc,argv,p)
+dohere (argc, argv, p)
 int argc OPTIONAL;
 char *argv[] OPTIONAL;
 void *p OPTIONAL;
 {
+#ifdef ALLSERV
 	Attended = TRUE;
+#endif
 #ifdef MAILBOX
 	MAttended = TRUE;
 #endif
@@ -68,7 +78,7 @@ void *p OPTIONAL;
 
 
 int
-dosleep(argc,argv,p)
+dosleep (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
@@ -76,33 +86,34 @@ void *p OPTIONAL;
 int32 len = 0;
 
 	if (argc > 1)
-		len = atol(argv[1]);
+		len = atol (argv[1]);
 	if (argc < 3 || tolower (*argv[2]) != 'm')
 		len = (!len) ? 1000 : (len * 1000);
-	mspause(len);
+	(void) mspause (len);
 	return 0;
 }
 
+
 int
-dopause(argc,argv,p)
+dopause (argc, argv, p)
 int argc;
 char *argv[];
 void *p;
 {
 struct mbuf *bp;
 
-	if (argc == 2)	/* if a param given, use as a minimum delay */
-		dosleep(argc, argv, p);
+	if (argc == 2)		/* if a param given, use as a minimum delay */
+		(void) dosleep (argc, argv, p);
 
 	tputs (hitEnter);
 	tflush ();
-	recv_mbuf(Curproc->input,&bp,0,NULLCHAR,0);
+	(void) recv_mbuf (Curproc->input, &bp, 0, NULLCHAR, 0);
 	return 0;
 }
 
 
 int
-doecho(argc,argv,p)
+doecho (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
@@ -110,15 +121,15 @@ void *p OPTIONAL;
 int k;
 int docr = 1;
 
-	for (k = 1; k < argc; k++)	{
-		if (k == 1 && !strcmp(argv[k], "-n"))	{
+	for (k = 1; k < argc; k++) {
+		if (k == 1 && !strcmp (argv[k], "-n")) {
 			docr = 0;
 			continue;
 		}
-		if (!strncmp(argv[k], "$(", 2) && argv[k][strlen(argv[k]) - 1] == ')')	{	/* command substitution */
-			argv[k][strlen(argv[k]) - 1] = 0;
-			cmdparse(Cmds,&argv[k][2],NULL);
-		} else	{
+		if (!strncmp (argv[k], "$(", 2) && argv[k][strlen (argv[k]) - 1] == ')') {	/* command substitution */
+			argv[k][strlen (argv[k]) - 1] = 0;
+			(void) cmdparse (Cmds, &argv[k][2], NULL);
+		} else {
 			tputs (argv[k]);
 			tputc (' ');
 		}
@@ -131,59 +142,59 @@ int docr = 1;
 
 
 int
-doalias(argc,argv,p)
+doalias (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
 {
-	if(argc < 3)
+	if (argc < 3)
 		assoc_list (Aliases, 15, (argc == 1) ? NULLCHAR : argv[1]);
 	else
-	        assoc_addstr (&Aliases, argv[1], argv[2], 1);
+		(void) assoc_addstr (&Aliases, argv[1], argv[2], 1);
 
 	return 0;
 }
 
 
 int
-dounalias(argc,argv,p)
+dounalias (argc, argv, p)
 int argc OPTIONAL;
 char *argv[];
 void *p OPTIONAL;
 {
-	assoc_free (&Aliases, argv[1]);
+	(void) assoc_free (&Aliases, argv[1]);
 	return 0;
 }
 
 
 int
-doset(argc,argv,p)
+doset (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
 {
-	if(argc < 3)
+	if (argc < 3)
 		assoc_list (SetVariables, 15, (argc == 1) ? NULLCHAR : argv[1]);
 	else
-	        assoc_addstr (&SetVariables, argv[1], argv[2], 1);
+		(void) assoc_addstr (&SetVariables, argv[1], argv[2], 1);
 
 	return 0;
 }
 
 
 int
-dounset(argc,argv,p)
+dounset (argc, argv, p)
 int argc OPTIONAL;
 char *argv[];
 void *p OPTIONAL;
 {
-	assoc_free (&SetVariables, argv[1]);
+	(void) assoc_free (&SetVariables, argv[1]);
 	return 0;
 }
 
 
 static void
-_adjust (label,offset)
+_adjust (label, offset)
 char *label;
 int offset;
 {
@@ -191,16 +202,17 @@ char *valstr;
 int value = 0;
 char buf[24];
 
-	if ((valstr = assoc_lookup (SetVariables, label)) != NULLCHAR)
+	if ((valstr = (char *)assoc_lookup (SetVariables, label)) != NULLCHAR)
 		value = atoi (valstr);
 
 	value += offset;
 	sprintf (buf, "%-d", value);
-	assoc_addstr (&SetVariables, label, buf, 1);
+	(void) assoc_addstr (&SetVariables, label, buf, 1);
 }
 
+
 int
-doincr(argc,argv,p)
+doincr (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
@@ -213,8 +225,9 @@ int offset = 1;
 	return 0;
 }
 
+
 int
-dodecr(argc,argv,p)
+dodecr (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
@@ -229,15 +242,15 @@ int offset = -1;
 
 
 int
-dogoto(argc,argv,p)
+dogoto (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
 {
-	if (argc == 1)	{
+	if (argc == 1) {
 		if (Curproc->gotolabel)
 			tprintf ("goto: %s\n", Curproc->gotolabel);
-	} else	{
+	} else {
 		if (Curproc->gotolabel)
 			free (Curproc->gotolabel);
 		Curproc->gotolabel = strdup (argv[1]);
@@ -250,18 +263,18 @@ void *p OPTIONAL;
 
 
 int
-dolabel(argc,argv,p)
+dolabel (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
 {
-	if (argc == 1)	{
+	if (argc == 1) {
 		if (!Curproc->gotolabel)
 			return 0;
 		tprintf ("label: goto '%s' cleared\n", Curproc->gotolabel);
 		goto clear;
 	}
-	if (Curproc->gotolabel && !strcmp (Curproc->gotolabel, argv[1]))	{
+	if (Curproc->gotolabel && !strcmp (Curproc->gotolabel, argv[1])) {
 clear:		free (Curproc->gotolabel);
 		Curproc->gotolabel = NULLCHAR;
 	}
@@ -270,7 +283,7 @@ clear:		free (Curproc->gotolabel);
 
 
 int
-doforeach (argc,argv,p)
+doforeach (argc, argv, p)
 int argc OPTIONAL;
 char *argv[];
 void *p;
@@ -278,14 +291,13 @@ void *p;
 char *lpt = argv[2];
 char *next, *cp;
 
-	while (*lpt)	{
+	while (*lpt) {
 		next = skipnonwhite (lpt);
-		if (*next)	{
+		if (*next) {
 			*next++ = 0;
 			next = skipwhite (next);
 		}
-
-		assoc_addstr (&SetVariables, argv[1], lpt, 1);
+		(void) assoc_addstr (&SetVariables, argv[1], lpt, 1);
 		cp = _variable_expansion (strdup (argv[3]));
 		(void) cmdparse (Cmds, cp, p);
 		lpt = next;
@@ -295,21 +307,22 @@ char *next, *cp;
 
 
 /* if subcommand table */
-static struct cmds DFAR IFtab[] = {
-	{ "==",			doifequal,		0, 4, "if|while|until string == string2 {cmd}" },
-	{ ">",			doifgreat,		0, 4, "if|while|until string > string2 {cmd}" },
-	{ ">=",			doifgreatequal,		0, 4, "if|while|until string >= string2 {cmd}" },
-	{ "<",			doifless,		0, 4, "if|while|until string < string2 {cmd}" },
-	{ "<=",			doiflessequal,		0, 4, "if|while|until string <= string2 {cmd}" },
-	{ "!=",			doifnequal,		0, 4, "if|while|until string != string2 {cmd}" },
-	{ "eq",			doifstrequal,		0, 4, "if|while|until string eq string2 {cmd}" },
-	{ "!eq",		doifnstrequal,		0, 4, "if|while|until string !eq string2 {cmd}" },
-	{ NULLCHAR,		NULL,			0, 0, NULLCHAR }
+static struct cmds DFAR IFtab[] =
+{
+	{ "==",		doifequal,	0, 4, "if|while|until string == string2 {cmd}"  },
+	{ ">",		doifgreat,	0, 4, "if|while|until string > string2 {cmd}"   },
+	{ ">=",		doifgreatequal,	0, 4, "if|while|until string >= string2 {cmd}"  },
+	{ "<",		doifless,	0, 4, "if|while|until string < string2 {cmd}"   },
+	{ "<=",		doiflessequal,	0, 4, "if|while|until string <= string2 {cmd}"  },
+	{ "!=",		doifnequal,	0, 4, "if|while|until string != string2 {cmd}"  },
+	{ "eq",		doifstrequal,	0, 4, "if|while|until string eq string2 {cmd}"  },
+	{ "!eq",	doifnstrequal,	0, 4, "if|while|until string !eq string2 {cmd}" },
+	{ NULLCHAR,	NULL,		0, 0, NULLCHAR}
 };
 
 
 int
-doif(argc,argv,p)
+doif (argc, argv, p)
 int argc;
 char *argv[];
 void *p;
@@ -317,19 +330,19 @@ void *p;
 int retval, swapped = 0;
 char *cp;
 
-	if (argc >= 3)	{
+	if (argc >= 3) {
 		cp = argv[1];
 		argv[1] = argv[2];
 		argv[2] = cp;
 		swapped = 1;
 	}
-	if ((retval = subcmd(IFtab,argc,argv,p)) > 0)
-		if (!Curproc->condfalse)	{
+	if ((retval = subcmd (IFtab, argc, argv, p)) > 0)
+		if (!Curproc->condfalse) {
 			cp = _variable_expansion (strdup (argv[retval]));
 			retval = cmdparse (Cmds, cp, NULL);
 			free (cp);
 		}
-	if (swapped)	{
+	if (swapped) {
 		cp = argv[1];
 		argv[1] = argv[2];
 		argv[2] = cp;
@@ -339,7 +352,7 @@ char *cp;
 
 
 int
-doelse(argc,argv,p)
+doelse (argc, argv, p)
 int argc OPTIONAL;
 char *argv[];
 void *p OPTIONAL;
@@ -347,7 +360,7 @@ void *p OPTIONAL;
 int retval = 0;
 char *cp;
 
-	if (Curproc->condfalse)	{
+	if (Curproc->condfalse) {
 		cp = _variable_expansion (strdup (argv[1]));
 		retval = cmdparse (Cmds, cp, NULL);
 		free (cp);
@@ -357,7 +370,7 @@ char *cp;
 
 
 int
-doifdef(argc,argv,p)
+doifdef (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
@@ -367,7 +380,7 @@ void *p OPTIONAL;
 
 
 int
-doifndef(argc,argv,p)
+doifndef (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
@@ -377,7 +390,7 @@ void *p OPTIONAL;
 
 
 int
-_ifdef(argc,argv,notflag)
+_ifdef (argc, argv, notflag)
 int argc OPTIONAL;
 char *argv[];
 int notflag;
@@ -390,7 +403,7 @@ int retval = 0;
 	aa = assoc_find (SetVariables, cp);
 	free (cp);
 	Curproc->condfalse = ((notflag && aa == NULLASSOC) || (!notflag && aa != NULLASSOC)) ? 0 : 1;
-	if (!Curproc->condfalse)	{
+	if (!Curproc->condfalse) {
 		cp = _variable_expansion (strdup (argv[2]));
 		retval = cmdparse (Cmds, cp, NULL);
 		free (cp);
@@ -400,7 +413,7 @@ int retval = 0;
 
 
 int
-doifstrequal(argc,argv,p)
+doifstrequal (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
@@ -410,7 +423,7 @@ void *p OPTIONAL;
 
 
 int
-doifnstrequal(argc,argv,p)
+doifnstrequal (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
@@ -420,7 +433,7 @@ void *p OPTIONAL;
 
 
 int
-_ifstrequal(argc,argv,notflag)
+_ifstrequal (argc, argv, notflag)
 int argc OPTIONAL;
 char *argv[];
 int notflag;
@@ -439,7 +452,7 @@ char *cp1, *cp2;
 
 
 int
-doifequal(argc,argv,p)
+doifequal (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
@@ -449,7 +462,7 @@ void *p OPTIONAL;
 
 
 int
-doifnequal(argc,argv,p)
+doifnequal (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
@@ -459,7 +472,7 @@ void *p OPTIONAL;
 
 
 int
-doifless(argc,argv,p)
+doifless (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
@@ -469,7 +482,7 @@ void *p OPTIONAL;
 
 
 int
-doifgreat(argc,argv,p)
+doifgreat (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
@@ -479,7 +492,7 @@ void *p OPTIONAL;
 
 
 int
-doiflessequal(argc,argv,p)
+doiflessequal (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
@@ -489,7 +502,7 @@ void *p OPTIONAL;
 
 
 int
-doifgreatequal(argc,argv,p)
+doifgreatequal (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
@@ -499,7 +512,7 @@ void *p OPTIONAL;
 
 
 int
-_ifequal(argc,argv,notflag)
+_ifequal (argc, argv, notflag)
 int argc OPTIONAL;
 char *argv[];
 int notflag;
@@ -530,8 +543,9 @@ char *cp1, *cp2;
 	return 4;
 }
 
-int 
-dowhile(argc,argv,p)
+
+int
+dowhile (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
@@ -541,7 +555,7 @@ int retval;
 
 	if (argc == 1 || (argc == 2 && argv[1][0] == '?'))
 		loop = 0;
-	do	{
+	do {
 		retval = doif (argc, argv, p);
 	} while (!retval && loop && !Curproc->condfalse);
 	Curproc->condfalse = 0;
@@ -549,8 +563,8 @@ int retval;
 }
 
 
-int 
-dountil(argc,argv,p)
+int
+dountil (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
@@ -559,20 +573,20 @@ int loop = 1;
 int retval;
 char *cp;
 
-	if (argc >= 3)	{
+	if (argc >= 3) {
 		cp = argv[1];
 		argv[1] = argv[2];
 		argv[2] = cp;
 	}
 	if (argc == 1 || (argc == 2 && argv[1][0] == '?'))
 		loop = 0;
-	do	{
-		if ((retval = subcmd(IFtab,argc,argv,p)) > 0)
-			if (Curproc->condfalse)	{
+	do {
+		if ((retval = subcmd (IFtab, argc, argv, p)) > 0)
+			if (Curproc->condfalse) {
 				cp = _variable_expansion (strdup (argv[retval]));
 				retval = cmdparse (Cmds, cp, NULL);
 				free (cp);
-		}
+			}
 	} while (!retval && loop && Curproc->condfalse);
 	Curproc->condfalse = 0;
 	return 0;
@@ -590,18 +604,19 @@ struct mbuf **bp;
 char *new;
 
 	new = malloc ((*bp)->cnt);
-	pullup (bp, new, (*bp)->cnt);
+	(void) pullup (bp, (unsigned char *) new, (*bp)->cnt);
 	new = _variable_expansion (new);
-	if (strlen(new))	{
-		*bp = pushdown (*bp, strlen (new));
-		strcpy (&(*bp)->data[0], new);
-	} else	{
+	if (strlen (new)) {
+		*bp = pushdown (*bp, (int16)(strlen (new) + 1));
+		strcpy ((char *) (*bp)->data, new);
+	} else {
 		*bp = pushdown (*bp, 1);
 		(*bp)->data[0] = 0;
 	}
 	free (new);
 #endif
 }
+
 
 char *
 _variable_expansion (input)
@@ -617,12 +632,12 @@ int inbrace = 0;
 	cp = skipnonwhite (input);
 	old = *cp;
 	cp2 = cp;
-	if (old)	{
+	if (old) {
 		*cp = 0;
 		if (old != '\n')
 			cp2++;
 	}
-	if ((alias = (char *) assoc_lookup (Aliases, input)) != NULLCHAR)	{
+	if ((alias = (char *) assoc_lookup (Aliases, input)) != NULLCHAR) {
 		new = malloc (strlen (alias) + strlen (cp2) + 2);
 		sprintf (new, "%s%c%s", alias, old, cp2);
 		free (input);
@@ -632,51 +647,58 @@ int inbrace = 0;
 
 #if 1
 	/* now that alias expansion is complete, now we go for variable substitution */
-	for (offset = 0; offset < (int)strlen (input); offset++)	{
+	for (offset = 0; offset < (int) strlen (input); offset++) {
 		cp = &input[offset];
-		switch (*cp)	{
-			case '{':	inbrace++;
+		switch (*cp) {
+			case '{':
+				inbrace++;
+				break;
+			case '}':
+				if (inbrace)
+					inbrace--;
+				break;
+			case '$':
+				if (inbrace)
 					break;
-			case '}':	if (inbrace)
-						inbrace--;
-					break;
-			case '$':	if (inbrace)
+				*cp = 0;
+				cp2 = (cp + 1);
+				switch (*cp2) {
+					case '$':
+						alias = cp;
+						old = *cp2++;
 						break;
-					*cp = 0;
-					cp2 = (cp + 1);
-					switch (*cp2)	{
-						case '$':	alias = cp;
-								old = *cp2++;
-								break;
-						case '{':	cp3 = strchr (cp2+1, '}');
-								if (cp3)	{
-									alias = ++cp2;
-									*cp3++ = 0;
-									old = *cp3;
-									cp2 = ++cp3;
-								} else	{
-									alias = cp;
-								}
-								break;
-						default:	cp3 = strpbrk (cp2, "; \t\n");
-								if (cp3 == NULLCHAR)
-									cp3 = &cp2[strlen(cp2)];
-								old = *cp3;
-								*cp3++ = 0;
-								alias = cp2;
-								cp2 = cp3;
-					}
-					if (*alias)
-						alias = (char *) assoc_lookup (SetVariables, alias);
-					size = (alias) ? strlen (alias) : 0;
-					new = malloc (strlen (input) + size + strlen (cp2) + 2);
-					sprintf (new, "%s%s%c%s", input, (alias) ? alias : "", old, cp2);
-					free (input);
-					input = new;
+					case '{':
+						cp3 = strchr (cp2 + 1, '}');
+						if (cp3) {
+							alias = ++cp2;
+							*cp3++ = 0;
+							old = *cp3;
+							cp2 = ++cp3;
+						} else
+							alias = cp;
+						break;
+					default:
+						cp3 = strpbrk (cp2, "; \t\n");
+						if (cp3 == NULLCHAR)
+							cp3 = &cp2[strlen (cp2)];
+						old = *cp3;
+						*cp3++ = 0;
+						alias = cp2;
+						cp2 = cp3;
+				}
+				if (*alias)
+					alias = (char *) assoc_lookup (SetVariables, alias);
+				size = (int) ((alias) ? strlen (alias) : 0);
+				new = malloc (strlen (input) + (unsigned) size + strlen (cp2) + 2);
+				sprintf (new, "%s%s%c%s", input, (alias) ? alias : "", old, cp2);
+				free (input);
+				input = new;
+				break;
+			default:
+				break;
 		}
 	}
 #endif
-#endif	/* SCRIPTING */
+#endif /* SCRIPTING */
 	return input;
 }
-

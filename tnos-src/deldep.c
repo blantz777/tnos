@@ -1,7 +1,9 @@
-#include <stdio.h>
-#include <stdio.h>
-#include <string.h>
+#include "global.h"
 #include "hardware.h"
+
+#ifndef _lint
+static char rcsid[] OPTIONAL = "$Id: deldep.c,v 1.8 1996/06/22 18:20:37 root Exp root $";
+#endif
 
 #ifdef __MSDOS__
 #define OBJ "obj"
@@ -29,17 +31,19 @@ char buf[512],buf2[512],origname[512],*cp;
 		*cp = '\0';
 		fp = fopen(argv[i],"r");
 		found = 0;
-		while(fgets(buf2,512,fp) != NULL){
-			if(strstr(buf2,argv[1]) == 0)
-				continue;
-			found = 1;
-			sprintf (buf2, "%s.%s", buf, OBJ);
-			unlink (buf2);
-			break;
+		if (fp)	{
+			while(fgets(buf2,512,fp) != NULL){
+				if(strstr(buf2,argv[1]) == 0)
+					continue;
+				found = 1;
+				sprintf (buf2, "%s.%s", buf, OBJ);
+				unlink (buf2);
+				break;
+			}
+			if (found)
+				printf("%s: deleted %s.%s ...\n", origname, buf, OBJ);
+			fclose(fp);
 		}
-		if (found)
-		printf("%s: deleted %s.%s ...\n", origname, buf, OBJ);
-		fclose(fp);
 	}
 	return 0;
 }

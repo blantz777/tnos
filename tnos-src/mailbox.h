@@ -1,11 +1,11 @@
 #ifndef _MAILBOX_H
 #define _MAILBOX_H
 /* Defines for the ax.25 mailbox facility */
-#define NUMMBX          40              /* max number of mailbox sessions */
+#define _NUMMBX          40              /* max number of mailbox sessions */
 #ifndef _TIMER_H
 #include "timer.h"
 #endif
-#ifndef _AX25_h
+#ifndef _AX25_H
 #include "ax25.h"
 #endif
 #ifndef _CONFIG_H
@@ -14,7 +14,9 @@
 #ifndef _TIPMAIL_H
 #include "tipmail.h"
 #endif
+#ifndef _TIME_H
 #include <time.h>
+#endif
 #include "mailfor.h"
 #include "fwdparse.h"
 
@@ -22,6 +24,7 @@
 struct fbbpacket;
 #endif
 
+extern int NUMMBX;
 
 /* a mailbox entry */
 struct let {
@@ -97,6 +100,9 @@ struct mbx {
 #define MBX_DELEGATE    0x8000  /* is forwarding delegation on */
 #define MBX_HOLD       0x10000  /* hold all mail entered */
 #define MBX_CLOCK      0x20000	/* requests remote to set it's clock - TNCs */
+#define MBX_HTTP       0x40000	/* remote supports HTTP/PBBS extension */
+#define MBX_XFWD       0x80000  /* This PBBS supports X-forwarding protocol */
+#define MBX_SENTSID 0x40000000	/* we have sent one (and only one) sid */
     char stype ;        /* BBS send command type (B,P,T, etc.) */
     char special;               /* special mode flag for '~' and '^' */
         int type ;              /* Type of session when invoking "chat" */
@@ -129,6 +135,9 @@ struct mbx {
 #define NO_INETMAIL  0x00400000 /* Disallow non-ampr mail addresses */
 #define NO_AMPRMAIL  0x00800000 /* Disallow ampr mail addresses */
 #define HOLD_MAIL    0x01000000 /* Any mail entered held for sysop review */
+#define NO_HTTP_IP   0x02000000 /* Disallow http PBBS access via IP */
+#define NO_HTTP_AX   0x04000000 /* Disallow http PBBS access via AX25 */
+#define NO_HTTP_MAIL 0x08000000 /* Disallow sending email via http PBBS */
 #define WAS_ANONY    0x40000000 /* User was anonymous 'univperm' */
     char *path;     /* Directory path */
     char *startmsg;     /* Message to be sent at connect through any
@@ -194,20 +203,20 @@ extern int ShowConfLinks __ARGS((int s,int full));
 extern int ShowConfUsers __ARGS((int s, char *athost));
 
 /* In mailbox.c */
-extern struct mbx *Mbox[NUMMBX] ;
+extern struct mbx **Mbox ;
 extern char Noperm[];
-extern char Nosock[];
 extern void (*Listusers) __ARGS((int s));
 extern int ThirdParty;
 extern int Mtrace;
 extern int FBBtrace;
+extern int Xtrace;
 
 int dombescape __ARGS((int argc,char *argv[],void *p));
 int mbxrecvline __ARGS((struct mbx *m));
 int gw_connect __ARGS((struct mbx *m,int s,struct sockaddr *fsocket,int len));
-void mbx_SendSid __ARGS((void));
+void mbx_SendSid __ARGS((struct mbx *m));
 
-void mbx_incom __ARGS((int s,void *t,void *p));
+void pbbs_incom __ARGS((int s,void *t,void *p));
 int domboxdisplay __ARGS((int argc,char *argv[],void *p));
 struct mbx *newmbx __ARGS((int fwding));
 void exitbbs __ARGS((struct mbx *m));
@@ -227,7 +236,7 @@ int iscall __ARGS((char *call));
 /* In mailbox2.c */
 int dombupload __ARGS((int argc,char *argv[],void *p));
 
-/* in mboxcmd.c */
+/* in pbbscmd.c */
 extern char Mbnrid[];
 int dombuserinfo __ARGS((int argc,char *argv[],void *p));
 time_t loguser __ARGS((struct mbx *m));

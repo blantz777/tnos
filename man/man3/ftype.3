@@ -1,0 +1,22 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "ftype" 3 "23 June 1996" "c2man ax25subr.c" "TNOS Development Manual"
+.SH "NAME"
+ftype \- Figure out the frame type from the control field
+.SH "SYNOPSIS"
+.ft B
+int16 ftype(register int control);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "register int control"
+Not Documented.
+.SH "DESCRIPTION"
+This is done by masking out any sequence numbers and the
+poll/final bit after determining the general class (I/S/U) of the frame.
+.SH "SEE ALSO"
+find_ax25(3),
+del_ax25(3),
+cr_ax25(3),
+setcall(3),
+pax25(3)

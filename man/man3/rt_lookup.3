@@ -1,0 +1,27 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "rt_lookup" 3 "14 July 1996" "c2man iproute.c" "TNOS Development Manual"
+.SH "NAME"
+rt_lookup \- Look up target in hash table, matching the entry having the largest number
+.SH "SYNOPSIS"
+.ft B
+struct route *rt_lookup(uint32 target);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "uint32 target"
+Not Documented.
+.SH "DESCRIPTION"
+Of leading bits in common. Return default route if not found; if default
+route not set, or route set to Loopback interface, return NULLROUTE.
+.SH "SEE ALSO"
+ipinit(3),
+ip_route(3),
+rt_add(3),
+rt_drop(3),
+ip_mtu(3),
+locaddr(3),
+rt_blookup(3),
+rt_merge(3),
+ip_check(3),
+addaccess(3)

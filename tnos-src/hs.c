@@ -9,9 +9,8 @@
  *
  * Copyright 1991 Phil Karn, KA9Q
  */
-#include <stdio.h>
-#include <dos.h>
 #include "global.h"
+#include <dos.h>
 #include "mbuf.h"
 #include "iface.h"
 #include "pktdrvr.h"
@@ -23,6 +22,11 @@
 #include "pc.h"
 #include "proc.h"
 #include "devparam.h"
+#include "timer.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: hs.c,v 1.10 1996/07/19 00:46:20 root Exp root $";
+#endif
 
 static void flushrx __ARGS((int16 data));
 static void hdlcparam __ARGS((struct hdlc *hp));

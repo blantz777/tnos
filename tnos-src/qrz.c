@@ -6,31 +6,27 @@
  with the name and zipcode versions of the Callbook data, but as-is, it
  only processes callsigns.
 */
-#include <ctype.h>
-#include <stdio.h>
-#include <string.h>
-#include <stdlib.h>
-#ifndef UNIX
+#include "global.h"
+#include "ctype.h"
+#include "commands.h"
+#ifdef MSDOS
 #include <io.h>
 #endif
-#include <fcntl.h>
 
 #define RECLEN 200
-#include "global.h"
 #ifdef QRZCALLB
 #include "mbuf.h"
 #include "socket.h"
 #include "session.h"
-#include "proc.h"
 #include "netuser.h"
-#include "commands.h"
-#include "tty.h"
-#include "config.h"
 #ifdef XMS
 #include <dos.h>
 #endif
 
-extern char *Callserver;                                   /* buckbook.c */
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: qrz.c,v 1.9 1996/07/14 02:59:57 root Exp root $";
+#endif
+
 int cb_lookup __ARGS((int s,char *,FILE *));
 
 /* does the actual lookup.   */
@@ -70,7 +66,7 @@ typedef struct {
   long  bytesperkey;     /* Data Bytes per Index Item        */
   int   numkeys;         /* Number of items in this index    */
   int   keylen;          /* Length of each key item in bytes */
-} old_index_header ;
+} old_index_header;
 
 /* return values - 2= Callbook Error 1= not found, 0= okay */
 int cb_lookup(s, str, fp)
@@ -86,6 +82,7 @@ FILE *fp;
    }
 }
 
+/*lint -esym(550,numkeys) */
 int qrzfind(char *call_in, int s, FILE *fpout OPTIONAL)
 {
 index_header     idxhdr;
@@ -113,10 +110,10 @@ char         call[8];
 
    /* Pretty call holds the original, un-qrz-formatted callsign. */
    strcpy(prettycall, call_in);
-   strupr(prettycall);
+   (void) strupr(prettycall);
 
 
-   k = strlen(call_in);
+   k = (int) strlen(call_in);
    if (k>6) {
       usprintf(s,"Callsign too long.\n");
       return 0;
@@ -145,7 +142,7 @@ char         call[8];
    for ( ; j < (int)strlen(call_in); j++)
       call[i++] = call_in[j];
    call[6]=0;
-   strupr(call);
+   (void) strupr(call);
 
 
    /* Get path info. Use defaults if not available. */
@@ -182,15 +179,15 @@ char         call[8];
       return 0;
    }
 
-   size = fread(&idxhdr,sizeof(idxhdr),1,fp);
+   size = (int) fread(&idxhdr,sizeof(idxhdr),1,fp);
    if(size != 1) {
       usprintf(s,"Error reading Index Header.\n");
       fclose(fp);
       return 0;
    }
 
-   /* Old Style Index has a '0' at pos 16 and 17. */
-   if((int)idxhdr.dataname[16] != 0) {
+   /* Old Style Index has a '0' at pos 16 and 17. - this is SUPPOSE to be valid !?!? */
+   if((int)idxhdr.dataname[16] != 0) {		/*lint !e415 */
       /* This is a 'new' style index */
       bytesperkey = atoi(idxhdr.bytesperkey);   /* size of data area.   */
       numkeys     = atoi(idxhdr.numkeys);       /* # of keys in file.   */
@@ -200,7 +197,7 @@ char         call[8];
       /* rewind the file and read the header using the old_index_header struct. */
       rewind(fp);
 
-      size = fread(&oldidxhdr,sizeof(oldidxhdr),1,fp);
+      size = (int) fread(&oldidxhdr,sizeof(oldidxhdr),1,fp);
       if(size != 1) {
          usprintf(s,"Error reading Index Header.\n");
          fclose(fp);
@@ -228,7 +225,7 @@ char         call[8];
    bufptr      = MK_FP((unsigned int)fpos&0xFFFF, 0);
    if ((int)(fpos>>16) != size)  /* err, or not enough paras avail, so use malloc */
 #endif
-   bufptr      = malloc(workbufsize);           /* Get space for buffer */
+   bufptr      = malloc((unsigned) workbufsize);           /* Get space for buffer */
    if (bufptr == NULL) {     /* no space */
       usprintf(s,"No space for %d byte buffer.\n",workbufsize);
       fclose(fp);
@@ -243,7 +240,7 @@ char         call[8];
       /* Point floating buf pointer to start of big buffer.   */
       buf      = bufptr;
       /* Read slots number of entries that are keylen in size */
-      size = fread(buf,keylen,slots,fp);
+      size = (int) fread(buf,(unsigned) keylen, (unsigned) slots,fp);
       if(size == 0) {
          usprintf(s,"Error reading Index file.\n");
          found = 2;
@@ -256,7 +253,7 @@ char         call[8];
       /*                                                                   */
       for(i=0;i<size;i++) {
         slotcnt++;
-        strncpy(temp,(char *)buf,keylen);
+        strncpy(temp,(char *)buf, (unsigned) keylen);
         temp[keylen] = 0;
         if(strncmp(&temp[3],&call[3],3) >= 0) {
            if(strncmp(&temp[3],&call[3],3) > 0) {
@@ -314,7 +311,7 @@ char         call[8];
       }
 
       /* Read slot from callbk file. */
-      size = fread(buf,workbufsize,1,fp);
+      size = (int) fread(buf, (unsigned) workbufsize,1,fp);
       if(size < 1) {
          usprintf(s,"Error reading Database file.\n");
          free(bufptr);
@@ -332,12 +329,12 @@ char         call[8];
             found = 0;
             break;
          }
-         k = strcspn(buf,"\n");
+         k = (int) strcspn(buf,"\n");
          if(k == 0) {
             found = 0;
             break;
          }
-         strncpy(temp,buf,k);
+         strncpy(temp,buf, (unsigned) k);
          temp[k] = 0;
          for(j=0;j<=k;j++)
             buf += 1;
@@ -364,7 +361,7 @@ scan_field(char *cp, char fieldbuf[], int fieldlen)
   cp1 = strchr(cp, ',');
   if (cp1) {
      *cp1++ = 0;
-     strncpy(fieldbuf, cp, fieldlen);
+     strncpy(fieldbuf, cp, (unsigned) fieldlen);
      fieldbuf[fieldlen-1] = 0;
      cp=cp1;
   }

@@ -1,0 +1,35 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "send_nr4" 3 "6 July 1996" "c2man nr4user.c" "TNOS Development Manual"
+.SH "NAME"
+send_nr4 \- Send a net/rom transport data packet
+.SH "SYNOPSIS"
+.ft B
+int send_nr4
+.br
+(
+.br
+	struct nr4cb *cb,
+.br
+	struct mbuf *bp
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct nr4cb *cb"
+Not Documented.
+.TP
+.B "struct mbuf *bp"
+Not Documented.
+.SH "DESCRIPTION"
+Modified to fragment packets larger then Nr_iface->mtu
+into smaller ones. This allows NETROM to work over ax.25 connections
+with paclen < 256, WITHOUT fragmenting in the ax.25 layer (ie. V2.1)
+Thus staying compatible with Thenet, BPQ etc... - WG7J.
+.SH "SEE ALSO"
+open_nr4(3),
+recv_nr4(3),
+disc_nr4(3),
+reset_nr4(3),
+kick_nr4(3)

@@ -6,12 +6,23 @@
  * No copyright, copyleft, copysideways, copytwisted, ....
  */
 
+#ifdef __FreeBSD__
+#include <ncurses.h>
+#else
 #include <curses.h>
+#endif
 #include <term.h>
 #include <errno.h>
+#ifdef BSD
+#undef BSD
+#endif
 #include <sys/param.h>
 #undef FALSE
 #undef TRUE
+
+#ifndef _lint
+static char rcsid[] OPTIONAL = "$Id: curses.c,v 1.12 1996/07/23 12:27:37 root Exp root $";
+#endif
 
 /* This nonsense WILL go away... */
 #if defined(linux) || defined(BSD) || defined(sun)
@@ -25,13 +36,13 @@
 #endif
 #endif
 
+#include "global.h"
 #include "hardware.h"
 #include "proc.h"
 #include "socket.h"
 #undef tputs
 #include "tty.h"
 #include "sessmgr.h"
-#include "config.h"
 
 #ifdef SM_CURSES
 

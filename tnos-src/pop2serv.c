@@ -15,28 +15,18 @@
  */
 
 #include "global.h"
-#include <fcntl.h>
 #include <time.h>
 #include <sys/stat.h>
-#ifdef UNIX
-#include <sys/types.h>
-#endif
-#if     defined(__STDC__) || defined(__TURBOC__)
-#include <stdarg.h>
-#endif
-#include <ctype.h>
-#include <setjmp.h>
 #include "mbuf.h"
-#include "cmdparse.h"
 #include "socket.h"
-#include "proc.h"
 #include "files.h"
 #include "smtp.h"
 #include "mailbox.h"
 #include "bm.h"
-#include "mailcli.h"                    /* N1BEE */
 
-#include "dirutil.h"
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: pop2serv.c,v 1.10 1996/07/06 14:27:10 root Exp root $";
+#endif
 
 #ifdef linux
 extern int unlink __ARGS((char *));
@@ -171,7 +161,7 @@ void *p;
         scb->socket = s;
         scb->state  = AUTH;
 
-        (void) usprintf(s,greeting_msg,Hostname);
+        usprintf(s,greeting_msg,Hostname);
 
 loop:   if ((scb->count = recvline(s,scb->buf,TLINELEN)) == -1){
                 /* He closed on us */
@@ -435,7 +425,7 @@ const char *msg;
 {
         if(Mailtrace >= 2)
                 tcmdprintf(error_rsp,msg);
-        (void) usprintf(scb->socket,error_rsp,msg);
+        usprintf(scb->socket,error_rsp,msg);
         scb->state = DONE;
 }
 
@@ -669,7 +659,7 @@ struct pop_scb  *scb;
                 return;
         }
 
-        (void) usprintf(scb->socket,count_rsp,scb->folder_len);
+        usprintf(scb->socket,count_rsp,scb->folder_len);
 
         scb->state  = MBOX;
 
@@ -725,7 +715,7 @@ struct pop_scb  *scb;
                 fgets(line,TLINELEN,scb->wf);
                 rrip(line);
 
-                (void) usprintf(scb->socket,msg_line,line);
+                usprintf(scb->socket,msg_line,line);
                 cnt -= (strlen(line)+2);        /* Compensate for CRLF */
         }
 

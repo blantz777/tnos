@@ -1,51 +1,49 @@
 /* IP interface control and configuration routines
  * Copyright 1991 Phil Karn, KA9Q
  *
- * Mods by PA0GRI 
+ * Mods by PA0GRI
  */
 #include "global.h"
+#include "ctype.h"
+#include "commands.h"
 #include "mbuf.h"
 #include "proc.h"
 #include "iface.h"
-#include "ip.h"
-#include "netuser.h"
-#include "ax25.h"
-#include <ctype.h>
 #ifdef ETHER
 #include "enet.h"
 #endif
 #include "arp.h"
 #include "pktdrvr.h"
-#include "cmdparse.h"
-#include "commands.h"
 #include "nr4.h"
+#include "mailbox.h"
+#ifdef MSDOS
 #include "socket.h"
-#include "mailbox.h" 
+#endif
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: iface.c,v 1.17 1996/07/19 00:46:20 root Exp root $";
+#endif
 
 #ifdef NETROM
 extern struct iface *Nr_iface;
 extern char Nralias[];
 #endif
 
-static void showiface __ARGS((struct iface *ifp));
-int mask2width __ARGS((int32 mask));
-static int ifipaddr __ARGS((int argc,char *argv[],void *p));
-static int ifipcall __ARGS((int argc,char *argv[],void *p));
-static int iflinkadr __ARGS((int argc,char *argv[],void *p));
-static int ifbroad __ARGS((int argc,char *argv[],void *p));
-static int ifnetmsk __ARGS((int argc,char *argv[],void *p));
-#ifdef notdef
-static int ifrxbuf __ARGS((int argc,char *argv[],void *p));
-#endif
-static int ifmtu __ARGS((int argc,char *argv[],void *p));
-static int ifmetric __ARGS((int argc,char *argv[],void *p));
-static int ifforw __ARGS((int argc,char *argv[],void *p));
-static int ifencap __ARGS((int argc,char *argv[],void *p));
-static int ifdescr __ARGS((int argc,char *argv[],void *p));
+static void showiface __ARGS ((struct iface * ifp));
+static int ifipaddr __ARGS ((int argc, char *argv[], void *p));
+static int ifipcall __ARGS ((int argc, char *argv[], void *p));
+static int iflinkadr __ARGS ((int argc, char *argv[], void *p));
+static int ifbroad __ARGS ((int argc, char *argv[], void *p));
+static int ifnetmsk __ARGS ((int argc, char *argv[], void *p));
+static int ifmtu __ARGS ((int argc, char *argv[], void *p));
+static int ifmetric __ARGS ((int argc, char *argv[], void *p));
+static int ifforw __ARGS ((int argc, char *argv[], void *p));
+static int ifencap __ARGS ((int argc, char *argv[], void *p));
+static int ifdescr __ARGS ((int argc, char *argv[], void *p));
+
 #ifdef RXECHO
-static int ifrxecho __ARGS((int argc,char *argv[],void *p));
+static int ifrxecho __ARGS ((int argc, char *argv[], void *p));
 #endif
-void removetrace __ARGS((void));
 
 
 static const char DFAR subcommands[] = "valid subcommands:\n";
@@ -57,6 +55,13 @@ static const char DFAR notsametype[] = "'%s not the same type!\n";
 static const char DFAR showfmt[] = "%-10s IP addr %s MTU %u Metric %d Link encap ";
 static const char DFAR notset[] = "not set\n";
 static const char DFAR showlink[] = "           Link addr %s";
+static const char DFAR showsent[] = "           sent: ip %lu tot %lu idle %s\n";
+static const char DFAR showrecv[] = "           recv: ip %lu tot %lu idle %s\n";
+static const char DFAR showdescr[] = "           descr: %s";
+static const char DFAR detnope[] = "Can't detach loopback or encap interface\n";
+static const char DFAR showflags[] = "           flags 0x%lx trace 0x%x netmask 0x%08lx broadcast %s\n";
+static const char DFAR showforw[] = "           output forward to %s\n";
+
 #ifdef AX25
 static const char DFAR showIPcall[] = "   IP call %s";
 static const char DFAR showlenirtt[] = "   Paclen %d   Irtt %lu\n";
@@ -66,433 +71,411 @@ static const char DFAR showremote[] = "           Remote call %s";
 static const char DFAR showremoteIP[] = "   Remote IP addr %s\n";
 #endif
 #endif
-#ifdef NETROM
-static const char DFAR showalias[] = "   Alias %s\n";
-#endif
-static const char DFAR showflags[] = "           flags 0x%lx trace 0x%x netmask 0x%08lx broadcast %s\n";
-static const char DFAR showforw[] = "           output forward to %s\n";
-#ifdef RXECHO    
+
+#ifdef RXECHO
 static const char DFAR showrxecho[] = "         rx packets echoed to %s\n";
 #endif
-static const char DFAR showsent[] = "           sent: ip %lu tot %lu idle %s\n";
-static const char DFAR showrecv[] = "           recv: ip %lu tot %lu idle %s\n";
-static const char DFAR showdescr[] = "           descr: %s";
-static const char DFAR detnope[] = "Can't detach loopback or encap interface\n";
 
 
-struct iftcp def_iftcp = {DEF_RTT,0L,DEF_WND,DEF_MSS,31,DEF_RETRIES,0,0};
-  
+
+struct iftcp def_iftcp = {DEF_RTT, 0L, DEF_WND, DEF_MSS, 31, DEF_RETRIES, 0, 0};
+
 /* Interface list header */
 struct iface *Ifaces = &Loopback;
 
 #ifdef AXIP
-extern int32 *axipaddr;	/* table of IP addresses of AX.25 interfaces */
+extern uint32 *axipaddr;	/* table of IP addresses of AX.25 interfaces */
 #endif
 
 
 /* Loopback pseudo-interface */
-struct iface DFAR Loopback = {
+struct iface DFAR Loopback =
+{
 #ifdef ENCAP
-	&Encap,		/* Link to next entry */
+	&Encap,			/* Link to next entry */
 #else
 	NULLIF,
 #endif
-	"loopback",	/* name     */
-	NULLCHAR,	/* description */
-	0x7f000001UL,	/* addr		127.0.0.1 */
-	0xffffffffUL,	/* broadcast	255.255.255.255 */
-	0xffffffffUL,	/* netmask	255.255.255.255 */
-	MAXINT16,	/* mtu		No limit */
-	1,		/* metric */
-	0,		/* flags    */
+	"loopback",		/* name     */
+	NULLCHAR,		/* description */
+	0x7f000001UL,		/* addr		127.0.0.1 */
+	0xffffffffUL,		/* broadcast	255.255.255.255 */
+	0xffffffffUL,		/* netmask	255.255.255.255 */
+	MAXINT16,		/* mtu		No limit */
+	1,			/* metric */
+	0,			/* flags    */
 #ifdef NETROM
-	0,		/* quality  */
+	0,			/* quality  */
 #endif
-	0,		/* trace	*/
-	NULLCHAR,	/* trfile	*/
-	NULLFILE,	/* trfp		*/
-	-1,             /* trsock       */
-	NULLIF,		/* forw		*/
-#ifdef RXECHO    
-	NULLIF,         /* rxecho       */
+	0,			/* trace	*/
+	NULLCHAR,		/* trfile	*/
+	NULLFILE,		/* trfp		*/
+	-1,			/* trsock       */
+	NULLIF,			/* forw		*/
+#ifdef RXECHO
+	NULLIF,			/* rxecho       */
 #endif
-	NULLPROC,	/* rxproc	*/
-	NULLPROC,	/* txproc	*/
-	NULLPROC,	/* supv		*/
-	0,		/* dev		*/
-	(int32(*)__FARGS((struct iface*,int,int,int32)))NULL,/* (*ioctl)     */
-	NULLFP((struct iface*,int,int32)),         /* (*iostatus)  */
-	NULLFP((struct iface*)),         /* (*stop)      */
-	NULLCHAR,	/* hwaddr	*/
-	NULLCHAR,	/* ipcall	*/
-	NULLCHAR,	/* rmtaddr	*/
+	NULLPROC,		/* rxproc	*/
+	NULLPROC,		/* txproc	*/
+	NULLPROC,		/* supv		*/
+	0,			/* dev		*/
+	(int32 (*)__FARGS ((struct iface *, int, int, int32))) NULL,	/*lint !e611 * (*ioctl)     */
+	NULLFP ((struct iface *, int, int32)),	/* (*iostatus)  */
+	NULLFP ((struct iface *)),	/* (*stop)      */
+	NULLCHAR,		/* hwaddr	*/
+	NULLCHAR,		/* ipcall	*/
+	NULLCHAR,		/* rmtaddr	*/
 #ifdef AX25
-	NULL,		/* ax25 protocol data */
+	NULL,			/* ax25 protocol data */
 #endif /* AX25 */
-	&def_iftcp,     /* tcp protocol data */
-	NULL,		/* extension	*/
-	CL_NONE,	/* type		*/
-	0,		/* xdev		*/
-	0,		/* port		*/
-	&Iftypes[0],	/* iftype	*/
-	NULLFP((struct mbuf*,struct iface*,int32,int,int,int,int)),/* (*send)      */
-	NULLFP((struct iface*,const char*,char*,int16,struct mbuf*)),/* (*output)    */
-	NULLFP((struct iface*,struct mbuf*)),         /* (*raw)       */
-	NULLVFP((struct iface*)),        /* (*show)      */
-	NULLFP((struct iface*,struct mbuf*)),         /* (*discard)   */
-	NULLFP((struct iface*,struct mbuf*)),         /* (*echo)      */
-	0,		/* ipsndcnt	*/
-	0,		/* rawsndcnt	*/
-	0,		/* iprecvcnt	*/
-	0,		/* rawrcvcnt	*/
-	0,		/* lastsent	*/
-	0,		/* lastrecv	*/
+	&def_iftcp,		/* tcp protocol data */
+	NULL,			/* extension	*/
+	CL_NONE,		/* type		*/
+	0,			/* xdev		*/
+	0,			/* port		*/
+	&Iftypes[0],		/* iftype	*/
+	NULLFP ((struct mbuf *, struct iface *, uint32, int, int, int, int)),	/* (*send)      */
+	NULLFP ((struct iface *, const char *, char *, int16, struct mbuf *)),	/* (*output)    */
+	NULLFP ((struct iface *, struct mbuf *)),	/* (*raw)       */
+	NULLVFP ((struct iface *)),	/* (*show)      */
+	NULLFP ((struct iface *, struct mbuf *)),	/* (*discard)   */
+	NULLFP ((struct iface *, struct mbuf *)),	/* (*echo)      */
+	0,			/* ipsndcnt	*/
+	0,			/* rawsndcnt	*/
+	0,			/* iprecvcnt	*/
+	0,			/* rawrcvcnt	*/
+	0,			/* lastsent	*/
+	0,			/* lastrecv	*/
 };
+
+
 
 #ifdef ENCAP
 /* Encapsulation pseudo-interface */
-struct iface DFAR Encap = {
+struct iface DFAR Encap =
+{
 	NULLIF,
-	"encap",	/* name		*/
-	NULLCHAR,	/* description */
-	INADDR_ANY,	/* addr		0.0.0.0 */
-	0xffffffffUL,	/* broadcast	255.255.255.255 */
-	0xffffffffUL,	/* netmask	255.255.255.255 */
-	MAXINT16,	/* mtu		No limit */
-	1,		/* metric */
-	0,		/* flags    */
+	"encap",		/* name		*/
+	NULLCHAR,		/* description */
+	INADDR_ANY,		/* addr		0.0.0.0 */
+	0xffffffffUL,		/* broadcast	255.255.255.255 */
+	0xffffffffUL,		/* netmask	255.255.255.255 */
+	MAXINT16,		/* mtu		No limit */
+	1,			/* metric */
+	0,			/* flags    */
 #ifdef NETROM
-	0,		/* quality  */
+	0,			/* quality  */
 #endif
-	0,		/* trace	*/
-	NULLCHAR,	/* trfile	*/
-	NULLFILE,	/* trfp		*/
-	-1,             /* trsock       */
-	NULLIF,		/* forw		*/
-#ifdef RXECHO    
-	NULLIF,         /* rxecho       */
+	0,			/* trace	*/
+	NULLCHAR,		/* trfile	*/
+	NULLFILE,		/* trfp		*/
+	-1,			/* trsock       */
+	NULLIF,			/* forw		*/
+#ifdef RXECHO
+	NULLIF,			/* rxecho       */
 #endif
-	NULLPROC,	/* rxproc	*/
-	NULLPROC,	/* txproc	*/
-	NULLPROC,	/* supv		*/
-	0,		/* dev		*/
-	(int32(*)__FARGS((struct iface*,int,int,int32)))NULL,/* (*ioctl)     */
-	NULLFP((struct iface*,int,int32)),         /* (*iostatus)  */
-	NULLFP((struct iface*)),         /* (*stop)      */
-	NULLCHAR,	/* hwaddr	*/
-	NULLCHAR,	/* ipcall	*/
-	NULLCHAR,	/* rmtaddr	*/
+	NULLPROC,		/* rxproc	*/
+	NULLPROC,		/* txproc	*/
+	NULLPROC,		/* supv		*/
+	0,			/* dev		*/
+	(int32 (*)__FARGS ((struct iface *, int, int, int32))) NULL,	/*lint !e611 * (*ioctl)     */
+	NULLFP ((struct iface *, int, int32)),	/* (*iostatus)  */
+	NULLFP ((struct iface *)),	/* (*stop)      */
+	NULLCHAR,		/* hwaddr	*/
+	NULLCHAR,		/* ipcall	*/
+	NULLCHAR,		/* rmtaddr	*/
 #ifdef AX25
-	NULL,		/* ax25 protocol data */
+	NULL,			/* ax25 protocol data */
 #endif /* AX25 */
-	&def_iftcp,     /* tcp protocol data */
-	NULL,		/* extension	*/
-	CL_NONE,	/* type		*/
-	0,		/* xdev		*/
-	0,		/* port		*/
-	&Iftypes[0],	/* iftype	*/
-	ip_encap,	/* (*send)	*/
-	NULLFP((struct iface*,const char*,char*,int16,struct mbuf*)),/* (*output)    */
-	NULLFP((struct iface*,struct mbuf*)),         /* (*raw)       */
-	NULLVFP((struct iface*)),        /* (*show)      */
-	NULLFP((struct iface*,struct mbuf*)),         /* (*discard)   */
-	NULLFP((struct iface*,struct mbuf*)),         /* (*echo)      */
-	0,		/* ipsndcnt	*/
-	0,		/* rawsndcnt	*/
-	0,		/* iprecvcnt	*/
-	0,		/* rawrcvcnt	*/
-	0,		/* lastsent	*/
-	0,		/* lastrecv	*/
+	&def_iftcp,		/* tcp protocol data */
+	NULL,			/* extension	*/
+	CL_NONE,		/* type		*/
+	0,			/* xdev		*/
+	0,			/* port		*/
+	&Iftypes[0],		/* iftype	*/
+	ip_encap,		/* (*send)	*/
+	NULLFP ((struct iface *, const char *, char *, int16, struct mbuf *)),	/* (*output)    */
+	NULLFP ((struct iface *, struct mbuf *)),	/* (*raw)       */
+	NULLVFP ((struct iface *)),	/* (*show)      */
+	NULLFP ((struct iface *, struct mbuf *)),	/* (*discard)   */
+	NULLFP ((struct iface *, struct mbuf *)),	/* (*echo)      */
+	0,			/* ipsndcnt	*/
+	0,			/* rawsndcnt	*/
+	0,			/* iprecvcnt	*/
+	0,			/* rawrcvcnt	*/
+	0,			/* lastsent	*/
+	0,			/* lastrecv	*/
 };
+
 #endif /*ENCAP*/
+
+
 
 char Noipaddr[] = "IP address field missing, and ip address not set\n";
 
-struct cmds DFAR Ifcmds[] = {
+struct cmds DFAR Ifcmds[] =
+{
 #ifdef AX25
-	{ "ax25",		ifax25,		0,	0,	NULLCHAR },
+	{ "ax25",		ifax25,		0, 0, NULLCHAR },
 #endif
-	{ "broadcast",		ifbroad,	0,	2,	NULLCHAR },
-	{ "description",	ifdescr,	0,	0,	NULLCHAR },
-	{ "encapsulation",	ifencap,	0,	2,	NULLCHAR },
-	{ "forward",		ifforw,		0,	2,	NULLCHAR },
-	{ "ipaddress",		ifipaddr,	0,	2,	NULLCHAR },
-	{ "ipcall",		ifipcall,	0,	2,	NULLCHAR },
-	{ "linkaddress",	iflinkadr,	0,	2,	NULLCHAR },
-	{ "metric",		ifmetric,	0,	2,	NULLCHAR },
-	{ "mtu",		ifmtu,		0,	2,	NULLCHAR },
-	{ "netmask",		ifnetmsk,	0,	2,	NULLCHAR },
-#ifdef notdef
-	{ "rxbuf",		ifrxbuf,	0,	2,	NULLCHAR },
+	{ "broadcast",		ifbroad,	0, 2, NULLCHAR },
+	{ "description",	ifdescr,	0, 0, NULLCHAR },
+	{ "encapsulation",	ifencap,	0, 2, NULLCHAR },
+	{ "forward",		ifforw,		0, 2, NULLCHAR },
+	{ "ipaddress",		ifipaddr,	0, 2, NULLCHAR },
+	{ "ipcall",		ifipcall,	0, 2, NULLCHAR },
+	{ "linkaddress",	iflinkadr,	0, 2, NULLCHAR },
+	{ "metric",		ifmetric,	0, 2, NULLCHAR },
+	{ "mtu",		ifmtu,		0, 2, NULLCHAR },
+	{ "netmask",		ifnetmsk,	0, 2, NULLCHAR },
+#ifdef RXECHO	
+	{ "rxecho",		ifrxecho,	0, 2, NULLCHAR },
 #endif
-#ifdef RXECHO
-	{ "rxecho",		ifrxecho,	0,	2,	NULLCHAR },
-#endif
-	{ "tcp",		doiftcp,        0,      0,      NULLCHAR },
-	{ NULLCHAR,		NULL,		0,	0,	NULLCHAR }
+	{ "tcp",		doiftcp,	0, 0, NULLCHAR },
+	{ NULLCHAR,		NULL,		0, 0, NULLCHAR }
 };
+
+
 
 /* Set interface parameters */
 int
-doifconfig(argc,argv,p)
-int argc;
-char *argv[];
-void *p OPTIONAL;
+doifconfig (int argc, char *argv[], void *p OPTIONAL)
 {
 struct iface *ifp;
 int i, step = 2, newargc = argc;
 
-	if(argc < 2){
-		for(ifp = Ifaces;ifp != NULLIF;ifp = ifp->next)
-			showiface(ifp);
+	if (argc < 2) {
+		for (ifp = Ifaces; ifp != NULLIF; ifp = ifp->next)
+			showiface (ifp);
 		return 0;
 	}
-	if((ifp = if_lookup(argv[1])) == NULLIF){
-        tprintf(Badinterface,argv[1]);
+	if ((ifp = if_lookup (argv[1])) == NULLIF) {
+		tprintf (Badinterface, argv[1]);
 		return 1;
 	}
-	if(argc == 2){
-		showiface(ifp);
-		if ( ifp->show != NULLVFP((struct iface*)) ) {
-			(*ifp->show)(ifp);
-		}
+	if (argc == 2) {
+		showiface (ifp);
+		if (ifp->show != NULLVFP ((struct iface *)))
+			(*ifp->show) (ifp);
 		return 0;
 	}
-	if(argc == 3){
+	if (argc == 3) {
 		dohelper (subcommands, Ifcmds, NULLCHAR, NULLCHAR, NULLCHAR);
 		return 1;
 	}
-	for(i=2;i<argc-1;i+=step)	{
-		step = (tolower(argv[i][0]) == 't') ? 3 : 2;
-		subcmd(Ifcmds,newargc-1,&argv[i-1],ifp);
+	for (i = 2; i < argc - 1; i += step) {
+		step = (tolower (argv[i][0]) == 't') ? 3 : 2;
+		(void) subcmd (Ifcmds, newargc - 1, &argv[i - 1], ifp);
 		newargc -= step;
 	}
 	return 0;
 }
 
+
+
 /* Remove iface tracing to the current output socket */
-void removetrace() {
-    struct iface *ifp;
+void 
+removetrace ()
+{
+struct iface *ifp;
 
-    for(ifp=Ifaces;ifp;ifp=ifp->next)
-        if(ifp->trsock == Curproc->output) {
-           ifp->trace = 0;
-           /* We have to close the socket, because usesock() was called !*/
-           close_s(ifp->trsock);
-           ifp->trsock = -1;
+	for (ifp = Ifaces; ifp; ifp = ifp->next)
+		if (ifp->trsock == Curproc->output) {
+			ifp->trace = 0;
+			/* We have to close the socket, because usesock() was called !*/
+			close_s (ifp->trsock);
+			ifp->trsock = -1;
+		}
+}
 
-        }
-};
+
 
 /* Set interface IP address */
 static int
-ifipaddr(argc,argv,p)
-int argc OPTIONAL;
-char *argv[];
-void *p;
+ifipaddr (int argc OPTIONAL, char *argv[], void *p)
 {
-	struct iface *ifp = p;
+struct iface *ifp = p;
 
-    /* Do not allow loopback iface to be changed ! - WG7J */
-    if(ifp == &Loopback) {
-        tputs(nochangeIP);
-        return 0;
-    }
-	ifp->addr = resolve(argv[1]);
+	/* Do not allow loopback iface to be changed ! - WG7J */
+	if (ifp == &Loopback) {
+		tputs (nochangeIP);
+		return 0;
+	}
+	ifp->addr = resolve (argv[1]);
 	return 0;
 }
+
 
 
 /* Set IP call sign */
 static int
-ifipcall(argc,argv,p)
-int argc OPTIONAL;
-char *argv[];
-void *p;
+ifipcall (int argc OPTIONAL, char *argv[], void *p)
 {
-	struct iface *ifp = p;
+struct iface *ifp = p;
 
-	if(ifp->iftype == NULLIFT || ifp->iftype->scan == NULL){
-		tputs(setIPcall);
+	if (ifp->iftype == NULLIFT || ifp->iftype->scan == NULL) {
+		tputs (setIPcall);
 		return 1;
 	}
-	if(ifp->ipcall != NULLCHAR)
-		free(ifp->ipcall);
-	ifp->ipcall = mallocw((unsigned)ifp->iftype->hwalen);
-	(*ifp->iftype->scan)(ifp->ipcall,argv[1]);
+	if (ifp->ipcall != NULLCHAR)
+		free (ifp->ipcall);
+	ifp->ipcall = mallocw ((unsigned) ifp->iftype->hwalen);
+	(void) (*ifp->iftype->scan) (ifp->ipcall, argv[1]);
 	return 0;
 }
 
+
+
 /* Set link (hardware) address */
 static int
-iflinkadr(argc,argv,p)
-int argc OPTIONAL;
-char *argv[];
-void *p;
+iflinkadr (int argc OPTIONAL, char *argv[], void *p)
 {
-	struct iface *ifp = p;
+struct iface *ifp = p;
 
-	if(ifp->iftype == NULLIFT || ifp->iftype->scan == NULL){
-		tputs(setlinkaddr);
+	if (ifp->iftype == NULLIFT || ifp->iftype->scan == NULL) {
+		tputs (setlinkaddr);
 		return 1;
 	}
-	if(ifp->hwaddr != NULLCHAR)
-		free(ifp->hwaddr);
-	ifp->hwaddr = mallocw((unsigned)ifp->iftype->hwalen);
-	(*ifp->iftype->scan)(ifp->hwaddr,argv[1]);
-#ifdef MAILBOX
-#ifdef NETROM
-    if(ifp == Nr_iface) /*the netrom call just got changed! - WG7J*/
-        setmbnrid();
+	if (ifp->hwaddr != NULLCHAR)
+		free (ifp->hwaddr);
+	ifp->hwaddr = mallocw ((unsigned) ifp->iftype->hwalen);
+	(void) (*ifp->iftype->scan) (ifp->hwaddr, argv[1]);
+#if defined(MAILBOX) && defined(NETROM)
+	if (ifp == Nr_iface)	/*the netrom call just got changed! - WG7J*/
+		setmbnrid ();
 #endif
-#endif
-    return 0;
+	return 0;
 }
+
+
 
 /* Set interface broadcast address. This is actually done
  * by installing a private entry in the routing table.
  */
 static int
-ifbroad(argc,argv,p)
-int argc OPTIONAL;
-char *argv[];
-void *p;
+ifbroad (int argc OPTIONAL, char *argv[], void *p)
 {
-	struct iface *ifp = p;
-	struct route *rp;
+struct iface *ifp = p;
+struct route *rp;
 
-	rp = rt_blookup(ifp->broadcast,32);
-	if(rp != NULLROUTE && rp->iface == ifp)
-		rt_drop(ifp->broadcast,32);
-	ifp->broadcast = resolve(argv[1]);
-	rt_add(ifp->broadcast,32,0L,ifp,1L,0L,1);
+	rp = rt_blookup (ifp->broadcast, 32);
+	if (rp != NULLROUTE && rp->iface == ifp)
+		(void) rt_drop (ifp->broadcast, 32);
+	ifp->broadcast = resolve (argv[1]);
+	(void) rt_add (ifp->broadcast, 32, 0L, ifp, 1L, 0L, 1);
 	return 0;
 }
+
+
 
 /* Set the network mask. This is actually done by installing
  * a routing entry.
  */
 static int
-ifnetmsk(argc,argv,p)
-int argc OPTIONAL;
-char *argv[];
-void *p;
+ifnetmsk (int argc OPTIONAL, char *argv[], void *p)
 {
-	struct iface *ifp = p;
-	struct route *rp;
+struct iface *ifp = p;
+struct route *rp;
 
 	/* Remove old entry if it exists */
-	rp = rt_blookup(ifp->addr & ifp->netmask,(unsigned)mask2width(ifp->netmask));
-	if(rp != NULLROUTE)
-		rt_drop(rp->target,rp->bits);
+	rp = rt_blookup (ifp->addr & ifp->netmask, (unsigned) mask2width (ifp->netmask));
+	if (rp != NULLROUTE)
+		(void) rt_drop (rp->target, rp->bits);
 
-	ifp->netmask = htol(argv[1]);
-	rt_add(ifp->addr,(unsigned)mask2width(ifp->netmask),0L,ifp,0L,0L,0);
+	ifp->netmask = (uint32) htol (argv[1]);
+	(void) rt_add (ifp->addr, (unsigned) mask2width (ifp->netmask), 0L, ifp, 0L, 0L, 0);
 	return 0;
 }
 
+
+
 /* Command to set interface encapsulation mode */
 static int
-ifencap(argc,argv,p)
-int argc OPTIONAL;
-char *argv[];
-void *p;
+ifencap (int argc OPTIONAL, char *argv[], void *p)
 {
-	struct iface *ifp = p;
+struct iface *ifp = p;
 
-	if(setencap(ifp,argv[1]) != 0){
-		tprintf(encaperr,argv[1]);
+	if (setencap (ifp, argv[1]) != 0) {
+		tprintf (encaperr, argv[1]);
 		return 1;
 	}
 	return 0;
 }
+
+
+
 /* Function to set encapsulation mode */
 int
-setencap(ifp,mode)
-struct iface *ifp;
-const char *mode;
+setencap (struct iface *ifp, const char *mode)
 {
-	struct iftype *ift = (struct iftype *)0;
+struct iftype *ift = (struct iftype *) 0;
 
-    if(mode != NULL) {
-        /* Configure the whole interface */
-	for(ift = &Iftypes[0];ift->name != NULLCHAR;ift++)
-		if(strnicmp(ift->name,mode,strlen(mode)) == 0)
-			break;
-	if(ift->name == NULLCHAR){
-		return -1;
+	if (mode != NULL) {
+		/* Configure the whole interface */
+		for (ift = &Iftypes[0]; ift->name != NULLCHAR; ift++)
+			if (strnicmp (ift->name, mode, strlen (mode)) == 0)
+				break;
+		if (ift->name == NULLCHAR)
+			return -1;
+
+		ifp->iftype = ift;
+		ifp->send = ift->send;
+		ifp->output = ift->output;
+		ifp->type = ift->type;
 	}
-	ifp->iftype = ift;
-	ifp->send = ift->send;
-	ifp->output = ift->output;
-	ifp->type = ift->type;
-    }
-    /* Set the tcp and ax25 interface parameters */
-    if(!ifp->tcp)
-        ifp->tcp = callocw(1,sizeof(struct iftcp));
-    init_iftcp(ifp->tcp);
+	/* Set the tcp and ax25 interface parameters */
+	if (!ifp->tcp)
+		ifp->tcp = callocw (1, sizeof (struct iftcp));
+
+	init_iftcp (ifp->tcp);
 #ifdef AX25
-    if(ift && ift->type == CL_AX25)	{
-	if(!ifp->ax25)
-		ifp->ax25 = callocw(1,sizeof(struct ifax25));
-	init_ifax25(ifp->ax25);
-	ifp->flags |= AX25_BEACON+MAIL_BEACON+AX25_DIGI+LOG_AXHEARD+LOG_IPHEARD;
-    }
+	if (ift && ift->type == CL_AX25) {
+		if (!ifp->ax25)
+			ifp->ax25 = callocw (1, sizeof (struct ifax25));
+
+		init_ifax25 (ifp->ax25);
+		ifp->flags |= AX25_BEACON + MAIL_BEACON + AX25_DIGI + LOG_AXHEARD + LOG_IPHEARD;
+	}
 #endif
-    return 0;
+	return 0;
 }
 
-#ifdef notdef
-/* Set interface receive buffer size */
-static int
-ifrxbuf(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
-{
-	return 0;	/* To be written */
-}
-#endif
 
 
 #ifdef RXECHO
 /* Set interface IP address */
 static int
-ifrxecho(argc,argv,p)
-int argc OPTIONAL;
-char *argv[];
-void *p;
+ifrxecho (int argc OPTIONAL, char *argv[], void *p)
 {
-    struct iface *ifp = p;
-    struct iface *rxecho;
+struct iface *ifp = p;
+struct iface *rxecho;
 
-    if(!stricmp("off",argv[1])) {
-        ifp->rxecho = NULLIF;
-        return 0;
-    };
-    if((rxecho = if_lookup(argv[1])) == NULL) {
-        tprintf(Badinterface,argv[1]);
-        return 0;
-    };
-    if(ifp->type != rxecho->type) {
-        tprintf(notsametype,argv[1]);
-        return 0;
-    };
-    ifp->rxecho = rxecho;
-    return 0;
+	if (!stricmp ("off", argv[1])) {
+		ifp->rxecho = NULLIF;
+		return 0;
+	};
+	if ((rxecho = if_lookup (argv[1])) == NULL) {
+		tprintf (Badinterface, argv[1]);
+		return 0;
+	};
+	if (ifp->type != rxecho->type) {
+		tprintf (notsametype, argv[1]);
+		return 0;
+	};
+	ifp->rxecho = rxecho;
+	return 0;
 }
-#endif /* RXECHO */  
-  
+#endif /* RXECHO */
+
+
+
 /* Set interface Maximum Transmission Unit */
 static int
-ifmtu(argc,argv,p)
-int argc OPTIONAL;
-char *argv[];
-void *p;
+ifmtu (int argc OPTIONAL, char *argv[], void *p)
 {
 struct iface *ifp = p;
 
-	ifp->mtu = atoi (argv[1]);
+	ifp->mtu = (int16) atoi (argv[1]);
 #ifdef NETROM
 	/* Make sure NETROM mtu <= 236 ! - WG7J */
 	if (ifp == Nr_iface)
@@ -502,69 +485,65 @@ struct iface *ifp = p;
 	return 0;
 }
 
+
+
 /* Set interface metric for RIP -  */
 static int
-ifmetric(argc,argv,p)
-int argc OPTIONAL;
-char *argv[];
-void *p;
+ifmetric (int argc OPTIONAL, char *argv[], void *p)
 {
 struct iface *ifp = p;
-   
-	ifp->iface_metric = atoi(argv[1]);
+
+	ifp->iface_metric = atoi (argv[1]);
 	return 0;
 }
+
 
 
 /* Set interface forwarding */
 static int
-ifforw(argc,argv,p)
-int argc OPTIONAL;
-char *argv[];
-void *p;
+ifforw (int argc OPTIONAL, char *argv[], void *p)
 {
-	struct iface *ifp = p;
+struct iface *ifp = p;
 
-	ifp->forw = if_lookup(argv[1]);
-	if(ifp->forw == ifp)
+	ifp->forw = if_lookup (argv[1]);
+	if (ifp->forw == ifp)
 		ifp->forw = NULLIF;
 	return 0;
 }
 
+
+
 /*give a little description for each interface - WG7J*/
 static int
-ifdescr(argc,argv,p)
-int argc OPTIONAL;
-char *argv[];
-void *p;
+ifdescr (int argc OPTIONAL, char *argv[], void *p)
 {
-    struct iface *ifp = p;
+struct iface *ifp = p;
 
 #ifdef NETROM
 #ifdef ENCAP
-    if((ifp == &Loopback) || (ifp == &Encap) || (ifp == Nr_iface))
+	if ((ifp == &Loopback) || (ifp == &Encap) || (ifp == Nr_iface))
 #else
-    if((ifp == &Loopback) || (ifp == Nr_iface))
+	if ((ifp == &Loopback) || (ifp == Nr_iface))
 #endif /*ENCAP*/
-#else  /*NETROM*/
+#else /*NETROM*/
 #ifdef ENCAP
-    if((ifp == &Loopback) || (ifp == &Encap))
+	if ((ifp == &Loopback) || (ifp == &Encap))
 #else
-    if(ifp == &Loopback)
+	if (ifp == &Loopback)
 #endif /*ENCAP*/
 #endif /*NETROM*/
-        return 0;
+		return 0;
 
-    if(ifp->descr != NULLCHAR){
-        free(ifp->descr);
-        ifp->descr = NULLCHAR;        /* reset the pointer */
-    }
-    if(!strlen(argv[1]))
-        return 0;           /* clearing the buffer */
+	if (ifp->descr != NULLCHAR) {
+		free (ifp->descr);
+		ifp->descr = NULLCHAR;	/* reset the pointer */
+	}
+	if (!strlen (argv[1]))
+		return 0;	/* clearing the buffer */
 
-    ifp->descr = mallocw(strlen(argv[1])+5); /* allow for the EOL char etc */
-    strcpy(ifp->descr, argv[1]);
-    strcat(ifp->descr, "\n");         /* add the EOL char */
+	ifp->descr = mallocw (strlen (argv[1]) + 5);	/* allow for the EOL char etc */
+	strcpy (ifp->descr, argv[1]);
+	strcat (ifp->descr, "\n");	/* add the EOL char */
 
 	return 0;
 }
@@ -573,203 +552,204 @@ void *p;
 
 /* Display the parameters for a specified interface */
 static void
-showiface(ifp)
-register struct iface *ifp;
+showiface (register struct iface *ifp)
 {
 char tmp[25];
 
-	tprintf(showfmt,ifp->name,inet_ntoa(ifp->addr),(int)ifp->mtu,ifp->iface_metric);
+	tprintf (showfmt, ifp->name, inet_ntoa (ifp->addr), (int) ifp->mtu, ifp->iface_metric);
 	if (ifp->iftype == NULLIFT)
-		tputs(notset);
+		tputs (notset);
 	else {
-		tprintf("%s%s\n",ifp->iftype->name,
-			(ifp->rmtaddr != NULLCHAR) ? " (AXIP)" : "");
-		if(ifp->iftype->format != NULL && ifp->hwaddr != NULLCHAR) {
-			tprintf(showlink, (*ifp->iftype->format)(tmp,ifp->hwaddr));
+		tprintf ("%s%s\n", ifp->iftype->name, (ifp->rmtaddr != NULLCHAR) ? " (AXIP)" : "");
+		if (ifp->iftype->format != NULL && ifp->hwaddr != NULLCHAR) {
+			tprintf (showlink, (*ifp->iftype->format) (tmp, ifp->hwaddr));
 #ifdef AX25
-			if(ifp->iftype->type == CL_AX25)	{
-				if(ifp->ipcall != NULLCHAR)
-		        	        tprintf(showIPcall, (*ifp->iftype->format)(tmp,ifp->ipcall));
-				tprintf(showlenirtt,(int)ifp->ax25->paclen, ifp->ax25->irtt);
-				if(ifp->ax25->bctext)
-					tprintf(showbctext,ifp->ax25->bctext);
-				if(ifp->rmtaddr != NULLCHAR)	{
-		                	tprintf(showremote,(*ifp->iftype->format)(tmp,ifp->rmtaddr));
+			if (ifp->iftype->type == CL_AX25) {
+				if (ifp->ipcall != NULLCHAR)
+					tprintf (showIPcall, (*ifp->iftype->format) (tmp, ifp->ipcall));
+				tprintf (showlenirtt, (int) ifp->ax25->paclen, ifp->ax25->irtt);
+				if (ifp->ax25->bctext)
+					tprintf (showbctext, ifp->ax25->bctext);
+				if (ifp->rmtaddr != NULLCHAR) {
+					tprintf (showremote, (*ifp->iftype->format) (tmp, ifp->rmtaddr));
 #ifdef AXIP
-					tprintf(showremoteIP, inet_ntoa(axipaddr[ifp->dev]));
+					tprintf (showremoteIP, inet_ntoa (axipaddr[ifp->dev]));
 #endif
 				}
 			}
 #ifdef NETROM
-			else if(ifp == Nr_iface)
-		                tprintf("   Alias %s\n",Nralias);
+			else if (ifp == Nr_iface)
+				tprintf ("   Alias %s\n", Nralias);
 #endif
 			else
 #endif
-				tputc('\n');
+				tputc ('\n');
 		}
 	}
-        tprintf(showflags, ifp->flags,ifp->trace,ifp->netmask,inet_ntoa(ifp->broadcast));
-	if(ifp->forw != NULLIF)
-		tprintf(showforw,ifp->forw->name);
-#ifdef RXECHO    
-	if(ifp->rxecho != NULLIF)
-		tprintf(showrxecho,ifp->rxecho->name);
+	tprintf (showflags, ifp->flags, ifp->trace, ifp->netmask, inet_ntoa (ifp->broadcast));
+	if (ifp->forw != NULLIF)
+		tprintf (showforw, ifp->forw->name);
+#ifdef RXECHO
+	if (ifp->rxecho != NULLIF)
+		tprintf (showrxecho, ifp->rxecho->name);
 #endif
-	tprintf(showsent, ifp->ipsndcnt,ifp->rawsndcnt,tformat(secclock() - ifp->lastsent));
-	tprintf(showrecv, ifp->iprecvcnt,ifp->rawrecvcnt,tformat(secclock() - ifp->lastrecv));
-	if(ifp->descr != NULLCHAR)
-		tprintf(showdescr,ifp->descr);
-
+	tprintf (showsent, ifp->ipsndcnt, ifp->rawsndcnt, tformat (secclock () - ifp->lastsent));
+	tprintf (showrecv, ifp->iprecvcnt, ifp->rawrecvcnt, tformat (secclock () - ifp->lastrecv));
+	if (ifp->descr != NULLCHAR)
+		tprintf (showdescr, ifp->descr);
 }
+
+
 
 /* Command to detach an interface */
 int
-dodetach(argc,argv,p)
-int argc OPTIONAL;
-char *argv[];
-void *p OPTIONAL;
+dodetach (int argc OPTIONAL, char *argv[], void *p OPTIONAL)
 {
-	register struct iface *ifp;
+register struct iface *ifp;
 
-	if((ifp = if_lookup(argv[1])) == NULLIF){
-        tprintf(Badinterface,argv[1]);
+	if ((ifp = if_lookup (argv[1])) == NULLIF) {
+		tprintf (Badinterface, argv[1]);
 		return 1;
 	}
-	if(if_detach(ifp) == -1)
-		tputs(detnope);
+	if (if_detach (ifp) == -1)
+		tputs (detnope);
 	return 0;
 }
+
+
+
 /* Detach a specified interface */
 int
-if_detach(ifp)
-register struct iface *ifp;
+if_detach (register struct iface *ifp)
 {
-	struct iface *iftmp;
-	struct route *rp,*rptmp;
-    int i,j;
-    struct ax_route *axr, *axr1;
-    struct arp_tab *ap, *ap1;
+struct iface *iftmp;
+struct route *rp, *rptmp;
+int i, j;
+struct ax_route *axr, *axr1;
+struct arp_tab *ap, *ap1;
 
 #ifdef ENCAP
-	if(ifp == &Loopback || ifp == &Encap)
+	if (ifp == &Loopback || ifp == &Encap)
 #else
-    if(ifp == &Loopback)
+	if (ifp == &Loopback)
 #endif
-            return -1;
+		return -1;
 
 #ifdef AX25
 	/* Drop all ax25 routes that points to this interface */
-	for(axr = Ax_routes; axr != NULLAXR; axr = axr1) {
-		axr1 = axr->next;/* Save the next pointer */
-		if(axr->iface == ifp)
-            ax_drop(axr->target, ifp);
+	for (axr = Ax_routes; axr != NULLAXR; axr = axr1) {
+		axr1 = axr->next;	/* Save the next pointer */
+		if (axr->iface == ifp)
+			(void) ax_drop (axr->target, ifp);
 		/* axr will be undefined after ax_drop() */
 	}
 #endif
 
 	/* Drop all ARP's that point to this interface */
-	for(i = 0; i < HASHMOD; ++i)
-	    for(ap = Arp_tab[i]; ap != NULLARP; ap = ap1) {
-		ap1 = ap->next;	/* Save the next pointer */
-		if(ap->iface == ifp)
-			arp_drop(ap);
-		/* ap will be undefined after arp_drop() */
-	    }
+	for (i = 0; i < HASHMOD; ++i)
+		for (ap = Arp_tab[i]; ap != NULLARP; ap = ap1) {
+			ap1 = ap->next;	/* Save the next pointer */
+			if (ap->iface == ifp)
+				arp_drop (ap);
+			/* ap will be undefined after arp_drop() */
+		}
 
 
 	/* Drop all routes that point to this interface */
-	if(R_default.iface == ifp)
-		rt_drop(0L,0);	/* Drop default route */
+	if (R_default.iface == ifp)
+		(void) rt_drop (0L, 0);/* Drop default route */
 
-	for(i=0;i<HASHMOD;i++){
-		for(j=0;j<32;j++){
-			for(rp = Routes[j][i];rp != NULLROUTE;rp = rptmp){
+	for (i = 0; i < HASHMOD; i++) {
+		for (j = 0; j < 32; j++) {
+			for (rp = Routes[j][i]; rp != NULLROUTE; rp = rptmp) {
 				/* Save next pointer in case we delete this entry */
 				rptmp = rp->next;
-				if(rp->iface == ifp)
-					rt_drop(rp->target,rp->bits);
+				if (rp->iface == ifp)
+					(void) rt_drop (rp->target, rp->bits);
 			}
 		}
 	}
 	/* Unforward any other interfaces forwarding to this one */
-	for(iftmp = Ifaces;iftmp != NULLIF;iftmp = iftmp->next){
-		if(iftmp->forw == ifp)
+	for (iftmp = Ifaces; iftmp != NULLIF; iftmp = iftmp->next) {
+		if (iftmp->forw == ifp)
 			iftmp->forw = NULLIF;
-#ifdef RXECHO    
-		if(iftmp->rxecho == ifp)
+#ifdef RXECHO
+		if (iftmp->rxecho == ifp)
 			iftmp->rxecho = NULLIF;
 #endif
 	}
 
 	/* Call device shutdown routine, if any */
-	if(ifp->stop != NULLFP((struct iface*)))
-		(*ifp->stop)(ifp);
+	if (ifp->stop != NULLFP ((struct iface *)))
+		(void) (*ifp->stop) (ifp);
 
-	killproc(ifp->rxproc);
-	killproc(ifp->txproc);
-	killproc(ifp->supv);
+	killproc (ifp->rxproc);
+	killproc (ifp->txproc);
+	killproc (ifp->supv);
 
 #ifdef NETROM
-    /*make sure that the netrom interface is properly detached
-     *fixed 11/15/91, Johan. K. Reinalda, WG7J/PA3DIS
-     */
-    if(strcmp(ifp->name,"netrom") == 0) {
-        for(iftmp=Ifaces;iftmp;iftmp=iftmp->next)
-            iftmp->flags &= ~IS_NR_IFACE; /* this 'resets' active interfaces */
-        Nr_iface = NULLIF;
-    }
+	/*make sure that the netrom interface is properly detached
+	 *fixed 11/15/91, Johan. K. Reinalda, WG7J/PA3DIS
+	 */
+	if (strcmp (ifp->name, "netrom") == 0) {
+		for (iftmp = Ifaces; iftmp; iftmp = iftmp->next)
+			iftmp->flags &= ~IS_NR_IFACE;	/* this 'resets' active interfaces */
+		Nr_iface = NULLIF;
+	}
 #endif
 
 	/* Free allocated memory associated with this interface */
-	if(ifp->name != NULLCHAR)
-		free(ifp->name);
-	if(ifp->hwaddr != NULLCHAR)
-		free(ifp->hwaddr);
-	if(ifp->ipcall != NULLCHAR)
-		free(ifp->ipcall);
-	free(ifp->tcp);
+	if (ifp->name != NULLCHAR)
+		free (ifp->name);
+	if (ifp->hwaddr != NULLCHAR)
+		free (ifp->hwaddr);
+	if (ifp->ipcall != NULLCHAR)
+		free (ifp->ipcall);
+	free (ifp->tcp);
 #ifdef AX25
-	if(ifp->ax25) {
+	if (ifp->ax25) {
 		if (ifp->ax25->bctext)
-			free(ifp->ax25->bctext);
-		free(ifp->ax25);
+			free (ifp->ax25->bctext);
+		free (ifp->ax25);
 	}
 #endif
-	free(ifp->descr);
+	free (ifp->descr);
 
 	/* Remove from interface list */
-	if(ifp == Ifaces){
+	if (ifp == Ifaces)
 		Ifaces = ifp->next;
-	} else {
+	else {
 		/* Search for entry just before this one
 		 * (necessary because list is only singly-linked.)
 		 */
-		for(iftmp = Ifaces;iftmp != NULLIF ;iftmp = iftmp->next)
-			if(iftmp->next == ifp)
+		for (iftmp = Ifaces; iftmp != NULLIF; iftmp = iftmp->next)
+			if (iftmp->next == ifp)
 				break;
-		if(iftmp != NULLIF && iftmp->next == ifp)
+		if (iftmp != NULLIF && iftmp->next == ifp)
 			iftmp->next = ifp->next;
 	}
 	/* Finally free the structure itself */
-	free((char *)ifp);
+	free ((char *) ifp);
 	return 0;
 }
+
+
 
 /* Given the ascii name of an interface, return a pointer to the structure,
  * or NULLIF if it doesn't exist
  */
 struct iface *
-if_lookup(name)
-const char *name;
+if_lookup (const char *name)
 {
-	register struct iface *ifp;
+register struct iface *ifp;
 
-	for(ifp = Ifaces; ifp != NULLIF; ifp = ifp->next)
-		if(stricmp(ifp->name,name) == 0)
+	for (ifp = Ifaces; ifp != NULLIF; ifp = ifp->next)
+		if (stricmp (ifp->name, name) == 0)
 			break;
 	return ifp;
 }
+
+
 
 /* Return iface pointer if 'addr' belongs to one of our interfaces,
  * NULLIF otherwise.
@@ -777,104 +757,101 @@ const char *name;
  * has to be routed.
  */
 struct iface *
-ismyaddr(addr)
-int32 addr;
+ismyaddr (uint32 addr)
 {
-	register struct iface *ifp;
+register struct iface *ifp;
 
-	for(ifp = Ifaces; ifp != NULLIF; ifp = ifp->next)
-		if(addr == ifp->addr)
+	for (ifp = Ifaces; ifp != NULLIF; ifp = ifp->next)
+		if (addr == ifp->addr)
 			break;
 	return ifp;
 }
+
+
 
 /* Given a network mask, return the number of contiguous 1-bits starting
  * from the most significant bit.
  */
 int
-mask2width(mask)
-int32 mask;
+mask2width (uint32 mask)
 {
-	int width,i;
+int width, i;
 
 	width = 0;
-	for(i = 31;i >= 0;i--){
-		if(!(mask & (1L << i)))
+	for (i = 31; i >= 0; i--) {
+		if (!(mask & (1L << i)))
 			break;
 		width++;
 	}
 	return width;
 }
 
+
+
 /* return buffer with name + comment */
 char *
-if_name(ifp,comment)
-struct iface *ifp;
-const char *comment;
+if_name (struct iface *ifp, const char *comment)
 {
-	char *result = mallocw( strlen(ifp->name) + strlen(comment) + 1 );
-	strcpy( result, ifp->name );
-	return strcat( result, comment );
+char *result = mallocw (strlen (ifp->name) + strlen (comment) + 1);
+
+	strcpy (result, ifp->name);
+	return strcat (result, comment);
 }
+
+
 
 /* Raw output routine that tosses all packets. Used by dialer, tip, etc */
 int
-bitbucket(ifp,bp)
-struct iface *ifp OPTIONAL;
-struct mbuf *bp;
+bitbucket (struct iface *ifp OPTIONAL, struct mbuf *bp)
 {
-	free_p(bp);
+	free_p (bp);
 	return 0;
 }
 
+
+
 /* Set interface (or AX25) flags on 1 or all interfaces */
 int
-dosetflag(argc,argv,p,flagtoset,AX25only)
-int argc;
-char *argv[];
-void *p OPTIONAL;
-int flagtoset, AX25only;
+dosetflag (int argc, char *argv[], void *p OPTIONAL, int flagtoset, int AX25only)
 {
 struct iface *ifp;
 
-	if(argc < 2) {
-		for(ifp = Ifaces;ifp != NULLIF;ifp = ifp->next)
-			if(ifp->flags & flagtoset)
-		tprintf("%s\n",ifp->name);
+	if (argc < 2) {
+		for (ifp = Ifaces; ifp != NULLIF; ifp = ifp->next)
+			if (ifp->flags & flagtoset)
+				tprintf ("%s\n", ifp->name);
 	} else {
-		if((argc == 3) && (strcmp(argv[1],"all") == 0)) {
-			for(ifp = Ifaces;ifp != NULLIF;ifp = ifp->next)
-				if(!AX25only || ifp->type == CL_AX25) {
-					if(strcmp(argv[2],"on") == 0)
+		if ((argc == 3) && (strcmp (argv[1], "all") == 0)) {
+			for (ifp = Ifaces; ifp != NULLIF; ifp = ifp->next)
+				if (!AX25only || ifp->type == CL_AX25) {
+					if (strcmp (argv[2], "on") == 0)
 						ifp->flags |= flagtoset;
-					else if(strcmp(argv[2],"off") == 0)
-						ifp->flags &= ~flagtoset;
+					else if (strcmp (argv[2], "off") == 0)
+						ifp->flags &= ~flagtoset;	/*lint !e502 */
 					else {
-						tputs("Please use on or off.\n");
+						tputs ("Please use on or off.\n");
 						return 0;
 					}
 				}
 			return 0;
-		} else if((ifp = if_lookup(argv[1])) == NULLIF){
-			tprintf(Badinterface,argv[1]);
+		} else if ((ifp = if_lookup (argv[1])) == NULLIF) {
+			tprintf (Badinterface, argv[1]);
 			return 1;
 		}
-		if(AX25only && ifp->type != CL_AX25) {
-			tputs("not an AX.25 interface\n");
+		if (AX25only && ifp->type != CL_AX25) {
+			tputs ("not an AX.25 interface\n");
 			return -1;
 		}
 		if (argc != 3)
 			ifp->flags ^= flagtoset;
-		else	{
-			if(strcmp(argv[2],"on") == 0)
+		else {
+			if (strcmp (argv[2], "on") == 0)
 				ifp->flags |= flagtoset;
-			else if(strcmp(argv[2],"off") == 0)
-				ifp->flags &= ~flagtoset;
+			else if (strcmp (argv[2], "off") == 0)
+				ifp->flags &= ~flagtoset;	/*lint !e502 */
 			else
 				ifp->flags ^= flagtoset;
 		}
 	}
 	return 0;
 }
-
-

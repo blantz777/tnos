@@ -1,12 +1,15 @@
 /* 3C501 commands
  * Copyright 1991 Phil Karn, KA9Q
  */
-#include <stdio.h>
 #include "global.h"
 #include "mbuf.h"
 #include "iface.h"
 #include "ec.h"
 #include "enet.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: eccmd.c,v 1.5 1996/06/22 18:20:37 root Exp root $";
+#endif
 
 int
 doetherstat(argc,argv,p)

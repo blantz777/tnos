@@ -22,49 +22,37 @@
  * '/', '\' or '.' to indicate subdirectories.
  * filename should NOT have the ending '.txt'
  */
-#include <stdio.h>
-#include <stdlib.h>
+#include "global.h"
+#include "ctype.h"
+#include "commands.h"
+#include "files.h"
 #ifdef MSDOS
 #include <dir.h>
 #include <dos.h>
-#else
-#include <errno.h>
 #endif
-#include <fcntl.h>
 #include <sys/stat.h>
-#include <sys/timeb.h>
-#include <string.h>
-#include <ctype.h>
 #include <time.h>
-#include "global.h"
-#include "config.h"
 #include "timer.h"
 #include "proc.h"
 #include "bm.h"
-#include "files.h"
-#include "commands.h"
-#include "socket.h"
 #include "hardware.h"
-#ifdef DELEGATE
 #include "delegate.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: expire.c,v 1.15 1996/07/06 14:27:10 root Exp root $";
 #endif
 
 #ifdef UNIX
+/*lint -save -e652 */
 #define mktime j_mktime
+/*lint -restore */
 #endif
 
 int ExpireActive = 0;
 char *ExpireArea = NULLCHAR;
 time_t ExpireLast = 0;
 extern char *nntp_name_expansion __ARGS((char *name));
-extern void statusCtl __ARGS((const char *who, const char *extension,struct let *info,int entry, int readit));
 extern void updateCtl __ARGS((const char *who,struct let *info));
-extern void sortit __ARGS((const char *fname,int entrysize, int searchsize, int strsize,time_t age));
-void exp_function __ARGS((const char *funcname, const char *filename, const char *fname,int theage,struct timer *thetimer,int strsize, int sortsize));
-int dooldbids __ARGS((int argc,char **argv,void *p));
-int dooldwpages __ARGS((int argc,char *argv[],void *p));
-void Oldbidtick __ARGS((void *p));
-void Oldwpagestick __ARGS((void *p));
 extern int expired;
 
 
@@ -115,12 +103,13 @@ struct tm *t;
 
 /* Default expiry values: */
 #define DEFAULT_AGE 21       /* 21 days from arrival date */
+#define HALFYEAR 182	     /* used for expiring personal areas */
 #define MSPHOUR (1000L*60L*60L)
 static struct timer Expiretimer;
 
 static void Expireprocess __ARGS((int a,void *v1,void *v2));
 void Expiretick __ARGS((void *));
-static void expire __ARGS((char *,int));
+void expire __ARGS((char *,int));
 
 int
 #ifdef PROTOTYPES
@@ -179,7 +168,7 @@ void *v1 OPTIONAL, *v2 OPTIONAL;
 #endif
     setMaintenance();
     if ((ctl = fopen(Expirefile, "r")) != NULLFILE)	{
-	    time (&ExpireLast);
+	    (void) time (&ExpireLast);
 	    /* read lines from the control file */
 	    while(fgets(line, sizeof(line), ctl) != NULLCHAR) {
         	pwait(NULL); /* be nice */
@@ -194,8 +183,8 @@ void *v1 OPTIONAL, *v2 OPTIONAL;
 	            age = atoi(cp);
         	}
 	        pwait(NULL); /* be nice */
-		ExpireArea = line;
-		nntp_name_expansion (line);
+		ExpireArea = line;		/*lint !e789 */
+		(void) nntp_name_expansion (line);
         	expire(line,age);
 	        ExpireArea = NULLCHAR;
 	    }
@@ -223,6 +212,8 @@ int age;
     struct let lt;
     int entrynum = 1;
 
+    if (age == -1)
+    	age = HALFYEAR;
     /* first replace all '.' and '\' with '/' */
     for(cp=filename;*cp != '\0'; cp++)
         if((*cp == '.') || (*cp == '\\'))
@@ -270,7 +261,7 @@ int age;
 		return;
     }
     pwait (NULL);
-    time(&now);
+    (void) time(&now);
     copy = expired = 0;
     pos=ftell(old);
     while(fgets(buf,sizeof(buf),old) != NULLCHAR) {
@@ -363,7 +354,7 @@ int age;
                 	lt.start = ftell (new);
                 	updateCtl (filename, &lt);
 	                fseek(old,pos,SEEK_SET);
-        	        fgets(buf,sizeof(buf),old);
+        	        (void) fgets(buf,sizeof(buf),old);
                 	fputs(buf,new);
 	                copy = 1;
 	        }

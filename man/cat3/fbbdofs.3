@@ -1,0 +1,66 @@
+
+
+
+fbbdofs(3)           TNOS Development Manual           fbbdofs(3)
+
+
+NNAAMMEE
+       fbbdofs  -  This  code processes a FS packet from a remote
+       system.
+
+SSYYNNOOPPSSIISS
+       iinntt ffbbbbddooffss
+       ((
+            ssttrruucctt ffbbbbppaacckkeett **mmssggllsstt,,
+            ssttrruucctt ffwwdd **ff,,
+            iinntt mmssggccnntt
+       ));;
+
+PPAARRAAMMEETTEERRSS
+       ssttrruucctt ffbbbbppaacckkeett **mmssggllsstt
+              Not Documented.
+
+       ssttrruucctt ffwwdd **ff
+              Not Documented.
+
+       iinntt mmssggccnntt
+              Not Documented.
+
+DDEESSCCRRIIPPTTIIOONN
+       A '+'  means  the  message  is  accepted.   I.e.  This  is
+       wanted.... But can't be received at this time.
+
+       RC  =  0 means an error was detected.  1 means an 'FF' was
+       received from the remote system.  2 means an 'Fx' (where x
+       is something) was received.
+
+SSEEEE AALLSSOO
+       FBBerror(3), exitfwd(3), fbbparse(3), sendEndOfFbBlock(3),
+       fbbfwdthisarea(3), dofbbsend(3), dofbbfwd(3)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+c2man fbbfwd.c             6 July 1996                          1
+
+

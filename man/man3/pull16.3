@@ -1,0 +1,35 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "pull16" 3 "6 July 1996" "c2man mbuf.c" "TNOS Development Manual"
+.SH "NAME"
+pull16 \- Pull a 16-bit integer in host order from buffer in network byte order.
+.SH "SYNOPSIS"
+.ft B
+int16 pull16(struct mbuf **bpp);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct mbuf **bpp"
+Not Documented.
+.SH "DESCRIPTION"
+Return -1 on error.
+.SH "SEE ALSO"
+alloc_mbuf(3),
+ambufw(3),
+free_mbuf(3),
+free_p(3),
+free_q(3),
+len_p(3),
+len_q(3),
+trim_mbuf(3),
+dup_p(3),
+copy_p(3),
+pullup(3),
+append(3),
+pushdown(3),
+enqueue(3),
+dequeue(3),
+qdata(3),
+dqdata(3),
+pull32(3),
+pullchar(3)

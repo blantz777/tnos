@@ -3,17 +3,17 @@
  * Copyright 1989 by Daniel M. Frank, W9NK.  Permission granted for
  * non-commercial distribution only.
  */
- 
-#include <stdio.h>
+
 #include "global.h"
 #ifdef NETROM
 #include "mbuf.h"
 #include "timer.h"
 #include "ax25.h"
 #include "netrom.h"
-#include "nr4.h"
-#include "lapb.h"
-#include <ctype.h>
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: nr4subr.c,v 1.10 1996/07/06 14:27:10 root Exp root $";
+#endif
 
 
 
@@ -24,23 +24,24 @@
  */
 
 struct nr4cb *
-new_n4circ()
+new_n4circ ()
 {
-	int i ;
-	struct nr4cb *cb ;
+int i;
+struct nr4cb *cb;
 
-	for (i = 0 ; i <  NR4MAXCIRC ; i++)		/* find a free circuit */
+	for (i = 0; i < NR4MAXCIRC; i++)	/* find a free circuit */
 		if (Nr4circuits[i].ccb == NULLNR4CB)
-			break ;
+			break;
 
 	if (i == NR4MAXCIRC)	/* no more circuits */
-		return NULLNR4CB ;
+		return NULLNR4CB;
 
 	cb = Nr4circuits[i].ccb =
-		 (struct nr4cb *)callocw(1,sizeof(struct nr4cb));
-	cb->mynum = i ;
-	cb->myid = Nr4circuits[i].cid ;
-	return cb ;
+		(struct nr4cb *) callocw (1, sizeof (struct nr4cb));
+
+	cb->mynum = (int16) i;
+	cb->myid = Nr4circuits[i].cid;
+	return cb;
 }
 
 
@@ -50,23 +51,15 @@ new_n4circ()
  */
 
 int
-init_nr4window(cb, window)
-struct nr4cb *cb ;
-unsigned window ;
+init_nr4window (struct nr4cb *cb, unsigned window)
 {
-	
-	if (window == 0 || window > NR4MAXWIN) /* reject silly window sizes */
-		return -1 ;
-		
-	cb->txbufs =
-		 (struct nr4txbuf *)callocw(window,sizeof(struct nr4txbuf));
+	if (window == 0 || window > NR4MAXWIN)	/* reject silly window sizes */
+		return -1;
 
-	cb->rxbufs =
-		 (struct nr4rxbuf *)callocw(window,sizeof(struct nr4rxbuf));
-
-	cb->window = window ;
-	
-	return 0 ;
+	cb->txbufs = (struct nr4txbuf *) callocw (window, sizeof (struct nr4txbuf));
+	cb->rxbufs = (struct nr4rxbuf *) callocw (window, sizeof (struct nr4rxbuf));
+	cb->window = window;
+	return 0;
 }
 
 
@@ -75,36 +68,35 @@ unsigned window ;
  */
 
 void
-free_n4circ(cb)
-struct nr4cb *cb ;
+free_n4circ (struct nr4cb *cb)
 {
-	unsigned circ ;
+unsigned circ;
 
 	if (cb == NULLNR4CB)
-		return ;
+		return;
 
-	circ = cb->mynum ;
-	
-	if (cb->txbufs != (struct nr4txbuf *)0)
-		free(cb->txbufs) ;
+	circ = cb->mynum;
 
-	if (cb->rxbufs != (struct nr4rxbuf *)0)
-		free(cb->rxbufs) ;
+	if (cb->txbufs != (struct nr4txbuf *) 0)
+		free (cb->txbufs);
+
+	if (cb->rxbufs != (struct nr4rxbuf *) 0)
+		free (cb->rxbufs);
 
 	/* Better be safe than sorry: */
 
-	free_q(&cb->txq) ;
-	free_q(&cb->rxq) ;
-	
-	free(cb) ;
+	free_q (&cb->txq);
+	free_q (&cb->rxq);
 
-	if (circ > (unsigned) NR4MAXCIRC)		/* Shouldn't happen. */
-		return ;
-		
-	Nr4circuits[circ].ccb = NULLNR4CB ;
+	free (cb);
 
-	Nr4circuits[circ].cid++ ;
+	if (circ > (unsigned) NR4MAXCIRC)	/* Shouldn't happen. */
+		return;
+
+	Nr4circuits[circ].ccb = NULLNR4CB;
+	Nr4circuits[circ].cid++;
 }
+
 
 /* See if any open circuit matches the given parameters.  This is used
  * to prevent opening multiple circuits on a duplicate connect request.
@@ -113,131 +105,133 @@ struct nr4cb *cb ;
  */
 
 struct nr4cb *
-match_n4circ(theindex, id, user, node)
-int theindex ;					/* index of remote circuit */
-int id ;					/* id of remote circuit */
-char *user ;	/* address of remote user */
-char *node ;	/* address of originating node */
+match_n4circ (theindex, id, user, node)
+int theindex;			/* index of remote circuit */
+int id;				/* id of remote circuit */
+char *user;			/* address of remote user */
+char *node;			/* address of originating node */
 {
-	int i ;
-	struct nr4cb *cb ;
+int i;
+struct nr4cb *cb;
 
-	for (i = 0 ; i < NR4MAXCIRC ; i++) {
+	for (i = 0; i < NR4MAXCIRC; i++) {
 		if ((cb = Nr4circuits[i].ccb) == NULLNR4CB)
-			continue ;		/* not an open circuit */
+			continue;	/* not an open circuit */
 		if (cb->yournum == (unsigned) theindex && cb->yourid == (unsigned) id
-		    && addreq(cb->remote.user,user)
-		    && addreq(cb->remote.node,node))
-			return cb ;
+		    && addreq (cb->remote.user, user)
+		    && addreq (cb->remote.node, node))
+			return cb;
 	}
 	/* if we get to here, we didn't find a match */
 
-	return NULLNR4CB ;
+	return NULLNR4CB;
 }
+
 
 /* Validate the index and id of a local circuit, returning the control
  * block if it is valid, or NULLNR4CB if it is not.
  */
 
 struct nr4cb *
-get_n4circ(theindex, id)
-int theindex ;				/* local circuit index */
-int id ;				/* local circuit id */
+get_n4circ (theindex, id)
+int theindex;			/* local circuit index */
+int id;				/* local circuit id */
 {
-	struct nr4cb *cb ;
+struct nr4cb *cb;
 
 	if (theindex >= NR4MAXCIRC)
-		return NULLNR4CB ;
+		return NULLNR4CB;
 
 	if ((cb = Nr4circuits[theindex].ccb) == NULLNR4CB)
-		return NULLNR4CB ;
+		return NULLNR4CB;
 
-	if (cb->myid == (unsigned)id)
-		return cb ;
+	if (cb->myid == (unsigned) id)
+		return cb;
 	else
-		return NULLNR4CB ;
+		return NULLNR4CB;
 }
+
 
 /* Return 1 if b is "between" (modulo the size of an unsigned char)
  * a and c, 0 otherwise.
  */
 
 int
-nr4between(a, b, c)
-unsigned a, b, c ;
+nr4between (a, b, c)
+unsigned a, b, c;
 {
 	if ((a <= b && b < c) || (c < a && a <= b) || (b < c && c < a))
-		return 1 ;
+		return 1;
 	else
-		return 0 ;
+		return 0;
 }
+
 
 /* Set up default timer values, etc., in newly connected control block.
  */
 
 void
-nr4defaults(cb)
-struct nr4cb *cb ;
+nr4defaults (struct nr4cb *cb)
 {
-	int i ;
-	struct timer *t ;
+int i;
+struct timer *t;
 
 	if (cb == NULLNR4CB)
-		return ;
+		return;
 
 	/* Set up the ACK and CHOKE timers */
-	
-	set_timer(&cb->tack,Nr4acktime) ;
-	cb->tack.func = nr4ackit ;
-	cb->tack.arg = cb ;
 
-	set_timer(&cb->tchoke,Nr4choketime) ;
-	cb->tchoke.func = nr4unchoke ;
-	cb->tchoke.arg = cb ;
+	set_timer (&cb->tack, Nr4acktime);
+	cb->tack.func = nr4ackit;
+	cb->tack.arg = cb;
 
-	cb->rxpastwin = cb->window ;
+	set_timer (&cb->tchoke, Nr4choketime);
+	cb->tchoke.func = nr4unchoke;
+	cb->tchoke.arg = cb;
+
+	cb->rxpastwin = uchar (cb->window);
 
 	/* Don't actually set the timers, since this is done */
 	/* in nr4sbuf */
-	
-	for (i = 0 ; (unsigned)i < cb->window ; i++) {
-		t = &cb->txbufs[i].tretry ;
-		t->func = nr4txtimeout ;
-		t->arg = cb ;
+
+	for (i = 0; (unsigned) i < cb->window; i++) {
+		t = &cb->txbufs[i].tretry;
+		t->func = nr4txtimeout;
+		t->arg = cb;
 	}
 }
+
 
 /* See if this control block address is valid */
 
 int
-nr4valcb(cb)
-struct nr4cb *cb ;
+nr4valcb (struct nr4cb *cb)
 {
-	int i ;
+int i;
 
 	if (cb == NULLNR4CB)
-		return 0 ;
-		
-	for (i = 0 ; i < NR4MAXCIRC ; i++)
-		if (Nr4circuits[i].ccb == cb)
-			return 1 ;
+		return 0;
 
-	return 0 ;
+	for (i = 0; i < NR4MAXCIRC; i++)
+		if (Nr4circuits[i].ccb == cb)
+			return 1;
+
+	return 0;
 }
+
 
 #if !defined(UNIX) && !defined(TNOS_68K)
 
 void
-nr_garbage(red)
-int red;
+nr_garbage (int red)
 {
-	int i;
-	struct nr4cb *ncp;
+int i;
+struct nr4cb *ncp;
 
-	for(i=0;i<NR4MAXCIRC;i++){
+	for (i = 0; i < NR4MAXCIRC; i++) {
 		ncp = Nr4circuits[i].ccb;
-		if(ncp != NULLNR4CB)
-			mbuf_crunch(&ncp->rxq);
+		if (ncp != NULLNR4CB)
+			mbuf_crunch (&ncp->rxq);
 	}
 }
 

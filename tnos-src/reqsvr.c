@@ -3,21 +3,24 @@
    repetition of code. Could SURELY be cleaner, but it works!
    KO4KS	*/
 
-#include <stdio.h>
+#include "global.h"
+#include "ctype.h"
+#include "commands.h"
 #include <time.h>
-#include <ctype.h>
 #ifdef MSDOS
 #include <dos.h>
 #endif
-#include "config.h"
 #include "bm.h"
 #include "ftpserv.h"
 #include "mailutil.h"
 #include "dirutil.h"
 #include "files.h"
 #include "smtp.h"
-#include "commands.h"
 #include "socket.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: reqsvr.c,v 1.17 1996/07/20 14:32:03 root Exp root $";
+#endif
 
 extern int mailuser __ARGS((FILE *data,const char *from,const char *to,const char *origto));
 extern int groupcommand __ARGS((char *action,char *group,char *user,int local, FILE **out, FILE *in));
@@ -35,6 +38,7 @@ static int handleError __ARGS((FILE *fp,char *from, char *str));
 #if defined(REQSVR) || defined(RMAIL) || defined(DELEGATE) || defined(MAILFILTER)
 static void getfield __ARGS((char *into, char *from, int fieldtype));
 #endif
+int dosendmail __ARGS((int argc,char *argv[],void *p));
 
 char *reqsvr_filter_subject = NULLCHAR;
 int reqsvr_bypass_permissions = 0;
@@ -135,7 +139,45 @@ long mid;
 	return 0;
 }
 
-#if defined(REQSVR) || defined(RMAIL) || defined(DELEGATE) || defined(MAILFILTER)
+int
+dosendmail (argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+FILE *fp;
+char *from, *to, *data, *subj;
+char buf[LINELEN];
+
+	to = argv[1];
+	if (argc > 4) {
+		from = argv[2];
+		subj = argv[3];
+		data = argv[4];
+	} else {
+		sprintf (buf, "sysop@%s", Hostname);
+		from = buf;
+		subj = argv[2];
+		data = argv[3];
+	}
+	if (*data == '<')	{
+		/* filename given */
+		if ((fp = fopen (&data[1], "r")) == NULL) {
+			tprintf ("SendMail: Error opening file '%s'!", &data[1]);
+			return 0;
+		}
+		rdaemon (fp, NULLCHAR, from, to, subj, 'P', 0);
+		fclose (fp);
+	} else {
+		/* string data given */
+		rdaemon_str (data, NULLCHAR, from, to, subj, 'P', 0);
+	}
+	return 0;
+}
+
+
+
+#if defined(REQSVR) || defined(RMAIL) || defined(DELEGATE) || defined(MAILFILTER) || defined(WPAGES) || defined(TUTOR)
 
 
 static void
@@ -307,7 +349,7 @@ char buf[128], smallbuf[2];
 char name[128], path[128], realfrom[128];
 char subject[LINELEN], *file, cmd, *cp = path, action = 'I', *ptr, *ptr2;
 char *ptr3, *cp1, *cp2;
-int anony = 1, mode = RETR_CMD, found = 0, first = 0;
+int anony = 1, mode = RETR_CMD, found = 0 /*, first = 0*/ ;
 FILE *out, *out2;
 long prev, msgdata, privs;
 unsigned attr = 0;
@@ -315,7 +357,9 @@ int overrideperm = 0;
 #ifdef SAMCALLB
 int err;
 #endif
+#if defined(SAMCALLB) || defined(CALLCLI)
 struct mbx *mb;
+#endif
 
 	parseheader (fp, realfrom, subject, NULLCHAR, NULLCHAR, buf, &prev);
 	if (reqsvr_filter_subject)	{
@@ -336,6 +380,16 @@ struct mbx *mb;
 	if (!*subject)
 		return 0;	/* we are konfuzd! No subject!?!? */
 	pwait (NULL);
+
+#if 0
+	/*
+	** This code to detect R: headers is a problem.
+	** parseheader() already seeks past R: Headers 
+	** so the first line seen here is a blank line.
+	** This causes any non blank lines to be skipped
+	** until another blank line is encountered.
+	** (sometimes the entire message !) -- N0EIR
+	*/
 	do	{
 		if (fgets(buf,128,fp) == NULLCHAR)
 			break;
@@ -347,6 +401,8 @@ struct mbx *mb;
 	} while (*buf != '\n');
 	if (!found)
 		fseek (fp, prev, SEEK_SET);
+#endif
+
 /*	else
 		fgets(buf,128,fp);	*/	/* strip off blank line */
 

@@ -6,6 +6,10 @@
 #include <fcntl.h>
 #include <sys\stat.h>
 
+#ifndef _lint
+static char rcsid[] OPTIONAL = "$Id: buildwp.c,v 1.5 1996/06/22 18:20:37 root Exp root $";
+#endif
+
 char *WhitePages = "spool/wpagebbs";
 #define NULLFILE (FILE *) 0
 #define NULLCHAR (char *) 0

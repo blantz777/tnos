@@ -2,7 +2,10 @@
 #ifndef	_SESSION_H
 #define	_SESSION_H
 
+#ifndef _STDIO_H_
+#define _STDIO_H_	1
 #include <stdio.h>
+#endif
 
 #ifndef	_GLOBAL_H
 #include "global.h"
@@ -111,7 +114,9 @@ void upload __ARGS((int unused,void *sp1,void *p));
 extern char TooManySessions[];
 
 /* In pc.c: */
+#ifndef _UNIX_H
 void swapscreen __ARGS((struct session *old,struct session *new));
+#endif
 
 extern int16 Lport;
 #define	ALERT_EOF	1

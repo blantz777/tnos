@@ -16,8 +16,8 @@ struct ipcp_value_s {
 #define IPCP_N_ADDRESS		(1 << IPCP_ADDRESS)
 #define IPCP_N_COMPRESS		(1 << IPCP_COMPRESS)
 
-	int32 address;			/* address for this side */
-	int32 other;			/* address for other side */
+	uint32 address;			/* address for this side */
+	uint32 other;			/* address for other side */
 
 	int16 compression;		/* Compression protocol */
 	int16 slots;			/* Slots (0-n)*/

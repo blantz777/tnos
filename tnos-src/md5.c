@@ -46,6 +46,10 @@
  ***********************************************************************
  */
 
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: md5.c,v 1.9 1996/07/06 14:27:10 root Exp root $";
+#endif
+
 /* extern declaration */
 #ifndef	CPU386	/* Fast assembler version exists for 386/486 */
 static void Transform __ARGS((UINT4 *buf,UINT4 const *in));
@@ -192,7 +196,7 @@ MD5_CTX *mdContext;
   mdi = (int)((mdContext->i[0] >> 3) & 0x3F);
 
   /* pad out to 56 mod 64 */
-  padLen = (mdi < 56) ? (56 - mdi) : (120 - mdi);
+  padLen = (unsigned int) ((mdi < 56) ? (56 - mdi) : (120 - mdi));
   MD5Update (mdContext, PADDING, padLen);
 
   /* append length in bits and transform */

@@ -1,0 +1,66 @@
+
+
+
+ax_output(3)         TNOS Development Manual         ax_output(3)
+
+
+NNAAMMEE
+       ax_output - Add header and send connectionless (UI) AX.
+
+SSYYNNOOPPSSIISS
+       iinntt aaxx__oouuttppuutt
+       ((
+            ssttrruucctt iiffaaccee **iiffaaccee,,
+            ccoonnsstt cchhaarr **ddeesstt,,
+            cchhaarr **ssoouurrccee,,
+            iinntt1166 ppiidd,,
+            ssttrruucctt mmbbuuff **ddaattaa
+       ));;
+
+PPAARRAAMMEETTEERRSS
+       ssttrruucctt iiffaaccee **iiffaaccee
+              Interface to use; overrides routing table.
+
+       ccoonnsstt cchhaarr **ddeesstt
+              Destination AX.25 address (7 bytes, shifted).
+
+       cchhaarr **ssoouurrccee
+              Source AX.25 address (7 bytes, shifted).
+
+       iinntt1166 ppiidd
+              Protocol ID.
+
+       ssttrruucctt mmbbuuff **ddaattaa
+              Data field (follows PID).
+
+DDEESSCCRRIIPPTTIIOONN
+       25  packet.   Note  that the calling order here must match
+       enet_output since ARP also uses it.
+
+SSEEEE AALLSSOO
+       ax_send(3),  axip_input(3),  sendframe(3),   ax_lookup(3),
+       ax_add(3), axnl3(3), axip_attach(3)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+c2man ax25.c               20 July 1996                         1
+
+

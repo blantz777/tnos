@@ -1,0 +1,49 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "sendEndOfFbBlock" 3 "6 July 1996" "c2man fbbfwd.c" "TNOS Development Manual"
+.SH "NAME"
+sendEndOfFbBlock \- This code is called when we've prepared 5 FB Blocks, or we don't have any more
+.SH "SYNOPSIS"
+.ft B
+void sendEndOfFbBlock
+.br
+(
+.br
+	struct fwd *f,
+.br
+	int msgcnt,
+.br
+	int *FBBok,
+.br
+	int *FBBdone,
+.br
+	int checksum
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct fwd *f"
+Not Documented.
+.TP
+.B "int msgcnt"
+Not Documented.
+.TP
+.B "int *FBBok"
+Not Documented.
+.TP
+.B "int *FBBdone"
+Not Documented.
+.TP
+.B "int checksum"
+Not Documented.
+.SH "DESCRIPTION"
+Messages to send.
+.SH "SEE ALSO"
+FBBerror(3),
+exitfwd(3),
+fbbparse(3),
+fbbdofs(3),
+fbbfwdthisarea(3),
+dofbbsend(3),
+dofbbfwd(3)

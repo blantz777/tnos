@@ -28,6 +28,10 @@
 
 static char Copyright[] = "(C) '92 Johan. K. Reinalda, WG7J";
 
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: oldbids.c,v 1.4 1996/06/22 18:20:37 root Exp root $";
+#endif
+
 #define LEN 80
 #define HISTFILE "history"
 #define BACKUP ".bak"

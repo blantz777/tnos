@@ -30,14 +30,15 @@
 
 #define BM_NLET		200	/* default size of letter array */
 
+#undef SLINELEN
 #define SLINELEN	64
+#undef LINELEN
 #define LINELEN		256
 
 extern unsigned Maxlet;		/* max messages */
 #if 0
 extern char *fgets();
 #endif
-extern const char *Hdrs[];
 extern int MbHolding;
 
 void getlastread __ARGS((struct mbx *m));
@@ -45,15 +46,15 @@ void setlastread __ARGS((struct mbx *m));
 void scanmail __ARGS((struct mbx *m));
 int msgtofile __ARGS((struct mbx *m,int msg,FILE *tfile,int noheader, int numbered));
 int dolistnotes __ARGS((int argc,char *argv[],void *p));
+#ifndef _COMMANDS_H
 int isarea __ARGS((char *name));
+#endif
 int dodelmsg __ARGS((int argc,char *argv[],void *p));
 int doreadmsg __ARGS((int argc,char *argv[],void *p));
 int doreadnext __ARGS((int argc,char *argv[],void *p));
 int mbx_reply __ARGS((int argc,char *argv[],struct mbx *m,struct list **cclist,char **rhdr));
 int closenotes __ARGS((struct mbx *m));
 long isnewprivmail __ARGS((struct mbx *m));
-int htype __ARGS((char *s));
-char *getaddress __ARGS((char *string,int cont));
 extern int tkeywait __ARGS((const char *prompt,int flush,int linemode));
 extern int mykeywait __ARGS((char *prompt,struct mbx *m));
 

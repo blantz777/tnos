@@ -1,5 +1,8 @@
-#include <stdio.h>
 #include "assoc.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: assoc.c,v 1.6 1996/06/24 02:54:26 root Exp root $";
+#endif
 
 #ifdef TEST
 #define tprintf	printf
@@ -78,7 +81,7 @@ AarrayPtr aa = NULLASSOC;
 			tprintf (assocstr, maxlen, maxlen, aa->name, (char *) aa->macro);
 	} else	{
 		for (aa = pool; aa; aa = aa->next)
-			tprintf(assocstr, maxlen, maxlen, aa->name, (char *) aa->macro);
+			tprintf (assocstr, maxlen, maxlen, aa->name, (char *) aa->macro);
 	}
 }
 
@@ -87,11 +90,11 @@ assoc_addstr (AarrayPPtr pool, char *label, char *value, int sorted)
 {
 int len;
 
-	len = strlen (value);
+	len = (int) strlen (value);
 	if (!len)
 		return (assoc_free (pool, label));
 	else
-		return (assoc_add (pool, label, value, strlen(value) + 1, sorted));
+		return (assoc_add (pool, label, value, (int) (strlen(value) + 1), sorted));
 }
 
 
@@ -110,7 +113,7 @@ AarrayPtr aa;
 	if (aa->macro)
 		free (aa->macro);
 	aa->macro = (unsigned char *)malloc (strlen (value) + 1);
-	memcpy (aa->macro, value, length);
+	memcpy (aa->macro, value, (unsigned int)length);
 	return 1;
 }
 
@@ -158,7 +161,7 @@ void
 assoc_clr (AarrayPPtr pool)
 {
 	while (*pool != NULLASSOC)
-		assoc_free (pool, (*pool)->name);
+		(void) assoc_free (pool, (*pool)->name);
 }
 
 

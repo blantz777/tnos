@@ -1,0 +1,41 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "pingem" 3 "18 July 1996" "c2man icmpcmd.c" "TNOS Development Manual"
+.SH "NAME"
+pingem \- lint -esym(18,pingem)
+.SH "SYNOPSIS"
+.ft B
+void pingem
+.br
+(
+.br
+	int s,
+.br
+	uint32 target,
+.br
+	int16 seq,
+.br
+	int16 id,
+.br
+	int16 len
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "int s"
+Raw socket on which to send ping.
+.TP
+.B "uint32 target"
+Site to be pinged.
+.TP
+.B "int16 seq"
+ICMP Echo Request sequence number.
+.TP
+.B "int16 id"
+ICMP Echo Request ID.
+.TP
+.B "int16 len"
+Length of optional data field.
+.SH "DESCRIPTION"
+Send ICMP Echo Request packet.

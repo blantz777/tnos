@@ -1,0 +1,66 @@
+
+
+
+send_udp(3)          TNOS Development Manual          send_udp(3)
+
+
+NNAAMMEE
+       send_udp - Send a UDP datagram
+
+SSYYNNOOPPSSIISS
+       iinntt sseenndd__uuddpp
+       ((
+            ssttrruucctt jj__ssoocckkeett **llssoocckkeett,,
+            ssttrruucctt jj__ssoocckkeett **ffssoocckkeett,,
+            iinntt ttooss,,
+            iinntt ttttll,,
+            ssttrruucctt mmbbuuff **ddaattaa,,
+            iinntt1166 lleennggtthh,,
+            iinntt1166 iidd,,
+            iinntt ddff
+       ));;
+
+PPAARRAAMMEETTEERRSS
+       ssttrruucctt jj__ssoocckkeett **llssoocckkeett
+              Source socket.
+
+       ssttrruucctt jj__ssoocckkeett **ffssoocckkeett
+              Destination socket.
+
+       iinntt ttooss
+              Type-of-service for IP.
+
+       iinntt ttttll
+              Time-to-live for IP.
+
+       ssttrruucctt mmbbuuff **ddaattaa
+              Data field, if any.
+
+       iinntt1166 lleennggtthh
+              Length of data field.
+
+       iinntt1166 iidd
+              Optional ID field for IP.
+
+       iinntt ddff Don't Fragment flag for IP.
+
+DDEESSCCRRIIPPTTIIOONN
+       Send a UDP datagram.
+
+SSEEEE AALLSSOO
+       open_udp(3), recv_udp(3), del_udp(3), udp_input(3)
+
+
+
+
+
+
+
+
+
+
+
+
+c2man udp.c                6 July 1996                          1
+
+

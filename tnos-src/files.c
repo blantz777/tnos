@@ -1,15 +1,17 @@
 /* System-dependent definitions of various files, spool directories, etc */
 /* Mods by PA0GRI */
-#include <stdio.h>
-#include <ctype.h>
 #include "global.h"
-#include "config.h"
+#include "ctype.h"
+#include "commands.h"
 #include "netuser.h"
 #include "files.h"
 #include "md5.h"
 #include "mailbox.h"
-#include "commands.h"
 
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: files.c,v 1.18 1996/07/14 20:15:33 root Exp root $";
+#endif
 
 const char *Alias	  = "etc/alias";		/* the alias file */
 const char *ANSIArea	  = "etc/menus/areas.bbs";	/* ANSI areas file */
@@ -32,10 +34,11 @@ const char *Maillog	  = "spool/log/mail.log";	/* mail log */
 const char *Mailqdir	  = "spool/mqueue";		/* Outgoing mail spool */
 const char *Mailqueue	  = "spool/mqueue/*.wrk";	/* Outgoing mail work files */
 const char *Mailspool	  = "spool/mail";		/* Incoming mail */
-const char *MBOXHelp	  = "etc/help/mbox.hlp";	/* MBOX Help file */
+const char *MANdir	  = "man";			/* Manual pages base directory */
+const char *PBBSHelp	  = "etc/help/pbbs.hlp";	/* PBBS Help file */
 const char *MOTDfile	  = "etc/motd";			/* Mailbox MOTD file */
 const char *MOTDsysfile   = "etc/motd.sys";		/* Mailbox MOTD file for SYSOPs */
-const char *NEWUSERfile   = "etc/newuser";		/* New Mbox User file */
+const char *NEWUSERfile   = "etc/newuser";		/* New Pbbs User file */
 const char *Onexit	  = "onexit.nos";		/* Commands to be executed on exiting */
 const char *PublicDir	  = "public";			/* Public directory */
 const char *Quotes	  = "etc/quotes";		/* List of quotes of the day */
@@ -90,6 +93,10 @@ const char *UserHoldFile  = "etc/userhold.dat";		/* file w/user name to hold mai
 const char *WordHoldFile  = "etc/wordhold.dat";		/* file w/words to hold mail if found in */
 #endif
 
+#ifdef HTTP
+const char *HTTPdir	  = "http";			/* http root directory */
+#endif
+
 #ifdef MAILBOX
 const char *Helpdir	  = "etc/help";			/* Mailbox help file directory */
 const char *Historyfile   = "spool/history";		/* Message ID history file */
@@ -114,6 +121,7 @@ const char *Netromfile	  = "spool/netrom.sav";		/* Netrom node save file */
 
 #if (defined(NNTP) || defined(NNTPS))
 const char *Newsdir	  = "spool/nnews";		/* News messages and NNTP data */
+const char *Naccess	  = "spool/nnews/access";
 #endif
 
 #ifdef NNTPS
@@ -128,6 +136,10 @@ const char *Poll	  = "spool/nnews/poll";		/* */
 
 #if (defined(POP) || defined(POP2CLIENT) || defined(POP2SERVER) || defined(POP3CLIENT) || defined(POP3SERVER))
 const char *Popusers	  = "etc/popusers";		/* POP user and password file */
+#endif
+
+#ifdef REJECT
+const char *REJECTFile	  = "etc/reject.dat";		/* Message rejection file */
 #endif
 
 #ifdef STATS
@@ -183,18 +195,15 @@ const char *Trace_sessmgr = "";
 #endif
 
 
-static const char *rootdir = ROOTDIR;
+const char *rootdir = ROOTDIR;
 static int Assigned;
 int Initroot;
 extern char *firstMsg;
 extern char Whitespace[];
 
-extern int readhex __ARGS((char *out, char *in,int size));
 extern long btol __ARGS((char *s));
 
 void usercvt __ARGS((void));
-void setname __ARGS((char *name, char *file));
-void assign_filenames __ARGS((const char *config,int verbose));
 void undosify __ARGS((char *s));
 char *getsecurity __ARGS((char *name, int32 *perms));
 
@@ -238,7 +247,8 @@ char *root;
 	rootdircat(&Mailqdir);
 	rootdircat(&Mailqueue);
 	rootdircat(&Mailspool);
-	rootdircat(&MBOXHelp);
+	rootdircat(&MANdir);
+	rootdircat(&PBBSHelp);
 	rootdircat(&MOTDfile);
 	rootdircat(&MOTDsysfile);
 	rootdircat(&NEWUSERfile);
@@ -296,6 +306,10 @@ char *root;
 	rootdircat(&WordHoldFile);
 #endif
 
+#ifdef HTTP
+	rootdircat(&HTTPdir);
+#endif
+
 #ifdef MAILBOX
 	rootdircat(&Helpdir);
 	rootdircat(&Historyfile);
@@ -320,6 +334,7 @@ char *root;
 
 #if (defined(NNTP) || defined(NNTPS))
 	rootdircat(&Newsdir);
+	rootdircat(&Naccess);
 #endif
 
 #ifdef	NNTPS
@@ -334,6 +349,10 @@ char *root;
 
 #if (defined(POP) || defined(POP2CLIENT) || defined(POP2SERVER) || defined(POP3CLIENT) || defined(POP3SERVER))
 	rootdircat(&Popusers);
+#endif
+
+#ifdef REJECT
+	rootdircat(&REJECTFile);
 #endif
 
 #ifdef STATS
@@ -400,11 +419,11 @@ const char *username;
 char **password;
 char **directory;
 long   *permission;
-int32 *ip_address;
+uint32 *ip_address;
 {
 FILE *fp, *fpsave = NULLFILE;
 char *buf;
-char *cp;
+char *cp = NULLCHAR;
 int  wasanony = 0;
 char *universal = NULLCHAR;
 
@@ -413,9 +432,6 @@ char *universal = NULLCHAR;
 		return NULLCHAR;
 
 	buf = mallocw (lookupBUFSIZ);
-#ifdef __GNUC__
-	cp = 0;			/* silence "uninitialized" warning */
-#endif
 	for ( ; ; )	{
 		if (fgets (buf, lookupBUFSIZ - 1, fp) == NULLCHAR)	{
 			if (fpsave)	{
@@ -450,19 +466,17 @@ char *universal = NULLCHAR;
 		if (stricmp ("univperm", buf) == 0)
 			universal = strdup (cp);	/* remember their anon entry */
 	}
-	if ((universal == NULLCHAR) && (feof (fp)))	{
-		/* username not found in file, nor was univperm */
-		if (fpsave)
-			fclose (fpsave);
-		fclose (fp);
-		free (buf);
-		return NULLCHAR;
-	}
 	if (feof (fp))	{
+		if (universal == NULLCHAR)	{
+			/* username not found in file, nor was univperm */
+			if (fpsave)
+				fclose (fpsave);
+			fclose (fp);
+			free (buf);
+			return NULLCHAR;
+		}
 		/* restore anonymous to the buffer */
 		strcpy (cp = buf, universal);
-		free (universal);
-		universal = NULLCHAR;
 		wasanony = 1;
 	}
 	if (universal != NULLCHAR)
@@ -470,6 +484,9 @@ char *universal = NULLCHAR;
 	fclose (fp);
 	if (fpsave)
 		fclose (fpsave);
+
+	if (cp == NULLCHAR)
+		return cp;
 
 	if (password != NULL)
 		*password = cp;
@@ -511,12 +528,13 @@ char *universal = NULLCHAR;
 			*permission = btol (cp);
 		else
 			*permission = atol (cp);
-	}
-	if (wasanony)
-		*permission |= WAS_ANONY;
+		if (wasanony)
+			*permission |= WAS_ANONY;
 
-	if (*permission & NO_SENDCMD)
-		*permission |= (NO_PBBSMAIL + NO_INETMAIL + NO_AMPRMAIL);
+		if (*permission & NO_SENDCMD)
+			*permission |= (NO_PBBSMAIL + NO_INETMAIL + NO_AMPRMAIL);
+
+	}
 
 	if ((cp = strpbrk (cp, " \t")) == NULLCHAR)	{
 		/* IP address missing */
@@ -564,16 +582,16 @@ MD5_CTX md;
 	if (strcmp (password, "*") == 0)
 		anonymous = TRUE;	/* User ID is password-free */
 	if (!anonymous) {
-		if (readhex (hashpass, password, sizeof (hashpass)) != sizeof (hashpass)){
+		if (readhex (hashpass, password, sizeof (hashpass)) != (int) sizeof (hashpass)){
 			/* Invalid hashed password in file */
 			free (buf);
 			return -1;
 		}
 		MD5Init (&md);
-		MD5Update (&md, name, strlen (name));
-		MD5Update (&md, pass, strlen (pass));
+		MD5Update (&md, (const unsigned char *) name, strlen (name));
+		MD5Update (&md, (unsigned char *) pass, strlen (pass));
 		MD5Final (&md);
-		if (memcmp (&md.digest, hashpass, sizeof (hashpass)) != 0){
+		if (memcmp (md.digest, hashpass, sizeof (hashpass)) != 0){
 			/* Incorrect password given */
 			free (buf);
 			return -1;
@@ -633,7 +651,7 @@ MD5_CTX md;
 	buf = mallocw (BUFSIZ);
 	while (fgets (buf, BUFSIZ, fp) != NULLCHAR){
 		rip (buf);
-		len = strlen (buf);
+		len = (int) strlen (buf);
 		if (len == 0)
 			continue;	/* Blank line */
 
@@ -645,7 +663,7 @@ MD5_CTX md;
 		if (*buf == '#')
 			continue;	/* Comment line */
 
-		if ((nlen = strcspn (buf,Whitespace)) == len)
+		if ((nlen = (int) strcspn (buf,Whitespace)) == len)
 			continue;	/* No end to the name! */
 
 		/* Skip whitespace between name and pass */
@@ -666,10 +684,16 @@ MD5_CTX md;
 	/* At least one entry needs its password hashed */
 	rewind (fp);
 	fptmp = tmpfile();
+	if (fptmp == NULLFILE)	{
+		printf ("Can't rewrite %s: can't create a tempfile!\n", file);
+		fclose (fp);
+		free (buf);
+		return;
+	}
 	while (fgets (buf, BUFSIZ, fp) != NULLCHAR)	{
 		rip (buf);
-		if ((len = strlen (buf)) == 0 || *buf == '#'
-		 || (nlen = strcspn (buf, Whitespace)) == len){
+		if ((len = (int) strlen (buf)) == 0 || *buf == '#'
+		 || (nlen = (int) strcspn (buf, Whitespace)) == len){
 			/* Line is blank, a comment or unparseable;
 			 * copy unchanged
 			 */
@@ -682,7 +706,7 @@ MD5_CTX md;
 			;
 
 		if(*pass == '\0' || *pass == '*'
-		 || (plen = strcspn (pass, Whitespace)) == (int)strlen (pass)
+		 || (plen = (int) strcspn (pass, Whitespace)) == (int)strlen (pass)
 		 || readhex (hexbuf, pass, sizeof (hexbuf)) == (int)sizeof (hexbuf)){
 			/* Other fields are missing, no password is required,
 			 * or password is already hashed; copy unchanged
@@ -692,8 +716,8 @@ MD5_CTX md;
 			continue;
 		}
 		MD5Init (&md);
-		MD5Update (&md, buf, (unsigned int)nlen);	/* Hash name */
-		MD5Update (&md, pass, (unsigned int)plen);	/* Hash password */
+		MD5Update (&md, (unsigned char *) buf, (unsigned int)nlen);	/* Hash name */
+		MD5Update (&md, (unsigned char *) pass, (unsigned int)plen);	/* Hash password */
 		MD5Final (&md);
 		fwrite (buf, 1, (unsigned int)nlen, fptmp);	/* Write name */
 		fputc (' ', fptmp);		/* and space */
@@ -737,12 +761,13 @@ static const char * DFAR Files[] = {
 	"MOTDfile", "MOTDsysfile", "NEWUSERfile", "WhitePagesBBS",
 	"WhitePages", "ConfInfo", "ConfHlp", "NetControlHlp", "Active",
 	"Pointer", "NInfo", "Nhelp", "History", "Forward", "Poll",
-	"MBOXHelp", "CommandHelp", "GPSfile", "ANSIArea", "ANSILogin",
+	"PBBSHelp", "CommandHelp", "GPSfile", "ANSIArea", "ANSILogin",
 	"SMILEYFile", "ConfNews", "VersionFile", "Command", "Trace",
 	"DelegateFile", "UserCmds", "UCmdsHelp", "FilterFile",
 	"PublicDir", "AskhomeFile", "AreaData", "UserHoldFile",
 	"WordHoldFile", "IMPORTDir", "EXPORTDir", "STATSDir", "WPUpdateFile",
-	"CATALOGfile", "ETCdir", "LOGdir", "CRONTABFile", NULLCHAR
+	"CATALOGfile", "ETCdir", "LOGdir", "CRONTABFile", "HTTPdir",
+	"MANdir", "REJECTFile", "Naccess", NULLCHAR
 };
 
 
@@ -779,7 +804,9 @@ int k;
 		case 16:	this = &News;		break;
 #endif
 		case 17:	this = &Spool;		break;
+#ifdef MAILCMDS
 		case 18:	this = &Arealist;	break;
+#endif
 		case 19:	this = &AreaSlist;	break;
 		case 20:	this = &Rewritefile;	break;
 #ifdef MAILBOX
@@ -831,7 +858,7 @@ int k;
 		case 48:	this = &Forward;	break;
 		case 49:	this = &Poll;		break;
 #endif
-		case 50:	this = &MBOXHelp;	break;
+		case 50:	this = &PBBSHelp;	break;
 		case 51:	this = &CommandHelp;	break;
 #ifdef GPS
 		case 52:	this = &GPSfile;	break;
@@ -884,6 +911,17 @@ int k;
 #ifdef CRONTAB
 		case 76:	this = &CRONTABFile;	break;
 #endif
+#ifdef HTTP
+		case 77:	this = &HTTPdir;	break;
+#endif
+		case 78:	this = &MANdir;		break;
+#ifdef REJECT
+		case 79:	this = &REJECTFile;	break;
+#endif
+#if (defined(NNTP) || defined(NNTPS))
+		case 80:	this = &Naccess;	break;
+#endif
+		default:	break;
 	}
 	if (this != (const char **)0)	{
 		if (Initroot)

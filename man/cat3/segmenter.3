@@ -1,0 +1,66 @@
+
+
+
+segmenter(3)         TNOS Development Manual         segmenter(3)
+
+
+NNAAMMEE
+       segmenter - New-style frame segmenter.
+
+SSYYNNOOPPSSIISS
+       ssttrruucctt mmbbuuff **sseeggmmeenntteerr
+       ((
+            ssttrruucctt mmbbuuff **bbpp,,
+            iinntt1166 ssssiizzee
+       ));;
+
+PPAARRAAMMEETTEERRSS
+       ssttrruucctt mmbbuuff **bbpp
+              Complete packet.
+
+       iinntt1166 ssssiizzee
+              Max size of frame segments.
+
+DDEESSCCRRIIPPTTIIOONN
+       New-style frame segmenter.
+
+RREETTUURRNNSS
+       Queue  of segmented fragments, or original packet if small
+       enough.
+
+SSEEEE AALLSSOO
+       lapb_input(3),  est_link(3),  sendctl(3),  lapb_output(3),
+       lapbstate(3)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+c2man lapb.c               20 July 1996                         1
+
+

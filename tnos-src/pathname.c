@@ -1,14 +1,15 @@
 /* Convert relative to absolute pathnames
  * Copyright 1991 Phil Karn, KA9Q
  */
-#include <stdio.h>
 #include "global.h"
-#include "dirutil.h"
-#include "config.h"
 #include "commands.h"
+#include "dirutil.h"
 #ifdef CALLSERVER
-#include <string.h>
 extern char *CDROM; /* buckbook.c: defines CDROM drive letter e.g. "s:"  */
+#endif
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: pathname.c,v 1.9 1996/06/22 22:45:24 root Exp root $";
 #endif
 
 void crunch __ARGS((char *buf,const char *path));
@@ -71,8 +72,11 @@ int drive = 0;  /* is there a drive spec to preserve? */
 	buf[0] = '\0';
 
 	/* Interpret path relative to cd only if it doesn't begin with "/" */
-	if (path[0] != '/')
+	if (path[0] != '/')	{
+		if (cd[0] != '/' || cd[0] != '.')
+			strcpy (buf, ".");
 		crunch (buf, cd);
+	}
 
 #ifdef CALLSERVER
 	else

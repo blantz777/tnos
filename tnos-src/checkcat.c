@@ -1,14 +1,14 @@
 #include <stdio.h>
-#include <time.h>
 #include <string.h>
 
+#ifndef _lint
+static char rcsid[] OPTIONAL = "$Id: checkcat.c,v 1.6 1996/06/22 18:20:37 root Exp root $";
+#endif
 
-#define CATFILE		"/spool/catalog.cat"
+
+#define CATFILE		"/etc/catalog.cat"
 
 #define NULLFILE	((FILE *)0)
-#define CTL		'@'
-#define DOSEOF		('Z' - CTL)
-#define UNIXEOF		('D' - CTL)
 
 int
 main (void)
@@ -25,12 +25,12 @@ int numstrings = 0;
 	}
 
 	/* read the identification record as the first one in the cat file */
-	fread (buffer, 1, 256, cat);
-	printf (buffer);
+	if (fread (buffer, 1, 256, cat))
+		printf (buffer);
 
 	/* loop while there is data left in the data file */
 	while (fread (buffer, 1, 256, cat))	{
-		datasize += strlen(buffer);
+		datasize += (long) strlen(buffer);
 		numstrings++;
 	}
 

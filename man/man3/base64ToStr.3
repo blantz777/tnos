@@ -1,0 +1,19 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "base64ToStr" 3 "13 July 1996" "c2man base64.c" "TNOS Development Manual"
+.SH "NAME"
+base64ToStr \- returns a malloc'ed string which is the original string converted from
+.SH "SYNOPSIS"
+.ft B
+char *base64ToStr(char *b64);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "char *b64"
+Not Documented.
+.SH "DESCRIPTION"
+Base64, per RFC 1521 - Returns a NULLCHAR if invalid characters
+found or memory cannot be allocated, otherwise the memory must
+STILL be freed.
+.SH "SEE ALSO"
+strToBase64(3)

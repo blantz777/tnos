@@ -1,0 +1,50 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "tcp_icmp" 3 "14 July 1996" "c2man tcpin.c" "TNOS Development Manual"
+.SH "NAME"
+tcp_icmp \- Process an incoming ICMP response
+.SH "SYNOPSIS"
+.ft B
+void tcp_icmp
+.br
+(
+.br
+	uint32 icsource,
+.br
+	uint32 source,
+.br
+	uint32 dest,
+.br
+	int type,
+.br
+	int code,
+.br
+	struct mbuf **bpp
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "uint32 icsource"
+Sender of ICMP message (not used).
+.TP
+.B "uint32 source"
+Original IP datagram source (i.e. Us).
+.TP
+.B "uint32 dest"
+Original IP datagram dest (i.e., Them).
+.TP
+.B "int type"
+ICMP error codes.
+.TP
+.B "int code"
+ICMP error codes.
+.TP
+.B "struct mbuf **bpp"
+First 8 bytes of TCP header.
+.SH "DESCRIPTION"
+Process an incoming ICMP response.
+.SH "SEE ALSO"
+tcp_input(3),
+reset(3),
+send_syn(3)

@@ -45,12 +45,15 @@
 #include "mbuf.h"
 #include "internet.h"
 #include "ip.h"
-#include "tcp.h"
 #include "slhc.h"
 
 static char *encode __ARGS((char *cp,int16 n));
 static long decode __ARGS((struct mbuf **bpp));
 
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: slhc.c,v 1.7 1996/07/21 02:10:28 root Exp root $";
+#endif
 
 /* Initialize compression data structure
  *	slots must be in range 0 to 255 (zero meaning no compression)
@@ -68,12 +71,12 @@ int tslots;
 
 	if ( rslots > 0  &&  rslots < 256 ) {
 		comp->rstate = callocw( (unsigned)rslots, sizeof(struct cstate) );
-		comp->rslot_limit = rslots - 1;
+		comp->rslot_limit = uchar(rslots - 1);
 	}
 
 	if ( tslots > 0  &&  tslots < 256 ) {
 		comp->tstate = callocw( (unsigned)tslots, sizeof(struct cstate) );
-		comp->tslot_limit = tslots - 1;
+		comp->tslot_limit = uchar(tslots - 1);
 	}
 
 	comp->xmit_oldest = 0;
@@ -83,7 +86,7 @@ int tslots;
 	if ( tslots > 0 ) {
 		ts = comp->tstate;
 		for(i = comp->tslot_limit; i > 0; --i){
-			ts[i].this = i;
+			ts[i].this = uchar(i);
 			ts[i].next = &(ts[i - 1]);
 		}
 		ts[0].next = &(ts[comp->tslot_limit]);
@@ -119,10 +122,9 @@ int16 n;
 {
 	if(n >= 256 || n == 0){
 		*cp++ = 0;
-		cp = put16(cp,n);
-	} else {
-		*cp++ = n;
-	}
+		cp = (char *) put16((unsigned char *) cp,n);
+	} else
+		*cp++ = (char) n;
 	return cp;
 }
 
@@ -161,7 +163,7 @@ int compress_cid;
 	struct ip iph;
 
 	/* Extract IP header */
-	hlen = ntohip(&iph,bpp);
+	hlen = (int16) ntohip(&iph,bpp);
 
 	/* Bail if this packet isn't TCP, or is an IP fragment */
 	if(iph.protocol != TCP_PTCL || iph.offset != 0 || iph.flags.mf){
@@ -174,7 +176,7 @@ int compress_cid;
 		return SL_TYPE_IP;
 	}
 	/* Extract TCP header */
-	hlen += ntohtcp(&th,bpp);
+	hlen += (int16) ntohtcp(&th,bpp);
 
 	/*  Bail if the TCP packet isn't `compressible' (i.e., ACK isn't set or
 	 *  some other control bit is set).
@@ -263,8 +265,8 @@ found:
 	 || iph.flags.df != cs->cs_ip.flags.df
 	 || iph.ttl != cs->cs_ip.ttl
 	 || th.optlen != cs->cs_tcp.optlen
-	 || (iph.optlen > 0 && memcmp(iph.options,cs->cs_ip.options,(size_t)iph.optlen) != 0)
-	 || (th.optlen > 0 && memcmp(th.options,cs->cs_tcp.options,(size_t)th.optlen) != 0)){
+	 || (iph.optlen > 0 && memcmp(iph.options,cs->cs_ip.options,(size_t)iph.optlen) != 0)	/*lint !e571 */
+	 || (th.optlen > 0 && memcmp(th.options,cs->cs_tcp.options,(size_t)th.optlen) != 0)){	/*lint !e571 */
 		goto uncompressed;
 	}
 	/*
@@ -288,13 +290,13 @@ found:
 		cp = encode(cp,(int16)deltaS);
 		changes |= NEW_W;
 	}
-	if((deltaA = th.ack - oth->ack) != 0L){
+	if((deltaA = (unsigned long) (th.ack - oth->ack)) != 0L){
 		if(deltaA > 0x0000ffff)
 			goto uncompressed;
 		cp = encode(cp,(int16)deltaA);
 		changes |= NEW_A;
 	}
-	if((deltaS = th.seq - oth->seq) != 0L){
+	if((deltaS = (unsigned long) (th.seq - oth->seq)) != 0L){
 		if(deltaS > 0x0000ffff)
 			goto uncompressed;
 		cp = encode(cp,(int16)deltaS);
@@ -333,6 +335,8 @@ found:
 			cp = new_seq;
 		}
 		break;
+	default:
+		break;
 	}
 	deltaS = iph.id - cs->cs_ip.id;
 	if(deltaS != 1){
@@ -353,19 +357,19 @@ found:
 	 * mask, one for the connection id and two for the tcp checksum.
 	 * So, (cp - new_seq) + 4 bytes of header are needed.
 	 */
-	deltaS = cp - new_seq;
+	deltaS = (unsigned long) (cp - new_seq);
 	if(compress_cid == 0 || comp->xmit_current != cs->this){
 		bp = *bpp = pushdown(*bpp,(int16)deltaS + 4);
-		cp = bp->data;
-		*cp++ = changes | NEW_C;
-		*cp++ = cs->this;
+		cp = (char *) bp->data;
+		*cp++ = (char) (changes | NEW_C);
+		*cp++ = (char) cs->this;
 		comp->xmit_current = cs->this;
 	} else {
 		bp = *bpp = pushdown(*bpp,(int16)deltaS + 3);
-		cp = bp->data;
-		*cp++ = changes;
+		cp = (char *) bp->data;
+		*cp++ = (char) changes;
 	}
-	cp = put16(cp,(int16)deltaA);	/* Write TCP checksum */
+	cp = (char *) put16((unsigned char *) cp,(int16)deltaA);	/* Write TCP checksum */
 	memcpy(cp,new_seq,deltaS);	/* Write list of deltas */
 	comp->sls_o_compressed++;
 	return SL_TYPE_COMPRESSED_TCP;
@@ -375,7 +379,7 @@ found:
 	 * to use on future compressed packets in the protocol field).
 	 */
 uncompressed:
-	iph.protocol = cs->this;
+	iph.protocol = (char) cs->this;
 	ASSIGN(cs->cs_ip,iph);
 	ASSIGN(cs->cs_tcp,th);
 	comp->xmit_current = cs->this;
@@ -396,6 +400,7 @@ struct mbuf **bpp;
 	register struct tcp *thp;
 	register struct cstate *cs;
 	int len;
+	int16 result;
 
 	/* We've got a compressed packet; read the change byte */
 	comp->sls_i_compressed++;
@@ -413,7 +418,7 @@ struct mbuf **bpp;
 			goto bad;
 
 		comp->flags &=~ SLF_TOSS;
-		comp->recv_current = x;
+		comp->recv_current = uchar(x);
 	} else {
 		/* this packet has an implicit state index.  If we've
 		 * had a line error since the last time we got an
@@ -426,9 +431,10 @@ struct mbuf **bpp;
 	cs = &comp->rstate[comp->recv_current];
 	thp = &cs->cs_tcp;
 
-	if((x = pull16(bpp)) == -1)	/* Read the TCP checksum */
+	if ((result = pull16(bpp)) == 0xffff)	/* Read the TCP checksum */
 		goto bad;
-	thp->checksum = x;
+	x = (long) result;
+	thp->checksum = (int16) x;
 
 	thp->flags.psh = (changes & TCP_PUSH_BIT) ? 1 : 0;
 
@@ -437,7 +443,7 @@ struct mbuf **bpp;
 		{
 		register int16 i;
 		i = cs->cs_ip.length;
-		i -= (cs->cs_ip.optlen + IPLEN + TCPLEN);
+		i -= (int16) (cs->cs_ip.optlen + IPLEN + TCPLEN);	/*lint !e571 */
 		thp->ack += i;
 		thp->seq += i;
 		}
@@ -452,13 +458,13 @@ struct mbuf **bpp;
 			thp->flags.urg = 1;
 			if((x = decode(bpp)) == -1)
 				goto bad;
-			thp->up = x;
+			thp->up = (int16) x;
 		} else
 			thp->flags.urg = 0;
 		if(changes & NEW_W){
 			if((x = decode(bpp)) == -1)
 				goto bad;
-			thp->wnd += x;
+			thp->wnd += (int16) x;
 		}
 		if(changes & NEW_A){
 			if((x = decode(bpp)) == -1)
@@ -475,20 +481,22 @@ struct mbuf **bpp;
 	if(changes & NEW_I){
 		if((x = decode(bpp)) == -1)
 			goto bad;
-		cs->cs_ip.id += x;
+		cs->cs_ip.id += (int16) x;
 	} else
 		cs->cs_ip.id++;
 
+	/*lint -save -e613 */
 	/*
 	 * At this point, bpp points to the first byte of data in the
 	 * packet.  Put the reconstructed TCP and IP headers back on the
 	 * packet.  Recalculate IP checksum (but not TCP checksum).
 	 */
 	len = len_p(*bpp) + IPLEN + TCPLEN + cs->cs_ip.optlen;
-	cs->cs_ip.length = len;
+	cs->cs_ip.length = (int16) len;
 
 	*bpp = htontcp(thp,*bpp,NULLHEADER);
 	*bpp = htonip(&cs->cs_ip,*bpp,IP_CS_NEW);
+	/*lint -restore */
 	return len;
 bad:
 	comp->sls_i_error++;
@@ -506,8 +514,8 @@ struct mbuf **bpp;
 	struct tcp th;
 
 	/* Extract IP and TCP headers and verify conn ID */
-	ntohip(&iph,bpp);
-	ntohtcp(&th,bpp);
+	(void) ntohip(&iph,bpp);
+	(void) ntohtcp(&th,bpp);
 	if(uchar(iph.protocol) > comp->rslot_limit) {
 		comp->sls_i_error++;
 		return slhc_toss(comp);

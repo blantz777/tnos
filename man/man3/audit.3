@@ -1,0 +1,32 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "audit" 3 "25 May 1996" "c2man audit.c" "TNOS Development Manual"
+.SH "NAME"
+audit \- Perform sanity checks on mbuf.
+.SH "SYNOPSIS"
+.ft B
+void audit
+.br
+(
+.br
+	struct mbuf *bp,
+.br
+	char *file,
+.br
+	int line
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct mbuf *bp"
+Not Documented.
+.TP
+.B "char *file"
+Not Documented.
+.TP
+.B "int line"
+Not Documented.
+.SH "DESCRIPTION"
+Print any errors, return 0 if none,
+nonzero otherwise.

@@ -1,0 +1,36 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "nr4sframe" 3 "14 July 1996" "c2man nr4.c" "TNOS Development Manual"
+.SH "NAME"
+nr4sframe \- Send a net/rom layer 4 frame.
+.SH "SYNOPSIS"
+.ft B
+void nr4sframe
+.br
+(
+.br
+	char *dest,
+.br
+	struct nr4hdr *hdr,
+.br
+	struct mbuf *bp
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "char *dest"
+Not Documented.
+.TP
+.B "struct nr4hdr *hdr"
+Not Documented.
+.TP
+.B "struct mbuf *bp"
+Not Documented.
+.SH "DESCRIPTION"
+Bp should be NULLBUF unless the frame
+type is info.
+.SH "SEE ALSO"
+nr4input(3),
+nr4sbuf(3),
+nr4output(3)

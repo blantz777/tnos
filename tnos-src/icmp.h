@@ -81,7 +81,7 @@ struct icmp {
 		int16 mtu;
 		int32 unused;
 		unsigned char pointer;
-		int32 address;
+		uint32 address;
 		struct {
 			int16 id;
 			int16 seq;
@@ -119,7 +119,7 @@ extern int Icmp_trace;
 
 struct ping {
 	struct session *sp;
-	int32 target;		/* Starting target IP address */
+	uint32 target;		/* Starting target IP address */
 	int incflag;		/* If true, increment target after each ping */
 	int32 sent;		/* Total number of pings sent */
 	int32 srtt;		/* Smoothed round trip time */
@@ -133,7 +133,7 @@ extern const char *Icmptypes[],*Unreach[],*Exceed[],*Redirect[];
 
 struct icmplink {
 	char proto;
-	void (*funct) __ARGS((int32,int32,int32,char,char,struct mbuf **));
+	void (*funct) __ARGS((uint32,uint32,uint32,char,char,struct mbuf **));
 };
 extern struct icmplink Icmplink[];
 
@@ -144,8 +144,8 @@ int icmp_output __ARGS((struct ip *ip,struct mbuf *data,char type,char code,
 	union icmp_args *args));
 
 /* In icmpcmd.c: */
-void echo_proc __ARGS((int32 source,int32 dest,struct icmp *icmp,struct mbuf *bp));
-int pingem __ARGS((int s,int32 target,int16 seq,int16 id,int16 len));
+void echo_proc __ARGS((uint32 source,uint32 dest,struct icmp *icmp,struct mbuf *bp));
+void pingem __ARGS((int s,uint32 target,int16 seq,int16 id,int16 len));
 
 /* In icmphdr.c: */
 struct mbuf *htonicmp __ARGS((struct icmp *icmp,struct mbuf *data));

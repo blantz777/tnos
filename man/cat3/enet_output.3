@@ -1,0 +1,66 @@
+
+
+
+enet_output(3)       TNOS Development Manual       enet_output(3)
+
+
+NNAAMMEE
+       enet_output - Send a packet with Ethernet header
+
+SSYYNNOOPPSSIISS
+       iinntt eenneett__oouuttppuutt
+       ((
+            ssttrruucctt iiffaaccee **iiffaaccee,,
+            ccoonnsstt cchhaarr **ddeesstt,,
+            cchhaarr **ssoouurrccee,,
+            iinntt1166 ttyyppee,,
+            ssttrruucctt mmbbuuff **ddaattaa
+       ));;
+
+PPAARRAAMMEETTEERRSS
+       ssttrruucctt iiffaaccee **iiffaaccee
+              Pointer to interface control block.
+
+       ccoonnsstt cchhaarr **ddeesstt
+              Destination Ethernet address.
+
+       cchhaarr **ssoouurrccee
+              Source Ethernet address.
+
+       iinntt1166 ttyyppee
+              Type field.
+
+       ssttrruucctt mmbbuuff **ddaattaa
+              Data field.
+
+DDEESSCCRRIIPPTTIIOONN
+       Send a packet with Ethernet header.
+
+SSEEEE AALLSSOO
+       htonether(3),    ntohether(3),    pether(3),    gether(3),
+       enet_send(3), eproc(3)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+c2man enet.c               25 May 1996                          1
+
+

@@ -1,163 +1,231 @@
-/* This file is sanity checking. Undue bad combinations of flags */
+/* This file is sanity checking. Undue bad combinations of flags
+ *
+ * Most of this is NOT needed, except that some still insist on NOT
+ * using the mkconfig *SAFE* way of generating proper dependencies and
+ * available features.
+ */
+
+#ifndef ALLSESSIONS
+# undef  FTPTDISC
+#endif
 
 #if defined(NNTPS) && defined(NNTP)
-# undef NNTP
+# undef  NNTP
 #endif
 
 #if (defined(ARCNET) || defined(SLFP))
-# undef	PACKET
+# undef	 PACKET
 # define PACKET		1	/* FTP Software's Packet Driver interface */
 #endif
 
 #if (defined(PC_EC) || defined(PACKET))
+# undef  ETHER
 # define ETHER		1	/* Generic Ethernet code */
 #endif
 
 #if defined(NRS)
-# undef	NETROM
+# undef	 NETROM
 # define NETROM		1	/* NRS implies NETROM */
+#else
+# undef  NETROM
+# undef  NR4TDISC
 #endif
 
 #if defined(CALLSERVER)
+# undef  CALLCLI
 # define CALLCLI	1
 #endif
 
 #ifdef RLOGINSERV
-# undef RLOGINCLI
+# undef  RLOGINCLI
 #endif
 
-#ifdef RLOGINCLI
-# undef RLOGINSERV
+#if !defined(SLIP) && !defined(PPP)
+# undef  VJCOMPRESS
+# undef  DIALER
 #endif
 
 #ifdef POLLEDKISS
-#define KISS 1
+# undef  KISS
+# define KISS 1
+#endif
+
+#ifndef KISS
+# undef  POLLEDKISS
 #endif
 
 #if (defined(AXIP)||defined(HS)||defined(NETROM)||defined(KISS)||defined(HAPN)||defined(EAGLE)||defined(PC100)||defined(PI))
+# undef  AX25
 # define AX25		1	/* AX.25 subnet code */
 #endif
 
 #if (defined(POP2CLIENT) || defined(POP2SERVER))
-# undef POP 1
+# undef  POP
 #endif
 
 #if (defined(POP2CLIENT) || defined(POP3CLIENT))
-# define	MAILCLIENT	1
-# undef POP 1
+# undef  MAILCLIENT
+# define MAILCLIENT	1
+# undef  POP
 #endif
 
 #define TNOS		/* use TNOS extensions */
 
 #ifdef XSPAWN
+# undef  SHELL
 # define SHELL 1
-# undef MULTITASK 1
+# undef  MULTITASK
 #endif
 
 #ifndef MAILBOX
-# undef MAILCMDS 1
-# undef FILECMDS 1
-# undef GATECMDS 1
-# undef FOQ_CMDS 1
-# undef CALLBOOK 1
-# undef CALLCLI 1
-# undef EXPIRY 1
-# undef MBXTDISC 1
-# undef TIPMAIL 1
-# undef MAILFOR 1
-# undef RLINE 1
-# undef MBFWD 1
-# undef FBBFWD 1
-# undef USERLOG 1
-# undef RMAIL 1
-# undef WPAGES 1
-# undef BBSIMPORT 1
-# undef BBSEXPORT 1
+# undef  FILECMDS
+# undef  GATECMDS
+# undef  FOQ_CMDS
+# undef  MAILCMDS
+# undef  BBSIMPORT
+# undef  BBSEXPORT
+# undef  MBXTDISC
+# undef  EXPIRY
+# undef  AX25PASSWORD
+# undef  EDITHEADERS
+# undef  TIPMAIL
+#endif
+
+#ifdef CALLBOOK
+# undef  CALLCLI
+#endif
+
+#ifndef GATECMDS
+# undef  PING_SECURE
 #endif
 
 #ifndef MAILCMDS
-# undef USERLOG 1
-# undef MAILFOR 1
-# undef RLINE 1
-# undef MBFWD 1
-# undef ASKHOME 1
-# undef DELEGATE 1
-# undef RMAIL 1
+# undef  USERLOG
+# undef  MAILFOR
+# undef  DELEGATE
+# undef  MBFWD
+# undef  RMAIL
+#endif
+
+
+#ifndef MBFWD
+# undef  RLINE
+# undef  FBBFWD
+# undef  FBBCMP
+# undef  XFWD
 #endif
 
 #ifndef TIPMAIL
-#undef XMODEM 1
+# undef  XMODEM
 #endif
 
-#ifdef UNIX
-# undef SCREENSAVER */
-# undef DOS_GETFILEATTR
-# undef ARCNET
-# undef PC_EC
-# undef HS
-# undef HAPN
-# undef EAGLE
-# undef PACKET
-# undef PC100
-# undef APPLETALK
-# undef DRSI
-# undef SCC
-# undef PI
-# undef SLFP
-# undef SWATCH
-# undef STKTRACE
-# undef XSPAWN
-# undef MULTITASK
-# undef SAMCALLB
-# undef CALLSERVER
-# undef UMB
+#ifdef ISUNIX
+# undef  SCREENSAVER
+# undef  DOS_GETFILEATTR
+# undef  ARCNET
+# undef  PC_EC
+# undef  HS
+# undef  HAPN
+# undef  EAGLE
+# undef  PACKET
+# undef  PC100
+# undef  APPLETALK
+# undef  DRSI
+# undef  SCC
+# undef  PI
+# undef  SLFP
+# undef  SWATCH
+# undef  STKTRACE
+# undef  XSPAWN
+# undef  MULTITASK
+# undef  SAMCALLB
+# undef  CALLSERVER
+# undef  UMB
 # ifndef SM_CURSES
 #  ifndef SM_DUMB
 #   ifndef SM_RAW
+#    undef  SM_CURSES
 #    define SM_CURSES 1
 #   endif
 #  endif
 # endif
 #else
-# undef SM_CURSES 1
-# undef SM_DUMB 1
-# undef SM_RAW 1
-# undef UNIX_SOCKETS 1
-# undef SOUNDS 1
+# undef  SM_CURSES
+# undef  SM_DUMB
+# undef  SM_RAW
+# undef  UNIX_SOCKETS
+# undef  SOUNDS
+# undef  TCPGATE
+# undef  SQL
 #endif
 
 
 #ifndef USERLOG
-# undef WPAGES
-# undef ASKHOME
+# undef  ASKHOME
+# undef  WPAGES
+#endif
+
+#ifdef ASKHOME
+# define MBFWD 1
+# define USERLOG 1
+#endif
+
+#ifdef WPAGES
+# define MBFWD 1
+# define USERLOG 1
 #endif
 
 #ifndef STATS
-# undef STATS_USE
-# undef STATS_MSG
-# undef STATS_AREA
-# undef STATS_FWD
-# undef STATS_TFC
+# undef  STATS_USE
+# undef  STATS_MSG
+# undef  STATS_AREA
+# undef  STATS_FWD
+# undef  STATS_TFC
 #endif
 
 
 #ifdef MSDOS
-# undef TCPGATE
+# undef  TCPGATE
+# undef  SETPSINFO
 #endif
 
 
 #if defined(QRZCALLB)
+# undef  CALLCLI
 # define CALLCLI   1
-# undef CALLSERVER 1
-# undef SAMCALLB   1
+# undef  CALLSERVER
+# undef  SAMCALLB
 #endif
 
 #if defined(FBBCMP)
+# undef  FBBFWD
 # define FBBFWD    1
+#endif
+
+#if defined(FBBFWD)
+# undef  BBSIMPORT
 # define BBSIMPORT 1
+# undef  BBSEXPORT
+# define BBSEXPORT 1
+#endif
+
+#if defined(XFWD)
+# undef  BBSIMPORT
+# define BBSIMPORT 1
+# undef  BBSEXPORT
 # define BBSEXPORT 1
 #endif
 
 #if defined(HOLDMONITOR) || defined(ALERTMONITOR)
+# undef  MAILFOR
 # define MAILFOR 1
+#endif
+
+#if defined(HTTPPBBS)
+# undef  HTTP
+# define HTTP 1
+#endif
+
+#ifndef  RLINE
+# undef  ALTERBID
 #endif

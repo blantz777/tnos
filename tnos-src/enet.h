@@ -39,7 +39,7 @@ extern char Ether_bdcst[];
 /* In file enet.c: */
 char *pether __ARGS((char *out,char *addr));
 int gether __ARGS((char *out,const char *cp));
-int enet_send __ARGS((struct mbuf *bp,struct iface *iface,int32 gateway,int prec,
+int enet_send __ARGS((struct mbuf *bp,struct iface *iface,uint32 gateway,int prec,
 	int del,int tput,int rel));
 int enet_output __ARGS((struct iface *iface,const char dest[],char source[],int16 type,
 	struct mbuf *data));

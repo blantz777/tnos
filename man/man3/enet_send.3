@@ -1,0 +1,58 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "enet_send" 3 "25 May 1996" "c2man enet.c" "TNOS Development Manual"
+.SH "NAME"
+enet_send \- Send an IP datagram on Ethernet
+.SH "SYNOPSIS"
+.ft B
+int enet_send
+.br
+(
+.br
+	struct mbuf *bp,
+.br
+	struct iface *iface,
+.br
+	int32 gateway,
+.br
+	int prec,
+.br
+	int del,
+.br
+	int tput,
+.br
+	int rel
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct mbuf *bp"
+Buffer to send.
+.TP
+.B "struct iface *iface"
+Pointer to interface control block.
+.TP
+.B "int32 gateway"
+IP address of next hop.
+.TP
+.B "int prec"
+Not Documented.
+.TP
+.B "int del"
+Not Documented.
+.TP
+.B "int tput"
+Not Documented.
+.TP
+.B "int rel"
+Not Documented.
+.SH "DESCRIPTION"
+Send an IP datagram on Ethernet.
+.SH "SEE ALSO"
+htonether(3),
+ntohether(3),
+pether(3),
+gether(3),
+enet_output(3),
+eproc(3)

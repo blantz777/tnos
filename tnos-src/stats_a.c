@@ -3,6 +3,10 @@
 #include "stats.h"
 
 
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: stats_a.c,v 1.6 1996/06/24 02:54:26 root Exp root $";
+#endif
+
 struct area_data	{
 
 	char 	*name;			/* area name - from areas & areas.sys files */
@@ -123,7 +127,7 @@ struct area_data *fd;
 	if (fd == (struct area_data *)-1)	{
 		fd = callocw (1, sizeof (struct area_data)); /* no error checking, yet */
 		fd->name = strdup (name);
-		strupr (fd->name);
+		(void) strupr (fd->name);
 		fd->next = areastats.head;
 		areastats.head = fd;
 	}
@@ -395,7 +399,7 @@ FILE *fp;
 	fp = fopen (buffer, "r");
 	if (fp != NULLFILE)	{
 		pwait (NULL);
-		fgets (buffer, 79, fp);
+		(void) fgets (buffer, 79, fp);
 		if (feof(fp))
 			goto done;
 		rip (buffer);
@@ -407,17 +411,17 @@ FILE *fp;
 		areastats.days = atol (++cp);
 		while (!feof(fp))	{
 			pwait (NULL);
-			fgets (buffer, 79, fp);
+			(void) fgets (buffer, 79, fp);
 			if (feof(fp))
 				continue;
 			rip (buffer);
 			if (strnicmp (buffer, "Name:", 5))
 				break;
 			fd = create_entry (&buffer[6]);
-			lp = (long *)&fd->usage;
+			lp = (long *)&fd->usage;	/*lint !e545 !e740 */
 			while (!feof(fp))	{
 				pwait (NULL);
-				fgets (buffer, 79, fp);
+				(void) fgets (buffer, 79, fp);
 				if (feof(fp))
 					continue;
 				rip (buffer);
@@ -446,7 +450,7 @@ FILE *fp;
 			areastats.start = atol (++cp);
 
 			pwait (NULL);
-			fgets (buffer, 79, fp);
+			(void) fgets (buffer, 79, fp);
 			if (feof(fp))
 				goto done;
 			rip (buffer);
@@ -545,24 +549,26 @@ FILE *fp;
 
 	fd = areastats.head;
 	fp = tmpfile();
-	fprintf (fp, "Monthly Area Stats for the month of %s: %s\n\n", Months[month], Hostname);
-	while (fd)	{
-		/* clear out non-existent days of last month */
-		for (k = day; k < 31; k++)	{
-			fd->monthly[k][0] = fd->monthly[k][1] = 0L;
-			fd->monthly2[k][0] = fd->monthly2[k][1] = 0L;
+	if (fp)	{
+		fprintf (fp, "Monthly Area Stats for the month of %s: %s\n\n", Months[month], Hostname);
+		while (fd)	{
+			/* clear out non-existent days of last month */
+			for (k = day; k < 31; k++)	{
+				fd->monthly[k][0] = fd->monthly[k][1] = 0L;
+				fd->monthly2[k][0] = fd->monthly2[k][1] = 0L;
+			}
+			fd->yearly[month][0] = fd->month[0];
+			fd->yearly[month][1] = fd->month[1];
+			fprintf (fp, "[%s] Messages Listed: %ld\n[%s] Messages Read: %ld\n", fd->name, fd->month[0], fd->name, fd->month[1]);
+			fprintf (fp, "[%s] Messages Received: %ld\n[%s] Area Changes: %ld\n", fd->name, fd->month2[0], fd->name, fd->month2[1]);
+			fd->month[0] = fd->month[1] = 0;
+			fd->month2[0] = fd->month2[1] = 0;
+			fd = fd->next;
 		}
-		fd->yearly[month][0] = fd->month[0];
-		fd->yearly[month][1] = fd->month[1];
-		fprintf (fp, "[%s] Messages Listed: %ld\n[%s] Messages Read: %ld\n", fd->name, fd->month[0], fd->name, fd->month[1]);
-		fprintf (fp, "[%s] Messages Received: %ld\n[%s] Area Changes: %ld\n", fd->name, fd->month2[0], fd->name, fd->month2[1]);
-		fd->month[0] = fd->month[1] = 0;
-		fd->month2[0] = fd->month2[1] = 0;
-		fd = fd->next;
+		rewind (fp);
+		(void) rdaemon (fp, NULLCHAR, NULLCHAR, "sysop", "Monthly Area Stats", 'P', 0);
+		fclose (fp);
 	}
-	rewind (fp);
-	rdaemon (fp, NULLCHAR, NULLCHAR, "sysop", "Monthly Area Stats", 'P', 0);
-	fclose (fp);
 }
 
 

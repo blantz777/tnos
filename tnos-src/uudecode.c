@@ -21,6 +21,10 @@
 #endif
 #include <string.h>
 
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: uudecode.c,v 1.6 1996/06/22 18:20:37 root Exp root $";
+#endif
+
 int
 main(int argc, char *argv[])
 {

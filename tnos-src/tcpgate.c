@@ -1,27 +1,19 @@
 #include "global.h"
-
-#include <sys/types.h>
-
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-
+#ifdef TCPGATE
+#include "commands.h"
 #include "mbuf.h"
 #include "netuser.h"
-#include "tcp.h"
-#include "usock.h"
-#include "socket.h"
-#include "sockaddr.h"
 #include "bldsaddr.h"
-#include "commands.h"
-#ifdef TCPGATE
-const char *tcp_port_name (int portnum);
 int tcpgate1(int argc, char *argv[], void *p);
 int tcpgate0(int argc, char *argv[], void *p);
 static void tcpgateserv(int s,void *ds,void *p);
 void gate_output(int s1,void *s2,void *p);
 extern unsigned short getnextport __ARGS((void));
 
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: tcpgate.c,v 1.12 1996/07/15 04:50:40 root Exp root $";
+#endif
 
 #ifdef STATS_USE
 extern long MiscUsers;
@@ -120,7 +112,7 @@ register struct usock *up;
 #endif
 int datalen;
 
-	sockowner(s,Curproc);	/* We own it now */
+	(void) sockowner(s,Curproc);	/* We own it now */
 	/* Secede from the parent's sockets, and use the network socket that
 	 * was passed to us for both input and output. The reference
 	 * count on this socket will still be 1; this allows the domboxbye()
@@ -136,8 +128,8 @@ int datalen;
 	lsocket.sin_addr.s_addr = INADDR_ANY;
 	lsocket.sin_port = getnextport();
 
-	if (!(addr = build_sockaddr(dp->name, &addrlen)) ||
-		(rmtsock = socket(addr->sa_family, SOCK_STREAM, 0)) <= 0 ||
+	addr = build_sockaddr(dp->name, &addrlen);
+	if (!addr || (rmtsock = socket(addr->sa_family, SOCK_STREAM, 0)) <= 0 ||
 		bind(rmtsock,(char *)&lsocket,sizeof(lsocket)) < 0 ||
 		connect(rmtsock, (char *)addr, addrlen))
 			return;
@@ -150,7 +142,7 @@ int datalen;
 	rxproc = newproc("tcpgate_out",1024,gate_output,s,(void *)rmtsock,&rxproc,0);
 
 	/* Process input on the connection */
-	while(1)	{
+	while (1)	{		/*lint !e716 !e774 */
 		if((datalen = socklen(s,0)) > 0)	{
 			if (recv_mbuf(s,&bp,0,NULLCHAR,0) == -1)
 				break;

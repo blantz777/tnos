@@ -100,14 +100,11 @@
  */
 
 
-#include <stdlib.h>
-#include <stdio.h>
-#include <ctype.h>
+#include "global.h"
+#include "ctype.h"
 #include <time.h>
 #include <dos.h>
-#include "global.h"
 #include "mbuf.h"
-#include "config.h"
 #include "netuser.h"
 #include "proc.h"
 #include "iface.h"
@@ -123,6 +120,10 @@
 #include "pc.h"
 #include "kiss.h"
 #include "devparam.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: scc.c,v 1.8 1996/06/22 18:20:37 root Exp root $";
+#endif
 
 /* interrupt handlers */
 extern INTERRUPT sccvec();

@@ -1,19 +1,18 @@
 /* Internet TTY "link" (keyboard chat) server
  * Copyright 1991 Phil Karn, KA9Q
  */
-#include <stdio.h>
-#include <time.h>
 #include "global.h"
-#include "config.h"
+#include "commands.h"
+#include <time.h>
 #include "mbuf.h"
 #include "socket.h"
 #include "telnet.h"
-#include "session.h"
-#include "proc.h"
-#include "tty.h"
 #include "mailbox.h"
-#include "commands.h"
 #include "x.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: ttylink.c,v 1.13 1996/07/15 03:52:39 root Exp root $";
+#endif
 
 #ifdef ALLSERV
 static int Sttylink = -1;	/* Protoype socket for service */
@@ -23,7 +22,6 @@ static int Screening;           /* default to non-screened mode */
 static char Tnbanner[] = "Welcome to TTY-Link at %s - The system is %s.\n";
 static char defaultDeny[] = "Sorry, but the SYSOP is unable to join you at this time...";
 extern char SysopBusy[];
-extern int Numrows,Numcols;
 extern char *Motd;
 
 int ScreenedCall;
@@ -35,12 +33,16 @@ static char *CONNECTsound;
 #endif
 static char *DENYstr;
 
+int CHAToneshotBypass = 0;
 
 
 #ifdef STATS_USE
 extern long MiscUsers;
 #endif
 
+#ifndef UNIX
+extern int Numrows, Numcols;
+#endif
 
 int
 ttylstart(argc,argv,p)
@@ -65,11 +67,11 @@ time_t nowtime;
 	if (argc < 2)
 		lsocket.sin_port = IPPORT_TTYLINK;
 	else
-		lsocket.sin_port = atoi (argv[1]);
+		lsocket.sin_port = (int16) atoi (argv[1]);
 
 	Sttylink = socket (AF_INET, SOCK_STREAM, 0);
-	bind (Sttylink, (char *)&lsocket, sizeof (lsocket));
-	listen (Sttylink, 1);
+	(void) bind (Sttylink, (char *)&lsocket, sizeof (lsocket));
+	(void) listen (Sttylink, 1);
 	for ( ; ; )	{
 		if ((s = accept (Sttylink, NULLCHAR, (int *)NULL)) == -1)
 			break;	/* Service is shutting down */
@@ -89,10 +91,10 @@ time_t nowtime;
 		} else if (!Attended)	{
 #endif
 busy:			usprintf (s, SysopBusy);
-close:			shutdown (s, 1);
+close:			(void) shutdown (s, 1);
 			close_s (s);
 		} else {
-			if (Screening)	{
+			if (Screening && !CHAToneshotBypass)	{
 				while (ScreenedCall == -1)
 					mspause (1000);
 				usprintf (s, "Paging SYSOP, stand by....\n");
@@ -100,12 +102,12 @@ close:			shutdown (s, 1);
 				ScreenedCall = -1;
 #ifdef SOUNDS
 				if (SCREENsound)
-					playsound (SCREENsound);
+					(void) playsound (SCREENsound);
 				else
 #endif
 					tcmdprintf ("\007");
-				time (&nowtime);		/* current time */
-				getpeername (s, addr, &len);
+				(void) time (&nowtime);		/* current time */
+				(void) getpeername (s, addr, &len);
 				ScreenedCaller = strdup (psocket (addr));
 #ifdef XSERVER
 				xnotify (X_SCREEN);
@@ -134,11 +136,15 @@ close:			shutdown (s, 1);
 						goto busy;
 					case 1:		/* accepted */
 						usprintf (s, "Call accepted by SYSOP!\n");
+						break;
+					default:
+						break;
 				}
 			}
+			CHAToneshotBypass = 0;
 			type = TELNET;
 			if (newproc ("chat", 2048, ttylhandle, s, (void *)&type, NULL, 0) == NULLPROC)	{
-				shutdown (s, 1);
+				(void) shutdown (s, 1);
 				close_s (s);
 			}
 		}
@@ -164,8 +170,8 @@ struct telnet tn;
 time_t nowtime;
 
 	type = * (int *)t;
-	sockmode (s, SOCK_ASCII);
-	sockowner (s, Curproc);	/* We own it now */
+	(void) sockmode (s, SOCK_ASCII);
+	(void) sockowner (s, Curproc);	/* We own it now */
 	log (s, "open %s", Sestypes[type]);
 
 	/* Allocate a session descriptor */
@@ -187,12 +193,12 @@ time_t nowtime;
 	sp->s = s;
 	sp->proc = Curproc;
 
-	time (&nowtime);		/* current time */
+	(void) time (&nowtime);		/* current time */
 
-	getpeername (s, addr, &len);
+	(void) getpeername (s, addr, &len);
 #ifdef SOUNDS
 	if (CONNECTsound)
-		playsound (CONNECTsound);
+		(void) playsound (CONNECTsound);
 	else
 #endif
 		tputc ('\007');

@@ -7,12 +7,11 @@
 
 
 #include <stdio.h>
+#include "ctype.h"
 #include <string.h>
-#include <ctype.h>
 #include <stdlib.h>
 #ifdef MSDOS
 #include <dir.h>
-#include <dos.h>
 #include <io.h>
 #else
 #define stricmp strcasecmp
@@ -21,15 +20,20 @@
 #define NULLCHAR (char *) 0
 #define	BM_READ		2
 
+#ifndef _lint
+static char rcsid[] OPTIONAL = "$Id: buildctl.c,v 1.13 1996/06/22 18:20:37 root Exp root $";
+#endif
+
 #ifdef MSDOS
 char const *dirname = ".";
+int newertime (struct ftime *txt, struct ftime *ctl);
 #else
 char const *dirname = NOSDIR;
 #endif
 
 typedef short int int16;
 
-void main (int argc,char *argv[]);
+void main (int argc, char *argv[]);
 static int isarea (char *name);
 void rebuild_one (char *str);
 
@@ -44,13 +48,12 @@ struct let {
 
 /* Returns 1 if name is in the given area file, 0 otherwise */
 static int
-isarea(name)
-char *name;
+isarea(char *name)
 {
 char buf[100], *cp;
 FILE *fp;
 
-	sprintf (buf, "%s/spool/areas.sys", dirname);
+	sprintf (buf, "%s/etc/areas.sys", dirname);
 	if((fp = fopen(buf,"r")) == NULLFILE)
 		return 0;
 	while(fgets(buf,sizeof(buf),fp) != NULLCHAR) 	{
@@ -77,15 +80,15 @@ FILE *fp;
 }
 
 
+/*lint -save -e550 */
 void
-rebuild_one (str)
-char *str;
+rebuild_one (char *str)
 {
 char *cp;
 register FILE *fp, *cfp;
 int nextisBID, firstIDline;
 char buf[256], buf2[512];
-int public, lines;
+int ispublic, lines;
 long last;
 struct let l;
 
@@ -124,9 +127,9 @@ struct let l;
 	}
 	firstIDline = nextisBID = 0;
 	printf ("Building Control Files for: '%s'\n", buf);
-	cp = strstr(buf, ".");
-	*cp = 0;
-	public = isarea (buf);
+	if ((cp = strstr(buf, ".")) != NULLCHAR)
+		*cp = 0;
+	ispublic = isarea (buf);
 	l.start = last = 0;
 	lines = 0;
 	while(fgets(buf,sizeof(buf),fp) != NULLCHAR){
@@ -167,7 +170,7 @@ struct let l;
 #endif
 		if (!strncmp ("Received: ", buf, 10))
 			nextisBID = 1;
-		if (!public && !strncmp ("Status: R", buf, 9))
+		if (!ispublic && !strncmp ("Status: R", buf, 9))
 			l.status = BM_READ;
 		last = ftell (fp);
 	}
@@ -180,6 +183,8 @@ struct let l;
 	fwrite (&l, sizeof(struct let), 1, cfp);
 	fclose(cfp);
 }
+/*lint -restore */
+
 
 #ifdef MSDOS
 int
@@ -206,9 +211,7 @@ int same = 0;
 
 
 void
-main (argc, argv)
-int argc;
-char *argv[];
+main (int argc, char *argv[])
 {
 int k = 1; 
 #ifdef MSDOS
@@ -226,7 +229,7 @@ long size;
 	if ((argc > 1) && ((argv[1][0] == '-') || (argv[1][0] == '/')))	{
 #else
 	{
-		fprintf (stderr, "usage: buildctl [-ddirname] <file> [<file> ...]\n");
+		fprintf (stderr, "usage: buildctl [-ddirname] <file> [<file> ...]\n");	/*lint !e740 */
 		exit (1);
 	}
 	if (argv[1][0] == '-')	{
@@ -240,7 +243,7 @@ long size;
 							doall = 1;
 #else
 						{
-							fprintf (stderr, "usage: buildctl [-ddirname] <file> [<file> ...]\n");
+							fprintf (stderr, "usage: buildctl [-ddirname] <file> [<file> ...]\n");	/*lint !e740 */
 							exit (1);
 						}
 #endif
@@ -254,7 +257,7 @@ long size;
 #ifdef MSDOS
 	if (!doall)		{
 #endif
-		for ( ; k < argc; k++)
+		for ( ; k < argc; k++)		/*lint !e539 */
 			rebuild_one (argv[k]);
 #ifdef MSDOS
 	} else	{
@@ -264,12 +267,12 @@ long size;
 				sprintf (buf, "%s/spool/mail/%s", dirname, ff.ff_name);
 				if ((fp = fopen (buf, "r")) == NULL)
 					continue;
-				getftime (fileno (fp), &txt);
+				(void) getftime (fileno (fp), &txt);
 				fseek(fp,0L,2);
 				size = ftell(fp);
 				fclose (fp);
 				if (size == 0L)	{
-					remove (buf);
+					(void) remove (buf);
 					continue;
 				}
 				sprintf (buf, "%s/spool/mail/control/%s", dirname, ff.ff_name);
@@ -278,7 +281,7 @@ long size;
 				doit = 1;
 				fp = fopen (buf, "r");
 				if (fp)		{
-					getftime (fileno (fp), &ctl);
+					(void) getftime (fileno (fp), &ctl);
 					fclose (fp);
 					doit = newertime (&txt, &ctl);
 				}
@@ -297,7 +300,7 @@ long size;
 				strcpy (cp, "txt");
 				if (access (buf, 0) != NULL)	{
 					sprintf(buf,"%s/spool/mail/control/%s", dirname, ff.ff_name);
-					remove (buf);
+					(void) remove (buf);
 				}
 			} while (findnext(&ff) == 0);
 		}

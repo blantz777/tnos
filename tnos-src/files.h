@@ -40,10 +40,11 @@ extern const char *Maillog;		/* mail log */
 extern const char *Mailqdir;		/* Outgoing mail spool */
 extern const char *Mailqueue;		/* Outgoing mail work files */
 extern const char *Mailspool;		/* Incoming mail */
-extern const char *MBOXHelp;		/* MBOX Help file */
-extern const char *MOTDfile;		/* Mbox MOTD file */
-extern const char *MOTDsysfile;		/* Mbox MOTD file for SYSOPs */
-extern const char *NEWUSERfile;		/* New Mbox User file */
+extern const char *MANdir;		/* Manual pages base directory */
+extern const char *PBBSHelp;		/* PBBS Help file */
+extern const char *MOTDfile;		/* PBBS MOTD file */
+extern const char *MOTDsysfile;		/* PBBS MOTD file for SYSOPs */
+extern const char *NEWUSERfile;		/* New PBBS User file */
 extern const char *Onexit;		/* Cmds executed on exit */
 extern const char *PublicDir;		/* public directory */
 extern const char *Quotes;		/* List of quotes of the day */
@@ -98,6 +99,10 @@ extern const char *UserHoldFile;	/* file w/user name to hold mail from */
 extern const char *WordHoldFile;	/* file w/words to hold mail if found in */
 #endif
 
+#ifdef HTTP
+extern const char *HTTPdir;		/* http root directory */
+#endif
+
 #ifdef MAILBOX
 extern const char *Helpdir;		/* Mailbox help file directory */
 extern const char *Historyfile;		/* Message ID history file */
@@ -122,6 +127,7 @@ extern const char *Netromfile;		/* Netrom node save file */
 
 #if (defined(NNTP) || defined(NNTPS))
 extern const char *Newsdir;		/* News messages and NNTP data */
+extern const char *Naccess;
 #endif
 
 #ifdef NNTPS
@@ -136,6 +142,10 @@ extern const char *Poll;
 
 #if (defined(POP) || defined(POP2CLIENT) || defined(POP2SERVER) || defined(POP3CLIENT) || defined(POP3SERVER))
 extern const char *Popusers;		/* POP user and password file */
+#endif
+
+#ifdef REJECT
+extern const char *REJECTFile;		/* Message rejection file */
 #endif
 
 #ifdef STATS
@@ -182,6 +192,8 @@ extern char *command_prompt;
 extern char *command_fg;
 #endif
 
+extern const char *rootdir;
+
 
 void setname __ARGS((char *name,char *file));
 void assign_filenames __ARGS((const char *config,int verbose));
@@ -189,7 +201,7 @@ void initroot __ARGS((char *root));
 long userlogin __ARGS((const char *name,char *pass,char **path,int len,int *pwdignore));
 void rootdircat __ARGS((char const **filename));
 char *userlookup __ARGS((const char *username,char **password,char **directory,
-			long *permission,int32 *ip_address));
+			long *permission,uint32 *ip_address));
 int permcheck __ARGS((char *path,long perms,int op,char *file));
 
 #endif	/* _FILES_H */

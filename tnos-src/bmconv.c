@@ -2,13 +2,16 @@
    file format.
    Link object with files.obj, misc.obj and dirutil.obj.
 */
-#include <stdio.h>
 #include "global.h"
 #include "files.h"
 static void convert __ARGS((char *dir));
 static int isarea __ARGS((char *area));
 static void areafile __ARGS((char *filename,char *area));
 static void mkdirs __ARGS((char *path));
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: bmconv.c,v 1.4 1996/06/22 18:20:37 root Exp root $";
+#endif
 
 /* Takes optional subdirectory in /spool/mail to convert as argument.
    Defaults to /spool/mail

@@ -1,0 +1,47 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "ip_route" 3 "14 July 1996" "c2man iproute.c" "TNOS Development Manual"
+.SH "NAME"
+ip_route \- Route an IP datagram.
+.SH "SYNOPSIS"
+.ft B
+int ip_route
+.br
+(
+.br
+	struct iface *i_iface,
+.br
+	struct mbuf *bp,
+.br
+	int rxbroadcast
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct iface *i_iface"
+Input interface.
+.TP
+.B "struct mbuf *bp"
+Input packet.
+.TP
+.B "int rxbroadcast"
+True if packet had link broadcast address.
+.SH "DESCRIPTION"
+This is the "hopper" through which all IP datagrams,
+coming or going, must pass.
+
+"Rxbroadcast" is set to indicate that the packet came in on a subnet
+broadcast. The router will kick the packet upstairs regardless of the
+IP destination address.
+.SH "SEE ALSO"
+ipinit(3),
+rt_add(3),
+rt_drop(3),
+ip_mtu(3),
+locaddr(3),
+rt_lookup(3),
+rt_blookup(3),
+rt_merge(3),
+ip_check(3),
+addaccess(3)

@@ -20,18 +20,14 @@
  *	Permission granted for non-commercial copying and use, provided
  *	this notice is retained.
  */
-#include <stdio.h>
+#include "global.h"
 #include <fcntl.h>
 #include <time.h>
 #include <setjmp.h>
-#ifdef UNIX
-#include <sys/types.h>
-#endif
 #ifdef	__TURBOC__
 #include <dir.h>
 #include <io.h>
 #endif
-#include "global.h"
 #ifdef	ANSIPROTO
 #include <stdarg.h>
 #endif
@@ -45,6 +41,10 @@
 #include "files.h"
 #include "hardware.h"
 #include "mailutil.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: popcli.c,v 1.11 1996/06/24 02:54:26 root Exp root $";
+#endif
 
 extern char Badhost[];
 
@@ -115,7 +115,9 @@ static char ackd_cmd[] = "ACKD\n",
 	fold_cmd[] = "FOLD %s\n",
 #endif
 	login_cmd[] = "HELO %s %s\n",
+#if 0
 	/* nack_cmd[]      = "NACK\n",   */  /* Not implemented */
+#endif
 	quit_cmd[]      = "QUIT\n",
 	read_cur_cmd[]  = "READ\n",
 	retr_cmd[]      = "RETR\n";
@@ -316,7 +318,7 @@ void *p OPTIONAL;
 	}
 quit:
 	log(theccb->socket,"Connection closed to mailhost %s", inet_ntoa(mailhost));
-	(void) close_s(theccb->socket);
+	close_s(theccb->socket);
 	if (fd != NULLFILE)
 		fclose(fd);
 	delete_ccb();

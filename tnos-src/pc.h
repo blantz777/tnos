@@ -10,6 +10,16 @@
 #include "session.h"
 #endif
 
+#ifndef _SOCKET_H
+#include "socket.h"
+#endif
+
+#include <time.h>
+
+#ifndef _IO_H
+#include <io.h>
+#endif
+
 #ifdef TNOS_68K
 #include <curses.h>
 #undef echo
@@ -42,9 +52,9 @@ struct screen {
 #define	NULLSCREEN	(struct screen *)0
 
 extern struct stopwatch Sw[];
-extern int16 Intstk[];	/* Interrupt stack defined in pcgen.asm */
-extern void (*Shutdown[])();	/* List of functions to call at shutdown */
-extern char Mtasker;	/* Type of multitasker, if any */
+extern int16 Intstk[];				/* Interrupt stack defined in pcgen.asm */
+extern void (*Shutdown[])__ARGS((void));	/* List of functions to call at shutdown */
+extern char Mtasker;				/* Type of multitasker, if any */
 
 /* In 8250.c: */
 void asytimer __ARGS((void));
@@ -77,7 +87,7 @@ long bioscnt __ARGS((void));
 /* In pcgen.asm: */
 INTERRUPT btick __ARGS((void));
 void chktasker __ARGS((void));
-void chtimer __ARGS((INTERRUPT (*)()));
+void chtimer __ARGS((INTERRUPT (*)__ARGS((void))));
 unsigned long divrem __ARGS((int32 dividend,int16 divisor));
 int16 getss __ARGS((void));
 void giveup __ARGS((void));

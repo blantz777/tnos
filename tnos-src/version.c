@@ -1,19 +1,21 @@
 /* version control information */
-#include <ctype.h>
-#include "config.h"
+#include "global.h"
+#include "ctype.h"
 #ifndef VERSION_FILE_BUILD
+#include "commands.h"
 #include "mbuf.h"
 #include "usock.h"
-#include "session.h"
 #include "files.h"
-#include "cmdparse.h"
-#include "commands.h"
 #else
-#define DFAR
 /* redo this in case config.h undoes it */
+#undef  VERSION_ON_FILE
 #define VERSION_ON_FILE 1
 #endif
 
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: version.c,v 1.18 1996/06/24 02:54:26 root Exp root $";
+#endif
 
 #ifdef MAKEELF
 #define ELF "/ELF"
@@ -55,18 +57,15 @@ char Version2[] = "This version by Brian A. Lantz, KO4KS\n";
 char DFAR Tnosversion[] = "               T  N  O  S    -  Tampa Network Operating System\n                           "STATE" version "VERSION""ELF"\n"TRAILER"\n";
 #endif
 
-#ifdef ALLCMD
+#if defined(ALLCMD) || defined(VERSION_ON_FILE)
 int
-doversion(argc,argv,p)
-int argc;
-char *argv[];
-void *p OPTIONAL;
+doversion(int argc, char *argv[], void *p OPTIONAL)
 {
 #if defined(VERSION_ON_FILE) && !defined(VERSION_FILE_BUILD)
 	if (argc > 1 && tolower (argv[1][0]) == 's')	/* short version */
 		tprintf ("TNOS %s\n", Version);
 	else
-		DisplayFile (VersionFile,Curproc->output);
+		(void) DisplayFile (VersionFile,Curproc->output);
 #else
 int k;
 
@@ -76,6 +75,7 @@ int k;
 
 
 #ifdef VERSION_ON_FILE
+/*lint -esym(652,tprintf) */
 #define tprintf printf
 #ifdef UNIX
 #undef tputs
@@ -141,6 +141,10 @@ int k;
 	tputs ("  TIME");
 #endif /* RDATE */
 
+#ifdef TERMSERVER
+	tputs ("  TERM");
+#endif
+ 
 	tputs("\n");
 
 #endif /* SERVERS */
@@ -272,6 +276,7 @@ int k;
 	++k;
 #endif /* MAILFOR */
 
+/*lint -e774 */
 #ifdef MBFWD
 	if (!(k % 3))
 		tputs("\n ");
@@ -381,6 +386,7 @@ int k;
 	tputs("     SQL server support                ");
 	k++;
 #endif
+/*lint +e774 */
 	tputs("\n");
 
 

@@ -1,22 +1,25 @@
+#include "global.h"
+#include "ctype.h"
 #include <time.h>
 #include <sys/timeb.h>
 #ifdef MSDOS
 #include  <dos.h>
 #include <alloc.h>
 #endif
-#include <ctype.h>
 #include <fcntl.h>
 #ifdef MSDOS
 #include <io.h>
 #endif
-#include "global.h"
 #ifndef QRZCALLB
 #if defined CALLSERVER || defined ICALL || defined CALLCLI
 #include "files.h"
-#include "config.h"
 #include "socket.h"
 #include "cmdparse.h"
 #include "ftp.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: buckbook.c,v 1.10 1996/07/13 17:33:59 root Exp root $";
+#endif
 
 /*
     Fred Peachman KB7YW
@@ -1001,7 +1004,7 @@ static int
 docallserver_hostname(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
     if(argc < 2)
     {

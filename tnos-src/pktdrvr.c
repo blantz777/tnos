@@ -2,9 +2,8 @@
 /* Driver for FTP Software's packet driver interface. (PC specific code)
  * Copyright 1991 Phil Karn, KA9Q
  */
-#include <stdio.h>
-#include <dos.h>
 #include "global.h"
+#include <dos.h>
 #include "proc.h"
 #include "mbuf.h"
 #include "netuser.h"
@@ -18,8 +17,11 @@
 #include "arp.h"
 #include "trace.h"
 #include "pktdrvr.h"
-#include "config.h"
 #include "devparam.h"
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: pktdrvr.c,v 1.8 1996/07/15 04:59:04 root Exp root $";
+#endif
 
 static long access_type __ARGS((int intno,int if_class,int if_type,
 	int if_number, char *type,unsigned typelen,
@@ -46,7 +48,7 @@ int
 pk_send(bp,iface,gateway,prec,del,tput,rel)
 struct mbuf *bp;	/* Buffer to send */
 struct iface *iface;	/* Pointer to interface control block */
-int32 gateway;		/* Ignored  */
+uint32 gateway;		/* Ignored  */
 int prec;
 int del;
 int tput;

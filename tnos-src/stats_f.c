@@ -3,6 +3,10 @@
 #include "stats.h"
 
 
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: stats_f.c,v 1.6 1996/06/24 02:54:26 root Exp root $";
+#endif
+
 struct fwd_data	{
 
 	char 	*name;			/* BBS name - from forward.bbs */
@@ -108,7 +112,7 @@ struct fwd_data *fd;
 	if (fd == (struct fwd_data *)-1)	{
 		fd = callocw (1, sizeof (struct fwd_data)); /* no error checking, yet */
 		fd->name = strdup (name);
-		strupr (fd->name);
+		(void) strupr (fd->name);
 		fd->next = fwdstats.head;
 		fwdstats.head = fd;
 	}
@@ -354,7 +358,7 @@ FILE *fp;
 	fp = fopen (buffer, "r");
 	if (fp != NULLFILE)	{
 		pwait (NULL);
-		fgets (buffer, 79, fp);
+		(void) fgets (buffer, 79, fp);
 		if (feof(fp))
 			goto done;
 		rip (buffer);
@@ -366,17 +370,17 @@ FILE *fp;
 		fwdstats.days = atol (++cp);
 		while (!feof(fp))	{
 			pwait (NULL);
-			fgets (buffer, 79, fp);
+			(void) fgets (buffer, 79, fp);
 			if (feof(fp))
 				continue;
 			rip (buffer);
 			if (strnicmp (buffer, "Name:", 5))
 				break;
 			fd = create_entry (&buffer[6]);
-			lp = (long *)&fd->messages;
+			lp = (long *)&fd->messages;	/*lint !e545 !e740 */
 			while (!feof(fp))	{
 				pwait (NULL);
-				fgets (buffer, 79, fp);
+				(void) fgets (buffer, 79, fp);
 				if (feof(fp))
 					continue;
 				rip (buffer);
@@ -405,7 +409,7 @@ FILE *fp;
 			fwdstats.start = atol (++cp);
 
 			pwait (NULL);
-			fgets (buffer, 79, fp);
+			(void) fgets (buffer, 79, fp);
 			if (feof(fp))
 				goto done;
 			rip (buffer);
@@ -492,20 +496,24 @@ FILE *fp;
 
 	fd = fwdstats.head;
 	fp = tmpfile();
-	fprintf (fp, "Monthly Forwarding Stats for the month of %s: %s\n\n", Months[month], Hostname);
+	if (fp)
+		fprintf (fp, "Monthly Forwarding Stats for the month of %s: %s\n\n", Months[month], Hostname);
 	while (fd)	{
 		/* clear out non-existent days of last month */
 		for (k = day; k < 31; k++)
 			fd->monthly[k][0] = fd->monthly[k][1] = 0L;
 		fd->yearly[month][0] = fd->month[0];
 		fd->yearly[month][1] = fd->month[1];
-		fprintf (fp, "[%s] Incoming: %ld\n[%s] Outgoing: %ld\n", fd->name, fd->month[0], fd->name, fd->month[1]);
+		if (fp)
+			fprintf (fp, "[%s] Incoming: %ld\n[%s] Outgoing: %ld\n", fd->name, fd->month[0], fd->name, fd->month[1]);
 		fd->month[0] = fd->month[1] = 0;
 		fd = fd->next;
 	}
-	rewind (fp);
-	rdaemon (fp, NULLCHAR, NULLCHAR, "sysop", "Monthly Forwarding Stats", 'P', 0);
-	fclose (fp);
+	if (fp)	{
+		rewind (fp);
+		(void) rdaemon (fp, NULLCHAR, NULLCHAR, "sysop", "Monthly Forwarding Stats", 'P', 0);
+		fclose (fp);
+	}
 }
 
 

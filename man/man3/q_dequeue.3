@@ -1,0 +1,23 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "q_dequeue" 3 "6 July 1996" "c2man bootpdip.c" "TNOS Development Manual"
+.SH "NAME"
+q_dequeue \- q_dequeue       ()
+.SH "SYNOPSIS"
+.ft B
+struct q_elt *q_dequeue(struct q *queue);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct q *queue"
+Not Documented.
+.SH "DESCRIPTION"
+Pull an element off of the head of a Q.
+.SH "SEE ALSO"
+da_done_net(3),
+da_status(3),
+da_shut(3),
+da_assign(3),
+da_init(3),
+da_serve_net(3),
+q_enqueue(3)

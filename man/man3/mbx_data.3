@@ -1,0 +1,47 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "mbx_data" 3 "23 July 1996" "c2man mailbox.c" "TNOS Development Manual"
+.SH "NAME"
+mbx_data \- This opens the data file and writes the mail header into it.
+.SH "SYNOPSIS"
+.ft B
+int mbx_data
+.br
+(
+.br
+	struct mbx *m,
+.br
+	struct list *cclist,
+.br
+	char *extra,
+.br
+	int returnreceipt
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct mbx *m"
+Not Documented.
+.TP
+.B "struct list *cclist"
+List of carbon copy recipients.
+.TP
+.B "char *extra"
+Optional extra header lines.
+.TP
+.B "int returnreceipt"
+Not Documented.
+.SH "DESCRIPTION"
+This opens the data file and writes the mail header into it.
+.SH "RETURNS"
+0 if OK, and -1 if not.
+.SH "SEE ALSO"
+listusers(3),
+putprompt(3),
+mboxredundant(3),
+pbbs_incom(3),
+mbxrecvline(3),
+dombsemicolon(3),
+changearea(3),
+gw_connect(3)

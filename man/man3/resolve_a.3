@@ -1,0 +1,37 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "resolve_a" 3 "21 July 1996" "c2man domain.c" "TNOS Development Manual"
+.SH "NAME"
+resolve_a \- main entry point for address -> domain name resolution.
+.SH "SYNOPSIS"
+.ft B
+char *resolve_a
+.br
+(
+.br
+	uint32 ip_address,
+.br
+	int shorten
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "uint32 ip_address"
+Search address.
+.TP
+.B "int shorten"
+Return only first part of name (flag).
+.SH "DESCRIPTION"
+Main entry point for address -> domain name resolution.
+.SH "RETURNS"
+String, or NULLCHAR if no name found.
+.SH "SEE ALSO"
+free_rr(3),
+inverse_a(3),
+resolve_rr(3),
+resolve(3),
+resolve_amx(3),
+resolve_mx(3),
+resolve_mailb(3),
+domainsuffix(3)

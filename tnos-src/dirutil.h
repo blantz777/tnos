@@ -6,7 +6,9 @@
 #endif
 
 #ifdef UNIX
+#ifndef _TIME_H
 #include <time.h>
+#endif
 
 struct ffblk
 {

@@ -1,0 +1,22 @@
+LTYPE =
+DEBUG = -g
+# FreeBSD needs -DIS_LITTLE_ENDIAN and -DUSE_SETSTACK (n4hhe 1/23/96)
+PATCHES = -DIS_LITTLE_ENDIAN -DUSE_SETSTACK
+SETSTACK= setsp.o
+ 
+# You need to create a tnos user account at /home/tnos for this
+# stuff to work. The tnos user needs to be a member of group "dialer" in
+# order to write in /var/spool/lock, else the tnos binary might be suid
+# as tnos.dialer.
+
+# must be same as in mkconfig.tcl
+NOSDIR = /home/tnos/nos
+
+# lifted from the BSDI comments
+LOCKDIR = /var/spool/lock
+
+# install the stuff as tnos.dialer, setuid:
+INSTALL= install -c -g dialer -o tnos -m 2755
+
+# point toward your version of TCLSH
+TCLSH= tclsh7.4

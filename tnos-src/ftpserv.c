@@ -3,20 +3,19 @@
  *
  * Mods by KO4KS
  */
-#include <stdio.h>
-#include <ctype.h>
+#include "global.h"
+#include "ctype.h"
+#include "commands.h"
 #include <time.h>
 #ifdef	__TURBOC__
 #include <io.h>
 #include <dir.h>
 #endif
 #ifdef UNIX
-#include <sys/types.h>
 #include <sys/stat.h>
-#include <errno.h>
+#include <fcntl.h>
 #endif
-#include "global.h"
-#include "config.h"
+#include <errno.h>
 #include "mbuf.h"
 #include "socket.h"
 #include "ftp.h"
@@ -24,12 +23,10 @@
 #include "proc.h"
 #include "dirutil.h"
 #include "files.h"
-#include "commands.h"
 #include "session.h"
 #include "md5.h"
 #include "smtp.h"
 #ifdef CALLSERVER
-#include <string.h>
 /* CD-ROM code by Fred Peachman KB7YW */
 extern char *CDROM; /* buckbook.c: defines CDROM drive letter e.g. "s:"  */
 #endif                  /* #ifdef CALLSERVER  */
@@ -38,6 +35,10 @@ extern char *CDROM; /* buckbook.c: defines CDROM drive letter e.g. "s:"  */
 #endif
 #include "x.h"
 
+
+#if !defined(_lint) && !defined(MSDOS)
+static char rcsid[] OPTIONAL = "$Id: ftpserv.c,v 1.19 1996/07/21 16:28:00 root Exp root $";
+#endif
 
 #ifdef UNIX
 extern int setreuid __ARGS((uid_t ruid, uid_t euid));
@@ -61,6 +62,8 @@ int doftptdisc __ARGS((int argc, char *argv[], void *p));
 extern char *addroot __ARGS((const char *root, const char *name));
 extern int dir_ok __ARGS((char * newpath,struct cur_dirs * dirs));
 extern char * defpath __ARGS((struct cur_dirs *curdirs, char *path));
+
+static void SendPasv __ARGS((int s, struct sockaddr_in *sock));
 
 #ifdef __cplusplus
 extern "C" {
@@ -103,29 +106,85 @@ static const char * DFAR commands[] = {
 	"xmd5",
 	"rsme",                 /* Added by IW0CNB, for resuming interrupted trasnfers */
 	"rput",
-#ifdef LZW
-	"xlzw",
-#endif
 	"rnfr",
 	"rnto",
 	"cdup",
 	"appe",
 	"noop",			/* for OS/2 compatibility */
+	"size",
+	"pasv",			/*PASV mod by G4IDE*/
+#ifdef LZW
+	"xlzw",
+#endif
 	NULLCHAR
 };
+
+#ifdef notdef
+static char DFAR challenge[] = "399 PASS challenge : %016lx\n";
+static char DFAR lowmem[] = "421 System overloaded, try again later\n";
+#endif
+
+#ifdef CATALOG
+#include "catalog.h"
+
+#define CAT ftpserv_catalog
+
+#define Availableports	__STR(0)
+
+#define banner		__STR(0)
+#define banner1		__STR(1)
+#define banner2		__STR(2)
+#define badcmd		__STR(3)
+#define binwarn		__STR(4)
+#define unsupp		__STR(5)
+#define givepass	__STR(6)
+#define anonokay	__STR(7)
+#define logged		__STR(8)
+#define loggeda		__STR(9)
+#define typeok		__STR(10)
+#define only8		__STR(11)
+#define deleok		__STR(12)
+#define mkdok		__STR(13)
+#define delefail	__STR(14)
+#define pwdmsg		__STR(15)
+#define badtype		__STR(16)
+#define badport		__STR(17)
+#define unimp		__STR(18)
+#define bye		__STR(19)
+#define nodir		__STR(20)
+#define cantopen	__STR(21)
+#define sending		__STR(22)
+#define cantmake	__STR(23)
+#define writerr		__STR(24)
+#define portok		__STR(25)
+#define rxok		__STR(26)
+#define txok		__STR(27)
+#define noperm		__STR(28)
+#define noconn		__STR(29)
+#define badcheck	__STR(30)
+#define notlog		__STR(31)
+#define userfirst	__STR(32)
+#define okay		__STR(33)
+#define syst		__STR(34)
+#define pendingto	__STR(35)
+#define badseq		__STR(36)
+#define norename	__STR(37)
+#define help		__STR(38)
+#define filesize	__STR(39)
+#define notaplain	__STR(40)
+#define nosuchfile	__STR(41)
+#define pasvmodestr	__STR(42)
+#else
 
 /* Response messages */
 static char DFAR banner[] = "220 %s, KA9Q-NOS FTP version %s\n";
 static char DFAR banner1[] = "230- Ready on %s";
 static char DFAR banner2[] = "230- Total active FTP sessions at %s: %d out of %d maximum\n";
 static char DFAR badcmd[] = "500 Unknown command\n";
-static char DFAR binwarn[] = "100 Warning: type is ASCII and %s appears to be binary\n";
+static char DFAR binwarn[] = "150- Warning: type is ASCII and %s appears to be binary\n";
 static char DFAR unsupp[] = "500 Unsupported command or option\n";
 static char DFAR givepass[] = "331 Enter PASS command\n";
 static char DFAR anonokay[] = "331 Anonymous access, give email address as password\n";
-#ifdef notdef
-static char DFAR challenge[] = "399 PASS challenge : %016lx\n";
-#endif
 static char DFAR logged[] = "230 Logged in\n";
 static char DFAR loggeda[] = "230 Logged in as anonymous, restrictions apply\n";
 static char DFAR typeok[] = "200 Type %s OK\n";
@@ -149,9 +208,6 @@ static char DFAR txok[] = "226 File sent OK\n";
 static char DFAR noperm[] = "550 Permission denied\n";
 static char DFAR noconn[] = "425 Data connection reset\n";
 static char DFAR badcheck[] = "425 Bad checksum\n";
-#ifdef notdef
-static char DFAR lowmem[] = "421 System overloaded, try again later\n";
-#endif
 static char DFAR notlog[] = "530 Please log in with USER and PASS\n";
 static char DFAR userfirst[] = "503 Login with USER first.\n";
 static char DFAR okay[] = "200 Ok\n";
@@ -160,6 +216,11 @@ static char DFAR pendingto[] = "350 Rename awaiting new name.\n";
 static char DFAR badseq[] = "503 No prior RNFR received - RNTO ignored\n";
 static char DFAR norename[] = "550 Can't rename: %s\n";
 static char DFAR help[] = "214-The following commands are recognized.\n";
+static char DFAR filesize[] = "213 %lu\n";
+static char DFAR notaplain[] = "550 %s: not a plain file\n";
+static char DFAR nosuchfile[] = "550 %s: No such file\n";
+static char DFAR pasvmodestr[] = "227 Entering Passive Mode. %u,%u,%u,%u,%u,%u\n";
+#endif
 
 int Sftp = -1;	/* Prototype socket for service */
 int FtpUsers = 0;
@@ -298,6 +359,9 @@ void *p OPTIONAL;
 	struct  cur_dirs dirs;
 	char *rnfrom = NULLCHAR;
 	FILE *fpm;
+	/*PASV mod*/
+	struct sockaddr_in lsocket;
+	struct sockaddr_in lcsocket;
 
 	sockmode(s,SOCK_ASCII);
 	memset((char *)&ftp,0,sizeof(ftp));	/* Start with clear slate */
@@ -332,7 +396,12 @@ void *p OPTIONAL;
 	xnotify (X_FTP);
 #endif
 	log(s,"open FTP");
-    usprintf(s,banner,Hostname,Version);
+	strcpy(buf,ETCdir);
+        if((fpm = fopen(strcat(buf,"/banner.ftp"),"r")) != NULL) {
+      	        sendmsgfile(s,220,buf,sizeof(buf),fpm);
+                fclose(fpm);
+	}
+	usprintf(s,banner,Hostname,Version);
 	init_dirs(&dirs);
 	ftp.curdirs = &dirs;      
     time(&t);
@@ -369,6 +438,9 @@ loop:
 		usprintf(ftp.control,badcmd);
 		goto loop;
 	}
+#if 0
+	tcmdprintf ("Command received was: '%s'\n", buf);
+#endif
 	/* Allow only USER, PASS and QUIT before logging in */
 	if(ftp.path == NULLCHAR){
 		switch(cmdp-commands){
@@ -505,6 +577,20 @@ loop:
 		}
 		free(file);
 		break;
+	case SIZE_CMD:
+		file = addroot(ftp.curdirs->dir,arg);
+		if(!permcheck(ftp.path,ftp.perms,RETR_CMD,file)) {
+			usputs(ftp.control,noperm);
+		} else if((ftp.fp = fopen(file,READ_BINARY)) != NULLFILE){
+			usprintf(ftp.control,filesize,filelength(fileno(ftp.fp)));
+			fclose(ftp.fp);
+		} else if(!access(file,0)) {
+			usprintf(ftp.control,notaplain,file);
+		} else {
+			usprintf(ftp.control,nosuchfile,file);
+		}
+		free(file);
+		break;
 	case STOR_CMD:
 		cp = "STOR";
 		goto store2;
@@ -626,6 +712,16 @@ store2:		file = addroot(ftp.curdirs->dir,arg);
 	                fclose(fpm);
         	    }
 
+#ifndef MSDOS
+	            /* If exists, send the contents of '.message' in the new
+        	     * directory...
+	             */
+        	    strcpy(buf,file);
+	            if((fpm = fopen(strcat(buf,"/.message"),"r")) != NULL) {
+        	        sendmsgfile(ftp.control,257,buf,sizeof(buf),fpm);
+	                fclose(fpm);
+        	    }
+#endif
 			usprintf(ftp.control,pwdmsg,(strlen(ftp.root) == strlen(ftp.curdirs->dir)) ? "/" : &ftp.curdirs->dir[strlen(ftp.root)]);
 		} else
 			/* Failed, nothing changed */
@@ -732,6 +828,24 @@ store2:		file = addroot(ftp.curdirs->dir,arg);
 	case SYST_CMD:
 		usprintf(ftp.control,syst,System,NBBY,Version);
 		break;
+    /*PASV mod*/
+	case PASV_CMD:
+		/* Send the PASV message. Use the IP address
+		 * on the local end of our control connection. */
+		if (ftp.data != -1)	/* left over error - kill the socket first */
+			close_s (ftp.data);
+
+		ftp.data = socket(AF_INET, SOCK_STREAM, 0);
+		listen (ftp.data, 0);
+		i = SOCKSIZE;
+		getsockname (ftp.data, (char *)&lsocket, &i);
+		i = SOCKSIZE;
+		getsockname (ftp.control, (char *)&lcsocket, &i);
+		lsocket.sin_addr.s_addr = lcsocket.sin_addr.s_addr;
+		/* send the address to the client.  */
+		SendPasv (ftp.control, &lsocket);
+		break;
+    /*PASV mod*/
 	case XMD5_CMD:
 		file = addroot(ftp.curdirs->dir,arg);
 		switch(ftp.type){
@@ -1063,22 +1177,34 @@ char *file;
 	struct sockaddr_in dport;
 	char *cp;
 	char fsizetext[20];                /* N1BEE */
+	int pasv = 0;
+
+	if(ftp->data != -1)
+		pasv = 1;
 
 	fsizetext[0] = 0;
-	ftp->data = socket(AF_INET,SOCK_STREAM,0);
-	dport.sin_family = AF_INET;
-	dport.sin_addr.s_addr = INADDR_ANY;
-	dport.sin_port = IPPORT_FTPD;
-	bind(ftp->data,(char *)&dport,SOCKSIZE);
+	if(!pasv) {
+		ftp->data = socket(AF_INET,SOCK_STREAM,0);
+		dport.sin_family = AF_INET;
+		dport.sin_addr.s_addr = INADDR_ANY;
+		dport.sin_port = IPPORT_FTPD;
+		bind(ftp->data,(char *)&dport,SOCKSIZE);
+	}
 	sprintf(fsizetext, "(%lu bytes)", filelength(fileno(ftp->fp)));
 	usprintf(ftp->control,sending,command,(strlen(file) == strlen(ftp->path)) ? "/" : &file[strlen(ftp->path)],fsizetext);  /* N1BEE */
-	if(connect(ftp->data,(char *)&ftp->port,SOCKSIZE) == -1){
-		fclose(ftp->fp);
-		ftp->fp = NULLFILE;
-		close_s(ftp->data);
-		ftp->data = -1;
-		usprintf(ftp->control,noconn);
-		return -1;
+	if (!pasv)	{
+		if(connect(ftp->data,(char *)&ftp->port,SOCKSIZE) == -1){
+			fclose(ftp->fp);
+			ftp->fp = NULLFILE;
+			close_s(ftp->data);
+			ftp->data = -1;
+			usprintf(ftp->control,noconn);
+			return -1;
+		}
+	} else { /* PASV mode */
+		/* wait for the client to open the connection */
+		/* ftp->data has been setup already */
+		accept(ftp->data,NULLCHAR,(int *)NULL);
 	}
 	if(strcmp(command,"RSME") == 0) {
 #ifdef __GNUC__
@@ -1157,21 +1283,33 @@ char *file;
 {
 	struct sockaddr_in dport;
 	long total, starting;
+	int pasv = 0;
 
-	ftp->data = socket(AF_INET,SOCK_STREAM,0);
-	dport.sin_family = AF_INET;
-	dport.sin_addr.s_addr = INADDR_ANY;
-	dport.sin_port = IPPORT_FTPD;
-	bind(ftp->data,(char *)&dport,SOCKSIZE);
+	if(ftp->data != -1)
+		pasv = 1;
+
+	if(!pasv) {
+		ftp->data = socket(AF_INET,SOCK_STREAM,0);
+		dport.sin_family = AF_INET;
+		dport.sin_addr.s_addr = INADDR_ANY;
+		dport.sin_port = IPPORT_FTPD;
+		bind(ftp->data,(char *)&dport,SOCKSIZE);
+	}
 	usprintf(ftp->control,sending,command,file,"");
 
-	if(connect(ftp->data,(char *)&ftp->port,SOCKSIZE) == -1){
-		fclose(ftp->fp);
-		ftp->fp = NULLFILE;
-		close_s(ftp->data);
-		ftp->data = -1;
-		usprintf(ftp->control,noconn);
-		return -1;
+	if (!pasv)	{
+		if(connect(ftp->data,(char *)&ftp->port,SOCKSIZE) == -1){
+			fclose(ftp->fp);
+			ftp->fp = NULLFILE;
+			close_s(ftp->data);
+			ftp->data = -1;
+			usprintf(ftp->control,noconn);
+			return -1;
+		}
+	} else { /* PASV mode */
+		/* wait for the client to open the connection */
+		/* ftp->data has been setup already */
+		accept(ftp->data,NULLCHAR,(int *)NULL);
 	}
 	if (strcmp(command, "APPE") == 0)
 		fseek(ftp->fp,0,SEEK_END);
@@ -1245,6 +1383,7 @@ gid_t egid = getegid();
 #endif
 int retval;
 int accval;
+int fd;
 
 	if (perms & SYSOP_CMD)
 		return (1);
@@ -1267,6 +1406,20 @@ log (-1, "ftpsecuritycheck: euid - %d", geteuid());
 log (-1, "ftpsecuritycheck: egid - %d", getegid());
 #endif
 	retval = ((accval = access(filename, mode)) == 0);
+
+	/* for write permissions, you can't JUST use access, if the
+	   file is a new file being created. */	   
+	if (mode == W_OK && errno == 2)	{
+		if (access (filename, 0))	{
+			fd = open (filename, O_CREAT|O_WRONLY|O_TRUNC);
+			if (fd != -1)	{
+				retval = 1;
+				close (fd);
+				unlink (filename);
+			}
+		}
+	}
+	
 	setreuid(ruid, -1);
 	setregid(rgid, -1);
 #if 0
@@ -1276,10 +1429,29 @@ log (-1, "ftpsecuritycheck: newuid - %d", getuid());
 log (-1, "ftpsecuritycheck: newgid - %d", getgid());
 log (-1, "ftpsecuritycheck: accval = %d", accval);
 log (-1, "ftpsecuritycheck: retval = %d", retval);
+log (-1, "ftpsecuritycheck: errno = %d", errno);
 #endif
 	if (!retval)
 		errno = EACCES;
 	return (retval);
 }
 
+
 #endif
+
+
+/* PASV mod */  
+static void
+SendPasv(int s, struct sockaddr_in *sock)
+{
+	/* Send PORT a,a,a,a,p,p message */
+	usprintf(s,pasvmodestr,
+		hibyte(hiword(sock->sin_addr.s_addr)),
+		lobyte(hiword(sock->sin_addr.s_addr)),
+		hibyte(loword(sock->sin_addr.s_addr)),
+		lobyte(loword(sock->sin_addr.s_addr)),
+		hibyte(sock->sin_port),
+		lobyte(sock->sin_port));
+}
+
+
