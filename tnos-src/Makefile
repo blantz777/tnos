@@ -141,7 +141,8 @@ CVSCOMPRESS	= 5
 CVSUSER		= anonymous
 CVSHOME		= cvs.sourceforge.net
 CVSDIR		= /cvsroot/tnos
-CVSROOT		= :pserver:${CVSUSER}@${CVSHOME}:${CVSDIR}
+CVSAUTH		= pserver
+CVSROOT		= :${CVSAUTH}:${CVSUSER}@${CVSHOME}:${CVSDIR}
 CVSPROJECT	= tnos-src
 
 CO		= co
