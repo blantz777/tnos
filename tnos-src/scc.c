@@ -1,3 +1,4 @@
+#ifdef MSDOS
 /* Generic driver for Z8530 boards, modified from the PE1CHL
  * driver for use with NOS. This version also supports the NRS
  * mode when used as an asynch port. Device setup is similar to
@@ -1497,3 +1498,5 @@ keyup:				if((scc->wreg[R5] & RTS) == 0){ /* when not yet keyed */
 	}
 	restore(i_state);
 }
+#endif /* MSDOS */
+

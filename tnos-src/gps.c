@@ -15,15 +15,14 @@
 #include "i8250.h"
 #endif
 #include "asy.h"
+#ifdef UNIX
+#include "unixasy.h"
+#endif
 #include "socket.h"
 #include "usock.h"
 #include "commands.h"
 #include "gps.h"
 #include "config.h"
-#ifdef ITT
-#include "imp.h"
-IMP *BARBase = 0;
-#endif
 
 #undef GPSDIAG 1
 
@@ -38,7 +37,15 @@ static char *CmdStr, *InitStr, *TermStr;
 static char *TimeStr;
 #endif
 
+void GPSrawsend __ARGS((unsigned char *str, int len));
+char *GPSgetstr __ARGS((void));
+int GPSstart __ARGS((int argc,char *argv[],void *p));
+static int dostr __ARGS((int argc,char *argv[],char *label, char *description, char **str));
+
+extern struct asy Asy[ASY_MAX];
+
 #ifdef GPSDIAG
+void
 pprintf (str, arg)
 char *str;
 char *arg;
@@ -62,8 +69,6 @@ GPSrawsend (str, len)
 unsigned char *str;
 int len;
 {
-struct mbuf *bp;
-
 #ifdef GPSDIAG
 	pprintf("GPSrawsend() reached\n");
 #endif
@@ -82,8 +87,8 @@ int c;
 	cp = incoming;
 	memset (incoming, 0x20, 1024);
 	while((c = get_asy(dev)) != -1){
-		*cp++ = ((c == '\n') || (c == '\l')) ? ' ' : c;
-		if (c == '\l')
+		*cp++ = ((c == '\r') || (c == 0x0a)) ? ' ' : c;
+		if (c == 0x0a)
 			break;
 	}
 	*cp = 0;
@@ -110,8 +115,12 @@ int response = 1;
 		response = 0;
 		str++;
 	}
+#ifdef TNOS_68K
 	sprintf (buf, "%s\n\l", str);
-	GPSrawsend ((unsigned char *)buf, strlen (buf));
+#else
+	sprintf (buf, "%s\r\n", str);
+#endif
+	GPSrawsend ((unsigned char *)buf, (int) strlen (buf));
 	if (!response)
 		return (strdup (""));
 	return (GPSgetstr());
@@ -129,7 +138,7 @@ void *p;
 register struct iface *ifp;
 register struct asy *ap;
 char *response, *cp;
-int (*rawsave)();
+int (*rawsave)__ARGS((struct iface *,struct mbuf *));
 
 	if((ifp = if_lookup(argv[1])) == NULLIF){
 		tprintf(Badinterface,argv[1]);
@@ -252,7 +261,9 @@ char *label, *description, **str;
 static int docmdstring __ARGS((int argc,char *argv[],void *p)); 
 static int doinitstring __ARGS((int argc,char *argv[],void *p)); 
 static int dosendstring __ARGS((int argc,char *argv[],void *p)); 
+#ifdef GPSDIAG
 static int dosetstring __ARGS((int argc,char *argv[],void *p)); 
+#endif
 static int dotermstring __ARGS((int argc,char *argv[],void *p));
 static int dotype __ARGS((int argc,char *argv[],void *p));
 #ifdef notyet
@@ -358,46 +369,3 @@ char *response;
 	return 0;
 }
 
-#ifdef ITT
-/*************************************************************
-       Hardware daemon routines specific to ITT
- ************************************************************/
-#define READ_DATA	(*((short *)0x700828))
-
-
-/* These are called from the timer process on every tick. NOTE! These
- * functions can NOT be called at interrupt time because they call the OS
- */
-void
-panictick()
-{
-static short itwas = 1;		/* last state of panic button */
-short itis;
-
-	itis = READ_DATA & 0xfbff;
-	if (itwas && !itis)	/* high to low transition */
-		POStick (NULL);
-	itwas = itis;
-}
-
-void
-gpstick()
-{
-int ttl = 0, on_off = 2;	/* offset from Set register to Reset reg */
-unsigned char *duart = (unsigned char *) 0xec0000;
-
-		/* assert TTL_ON if no RS232_ON */
-	if(!(READ_DATA & 0xfdff))
-		ttl = 2;
-	duart[0x1d + ttl] = 2;
-	
-#ifdef nope
-	/* assert GPSON_OFF if gps code is running */
-	if (GPSactive == NULLIF)
-		on_off = 0;
-	duart[0x1d + on_off] = 0x80;
-#endif
-}
-
-
-#endif

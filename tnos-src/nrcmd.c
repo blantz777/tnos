@@ -7,7 +7,9 @@
 #include <stdio.h>
 #include <ctype.h>
 #include <time.h>
+#ifdef MSDOS
 #include <dos.h>
+#endif
 #include "config.h"
 #include "global.h"
 #include "mbuf.h"
@@ -53,7 +55,7 @@ static int donfdump __ARGS((void));
 static int donfmode __ARGS((int argc,char *argv[],void *p));
 static int donodefilter __ARGS((int argc,char *argv[],void *p));
 static int donodetimer __ARGS((int argc,char *argv[],void *p));
-static int donralias __ARGS((int argc,char *argv[],void *p));
+extern int donralias __ARGS((int argc,char *argv[],void *p));
 static int donracktime __ARGS((int argc,char *argv[],void *p));
 static int donrmycall __ARGS((int argc,char *argv[],void *p));
 static int donrchoketime __ARGS((int argc,char *argv[],void *p));
@@ -80,14 +82,16 @@ static int donrpromisc __ARGS((int argc,char *argv[],void *p));
 static int donrderate __ARGS((int argc,char *argv[],void *p));
 static int doroutesort __ARGS((int argc,char *argv[],void *p));
 static int donrhidden __ARGS((int argc,char *argv[],void *p));
+static void doallinfo __ARGS((void));
+
 int donrneighbour __ARGS((int argc,char *argv[],void *p));
 
 extern int donr4tdisc __ARGS((int argc,char *argv[],void *p));
 extern struct nr_bind *find_best __ARGS((struct nr_bind *list,unsigned obso));
-extern void nrresetlinks __ARGS((struct nrroute_tab *rp));
+extern void nrresetlinks(struct nrroute_tab *rp);
 
-static struct cmds DFAR Nrcmds[] = {
-	"acktime",	donracktime,	0, 0,	NULLCHAR,
+static struct cmds Nrcmds[] = {
+	"acktime",      donracktime,    0, 0,   NULLCHAR,
     "alias",    donralias,  0, 0,   NULLCHAR,
     "bcnodes",  dobcnodes,  0, 2,   "netrom bcnodes <iface>",
     "bcpoll",   dobcpoll,   0, 2,   "netrom bcpoll <iface>",
@@ -95,42 +99,40 @@ static struct cmds DFAR Nrcmds[] = {
     "connect",  donrconnect, 1024, 2,   "netrom connect <node>",
 #endif
     "call",     donrmycall,   0, 0,   NULLCHAR,
-	"choketime",	donrchoketime,	0, 0,	NULLCHAR,
-	"derate",	donrderate,	0, 0,	NULLCHAR,
+	"choketime",    donrchoketime,  0, 0,   NULLCHAR,
+	"derate",       donrderate,     0, 0,   NULLCHAR,
     "hidden",   donrhidden, 0, 0,   NULLCHAR,
     "interface",    dointerface,    0, 0, NULLCHAR,
-	"irtt",		donrirtt,	0, 0,	NULLCHAR,
-	"kick",		donrkick,	0, 2,	"netrom kick <&nrcb>",
-	"load",		donrload,	0, 0,	NULLCHAR,
-	"minquality",	dominquality,	0, 0,	NULLCHAR,
+	"irtt",         donrirtt,       0, 0,   NULLCHAR,
+	"kick",         donrkick,       0, 2,   "netrom kick <&nrcb>",
+	"load",         donrload,       0, 0,   NULLCHAR,
+	"minquality",   dominquality,   0, 0,   NULLCHAR,
 	"neighbour",    donrneighbour,  0, 0,   NULLCHAR,
 	"nodefilter",   donodefilter,   0, 0,   NULLCHAR,
-	"nodetimer",	donodetimer,	0, 0,	NULLCHAR,
-	"obsotimer",	doobsotimer,	0, 0,	NULLCHAR,
-	"promiscuous",	donrpromisc,	0, 0,	NULLCHAR,
-	"qlimit",	donrqlimit,	0, 0,	NULLCHAR,
+	"nodetimer",    donodetimer,    0, 0,   NULLCHAR,
+	"obsotimer",    doobsotimer,    0, 0,   NULLCHAR,
+	"promiscuous",  donrpromisc,    0, 0,   NULLCHAR,
+	"qlimit",       donrqlimit,     0, 0,   NULLCHAR,
     "route",    donrroute,  0, 0,   NULLCHAR,
-	"reset",	donrreset,	0, 2,	"netrom reset <&nrcb>",
-	"retries",	donrretries,	0, 0,	NULLCHAR,
-	"status",	donrstatus,	0, 0,	NULLCHAR,
-	"save",		donrsave,	0, 0,	NULLCHAR,
+	"reset",        donrreset,      0, 2,   "netrom reset <&nrcb>",
+	"retries",      donrretries,    0, 0,   NULLCHAR,
+	"status",       donrstatus,     0, 0,   NULLCHAR,
+	"save",         donrsave,       0, 0,   NULLCHAR,
 #ifdef ALLSESSIONS
 #ifdef ALLSERV
     "split",    donrconnect, 1024, 2,   "netrom split <node>",
 #endif
 #endif
     "timertype",    donrtype,   0, 0,   NULLCHAR,
-	"ttl",		donrttl,	0, 0,	NULLCHAR,
+	"ttl",          donrttl,        0, 0,   NULLCHAR,
 #ifdef NR4TDISC
     "tdisc",    donr4tdisc, 0, 0,   NULLCHAR,
 #endif
     "user",     donruser,   0, 0,   NULLCHAR,
-	"window",	donrwindow,	0, 0,	NULLCHAR,
+	"window",       donrwindow,     0, 0,   NULLCHAR,
 	NULLCHAR,
 } ;
 
-extern char Myalias[AXALEN];	/* the NETROM alias in 'call' form */
-extern char Nralias[ALEN+1];	  /* the NETROM alias in 'alias' form */
 
 struct timer Nodetimer ; /* timer for nodes broadcasts */
 struct timer Obsotimer ; /* timer for aging routes */
@@ -146,12 +148,12 @@ void *p;
 }
 
 static struct cmds Routecmds[] = {
-	"add",	dorouteadd,	0, 6,
+	"add",  dorouteadd,     0, 6,
 		"netrom route add <alias> <destination> <interface> <quality> <neighbor>",
-	"drop",	doroutedrop, 0, 4,
+	"drop", doroutedrop, 0, 4,
 		"netrom route drop <destination> <neighbor> <interface>",
     "info", dorouteinfo, 0, 0,
-        "",
+	"",
     "sort", doroutesort, 0, 1,
 		"",
     NULLCHAR,
@@ -192,54 +194,54 @@ doroutedump()
 	for(i = 0,j=0 ; i < NRNUMCHAINS ; i++)
 		for(rp = Nrroute_tab[i] ; rp != NULLNRRTAB ;j++,rp = rp->next);
 	if (j) {
-        /* Allocate maximum size */
-        temp = mallocw (j*17);
+	/* Allocate maximum size */
+	temp = mallocw ((unsigned)j*17);
 	
-        for(i = 0,j=0,k=0 ; i < NRNUMCHAINS ; i++)
-            for(rp = Nrroute_tab[i] ; rp != NULLNRRTAB ; rp = rp->next) {
-                if(!Nr_hidden && *rp->alias == '#')
-                    continue;
-                if (Nr_sorttype) {
-                    strcpy(buf,rp->alias) ;
-                    /* remove trailing spaces */
-                    if((cp = strchr(buf,' ')) == NULLCHAR)
-                        cp = &buf[strlen(buf)] ;
-                    if(cp != buf)   /* don't include colon for null alias */
-                        *cp++ = ':' ;
-                    pax25(cp,rp->call) ;
-                } else {
-                    pax25(buf,rp->call);
-                    cp=&buf[strlen(buf)];
-                    *cp++=':';
-                    strcpy(cp,rp->alias);
-                }
-                sprintf(&temp[k],"%-16.16s",buf);
-                k+=17;
-                j++;    /* number actually shown */
-            }
+	for(i = 0,j=0,k=0 ; i < NRNUMCHAINS ; i++)
+	    for(rp = Nrroute_tab[i] ; rp != NULLNRRTAB ; rp = rp->next) {
+		if(!Nr_hidden && *rp->alias == '#')
+		    continue;
+		if (Nr_sorttype) {
+		    strcpy(buf,rp->alias) ;
+		    /* remove trailing spaces */
+		    if((cp = strchr(buf,' ')) == NULLCHAR)
+			cp = &buf[strlen(buf)] ;
+		    if(cp != buf)   /* don't include colon for null alias */
+			*cp++ = ':' ;
+		    pax25(cp,rp->call) ;
+		} else {
+		    pax25(buf,rp->call);
+		    cp=&buf[strlen(buf)];
+		    *cp++=':';
+		    strcpy(cp,rp->alias);
+		}
+		sprintf(&temp[k],"%-16.16s",buf);
+		k+=17;
+		j++;    /* number actually shown */
+	    }
 
-        qsort(temp,(size_t)j,17,strcmp);
+	qsort(temp,(size_t)j,17,(int (*)__FARGS((const void*,const void*))) strcmp);
 	    
-        for (i=0,k=0;i<j;i++,k+=17) {
-            tprintf("%-16s  ",&temp[k]) ;
+	for (i=0,k=0;i<j;i++,k+=17) {
+	    tprintf("%-16s  ",&temp[k]) ;
 			if(column++ == 4) {
-                if(tprintf("\n") == EOF) {
+		if(tprintf("\n") == EOF) {
 					free(temp);
 					return 0;
-                }
+		}
 				column = 1 ;
 			}
 		}
 
     if(column != 1)
-        tputc('\n') ;
+	tputc('\n') ;
     free(temp);
     }
 	return 0 ;
 }
 
 /* netrom Route Dump Sort - ALIAS or CALL first */
-static
+static int
 doroutesort(argc,argv,p)
 int argc ;
 char *argv[] ;
@@ -271,14 +273,13 @@ void *p ;
 
 /* Print detailed information on  ALL routes  (sorted) */
 /*  D. Crompton */
-void
+static void
 doallinfo()
 {
       extern unsigned Nr_sorttype;
       register struct nrroute_tab *rp ;
       register struct nr_bind *bp ;
       register struct nrnbr_tab *np ;
-      char dest[AXALEN] ;
       char neighbor[AXBUF] ;
       char buf[17];
       char *cp,*temp;
@@ -293,7 +294,7 @@ doallinfo()
 	       
 	  if (j) {
 
-	   temp=mallocw (j*50);
+	   temp=mallocw ((unsigned)j*50);
 
 	   for (i=0,k=0;i<NRNUMCHAINS;i++)
 	    for (rp=Nrroute_tab[i];rp!=NULLNRRTAB;rp= rp->next)
@@ -317,15 +318,15 @@ doallinfo()
 		 
 		 }
 
-         sprintf(&temp[k],"%-16s %3d %3d %-8s %-9s %c\n",buf,
+	 sprintf(&temp[k],"%-16s %3d %3d %-8s %-9s %c\n",buf,
 		     bp->quality,bp->obsocnt,
-             np->iface->name,
+	     np->iface->name,
 		     pax25(neighbor,np->call),
-             (bp->flags & NRB_PERMANENT ? 'P' :
-             bp->flags & NRB_RECORDED ? 'R' : 'B'));
+	     (bp->flags & NRB_PERMANENT ? 'P' :
+	     bp->flags & NRB_RECORDED ? 'R' : 'B'));
 			
 		}
-	     qsort(temp,(size_t)j,50,strcmp);
+	     qsort(temp,(size_t)j,50,(int (*)__FARGS((const void*,const void*))) strcmp);
 
 	     for (i=0,k=0;i<j;i++,k+=50)
 		if (tprintf("%s",&temp[k])==EOF)
@@ -350,7 +351,6 @@ void *p;
     register struct nrroute_tab *npp;
     struct nr_bind *bp ;
     struct nrnbr_tab *np ;
-	char dest[AXALEN] ;
     char destbuf[AXBUF];
 	char neighbor[AXBUF] ;
     char alias[AXALEN];
@@ -360,47 +360,47 @@ void *p;
     int16 rhash;
 
     if (argc == 1) {
-        doallinfo();
-        return 0;
+	doallinfo();
+	return 0;
     }
 
     putalias(alias,argv[1],0);
     strupr(argv[1]);    /*make sure it's upper case*/
     if((rp = find_nrboth(alias,argv[1])) == NULLNRRTAB){
-        /*no such call or node alias*/
-        tputs("no such node\n\n");
-        return 0;
+	/*no such call or node alias*/
+	tputs("no such node\n\n");
+	return 0;
      }
     /*copy the real alias*/
     strcpy(buf,rp->alias) ;
     if((cp = strchr(buf,' ')) != NULLCHAR)
-        *cp = '\0';
+	*cp = '\0';
 
 	for(bp = rp->routes ; bp != NULLNRBIND ; bp = bp->next) {
 		np = bp->via ;
-        /*now we have to find the alias of the neighbour used
-         *so we can print that as well!
-         */
-        rhash = nrhash(np->call);
-        for(npp=Nrroute_tab[rhash];npp!=NULLNRRTAB;npp=npp->next)
-            if(addreq(npp->call,np->call))
-                break;
-        /* found, now remove trailing spaces */
-        strcpy(nb_alias,npp->alias) ;
-        if((cp = strchr(nb_alias,' ')) != NULLCHAR)
-                *cp = '\0';
-        if(print_header) {
-            print_header = 0;
-            tputs("      Node          Neighbour       Port  PQual Obsocnt Type\n");
-            tprintf("%6s:%-9s  ",buf,pax25(destbuf,rp->call));
-        } else
-            tputs("                  ");
-        tprintf("%6s:%-9s  %-3s    %3d      %d     %c\n",
-                 nb_alias,pax25(neighbor,np->call),
-                 np->iface->name,
-                 bp->quality,bp->obsocnt,
-                 bp->flags & NRB_PERMANENT ? 'P' : \
-                 (bp->flags & NRB_RECORDED ? 'R' : 'B') );
+	/*now we have to find the alias of the neighbour used
+	 *so we can print that as well!
+	 */
+	rhash = nrhash(np->call);
+	for(npp=Nrroute_tab[rhash];npp!=NULLNRRTAB;npp=npp->next)
+	    if(addreq(npp->call,np->call))
+		break;
+	/* found, now remove trailing spaces */
+	strcpy(nb_alias,npp->alias) ;
+	if((cp = strchr(nb_alias,' ')) != NULLCHAR)
+		*cp = '\0';
+	if(print_header) {
+	    print_header = 0;
+	    tputs("      Node          Neighbour       Port  PQual Obsocnt Type\n");
+	    tprintf("%6s:%-9s  ",buf,pax25(destbuf,rp->call));
+	} else
+	    tputs("                  ");
+	tprintf("%6s:%-9s  %-3s    %3d      %d     %c\n",
+		 nb_alias,pax25(neighbor,np->call),
+		 np->iface->name,
+		 bp->quality,bp->obsocnt,
+		 bp->flags & NRB_PERMANENT ? 'P' : \
+		 (bp->flags & NRB_RECORDED ? 'R' : 'B') );
 	}
     tputc('\n');
     return 0 ;
@@ -425,77 +425,53 @@ void *p;
     int obsocnt = 0;
 
     for(i=0;i<NRNUMCHAINS;i++)  /*loop through all chains of neighbours*/
-        for(np=Nrnbr_tab[i];np!=NULLNTAB;np=np->next) {
-            if(printheader) {
-				tputs("Routes :\n   Neighbour       Port  PQual Obsocnt Dest\n");
-                printheader = 0;
-            }
-            /* has this one been used recently ? */
-            if((secclock() - np->lastsent) < 60)
-                justused = 1;
-            else
-                justused = 0;
+	for(np=Nrnbr_tab[i];np!=NULLNTAB;np=np->next) {
+	    /* If the interface is hidden, then do not show the route */
+/*
+	    if(np->iface->flags & HIDE_PORT && Curproc->input != Command->input)
+		continue;
+ */
+	    if(printheader) {
+				tputs("Routes :\n" \
+					  "   Neighbour       Port  PQual Obsocnt Dest\n");
+		printheader = 0;
+	    }
+	    /* has this one been used recently ? */
+	    if((secclock() - np->lastsent) < 60)
+		justused = 1;
+	    else
+		justused = 0;
 
-            /*now we have to find the alias of this neighbour
-             *so we can print that as well!
-             */
-            rhash = nrhash(np->call);
-            for(rp=Nrroute_tab[rhash];rp!=NULLNRRTAB;rp=rp->next)
-                if(addreq(rp->call,np->call))
-                    break;
+	    /*now we have to find the alias of this neighbour
+	     *so we can print that as well!
+	     */
+	    rhash = nrhash(np->call);
+	    for(rp=Nrroute_tab[rhash];rp!=NULLNRRTAB;rp=rp->next)
+		if(addreq(rp->call,np->call))
+		    break;
 
-            if(rp != NULLNRRTAB) {
-                /* found, now remove trailing spaces */
-                strcpy(alias,rp->alias) ;
-                if((cp = strchr(alias,' ')) != NULLCHAR)
-                    *cp = '\0';
-                /*find the quality for this neighbour*/
-                bind = find_best(rp->routes,1);
-                quality = bind->quality;
-                obsocnt = bind->obsocnt;
-            } else {
-                strcpy(alias,"##TEMP");
-            }
+	    if(rp != NULLNRRTAB) {
+		/* found, now remove trailing spaces */
+		strcpy(alias,rp->alias) ;
+		if((cp = strchr(alias,' ')) != NULLCHAR)
+		    *cp = '\0';
+		/*find the quality for this neighbour*/
+		bind = find_best(rp->routes,1);
+		quality = bind->quality;
+		obsocnt = bind->obsocnt;
+	    } else {
+		strcpy(alias,"##TEMP");
+	    }
 
-            /* print it all out */
+	    /* print it all out */
 			tprintf("%s %6s:%-9s  %-5s %4d     %1d    %3d\n",
 					(justused) ? ">" : " ",
-                    alias,pax25(tmp,np->call),
-                    np->iface->name,
-                    quality,obsocnt,np->refcnt);
-        }
+		    alias,pax25(tmp,np->call),
+		    np->iface->name,
+		    quality,obsocnt,np->refcnt);
+	}
 	if(!printheader)
-        tputc('\n');
-    return 0;
-}
-
-#ifdef MAILBOX
-extern char Mbnrid[];
-extern void setmbnrid();
-#endif
-
-/* define the netrom alias*/
-static int
-donralias(argc,argv,p)
-int argc ;
-char *argv[] ;
-void *p;
-{
-    int len;
-    char tmp[AXBUF];
-
-    if(argc < 2) {
-        tprintf("%s\n",pax25(tmp,Myalias));
-        return 0;
-    }
-    if((setcall(Myalias,argv[1]) == -1) ||
-       (putalias(Nralias,argv[1],1) == -1)) {
-            tputs("can't set alias\n");
-            return 0;
-    }
-#ifdef MAILBOX
-    setmbnrid();
-#endif
+	tputc('\n');
     return 0;
 }
 
@@ -510,29 +486,29 @@ char *argv[] ;
 void *p;
 {
     int len;
-    char tmp[AXALEN];
+    char tmp[AXBUF];
 
     if(Nr_iface == NULLIF) {
-        tputs("Attach netrom interface first\n") ;
-        return 1 ;
+	tputs("Attach netrom interface first\n") ;
+	return 1 ;
 	}
 
     if(argc < 2) {
-        if (Nr_iface->hwaddr == NULLCHAR)
-            tputs("not set\n");
-        else
-            tprintf("%s\n",pax25(tmp,Nr_iface->hwaddr));
+	if (Nr_iface->hwaddr == NULLCHAR)
+	    tputs("not set\n");
+	else
+	    tprintf("%s\n",pax25(tmp,Nr_iface->hwaddr));
     } else {
-        if( (len=strlen(argv[1])) > (AXBUF - 1)) {
-            tputs("too long\n");
-            return 1;
-        }
-        if(Nr_iface->hwaddr != NULLCHAR)
-            free(Nr_iface->hwaddr);
-        Nr_iface->hwaddr = mallocw(Nr_iface->iftype->hwalen);
-        (*Nr_iface->iftype->scan)(Nr_iface->hwaddr,argv[1]);
+	if( (len=strlen(argv[1])) > (AXBUF - 1)) {
+	    tputs("too long\n");
+	    return 1;
+	}
+	if(Nr_iface->hwaddr != NULLCHAR)
+	    free(Nr_iface->hwaddr);
+	Nr_iface->hwaddr = mallocw((unsigned)Nr_iface->iftype->hwalen);
+	(*Nr_iface->iftype->scan)(Nr_iface->hwaddr,argv[1]);
 #ifdef MAILBOX
-        setmbnrid();
+	setmbnrid();
 #endif
     }
     return 0;
@@ -558,28 +534,28 @@ void *p;
     int i,mtu ;
 
 	if(Nr_iface == NULLIF) {
-        tputs("Attach netrom interface first\n") ;
+	tputs("Attach netrom interface first\n") ;
 		return 1 ;
 	}
 
     if(argc < 3) {
-        i = 0;
-        for(ifp=Ifaces;ifp;ifp=ifp->next) {
-            if(ifp->flags & IS_NR_IFACE){
-                if(!i) {
-                    i = 1;
-                    tputs("Iface  Qual Verbose\n");
-                }
-                tprintf("%-6s %-3d     %c\n",
-                        ifp->name,ifp->quality,
-                        (ifp->flags & NR_VERBOSE)?'Y':'N');
-            }
-        }
-        return 0;
+	i = 0;
+	for(ifp=Ifaces;ifp;ifp=ifp->next) {
+	    if(ifp->flags & IS_NR_IFACE){
+		if(!i) {
+		    i = 1;
+		    tputs("Iface  Qual Verbose\n");
+		}
+		tprintf("%-6s %-3d     %c\n",
+			ifp->name,ifp->quality,
+			(ifp->flags & NR_VERBOSE)?'Y':'N');
+	    }
+	}
+	return 0;
     }
 
 	if((ifp = if_lookup(argv[1])) == NULLIF){
-        tprintf(Badinterface,argv[1]);
+	tprintf(Badinterface,argv[1]);
 		return 1;
 	}
 
@@ -593,20 +569,20 @@ void *p;
 
     /* set quality */
     if((ifp->quality=atoi(argv[2])) > 255) /*Maximum quality possible*/
-        ifp->quality = 255;
+	ifp->quality = 255;
     /*check to see if quality is not 0 */
     if(ifp->quality == 0)
-        ifp->quality = 1;
+	ifp->quality = 1;
 
     /* default is none-verbose */
     ifp->flags &= ~NR_VERBOSE;
     if(argc > 3)
-        if(*argv[3] == 'v')
-            ifp->flags |= NR_VERBOSE;
+	if(*argv[3] == 'v')
+	    ifp->flags |= NR_VERBOSE;
 
     /* Check, and set the NETROM MTU - WG7J */
     if((mtu = ifp->paclen - 20) < Nr_iface->mtu)
-            Nr_iface->mtu = mtu;
+	    Nr_iface->mtu = mtu;
 
     /* Poll other nodes on this interface */
     nr_bcpoll(ifp);
@@ -614,7 +590,7 @@ void *p;
     return 0 ;
 }
 
-        
+	
 /* convert a null-terminated alias name to a blank-filled, upcased */
 /* version.  Return -1 on failure. */
 int
@@ -671,13 +647,13 @@ void *p;
 
 	/* find interface */
     if((ifp = if_lookup(argv[3])) == NULLIF) {
-        tprintf(Badinterface,argv[3]);
-        return 1;
+	tprintf(Badinterface,argv[3]);
+	return 1;
     }
 
     /* Is it a netrom interface ? */
     if(!(ifp->flags & IS_NR_IFACE)) {
-        tprintf(Badinterface,argv[3]) ;
+	tprintf(Badinterface,argv[3]) ;
 		return -1 ;
 	}
 	
@@ -723,13 +699,13 @@ void *p;
 
     /* find interface */
     if((ifp = if_lookup(argv[3])) == NULLIF) {
-        tprintf(Badinterface,argv[3]);
-        return 1;
+	tprintf(Badinterface,argv[3]);
+	return 1;
     }
 
     /* Is it a netrom interface ? */
     if(!(ifp->flags & IS_NR_IFACE)) {
-        tprintf(Badinterface,argv[3]) ;
+	tprintf(Badinterface,argv[3]) ;
 		return -1 ;
 	}
     
@@ -747,13 +723,13 @@ void *p;
 
     /* find interface */
     if((ifp = if_lookup(argv[1])) == NULLIF) {
-        tprintf(Badinterface,argv[1]);
-        return 1;
+	tprintf(Badinterface,argv[1]);
+	return 1;
     }
 
     /* Is it a netrom interface ? */
     if(!(ifp->flags & IS_NR_IFACE)) {
-        tprintf(Badinterface,argv[1]) ;
+	tprintf(Badinterface,argv[1]) ;
 		return -1 ;
     }
     nr_bcnodes(ifp) ;
@@ -771,13 +747,13 @@ void *p;
 
     /* find interface */
     if((ifp = if_lookup(argv[1])) == NULLIF) {
-        tprintf(Badinterface,argv[1]);
-        return 1;
+	tprintf(Badinterface,argv[1]);
+	return 1;
     }
 
     /* Is it a netrom interface ? */
     if(!(ifp->flags & IS_NR_IFACE)) {
-        tprintf(Badinterface,argv[1]) ;
+	tprintf(Badinterface,argv[1]) ;
 		return -1 ;
     }
 
@@ -798,11 +774,11 @@ void *p;
 			dur_timer(&Nodetimer)/1000L);
 		return 0;
 	}
-	stop_timer(&Nodetimer) ;	/* in case it's already running */
-	Nodetimer.func = (void (*)())donodetick;/* what to call on timeout */
-	Nodetimer.arg = NULLCHAR;		/* dummy value */
-	set_timer(&Nodetimer,atoi(argv[1])*1000L);	/* set timer duration */
-	start_timer(&Nodetimer);		/* and fire it up */
+	stop_timer(&Nodetimer) ;        /* in case it's already running */
+	Nodetimer.func = (void (*)__ARGS((void*)))donodetick;/* what to call on timeout */
+	Nodetimer.arg = NULLCHAR;               /* dummy value */
+	set_timer(&Nodetimer,atoi(argv[1])*1000L);      /* set timer duration */
+	start_timer(&Nodetimer);                /* and fire it up */
 	return 0;
 }
 
@@ -812,8 +788,8 @@ donodetick()
     struct iface *ifp;
 
     for(ifp=Ifaces;ifp;ifp=ifp->next)
-        if(ifp->flags & IS_NR_IFACE)
-            nr_bcnodes(ifp) ;
+	if(ifp->flags & IS_NR_IFACE)
+	    nr_bcnodes(ifp) ;
 
 	/* Restart timer */
 	start_timer(&Nodetimer) ;
@@ -832,11 +808,11 @@ void *p;
 			dur_timer(&Obsotimer)/1000L);
 		return 0;
 	}
-	stop_timer(&Obsotimer) ;	/* just in case it's already running */
-	Obsotimer.func = (void (*)())doobsotick;/* what to call on timeout */
-	Obsotimer.arg = NULLCHAR;		/* dummy value */
-	set_timer(&Obsotimer,atoi(argv[1])*1000L);	/* set timer duration */
-	start_timer(&Obsotimer);		/* and fire it up */
+	stop_timer(&Obsotimer) ;        /* just in case it's already running */
+	Obsotimer.func = (void (*)__ARGS((void*)))doobsotick;/* what to call on timeout */
+	Obsotimer.arg = NULLCHAR;               /* dummy value */
+	set_timer(&Obsotimer,atoi(argv[1])*1000L);      /* set timer duration */
+	start_timer(&Obsotimer);                /* and fire it up */
 	return 0;
 }
 
@@ -854,22 +830,22 @@ doobsotick()
 
 	for(i = 0 ; i < NRNUMCHAINS ; i++) {
 		for(rp = Nrroute_tab[i] ; rp != NULLNRRTAB ; rp = rpnext) {
-			rpnext = rp->next ; 	/* save in case we free this route */
-            /* Check all bindings for this route */
-            for(bp = rp->routes ; bp != NULLNRBIND ; bp = bpnext) {
-				bpnext = bp->next ;	/* in case we free this binding */
-				if(bp->flags & NRB_PERMANENT)	/* don't age these */
+			rpnext = rp->next ;     /* save in case we free this route */
+	    /* Check all bindings for this route */
+	    for(bp = rp->routes ; bp != NULLNRBIND ; bp = bpnext) {
+				bpnext = bp->next ;     /* in case we free this binding */
+				if(bp->flags & NRB_PERMANENT)   /* don't age these */
 					continue ;
-				if(--bp->obsocnt == 0) {		/* time's up! */
+				if(--bp->obsocnt == 0) {                /* time's up! */
 					if(bp->next != NULLNRBIND)
 						bp->next->prev = bp->prev ;
 					if(bp->prev != NULLNRBIND)
 						bp->prev->next = bp->next ;
 					else
 						rp->routes = bp->next ;
-					rp->num_routes-- ;			/* one less binding */
-					np = bp->via ;				/* find the neighbor */
-					free((char *)bp) ;				/* now we can free the bind */
+					rp->num_routes-- ;                      /* one less binding */
+					np = bp->via ;                          /* find the neighbor */
+					free((char *)bp) ;                              /* now we can free the bind */
 					/* Check to see if we can free the neighbor */
 					if(--np->refcnt == 0) {
 						if(np->next != NULLNTAB)
@@ -879,22 +855,22 @@ doobsotick()
 						else {
 							Nrnbr_tab[nrhash(np->call)] = np->next ;
 						}
-						free((char *)np) ;	/* free the storage */
+						free((char *)np) ;      /* free the storage */
 					}
 				}
 			}
-			if(rp->num_routes == 0) {		/* did we free them all? */
+			if(rp->num_routes == 0) {               /* did we free them all? */
 				if(rp->next != NULLNRRTAB)
 					rp->next->prev = rp->prev ;
 				if(rp->prev != NULLNRRTAB)
 					rp->prev->next = rp->next ;
 				else
 					Nrroute_tab[i] = rp->next ;
-                /* No more routes left !
-                 * We should close/reset any netrom connections
-                 * still idling for this route ! - WG7J
-                 */
-                nrresetlinks(rp);
+		/* No more routes left !
+		 * We should close/reset any netrom connections
+		 * still idling for this route ! - WG7J
+		 */
+		nrresetlinks(rp);
 				free((char *)rp) ;
 			}
 		}
@@ -905,12 +881,12 @@ doobsotick()
 
 
 static struct cmds Nfcmds[] = {
-	"add",	donfadd,	0, 3,
+	"add",  donfadd,        0, 3,
 		"netrom nodefilter add <neighbor> <interface> [quality]",
-	"drop",	donfdrop,	0, 3,
+	"drop", donfdrop,       0, 3,
 		"netrom nodefilter drop <neighbor> <interface>",
-	"mode",	donfmode,	0, 0,	NULLCHAR,
-	NULLCHAR,	NULLFP,	0, 0,
+	"mode", donfmode,       0, 0,   NULLCHAR,
+	NULLCHAR,       NULLFP((int,char**,void*)), 0, 0,
 		"nodefilter subcommands: add drop mode",
 } ;
 
@@ -942,7 +918,7 @@ donfdump()
 		for(fp = Nrnf_tab[i] ; fp != NULLNRNFTAB ; fp = fp->next) {
 			pax25(buf,fp->neighbor) ;
 			tprintf("%-7s  %-8s  %-3d   ",
-             buf,fp->iface->name, fp->quality) ;
+	     buf,fp->iface->name, fp->quality) ;
 			if(column++ == 3) {
 				if(tprintf("\n") == EOF)
 					return 0;
@@ -975,13 +951,13 @@ void *p;
 
     /* find interface */
     if((ifp = if_lookup(argv[2])) == NULLIF) {
-        tprintf(Badinterface,argv[2]);
-        return 1;
+	tprintf(Badinterface,argv[2]);
+	return 1;
     }
 
     /* Is it a netrom interface ? */
     if(!(ifp->flags & IS_NR_IFACE)) {
-        tprintf(Badinterface,argv[2]) ;
+	tprintf(Badinterface,argv[2]) ;
 		return -1 ;
     }
 
@@ -1011,13 +987,13 @@ void *p;
 
     /* find interface */
     if((ifp = if_lookup(argv[2])) == NULLIF) {
-        tprintf(Badinterface,argv[2]);
-        return 1;
+	tprintf(Badinterface,argv[2]);
+	return 1;
     }
 
     /* Is it a netrom interface ? */
     if(!(ifp->flags & IS_NR_IFACE)) {
-        tprintf(Badinterface,argv[2]) ;
+	tprintf(Badinterface,argv[2]) ;
 		return -1 ;
     }
 
@@ -1134,17 +1110,17 @@ void *p;
 
 #ifdef ALLSERV
     if(argv[0][0] == 's')
-        split  = 1;
+	split  = 1;
 #endif
 
     /* Get a session descriptor */
     if((sp = newsession(argv[1],NRSESSION,split)) == NULLSESSION) {
-        tputs(TooManySessions);
+	tputs(TooManySessions);
 		return 1 ;
 	}
 
 	if((sp->s = socket(AF_NETROM,SOCK_SEQPACKET,0)) == -1){
-        tputs(Nosock);
+	tputs(Nosock);
 		keywait(NULLCHAR,1);
 		freesession(sp);
 		return 1;
@@ -1156,9 +1132,9 @@ void *p;
     putalias(alias,argv[1],0);
     strupr(argv[1]);    /*make sure it's upper case*/
     if((np = find_nrboth(alias,argv[1])) == NULLNRRTAB){
-        /*no such call or node alias*/
-        tputs("no such node\n\n");
-        keywait(NULLCHAR,1);
+	/*no such call or node alias*/
+	tputs("no such node\n\n");
+	keywait(NULLCHAR,1);
 		freesession(sp);
 		return 1;
     }
@@ -1195,11 +1171,7 @@ void *p;
 {
 	struct nr4cb *cb ;
 
-#ifndef TNOS_68K
     cb = MK_FP(htoi(argv[1]),8);
-#else
-    cb = htoi(argv[1]);
-#endif
 	if(!nr4valcb(cb)){
 		tprintf(Notval);
 		return 1;
@@ -1218,11 +1190,7 @@ void *p;
 {
 	struct nr4cb *cb ;
 
-#ifndef TNOS_68K
     cb = MK_FP(htoi(argv[1]),8);
-#else
-    cb = htoi(argv[1]);
-#endif
 	if(kick_nr4(cb) == -1) {
 		tprintf(Notval);
 		return 1;
@@ -1332,26 +1300,30 @@ void *p;
 	char luser[AXBUF], ruser[AXBUF], node[AXBUF] ;
 	
 	if(argc < 2) {
-        tprintf("&NCB Snd-W Snd-Q Rcv-Q     LUser      RUser @Node     State\n");
+#ifdef UNIX
+        tprintf("&NCB     Snd-W Snd-Q Rcv-Q     LUser      RUser @Node     State\n");
+#else
+	tprintf("&NCB Snd-W Snd-Q Rcv-Q     LUser      RUser @Node     State\n");
+#endif
 		for(i = 0 ; i < NR4MAXCIRC ; i++) {
 			if((cb = Nr4circuits[i].ccb) == NULLNR4CB)
 				continue ;
 			pax25(luser,cb->local.user) ;
 			pax25(ruser,cb->remote.user) ;
 			pax25(node,cb->remote.node) ;
-            if(tprintf("%4.4x   %3d %5d %5d %9s  %9s %-9s %s\n",
-             FP_SEG(cb), cb->nbuffered, len_q(cb->txq),
+#ifdef UNIX
+            if(tprintf("%8.8lx   %3d %5d %5d %9s  %9s %-9s %s\n",
+#else
+	    if(tprintf("%4.4x   %3d %5d %5d %9s  %9s %-9s %s\n",
+#endif
+	     FP_SEG(cb), cb->nbuffered, len_q(cb->txq),
 			 len_p(cb->rxq), luser, ruser, node,
 			 Nr4states[cb->state]) == EOF)
 				break;
 		}
 		return 0 ;
 	}
-#ifndef TNOS_68K
     cb = MK_FP(htoi(argv[1]),8);
-#else
-    cb = htoi(argv[1]);
-#endif
 	if(!nr4valcb(cb)) {
 		tprintf(Notval) ;
 		return 1 ;
@@ -1406,15 +1378,15 @@ struct nr4cb *cb ;
 		tprintf("%lu", read_timer(&cb->tcd)) ;
 	else
 #ifndef NR4TDISC
-        tprintf("stop") ;
+	tprintf("stop") ;
     tprintf("/%lu ms", dur_timer(&cb->tcd)) ;
 #else
-        tprintf("stop") ;
+	tprintf("stop") ;
     tprintf("/%lu ms; ", dur_timer(&cb->tcd)) ;
 
     tprintf("TDisc: ") ;
     if(run_timer(&cb->tdisc))
-        tprintf("%lu", (read_timer(&cb->tdisc)/1000L)) ;
+	tprintf("%lu", (read_timer(&cb->tdisc)/1000L)) ;
 	else
 		tprintf("stop") ;
     tprintf("/%lu", (dur_timer(&cb->tdisc)/1000L)) ;
@@ -1423,7 +1395,7 @@ struct nr4cb *cb ;
     if(run_timer(&cb->tcd))
 		tprintf("; Tries: %u\n", cb->cdtries) ;
 	else
-        tputc('\n') ;
+	tputc('\n') ;
 
 	tprintf("Backoff Level %u SRTT %ld ms Mean dev %ld ms\n",
 		   cb->blevel, cb->srtt, cb->mdev) ;
@@ -1436,7 +1408,7 @@ struct nr4cb *cb ;
 		tprintf("TxBuffers:  Seq  Size  Tries  Timer\n") ;
 
 		for(seq = cb->ackxpected ;
-			 nr4between(cb->ackxpected, seq, cb->nextosend) ;
+			 nr4between((unsigned)cb->ackxpected, seq, (unsigned)cb->nextosend) ;
 			 seq = (seq + 1) & NR4SEQMASK) {
 
 			b = &cb->txbufs[seq % cb->window] ;
@@ -1454,7 +1426,7 @@ struct nr4cb *cb ;
 }
 
 /* netrom timers type - linear v exponential */
-static
+static int
 donrtype(argc,argv,p)
 int argc ;
 char *argv[] ;
@@ -1484,7 +1456,7 @@ void *p ;
 	return 0 ;
 }
 
-static
+static int
 dominquality(argc,argv,p)
 int argc ;
 char *argv[] ;
@@ -1520,8 +1492,11 @@ void *p;
 	char buff[255];
 	FILE *fn;
 	time_t now, prev;
+#ifdef notdef
     long t1,t2;
-    int quality,obso,j;
+	int j;
+#endif
+    int quality,obso;
     int permanent,record;
     struct iface *ifp;
     char alias[12],dest[12],iface[12],neighbor[12],type[3],*ptr;
@@ -1530,15 +1505,15 @@ void *p;
     char destneighbor[AXALEN];
 
     if(Nr_iface == NULLIF) {
-        tputs("Attach netrom interface first\n") ;
-        return 1;
+	tputs("Attach netrom interface first\n") ;
+	return 1;
     }
 
 	if((fn = fopen(Netromfile,READ_TEXT)) == NULLFILE){
 /*
-        tputs("Can't open netrom save file!\n");
+	tputs("Can't open netrom save file!\n");
 */
-        return 1;
+	return 1;
 	}
 
     if(fgets(buff,sizeof(buff),fn) == NULLCHAR){ /* read the timestamp */
@@ -1547,9 +1522,9 @@ void *p;
 	}
 	if((strncmp(buff,"time = ",7))!= 0){
 /*
-        tputs("Wrong node file content\n");
+	tputs("Wrong node file content\n");
 */
-        fclose(fn);
+	fclose(fn);
 		return 1;
 	}
     time(&now);
@@ -1558,16 +1533,16 @@ void *p;
     tprintf("now = %ld , prev = %ld\n",now,prev);
 */
     if(prev >= now){
-        /*
-        tputs("You traveled back in time!!\n");
-        */
-        fclose(fn);
+	/*
+	tputs("You traveled back in time!!\n");
+	*/
+	fclose(fn);
 		return 1;
 	}
 #ifdef notdef
     t1 = now - prev;
 	t2 = dur_timer(&Obsotimer)/1000L;
-	j = t1 / t2;		/* recalculate obsolete count */
+	j = t1 / t2;            /* recalculate obsolete count */
     tprintf("%ld seconds are past ( %d obsolete scans)\n",t1,j);
 #endif
 
@@ -1576,52 +1551,52 @@ void *p;
 			sscanf(buff,"%s%s%i%i%s%s"
 				,dest,type,&quality,&obso,iface,neighbor);
 			alias[0] = '\0';
-		} else {	
+		} else {        
 			*ptr = ' ';
 			sscanf(buff,"%s%s%s%i%i%s%s"
 				,alias,dest,type,&quality,&obso,iface,neighbor);
 		}
-        /*Set and check calls / alias - WG7J */
-        if(setcall(destcall,dest) == -1) {
-            /*
-            tprintf("Bad call %s\n",dest);
-            */
-            continue;
-        }
-        if(setcall(destneighbor,neighbor) == -1) {
-            /*
-            tprintf("Bad call %s\n",neighbor);
-            */
-            continue;
-        }
-        if(putalias(destalias,alias,1) == -1)
-            continue;
+	/*Set and check calls / alias - WG7J */
+	if(setcall(destcall,dest) == -1) {
+	    /*
+	    tprintf("Bad call %s\n",dest);
+	    */
+	    continue;
+	}
+	if(setcall(destneighbor,neighbor) == -1) {
+	    /*
+	    tprintf("Bad call %s\n",neighbor);
+	    */
+	    continue;
+	}
+	if(putalias(destalias,alias,1) == -1)
+	    continue;
 
-        /* find interface */
-        if((ifp = if_lookup(iface)) == NULLIF)
-            continue;
+	/* find interface */
+	if((ifp = if_lookup(iface)) == NULLIF)
+	    continue;
 
-        /* Is it a netrom interface ? */
-        if(!(ifp->flags & IS_NR_IFACE))
-            continue;
+	/* Is it a netrom interface ? */
+	if(!(ifp->flags & IS_NR_IFACE))
+	    continue;
 
 		/* get and check quality value */
-        if(quality  > 255 || quality < Nr_autofloor) {
-            /*
+	if(quality  > 255 || quality < Nr_autofloor) {
+	    /*
 			tprintf("maximum route quality is 255\n") ;
-             */
-             continue;
-        }
-        /* Check the type of route - WG7J */
-        permanent = record = 0;
-        if(strchr(type,'P') != NULLCHAR)
-            permanent = 1;
-        else {
-            if(strchr(type,'R') != NULLCHAR)
-                record = 1;
-        }
-        nr_routeadd(destalias,destcall,ifp,quality,destneighbor, \
-                    permanent,record) ;
+	     */
+	     continue;
+	}
+	/* Check the type of route - WG7J */
+	permanent = record = 0;
+	if(strchr(type,'P') != NULLCHAR)
+	    permanent = 1;
+	else {
+	    if(strchr(type,'R') != NULLCHAR)
+		record = 1;
+	}
+	nr_routeadd(destalias,destcall,ifp,(unsigned)quality,destneighbor, \
+		    (unsigned)permanent,(unsigned)record) ;
 	}
 	fclose(fn);
 	return 0;
@@ -1636,7 +1611,6 @@ void *p;
 	register struct nrroute_tab *rp ;
 	register struct nr_bind *bp ;
 	register struct nrnbr_tab *np ;
-	char dest[AXALEN] ;
 	char neighbor[AXBUF] ;
 	register int i;
 	char buf[16] ;
@@ -1649,7 +1623,7 @@ void *p;
 #else
 	if((fn = fopen(Netromfile,"w+")) == NULLFILE){
 #endif
-        tputs("Can't write netrom save file!\n");
+	tputs("Can't write netrom save file!\n");
 		return 1;
 	}
 	time(&now);
@@ -1660,17 +1634,17 @@ void *p;
 			/* remove trailing spaces */
 			if((cp = strchr(buf,' ')) == NULLCHAR)
 				cp = &buf[strlen(buf)] ;
-			if(cp != buf)		/* don't include colon for null alias */
+			if(cp != buf)           /* don't include colon for null alias */
 				*cp++ = ':' ;
 			for(bp = rp->routes; bp != NULLNRBIND; bp = bp->next) {
 				pax25(cp,rp->call) ;
 				fprintf(fn,"%-16s  ",buf) ;
 				np = bp->via ;
 				if(fprintf(fn,"%1s %3d  %3d  %-8s  %s\n",
-                      (bp->flags & NRB_PERMANENT ? "P" :
+		      (bp->flags & NRB_PERMANENT ? "P" :
 					  bp->flags & NRB_RECORDED ? "R" : "X"),
-                      bp->quality,bp->obsocnt,
-                      np->iface->name,
+		      bp->quality,bp->obsocnt,
+		      np->iface->name,
 					  pax25(neighbor,np->call)) == EOF)
 				   break;
 			}

@@ -17,13 +17,13 @@
 
 /* Open a NET/ROM transport connection */
 struct nr4cb *
-open_nr4(local,remot,mode,r_upcall,t_upcall,s_upcall,user)
+open_nr4(local,remote,mode,r_upcall,t_upcall,s_upcall,user)
 struct nr4_addr *local ;	/* local node address */
-struct nr4_addr *remot ;	/* destination node address */
+struct nr4_addr *remote ;	/* destination node address */
 int mode ;			/* active/passive/server */
-void (*r_upcall)() ;		/* received data upcall */
-void (*t_upcall)() ;		/* transmit upcall */
-void (*s_upcall)() ;		/* state change upcall */
+void (*r_upcall)__ARGS((struct nr4cb *,int16)) ;	/* received data upcall */
+void (*t_upcall)__ARGS((struct nr4cb *,int16)) ;	/* transmit upcall */
+void (*s_upcall)__ARGS((struct nr4cb *,int,int)) ;	/* state change upcall */
 int user ;			/* user linkage area */
 {
 	struct nr4cb *cb ;
@@ -33,15 +33,15 @@ int user ;			/* user linkage area */
 	if ((cb = new_n4circ()) == NULLNR4CB)
 		return NULLNR4CB ;		/* No circuits available */
 
-	if(remot == NULLNRADDR){
-		remot = &nr4tmp;
-		setcall(remot->user," ");
-		setcall(remot->node," ");
+	if(remote == NULLNRADDR){
+		remote = &nr4tmp;
+		setcall(remote->user," ");
+		setcall(remote->node," ");
 	}
 	
 	/* Stuff what info we can into control block */
 
-	ASSIGN(cb->remote,*remot) ;
+	ASSIGN(cb->remote,*remote) ;
 	/* Save local address for connect retries */
 	ASSIGN(cb->local,*local) ;
 
@@ -86,7 +86,7 @@ int user ;			/* user linkage area */
 	
 	/* Send connect request packet */
 
-	nr4sframe(remot->node,&hdr,NULLBUF) ;
+	nr4sframe(remote->node,&hdr,NULLBUF) ;
 
 	/* Set up initial state and signal state change */
 
@@ -236,7 +236,7 @@ struct nr4cb *cb ;
 	  case NR4STCON:
 	    if (cb->nextosend != cb->ackxpected) {	/* if send window is open: */
 			for (seq = cb->ackxpected ;
-				 nr4between(cb->ackxpected, seq, cb->nextosend) ;
+				 nr4between((unsigned)cb->ackxpected, seq, (unsigned)cb->nextosend) ;
 				 seq = (seq + 1) & NR4SEQMASK) {
 				t = &cb->txbufs[seq % cb->window].tretry ;
 				stop_timer(t) ;
@@ -249,4 +249,3 @@ struct nr4cb *cb ;
 
 	return 0 ;
 }
-

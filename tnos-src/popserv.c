@@ -29,6 +29,18 @@
 
 extern char Nospace[];
 
+/* Response messages */
+
+static char   count_rsp[]    = "#%d messages in this folder\n",
+              error_rsp[]    = "- ERROR: %s\n",
+              greeting_msg[] = "+ POP2 %s\n",
+/*            length_rsp[]   = "=%ld bytes in this message\n", */
+              length_rsp[]   = "=%ld characters in Message #%d\n",
+              msg_line[]     = "%s\n",
+              no_mail_rsp[]  = "+ No mail, sorry\n",
+              no_more_rsp[]  = "=%d No more messages in this folder\n",
+              signoff_msg[]  = "+ Bye, thanks for calling\n";
+
 static struct pop_scb *create_scb __ARGS((void));
 static void delete_scb __ARGS((struct pop_scb *scb));
 static void popserv __ARGS((int s,void *unused,void *p));

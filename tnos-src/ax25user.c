@@ -20,9 +20,9 @@ char *local;		/* Local address */
 char *theremote;		/* theremote address */
 int mode;		/* active/passive/server */
 int16 window;		/* Window size in bytes */
-void (*r_upcall)();	/* Receiver upcall handler */
-void (*t_upcall)();	/* Transmitter upcall handler */
-void (*s_upcall)();	/* State-change upcall handler */
+void (*r_upcall)__ARGS((struct ax25_cb *,int));	/* Receiver upcall handler */
+void (*t_upcall)__ARGS((struct ax25_cb *,int));	/* Transmitter upcall handler */
+void (*s_upcall)__ARGS((struct ax25_cb *,int,int));	/* State-change upcall handler */
 int user;		/* User linkage area */
 {
 	struct ax25_cb *axp;

@@ -16,6 +16,7 @@
 #include "icmp.h"
 #include "iface.h"
 #include "ip.h"
+#include "commands.h"
 
 static void update __ARGS((struct tcb *tcb,struct tcp *seg,int16 length));
 static void proc_syn __ARGS((struct tcb *tcb,char tos,struct tcp *seg));
@@ -84,7 +85,11 @@ int rxbroadcast;	/* Incoming broadcast - discard if true */
 	if((tcb = lookup_tcb(&conn)) == NULLTCB){
         /* If memory low, reject it - WG7J */
         /* If this segment doesn't carry a SYN, reject it */
+#ifdef UNIX
+        if(!seg.flags.syn){
+#else
         if((availmem() < Memthresh) || !seg.flags.syn){
+#endif
 			free_p(bp);
 			reset(ip,&seg);
 			return;

@@ -2,7 +2,9 @@
  * Copyright 1991 Phil Karn, KA9Q
  */
 #include <stdio.h>
+#ifdef MSDOS
 #include <dos.h>
+#endif
 #include "global.h"
 #include "config.h"
 #include "mbuf.h"
@@ -46,10 +48,15 @@ void *p;
 			else
 				cp = "";
 
-#ifndef TNOS_68K
+#if !defined(TNOS_68K) && !defined(UNIX)
             tprintf("%3d %-8s%4.4x %-22s%4.4x %-10s\n",
 #else
+#ifdef TNOS_68K
             tprintf("%3d %-8s%-8.8x %-22s%-8.8x %-10s\n",
+#endif
+#ifdef UNIX
+            tprintf("%3d %-8s%8.8lx %-22s%8.8lx %-10s\n",
+#endif
 #endif
              s,Socktypes[up->type],FP_SEG(up->cb.p),cp,
              FP_SEG(up->owner),up->owner->name);
@@ -66,7 +73,11 @@ void *p;
 		tprintf("Socket not in use\n");
 		return 0;
 	}
+#ifdef UNIX
+    tprintf("%s %8.8lx %s",Socktypes[up->type],FP_SEG(up->cb.p),
+#else
     tprintf("%s %4.4x %s",Socktypes[up->type],FP_SEG(up->cb.p),
+#endif
 	 up->flag == SOCK_ASCII ? "ascii" : "binary");
 	if(up->eol[0] != '\0'){
 		tprintf(" eol seq:");
@@ -152,4 +163,4 @@ void *p;
 }
 
 
-
+

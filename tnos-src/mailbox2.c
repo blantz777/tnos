@@ -32,17 +32,21 @@
  */
 #include <stdio.h>
 #include <time.h>
-#include <io.h>
 #include <ctype.h>
+#ifdef MSDOS
+#include <io.h>
 #include <alloc.h>
+#endif
 #include <stdlib.h>
 #include <string.h>
 #ifdef  UNIX
 #include <sys/types.h>
 #include <sys/stat.h>
 #endif
+#ifdef MSDOS
 #include <dir.h>
 #include <dos.h>
+#endif
 #include "global.h"
 #include "config.h"
 #include "timer.h"
@@ -64,10 +68,13 @@
 #include "mailbox.h"
 #include "ax25mail.h"
 #include "nr4mail.h"
-#include "cmdparse.h"
 #include "mailfor.h"
 #include "help.h"
 
+#ifdef DELEGATE
+#include "delegate.h"
+extern int Mbdelegate;
+#endif
 extern int MAttended;
 extern char *MAttendedAt;
 extern char Mbpasswd[];
@@ -81,10 +88,25 @@ extern char DFAR *findhome __ARGS((char *));
 extern FILE *fopennew __ARGS((char *fname, char *mode));
 extern int searchfile __ARGS((char *searchfor,char *fname,char * buf,int entrysize,int *passes,int searchlen));
 extern int doipheard __ARGS((int argc,char *argv[],void *p));
+extern void suspendTipMail __ARGS((struct mbx *m));
+extern void netPrompt __ARGS((void));
+extern void tutorserv __ARGS((char *call,struct mbx *m,int mode, int color, int ip));
+extern void forwardingSummary __ARGS((void));
+extern int dombusers __ARGS((int argc,char *argv[],void *p));
+extern struct list *expandalias __ARGS((struct list **head,char *user,char *orig));
 extern char *Mbhaddress;
 
 
 #ifdef MAILBOX
+void bbsbump __ARGS((char *user,int zap));
+void msgiddelete __ARGS((register char *string));
+void wpageUpdate __ARGS((FILE *fp,char *string, char *entry, char *oldtime,int bbs, int updateit));
+int groupcommand __ARGS((char *action, char *group, char *user,int local,FILE **out, FILE *in));
+int isgroup __ARGS((char *group));
+void informGroup __ARGS((char *action, char *group, char *user, char *buf,FILE *old, FILE *new, FILE *in));
+static int quickstat __ARGS((register struct mbx *m,char *area));
+int dombgetall __ARGS((struct mbx *m));
+static int expertstat __ARGS((struct mbx *m));
 static int uuencode __ARGS((FILE *infile,int s,char *infilename));
 int dodownload __ARGS((int argc,char *argv[],void *p));
 int dombfdesc __ARGS((int argc,char *argv[],void *p));
@@ -132,7 +154,8 @@ extern int dosend __ARGS((int argc,char *argv[],void *p));
 extern char *permtest __ARGS((char *path,long privs,char *name,int mode,char *root,int dir));
 extern char *cmd_line __ARGS((int argc,char *argv[],char stype));
 extern char *nntp_name_expansion __ARGS((char *name));
-
+extern void statusCtl __ARGS((char *who, char *extension,struct let *info,int entry, int readit));
+extern void updateCtl __ARGS((char *who,struct let *info));
 
 static char DFAR Alsomenu[] = "\nFor further help, type 'help cmdname', where 'cmdname' is one of the above.\n\
 For a brief listing of all commands, type '?'\n\n\
@@ -144,6 +167,14 @@ static char DFAR index_dat[] = "index.dat";
 short SecureTelnet = 1;
 
 
+#ifdef MSDOS
+#define WPAGEENTRYSIZE    30
+#define WPAGEBBSENTRYSIZE 49
+#else
+#define WPAGEENTRYSIZE    29
+#define WPAGEBBSENTRYSIZE 48
+#endif
+
 int
 dowhat(argc,argv,p)
 int argc;
@@ -153,11 +184,12 @@ void *p;
 struct mbx *m;
 FILE *fp, *in = NULLFILE;
 char *file;
-char *args[3];
 char *cp, *nm, *ptr;
 char buf[50], buf2[80];
 int yep;
+#ifdef DOS_GETFILEATTR
 unsigned attr;
+#endif
 			
 	m = (struct mbx *)p;
 #ifdef WPAGES
@@ -189,11 +221,13 @@ unsigned attr;
 
 		/* check for index.dat file in that directory */
 		cp = strdup (file);
+#ifdef DOS_GETFILEATTR
 		_dos_getfileattr (cp, &attr);
 		if(!(attr & FA_DIREC))	{
 			ptr = strrchr (cp, '/');
 			*ptr = 0;
 		}
+#endif
 		nm = pathname (cp,index_dat);
 		free (cp);
 		in = fopen (nm, READ_TEXT);
@@ -309,7 +343,7 @@ void *p;
 	}
     if(R_default.iface != NULLIF && !(R_default.flags & RTPRIVATE)) {
         dumproute(&R_default,buf);
-        if(tprintf("%s\n",buf) == EOF)
+        if(tprintf("%s\n",&buf[4]) == EOF)
             return 0;
     }
     return 0;
@@ -370,7 +404,7 @@ struct mbx *m;
 		sprintf(buf,"%d",IPPORT_TTYLINK);
 		newargv[2] = buf;
 		SecureTelnet = 0;
-		return dombtelnet(3,newargv,p);
+		dombtelnet(3,newargv,p);
 	}
 	else
 	        tputs(SysopBusy);
@@ -410,7 +444,7 @@ extern struct cmds DFAR Cmds[];
 	m->state = MBX_SYSOPTRY;
 	if((len = strlen(Mbpasswd)) != 0) {
 	        for (i=0;i<5;i++)
-			tprintf("%d ",(pwdc[i]=random(len)) + 1); /*print the random chars*/
+			tprintf("%d ",(pwdc[i]=RANDOM(len)) + 1); /*print the random chars*/
 		tputc('\n');
 		while(1) 	{
 			c = mbxrecvline(m);
@@ -435,7 +469,7 @@ extern struct cmds DFAR Cmds[];
 
 	log(m->user,"MBOX: %s is now SYSOP",m->name);
 	m->state = MBX_SYSOP;
-	tputs("\n\aType 'exit' to return\n\nBe VERY careful!!\n");
+	tputs("\n\007Type 'exit' to return\n\nBe VERY careful!!\n");
 
 	for(;;)		{
 		netPrompt ();
@@ -570,7 +604,7 @@ struct sockaddr_in fsocket;
 
 	if((fsocket.sin_addr.s_addr = resolve(argv[1])) == 0){
 		tprintf(Badhost,argv[1]);
-        /* Free m->starmsg if set ! - WG7J */
+        /* Free m->startmsg if set ! - WG7J */
         if(m->startmsg != NULLCHAR) {
             free(m->startmsg);
             m->startmsg = NULLCHAR;
@@ -670,7 +704,7 @@ char *argv[];
 void *p;
 {
 struct mbx *m;
-int channel = -1, x, y;
+int channel = -1;
 struct session *sp;
 
 	m = (struct mbx *) p;
@@ -712,7 +746,6 @@ char *argv[];
 void *p;
 {
 char buf[255];
-int i;
 FILE *fp;
 struct mbx *m;
 
@@ -724,6 +757,8 @@ struct mbx *m;
 	}
 	if (m->stype == 'H')
 		return (doipheard (argc, argv, p));
+	if (m->stype == 'P')
+		return (dombiproute (argc, argv, p));
 		
 	buf[0] = '\0';
 	/* check for "?" and "help" here */
@@ -780,7 +815,9 @@ int movebuf[NARG];
 char *to;
 struct mbx *m;
 char buf[MBXLINE];
+#ifdef notdef
 char *cp;
+#endif
 FILE * Mfile;           /* file to move to */
 struct let *cmsg;
 long size;
@@ -796,7 +833,7 @@ struct let lt;
     if(argc == 1) {
 	char *which;
 	which = (m->stype == 'M') ? "move" : (m->stype == 'W') ? "write" : "copy";
-        tprintf("Syntax: M%s area - %s current message\n        M%s n1 [n2...] %s - %s message n1 (n2...)\n",
+        tprintf("Syntax: M%c area - %s current message\n        M%c n1 [n2...] %s - %s message n1 (n2...)\n",
 		m->stype, which, m->stype, (m->stype == 'W') ? "filename" : "area", which);
         return 0;
     }
@@ -824,7 +861,7 @@ struct let lt;
 #ifdef notdef
     /* translate '.' and '\' to '/' */
     for(cp=to;*cp!='\0';cp++)
-        if((*cp == '.') || (*cp == '\'))
+        if((*cp == '.') || (*cp == '\\'))
             *cp = '/';
 #else
     if (m->stype != 'W')
@@ -911,7 +948,7 @@ expertstat (m)
 struct mbx *m;
 {
 char *p;
-int flag;
+int32 flag;
 
 	switch(m->stype) {
 		case 'M':	tprintf("-more- after %d lines\n",m->morerows);
@@ -928,6 +965,12 @@ int flag;
 		case 'G':	p = "Use ANSI color graphics";
 				flag = m->sid & MBX_GFX;
 				break;
+#ifdef DELEGATE
+		case 'D':	display_delegation(m->name);
+				p = "Forward delegation";
+				flag = m->sid & MBX_DELEGATE;
+				break;
+#endif
 #ifdef LZW
 		case 'C':	p = "Use Compressed streams";
 				flag = m->sid & MBX_TNOS;
@@ -962,6 +1005,9 @@ char *args[2];
 #endif
 	args[1] = "F";		dombget(2, args, m);
 	args[1] = "Si";		dombget(2, args, m);
+#ifdef DELEGATE
+	args[1] = "D";		dombget(2, args, m);
+#endif
 	tprintf ("\nUse the SET command to change these options. For help, type HELP SET.\n");
 	return 0;
 }
@@ -1035,7 +1081,7 @@ register struct mbx *m;
 		tputs (Noperm);
 		return 0;
 	}
-	suspendTipMail ();
+	suspendTipMail (m);
 	return -2;
 }
 #endif
@@ -1074,6 +1120,21 @@ struct usock *up;
     case 'S':
         m->sid ^= MBX_STATS;
         break;
+#ifdef DELEGATE
+    case 'D':
+	if (Mbdelegate)	{
+		m->sid ^= MBX_DELEGATE;
+		if (m->sid & MBX_DELEGATE)
+			setup_delegate (m);
+		else
+			clear_delegate (m);
+	} else	{
+		tprintf ("Forwarding delegation disabled by SYSOP\n");
+		m->sid &= ~MBX_DELEGATE;
+		return 0;
+	}
+	break;
+#endif
 #ifdef LZW
     case 'C':
     	m->sid ^= MBX_TNOS;
@@ -1149,7 +1210,6 @@ int argc;
 char *argv[];
 void *p;
 {
-struct mbx *m;
 char *arg, *newaddr, buf[LINELEN];
 int k, loopindex;
 
@@ -1281,7 +1341,7 @@ register int retval = 0;
 	m->lastread = last;
 	m->newlastread = newlast;
 	strcpy (m->area, oldarea);
-	sprintf (buf, "%s/CONTROL/%s.ctl", Mailspool, area);
+	sprintf (buf, "%s/control/%s.ctl", Mailspool, area);
 	if ((fp = fopen (buf, READ_BINARY)) != NULLFILE)	{
 		struct let lt;
 		long size;
@@ -1380,7 +1440,7 @@ char *argv[];
 void *p;
 {
 struct mbx *m;
-char *host, *user = NULLCHAR, buf[8], *newargv[3];
+char *host, buf[8], *newargv[3];
 
 	host = Hostname;
 	if(argc == 2)
@@ -1434,7 +1494,7 @@ char buf[80];
 	if ((old = fopen(Group, UPDATE_TEXT)) == NULLFILE)
 		return 0;
 	while (fgets(buf,80,old) != NULLCHAR)	{
-		if (!strnicmp (buf, group, len) && buf[len] == ':')	{
+		if (!strnicmp (buf, group, (unsigned)len) && buf[len] == ':')	{
 			retval = 1;
 			break;
 		}
@@ -1461,7 +1521,8 @@ char which, buf[80], subj[68];
 	len = strlen (group);
 #endif
 	if ((old = fopen(Group, UPDATE_TEXT)) == NULLFILE)
-		return 0;
+		if ((old = fopen(Group, CREATE_TEXT)) == NULLFILE)
+			return 0;
 	newname = (char *) malloc (strlen (Group) + 5);
 	sprintf (newname, "%s.new", Group);
 	if ((new = fopen(newname, CREATE_TEXT)) == NULLFILE)	{
@@ -1493,7 +1554,7 @@ char which, buf[80], subj[68];
 	}
 	if (*action != 'a')	{
 		while (fgets(buf,50,old) != NULLCHAR)	{
-			if (!strnicmp (buf, group, len) && buf[len] == ':')	{
+			if (!strnicmp (buf, group, (unsigned)len) && buf[len] == ':')	{
 				found = 1;
 				break;
 			}
@@ -1524,7 +1585,7 @@ char which, buf[80], subj[68];
 						fputs (buf, new);
 						break;
 					}
-					if (strnicmp (&buf[1], user, len) ||
+					if (strnicmp (&buf[1], user, (unsigned)len) ||
 						tolower (buf[strlen (buf) - 2]) != which)
 							fputs (buf, new);
 					else
@@ -1700,7 +1761,10 @@ char *argv[];
 void *p;
 {
 struct mbx *m;
-char buf[14], *cp, *cp2, *cp3;
+char buf[80], *cp, *cp2, origchar = 0;
+#if 0
+char *cp3;
+#endif
 
 	m = (struct mbx *)p;
 	if(!(m->privs & SYSOP_CMD) && argc > 2)	{
@@ -1735,8 +1799,17 @@ char buf[14], *cp, *cp2, *cp3;
 		if (argv[2][0] != '@')
 			tputs ("Syntax: WP user @bbsname\n");
 		else	{
+			if ((cp = strchr(argv[2], '.')) != NULLCHAR)	{
+				sprintf(buf, &argv[2][1]);
+				wpageAdd(buf, 1, 1);
+				origchar = *cp;
+				*cp = 0;
+			}
 			sprintf (buf, "%s%s", argv[1], argv[2]);
 			wpageAdd (buf, 0, 1);
+			if (origchar)
+				*cp = origchar;
+			RenewWPages();
 		}
 	}
 	return 0;
@@ -1784,7 +1857,7 @@ char *fname;
 		return (retval);
 	if (!strnicmp (string, "sysop", 5))
 		return (retval);
-	entrysize = (bbs) ? 49 : 30;
+	entrysize = (bbs) ? WPAGEBBSENTRYSIZE : WPAGEENTRYSIZE;
 	fname = (bbs) ? WhitePagesBBS : WhitePages;
 	if ((cp = strchr(string, (bbs) ? '.' : '@')) != NULLCHAR)
 		thelen = (int) (cp - string);
@@ -1861,7 +1934,7 @@ register char *cp;
 	strnicmp(cp+1,Hostname,strlen(cp+1)) == 0)
 	  return 1;
 
-     if (searchfile (string, Historyfile, buf, 30, 0, 0) != -1)
+     if (searchfile (string, Historyfile, buf, WPAGEENTRYSIZE, 0, 0) != -1)
      	return 1;
      return 0;
 }
@@ -1882,7 +1955,7 @@ int index;
 	if(string == NULLCHAR)
 		return;
 
-	index = searchfile (string, Historyfile, buf, 30, 0, 0);
+	index = searchfile (string, Historyfile, buf, WPAGEENTRYSIZE, 0, 0);
 	if (index == -1)
 		return;
 
@@ -1905,8 +1978,10 @@ struct mbx *m;
 char *file, *cp, *nm;
 FILE *fp;
 int k;
+#ifdef DOS_GETFILEATTR
 unsigned attr;
 char name[14];
+#endif
 	
 	m = (struct mbx *) p;
 	if (!(file = permtest (m->path, m->privs, argv[1], RETR_CMD, NULLCHAR, 0)))	{
@@ -1914,13 +1989,17 @@ char name[14];
 		return 0;
 	}
 
+#ifdef DOS_GETFILEATTR
 	_dos_getfileattr (file, &attr);
+#endif
 	nm = strrchr (file, '/');
 	*nm++ = 0;
+#ifdef DOS_GETFILEATTR
 	if(attr & FA_DIREC)	{
 		sprintf (name, "%s/", nm);
 		nm = name;
 		}
+#endif
 	cp = pathname (file,index_dat);
 	if ((fp = fopen (cp, APPEND_TEXT)) == NULLFILE)	{
 		tputs ("Can't open description file!\n");
@@ -2027,6 +2106,11 @@ char *file;
 	} else if (m->stype == '$')	{
 		sprintf (m->line, "%s/%s.sig", Signature, m->name);
 		file = strdup(m->line);
+#ifdef DELEGATE
+	} else if (m->stype == 'M')	{
+		sprintf (m->line, "%s/%s.del", Signature, m->name);
+		file = strdup(m->line);
+#endif
 	} else if(!(file = permtest(m->path, m->privs,argv[1],STOR_CMD, NULLCHAR, 0)))	{
 		tputs(Noperm);
 	        mail_error("%s: upload denied: %s\n",m->name,cmd_line(argc,argv,m->stype));
@@ -2058,7 +2142,7 @@ char *file;
 	}
 	log(m->user,"MBOX upload: %s",file);
 	m->state = MBX_UPLOAD;
-	tprintf("Send %s,  %s",(m->stype == 'F') ? "personal information" : (m->stype == 'S') ? "signature information" : "file", Howtoend);
+	tprintf("Send %s,  %s",(m->stype == 'F') ? "personal information" : (m->stype == 'S') ? "signature information" : (m->stype == 'M') ? "personal message" : "file", Howtoend);
 	for(;;)		{
 		if(mbxrecvline(m) == -1)	{
 			unlink(file);
@@ -2118,7 +2202,6 @@ int argc;
 char *argv[];
 void *p;
 {
-int i,s;
 struct mbx *m;
 
 	m = (struct mbx *)p;

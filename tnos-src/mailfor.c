@@ -10,8 +10,13 @@
  * Permission granted for non-commercial use only!
  */
 #include <stdio.h>
+#ifdef MSDOS
 #include <dir.h>
 #include <dos.h>
+#endif
+#ifdef UNIX
+#include <ctype.h>
+#endif
 #include "global.h"
 #include "files.h"
 #include "dirutil.h"
@@ -21,6 +26,7 @@
 #include "pktdrvr.h"
 #include "ax25.h"
 #include "mailfor.h"
+#include "socket.h"
 
 #ifdef MAILFOR
 #ifdef AX25
@@ -39,8 +45,12 @@ struct no_mf *No_mf = NULLMF;
  */
 
 int
+#ifdef PROTOTYPES
+checknewmail(char *area)
+#else
 checknewmail(area)
 char *area;
+#endif
 {
 FILE *fp;
 char mailbox[100];
@@ -50,7 +60,7 @@ struct	let *cmsg;
 struct let *new;
 int ret = 0;
 
-	sprintf(mailbox,"%s/CONTROL/%s.ctl",Mailspool,area);
+	sprintf(mailbox,"%s/control/%s.ctl",Mailspool,area);
 	if((fp = fopen(mailbox,READ_BINARY)) != NULLFILE)	{
 		size = filelength (fileno(fp));
 		new = (struct let *) malloc (size);
@@ -75,8 +85,12 @@ int ret = 0;
  * returns 1 if found, 0 if not
  */
 int
+#ifdef PROTOTYPES
+mf_exclude(char *name)
+#else
 mf_exclude(name)
 char *name;
+#endif
 {
 struct no_mf *nm;
 
@@ -104,11 +118,11 @@ struct ffblk ff;
 long size;
 
 	ACTIVEMessages = 0;
-	sprintf(buf,"%s/CONTROL/*.ctl",Mailspool);
+	sprintf(buf,"%s/control/*.ctl",Mailspool);
 	if (findfirst(buf, &ff, 0) == 0) {
 		do {
 			pwait(NULL);    /* Let others run */
-			sprintf (buf, "%s/CONTROL/%s", Mailspool, ff.ff_name);
+			sprintf (buf, "%s/control/%s", Mailspool, ff.ff_name);
 			size = fsize (buf);
 			ACTIVEMessages += (size / 14L);
 		} while (findnext(&ff) == 0);
@@ -117,7 +131,11 @@ long size;
 
 
 int
+#ifdef PROTOTYPES
+setmailfor(void)
+#else
 setmailfor()
+#endif
 {
 char buf[80];
 struct ffblk ff;
@@ -147,8 +165,12 @@ struct ffblk ff;
 
 /*This is the low-level broadcast function.*/
 void
+#ifdef PROTOTYPES
+ax_mf(struct iface *ifp)
+#else
 ax_mf(ifp)
 struct iface *ifp;
+#endif
 {
 struct mbuf *bp;
 int inconference = 0;
@@ -187,8 +209,12 @@ char fakestr[8];
 
 
 void
+#ifdef PROTOTYPES
+Mftick(void *v)
+#else
 Mftick(v)
 void *v;
+#endif
 {
 struct iface *ifp = Ifaces;
 
@@ -213,10 +239,14 @@ struct iface *ifp = Ifaces;
 
 
 int
+#ifdef PROTOTYPES
+dombmailfor(int argc,char **argv,void *p)
+#else
 dombmailfor(argc,argv,p)
 int argc;
 char *argv[];
 void *p;
+#endif
 {
 register int i;
 struct no_mf *nm;
@@ -266,7 +296,7 @@ char fakestr[8];
         		}
         	return 0;
     		}
-	Mftimer.func = (void (*)())Mftick;/* what to call on timeout */
+	Mftimer.func = (void (*)__ARGS((void *)))Mftick;/* what to call on timeout */
 	Mftimer.arg = NULL;        /* dummy value */
 	set_timer(&Mftimer,atol(argv[1])*1000L); /* set timer duration */
 	Mftick(NULL); /* Do one now and start it all!*/
@@ -376,10 +406,14 @@ void *p;
 }
 
 int
+#ifdef PROTOTYPES
+dombrline(int argc,char **argv,void *p)
+#else
 dombrline(argc,argv,p)
 int argc;
 char *argv[];
 void *p;
+#endif
 {
     return subcmd(Rlinetab,argc,argv,p);
 }

@@ -35,6 +35,11 @@ extern int Net_error;	/* Error return code */
 /* Local IP wildcard address */
 #define	INADDR_ANY	0x0L
 
+#ifdef UNIX
+#ifndef socket
+#include "socket.h"
+#endif
+#endif
 /* Socket structure */
 struct socket {
 	int32 address;		/* IP address */
@@ -58,4 +63,4 @@ char *pinet __ARGS((struct socket *s));
 char *inet_ntobos __ARGS((int32 a));
 
 #endif	/* _NETUSER_H */
-
+

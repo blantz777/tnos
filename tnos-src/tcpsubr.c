@@ -302,7 +302,7 @@ int32 addr;
 	return tp;
 }
 
-#ifndef TNOS_68K
+#if !defined(TNOS_68K) && !defined(UNIX)
 /* TCP garbage collection - called by storage allocator when free space
  * runs low. The send and receive queues are crunched. If the situation
  * is red, the resequencing queue is discarded; otherwise it is

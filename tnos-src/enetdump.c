@@ -7,10 +7,6 @@
 #include "enet.h"
 #include "trace.h"
 
-#ifdef TNOS_68K
-#define fprintf traceprintf
-#endif
-
 void
 ether_dump(fp,bpp,check)
 FILE *fp;

@@ -35,6 +35,8 @@ extern short UseCurses;
 #endif
 #define DEL	0x7f
 
+extern int Numrows,Numcols;
+
 #ifdef ALLSERV
 
 static int  Lastsize = 1;
@@ -72,13 +74,16 @@ space()
 static void
 switchattr ()
 {
-#ifndef TNOS_68K
+#if !defined(TNOS_68K) && !defined(UNIX)
 struct text_info tr;
 unsigned char attr;
 
 	gettextinfo(&tr);
 	attr = ((tr.attribute & 0x0f) << 4) + ((tr.attribute & 0x70) >> 4);
 	textattr (attr);
+#endif
+#ifdef UNIX
+	normvideo();
 #endif
 }
 
@@ -91,7 +96,11 @@ int gothere;
 #ifndef TNOS_68K
 	sp->tsavex = wherex();
 	sp->tsavey = wherey();
+#ifdef UNIX
+	window(1,Numrows-1,Numcols,Numrows);
+#else
 	window(1,SCREENlength - 1,SCREENwidth,SCREENlength);
+#endif
 	switchattr ();
 	if (gothere)
 		gotoxy(sp->bsavex,sp->bsavey);
@@ -117,7 +126,12 @@ struct session *sp;
 #else
 	sp->bsavex = wherex();
 	sp->bsavey = wherey();
+#ifdef UNIX
+/*	window(1,1 + sp->screen->statline,Numcols,Numrows-2);	*/
+	window(1,1,Numcols,Numrows-2);
+#else
 	window(1,1 + sp->screen->statline,SCREENwidth,SCREENlength - 2);
+#endif
 	switchattr ();
 	gotoxy(sp->tsavex,sp->tsavey);
 #endif
@@ -171,7 +185,7 @@ int c;
 				putch(c);
 				fromchatline (sp);
 			} else {
-#ifdef TNOS_68K
+#if defined(TNOS_68K) || defined(UNIX)
 				putch(c);
 #else
 				putc(c,Rawterm);
@@ -213,7 +227,11 @@ int c;
 						rp = bp->data;
 						while(rp < cp)
 							putch(*rp++);
+#ifdef UNIX
+						normvideo();
+#else
 						lowvideo();
+#endif
 						clreol();
 #ifdef TNOS_68K
 					}
@@ -222,7 +240,7 @@ int c;
 					clreol();
 					clrchatline(sp);
 				} else {
-#ifdef TNOS_68K
+#if defined(TNOS_68K) || defined(UNIX)
 					cputs(Eol);
 #else
 					fputs(Eol,Rawterm);
@@ -232,7 +250,7 @@ int c;
 			bp->cnt += 1;
 			sp->ttystate.line = NULLBUF;
 			Lastsize = bp->cnt;
-			memcpy(Lastline, bp->data, Lastsize);			
+			memcpy(Lastline, bp->data, (size_t)Lastsize);	
 			return bp;
 		case DEL:
 		case '\b':	/* Character delete */
@@ -268,6 +286,13 @@ int c;
 						putch(*rp++) ;
 					fromchatline (sp);
 				} else {
+#ifdef UNIX
+					cputs("^R");
+					cputs(Eol);
+					rp = bp->data;
+					while (rp < cp)
+						putch(*rp++);
+#else
 #ifdef TNOS_68K
 				cnt = bp->cnt;
 				while(cnt != 0){
@@ -287,6 +312,7 @@ int c;
 						putch(*rp++) ;
 #else
 						putc(*rp++,Rawterm) ;
+#endif
 #endif
 				}
 			}
@@ -322,7 +348,7 @@ int c;
 			}
 
                         if(bp->cnt < (Lastsize-1)){
-                                memcpy(bp->data+bp->cnt, &Lastline[bp->cnt], (Lastsize-1) - bp->cnt);
+                                memcpy(bp->data+bp->cnt, &Lastline[bp->cnt], (size_t)(Lastsize-1) - bp->cnt);
                                 bp->cnt = Lastsize-1;
 			}
 
@@ -339,7 +365,7 @@ int c;
 					cputs (bp->data);
 					fromchatline (sp);
 				} else 
-#ifdef TNOS_68K
+#if defined(TNOS_68K) || defined(UNIX)
 					cputs (bp->data);
 #else
 					fputs(bp->data, Rawterm);	/* repaint line */
@@ -416,7 +442,7 @@ int c;
 					putch(c);
 					fromchatline (sp);
 				} else {
-#ifdef TNOS_68K
+#if defined(TNOS_68K) || defined(UNIX)
 					putch(c);
 #else
 					putc(c,Rawterm);
@@ -424,10 +450,14 @@ int c;
 				}
 
 			} else if(bp->cnt >= LINESIZE-1){
-#ifdef TNOS_68K
+#if defined(TNOS_68K)
 				putch('\007');	/* Beep */
 #else
+#ifdef UNIX
+				write(1, "\007", 1);
+#else
 				putc('\007',Rawterm);	/* Beep */
+#endif
 #endif
 				bp->cnt--;
 			}
@@ -465,8 +495,11 @@ int c;
 		*bp->data = c;
 		bp->cnt = 1;
 		if(sp->ttystate.echo)
+#if defined(TNOS_68K) || defined(UNIX)
+			putch(c);
+#else
 			putc(c,Rawterm);
-
+#endif
 		return bp;
 	case ON:
 		if(sp->ttystate.line == NULLBUF)
@@ -474,8 +507,10 @@ int c;
 
 		bp = sp->ttystate.line;
 		cp = bp->data + bp->cnt;
-		/* Perform cooked-mode line editing */
-		switch(c & 0x7f){
+        /* Allow for international character sets - WG7J */
+        /* Perform cooked-mode line editing */
+/*        switch(c & 0x7f){ */
+        switch(c) {
 		case '\r':	/* CR and LF both terminate the line */
 		case '\n':
 			if(sp->ttystate.crnl)
@@ -483,7 +518,11 @@ int c;
 			else
 				*cp = c;
 			if(sp->ttystate.echo)
+#if defined(TNOS_68K) || defined(UNIX)
+				cputs(Eol);
+#else
 				fputs(Eol,Rawterm);
+#endif
 
 			bp->cnt += 1;
 			sp->ttystate.line = NULLBUF;
@@ -493,22 +532,38 @@ int c;
 			if(bp->cnt != 0){
 				bp->cnt--;
 				if(sp->ttystate.echo)
+#if defined(TNOS_68K) || defined(UNIX)
+					cputs("\b \b");
+#else
 					fputs("\b \b",Rawterm);
+#endif
 			}
 			break;
 		case CTLR:	/* print line buffer */
 			if(sp->ttystate.echo){
+#if defined(TNOS_68K) || defined(UNIX)
+				cputs("^R");
+				cputs(Eol);
+				rp = bp->data;
+				while (rp < cp)
+					putch(*rp++);
+#else
 				fprintf(Rawterm,"^R%s",Eol) ;
 				rp = bp->data;
 				while (rp < cp)
 					putc(*rp++,Rawterm) ;
+#endif
 			}
 			break ;
 		case CTLU:	/* Line kill */
 			while(bp->cnt != 0){
 				bp->cnt--;
 				if(sp->ttystate.echo){
+#if defined(TNOS_68K) || defined(UNIX)
+					cputs("\b \b");
+#else
 					fputs("\b \b",Rawterm);
+#endif
 				}
 			}
 			break;
@@ -547,10 +602,18 @@ int c;
 			 c != CTLZ &&
 #endif
 			 bp->cnt < LINESIZE-1){
+#if defined(TNOS_68K) || define(UNIX)
+				putch(c);
+#else
 				putc(c,Rawterm);
+#endif
 
 			} else if(bp->cnt >= LINESIZE-1){
+#if defined(TNOS_68K) || defined(UNIX)
+				write(1, "\007", 1);
+#else
 				putc('\007',Rawterm);	/* Beep */
+#endif
 				bp->cnt--;
 			}
 			break;

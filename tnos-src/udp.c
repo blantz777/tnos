@@ -29,7 +29,7 @@ struct udp_cb *Udps;
 struct udp_cb *
 open_udp(lsocket,r_upcall)
 struct socket *lsocket;
-void (*r_upcall)();
+void (*r_upcall)__ARGS((struct iface *,struct udp_cb *,int));
 {
 	register struct udp_cb *up;
 
@@ -275,7 +275,8 @@ struct socket *socket;
 	return NULLUDP;
 }
 
-#ifndef TNOS_68K
+#if !defined(UNIX) && !defined(TNOS_68K)
+
 /* Attempt to reclaim unused space in UDP receive queues */
 void
 udp_garbage(red)
@@ -287,5 +288,5 @@ int red;
 		mbuf_crunch(&udp->rcvq);
 	}
 }
+
 #endif
-

@@ -4,10 +4,6 @@
 #include "mbuf.h"
 #include "trace.h"
 
-#ifdef TNOS_68K
-#define fprintf traceprintf
-#endif
-
 static struct outmp {
 	char out_line[9];   /* tty name */
 	char out_name[9];   /* user id */
@@ -113,4 +109,3 @@ struct mbuf **bpp;
 	}
 	return 0;
 }
-

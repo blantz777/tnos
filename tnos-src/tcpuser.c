@@ -21,9 +21,9 @@ struct socket *lsocket;	/* Local socket */
 struct socket *fsocket;	/* Remote socket */
 int mode;		/* Active/passive/server */
 int16 window;		/* Receive window (and send buffer) sizes */
-void (*r_upcall)();	/* Function to call when data arrives */
-void (*t_upcall)();	/* Function to call when ok to send more data */
-void (*s_upcall)();	/* Function to call when connection state changes */
+void (*r_upcall)__ARGS((struct tcb *,int));	/* Function to call when data arrives */
+void (*t_upcall)__ARGS((struct tcb *,int));	/* Function to call when ok to send more data */
+void (*s_upcall)__ARGS((struct tcb *,int,int));	/* Function to call when connection state changes */
 int tos;
 int user;		/* User linkage area */
 {
@@ -309,10 +309,12 @@ int32 addr;
 void
 reset_all()
 {
-	register struct tcb *tcb;
+    struct tcb *tcb, *tcb1;
 
-	for(tcb=Tcbs;tcb != NULLTCB;tcb = tcb->next)
+    for(tcb=Tcbs;tcb != NULLTCB;tcb = tcb1) {
+        tcb1 = tcb->next;
 		reset_tcp(tcb);
+    }
 
 	pwait(NULL);	/* Let the RSTs go forth */
 }

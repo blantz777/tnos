@@ -20,6 +20,9 @@ struct timer *Timers;
 static void t_alarm __ARGS((void *x));
 
 /* Process that handles clock ticks */
+/* Fixed to solve some timing problems when multiple ticks
+ * get handled at once... from Walt Corey, KZ1F
+ */
 void
 timerproc(i,v1,v2)
 int i;
@@ -29,7 +32,9 @@ void *v1,*v2;
 	register struct timer *expired;
 	char i_state;
     int tmp;
+#ifndef UNIX
     void (**vf)();
+#endif
 
 	for(;;){
         /* Atomic read and decrement of Tick */
@@ -43,7 +48,7 @@ void *v1,*v2;
 			}	
 			restore(i_state);
 			pwait(&Tick);
-        }
+	        }
 #ifndef TNOS_68K
 		if(!istate()){
 			restore(1);
@@ -52,14 +57,18 @@ void *v1,*v2;
 		}
 #endif
 
+#ifndef UNIX
 		/* Call the functions listed in config.c */
 		for(vf = Cfunc;*vf != NULL;vf++)
 			(*vf)();
+#endif
 
 		tflush();	/* Flush current session output */
 		pwait(NULL);	/* Let them all do their writes */
+#ifndef UNIX
 		rflush();	/* Flush out buffered console stuff */
 		fflush(stdout);	/* And flush out stdout too */
+#endif
 
 		if(Timers == NULLTIMER)
 			continue;	/* No active timers, all done */
@@ -122,6 +131,7 @@ struct timer *t;
 	if(t->duration == 0)
 		return;		/* A duration value of 0 disables the timer */
 
+	t->next = NULLTIMER;	/* insure forward chain is NULL */
 	t->expiration = Clock + t->duration;
 	t->state = TIMER_RUN;
 
@@ -222,6 +232,7 @@ int32 ms;
 		return 0;
 	alarm(ms);
 	/* The actual event doesn't matter, since we'll be alerted */
+	val = 0;
 	while(Curproc->alarm.state == TIMER_RUN){
 		if((val = pwait(Curproc)) != 0)
 			break;
@@ -279,4 +290,4 @@ int32 t;
 	return buf;
 }
 	
-
+

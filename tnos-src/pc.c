@@ -1,3 +1,4 @@
+#ifdef MSDOS
 /* OS- and machine-dependent stuff for IBM-PC running MS-DOS and Turbo-C
  * Copyright 1991 Phil Karn, KA9Q
  * Mods by KO4KS
@@ -193,7 +194,7 @@ iostop()
 		if_detach(ifp);
 	}
 	/* Call list of shutdown functions */
-	for(fp = Shutdown;*fp != NULLVFP;fp++){
+	for(fp = Shutdown;*fp != NULLVFP((void));fp++){
 		(**fp)();
 	}	
 }
@@ -1226,3 +1227,5 @@ char *name;
 
 	return rv;
 }
+#endif /* MSDOS */
+

@@ -27,15 +27,14 @@
  */
 
 #include "global.h"
-#ifdef PPP
 #include "mbuf.h"
 #include "proc.h"
 #include "iface.h"
 #include "internet.h"
 #include "ip.h"
 #include "slhc.h"
-#ifdef LINUX
-#include "lxasy.h"
+#ifdef UNIX
+#include "unixasy.h"
 #else
 #include "i8250.h"
 #endif
@@ -50,6 +49,7 @@
 #include "pppipcp.h"
 #include "trace.h"
 
+#ifdef PPP
 /* Routines local to this file */
 static struct mbuf *htonppp __ARGS((struct ppp_hdr *ppp, struct mbuf *data));
 
@@ -345,10 +345,10 @@ struct mbuf *bp;
 	/* No need to send an opening flag if the previous packet is still
 	 * being transmitted.
 	 */
-#ifdef LINUX
-    if (Asy[ifp->dev].sndq == 0) {
+#ifdef UNIX
+	if (Asy[ifp->dev].sndq == 0) {
 #else
-    if ( Asy[ifp->dev].dma.flags == 0 ) {
+	if ( Asy[ifp->dev].dma.flags == 0 ) {
 #endif
 		/* Flush out any line garbage */
 		*cp++ = HDLC_FLAG;
@@ -393,7 +393,7 @@ struct mbuf *bp;
 
 	/* Tie off the packet */
 	*cp++ = HDLC_FLAG;
-	vbp->cnt = ((unsigned char *)cp - vbp->data);
+	vbp->cnt = ((unsigned char *) cp - vbp->data);
 
 	if (ifp->trace & IF_TRACE_RAW)
 		raw_dump(ifp,IF_TRACE_OUT,vbp);
@@ -421,6 +421,9 @@ void *p2;
 	register int mode = FALSE;
 	register int c;
 
+#ifdef __GNUC__
+	cp = 0;			/* silence warning */
+#endif
 	while ( (c = get_asy(dev)) != -1 ) {
 #ifdef PPP_DEBUG_RAW
 		if (ifp->trace & IF_TRACE_RAW) {
@@ -826,5 +829,5 @@ struct iface *ifp;
 	free( ppp_p );
 	return 0;
 }
-#endif /* PPP */
 
+#endif /* PPP */

@@ -28,6 +28,7 @@ struct session *Lastcurr;
 extern unsigned char SCREENlength;
 int Row;
 int Morewait;
+extern int Numrows;
 
 char Notval[] = "Not a valid control block\n";
 static char Badsess[] = "Invalid session\n";
@@ -50,7 +51,11 @@ char *Sestypes[] = {
 	"Query",
 	"Cache",
 	"Rlogin",
-	"",		/* The trace session */
+#ifdef UNIX
+	"Trace"
+#else
+	""  /* The trace session */
+#endif
 	"View",
 	"Script"
 };
@@ -96,6 +101,9 @@ void *p;
 	char *param[3];
 
 	sp = (struct session *)p;
+#ifdef __GNUC__
+	k = 0;			/* spurious warning */
+#endif
 
 	if(argc > 1){
 		if((sp = sessptr(argv[1])) == NULLSESSION){
@@ -293,6 +301,11 @@ int split;
 	else
 		sp->name = NULLCHAR;
 	sp->proc = Curproc;
+#ifdef UNIX
+	/* update Curproc's session pointer as well! */
+	/* (in theory this could leave a dangling session...?) */
+	Curproc->session = sp;
+#endif
 	/* Create standard input and output sockets. Output is
 	 * translated to local end-of-line by default
 	 */
@@ -307,7 +320,11 @@ int split;
 	sp->ttystate.crnl = sp->ttystate.edit = sp->ttystate.echo = 1;
 	sp->flowmode = 0;	/* Off by default */
 /*	sp->row = MOREROWS;	*/
+#ifdef UNIX
+	sp->row = Numrows - 1 - (split * 2);
+#else
 	sp->row = SCREENlength - 1 - (split * 2);
+#endif
 	sp->morewait = 0;
 	sp->split = split;
 	newscreen(sp);
@@ -362,8 +379,14 @@ struct session *sp;
 	if(Current == sp){
 		Current = Command;
 		swapscreen(NULLSESSION,Command);
+#ifndef UNIX
 		alert(Display,1);
+#endif
 	}
+#ifdef UNIX
+	/* reparent process to command session */
+	sp->proc->session = Command;
+#endif
 	if(Lastcurr == sp)
 		Lastcurr = NULLSESSION;
 }

@@ -21,11 +21,13 @@ static struct udp_cb *GPS_cb;
 static struct timer POStimer;
 
 static int docurrent __ARGS((int argc,char *argv[],void *p));
-static int dohostname __ARGS((int argc,char *argv[],void *p));
+static int doposhostname __ARGS((int argc,char *argv[],void *p));
 static int dolist __ARGS((int argc,char *argv[],void *p));
 static int dotimer __ARGS((int argc,char *argv[],void *p));
 void POStick __ARGS((void *v));
 static void gps_rx __ARGS((struct iface *iface,struct udp_cb *sock,int cnt));
+static int gps_tx __ARGS((void));
+static int doPOSkick __ARGS((int argc,char *argv[],void *p));
 
 
 /* Start Position agent listening at local GPS UDP port */
@@ -57,7 +59,7 @@ void *p;
 
 static struct cmds Positioncmds[] = {
 	"current",	docurrent,	0,	0,	NULLCHAR,
-	"hostname",	dohostname,	0,	0,	NULLCHAR,
+	"hostname",	doposhostname,	0,	0,	NULLCHAR,
 	"kick",		doPOSkick,	0,	0,	NULLCHAR,
 	"list",		dolist,		0,	0,	NULLCHAR,
 	"timer",	dotimer,	0,	0,	NULLCHAR,
@@ -75,7 +77,7 @@ void *p;
 
 /* Set the host that we are to report position data to */
 static int
-dohostname(argc,argv,p)
+doposhostname(argc,argv,p)
 int argc;
 char *argv[];
 void *p;
@@ -160,7 +162,7 @@ void *p;
 		return 0;
 	}
 	stop_timer (&POStimer);	/* just in case */
-	POStimer.func = (void (*)())POStick;/* what to call on timeout */
+	POStimer.func = (void (*)__ARGS((void *)))POStick;/* what to call on timeout */
 	POStimer.arg = NULL;		/* dummy value */
 	set_timer(&POStimer,atol(argv[1])*1000L); /* set timer duration */
 	start_timer(&POStimer);     /* fire it up */
@@ -209,7 +211,7 @@ int hostnamelen;
 	fseek (fp, GPSMAXLEN, 0);	/* don't touch 1st entry */
 	while (!feof (fp))	{
 		fread (inbuf, 1, GPSMAXLEN, fp);
-		if (!strncmp (inbuf, buf, hostnamelen))		{ /* found it */
+		if (!strncmp (inbuf, buf, (unsigned)hostnamelen))		{ /* found it */
 			fseek (fp, (long) (ftell (fp) - (long) GPSMAXLEN), 0L);
 			break;
 		}

@@ -1,3 +1,4 @@
+#ifdef OSK
 /* OS- and machine-dependent stuff for asynch ports on OS-9
  * Copyright 1993 Brian A. Lantz, KO4KS
  */
@@ -422,4 +423,6 @@ int dev;
 }
 
 
-
+
+#endif /* OSK */
+

@@ -8,10 +8,6 @@
 #include "arcnet.h"
 #include "trace.h"
 
-#ifdef TNOS_68K
-#define fprintf traceprintf
-#endif
-
 void
 arc_dump(fp,bpp,check)
 FILE *fp;
@@ -47,4 +43,4 @@ struct mbuf *bp;
 {
 	return 1;
 }
-
+

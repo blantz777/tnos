@@ -1,0 +1,218 @@
+ALLOC.obj: ALLOC.C global.h config.h proc.h cmdparse.h mbuf.h
+ARCDUMP.obj: ARCDUMP.C global.h mbuf.h arcnet.h trace.h
+ARCNET.obj: ARCNET.C global.h mbuf.h iface.h timer.h arp.h ip.h arcnet.h
+ARP.obj: ARP.C global.h config.h mbuf.h timer.h iface.h enet.h ax25.h icmp.h ip.h arp.h icmp.h rspf.h
+ARPCMD.obj: ARPCMD.C global.h config.h mbuf.h timer.h internet.h ip.h enet.h ax25.h arp.h netuser.h cmdparse.h commands.h iface.h rspf.h socket.h domain.h session.h
+ARPDUMP.obj: ARPDUMP.C global.h mbuf.h arp.h netuser.h trace.h
+ARPHDR.obj: ARPHDR.C global.h mbuf.h arp.h
+ASY.obj: ASY.C global.h config.h proc.h iface.h netuser.h slhc.h unixasy.h i8250.h asy.h ax25.h kiss.h pktdrvr.h ppp.h slip.h nrs.h commands.h mbuf.h
+AT.obj: AT.C global.h timer.h proc.h cmdparse.h socket.h commands.h
+AUDIT.obj: AUDIT.C global.h mbuf.h
+AUTHOR.obj: AUTHOR.C tutor.c color.c
+AX25.obj: AX25.C global.h config.h mbuf.h iface.h arp.h slip.h ax25.h lapb.h netrom.h ip.h devparam.h trace.h pktdrvr.h netuser.h commands.h
+AX25AAR.obj: AX25AAR.C global.h config.h mbuf.h timer.h iface.h ax25.h icmp.h ip.h arp.h icmp.h rip.h commands.h
+AX25CMD.obj: AX25CMD.C global.h config.h mbuf.h timer.h proc.h iface.h ax25.h lapb.h cmdparse.h socket.h mailbox.h session.h tty.h nr4.h commands.h pktdrvr.h netrom.h mailbox.h
+AX25DUMP.obj: AX25DUMP.C global.h config.h mbuf.h ax25.h lapb.h trace.h socket.h
+AX25HDR.obj: AX25HDR.C global.h mbuf.h ax25.h
+AX25MAIL.obj: AX25MAIL.C global.h proc.h iface.h pktdrvr.h ax25.h usock.h socket.h session.h mailbox.h ax25mail.h
+AX25SUBR.obj: AX25SUBR.C global.h config.h mbuf.h timer.h ax25.h lapb.h
+AX25USER.obj: AX25USER.C global.h config.h mbuf.h timer.h iface.h lapb.h ax25.h lapb.h
+AXHEARD.obj: AXHEARD.C global.h config.h mbuf.h iface.h ax25.h ip.h timer.h
+BMCONV.obj: BMCONV.C global.h files.h
+BMUTIL.obj: BMUTIL.C global.h config.h ftpserv.h smtp.h proc.h usock.h socket.h telnet.h timer.h session.h files.h mailbox.h cmdparse.h bm.h mailutil.h bm.h mailbox.h
+BOOTP.obj: BOOTP.C global.h mbuf.h socket.h netuser.h udp.h iface.h ip.h internet.h domain.h rip.h cmdparse.h bootp.h commands.h
+BOOTPCMD.obj: BOOTPCMD.C global.h config.h cmdparse.h bootpd.h netuser.h iface.h udp.h arp.h commands.h
+BOOTPD.obj: BOOTPD.C global.h config.h bootp.h cmdparse.h iface.h mbuf.h proc.h socket.h bootpd.h udp.h ip.h arp.h netuser.h
+BOOTPDIP.obj: BOOTPDIP.C global.h arp.h iface.h mbuf.h netuser.h pktdrvr.h timer.h bootpd.h
+BUCKBOOK.obj: BUCKBOOK.C global.h files.h cmdparse.h ftp.h config.h
+BUG.obj: BUG.C
+BUILDCTL.obj: BUILDCTL.C
+BUILDWP.obj: BUILDWP.C
+CALLCLI.obj: CALLCLI.C global.h mbuf.h socket.h session.h proc.h netuser.h commands.h tty.h
+CALLDBD.obj: CALLDBD.C global.h files.h mbuf.h socket.h session.h proc.h dirutil.h commands.h mailbox.h config.h
+CMDPARSE.obj: CMDPARSE.C global.h config.h proc.h cmdparse.h session.h pktdrvr.h iface.h socket.h
+COLOR.obj: COLOR.C usock.h
+CONVERS.obj: CONVERS.C global.h config.h mailbox.h netuser.h pktdrvr.h timer.h cmdparse.h socket.h session.h files.h ax25.h lzw.h
+CTLCHECK.obj: CTLCHECK.C
+CURSES.obj: CURSES.C hardware.h proc.h socket.h tty.h sessmgr.h config.h
+DELEGATE.obj: DELEGATE.C global.h mailbox.h config.h files.h commands.h delegate.h
+DEVPARAM.obj: DEVPARAM.C global.h devparam.h
+DIALER.obj: DIALER.C global.h config.h mbuf.h timer.h proc.h iface.h netuser.h commands.h unixasy.h i8250.h asy.h tty.h session.h socket.h cmdparse.h devparam.h icmp.h files.h main.h trace.h
+DIRUTIL.obj: DIRUTIL.C global.h config.h proc.h session.h dirutil.h commands.h smtp.h
+DOMAIN.obj: DOMAIN.C global.h mbuf.h netuser.h ip.h socket.h cmdparse.h proc.h domain.h commands.h files.h getline.h session.h config.h
+DOMHDR.obj: DOMHDR.C global.h config.h mbuf.h domain.h
+DRSI.obj: DRSI.C global.h mbuf.h iface.h pktdrvr.h netuser.h drsi.h ax25.h trace.h pc.h z8530.h devparam.h
+DUMBCONS.obj: DUMBCONS.C config.h hardware.h proc.h socket.h tty.h sessmgr.h
+EAGLE.obj: EAGLE.C global.h mbuf.h iface.h pktdrvr.h netuser.h eagle.h z8530.h ax25.h trace.h pc.h devparam.h
+EC.obj: EC.C global.h mbuf.h enet.h iface.h pktdrvr.h netuser.h ec.h arp.h trace.h pc.h
+ECCMD.obj: ECCMD.C global.h mbuf.h iface.h ec.h enet.h
+ENET.obj: ENET.C global.h mbuf.h iface.h arp.h ip.h enet.h
+ENETDUMP.obj: ENETDUMP.C global.h mbuf.h enet.h trace.h
+ENETHDR.obj: ENETHDR.C global.h mbuf.h enet.h
+EXPIRE.obj: EXPIRE.C global.h config.h timer.h proc.h bm.h files.h commands.h socket.h
+FILES.obj: FILES.C global.h config.h netuser.h files.h md5.h
+FINGER.obj: FINGER.C global.h mbuf.h socket.h session.h proc.h netuser.h commands.h tty.h
+FINGERD.obj: FINGERD.C global.h files.h mbuf.h socket.h session.h proc.h dirutil.h commands.h mailbox.h
+FORWARD.obj: FORWARD.C global.h config.h bm.h mailbox.h smtp.h cmdparse.h proc.h socket.h timer.h usock.h netuser.h ax25.h netrom.h nr4.h files.h mailfor.h hardware.h fbb.inc
+FTPCLI.obj: FTPCLI.C global.h config.h mbuf.h session.h cmdparse.h proc.h tty.h socket.h ftp.h ftpcli.h commands.h netuser.h dirutil.h help.h lzw.h files.h config.h
+GPS.obj: GPS.C global.h mbuf.h proc.h netuser.h internet.h cmdparse.h timer.h iface.h udp.h i8250.h asy.h unixasy.h socket.h usock.h commands.h gps.h config.h
+FTPSUBR.obj: FTPSUBR.C global.h mbuf.h socket.h proc.h ftp.h ftpcli.h usock.h lzw.h md5.h
+GENDOM.obj: GENDOM.C
+GETLINE.obj: GETLINE.C global.h commands.h
+GETOPT.obj: GETOPT.C global.h
+GLOB.obj: GLOB.C dirutil.h
+MAILBOX.obj: MAILBOX.C global.h config.h timer.h proc.h socket.h usock.h session.h smtp.h dirutil.h telnet.h ftp.h ftpserv.h commands.h netuser.h files.h bm.h pktdrvr.h ax25.h mailbox.h ax25mail.h nr4mail.h mailfor.h help.h color.h delegate.h
+HAPN.obj: HAPN.C global.h timer.h mbuf.h iface.h pktdrvr.h netuser.h hapn.h ax25.h trace.h pc.h proc.h
+HELP.obj: HELP.C config.h global.h cmdparse.h help.h files.h socket.h
+HMA.obj: HMA.C
+HOP.obj: HOP.C global.h mbuf.h usock.h socket.h session.h timer.h proc.h netuser.h domain.h commands.h tty.h cmdparse.h ip.h icmp.h udp.h hardware.h
+HS.obj: HS.C global.h mbuf.h iface.h pktdrvr.h netuser.h hs.h z8530.h ax25.h trace.h pc.h proc.h devparam.h
+I8250.obj: I8250.C global.h mbuf.h proc.h iface.h i8250.h asy.h devparam.h pc.h config.h cmdparse.h
+ICMP.obj: ICMP.C global.h mbuf.h iface.h ip.h icmp.h netuser.h
+ICMPCMD.obj: ICMPCMD.C global.h icmp.h ip.h mbuf.h netuser.h internet.h timer.h socket.h proc.h session.h cmdparse.h commands.h
+ICMPDUMP.obj: ICMPDUMP.C global.h mbuf.h internet.h netuser.h icmp.h trace.h ip.h
+ICMPHDR.obj: ICMPHDR.C global.h mbuf.h internet.h ip.h icmp.h
+ICMPMSG.obj: ICMPMSG.C global.h
+IFACE.obj: IFACE.C global.h config.h mbuf.h proc.h iface.h ip.h netuser.h ax25.h enet.h arp.h pktdrvr.h cmdparse.h commands.h nr4.h socket.h mailbox.h
+IP.obj: IP.C global.h config.h mbuf.h timer.h internet.h netuser.h iface.h pktdrvr.h ip.h icmp.h
+IPCMD.obj: IPCMD.C global.h config.h mbuf.h internet.h timer.h netuser.h iface.h session.h ip.h cmdparse.h commands.h rip.h rspf.h domain.h pktdrvr.h socket.h
+IPDUMP.obj: IPDUMP.C global.h config.h mbuf.h internet.h iface.h ip.h trace.h netuser.h
+IPHDR.obj: IPHDR.C global.h mbuf.h ip.h internet.h
+IPROUTE.obj: IPROUTE.C global.h config.h mbuf.h socket.h iface.h timer.h internet.h ip.h netuser.h icmp.h rip.h trace.h pktdrvr.h bootp.h
+KERNEL.obj: KERNEL.C global.h mbuf.h proc.h timer.h socket.h daemon.h hardware.h
+KISS.obj: KISS.C global.h mbuf.h iface.h kiss.h devparam.h slip.h asy.h ax25.h pktdrvr.h
+KISSDUMP.obj: KISSDUMP.C global.h mbuf.h kiss.h devparam.h ax25.h trace.h
+KSUBR.obj: KSUBR.C global.h config.h proc.h pc.h commands.h socket.h
+LAPB.obj: LAPB.C global.h config.h mbuf.h timer.h ax25.h lapb.h ip.h netrom.h
+LAPBTIME.obj: LAPBTIME.C global.h config.h mbuf.h ax25.h timer.h lapb.h
+LCSUM.obj: LCSUM.C global.h ip.h
+LZW.obj: LZW.C global.h config.h mbuf.h proc.h lzw.h socket.h usock.h session.h cmdparse.h
+MACA.obj: MACA.C
+MAILBOX2.obj: MAILBOX2.C global.h config.h timer.h proc.h socket.h usock.h session.h smtp.h dirutil.h telnet.h ftp.h ftpserv.h commands.h netuser.h files.h bm.h pktdrvr.h ax25.h mailbox.h ax25mail.h nr4mail.h mailfor.h help.h delegate.h
+MAILCLI.obj: MAILCLI.C global.h timer.h proc.h socket.h domain.h cmdparse.h files.h netuser.h mailcli.h mailutil.h smtp.h
+MAILFOR.obj: MAILFOR.C global.h files.h dirutil.h bm.h cmdparse.h timer.h pktdrvr.h ax25.h mailfor.h socket.h
+MAILUTIL.obj: MAILUTIL.C global.h config.h socket.h mailutil.h smtp.h files.h
+MAIN.obj: MAIN.C global.h config.h mbuf.h timer.h proc.h iface.h ip.h tcp.h udp.h ax25.h kiss.h enet.h netrom.h ftpcli.h telnet.h tty.h session.h hardware.h usock.h socket.h lzw.h cmdparse.h commands.h daemon.h devparam.h domain.h files.h main.h mailbox.h remote.h trace.h mailutil.h smtp.h xspawn.h
+MAKELIST.obj: MAKELIST.C global.h
+MBOXCMD.obj: MBOXCMD.C global.h config.h timer.h proc.h socket.h usock.h session.h smtp.h dirutil.h telnet.h ftp.h ftpserv.h commands.h netuser.h files.h bm.h pktdrvr.h ax25.h mailbox.h ax25mail.h nr4mail.h cmdparse.h mailfor.h
+MBUF.obj: MBUF.C global.h mbuf.h proc.h config.h
+MD5.obj: MD5.C global.h md5.h
+MERGE.obj: MERGE.C config.h global.h commands.h proc.h
+MISC.obj: MISC.C global.h socket.h mbuf.h commands.h
+MKDEP.obj: MKDEP.C
+MKVERS.obj: MKVERS.C version.c
+NERF.obj: NERF.C
+NETDUMP.obj: NETDUMP.C
+NETUSER.obj: NETUSER.C global.h netuser.h domain.h
+NNTPCLI.obj: NNTPCLI.C global.h config.h timer.h cmdparse.h commands.h socket.h usock.h netuser.h proc.h smtp.h mailutil.h files.h
+NNTPSERV.obj: NNTPSERV.C global.h config.h mbuf.h cmdparse.h socket.h iface.h proc.h smtp.h commands.h dirutil.h ftp.h netuser.h nntp.h session.h files.h smtp.h bm.h pc.h usock.h nr4.h netrom.h udp.h tcp.h ip.h
+NR3.obj: NR3.C global.h mbuf.h pktdrvr.h iface.h netuser.h timer.h arp.h slip.h ax25.h netrom.h nr4.h lapb.h socket.h trace.h ip.h commands.h
+NR4.obj: NR4.C global.h config.h mbuf.h timer.h ax25.h lapb.h netrom.h nr4.h cmdparse.h
+NR4HDR.obj: NR4HDR.C global.h mbuf.h nr4.h
+NR4MAIL.obj: NR4MAIL.C global.h proc.h netrom.h socket.h session.h cmdparse.h commands.h mailbox.h nr4mail.h lapb.h
+NR4SUBR.obj: NR4SUBR.C global.h mbuf.h timer.h ax25.h netrom.h nr4.h lapb.h
+NR4TIMER.obj: NR4TIMER.C global.h mbuf.h timer.h ax25.h lapb.h netrom.h nr4.h
+NR4USER.obj: NR4USER.C global.h mbuf.h timer.h ax25.h lapb.h netrom.h nr4.h
+NRCMD.obj: NRCMD.C config.h global.h mbuf.h ax25.h mailbox.h netrom.h nr4.h timer.h iface.h pktdrvr.h lapb.h cmdparse.h session.h socket.h commands.h files.h
+NRDUMP.obj: NRDUMP.C global.h mbuf.h netrom.h nr4.h trace.h
+NRHDR.obj: NRHDR.C global.h mbuf.h timer.h ax25.h netrom.h lapb.h
+NRS.obj: NRS.C global.h config.h mbuf.h iface.h pktdrvr.h ax25.h nrs.h asy.h trace.h commands.h
+NVRAM.obj: NVRAM.C global.h config.h mbuf.h internet.h timer.h netuser.h iface.h session.h ip.h cmdparse.h commands.h
+OLDBIDS.obj: OLDBIDS.C
+OSK.obj: OSK.C global.h config.h mbuf.h proc.h iface.h internet.h tty.h socket.h smtp.h cmdparse.h dirutil.h pc.h i8250.h
+OSK_ASY.obj: OSK_ASY.C global.h config.h mbuf.h proc.h iface.h i8250.h asy.h devparam.h pc.h
+PATHNAME.obj: PATHNAME.C global.h dirutil.h config.h
+PC100.obj: PC100.C global.h mbuf.h iface.h pktdrvr.h netuser.h pc100.h z8530.h ax25.h trace.h pc.h
+PI.obj: PI.C global.h mbuf.h iface.h pktdrvr.h netuser.h pi.h z8530.h ax25.h trace.h pc.h session.h lapb.h proc.h ip.h devparam.h
+PKTDRVR.obj: PKTDRVR.C global.h proc.h mbuf.h netuser.h enet.h arcnet.h ax25.h slip.h kiss.h iface.h ec.h arp.h trace.h pktdrvr.h config.h devparam.h
+POP2CLI.obj: POP2CLI.C global.h timer.h proc.h netuser.h socket.h cmdparse.h files.h mailcli.h mailutil.h smtp.h
+POP2SERV.obj: POP2SERV.C global.h mbuf.h cmdparse.h socket.h proc.h files.h smtp.h mailbox.h bm.h mailcli.h dirutil.h
+POP3CLI.obj: POP3CLI.C global.h timer.h proc.h netuser.h socket.h cmdparse.h files.h mailcli.h mailutil.h smtp.h
+POP3SERV.obj: POP3SERV.C global.h mbuf.h commands.h socket.h proc.h files.h mailbox.h bm.h smtp.h dirutil.h
+POPCLI.obj: POPCLI.C global.h mbuf.h cmdparse.h proc.h socket.h timer.h netuser.h dirutil.h files.h
+POPSERV.obj: POPSERV.C global.h mbuf.h cmdparse.h socket.h proc.h files.h pop.h dirutil.h commands.h
+POSITION.obj: POSITION.C global.h mbuf.h netuser.h internet.h cmdparse.h timer.h iface.h udp.h rip.h commands.h gps.h
+PPP.obj: PPP.C global.h mbuf.h proc.h iface.h internet.h ip.h slhc.h unixasy.h i8250.h asy.h pktdrvr.h socket.h devparam.h ppp.h pppfsm.h ppplcp.h ppppap.h pppipcp.h trace.h
+PPPCMD.obj: PPPCMD.C global.h mbuf.h iface.h pktdrvr.h ppp.h pppfsm.h ppplcp.h ppppap.h pppipcp.h cmdparse.h
+PPPDUMP.obj: PPPDUMP.C global.h mbuf.h iface.h internet.h ppp.h trace.h
+PPPFSM.obj: PPPFSM.C global.h mbuf.h iface.h ppp.h pppfsm.h ppplcp.h trace.h
+PPPIPCP.obj: PPPIPCP.C global.h mbuf.h iface.h slhc.h ppp.h pppfsm.h pppipcp.h cmdparse.h files.h trace.h
+PPPLCP.obj: PPPLCP.C global.h mbuf.h iface.h socket.h ppp.h pppfsm.h ppplcp.h ppppap.h cmdparse.h devparam.h trace.h
+PPPPAP.obj: PPPPAP.C global.h mbuf.h proc.h iface.h session.h socket.h ppp.h pppfsm.h ppplcp.h ppppap.h cmdparse.h files.h trace.h main.h
+PUSHMAIL.obj: PUSHMAIL.C
+RARP.obj: RARP.C global.h mbuf.h proc.h timer.h iface.h socket.h ax25.h arp.h netuser.h cmdparse.h pktdrvr.h
+RAWCONS.obj: RAWCONS.C hardware.h proc.h socket.h tty.h sessmgr.h config.h
+RDATE.obj: RDATE.C global.h mbuf.h socket.h session.h proc.h netuser.h commands.h tty.h timer.h cmdparse.h
+REQSVR.obj: REQSVR.C config.h bm.h ftpserv.h mailutil.h dirutil.h files.h smtp.h
+RIP.obj: RIP.C global.h config.h mbuf.h netuser.h udp.h timer.h iface.h ip.h internet.h rip.h arp.h
+RIPCMD.obj: RIPCMD.C global.h mbuf.h netuser.h internet.h cmdparse.h timer.h iface.h udp.h rip.h commands.h
+RIPDUMP.obj: RIPDUMP.C global.h config.h mbuf.h netuser.h timer.h rip.h trace.h
+RLOGIN.obj: RLOGIN.C global.h mbuf.h socket.h session.h proc.h tty.h commands.h netuser.h
+RSPF.obj: RSPF.C global.h config.h mbuf.h proc.h timer.h netuser.h internet.h pktdrvr.h ip.h iface.h ax25.h arp.h icmp.h socket.h rspf.h
+RSPFCMD.obj: RSPFCMD.C global.h config.h mbuf.h timer.h iface.h cmdparse.h netuser.h socket.h rspf.h ip.h
+RSPFDUMP.obj: RSPFDUMP.C global.h mbuf.h netuser.h internet.h socket.h ip.h rspf.h
+RSPFHDR.obj: RSPFHDR.C global.h mbuf.h internet.h ip.h timer.h rspf.h
+RWHODUMP.obj: RWHODUMP.C global.h mbuf.h trace.h
+SAM.obj: SAM.C global.h mbuf.h socket.h session.h proc.h netuser.h commands.h tty.h config.h samapi.h
+SAMLIB.obj: SAMLIB.C config.h samapi.h
+SCC.obj: SCC.C global.h mbuf.h config.h netuser.h proc.h iface.h pktdrvr.h slip.h nrs.h i8250.h scc.h z8530.h z8536.h ax25.h trace.h pc.h kiss.h devparam.h
+SEARCH.obj: SEARCH.C config.h hardware.h proc.h commands.h
+SENDFAX.obj: SENDFAX.C global.h smtp.h
+SESSION.obj: SESSION.C global.h config.h mbuf.h proc.h ftpcli.h icmp.h telnet.h tty.h session.h hardware.h socket.h cmdparse.h rlogin.h commands.h main.h dirutil.h
+SESSMGR.obj: SESSMGR.C global.h hardware.h proc.h socket.h tty.h sessmgr.h cmdparse.h commands.h config.h
+SLHC.obj: SLHC.C global.h mbuf.h internet.h ip.h tcp.h slhc.h
+SLHCDUMP.obj: SLHCDUMP.C global.h mbuf.h internet.h ip.h slhc.h trace.h
+SLIP.obj: SLIP.C global.h config.h mbuf.h iface.h ip.h slhc.h asy.h slip.h trace.h
+SMISC.obj: SMISC.C global.h config.h netuser.h mbuf.h socket.h proc.h remote.h smtp.h tcp.h nr4.h commands.h hardware.h mailbox.h
+SMTPCLI.obj: SMTPCLI.C global.h config.h mbuf.h cmdparse.h proc.h socket.h lzw.h timer.h netuser.h smtp.h dirutil.h commands.h session.h files.h
+SMTPSERV.obj: SMTPSERV.C global.h config.h mbuf.h cmdparse.h socket.h lzw.h iface.h proc.h smtp.h commands.h dirutil.h mailbox.h mailutil.h bm.h domain.h session.h files.h mailfor.h delegate.h nntp.h
+SOCKCMD.obj: SOCKCMD.C global.h config.h mbuf.h proc.h lzw.h usock.h socket.h ax25.h netrom.h tcp.h udp.h commands.h config.h
+SOCKET.obj: SOCKET.C global.h config.h mbuf.h netuser.h timer.h iface.h ip.h tcp.h udp.h ax25.h lapb.h netrom.h nr4.h proc.h lzw.h usock.h socket.h
+SOCKUSER.obj: SOCKUSER.C global.h config.h mbuf.h proc.h socket.h lzw.h usock.h session.h nr4.h
+SOCKUTIL.obj: SOCKUTIL.C global.h mbuf.h netuser.h socket.h usock.h lapb.h tcp.h nr4.h config.h
+SORT.obj: SORT.C config.h global.h hardware.h commands.h
+SSAVER.obj: SSAVER.C global.h session.h config.h commands.h timer.h
+STKTRACE.obj: STKTRACE.C global.h config.h proc.h
+SW.obj: SW.C global.h config.h cmdparse.h pc.h
+TCPDUMP.obj: TCPDUMP.C global.h mbuf.h netuser.h internet.h tcp.h ip.h trace.h
+TCPHDR.obj: TCPHDR.C global.h mbuf.h tcp.h ip.h internet.h
+TCPIN.obj: TCPIN.C global.h config.h timer.h mbuf.h netuser.h internet.h tcp.h icmp.h iface.h ip.h commands.h
+TCPOUT.obj: TCPOUT.C global.h timer.h mbuf.h netuser.h internet.h tcp.h ip.h
+TCPSUBR.obj: TCPSUBR.C global.h timer.h mbuf.h netuser.h internet.h tcp.h ip.h
+TCPTIMER.obj: TCPTIMER.C global.h mbuf.h timer.h netuser.h internet.h tcp.h
+TCPUSER.obj: TCPUSER.C global.h timer.h mbuf.h netuser.h socket.h internet.h tcp.h ip.h icmp.h proc.h
+TELNET.obj: TELNET.C global.h config.h mbuf.h socket.h telnet.h session.h proc.h tty.h commands.h netuser.h usock.h
+TIMED.obj: TIMED.C global.h mbuf.h hardware.h socket.h session.h proc.h commands.h
+TIMER.obj: TIMER.C global.h timer.h proc.h mbuf.h commands.h daemon.h hardware.h socket.h
+TIP.obj: TIP.C global.h mbuf.h proc.h iface.h unixasy.h i8250.h asy.h tty.h session.h socket.h commands.h devparam.h
+TIPMAIL.obj: TIPMAIL.C global.h config.h mbuf.h timer.h proc.h iface.h unixasy.h i8250.h asy.h socket.h usock.h telnet.h mailbox.h tipmail.h devparam.h commands.h
+TNOS.obj: TNOS.C config.h dirutil.h session.h
+TRACE.obj: TRACE.C global.h config.h mbuf.h iface.h pktdrvr.h commands.h session.h trace.h slip.h
+TTYDRIV.obj: TTYDRIV.C global.h config.h mbuf.h session.h tty.h socket.h
+TTYLINK.obj: TTYLINK.C global.h config.h mbuf.h socket.h telnet.h session.h proc.h tty.h mailbox.h commands.h
+TUTOR.obj: TUTOR.C config.h global.h files.h mailbox.h socket.h ftp.h ax25.h session.h dirutil.h cmdparse.h usock.h pktdrvr.h
+U2J.obj: U2J.C
+UDP.obj: UDP.C global.h mbuf.h netuser.h iface.h udp.h ip.h internet.h icmp.h
+UDPCMD.obj: UDPCMD.C global.h mbuf.h netuser.h udp.h internet.h cmdparse.h commands.h
+UDPDUMP.obj: UDPDUMP.C global.h config.h mbuf.h netuser.h internet.h udp.h ip.h socket.h trace.h
+UDPHDR.obj: UDPHDR.C global.h config.h mbuf.h ip.h internet.h udp.h
+UNIX.obj: UNIX.C hardware.h timer.h proc.h unixtm.h socket.h
+UNIXASY.obj: UNIXASY.C global.h mbuf.h proc.h iface.h asy.h timer.h unixasy.h hardware.h devparam.h commands.h cmdparse.h
+UUDECODE.obj: UUDECODE.C
+UUENCODE.obj: UUENCODE.C
+VERSION.obj: VERSION.C config.h mbuf.h usock.h session.h files.h cmdparse.h commands.h
+VIEW.obj: VIEW.C global.h session.h tty.h commands.h socket.h
+WILDMAT.obj: WILDMAT.C global.h
+WPFIX.obj: WPFIX.C
+XMODEM.obj: XMODEM.C dirutil.h timer.h socket.h mailbox.h
+XSPAWNVE.obj: XSPAWNVE.C xspawnp.h
+XSPAWNVP.obj: XSPAWNVP.C xspawnp.h
+XSPWNVPE.obj: XSPWNVPE.C xspawnp.h
+FTPSERV.obj: FTPSERV.C global.h config.h mbuf.h socket.h ftp.h ftpserv.h proc.h dirutil.h files.h commands.h session.h md5.h smtp.h lzw.h
+CONFIG.obj: CONFIG.C global.h icmp.h hardware.h usock.h commands.h mailbox.h mailcli.h ax25mail.h nr4mail.h tipmail.h bootp.h daemon.h slhc.h rspf.h main.h gps.h rip.h trace.h h◊   ‚d¿IG.obj: CONFIG.C glo    Df¿™b¿  # switches:.h pr   äb¿¿b¿  ootp.h daemon.h slhc.h rspf.h main.h gps.h rip.h trace.h
+PC.obj: PC.C global.h config.h mbuf.h proc.h iface.h internet.h session.h tty.h socket.h smtp.h cmdparse.h dirutil.h pc.h xspawn.h
+TCPCMD.obj: TCPCMD.C global.h config.h timer.h mbuf.h netuser.h internet.h tcp.h commands.h socket.h
+DMSMGR.obj: DMSMGR.CPP dmsmgr.hpp
+TNOSDOS.obj: TNOSDOS.CPP vmsmgr.hpp config.h
+VMSMGR.obj: VMSMGR.CPP vmsmgr.hpp
+XMSMGR.obj: XMSMGR.CPP xmsmgr.hpp

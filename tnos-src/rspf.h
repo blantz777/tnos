@@ -128,6 +128,11 @@ extern char *Rrh_message;
 extern int Rspfownmode;
 extern unsigned short Rspfpingmax;
 
+#ifdef __GNUC__
+struct ip;			/* forward declarations */
+struct pseudo_header;
+#endif
+
 void rspfmain __ARGS((int v,void *v1,void *v2));
 void rspf_input __ARGS((struct iface *iface,struct ip *ip,struct mbuf *bp,int rxbroadcast));
 void rspfarpupcall __ARGS((int32 addr,int16 hardware,struct iface *iface));
@@ -142,5 +147,9 @@ struct mbuf *htonrrh __ARGS((struct rrh *rrh,struct mbuf *data,struct pseudo_hea
 struct mbuf *htonrspf __ARGS((struct rspfpacketh *pkth,struct mbuf *data));
 struct mbuf *htonrspfnode __ARGS((struct rspfnodeh *nodeh,struct mbuf *data));
 struct mbuf *htonrspflink __ARGS((struct rspflinkh *linkh,struct mbuf *data));
+/* #ifdef MONITOR
+void rspfnodedump __ARGS((FILE *fp,struct mbuf **bpp,int adjcnt,int mon));
+#else */
 void rspfnodedump __ARGS((FILE *fp,struct mbuf **bpp,int adjcnt));
+/* #endif */
 #endif

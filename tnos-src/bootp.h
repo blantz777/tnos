@@ -65,6 +65,10 @@ struct vend {
 extern int WantBootp;
 extern char bp_ascii[];
 
+#ifdef __GNUC__
+struct ip;			/* forward declaration */
+#endif
+
 void bootp_print_packet __ARGS((struct bootp *bp));
 int bootp_validPacket __ARGS((struct ip *ip,struct mbuf **bpp));
 

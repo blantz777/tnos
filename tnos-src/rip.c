@@ -35,12 +35,12 @@ struct udp_cb *Rip_cb;
 
 struct rip_refuse *Rip_refuse;
 
+void rip_shout __ARGS((void *p));
 static void rip_rx __ARGS((struct iface *iface,struct udp_cb *sock,int cnt));
 static void proc_rip __ARGS((struct iface *iface,int32 gateway,
 	struct rip_route *ep));
 static char *putheader __ARGS((char *cp,char command,char version));
 static char *putentry __ARGS((char *cp,int16 fam,int32 target,int32 metric));
-void rip_shout __ARGS((void *p));
 static void send_routes __ARGS((int32 dest,int16 port,int split,int trig,
 	int us));
 
@@ -62,11 +62,11 @@ void *p;
 /* Send the routing table. */
 static void
 send_routes(dest,port,split,trig,us)
-int32 dest;		/* IP destination address to send to */
+int32 dest;             /* IP destination address to send to */
 int16 port;
-int split;		/* Do split horizon? */
-int trig;		/* Send only triggered updates? */
-int us;			/* Include our address in update */
+int split;              /* Do split horizon? */
+int trig;               /* Send only triggered updates? */
+int us;                 /* Include our address in update */
 {
 	char *cp;
 	int i,bits,numroutes,maxroutes;
@@ -77,7 +77,7 @@ int us;			/* Include our address in update */
 	struct iface *iface;
 
 	if((rp = rt_lookup(dest)) == NULLROUTE)
-		return;	/* No route exists, can't do it */
+		return; /* No route exists, can't do it */
 	iface = rp->iface;
 
 	/* Compute maximum packet size and number of routes we can send */
@@ -98,15 +98,15 @@ int us;			/* Include our address in update */
 
        /* Emit route to ourselves, if requested */
        if(us){
-               cp = putentry(cp,RIP_IPFAM,iface->addr,0);
-               numroutes++;
+	       cp = putentry(cp,RIP_IPFAM,iface->addr,0);
+	       numroutes++;
        }
 
 	/* Emit default route, if appropriate */
 	if(R_default.iface != NULLIF && !(R_default.flags & RTPRIVATE)
 	 && (!trig || (R_default.flags & RTTRIG))){
 		if(!split || iface != R_default.iface){
-	 		cp = putentry(cp,RIP_IPFAM,0,R_default.metric);
+			cp = putentry(cp,RIP_IPFAM,0,R_default.metric);
 			numroutes++;
 		} else if(trig){
 			cp = putentry(cp,RIP_IPFAM,0,RIP_INFINITY);
@@ -131,10 +131,10 @@ int us;			/* Include our address in update */
 					cp = putheader(bp->data,RIPCMD_RESPONSE,RIPVERSION);
 				}
 				if(!split || iface != rp->iface){
-			 		cp = putentry(cp,RIP_IPFAM,rp->target,rp->metric);
+					cp = putentry(cp,RIP_IPFAM,rp->target,rp->metric);
 					numroutes++;
 				} else if(trig){
-			 		cp = putentry(cp,RIP_IPFAM,rp->target,RIP_INFINITY);
+					cp = putentry(cp,RIP_IPFAM,rp->target,RIP_INFINITY);
 					numroutes++;
 				}
 			}
@@ -201,7 +201,7 @@ int32 gateway;
 
 	for(rl = Rip_refuse; rl != NULLREF; rl = rl->next)
 		if(rl->target == gateway)
-			return 0;	/* Already in table */
+			return 0;       /* Already in table */
   
 
 	/* get a chunk of memory for the rip interface descriptor */
@@ -221,7 +221,7 @@ int32 gateway;
 /* drop a RIP target */
 int
 rip_drop(dest)
-int32	dest;
+int32   dest;
 {
 	register struct rip_list *rl;
 
@@ -360,7 +360,7 @@ int cnt;
 			printf("RIPCMD_RESPONSE from %s \n",inet_ntoa(fsock.address));
 
 		Rip_stat.response++;
-		(void)pull16(&bp);	/* remove one word of padding */
+		(void)pull16(&bp);      /* remove one word of padding */
 		while(len_p(bp) >= RIPROUTE){
 			pullentry(&entry,&bp);
 			proc_rip(iface,fsock.address,&entry);
@@ -419,16 +419,19 @@ int32 target;
 	int bits;
 
 	if(target == 0)
-		return 0;	/* Special case: 0.0.0.0 is the default route */
+		return 0;       /* Special case: 0.0.0.0 is the default route */
 
 	/* Check the host-part bytes of
 	 * the address to check for byte-wide zeros
 	 * which we'll consider to be subnet routes.
-	 * e.g.	44.80.0.0 will be considered to be equal to 44.80/16
+	 * e.g. 44.80.0.0 will be considered to be equal to 44.80/16
 	 * whereas 44.80.1.0 will be considered to be 44.80.1/24
 	 */
+#ifdef __GNUC__
+	bits = 0;		/* suppress warning */
+#endif
 	switch (hibyte(hiword(target)) >> 6) {
-	case 3:	/* Class C address */
+	case 3: /* Class C address */
 		/*is it a host address ? i.e. are there any 1's in the
 		 * host part ?
 		 */
@@ -445,8 +448,8 @@ int32 target;
 		else
 			bits = 16;
 		break;
-        case 0:	  /* Class A address */
-        case 1:
+	case 0:   /* Class A address */
+	case 1:
 		if(target & 0xff)
 			bits = 32;
 		else if(target & 0xff00)
@@ -470,7 +473,7 @@ register struct rip_route *ep;
 	unsigned int bits;
 	register struct route *rp;
 	struct rip_list *rl;
-	int add = 0;	/* action flags */
+	int add = 0;    /* action flags */
 	int drop = 0;
 	int trigger = 0;
 
@@ -530,7 +533,7 @@ register struct rip_route *ep;
 				 inet_ntoa(ep->target),rp->metric,ep->metric);
 			}
 			if(ep->metric == RIP_INFINITY)
-				rt_timeout(rp);	/* Enter hold-down timeout */
+				rt_timeout(rp); /* Enter hold-down timeout */
 			else
 				rp->metric = ep->metric;
 			trigger++;

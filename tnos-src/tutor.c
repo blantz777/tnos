@@ -1,7 +1,9 @@
 #ifndef STANDALONE
 #include <stdio.h>
+#ifdef MSDOS
 #include <dir.h>
 #include <dos.h>
+#endif
 #include <string.h>
 #include <time.h>
 #include "config.h"
@@ -16,6 +18,7 @@
 #include "cmdparse.h"
 #include "usock.h"
 #include "pktdrvr.h"
+#include "commands.h"
 #endif
 
 #ifdef TUTOR
@@ -28,18 +31,26 @@ static struct world	{
 	char ipconnect;
 	char *subdir;
 	char *call;
+	long starttime;
+	int  ischild;
 #ifndef STANDALONE
 	struct mbx *m;
 #endif
 	FILE *fp;
+	FILE *out;
 	char *Tutors[100];
 	int maxselect;
 	char *variables[10];
-	int indexes[10];
+	long indexes[10];
+#ifdef old
 	int socket[10];
+#else
+	int *socket;
+#endif
 	int user;
 	int whichsocket;
 	int background;
+	int goback;
 	char Error[80];
 };
 
@@ -50,6 +61,43 @@ extern char Tcall[AXALEN], Icall[AXALEN], Ncall[AXALEN];
 extern int rdaemon __ARGS((FILE *data,char *from, char *to, char *msg, char msgtype, int mode));
 #endif
 #endif
+
+extern int colorchange __ARGS((register char *input, register char *last));
+extern int colorprintf __ARGS((char *escapeflag, char usecolor, unsigned char *str));
+extern void colorfile __ARGS((char *filenm, char *last));
+extern int sockblock __ARGS((int s, int value));
+extern void parseheader __ARGS((FILE *fp,char *from, char *subject, char *buf,long *startat));
+
+static void mycolorchange __ARGS((struct world *here,char *input, char *last));
+static void mytprintf __ARGS((struct world *here,unsigned char *str));
+char *skipwhite __ARGS((char *cp));
+char *skipnonwhite __ARGS((char *cp));
+#ifdef TUTOR
+#ifndef STANDALONE
+static void mygets __ARGS((char *buf,int size,struct world *here));
+#else
+void mygets __ARGS((char *buf, int size, struct world *here));
+#endif
+static char *nextarg __ARGS((char *cp,long *i));
+static char *nextnum __ARGS((char *cp,int defval,struct world *here,long *i));
+static long getnum __ARGS((char *cp,int defval,struct world *here));
+static int scriptconn __ARGS((int argc,char *argv[],void *p));
+static char *getnext __ARGS((char *cp, char **put,struct world *here));
+static void process __ARGS((struct world *here));
+static void buildmenu __ARGS((struct world *here));
+#ifndef STANDALONE
+void tutorserv __ARGS((char *call,struct mbx *m,int mode, int color, int ip));
+#else
+void tutorserv __ARGS((char *call,int mode, int color, int ip));
+#endif
+int scriptcmd __ARGS((struct world *inherited,FILE *fp,char *name));
+int doscript __ARGS((int argc,char *argv[],void *p));
+#ifndef STANDALONE
+int dombscript __ARGS((int argc,char *argv[],void *p));
+int proxy __ARGS((FILE *fp,char *from));
+void mbscripthook __ARGS((struct mbx *m,char *hookfile));
+#endif
+#endif /* TUTOR */
 
 
 static void
@@ -99,13 +147,86 @@ char *cp;
 
 #ifdef TUTOR
 #ifndef STANDALONE
+#if 1
+int
+tutor_recvline(s, buf, size)
+int s;
+char *buf;
+unsigned size;
+{
+char *origbuf = buf;
+int c, cnt = 0, opt, cl;
+
+	usflush(Curproc->output);
+	while((c = recvchar(s)) != EOF){
+		pwait(NULL);
+		if(c == IAC){		/* Telnet command escape */
+			if((c = recvchar(s)) == EOF)
+				break;
+			if(c >= 250 && c < 255 && (opt = recvchar(s)) != EOF){
+			    switch(c){
+				case SB:
+					opt=recvchar(s);
+					if(opt==EOF)	break;
+					cl=opt;
+					c=recvchar(s);
+					while((c!=EOF) && !(cl==IAC && c==SE)){
+						cl=c;
+						c=recvchar(s);
+					}
+					break;
+				case WILL:
+					if(opt==TN_LINEMODE){
+						tprintf("%c%c%c",IAC,DO,opt);
+						tprintf("%c%c%c%c%c%c%c",IAC,SB,TN_LINEMODE,1,1,IAC,SE);
+					}
+					else	{
+						tprintf("%c%c%c",IAC,DONT,opt);
+					}
+					break;
+				case WONT:
+					tprintf("%c%c%c",IAC,DONT,opt);
+					break;
+				case DO:
+					tprintf("%c%c%c",IAC,WONT,opt);
+					break;
+				case DONT:
+					tprintf("%c%c%c",IAC,WONT,opt);
+			    }
+			    usflush(Curproc->output);
+			    pwait(NULL);
+			    continue;
+			}
+			if(c != IAC && (c = recvchar(s)) == EOF)
+				break;
+		}
+		*buf++ = c;
+		++cnt;
+		if(c == '\n')
+			break;
+	        if(cnt == (size - 1))	{
+        		cnt = -2;
+			break;
+		}
+		/* the following is a special case HACK for telnet logins */
+		if (!strncmp (origbuf, "login: ", 7) || !strncmp (origbuf, "Password: ", 10))
+			break;
+	}
+	if(c == EOF && cnt == 0)
+		return -1;
+	*buf = '\0';
+    return cnt;
+}
+#endif
+
+
+
 static void
 mygets (buf, size, here)
 char *buf;
 int size;
 struct world *here;
 {
-	
 	if ((here->background && !here->whichsocket) || here->user < 0)	{
 		buf[0] = 0;
 		return;
@@ -116,28 +237,32 @@ struct world *here;
 	if (here->m != NULLMBX)
 		start_timer(&here->m->tdisc);
 #endif
-	if((size = recvline (here->user ? here->user : Curproc->input, buf, size)) <= 0)	{
+
+
+#if 1
+	if((size = tutor_recvline (here->user ? here->user : Curproc->input, buf, (unsigned)size)) < 0)	{
+#else
+	if((size = recvline (here->user ? here->user : Curproc->input, buf, (unsigned)size)) <= 0)	{
+#endif
 		if (here->user > 0)	{
-			here->socket[here->whichsocket] = here->user == -1;
+			here->socket[here->whichsocket] = here->user = -1;
 			Curproc->output = here->socket[0];
 		}
 		buf[0] = 0;
 	}
 	rip (buf);
 }
-#else
-void mygets (char *buf, int size, struct world *here);
-#endif
+#endif /* STANDALONE */
 
 
 static char *
 nextarg (cp, i)
 char *cp;
-int *i;
+long *i;
 {
 	cp = skipnonwhite(cp);
 	cp = skipwhite (cp);
-	*i = atoi (cp);
+	*i = atol (cp);
 	return (cp);
 }
 
@@ -145,7 +270,8 @@ int *i;
 static char *
 nextnum (cp, defval, here, i)
 char *cp;
-int defval, *i;
+int defval;
+long *i;
 struct world *here;
 {
 	cp = skipnonwhite(cp);
@@ -155,13 +281,13 @@ struct world *here;
 }
 
 
-static int
+static long
 getnum (cp, defval, here)
 char *cp;
 int defval;
 struct world *here;
 {
-int l = defval;
+long l = defval;
 
 	switch (*cp)	{
 		case '~':	if (tolower (cp[1]) == 'i')	{
@@ -169,11 +295,11 @@ int l = defval;
 					break;
 				}
 				if (cp[1] >= '0' && cp[1] <= '9')	{
-					l = atoi (here->variables[cp[1] - '0']);
+					l = atol (here->variables[cp[1] - '0']);
 					break;
 				}
 		case 0:		break;
-		default:	l = atoi (cp);
+		default:	l = atol (cp);
 				break;
 	}
 	return l;
@@ -276,7 +402,12 @@ int ndigis, i, len;
 	}
 
 	sockmode(here->user,SOCK_ASCII);
+#if 1
+	sockblock(here->socket[0], SOCK_NOTXBLOCK);
+	if(connect(here->user,sp.p,SOCKSIZE) == -1) {
+#else
 	if(connect(here->user,sp.p,len) == -1) {
+#endif
 		sprintf (here->Error, "SCRIPT connect failed: %s errno %d",
 				sockerr(here->user),errno);
 		close_s(here->user);
@@ -319,6 +450,17 @@ time_t tm;
 		rip (cp);
 		cp[10] = cp[19] = 0;
 		switch (c)	{
+			case 'l':	/* elapsed time of script */
+					*put = malloc (20);
+					sprintf (*put, "%-ld", (tm - here->starttime));
+					break;
+			case 'p':	/* current data file position */
+					*put = malloc (20);
+					if (here->out)
+						sprintf (*put, "%-ld", ftell(here->out));
+					else
+						strcpy (*put, "-1");
+					break;
 			case 'c':	*put = strdup (here->call);
 					break;
 			case 'e':	*put = strdup (here->Error);
@@ -352,11 +494,14 @@ time_t tm;
 			case '6':
 			case '7':
 			case '8':
-			case '9':	*put = strdup (here->variables[c - '0']);
+			case '9':	if (here->variables[c - '0'])
+						*put = strdup (here->variables[c - '0']);
+					else
+						*put = strdup ("");
 					break;
 			case 'i':	if (retval[1] >= '0' &&  retval[1] <= '9')	{
 						*put = malloc (20);
-						sprintf (*put, "%-d", here->indexes[*(++retval) - '0']);
+						sprintf (*put, "%-ld", here->indexes[*(++retval) - '0']);
 						break;
 					}
 					/* else fall through */
@@ -373,23 +518,37 @@ static void
 process (here)
 struct world *here;
 {
-FILE *out = NULLFILE, *fp;
-int done = 0, skipping = 0, i, j, k, l, disconexit = 1;
+FILE *fp;
+int done = 0, skipping = 0, k, disconexit = 1;
+long j, i, l;
 char buf[256], c, *cp, lastresponse = 'y', *label = 0;
 char *put;
 long pos;
 
-	for (k = 0; k < 10; k++)	{
-		here->variables[k] = 0;
-		here->indexes[k] = 1;
-		here->socket[k] = 0;
+	time (&here->starttime);
+	if (!here->ischild)	{
+#if 0
+		for (k = 0; k < 10; k++)	{
+			here->variables[k] = 0;
+			here->indexes[k] = 1;
+			here->socket[k] = 0;
+		}
+#endif
+	} else	{
+		here->user = 0;
+		disconexit = 0;
 	}
-	here->user = here->socket[0] = Curproc->output;
+
+	here->socket[0] = Curproc->output;
+#if 0
 	if (here->user)		{	/* inherited a socket from a parent script! */
 		Curproc->output = here->socket[1] = here->user;
 		here->whichsocket = 1;
+
+		Curproc->output = here->socket[here->whichsocket];
 		disconexit = 0;
 	}
+#endif
 
 	while (!done && fgets (buf, 256, here->fp))	{
 #ifdef MBXTDISC
@@ -398,7 +557,7 @@ long pos;
 			start_timer(&here->m->tdisc);
 #endif
 		pwait (NULL);
-		if (buf[0] != '~' || buf[1] == '~')	{
+		if (buf[0] != '~' || ((buf[1] == '~') || isdigit(buf[1])))	{
 			if (!skipping)	{
 				cp = buf;
 				while (*cp)	{
@@ -424,7 +583,13 @@ long pos;
 					cp = skipwhite (cp);
 					c = *cp++;
 					cp = skipwhite (cp);
-					l = getnum (cp, 1, here);
+					if (!strnicmp (cp, "~p", 2))	{
+						if (here->out)
+							l = ftell (here->out);
+						else
+							l = -1;
+					} else
+						l = getnum (cp, 1, here);
 					switch (c)	{
 						case '=':	/* assign */
 								here->indexes[k] = l;
@@ -462,7 +627,7 @@ another:		case 'y':	/* on yes, goto label */
 					}
 					break;
 			case 'b':	/* output 'n' blank lines */
-					k = getnum (cp, 0, here);
+					k = (int) getnum (cp, 0, here);
 					if (!k)
 						k = 1;
 					while (k--)
@@ -498,7 +663,7 @@ another:		case 'y':	/* on yes, goto label */
 							c = lastresponse = (stricmp (here->variables[l], here->variables[k])) ? 'n' : 'y';
 						else	{
 							cp = nextnum (cp, 0, here, &j);
-							c = lastresponse = (strnicmp (here->variables[l], here->variables[k], j)) ? 'n' : 'y';
+							c = lastresponse = (strnicmp (here->variables[l], here->variables[k], (unsigned)j)) ? 'n' : 'y';
 						}
 						cp = skipnonwhite (cp);
 						cp = skipwhite (cp);
@@ -533,12 +698,12 @@ another:		case 'y':	/* on yes, goto label */
 						l = strlen (here->variables[j]) - i;
 					l++;	/* allow room for zero byte */
 					free (here->variables[k]);
-					here->variables[k] = malloc (l);
-					strncpy (here->variables[k], &here->variables[j][i], l);
+					here->variables[k] = malloc ((unsigned)l);
+					strncpy (here->variables[k], &here->variables[j][i], (unsigned)l);
 					here->variables[k][l - 1] = 0;
 					break;
 			case 't':	/* truncate a variable string */
-					cp = nextarg (cp, &j);
+					cp = nextnum (cp, 0, here, &j);
 					if (strlen (here->variables[k]) > j)
 						here->variables[k][j] = 0;
 					break;
@@ -547,6 +712,24 @@ another:		case 'y':	/* on yes, goto label */
 					here->indexes[j] = (here->variables[k]) ? strlen (here->variables[k]) : 0;
 					break;
 			case 'a':	/* assign a string to a variable */
+					/* or append if 'ap str1 str2' */
+					if ((cp == &buf[2]) && (tolower(*cp) == 'p'))	{
+						cp = skipwhite(++cp);
+						if (*cp)	{
+							k = *cp - '0';
+							cp = skipwhite(++cp);
+							if (*cp)	{
+								l = *cp - '0';
+								cp = malloc (strlen(here->variables[k]) + 
+									strlen(here->variables[l]) + 1);
+								strcpy (cp, here->variables[k]);
+								strcat (cp, here->variables[l]);
+								free (here->variables[k]);
+								here->variables[k] = cp;
+							}
+						}
+						break;
+					} /* else fall through */
 			case 'v':	/* prompt and place result in variable */
 					free (here->variables[k]);
 					cp++;
@@ -557,7 +740,7 @@ another:		case 'y':	/* on yes, goto label */
 						else
 							here->variables[k] = strdup(cp);
 					} else	{
-						if (cp)	{
+						if (*cp)	{
 							mytprintf (here, cp);
 							mytprintf (here, "\n");
 						}
@@ -601,18 +784,25 @@ another:		case 'y':	/* on yes, goto label */
 					break;
 						
 			case 'e':	/* is io file at end of file */
-					if (out != NULLFILE)	{
-						c = lastresponse = (feof (out)) ? 'y' : 'n';
+					if (here->out != NULLFILE)	{
+						c = lastresponse = (feof (here->out)) ? 'y' : 'n';
 						if (*cp && c == 'y')
 							goto another;
 					}
 					break;
 			case 's':	/* seek to start of io file */
-					if (out != NULLFILE)	{
-						if (tolower (*cp) == 'e')
-							fseek (out, 0L, 2);
-						else
-							rewind (out);
+					if (here->out != NULLFILE)	{
+						switch (tolower (*cp))	{
+							case 'e':	fseek (here->out, 0L, 2);
+									break;
+							case 'p':	cp = skipwhite(++cp);
+									if (*cp)	{
+										k = *cp - '0';
+										fseek (here->out, here->indexes[k], 0);
+										break;
+									} /* else, fall through */
+							default:	rewind (here->out);
+						}
 					}
 					break;
 			case 'u':	/* upload a text file */
@@ -627,25 +817,27 @@ another:		case 'y':	/* on yes, goto label */
 					break;
 			case 'o':	/* open an old io file */
 			case 'f':	/* create a new io file */
-					if (out != NULLFILE)
-						fclose (out);
-					out = NULLFILE;
-					out = fopen (cp, (c == 'f') ? CREATE_TEXT : UPDATE_TEXT);
-					lastresponse = (out == NULLFILE) ? 'n' : 'y';
+					if (here->out != NULLFILE)
+						fclose (here->out);
+					here->out = NULLFILE;
+					if(*cp == '~' && isdigit(cp[1]))
+						cp = here->variables[cp[1] - '0'];
+					here->out = fopen (cp, (c == 'f') ? CREATE_TEXT : UPDATE_TEXT);
+					lastresponse = (here->out == NULLFILE) ? 'n' : 'y';
 					break;
 			case 'w':	/* write a textline to the io file */
-					if (out != NULLFILE)
+					if (here->out != NULLFILE)
 						while (*cp)	{
 							cp = getnext (cp, &put, here);
-							fprintf (out, put);
-							free (put);
+							fprintf (here->out, put);
+ 							free (put);
 							cp++;
 						}
 					break;
 			case 'r':	/* read a line from io file in var */
-					if (out != NULLFILE)	{
+					if (here->out != NULLFILE)	{
 						free (here->variables[k]);
-						fgets (buf, 256, out);
+						fgets (buf, 256, here->out);
 						rip (buf);
 						here->variables[k] = strdup(buf);
 					}
@@ -681,16 +873,24 @@ another:		case 'y':	/* on yes, goto label */
 					break;
 			case '$':	{
 					char *args[2];
+					int lastback;
 
+						lastback = here->goback;
+						here->goback = 0;
+						if (*cp == '$')	{
+							here->goback = 1;
+							cp = skipwhite (++cp);
+						}
 						args[1] = cp;
 						if(access(cp,4))
 							lastresponse = 'n';
 						else	{
 							Curproc->output = here->socket[0];
-							doscript (0, args, here->user);
+							doscript (0, args, here);
 							lastresponse = 'y';
-							Curproc->output = here->user;
+							Curproc->output = here->socket[0];
 						}
+						here->goback = lastback;
 					}
 					break;
 			case ')':	lastresponse = 'n';
@@ -739,18 +939,25 @@ another:		case 'y':	/* on yes, goto label */
 			default:	break;
 		}
 	}
-	if (out != NULLFILE)
-		fclose (out);
+	if (here->out != NULLFILE)	{
+		fclose (here->out);
+		here->out = NULLFILE;
+	}
 	free (label);
-	Curproc->output = here->socket[0];
+/*	Curproc->output = here->socket[0]; */
 	for (k = 0; k < 10; k++)	{
-		free (here->variables[k]);
+		if (here->variables[k])
+			if (!here->ischild || k < 5)
+				free (here->variables[k]);
+#if 1
 		if (disconexit && k && here->socket[k] > 0)	{	/* free connected streams */
 			if(socklen(here->socket[k],0)) /* discard any remaining input */
 				recv_mbuf(here->socket[k],NULL,0,NULLCHAR,0);
 			shutdown(here->socket[k],1);
 			close_s (here->socket[k]);
+			here->socket[k] = 0;
 		}
+#endif
 	}
 	here->user = 0;	
 	here->whichsocket = 0;
@@ -804,7 +1011,7 @@ struct ffblk ff;
 					cp = skipwhite(skipnonwhite(skipwhite (++cp)));
 				here->Tutors[here->maxselect++] = strdup (ff.ff_name);
 				mycolorchange (here, "05", here->last);
-				tprintf ("    %2d", here->maxselect, cp);
+				tprintf ("    %2d", here->maxselect);
 				mycolorchange (here, "07", here->last);
 				tprintf (" -  %s", cp);
 				}
@@ -849,8 +1056,11 @@ char tmp[AXBUF];
 	here.color = color;
 	here.ipconnect = ip;
 	here.inescape = 0;
+	here.ischild = 0;
 	here.Error[0] = 0;
+	here.out = NULLFILE;
 	here.whichsocket = here.background = 0;
+	here.socket = calloc (10, sizeof(int));
 	here.user = here.socket[0] = Curproc->output;
 	if (m && color)
 		memcpy (here.last, m->colorset, 2);
@@ -916,7 +1126,7 @@ char tmp[AXBUF];
 			selection[k++] = '/';
 			selection[k] = 0;
 			k += (here.subdir) ? strlen(here.subdir) : 0;
-			cp = malloc (++k);
+			cp = malloc ((unsigned)++k);
 			*cp = 0;
 			if (here.subdir)
 				strcpy (cp, here.subdir);
@@ -925,6 +1135,11 @@ char tmp[AXBUF];
 			here.subdir = cp;
 		} else	{
 			rewind (here.fp);
+			for (k = 0; k < 10; k++)	{
+				here.variables[k] = NULLCHAR;
+				here.indexes[k] = 0;
+ 				here.socket[k] = 0;
+			}
 			process (&here);
 		}
 		fclose (here.fp);
@@ -953,6 +1168,7 @@ char tmp[AXBUF];
 	tputc ('\n');
 	usflush(Curproc->output);
 	sockblock(Curproc->output,SOCK_BLOCK);
+	free (here.socket);
 	Tutored--;
 #endif
 }
@@ -960,42 +1176,113 @@ char tmp[AXBUF];
 
 extern char NoRead[];
 static short scriptmode = 0;
-
+static struct mbx *MbxCalling = NULLMBX;
+static short numCalling = 0;
+static char **argsCalling;
+static short proxyServer = 0;
 
 int
 scriptcmd(inherited,fp,name)
-int inherited;	/* non-zero, inherited socket # */
+struct world *inherited;	/* non-zero, inherited world */
 FILE *fp;
 char *name;
 {
-struct session *sp;
-int usesession = 0;
+struct session *sp = NULLSESSION;
+int usesession = 0, k;
 struct world here;
 
 	/* Use a session if this comes from console - WG7J*/
 	if(!scriptmode && Curproc->input == Command->input) {
 		usesession = 1;
-		if((sp = newsession(name,SCRIPT,0)) == NULLSESSION)
+		if((sp = newsession(name,SCRIPT,0)) == NULLSESSION)	{
 			return 1;
+		}
 	}
 
+	here.background = scriptmode;
+	if (!inherited || inherited == -1)	{
+		here.ischild = 0;
+		here.user = 0;
+		here.whichsocket = 0;
+		here.ipconnect = 1;
+		here.goback = 0;
+		here.socket = calloc (10, sizeof(int));
+#ifndef STANDALONE
+		if (inherited == -1)	{
+			here.m = MbxCalling;
+			if (here.m)
+				here.call = here.m->name;
+			else
+				here.call = "NoName";
+			MbxCalling = NULLMBX;
+		} else	{
+			here.m = NULLMBX;
+#endif
+			here.call = "NoName";
+#ifndef STANDALONE
+		}
+#endif
+		for (k = 0; k < 10; k++)	{
+			here.indexes[k] = 0;
+			here.variables[k] = NULLCHAR;
+		}
+		if (inherited == -1)	{
+			for (k = 0; k < numCalling; k++)
+				here.variables[k] = strdup (argsCalling[k]);
+			here.indexes[0] = numCalling;
+			inherited = 0;
+			if (proxyServer)
+				here.goback = proxyServer;
+			proxyServer = 0;
+		}
+	} else	{
+		here.ischild = 1;
+		here.user = inherited->user;
+		here.whichsocket = inherited->whichsocket;
+		here.ipconnect = inherited->ipconnect;
+		here.goback = inherited->goback;
+		here.socket = inherited->socket;
+		here.call = inherited->call;
+		if (inherited->background)
+			here.background = inherited->background;
+#ifndef STANDALONE
+		here.m = inherited->m;
+#endif
+		for (k = 0; k < 10; k++)	{
+			here.indexes[k] = inherited->indexes[k];
+			if (inherited->variables[k])
+				here.variables[k] = strdup(inherited->variables[k]);
+			else
+				here.variables[k] = NULLCHAR;
+		}
+	}
 	here.fp = fp;
 	here.mode = 0;
 	here.maxselect = 0;
-	here.call = "NoName";
-	here.m = NULLMBX;
 	here.subdir = NULLCHAR;
 	here.color = 0;
-	here.ipconnect = 1;
+	here.out = NULLFILE;
 	here.inescape = 0;
 	here.last[0] = 0;
 	here.Error[0] = 0;
-	here.whichsocket = 0;
-	here.user = inherited;
-	here.background = scriptmode;
 	process (&here);
 	fclose(here.fp);
-
+	if (inherited)	{
+		for (k = 5; k < 10; k++)	{
+			if (!here.goback)	{
+				if (inherited->variables[k])
+					free (inherited->variables[k]);
+				inherited->variables[k] = NULLCHAR;
+				if (here.variables[k])
+					inherited->variables[k] = here.variables[k];
+				inherited->indexes[k] = here.indexes[k];
+			} else
+				free (here.variables[k]);
+		}
+		if (!here.goback)
+			inherited->whichsocket = here.whichsocket;
+	} else
+		free (here.socket);
 	if(usesession) {
 		keywait(NULLCHAR,1);
 		freesession(sp);
@@ -1012,6 +1299,7 @@ void *p;
 {
 FILE *fp;
 int oldin, oldout;
+int thisscriptmode;
 
 	{
 	char fname[256];
@@ -1022,17 +1310,19 @@ int oldin, oldout;
 		}
 	}
 
-	scriptmode = (argc > 2 && !strnicmp (argv[2], "back", 4)) ? 1 : 0;
+	scriptmode = (argc > 2 && !strnicmp (argv[2], "back", 4)) ? 1 :
+		 (!argc && ((struct world *)p)->goback) ? 1 : 0;
 	oldin = Curproc->input;
 	oldout = Curproc->output;
-	if (scriptmode)	
+	if (scriptmode)
 		Curproc->input = Curproc->output = -1;
-
-	if(scriptmode || Curproc->input == Command->input)
-		newproc("script",2048,(void (*)())scriptcmd,(argc) ? 0 : (int) p,(void *)fp,(void *)strdup(argv[1]),2);
-	else
-		scriptcmd((argc) ? 0: (int) p,fp,argv[1]);
-	if (scriptmode)	{
+	thisscriptmode = scriptmode;
+	if(scriptmode || Curproc->input == Command->input)	{
+		newproc("script",2048,(void (*)__ARGS((int,void *,void *)))scriptcmd,(argc > 1) ? 0 : (int) p,(void *)fp,(void *)strdup(argv[1]),2);
+	} else {
+		scriptcmd((argc > 1) ? 0: (struct world *) p,fp,argv[1]);
+	}
+	if (thisscriptmode)	{
 		Curproc->input = oldin;
 		Curproc->output = oldout;
 	}
@@ -1040,6 +1330,107 @@ int oldin, oldout;
 }
 
 
+#ifndef STANDALONE
+int
+dombscript
+(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+struct mbx *m;
+char *args[2], buffer[128];
+
+	m = (struct mbx *)p;
+	if (argc == 1)	{
+		/* listing of commands available */
+		DisplayFile (UCmdsHelp, m->user);
+		return 0;
+	}
+	sprintf (buffer, "%s/%s.cmd", UserCmds, argv[1]);
+	if(!access(buffer,4))	{
+		args[1] = buffer;
+		numCalling = argc - 2;
+		if (numCalling > 10)
+			numCalling = 10;
+		argsCalling = &argv[2];
+		MbxCalling = m;
+		doscript (1, args, (void *)-1);
+	} else	{
+		tprintf ("Unknown CMD: '%s'\n", argv[1]);
+		DisplayFile (UCmdsHelp, m->user);
+	}
+	return 0;
+}
+
+
+void
+mbscripthook(m, hookfile)
+struct mbx *m;
+char *hookfile;
+{
+char *args[2], buffer[128];
+char *args2[2];
+
+	sprintf (buffer, "%s/%s", UserCmds, hookfile);
+	if(!access(buffer,4))	{
+		args[1] = buffer;
+		numCalling = 1;
+		args2[0] = m->line;
+		argsCalling = &args2[0];
+		MbxCalling = m;
+		doscript (1, args, (void *)-1);
+	}
+}
+
+
+int
+proxy (fp, from)
+FILE *fp;
+char *from;
+{
+char buf[512], subject[256], realfrom[128], *cp;
+long startat;
+FILE *out;
+char *args[2];
+int oldin, oldout;
+
+	parseheader (fp, realfrom, subject, buf, &startat);
+	cp = strchr(realfrom, '@');
+	if (cp)
+		*cp = 0;
+	sprintf (buf, "%s/proxy.tmp", Spool);
+	out = fopen (buf, "w");
+	fprintf (out, "[%s]\n", realfrom);
+	fseek(fp, startat, SEEK_SET);
+	while(fgets(buf,512,fp) != NULLCHAR)
+		fputs (buf, out);
+	fclose (out);
+	numCalling = 1;
+	argsCalling = args;
+	args[0] = "import";
+
+	sprintf(buf,"%s/proxy.cmd", UserCmds);
+	if((out = fopen(buf,READ_TEXT)) == NULLFILE)
+		return 1;
+
+	oldin = Curproc->input;
+	oldout = Curproc->output;
+	Curproc->input = Curproc->output = -1;
+	scriptmode = 1;
+	proxyServer = 1;
+
+#if 0
+	newproc("script",2048,(void (*)__ARGS((int,void *,void *)))scriptcmd,(int)-1,(void *)out,(void *)strdup("Proxy"),2);
+#else
+	scriptcmd((struct world *)-1,out,"Proxy");
+#endif
+	Curproc->input = oldin;
+	Curproc->output = oldout;
+	return 1;
+}
+
+#endif
 
 
 #endif

@@ -84,7 +84,7 @@ void *p;
 	int16 x = Hopquery;
 	r = setshort(&x,"# queries each attempt",argc,argv);
 	if ((x <= 0)||(x > HOPMAXQUERY)) {
-		printf("Must be  0 < x <= %d\n",HOPMAXQUERY);
+		tprintf("Must be  0 < x <= %d\n",HOPMAXQUERY);
 		return 0;
 	} else {
 		Hopquery = x;
@@ -113,7 +113,7 @@ void *p;
 	int16 x = Hopmaxttl;
 	r = setshort(&x,"Max attempts to reach host",argc,argv);
 	if ((x <= 0)||(x > 255)) {
-		printf("Must be  0 < x <= 255\n");
+		tprintf("Must be  0 < x <= 255\n");
 		return 0;
 	} else {
 		Hopmaxttl = x;
@@ -131,7 +131,7 @@ void *p;
 	int16 x = Hopmaxwait;
 	r = setshort(&x,"# secs to wait for reply to query",argc,argv);
 	if (x <= 0) {
-		printf("Must be >= 0\n");
+		tprintf("Must be >= 0\n");
 		return 0;
 	} else {
 		Hopmaxwait = x;
@@ -165,7 +165,9 @@ void *p;
 	int c;
 	extern int optind;
 	char *hostname;
+#ifdef g1emmx
 	char *sname;			/* Used in resolve_a() call */
+#endif
 	int trans;			/* Save IP address translation state */
 	int save_trace;
 

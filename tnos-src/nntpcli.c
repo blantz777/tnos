@@ -373,6 +373,7 @@ void *tp, *v1;
 	char tbuf[NNTPMAXLEN], buf[NNTPMAXLEN], *cp, *lastdate = NULLCHAR;
 	if (nntptrace >= 3)
 		tprintf("NNTP daemon entered, target = %s\n",np->name);
+#ifndef UNIX
 	if(availmem() < Memthresh + 4000L){
 		if (nntptrace >= 2)
 			tprintf("NNTP daemon quit -- low memory\n");
@@ -380,6 +381,7 @@ void *tp, *v1;
 		start_timer(&np->nntpcli_t);
 		return;
 	}
+#endif
 
 	time(&t);	/* more portable than gettime() */
 	ltm = localtime(&t);

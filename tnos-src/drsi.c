@@ -1,3 +1,4 @@
+#ifdef MSDOS
 /*
  * Version with Stopwatches
  *
@@ -1101,3 +1102,5 @@ int32 val;
 	}
 	return -1;
 }
+
+#endif /* MSDOS */

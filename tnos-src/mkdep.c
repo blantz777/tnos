@@ -18,6 +18,11 @@ char *argv[];
 	char buf[512],*cp,*cp1;
 
 	for(i=1;i<argc;i++){
+		/* this is a SPECIFIC fix for ignoring MKNAME.C */
+		/* this is needed since there is a special compile
+		   flag needed for this file */
+		if (!stricmp ("mkname.c", argv[i]))
+			continue;
 		strcpy(buf,argv[i]);
 		if((cp = strchr(buf,'.')) == NULL)
 			continue;

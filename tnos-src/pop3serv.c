@@ -29,13 +29,16 @@
 #include <setjmp.h>
 #include "global.h"
 #include "mbuf.h"
-#include "cmdparse.h"
+#include "commands.h"
 #include "socket.h"
 #include "proc.h"
 #include "files.h"
 #include "mailbox.h"
 #include "bm.h"
 #include "smtp.h"
+#include "dirutil.h"
+
+#ifdef POP3SERVER
 
 /* ---------------- common server data structures ---------------- */
 /* POP message pointer element */
@@ -77,7 +80,9 @@ static char     count_rsp[]     = "+OK you have %d messages\n",
                 error_rsp[]     = "-ERR %s\n",
                 greeting_msg[]  = "+OK %s POP3 ready\n",
                 user_rsp[]      = "+OK user\n",
+#ifdef notdef
                 pass_rsp[]      = "+OK password\n",
+#endif
                 stat_rsp[]      = "+OK %d %ld\n",
                 list_single_rsp[]       = "+OK %d %d\n",
                 list_multi_rsp[]        = "+OK %d messages (%ld octets)\n",
@@ -94,6 +99,23 @@ static struct pop_scb *create_scb __ARGS((void));
 static void delete_scb __ARGS((struct pop_scb *scb));
 static void popserv __ARGS((int s,void *unused,void *p));
 static int poplogin __ARGS((char *pass,char *username));
+static void open_folder __ARGS((struct pop_scb *));
+static void stat_message __ARGS((struct pop_scb *));
+static void list_message __ARGS((struct pop_scb *));
+static void retr_message __ARGS((struct pop_scb *));
+static void dele_message __ARGS((struct pop_scb *));
+static void noop_message __ARGS((struct pop_scb *));
+static void last_message __ARGS((struct pop_scb *));
+static void rset_message __ARGS((struct pop_scb *));
+static void top_message __ARGS((struct pop_scb *));
+static void close_folder __ARGS((struct pop_scb *));
+static void state_error __ARGS((struct pop_scb *,char *));
+static void fatal_error __ARGS((struct pop_scb *,char *));
+static void do_cleanup __ARGS((struct pop_scb *));
+static int newmail __ARGS((struct pop_scb *));
+static struct pop_msg *goto_msg __ARGS((struct pop_scb *,int ));
+static void delete_msglist __ARGS((struct pop_msg *b_msg));
+extern void updateCtl __ARGS((char *who,struct let *info));
 
 static void pop_sm __ARGS((struct pop_scb *scb));
 
@@ -102,10 +124,14 @@ static int Spop = -1; /* prototype socket for service */
 
 /* Start up POP receiver service */
 int
+#ifdef PROTOTYPES
+pop3start(int argc,char **argv,void *p)
+#else
 pop3start(argc,argv,p)
 int argc;
 char *argv[];
 void *p;
+#endif
 {
 	return (installserver (argc, argv, &Spop, "POP3 listener", IPPORT_POP3,
 		"POP3 server", popserv, 2048, NULL));
@@ -114,10 +140,14 @@ void *p;
 /* Shutdown POP3 service (existing connections are allowed to finish) */
 
 int
+#ifdef PROTOTYPES
+pop3stop(int argc,char **argv,void *p)
+#else
 pop3stop(argc,argv,p)
 int argc;
 char *argv[];
 void *p;
+#endif
 {
 	return (deleteserver (&Spop));
 }
@@ -129,6 +159,7 @@ void *unused;
 void *p;
 {
         struct pop_scb *scb;
+	char *cp;
 
         sockowner(s,Curproc);           /* We own it now */
         log(s,"open POP3");
@@ -155,6 +186,11 @@ loop:   if ((scb->count = recvline(s,scb->buf,TLINELEN)) == -1){
         rip(scb->buf);
         if (strlen(scb->buf) == 0)      /* Ignore blank cmd lines */
                 goto loop;
+
+	/* Convert lower, and mixed case commands to UPPER case - Ashok */
+	for(cp = scb->buf;*cp != ' ' && *cp != '\0';cp++)
+	    *cp = toupper(*cp);
+
         pop_sm(scb);
         if (scb->state == DONE)
                 goto quit;
@@ -260,19 +296,6 @@ struct pop_scb *scb;
 {
         char password[40];
 
-        void state_error __ARGS((struct pop_scb *,char *));
-        void fatal_error __ARGS((struct pop_scb *,char *));
-        void open_folder __ARGS((struct pop_scb *));
-        void do_cleanup __ARGS((struct pop_scb *));
-        void stat_message __ARGS((struct pop_scb *));
-        void list_message __ARGS((struct pop_scb *));
-        void retr_message __ARGS((struct pop_scb *));
-        void dele_message __ARGS((struct pop_scb *));
-        void noop_message __ARGS((struct pop_scb *));
-        void last_message __ARGS((struct pop_scb *));
-        void rset_message __ARGS((struct pop_scb *));
-        void top_message __ARGS((struct pop_scb *));
-        void close_folder __ARGS((struct pop_scb *));
 
         if (scb == NULLSCB) /* be certain it is good -- wa6smn */
                 return;
@@ -346,8 +369,12 @@ struct pop_scb *scb;
 }
 
 static void
+#ifdef PROTOTYPES
+do_cleanup(struct pop_scb *scb)
+#else
 do_cleanup(scb)
 struct pop_scb *scb;
+#endif
 {
         void close_folder __ARGS((struct pop_scb *));
 
@@ -357,26 +384,38 @@ struct pop_scb *scb;
 }
 
 static void
+#ifdef PROTOTYPES
+state_error(struct pop_scb *scb,char *msg)
+#else
 state_error(scb,msg)
 struct pop_scb *scb;
 char *msg;
+#endif
 {
         (void) usprintf(scb->socket,error_rsp,msg);
         /* scb->state = DONE; */  /* Don't automatically hang up */
 }
 
 static void
+#ifdef PROTOTYPES
+fatal_error(struct pop_scb *scb,char *msg)
+#else
 fatal_error(scb,msg)
 struct pop_scb *scb;
 char *msg;
+#endif
 {
         (void) usprintf(scb->socket,error_rsp,msg);
         scb->state = DONE;
 }
 
 static void
+#ifdef PROTOTYPES
+close_folder(struct pop_scb *scb)
+#else
 close_folder(scb)
 struct pop_scb *scb;
+#endif
 {
         char folder_pathname[64];
         char line[TLINELEN+1];
@@ -384,11 +423,10 @@ struct pop_scb *scb;
         int deleted = FALSE;
         int msg_no = 0;
         struct pop_msg *msg;
-        int newmail __ARGS((struct pop_scb *));
         void state_error __ARGS((struct pop_scb *,char *));
         void fatal_error __ARGS((struct pop_scb *,char *));
 	char *cp;
-	int firstIDline = 0, nextisBID = 0, k;
+	int firstIDline = 0, nextisBID = 0;
 	int lines = 0;
 	long last;
 	struct let lt;
@@ -439,7 +477,7 @@ struct pop_scb *scb;
 
         rewind(scb->wf);
 
-	sprintf(line,"%s/CONTROL/%s.ctl",Mailspool,scb->username);
+	sprintf(line,"%s/control/%s.ctl",Mailspool,scb->username);
 	remove (line);
 	lt.start = last = 0;
 
@@ -498,14 +536,18 @@ struct pop_scb *scb;
 }
 
 static void
+#ifdef PROTOTYPES
+open_folder(struct pop_scb *scb)
+#else
 open_folder(scb)
 struct pop_scb *scb;
+#endif
 {
         char folder_pathname[64];
         char line[TLINELEN];
         long pos;
         FILE *fd;
-        FILE *tmpfile();
+	FILE *tmpfile __ARGS((void));
         struct stat folder_stat;
         struct pop_msg *msg;
 
@@ -581,8 +623,12 @@ struct pop_scb *scb;
 }
 
 static void
+#ifdef PROTOTYPES
+stat_message(struct pop_scb *scb)
+#else
 stat_message(scb)
 struct pop_scb *scb;
+#endif
 {
         long total=0;
         int count=0;
@@ -600,13 +646,16 @@ struct pop_scb *scb;
 }
 
 static void
+#ifdef PROTOTYPES
+list_message(struct pop_scb *scb)
+#else
 list_message(scb)
 struct pop_scb *scb;
+#endif
 {
         struct pop_msg *msg;
         int msg_no=0;
         long total=0;
-        struct pop_msg *goto_msg __ARGS((struct pop_scb *,int ));
 
         if (scb == NULLSCB) /* check for null -- wa6smn */
                 return;
@@ -641,8 +690,12 @@ struct pop_scb *scb;
 }
 
 static void
+#ifdef PROTOTYPES
+retr_message(struct pop_scb *scb)
+#else
 retr_message(scb)
 struct pop_scb *scb;
+#endif
 {
         char line[TLINELEN];
         long cnt;
@@ -684,22 +737,34 @@ struct pop_scb *scb;
 }
 
 static void
+#ifdef PROTOTYPES
+noop_message(struct pop_scb *scb)
+#else
 noop_message(scb)
 struct pop_scb *scb;
+#endif
 {
                 (void) usprintf(scb->socket,noop_rsp);
 }
 
 static void
+#ifdef PROTOTYPES
+last_message(struct pop_scb *scb)
+#else
 last_message(scb)
 struct pop_scb *scb;
+#endif
 {
         (void) usprintf(scb->socket,last_rsp,scb->high_num);
 }
 
 static void
+#ifdef PROTOTYPES
+rset_message(struct pop_scb *scb)
+#else
 rset_message(scb)
 struct pop_scb *scb;
+#endif
 {
         struct pop_msg *msg;
         long total=0;
@@ -714,8 +779,12 @@ struct pop_scb *scb;
 }
 
 static void
+#ifdef PROTOTYPES
+top_message(struct pop_scb *scb)
+#else
 top_message(scb)
 struct pop_scb *scb;
+#endif
 {
         char *ptr;
         char line[TLINELEN];
@@ -778,7 +847,7 @@ char *pass;
 char *username;
 {
         char buf[80];
-        char *cp;
+        char *cp = NULLCHAR;
         char *cp1;
         FILE *fp;
 
@@ -825,8 +894,12 @@ char *username;
 }
 
 static void
+#ifdef PROTOTYPES
+dele_message(struct pop_scb *scb)
+#else
 dele_message(scb)
 struct pop_scb *scb;
+#endif
 {
         struct pop_msg *msg;
         int msg_no;
@@ -856,8 +929,12 @@ struct pop_scb *scb;
 }
 
 static int
+#ifdef PROTOTYPES
+newmail(struct pop_scb *scb)
+#else
 newmail(scb)
 struct pop_scb *scb;
+#endif
 {
         char folder_pathname[64];
         struct stat folder_stat;
@@ -888,3 +965,4 @@ int msg_no;
 }
 
 
+#endif

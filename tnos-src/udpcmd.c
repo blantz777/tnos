@@ -2,7 +2,9 @@
  * Copyright 1991 Phil Karn, KA9Q
  */
 #include <stdio.h>
+#ifdef MSDOS
 #include <dos.h>
+#endif
 #include "global.h"
 #include "mbuf.h"
 #include "netuser.h"
@@ -31,9 +33,15 @@ struct udp_cb *udp;
 int n;
 {
 	if(n == 0)
+#ifdef UNIX
         tprintf("&UCB Rcv-Q  Local socket\n");
 
-	return tprintf("%4.4x%6u  %s\n",FP_SEG(udp),udp->rcvcnt,pinet(&udp->socket));
+    return tprintf("%8.8lx%6u  %s\n",FP_SEG(udp),udp->rcvcnt,pinet(&udp->socket));
+#else
+        tprintf("&UCB Rcv-Q  Local socket\n");
+
+    return tprintf("%4.4x%6u  %s\n",FP_SEG(udp),udp->rcvcnt,pinet(&udp->socket));
+#endif
 }
 
 /* Dump UDP statistics and control blocks */
@@ -57,7 +65,7 @@ void *p;
 	if((i % 2) == 0)
 		tprintf("\n");
 
-	tprintf("&UCB Rcv-Q  Local socket\n");
+    tprintf("&UCB Rcv-Q  Local socket\n");
 	for(udp = Udps;udp != NULLUDP; udp = udp->next){
 		if(st_udp(udp,1) == EOF)
 			return 0;

@@ -21,4 +21,5 @@
 +devparam.obj &
 +getline.obj &
 +md5.obj &
-+view.obj
++view.obj &
++pool.obj

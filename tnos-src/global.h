@@ -1,6 +1,21 @@
 #ifndef _GLOBAL_H
 #define	_GLOBAL_H
 
+#if defined(__cplusplus) || defined(__STDC__)
+#define PROTOTYPES 1
+#endif
+
+#ifdef __cplusplus
+#define private j_private
+#define public j_public
+#define protected j_protected
+#define class j_class
+#define virtual j_virtual
+#define new j_new
+#define delete j_delete
+#define friend j_friend
+#endif
+
 /* Global definitions used by every source file.
  * Some may be compiler dependent.
  */
@@ -13,6 +28,33 @@
 #define	ANSIPROTO	1
 #endif
 
+#ifdef UNIX
+#define O_BINARY 0
+#define cdecl
+#define _Cdecl
+#define far
+#define _FAR
+#define near
+#define _NEAR
+#endif
+
+/* Distinguish between Turbo C 2.0, and TC++ v1.0 and Borland C++ 2.0,3.0,3.1 */
+#if defined(__TURBOC__) && __TURBOC__ >= 0x0295 && __TURBOC__ < 0x0300
+#define __BORLANDC__ 0x0100     /* Pretend we're Borland C */
+/* Turbo C++ 1.0x is confused about some structures whose addresses are
+	passed as arguments.  We kludge something here to fix it...wa7tas
+	We use "-stu" to ignore the Warning: Undefined structure 'xxx' messages.
+*/
+#pragma warn -stu
+extern struct ax25_cb;
+extern struct iface;
+extern struct ip;
+extern struct mbx;
+extern struct mbuf;
+extern struct nr4cb;
+extern struct session;
+#endif
+
 /* Distinguish between Turbo C 2.0, and Borland C++ 2.0,3.0,3.1 */
 #if defined(__TURBOC__) && defined(__BORLANDC__)
 #define DFAR far
@@ -20,14 +62,19 @@
 #define DFAR
 #endif
 
-#ifndef	__ARGS
-#ifdef	ANSIPROTO
-#define	__ARGS(x)	x
+#ifndef __ARGS
+#ifdef  ANSIPROTO
+#define __ARGS(x)       x
+#ifdef __GNUC__
+#define __FARGS(x) x
 #else
-#define	__ARGS(x)	()
+#define __FARGS(x) ()
+#endif
+#else
+#define __ARGS(x)       ()
+#define __FARGS(x) ()
 #endif
 #endif
-
 
 #if	!defined(AMIGA) && (defined(LATTICE) || defined(MAC) || defined(__TURBOC__))
 /* These compilers require special open modes when reading binary files.
@@ -69,7 +116,11 @@ typedef unsigned short int16;	/* 16-bit unsigned integer */
 typedef unsigned char byte_t;	/*  8-bit unsigned integer */
 #define	uchar(x) ((unsigned char)(x))
 #define	MAXINT16 65535		/* Largest 16-bit integer */
-#define	MAXINT32 4294967295L	/* Largest 32-bit integer */
+#ifdef __GNUC__
+#define MAXINT32 4294967295UL    /* Largest 32-bit integer */
+#else
+#define MAXINT32 4294967295L    /* Largest 32-bit integer */
+#endif
 #define	NBBY	8		/* 8 bits/byte */
 
 #define	HASHMOD	7		/* Modulus used by hash_ip() function */
@@ -110,8 +161,13 @@ typedef unsigned char byte_t;	/*  8-bit unsigned integer */
 #define	NULLCHAR (char *)0	/* Null character pointer */
 #define	NULLCHARP (char **)0	/* Null character pointer pointer */
 #define	NULLINT	(int *)0	/* Null integer pointer */
-#define	NULLFP	 (int (*)())0	/* Null pointer to function returning int */
-#define	NULLVFP	 (void (*)())0	/* Null pointer to function returning void */
+#ifdef __GNUC__
+#define NULLFP(x)  (int (*)x)0
+#define NULLVFP(x) (void (*)x)0
+#else
+#define NULLFP(x)  (int (*)())0   /* Null pointer to function returning int */
+#define NULLVFP(x) (void (*)())0  /* Null pointer to function returning void */
+#endif
 #define	NULLVIFP (INTERRUPT (*)())0
 #define	NULLFILE (FILE *)0	/* Null file pointer */
 
@@ -159,6 +215,36 @@ typedef unsigned char byte_t;	/*  8-bit unsigned integer */
 #define	ESC	0x1b
 #define	DEL	0x7f
 
+#ifdef UNIX
+#ifdef BSD_RANDOM
+#define SRANDOM(n) srandom(n)
+#define RANDOM(n) ((int) (random() * (n)))
+#else
+#define SRANDOM(n) srand48(n)
+#define RANDOM(n) ((int) (drand48() * (n)))
+#endif
+#else
+#define RANDOM(n) random(n)
+#endif
+
+#ifdef UNIX
+/* !@#$%&* DOS quote-C-unquote dialects! ++bsa */
+#define strcmpi strcasecmp
+#define stricmp strcasecmp
+#define strncmpi strncasecmp
+#define strnicmp strncasecmp
+/* and work around a collision which is currently making me drop core... */
+#define tputs j_tputs
+int tputs __ARGS((unsigned char *s));
+/* some older systems lack strtoul(); we'll just have to hope this is okay */
+#ifdef NO_STRTOUL
+#define strtoul(s,cp,b) ((unsigned long) strtol((s),(cp),(b)))
+#endif
+/* minimal malloc checking is done, so intercept free() */
+#define free j_free
+void j_free __ARGS((void *));
+#endif
+
 /* string equality shorthand */
 #define STREQ(x,y) (strcmp(x,y) == 0)
 
@@ -174,11 +260,48 @@ typedef unsigned char byte_t;	/*  8-bit unsigned integer */
 #define	hinibble(x)	(((x) >> 4) & 0xf)
 #define	lonibble(x)	((x) & 0xf)
 
+#ifdef UNIX
+/* Unix doesn't need x86 cruft */
+#define MK_FP(seg,off) ((void *) (seg))
+#define FP_SEG(p) ((unsigned long) (p))
+#endif
+
 /* Various low-level and miscellaneous functions */
+#ifdef UNIX
+/* internal functions that must be hidden */
+#define alarm j_alarm
+#define mspause j_pause
+int j_pause __ARGS((int32 ms));
+#endif
+#if 0
+int tcmdprintf __ARGS((const char *, ...))
+#ifdef __GNUC__
+    __attribute__ ((format (printf, 1, 2)))
+#endif
+    ;
+#ifdef fileno
+int traceprintf __ARGS((FILE *,const char *,...))
+#ifdef __GNUC__
+    __attribute__ ((format (printf, 2, 3)))
+#endif
+    ;
+int tfprintf __ARGS ((FILE *,const char *,...))
+#ifdef __GNUC__
+    __attribute__ ((format (printf, 2, 3)))
+#endif
+    ;
+#endif
+#endif
+#ifndef UNIX
 unsigned long availmem __ARGS((void));
+#endif
 void *callocw __ARGS((unsigned nelem,unsigned size));
-int32 clock();
+int32 clock __ARGS((void));
 int dirps __ARGS((void));
+#ifdef UNIX
+#define getopt j_getopt
+/* not sure how NOS will work with the GNU one... */
+#endif
 int getopt __ARGS((int argc,char *argv[],char *opts));
 int atoip __ARGS((char *));
 int htoi __ARGS((char *));
@@ -188,15 +311,27 @@ int16 hash_ip __ARGS((int32 addr));
 int istate __ARGS((void));
 void log __ARGS((int s,char *fmt, ...));
 int log2 __ARGS((int16 x));
+#ifdef UNIX
+#define ltop(l) ((void *) (l))
+#else
 void *ltop __ARGS((long));
+#endif
 void *mallocw __ARGS((unsigned nb));
 char *outbuf __ARGS((int16 port,char *buf,int16 cnt));
+#ifdef UNIX
+#define ptol(p) ((long)(p))
+#else
 long ptol __ARGS((void *));
+#endif
 void restore __ARGS((int));
 void rflush __ARGS((void));
 void rip __ARGS((char *));
 char *smsg __ARGS((char *msgs[],unsigned nmsgs,unsigned n));
-int tprintf __ARGS((char *fmt,...));
+int tprintf __ARGS((char *fmt,...))
+#ifdef __GNUC__
+    __attribute__ ((format (printf, 1, 2)))
+#endif
+    ;
 #if	!defined __TURBOC__
 char *strdup __ARGS((const char *));
 #endif
@@ -204,6 +339,17 @@ int wildmat __ARGS((char *s,char *p,char **argv));
 
 #ifdef TNOS_68K
 #include "osk.h"
+#endif
+
+#include <stdlib.h>
+#include <string.h>
+
+#ifdef UNIX
+/* can't do this above, GNU libc defines malloc to gnu_malloc in stdlib.h */
+#ifdef malloc
+#undef malloc
+#endif
+#define malloc mallocw
 #endif
 
 #ifdef	AZTEC
@@ -251,8 +397,10 @@ extern int errno;
 extern int optind;
 extern char *optarg;
 
+#ifndef UNIX
 /* Threshold setting on available memory */
 extern int32 Memthresh;
+#endif
 
 /* System clock - count of ticks since startup */
 extern int32 Clock;
@@ -270,10 +418,22 @@ extern char *Hostname;
 /* Your system's end-of-line convention */
 extern char Eol[];
 
+#ifndef LINUX
+extern void (*Gcollect[]) __ARGS((int));
+#endif
+
+#ifdef UNIX
+/* PCs have a few pseudo-"standard" library functions used by NOS */
+extern char *stpcpy __ARGS((char *, const char *));
+extern char *strlwr __ARGS((char *));
+extern char *strupr __ARGS((char *));
+extern char *itoa __ARGS((int, char *, int));
+#endif
+
 /* Your system OS - set in files.c */
 extern char System[];
 
-extern void (*Gcollect[])();
+extern void (*Gcollect[])__ARGS((int));
 
 /* I know this is cheating, but it definitely makes sure that
  * each module has config.h included ! - WG7J
@@ -282,4 +442,14 @@ extern void (*Gcollect[])();
 #include "config.h"
 #endif
 
+#ifdef UNIX
+#ifndef _UNIXTM_H
+/* this is separate so unix.c can load it without global.h */
+#include "unixtm.h"
+#endif
+#endif
+
+/* in main.c  */
+void where_outta_here __ARGS((int resetme));
+					     
 #endif	/* _GLOBAL_H */

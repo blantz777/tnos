@@ -1,3 +1,4 @@
+#ifdef MSDOS
 /* Interface driver for the DRSI PCPA or the Eagle 8530 boards for the IBM PC
  * connected to a WA4DSY 56kbps modem. Uses polling-loop transfers with
  * interrupts disabled for maximum speed.
@@ -753,3 +754,5 @@ msdelay()
 		;
 }
 
+#endif /* MSDOS */
+

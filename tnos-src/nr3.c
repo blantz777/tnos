@@ -35,6 +35,7 @@ static int accept_bc __ARGS((char *addr,struct iface *ifp));
 struct nr_bind *find_best __ARGS((struct nr_bind *list,unsigned obso));
 static struct nr_bind *find_binding __ARGS((struct nr_bind *list,struct nrnbr_tab *neighbor));
 struct nrnbr_tab *find_nrnbr __ARGS((char *, struct iface *));
+void nrresetlinks __ARGS((struct nrroute_tab *rp)); /* s/b in a header file */
 static struct nrnf_tab *find_nrnf __ARGS((char *, struct iface *));
 static struct nr_bind *find_worst __ARGS((struct nr_bind *list));
 #ifdef	notdef
@@ -233,8 +234,8 @@ struct ax25_cb *iaxp;			/* incoming ax25 control block */
 			free_p(bp);
 		} else if((n4hdr.opcode & NR4OPCODE) == NR4OPPID){
 			for(rnr = Raw_nr;rnr!=NULLRNR;rnr = rnr->next){
-				if(rnr->protocol!=n4hdr.u.pid.family ||
-				 rnr->protocol != n4hdr.u.pid.proto)
+				if((unsigned)rnr->protocol!=n4hdr.u.pid.family ||
+				 (unsigned)rnr->protocol != n4hdr.u.pid.proto)
 					continue;
 				/* Duplicate the data portion, and put the
 				 * level 3 header back on
@@ -342,7 +343,6 @@ struct iface *ifp;
 	struct nr_bind * bp;
 	struct nr3dest nrdest;
 	int i, didsend = 0, numdest = 0;
-	register char *cp;
 	
 	/* prepare the header */
 	if((hbp = alloc_mbuf(NR3NODEHL)) == NULLBUF)
@@ -460,7 +460,7 @@ struct iface *ifp;
 }
 
 extern struct timer Nodetimer,Obsotimer;
-extern void donodetick(),doobsotick();
+extern void donodetick __ARGS((void)),doobsotick __ARGS((void));
 
 /* attach the net/rom interface.  no parms for now. */
 int
@@ -496,13 +496,13 @@ void *p;
      *11/21/91 WG7J/PA3DIS
      */
     stop_timer(&Nodetimer);
-    Nodetimer.func = (void (*)())donodetick;/* what to call on timeout */
+    Nodetimer.func = (void (*)__ARGS((void*)))donodetick;/* what to call on timeout */
 	Nodetimer.arg = NULLCHAR;		/* dummy value */
     set_timer(&Nodetimer,1800000L);  /* 'standard netrom' 30 minutes*/
 	start_timer(&Nodetimer);		/* and fire it up */
 
     stop_timer(&Obsotimer);
-    Obsotimer.func = (void (*)())doobsotick;/* what to call on timeout */
+    Obsotimer.func = (void (*)__ARGS((void*)))doobsotick;/* what to call on timeout */
 	Obsotimer.arg = NULLCHAR;		/* dummy value */
     set_timer(&Obsotimer,2100000L);  /* 35 minutes */
 	start_timer(&Obsotimer);		/* and fire it up */
@@ -598,7 +598,7 @@ struct mbuf *bp;
 	if(qual == -1)
         qual = iface->quality; /* use default quality */
 
-    if(nr_routeadd(bcalias, source, iface, qual, source, 0, 0) == -1){
+    if(nr_routeadd(bcalias, source, iface, (unsigned)qual, source, 0, 0) == -1){
 		free_p(bp);
 		return;
 	}
@@ -913,9 +913,7 @@ unsigned record;	/* 1 if route is a "record route" */
  * route to it just expired - WG7J
  */
 void
-nrresetlinks(rp)
-struct nrroute_tab *rp;
-{
+nrresetlinks(struct nrroute_tab *rp) {
     int i ;
     struct nr4cb *cb ;
 
@@ -1129,4 +1127,3 @@ struct ax25_cb *axp;
 		}
 	}
 }
-

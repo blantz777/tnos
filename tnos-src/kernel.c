@@ -9,7 +9,9 @@
 #if	defined(PROCLOG) || defined(PROCTRACE)
 #include <stdio.h>
 #endif
+#ifdef MSDOS
 #include <dos.h>
+#endif
 #include <setjmp.h>
 #include "global.h"
 #include "mbuf.h"
@@ -42,14 +44,26 @@ mainproc(name)
 char *name;
 {
 	register struct proc *pp;
+#ifndef UNIX
+#ifndef AMIGA
 	register unsigned k;
     register int16 *p;
-
+#endif
+#endif
 	/* Create process descriptor */
 	pp = (struct proc *)callocw(1,sizeof(struct proc));
 
 	/* Create name */
 	pp->name = strdup(name);
+#ifdef UNIX
+#ifdef linux
+	pp->stksize = 0xC0000000;
+	pp->stack = (void *) 0xC0000000;
+#else
+	pp->stksize = 0x80000000;
+	pp->stack = (void *) 0x80000000;
+#endif
+#else
 #ifndef	AMIGA
 	pp->stksize = _stklen / sizeof(int16);
 #ifndef TNOS_68K
@@ -62,6 +76,7 @@ char *name;
 #endif
 #else
 	init_psetup(pp);
+#endif
 #endif
 	/* Make current */
 	pp->state = READY;
@@ -81,7 +96,7 @@ struct proc *
 newproc(name,stksize,pc,iarg,parg1,parg2,freeargs)
 char *name;		/* Arbitrary user-assigned name string */
 unsigned int stksize;	/* Stack size in words to allocate */
-void (*pc)();		/* Initial execution address */
+void (*pc)__ARGS((int,void*,void*));		/* Initial execution address */
 int iarg;		/* Integer argument (argc) */
 void *parg1;		/* Generic pointer argument #1 (argv) */
 void *parg2;		/* Generic pointer argument #2 (session ptr) */
@@ -102,6 +117,9 @@ int freeargs;		/* If set, free arg list on parg1 at termination */
 	/* Allocate stack */
 #ifdef	AMIGA
 	stksize += 2000;	/* DOS overhead */
+#endif
+#ifdef UNIX
+	stksize += 1536;		/* curses (rflush()) overhead */
 #endif
 #ifdef TNOS_68K
 	stksize += 128;
@@ -129,6 +147,20 @@ int freeargs;		/* If set, free arg list on parg1 at termination */
 	pp->input = Curproc->input;
 	usesock(Curproc->output);
 	pp->output = Curproc->output;
+
+#ifdef UNIX
+	/*
+	 * The old "curses" tty driver faked this, occasionally getting it
+	 * not quire right (IMHO, but the DOS version did the same implicitly).
+	 * The new one uses this pointer to get it "right".
+	 *
+	 * The session manager uses this because multiple sessions (potentially
+	 * all of them!) can be simultaneously "current" (e.g. "xterm" session
+	 * manager).  This is even more important with external sessions, which
+	 * are *always* "current".
+	 */
+	pp->session = Curproc->session;
+#endif
 
 	/* Add to ready process table */
 	pp->state = READY;
@@ -273,8 +305,8 @@ int val;
 		return;
 #endif
 #ifdef	PROCTRACE
-	printf("alert(%lx,%u) [%s]\n",ptol(pp),val,pp->name);
-	fflush(stdout);
+	fprintf(stderr, "alert(%lx,%u) [%s]\n",ptol(pp),val,pp->name);
+	fflush(stderr);
 #endif
 	if(pp != Curproc)
 		delproc(pp);
@@ -298,16 +330,22 @@ int val;
  * These *seem* safe.
  */
 int
+#ifdef PROTOTYPES
+pwait(volatile void *event)
+#else
 pwait(event)
-void *event;
+volatile void *event;
+#endif
 {
 	register struct proc *oldproc;
 	int tmp;
 
+#ifndef UNIX
 	extern int WDTick;
 	extern int WDCurr;
 
 	WDCurr = WDTick;		/* reset watchdog timer value */
+#endif
 
 	if(Curproc != NULLPROC){	/* If process isn't terminating */
 		if(Stkchk)
@@ -337,7 +375,9 @@ void *event;
 		 * to prevent deadlock, but it restores our state
 		 * before returning.
 		 */
+#ifndef UNIX
 		kbint();	/***/
+#endif
 		giveup();
 	}
 	/* Remove first entry from ready list */
@@ -357,8 +397,8 @@ void *event;
 	 */
 #ifdef	PROCTRACE
 	if(strcmp(oldproc->name,Curproc->name) != 0){
-	  	printf("pwait -> %s(%d)\n",Curproc->name,!!Curproc->i_state);
-		fflush(stdout);
+	  	fprintf(stderr, "pwait -> %s(%d)\n",Curproc->name,!!Curproc->i_state);
+		fflush(stderr);
 	}
 #endif
 	/* Note use of comma operator to save old interrupt state only if
@@ -392,9 +432,13 @@ void *event;
  * number of processes that were woken up.
  */
 int
+#ifdef PROTOTYPES
+psignal(volatile void *event,int n)
+#else
 psignal(event,n)
-void *event;	/* Event to signal */
+volatile void *event;	/* Event to signal */
 int n;		/* Max number of processes to wake up */
+#endif
 {
 	register struct proc *pp;
 	struct proc *pnext;
@@ -419,9 +463,9 @@ int n;		/* Max number of processes to wake up */
 		if(pp->event == event){
 #ifdef	PROCTRACE
 			if(i_state){
-				printf("psignal(%lx,%u) wake %lx [%s]\n",ptol(event),n,
+				fprintf(stderr, "psignal(%lx,%u) wake %lx [%s]\n",ptol(event),n,
 				 ptol(pp),pp->name);
-				fflush(stdout);
+				fflush(stderr);
 			}
 #endif
 			delproc(pp);
@@ -439,9 +483,9 @@ int n;		/* Max number of processes to wake up */
 		if(pp->event == event){
 #ifdef	PROCTRACE
 			if(i_state){
-				printf("psignal(%lx,%u) wake %lx [%s]\n",ptol(event),n,
+				fprintf(stderr, "psignal(%lx,%u) wake %lx [%s]\n",ptol(event),n,
 				 ptol(pp),pp->name);
-				fflush(stdout);
+				fflush(stderr);
 			}
 #endif /* PROCTRACE */
 			delproc(pp);
@@ -523,6 +567,11 @@ register struct proc *entry;	/* Pointer to entry */
 	case SUSPEND:
 	case SUSPEND|WAITING:
 		head = &Susptab;
+		break;
+#endif
+#ifdef __GNUC__
+	    default:
+		head = 0;	/* silence warning */
 		break;
 #endif
 	}

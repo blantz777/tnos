@@ -16,6 +16,10 @@
 #include <ctype.h>
 #include <dir.h>
 #endif
+#ifdef UNIX
+#include <fcntl.h>
+#include <sys/stat.h>
+#endif
 #include "global.h"
 #include "config.h"
 #ifdef	ANSIPROTO
@@ -30,7 +34,9 @@
 #include "udp.h"
 #include "ax25.h"
 #include "kiss.h"
+#ifdef ETHER
 #include "enet.h"
+#endif
 #include "netrom.h"
 #include "ftpcli.h"
 #include "telnet.h"
@@ -52,6 +58,9 @@
 #include "mailbox.h"
 #include "remote.h"
 #include "trace.h"
+#ifdef fprintf
+#undef fprintf
+#endif
 #include "mailutil.h"
 #include "smtp.h"
 
@@ -62,7 +71,7 @@
 extern struct cmds DFAR Cmds[],DFAR Startcmds[],DFAR Stopcmds[],Attab[];
 extern int SYSback, SYSfore;
 extern char vgaDesired;
-extern unsigned char SCREENlength;
+extern unsigned char SCREENlength, SCREENwidth;
 
 extern short NextCmd;
 extern struct session *ScreenOwner;		/* Session currently displayed */
@@ -75,23 +84,17 @@ static char Escape = 0x1d;	/* default escape character is ^] */
 int dofstat __ARGS((void));
 #endif
 char NoRead[] = "Can't read %s: %s\n";
-char Badhost[] = "Unknown host %s\n";
+char Badhost[] = "Host '%s' unknown\n";
 char Badinterface[] = "Interface \"%s\" unknown\n";
 char Existingiface[] = "Interface %s already exists\n";
 char Nospace[] = "No space!!\n";    /* Generic malloc fail message */
-#ifdef ITT
-char Nosversion[] = "ITT Tactical MultiNet Gateway\n%s";
-char NosLoadInfo[] = "Load info: CS=0x%04x DS=0x%04x";
-char Prompt[] = "TMNG";
-#else
-#if defined(TNOS) && !defined(ITT)
 char readmeFile[] = "features.new";
-#endif
 extern char DFAR Tnosversion[];
 char Nosversion[] = "KA9Q NOS version %s\n";
+#ifdef MSDOS
 char NosLoadInfo[] = "TNOS load info: CS=0x%04x DS=0x%04x";
-char Prompt[] = "Net";
 #endif
+char Prompt[] = "Net";
 char Noperm[] = "Permission denied.\n";
 char Nosock[] = "Can't create socket\n";
 char FromSysop[] = "*** Msg from SYSOP: %s\n";
@@ -123,26 +126,36 @@ static FILE *Logfp;
 time_t StartTime;        /* Time that NOS was started */
 static int Verbose;
 char *firstMsg;
+int Numrows,Numcols;    /* screen size at startup - WG7J */
 struct hist *Histry;    /* command recall stuff */
 int Histrysize;
 int Maxhistory = 10;
+
 #ifdef TNOS_68K
 extern int Initroot;
 extern int TNOS_68KAlarm;
 extern short UseCurses;
 #endif
 
+#ifdef UNIX
+static char **origargv;
+#endif
 
+
+int chksession __ARGS((struct session *sp));
+extern void usercvt __ARGS((void));
+extern void setscreens __ARGS((int back, int fore, int clr));
 static void ctohex __ARGS((char *buf,int16 c));
 static void fmtline __ARGS((int16 addr,char *buf,int16 len));
-#ifndef TNOS_68K
+#ifdef MSDOS
 extern void VMSinit (), VMSterm();
 #endif
 extern void displayStatLine __ARGS((int offset));
-extern void statLineToggle (), statlog();
+extern void statLineToggle __ARGS((void));
+extern void statlog __ARGS((char *buf));
 extern void assign_filenames __ARGS((char *, int));
 static void logcmd __ARGS((char *));
-static void freehistory ();
+static void freehistory __ARGS((void));
 
 #ifdef MSDOS
 char cpuid[]={
@@ -171,9 +184,13 @@ char *str;
 }
 
 int
+#ifdef PROTOTYPES
+main(int argc, char **argv)
+#else
 main(argc,argv)
 int argc;
 char *argv[];
+#endif
 {
 	char *inbuf,*intmp;
 	FILE *fp;
@@ -181,11 +198,31 @@ char *argv[];
 	struct mbuf *bp;
 	int i;
 	int c;
+	int did_init;
+#ifdef UNIX
+	int no_itimer;
+	char *trace_sm = 0;
+	char *def_sm = 0;
+	static int oops;
+#else
+    struct text_info ti;
+#endif
 	struct cur_dirs dirs;
 #ifdef MSDOS
 	int cpu,(DFAR *CpuId)()=(int (DFAR *)())cpuid;
 #endif
 
+#ifdef UNIX
+    if (oops++)
+    {
+	iostop();
+	fprintf(stderr, "NOS PANIC: NOS main re-entered.\n");
+	fflush(stderr);
+	fflush(stdout);
+	kill(getpid(), 11);
+    }
+    origargv = argv;
+#endif
 #ifdef XSPAWN
         /* These vectors WILL be intercepted by NOS in COMMAND.ASM
            Go ahead and tell XSPAWN to save their current state, now.
@@ -200,9 +237,41 @@ char *argv[];
 	addvect (0x28, CURRENT);
 #endif
 	StartTime = time(&StartTime);			/* NOS Start_Up time */
+#ifdef UNIX
+    SRANDOM((getpid() << 16) ^ time((long *) 0));
+#else
 	randomize();
+#endif
 
+#ifdef UNIX
+	no_itimer = 0;
+#else
+    /* Borland's library calls int10. Some vga mode utilities do not
+     * report the screen sizes correctly into the internal _video structure.
+     * This can cause the screen size to be faulty in the gettextinfo call.
+     * Instead, read the BIOS data area to get the correct screen info,
+     * and update the _video structure for later calls to
+     * gettextinfo(), clrscr(), etc... - WG7J
+     *
+     * If this doesn't work, you can now overwrite the values with
+     * the -r and -c command line options - WG7J
+     */
+    Numrows = (int) *(char far *)MK_FP(0x40,0x84) + 1;
+    gettextinfo(&ti);
+    Numcols = ti.screenwidth;
+/*
+    Numrows = ti.screenheight;
+*/
+
+    if(Numrows == 1)
+	       Numrows = 25;
+#endif
+    did_init = 0;
+#ifdef UNIX
+    while((c = getopt(argc,argv,"s:d:f:o:nbvDS:T:")) != EOF){
+#else
     while((c = getopt(argc,argv,"k:g:s:f:x:d:o:nbvec")) != EOF){
+#endif
 		switch(c){
 
 #ifdef TRACE
@@ -210,6 +279,7 @@ char *argv[];
 			Tracesession = 0;
 			break;
 #endif
+#ifndef UNIX
 		case 'k':	/* background color */
 			i= (getcolor (optarg) + 10);
 			if (i)
@@ -220,6 +290,7 @@ char *argv[];
 			if (i)
 				SYSfore = i;
 			break;
+#endif
 #ifdef TNOS_68K
 		case 'c':	/* curses mode */
 			UseCurses = 1;
@@ -230,6 +301,7 @@ char *argv[];
 			break;
 		case 'f':   /* read a filename config file */
 			assign_filenames(optarg, 1);
+			did_init = 1;
 			break;
 #ifdef XSPAWN
 		case 'x':   /* Path for XSWAP temp file */
@@ -247,7 +319,7 @@ char *argv[];
 		case 'v':
 			Verbose = 1;
 			break;
-#ifndef TNOS_68K
+#ifdef MSDOS
 		case 'e':	/* EGA/VGA 43/50 mode desired */
 			vgaDesired = 1;
 			break;
@@ -257,9 +329,26 @@ char *argv[];
 			if (Nsessions < 5)
 				Nsessions = 5;	/* but not less than 5 */
 			break;
+#ifdef UNIX
+	case 'D':
+	    no_itimer = 1;	/* for debugging */
+	    break;
+	case 'S':
+	    if (sm_lookup(optarg, 0))
+		def_sm = optarg;
+	    else
+		printf("No session manager \"%s\", using default\n", optarg);
+	    break;
+	case 'T':
+	    if (sm_lookup(optarg, 0))
+		trace_sm = optarg;
+	    else
+		printf("Session manager for trace not found, using default\n");
+	    break;
+#endif
 		}
 	}
-#if defined(TNOS) && !defined(TNOS_68K)
+#if defined(MSDOS)
 	VMSinit ();
 #endif
 #ifdef TNOS_68K
@@ -272,16 +361,39 @@ char *argv[];
 #endif
 	intmp = firstMsg;	/* we won't report an error here, if it occurs */
 	firstMsg = (char *) 0;
-	assign_filenames("config.nos", 0);	/* automatically look for users config */
+	if (!did_init)
+#ifdef UNIX
+		assign_filenames(".nosrc", 1);
+#else
+		assign_filenames("config.nos", 0);	/* automatically look for users config */
+#endif
 	if (firstMsg)
 		free (firstMsg);
 	firstMsg = intmp;
-#ifdef ITT
-	chdir ("/r0");
-#endif
 	kinit();
 	ipinit();
+#ifdef UNIX
+	ioinit(no_itimer);
+#else
 	ioinit();
+#endif
+#ifdef MAILBOX
+	{
+	char tmpbuf[128];
+	sprintf (tmpbuf, "%s/control", Mailspool);
+#ifdef UNIX
+	mkdir(tmpbuf, 0777);
+#else
+	mkdir (tmpbuf);
+#endif
+	sprintf (tmpbuf, "%s/users", Mailspool);
+#ifdef UNIX
+	mkdir(tmpbuf, 0777);
+#else
+	mkdir (tmpbuf);
+#endif
+	}
+#endif
 	sockinit();
 	Cmdpp = mainproc("cmdintrp");
 
@@ -290,33 +402,41 @@ char *argv[];
 		Sessions[i].index = i;
 #ifdef TRACE
     if(Tracesession)
+#ifdef UNIX
+    {
+	if (!trace_sm)
+	    trace_sm = Trace_sessmgr;
+	Trace = sm_newsession(trace_sm, NULLCHAR, TRACESESSION, 0);
+    }
+#else
         Trace = newsession(NULLCHAR,TRACESESSION,0);
 #endif
+#endif
+#ifdef UNIX
+    if (!def_sm)
+	def_sm = Command_sessmgr;
+    ScreenOwner = Command = Lastcurr = sm_newsession(def_sm, NULLCHAR, COMMAND, 0);
+#else
     ScreenOwner = Command = Lastcurr = newsession(NULLCHAR,COMMAND,0);/*"command int" not needed*/
+#endif
     /* Flow mode is set AFTER we've read the autoexec file !
      * this keeps systems from locking up if the reboot is unattended - WG7J
      */
+#ifndef UNIX
 #ifndef TNOS_68K
     Display = newproc("display",250,display,0,NULLCHAR,NULL,0);
 #else
     Display = newproc("display",512,display,0,NULLCHAR,NULL,0);
+#endif
 #endif
     setscreens (0, 0, 1);
     if (firstMsg)	{
     	tputs (firstMsg);
     	free (firstMsg);
     }
-#if defined(TNOS) && !defined(ITT)
     tprintf(Tnosversion);
-#else
-    tprintf(Nosversion,Version);
-#endif
-#ifndef ITT
     tputs(Version2);
     tputs("Copyright 1991 by Phil Karn (KA9Q) and contributors.\n");
-#else
-    tputs ("\n\n");
-#endif
 #ifdef MSDOS
     cpu=(*CpuId)();
     tprintf("Processor detected: %s\n",cpuname[cpu-1]);
@@ -334,7 +454,6 @@ char *argv[];
 	init_dirs(&dirs);
 	Command->curdirs=&dirs;
 
-#if defined(TNOS) && !defined(ITT)
 	if(!access (readmeFile, 4))		{
 		int row;
 		char *args[2];
@@ -347,7 +466,6 @@ char *argv[];
                     	doview (2, args, 0);
                 tputc ('\n');
         }
-#endif
 
 	if(optind < argc){
 		/* Read startup file named on command line */
@@ -367,8 +485,9 @@ char *argv[];
 				tprintf("%s",intmp);
 				rflush();
 			}
-			if(cmdparse(Cmds,inbuf,NULL) != 0){
+			if(cmdparse(Cmds,inbuf,NULL) != 0)	{
 				tprintf("input line: %s",intmp);
+				rflush();
 			}
 		}
 		fclose(fp);
@@ -379,6 +498,11 @@ char *argv[];
 	Mprunning = 1;	/* we are on speed now */
 	Command->flowmode = 1;		/* set 'more' paging on command screen */
 
+#ifdef UNIX
+	SCREENlength = Numrows;
+	SCREENwidth = Numcols;
+#endif
+
 	/* Now loop forever, processing commands */
 	for(;;){
 		netPrompt ();
@@ -386,6 +510,7 @@ char *argv[];
 			logcmd(bp->data);
 			(void)cmdparse(Cmds,bp->data,Lastcurr);
 			free_p(bp);
+
 		}
 	}
 }
@@ -470,11 +595,11 @@ int got = 0;
 			case -109:	/* PGUP pressed, goto previous session */
 				j = (Current->index - 1) ? Current->index - 1 : Nsessions - 1;
 				for(sp = &Sessions[j]; sp > Sessions; sp--)
-					if ((got = chksession (sp)) != NULL)
+					if ((got = chksession (sp)) != 0)
 						break;
 				if (!got)
 					for(sp = &Sessions[Nsessions - 1]; sp > Current; sp--)
-						if ((got = chksession (sp)) != NULL)
+						if ((got = chksession (sp)) != 0)
 							break;
 				if (got)	{
 /*					swapscreen(Current,sp); */
@@ -485,11 +610,11 @@ int got = 0;
 				break;
 			case -110:	/* PGDN pressed, goto next session */
 				for(sp = &Sessions[Current->index + 1]; sp < &Sessions[Nsessions]; sp++)
-					if ((got = chksession (sp)) != NULL)
+					if ((got = chksession (sp)) != 0)
 						break;
 				if (!got)
 					for(sp = Sessions; sp < Current; sp++)
-						if ((got = chksession (sp)) != NULL)
+						if ((got = chksession (sp)) != 0)
 							break;
 				if (got)	{
 /*					swapscreen(Current,sp); */
@@ -519,6 +644,10 @@ int got = 0;
 		Current->row = SCREENlength - 1 - (Current->split * 2);
 		psignal(&Current->row,1);
 		if(c >= 0){
+#ifdef UNIX
+			if (Current->morewait) /* end display pause, if any */
+				Current->morewait = 2;
+#endif
 			/* If the screen driver was in morewait state, this char
 			 * has woken him up. Toss it so it doesn't also get taken
 			 * as normal input. If the char was a command escape,
@@ -623,11 +752,14 @@ void *p;
 {
 int i;
 char filenm[13], *cp, fullname[128];
+#ifdef DOS_GETFILEATTR
 unsigned attr;
+#endif
 char fname[128];
 
 	for(i=1;i < argc; i++)	{
 		strcpy(fname,make_fname(Command->curdirs->dir,argv[i]));
+#ifdef DOS_GETFILEATTR
 		if (!_dos_getfileattr (fname, &attr) && (attr & FA_DIREC))	{
 			strcat (fname, "/*.*");
 			tputs ("All files in directory will be deleted!\nAre you sure (Y/N)? ");
@@ -637,6 +769,7 @@ char fname[128];
 				continue;
 			cp = (char *) 1;
 		}
+#endif
 		filedir(fname, 0, filenm);
 		if ((cp = strrchr (fname, '/')) != NULLCHAR)
 			*cp = 0;
@@ -678,25 +811,31 @@ void *p;
 register FILE *old, *new;
 register int ch;
 register unsigned char count;
+#ifdef DOS_GETFILEATTR
 unsigned attr;
+#endif
 char filenm[13], *dirnam = NULL, *cp, fullname[512];
 int usedir = 0;
 char fname[128], fname2[128];
 
 	if (argc > 2)	{
 		strcpy(fname2,make_fname(Command->curdirs->dir,argv[2]));
+#ifdef DOS_GETFILEATTR
 		_dos_getfileattr (fname2, &attr);
 		if(attr & FA_DIREC)	{
 			usedir = 1;
 			dirnam = fname2; 
 		}
+#endif
 	} else
 		usedir = 1;
 	strcpy(fname,make_fname(Command->curdirs->dir,argv[1]));
+#ifdef DOS_GETFILEATTR
 	if (!_dos_getfileattr (fname, &attr) && (attr & FA_DIREC))	{
 		strcat (fname, "/*.*");
 		cp = (char *) 1;
 	}
+#endif
 	filedir (fname, 0, filenm);
 	if ((cp = strrchr (fname, '/')) != NULLCHAR)
 		*cp = 0;
@@ -777,7 +916,7 @@ int resetme;
 #ifdef TRACE
     shuttrace();
 #endif
-#if defined(TNOS) && !defined(TNOS_68K)
+#if defined(MSDOS)
     VMSterm ();
 #endif
     log(-1,"TNOS was stopped");
@@ -785,9 +924,21 @@ int resetme;
 		fclose(Logfp);
 		Logfp = NULLFILE;
 	}
-	iostop();
+#ifdef UNIX
+    detach_all_asy();		/* make sure everything is unlocked */
+    pwait(NULL);
+#endif
+    iostop();
     if(resetme)
+#ifdef UNIX
+    {
+	if (fork() == 0)
+	    abort();
+	execvp(origargv[0], origargv); /* re-run NOS */
+    }
+#else
         sysreset();
+#endif
     freehistory ();
     free_dirs(Command->curdirs);         
 #ifdef TNOS_68K
@@ -804,18 +955,44 @@ void *p;
 {
 int c;
 struct mbuf *bp;
+time_t nowtime, elapsedtime;
+unsigned int days,hrs,mins,secs;
+
+    if (strnicmp(Curproc->name, "at ", 3) == 0)
+        where_outta_here(0);
 
 	if(Curproc->input != Command->input)
 		return -2;  /*probably mailbox-sysop */
-	tputs ("\007Exit TNOS: Are you sure? ");
-	tflush ();
-	recv_mbuf(Command->input,&bp,0,NULLCHAR,0);
-	c = bp->data[0];
-	if(c != 'y' && c != 'Y')
+	if (argc == 2)
+		c = argv[1][0];
+	else	{
+		tputs ("\007Exit TNOS: Are you sure? ");
+		tflush ();
+		recv_mbuf(Command->input,&bp,0,NULLCHAR,0);
+		c = bp->data[0];
+	}
+	if(c != 'y' && c != 'Y')	{
+	        Command->ttystate.edit = Command->ttystate.echo = 1;
 		return 0;   /* signal delete of message */
+	}
+	nowtime = time(&nowtime);                       /* current time */
+	elapsedtime = nowtime - StartTime;              /* nos elapsed time */
+	secs = elapsedtime % 60;
+	elapsedtime = elapsedtime / 60;
+	mins = elapsedtime % 60;
+	elapsedtime = elapsedtime / 60;
+	hrs = elapsedtime % 24;
+	elapsedtime = elapsedtime / 24;
+	days = elapsedtime;
+	tprintf("TNOS Exiting - Runtime => %u days:%02u hours:%02u minutes:%02u seconds.\n",days,hrs,mins,secs);
+	tflush();
+	mspause(1500);
 	where_outta_here(0); /*No reset!*/
 	return 0;   /* To satisfy lint */
 }
+
+extern char Chostname[], CConsole[];
+#define CNAMELEN 16
 
 int
 dohostname(argc,argv,p)
@@ -823,6 +1000,8 @@ int argc;
 char *argv[];
 void *p;
 {
+char *cp;
+
 	if(argc < 2)
 		tprintf("%s\n",Hostname);
 	else {
@@ -844,10 +1023,26 @@ void *p;
 				free(Hostname);
 			Hostname = strdup(argv[1]);
 			/* Remove trailing dot */
-			if(Hostname[strlen(Hostname)] == '.')
-				Hostname[strlen(Hostname)] = '.';
+			if(Hostname[strlen(Hostname)-1] == '.')
+				Hostname[strlen(Hostname)-1] = '\0';
 		}
 	}
+#ifdef CONVERS
+	/* If convers hostname not set yet, set it to first 10 chars
+	 * of the hostname. If there are '.' from the right, cut off
+	 * before that. - WG7J
+	 */
+	if(Chostname[0] == '\0') {
+	    strncpy(Chostname,Hostname,CNAMELEN);
+	    if((cp = strrchr(Chostname,'.')) != NULLCHAR)
+		*cp = '\0';
+	}
+	if(CConsole[0] == '\0') {
+	    strncpy(CConsole,Hostname,CNAMELEN);
+	    if((cp = strchr(CConsole,'.')) != NULLCHAR)
+		*cp = '\0';
+	}
+#endif
 	return 0;
 }
 
@@ -1015,11 +1210,14 @@ void *p;
 
 	port = IPPORT_REMOTE;	/* Set default */
 	optind = 1;		/* reinit getopt() */
+#ifdef __GNUC__
+	klen = 0;		/* defeat spurious "uninitialized" warning */
+#endif
 	while((c = getopt(argc,argv,"a:p:k:s:")) != EOF){
 		switch(c){
 		case 'a':
 			if((addr = resolve(optarg)) == 0){
-				tprintf("Host %s unknown\n",optarg);
+				tprintf(Badhost,optarg);
 				return -1;
 			}
 			break;
@@ -1056,11 +1254,11 @@ void *p;
 	if(len == 1)
 		data = &x;
 	else
-		data = mallocw(len);
+		data = mallocw((size_t)len);
 
 	fsock.sin_family = AF_INET;
 	if((fsock.sin_addr.s_addr = resolve(host)) == 0){
-		tprintf("Host %s unknown\n",host);
+		tprintf(Badhost,host);
 		goto cleanup;
 	}
 	fsock.sin_port = port;
@@ -1069,12 +1267,12 @@ void *p;
 	case 'r':
 		data[0] = SYS_RESET;
 		if(key != NULLCHAR)
-			strncpy(&data[1],key,klen);
+			strncpy(&data[1],key,(unsigned)klen);
 		break;
 	case 'e':
 		data[0] = SYS_EXIT;
 		if(key != NULLCHAR)
-			strncpy(&data[1],key,klen);
+			strncpy(&data[1],key,(unsigned)klen);
 		break;
 	case 'k':
 		data[0] = KICK_ME;
@@ -1113,6 +1311,10 @@ void *p;
     int usesession = 0;
 
     /* Use a session if this comes from console - WG7J*/
+#ifdef __GNUC__
+	row = 0;		/* defeat uninitialized warnings */
+	sp = 0;
+#endif
     if(Curproc->input == Command->input) {
         usesession = 1;
         if((sp = newsession(argv[1],MORE,0)) == NULLSESSION){
@@ -1120,7 +1322,11 @@ void *p;
         }
         /* Put tty into raw mode so single-char responses will work */
         sp->ttystate.echo = sp->ttystate.edit = 0;
+#ifdef UNIX
+	row = Numrows - 1;
+#else
         row = SCREENlength;
+#endif
     }
 
     strcpy(fname,make_fname(Command->curdirs->dir,argv[1]));
@@ -1155,8 +1361,11 @@ void *p;
                         break;
                     case ' ':
                     default:
-/*                        row = Numrows - 1;	*/
+#ifdef UNIX
+                        row = Numrows - 1;
+#else
 			row = SCREENlength;
+#endif
                     }
                 }
             }
@@ -1183,11 +1392,11 @@ void *p;
         /* Make private copy of argv and args,
          * spawn off subprocess and return.
          */
-        pargv = (char **)callocw(argc + 1,sizeof(char *));
+        pargv = (char **)callocw((size_t)argc + 1,sizeof(char *));
         for(i=0;i<argc;i++)
             pargv[i] = strdup(argv[i]);
         pargv[i] = NULL;
-        newproc("more",512,(void (*)())morecmd,argc,(void *)pargv,p,1);
+        newproc("more",512,(void (*)__ARGS((int,void *,void *)))morecmd,argc,(void *)pargv,p,1);
     } else
         morecmd(argc,argv,p);
     return 0;
@@ -1299,7 +1508,6 @@ mail_error(char *fmt, ...)
     va_list ap;
     char *cp;
     long t;
-    char fn[128];
 
     if(!SendError)
 	return;
@@ -1445,6 +1653,7 @@ char fname[128];
 }
 
 /* if unattended mode is set - restrict ax25, telnet and maybe other sessions */
+int
 doattended(argc,argv,p)
 int argc;
 char *argv[];
@@ -1454,6 +1663,7 @@ void *p;
 }
 
 /* if ThirdParty is not set - restrict the mailbox (S)end command to local only */
+int
 dothirdparty(argc,argv,p)
 int argc;
 char *argv[];
@@ -1491,16 +1701,16 @@ void *p;
 		tprintf("Invalid dump range. Valid is 1 to 256\n");
 		return 0;
 	}
-#ifndef TNOS_68K
+#if !defined(TNOS_68K) && !defined(UNIX)
 	tprintf("            Main Memory Dump Of Location %Fp\n", addr);
 #else
-	tprintf("            Main Memory Dump Of Location %08x\n", addr);
+	tprintf("            Main Memory Dump Of Location %08lx\n", (long)addr);
 #endif
 	tprintf("Addr (offset)           Hexadecimal                         Ascii\n");
 	tprintf("----                    -----------                         -----\n");
 
 	for(i = 0; i < len; i += 16)
-		fmtline(i, (char *)(addr + i), 16);
+		fmtline((int16)i, (char *)(addr + i), 16);
 	DumpAddr = (char *)(addr + i);		/* update address */
 	return 0;
 }
@@ -1560,6 +1770,7 @@ void *p;
     struct mbx *m;
 
     if((s = atoi(argv[1])) == 0) { /* must be a name */
+#ifdef MAILBOX
         /* check the mailbox users */
         for(i = 0; i < NUMMBX; i++){
             if((m = Mbox[i]) != NULLMBX){
@@ -1570,6 +1781,9 @@ void *p;
         if(i == NUMMBX)
             return 0;
         s = m->user;
+#else
+	return 0;
+#endif
     }
     usprintf(s,FromSysop,argv[2]);
     usflush(s);
@@ -1577,6 +1791,7 @@ void *p;
     return 0;
 }
 
+#ifdef MAILBOX
 extern void conversWriteall __ARGS((char *str));
 
 /* write a message to all nodeshell users
@@ -1601,6 +1816,7 @@ int i;
 #endif
    return 0;
 }
+#endif
 
 
 int
@@ -1617,6 +1833,11 @@ void *p;
 
     tprintf(Nosversion,Version);
     tputs(Version2);
+#ifdef UNIX
+    tprintf("Tty: %d rows, %d columns\n",Numrows,Numcols);
+#else
+    tprintf("Tty: %d rows, %d columns\n",(int)SCREENlength,(int)SCREENwidth);
+#endif
 
 #ifdef	MSDOS
     tprintf(NosLoadInfo, _CS, _DS);
@@ -1999,7 +2220,7 @@ void *p;
 
 
 #if 0
-#ifndef LINUX
+#ifndef UNIX
 
 /* This adds some additional checks to the fopen()
  * in the Borland C++ Run Time Library.
@@ -2038,7 +2259,7 @@ FILE *newfopen (const char *filename, const char *type) {
     return fopen (filename, type);
 }
 #endif
-#endif /* LINUX */
+#endif /* UNIX */
 #endif
 
 #if defined(__TURBOC__) && !defined(__BORLANDC__)

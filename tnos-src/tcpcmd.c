@@ -9,7 +9,9 @@
  */
 
 #include <stdio.h>
+#ifdef MSDOS
 #include <dos.h>
+#endif
 #include "global.h"
 #include "config.h"
 #include "timer.h"
@@ -17,12 +19,14 @@
 #include "netuser.h"
 #include "internet.h"
 #include "tcp.h"
-#include "cmdparse.h"
 #include "commands.h"
+#include "socket.h"
+#include <ctype.h>
 
 #ifdef  TCPACCESS
 static int doaccess __ARGS((int argc,char *argv[],void *p));
 void addtaccess __ARGS((int32 target,unsigned int bits,int16 low,int16 high,int16 permit));
+int tcp_check __ARGS((struct rtaccess *accptr,int32 src,int16 port));
 #endif
 static int doirtt __ARGS((int argc,char *argv[],void *p));
 static int domss __ARGS((int argc,char *argv[],void *p));
@@ -31,14 +35,16 @@ static int dotcpkick __ARGS((int argc,char *argv[],void *p));
 static int dotcpreset __ARGS((int argc,char *argv[],void *p));
 static int dotcpretries __ARGS((int argc,char *argv[],void *p));
 static int dotcpstat __ARGS((int argc,char *argv[],void *p));
+static int dotcpconnect __ARGS((int argc,char *argv[],void *p));
 static int dotcptimer __ARGS((int argc,char *argv[],void *p));
 static int dotcptr __ARGS((int argc,char *argv[],void *p));
 static int dowindow __ARGS((int argc,char *argv[],void *p));
 static int dosyndata __ARGS((int argc,char *argv[],void *p));
-static int doview __ARGS((int argc,char *argv[],void *p));
+static int dotcpview __ARGS((int argc,char *argv[],void *p));
 static int dotcpblimit __ARGS((int argc,char *argv[],void *p));
 void rxtx_data_compute __ARGS((struct tcb *tcb,int32 *sent,int32 *recvd));
 static int tstat __ARGS((void));
+static int tstat2 __ARGS((void));
 #ifdef TCPACCESS
 struct rtaccess *TCPaccess = NULLACCESS; /* access list */
 #endif
@@ -48,18 +54,19 @@ static struct cmds DFAR Tcpcmds[] = {
 #ifdef  TCPACCESS
 	"access",	doaccess,	0,	0, NULLCHAR,
 #endif
-    "blimit",       dotcpblimit,    0, 0,   NULLCHAR,
-    "irtt",         doirtt,         0, 0,   NULLCHAR,
+	"blimit",       dotcpblimit,    0, 0,   NULLCHAR,
+	"connections",	dotcpconnect,	0, 0,	NULLCHAR,
+	"irtt",         doirtt,         0, 0,   NULLCHAR,
 	"kick",         dotcpkick,      0, 2,   "tcp kick <tcb>",
 	"mss",          domss,          0, 0,   NULLCHAR,
 	"reset",        dotcpreset,     0, 2,   "tcp reset <tcb>",
-	"retries",      dotcpretries,   0,0,    NULLCHAR,
+	"retries",      dotcpretries,   0, 0,   NULLCHAR,
 	"rtt",          dortt,          0, 3,   "tcp rtt <tcb> <val>",
 	"status",       dotcpstat,      0, 0,   NULLCHAR,
 	"syndata",      dosyndata,      0, 0,   NULLCHAR,
 	"timertype",    dotcptimer,     0, 0,   NULLCHAR,
 	"trace",        dotcptr,        0, 0,   NULLCHAR,
-	"view",         doview,         0, 0,   NULLCHAR,
+	"view",         dotcpview,      0, 0,   NULLCHAR,
 	"window",       dowindow,       0, 0,   NULLCHAR,
 	NULLCHAR,
 };
@@ -221,6 +228,32 @@ void *p;
 
 /* Display status of TCBs */
 static int
+dotcpconnect(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+	register struct tcb *tcb;
+
+	if(argc < 2){
+		tstat2();
+	} else {
+
+#ifndef TNOS_68K
+	tcb = MK_FP(htoi(argv[1]),8);
+#else
+	tcb = htoi(argv[1]);
+#endif
+	if(!tcpval(tcb))
+	    tprintf(Notval);
+	else
+	    st_tcp(tcb);
+	}
+	return 0;
+}
+
+/* Display status of TCBs with MIB info*/
+static int
 dotcpstat(argc,argv,p)
 int argc;
 char *argv[];
@@ -248,16 +281,44 @@ void *p;
 /* Dump TCP stats and summary of all TCBs
 /*     &TCB Rcv-Q Snd-Q  Local socket           Remote socket          State
  *     1234     0     0  xxx.xxx.xxx.xxx:xxxxx  xxx.xxx.xxx.xxx:xxxxx  Established
- * Dump display for TNOS_68K
+ * Dump display for TNOS_68K and UNIX
  *     &TCB     Rcv-Q Snd-Q  Local socket           Remote socket          State
  *     123456       0     0  xxx.xxx.xxx.xxx:xxxxx  xxx.xxx.xxx.xxx:xxxxx  Established
  */
 static int
+tstat2()
+{
+register struct tcb *tcb;
+
+#if !defined(TNOS_68K) && !defined(UNIX)
+    tprintf("&TCB Rcv-Q Snd-Q  Local socket           Remote socket          State\n");
+#else
+    tprintf("&TCB     Rcv-Q Snd-Q  Local socket           Remote socket          State\n");
+#endif
+	for(tcb=Tcbs;tcb != NULLTCB;tcb = tcb->next){
+#if !defined(TNOS_68K) && !defined(UNIX)
+        tprintf("%4.4x%6u%6u  ",
+#else
+        tprintf("%-8.8lx%6u%6u  ",
+#endif
+		FP_SEG(tcb),tcb->rcvcnt,tcb->sndcnt);
+		tprintf("%-23s",pinet(&tcb->conn.local));
+		tprintf("%-23s",pinet(&tcb->conn.remote));
+		tprintf("%-s",Tcpstates[tcb->state]);
+		if(tcb->state == TCP_LISTEN && tcb->flags.clone)
+			tprintf(" (S)");
+		if(tprintf("\n") == EOF)
+			return 0;
+	}
+	return 0;
+}
+
+
+static int
 tstat()
 {
-	register int i;
-	register struct tcb *tcb;
-	int j;
+register int i;
+int j;
 
 	for(j=i=1;i<=NUMTCPMIB;i++){
 		if(Tcp_mib[i].name == NULLCHAR)
@@ -272,28 +333,10 @@ tstat()
 	if((j % 2) == 0)
 		tprintf("\n");
 
-#ifndef TNOS_68K
-    tprintf("&TCB Rcv-Q Snd-Q  Local socket           Remote socket          State\n");
-#else
-    tprintf("&TCB     Rcv-Q Snd-Q  Local socket           Remote socket          State\n");
-#endif
-	for(tcb=Tcbs;tcb != NULLTCB;tcb = tcb->next){
-#ifndef TNOS_68K
-        tprintf("%4.4x%6u%6u  ",
-#else
-        tprintf("%-8.8x%6u%6u  ",
-#endif
-		FP_SEG(tcb),tcb->rcvcnt,tcb->sndcnt);
-		tprintf("%-23s",pinet(&tcb->conn.local));
-		tprintf("%-23s",pinet(&tcb->conn.remote));
-		tprintf("%-s",Tcpstates[tcb->state]);
-		if(tcb->state == TCP_LISTEN && tcb->flags.clone)
-			tprintf(" (S)");
-		if(tprintf("\n") == EOF)
-			return 0;
-	}
-	return 0;
+	return (tstat2());
 }
+
+
 /* Dump a TCP control block in detail */
 void
 st_tcp(tcb)
@@ -409,7 +452,7 @@ int32 *recvd;
 /* two views - tcp view b|t - 3/92     */
 
 static int
-doview(argc,argv,p)
+dotcpview(argc,argv,p)
 int argc;
 char *argv[];
 void *p;
@@ -441,7 +484,7 @@ void *p;
 	}
 	
 	if (i) {
-	 buf=mallocw(i*80);
+	 buf=mallocw((unsigned)(i*80));
 
 	 if (vtype) {
 	  tprintf("                                               Send  Send       Receive Receive\n");
@@ -525,7 +568,7 @@ void *p;
 }
 
 /* tcp timers type - linear v exponential */
-static
+static int
 dotcptimer(argc,argv,p)
 int argc ;
 char *argv[] ;
@@ -561,7 +604,6 @@ int argc;
 char *argv[];
 void *p;
 {
-	struct iface *ifp;
 	int32 target;
 	unsigned bits;
 	char *bitp;

@@ -32,6 +32,7 @@
  ***********************************************************************
  */
 
+#include "global.h"
 #include "md5.h"
 
 /*
@@ -46,7 +47,11 @@
  */
 
 /* extern declaration */
-static void Transform ();
+#ifndef	CPU386	/* Fast assembler version exists for 386/486 */
+static void Transform __ARGS((UINT4 *buf,UINT4 *in));
+#else
+static void Transform __ARGS((long *buf,long *input));
+#endif
 
 static unsigned char PADDING[64] = {
   0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
@@ -69,6 +74,9 @@ static unsigned char PADDING[64] = {
 /* ROTATE_LEFT rotates x left n bits */
 #define ROTATE_LEFT(x, n) (((x) << (n)) | ((x) >> (32-(n))))
 
+#ifdef FF
+#undef FF
+#endif
 /* FF, GG, HH, and II transformations for rounds 1, 2, 3, and 4 */
 /* Rotation is separate from addition to prevent recomputation */
 #define FF(a, b, c, d, x, s, ac) \

@@ -18,7 +18,7 @@
 #include "slip.h"
 #include "trace.h"
 
-static struct mbuf *slip_decode __ARGS((struct slip *sp,char c));
+static struct mbuf *slip_decode __ARGS((struct slip *sp,unsigned char c));
 static struct mbuf *slip_encode __ARGS((struct mbuf *bp));
 
 /* Slip level control structure */
@@ -61,7 +61,7 @@ struct mbuf *bp;
 {
 	struct mbuf *bp1;
 
-	dump(iface,IF_TRACE_OUT,Slip[iface->xdev].type,bp);
+	dump(iface,IF_TRACE_OUT,(unsigned)Slip[iface->xdev].type,bp);
 	iface->rawsndcnt++;
 	iface->lastsent = secclock();
 	if((bp1 = slip_encode(bp)) == NULLBUF){
@@ -185,7 +185,7 @@ void *p1;
 void *p2;
 {
 	int c;
-	struct mbuf *bp;
+	struct mbuf *bp = (struct mbuf *) 0;
 	register struct slip *sp;
 	int cdev;
 
@@ -195,7 +195,6 @@ void *p2;
 	while ( (c = sp->get(cdev)) != -1 ) {
 		if((bp = slip_decode(sp,(char)c)) == NULLBUF)
 			continue;	/* More to come */
-
 #ifdef VJCOMPRESS
 		if (sp->iface->trace & IF_TRACE_RAW)
 			raw_dump(sp->iface,IF_TRACE_IN,bp);
@@ -219,8 +218,10 @@ void *p2;
 #endif
 		if ( net_route( sp->iface, sp->type, bp ) != 0 ) {
 			free_p(bp);
+			bp = 0;
 		}
 	}
+	if (bp)
 	free_p(bp);
 }
 

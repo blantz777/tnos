@@ -4,62 +4,78 @@
 #include "usock.h"
 #include "session.h"
 #include "files.h"
-#ifdef ITT
-char Version[] = "ITT-TMNG v2.1";
-char shortversion[] = "TMNG2.1";
-char statversion[] = " TMNG v.2.1 [%2d] ";
-char MboxIdFwd[] = "[TMNG-2.1-THIM$]\n";
-char MboxId[] = "[TMNG-2.1-HIM$]\n";
+#include "cmdparse.h"
+#include "commands.h"
+
+#define VERSION "1.10"
+
+#ifdef UNIX
+char Version[] = "KO4KS-TNOS/Linux v"VERSION;
+char shortversion[] = "TNOS"VERSION"/L";
+char statversion[] = " TNOS/L v"VERSION" [%2d] ";
 #else
-char Version[] = "KO4KS-TNOS v1.0b43";
-char shortversion[] = "TNOS1.00";
-char statversion[] = " TNOS v.1.00 [%2d] ";
-#if (defined(MAILBOX) || defined(MBFWD))
-char MboxIdFwd[] = "[TNOS-1.00-THIM$]\n";
-char MboxId[] = "[TNOS-1.00-HIM$]\n";
+char Version[] = "KO4KS-TNOS v"VERSION;
+char shortversion[] = "TNOS"VERSION;
+char statversion[] = " TNOS v"VERSION" [%2d] ";
 #endif
+#if (defined(MAILBOX) || defined(MBFWD))
+#ifdef FBBFWD
+char MboxIdFwdFBB[] = "[TNOS-"VERSION"-FHIMT$]\n";
+char MboxIdFBB[] = "[TNOS-"VERSION"-FHIM$]\n";
+#endif
+char MboxIdFwd[] = "[TNOS-"VERSION"-HIMT$]\n";
+char MboxId[] = "[TNOS-"VERSION"-HIM$]\n";
 #endif
 
 #if !defined(VERSION_ON_FILE) || defined(VERSION_FILE_BUILD)
 #ifdef TNOS_68K
 static char VIA[] = "standard serial I/O devices";
 #else
+#ifndef UNIX
 static char VIA[] = "8250/16450/16550";
+#endif
 #endif
 #endif
 
 char Version2[] = "This version by Brian A. Lantz, KO4KS\n";
 
-#if defined(TNOS) && !defined(ITT)
+#if defined(TNOS)
 #ifdef BETA
-char DFAR Tnosversion[] = "               T  N  O  S    -  Tampa Network Operating System\n                           beta-test version 1.01b1\n                             distribute and DIE!!\n\n";
+#define STATE "beta-test"
+#define TRAILER "                             distribute and DIE!!\n"
 #else
-char DFAR Tnosversion[] = "               T  N  O  S    -  Tampa Network Operating System\n                             release version 1.00\n\n";
+#define STATE "  release"
+#define TRAILER ""
 #endif
+char DFAR Tnosversion[] = "               T  N  O  S    -  Tampa Network Operating System\n                           "STATE" version "VERSION"\n"TRAILER"\n";
 #endif
 
 #ifdef ALLCMD
 int
+#ifdef PROTOTYPES
+doversion(int argc,char *argv[],void *p)
+#else
 doversion(argc,argv,p)
 int argc;
 char *argv[];
 void *p;
+#endif
 {
-int k;
-
 #if defined(VERSION_ON_FILE) && !defined(VERSION_FILE_BUILD)
 	DisplayFile (VersionFile,Curproc->output);
 #else
+int k;
+
 #ifdef VERSION_ON_FILE
 #define tprintf printf
+#ifdef UNIX
+#undef tputs
+#endif
 #define tputs(str) fputs(str, stdout)
 #endif
+
 #ifndef TNOS_68K
-#ifdef ITT
-    tprintf("%s, compiled %s %s, containing:\n" ,Version,__DATE__,__TIME__);
-#else
     tprintf("TNOS %s, compiled %s %s, containing:\n" ,Version,__DATE__,__TIME__);
-#endif
 #else
     tprintf("TNOS %s, containing:\n" ,Version);
 #endif
@@ -111,6 +127,10 @@ int k;
 #ifdef POP3SERVER
 	tputs("  POP3");
 #endif /* POP3SERVER */
+
+#ifdef RDATE
+	tputs ("  TIME");
+#endif /* RDATE */
 
 	tputs("\n");
 
@@ -259,7 +279,14 @@ int k;
 	if (!(k % 3))
 		tputs("\n ");
 	tputs("   'Pseudo-White Pages'   ");
+	++k;
 #endif
+#ifdef FBBFWD
+	if (!(k % 3))
+		tputs("\n ");
+	tputs("   'FBB-style' forwarding ");
+#endif
+
 	tputs("\n");
 
 #endif /* MAILBOX */
@@ -333,8 +360,8 @@ int k;
 #endif /* RARP */
 
 #ifdef ASY
-#ifdef LINUX
-    tputs("Generic async (cua*) interface driver\n");
+#ifdef UNIX
+    tputs("Generic termios interface driver\n");
 #else
     tprintf("Generic async (%s) interface driver\n", VIA);
 #endif
@@ -460,8 +487,20 @@ int k;
 #ifdef XSPAWN
 	tputs("EMS/Disk swapping when shelling out to MS-DOS\n");
 #endif
-#ifdef LINUX
-    tputs("Linux modifications by Brandon S. Allbery\n");
+#ifdef UNIX
+    tputs("Linux/Unix/POSIX modifications by Brandon S. Allbery\n");
+#endif
+
+#ifdef MONITOR
+    tputs("User port monitor trace mode\n");
+#endif
+
+#ifdef TTYCALL
+    tputs("AX.25 ttylink mode\n");
+#endif
+
+#ifdef AXBCSTR
+    tputs("AX.25 broadcast strings\n");
 #endif
 
 #endif

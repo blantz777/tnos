@@ -19,6 +19,7 @@
  *
  */
 
+#include <stdio.h>
 #include <ctype.h>
 #include <time.h>
 #include <sys/types.h>
@@ -37,9 +38,16 @@
 #include "session.h"
 #include "config.h"
 
-#ifdef LINUX
+#ifdef UNIX
 #define fprintf tfprintf
 #define printf tprintf
+#ifdef __cplusplus
+extern "C" {
+#endif
+extern int unlink __ARGS((const char *));
+#ifdef __cplusplus
+}
+#endif
 #endif
 
 #undef  DEBUG               /* for certain trace messages */
@@ -65,7 +73,7 @@ static int Dfile_wait_relative = 300;   /* timeout file activity (seconds) */
 
 static struct dserver *Dservers;        /* List of potential servers */
 static int Dserver_retries = 3;         /* Attempts to reach servers */
-static int32 Dserver_maxwait = 30L;     /* maximum server timeout limit (seconds) */
+static int32 Dserver_maxwait = 60L;     /* maximum server timeout limit (seconds) */
 
 /* KG7CP -  */
 static int Dfile_upd = 1;        /* update the domain file (flag) */
@@ -383,7 +391,9 @@ void *p;
  	fp = fopen(tmpname,WRITE_TEXT);
  	
  	(void)dcache_search(NULLRR);            /* update ttl */
+#ifndef UNIX
  	rflush();
+#endif
  	for(rrp = Dcache; rrp != NULLRR; rrp = rrp->next) {
  		++count;
  		put_rr(fp,rrp);
@@ -599,7 +609,7 @@ register struct rr *search_rrp,*target_rrp;
 		i = strlen(search_rrp->name);
 		j = strlen(target_rrp->name);
 		if(i == j){
-			if((k = strnicmp(search_rrp->name,target_rrp->name,i)) != 0){
+			if((k = strnicmp(search_rrp->name,target_rrp->name,(unsigned)i)) != 0){
 				return k;
 			}
 		} else {
@@ -611,7 +621,7 @@ register struct rr *search_rrp,*target_rrp;
 					if(search_rrp->name[j] != '.')
 						return -32755;
 					if(strnicmp(target_rrp->name
-						,search_rrp->name,j) != 0)
+						,search_rrp->name,(unsigned)j) != 0)
 						return -32757;
 				}
 			} else {
@@ -657,8 +667,8 @@ register struct rr *search_rrp,*target_rrp;
 		i = stricmp(search_rrp->rdata.data,target_rrp->rdata.data);
 		break;
 	case TYPE_HINFO:
-		i = strcmp(search_rrp->rdata.hinfo.cpu,target_rrp->rdata.hinfo.cpu) ||
-			strcmp(search_rrp->rdata.hinfo.os,target_rrp->rdata.hinfo.os);
+		i = stricmp(search_rrp->rdata.hinfo.cpu,target_rrp->rdata.hinfo.cpu) ||
+			stricmp(search_rrp->rdata.hinfo.os,target_rrp->rdata.hinfo.os);
 		break;
 	case TYPE_MX:
 		i = stricmp(search_rrp->rdata.mx.exch,target_rrp->rdata.mx.exch);
@@ -984,12 +994,21 @@ get_rr(fp,lastrrp)
 FILE *fp;
 struct rr *lastrrp;
 {
-    char *line,*lp;
+#ifdef M_UNIX
+/* fouled up system prototypes.  someone please teach SCO ANSI C, d*mmit!!! */
+#define _S_const
+#else
+#define _S_const const
+#endif
+	char *line,*lp,*strtok __ARGS((char *,_S_const char *));
     char *getline __ARGS((FILE *));
 	struct rr *rrp;
 	char *name,*ttl,*class,*type,*data;
 	int i;
 
+#ifdef __GNUC__
+	data = 0;		/* avoid "uninitialized" warning */
+#endif
 #ifdef notdef
 	line = mallocw(256);
 	if(fgets(line,256,fp) == NULL){
@@ -1062,7 +1081,7 @@ struct rr *lastrrp;
 			sprintf(rrp->name,"%s.%s",name,rrp->suffix);
 		} else {
 		/* Tack on a trailing period if it's not there */
-			rrp->name = mallocw(i+2);
+			rrp->name = mallocw((unsigned)i+2);
 			strcpy(rrp->name,name);
 			strcat(rrp->name,".");
 		}
@@ -1507,7 +1526,7 @@ int32 rtt;
 	for(rrp = dhp->additional; rrp != NULLRR; rrp = rrp->next){
 		put_rr(stdout,rrp);
 	}
-#ifndef LINUX
+#ifndef UNIX
     fflush(stdout);
 #endif
 }
@@ -2030,8 +2049,8 @@ char *name;             /* local username, without trailing dot */
 		while(rrlp != NULLRR){  /* add domain suffix to data */
 			if(rrlp->rdlength > 0 &&
 			   rrlp->rdata.name[rrlp->rdlength-1] != '.'){
-				sname = mallocw(rrlp->rdlength +
-					Dsuffixl+2);
+				sname = mallocw((unsigned)(rrlp->rdlength +
+					Dsuffixl+2));
 				sprintf(sname,"%s.%s",rrlp->rdata.name,Dsuffix);
 				free(rrlp->rdata.name);
 				rrlp->rdata.name = sname;
@@ -2068,7 +2087,7 @@ char *dname;
 		/* No dot in name. Try to add default suffix */
 		if(Dsuffix != NULLCHAR){
 			/* Append default suffix */
-			tname = mallocw(l+Dsuffixl+2);
+			tname = mallocw((unsigned)(l+Dsuffixl+2));
 			sprintf(tname,"%s.%s",sname,Dsuffix);
 			free(sname);
 			sname = tname;
@@ -2086,14 +2105,14 @@ char *dname;
 				}
 				if(*pp){
 			/* Append default suffix */
-					tname = mallocw(l+Dsuffixl+2);
+					tname = mallocw((unsigned)(l+Dsuffixl+2));
 					sprintf(tname,"%s.%s",sname,Dsuffix);
 					free(sname);
 					sname = tname;
 				}
 			} else {
 			/* name with dot (must be call + local domain) */
-				tname = mallocw(l+Dsuffixl+2);
+				tname = mallocw((unsigned)(l+Dsuffixl+2));
 				sprintf(tname,"%s.%s",sname,Dsuffix);
 				free(sname);
 				sname = tname;
@@ -2344,7 +2363,7 @@ void *p;
 	/* Process queries only */
 	if(dhdr->qr == QUERY) {
 	    /* Queries from ourself will cause a loop ! */
-	    if(ismyaddr(from.sin_addr.s_addr) != NULLIF) {
+	    if(ismyaddr((int32)from.sin_addr.s_addr) != NULLIF) {
 		if(Dtrace)
 		    tputs("DNS: question from myself ignored\n");
 		free_dhdr(dhdr);
@@ -2403,7 +2422,7 @@ int argc;
 char *argv[];
 void *p;
 {
-	struct session *sp; 
+	struct session *sp = (struct session *)0; 
  	int32 addr;
  	int trans;
  	int insession=0;
@@ -2454,7 +2473,7 @@ int argc;
 char *argv[];
 void *p;
 {
-	struct session *sp; 
+	struct session *sp = (struct session *)0; 
 	struct mbuf *bp;
 	struct dhdr *dhp;
 	struct rr *qrrp;
@@ -2462,7 +2481,7 @@ void *p;
 	struct sockaddr_in server_in;
 	
 	int32 address,ip_address,rtt,timeout,y;
-	int insession,len,s,rval,maxtries,x,count=0;
+	int insession = 0,len,s,rval = 0,maxtries,x,count=0;
 	int i,Type=0;
 	char *sname, *buf;
 	char tmpname[80],rec_type[20];
@@ -2572,7 +2591,7 @@ void *p;
 	    ntohdomain(dhp,&bp);            /* convert to local format */
 
 	    rtt = (int32) ((int16)msclock() - dhp->id);
-	    tprintf("Rtt to host %s = %dms\n\n",argv[1],rtt);
+	    tprintf("Rtt to host %s = %ldms\n\n",argv[1],rtt);
 	    margv = (char **)callocw(2,sizeof(char *));
 	    tmpnam(tmpname);
 	    fp = fopen(tmpname,WRITE_TEXT);

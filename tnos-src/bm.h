@@ -34,7 +34,9 @@
 #define LINELEN		256
 
 extern unsigned Maxlet;		/* max messages */
+#if 0
 extern char *fgets();
+#endif
 extern char *Hdrs[];
 extern int MbHolding;
 
@@ -52,7 +54,7 @@ int closenotes __ARGS((struct mbx *m));
 long isnewprivmail __ARGS((struct mbx *m));
 int htype __ARGS((char *s));
 char *getaddress __ARGS((char *string,int cont));
-extern int tkeywait __ARGS((char *prompt,int flush));
+extern int tkeywait __ARGS((char *prompt,int flush,int linemode));
 extern int mykeywait __ARGS((char *prompt,struct mbx *m));
 
 #endif  /* _BM_H */

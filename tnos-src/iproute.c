@@ -8,6 +8,7 @@
 #include "global.h"
 #include "config.h"
 #include "mbuf.h"
+#include "socket.h"
 #include "iface.h"
 #include "timer.h"
 #include "internet.h"
@@ -127,9 +128,11 @@ int rxbroadcast;	/* True if packet had link broadcast address */
 	length = ip.length - ip_len;	/* Length of data portion */
 	trim_mbuf(&bp,length);	
 				
+#ifndef UNIX
 	/* If we're running low on memory, return a source quench */
 	if(!rxbroadcast && availmem() < Memthresh)
 		icmp_output(&ip,bp,ICMP_QUENCH,0,NULLICMP);
+#endif
 
 	/* Process options, if any. Also compute length of secondary IP
 	 * header in case fragmentation is needed later
@@ -299,6 +302,9 @@ no_opt:
 won't fragment).  Check ip.protocol for tcp or udp.
 Should probably have counter on number of dropped packets.
 */
+#ifdef __GNUC__
+	dstport = 0;		/* actually, this one may be for real... */
+#endif
 	if((ip.protocol == TCP_PTCL) || (ip.protocol==UDP_PTCL)) {
 		/* pull up source & destination port */
 		srcport = get16(&(bp->data[0])); /*done for futures & debug*/
@@ -419,6 +425,10 @@ Should probably have counter on number of dropped packets.
 }
 
 #ifdef ENCAP
+
+extern int Encapnew;
+
+
 int
 ip_encap(bp,iface,gateway,prec,del,tput,rel)
 struct mbuf *bp;
@@ -443,7 +453,7 @@ int rel;
 		ipOutNoRoutes++;
 		return -1;
 	}
-	return ip_send(INADDR_ANY,gateway,IP_PTCL,0,0,bp,0,0,0);
+	return ip_send(INADDR_ANY,gateway,(Encapnew) ? ENCAP_PTCL : IP_PTCL,0,0,bp,0,0,0);
 }
 #endif /*ENCAP*/
 
@@ -459,8 +469,10 @@ int32 ttl;		/* Lifetime of this route entry in sec */
 char private;		/* Inhibit advertising this entry ? */
 {
 	struct route *rp,**hp;
+#ifdef ENCAP
 	struct route *rptmp;
 	int32 gwtmp;
+#endif
 
 	if(iface == NULLIF)
 		return NULLROUTE;
@@ -753,7 +765,7 @@ int trace;
 			for(rp = Routes[bits-1][i];rp != NULLROUTE;rp = rpnext){
 				rpnext = rp->next;
 				for(j=bits-1;j >= 0;j--){
-					if((rp1 = rt_blookup(rp->target,j)) != NULLROUTE
+					if((rp1 = rt_blookup(rp->target,(unsigned)j)) != NULLROUTE
 					 && rp1->iface == rp->iface
 					 && rp1->gateway == rp->gateway){
 						if(trace > 1)
@@ -834,4 +846,3 @@ int16 permit;
 	IPaccess = holder;
 }
 #endif
-

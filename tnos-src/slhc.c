@@ -38,7 +38,9 @@
  *			status display
  */
 
+#ifdef MSDOS
 #include <mem.h>
+#endif
 #include "global.h"
 #include "mbuf.h"
 #include "internet.h"
@@ -65,12 +67,12 @@ int tslots;
 	comp = callocw( 1, sizeof(struct slcompress) );
 
 	if ( rslots > 0  &&  rslots < 256 ) {
-		comp->rstate = callocw( rslots, sizeof(struct cstate) );
+		comp->rstate = callocw( (unsigned)rslots, sizeof(struct cstate) );
 		comp->rslot_limit = rslots - 1;
 	}
 
 	if ( tslots > 0  &&  tslots < 256 ) {
-		comp->tstate = callocw( tslots, sizeof(struct cstate) );
+		comp->tstate = callocw( (unsigned)tslots, sizeof(struct cstate) );
 		comp->tslot_limit = tslots - 1;
 	}
 
@@ -261,8 +263,8 @@ found:
 	 || iph.flags.df != cs->cs_ip.flags.df
 	 || iph.ttl != cs->cs_ip.ttl
 	 || th.optlen != cs->cs_tcp.optlen
-	 || (iph.optlen > 0 && memcmp(iph.options,cs->cs_ip.options,iph.optlen) != 0)
-	 || (th.optlen > 0 && memcmp(th.options,cs->cs_tcp.options,th.optlen) != 0)){
+	 || (iph.optlen > 0 && memcmp(iph.options,cs->cs_ip.options,(size_t)iph.optlen) != 0)
+	 || (th.optlen > 0 && memcmp(th.options,cs->cs_tcp.options,(size_t)th.optlen) != 0)){
 		goto uncompressed;
 	}
 	/*
@@ -273,7 +275,7 @@ found:
 	 */
 	if(th.flags.urg){
 		deltaS = th.up;
-		cp = encode(cp,deltaS);
+		cp = encode(cp,(int16)deltaS);
 		changes |= NEW_U;
 	} else if(th.up != oth->up){
 		/* argh! URG not set but urp changed -- a sensible
@@ -283,19 +285,19 @@ found:
 		goto uncompressed;
 	}
 	if((deltaS = th.wnd - oth->wnd) != 0){
-		cp = encode(cp,deltaS);
+		cp = encode(cp,(int16)deltaS);
 		changes |= NEW_W;
 	}
 	if((deltaA = th.ack - oth->ack) != 0L){
 		if(deltaA > 0x0000ffff)
 			goto uncompressed;
-		cp = encode(cp,deltaA);
+		cp = encode(cp,(int16)deltaA);
 		changes |= NEW_A;
 	}
 	if((deltaS = th.seq - oth->seq) != 0L){
 		if(deltaS > 0x0000ffff)
 			goto uncompressed;
-		cp = encode(cp,deltaS);
+		cp = encode(cp,(int16)deltaS);
 		changes |= NEW_S;
 	}
 
@@ -334,7 +336,7 @@ found:
 	}
 	deltaS = iph.id - cs->cs_ip.id;
 	if(deltaS != 1){
-		cp = encode(cp,deltaS);
+		cp = encode(cp,(int16)deltaS);
 		changes |= NEW_I;
 	}
 	if(th.flags.psh)
@@ -353,13 +355,13 @@ found:
 	 */
 	deltaS = cp - new_seq;
 	if(compress_cid == 0 || comp->xmit_current != cs->this){
-		bp = *bpp = pushdown(*bpp,deltaS + 4);
+		bp = *bpp = pushdown(*bpp,(int16)deltaS + 4);
 		cp = bp->data;
 		*cp++ = changes | NEW_C;
 		*cp++ = cs->this;
 		comp->xmit_current = cs->this;
 	} else {
-		bp = *bpp = pushdown(*bpp,deltaS + 3);
+		bp = *bpp = pushdown(*bpp,(int16)deltaS + 3);
 		cp = bp->data;
 		*cp++ = changes;
 	}
@@ -544,7 +546,10 @@ void slhc_i_status(comp)
 struct slcompress *comp;
 {
 	if (comp != NULLSLCOMPR) {
-		tprintf("\t%10ld Cmp, %10ld Uncmp, %10ld Bad,  %10ld Tossed\n",
+		tprintf("\t%10ld Cmp,"
+			" %10ld Uncmp,"
+			" %10ld Bad, "
+			" %10ld Tossed\n",
 			comp->sls_i_compressed,
 			comp->sls_i_uncompressed,
 			comp->sls_i_error,
@@ -557,16 +562,19 @@ void slhc_o_status(comp)
 struct slcompress *comp;
 {
 	if (comp != NULLSLCOMPR) {
-		tprintf("\t%10ld Cmp, %10ld Uncmp, %10ld AsIs, %10ld NotTCP\n",
+		tprintf("\t%10ld Cmp,"
+			" %10ld Uncmp,"
+			" %10ld AsIs,"
+			" %10ld NotTCP\n",
 			comp->sls_o_compressed,
 			comp->sls_o_uncompressed,
 			comp->sls_o_tcp,
 			comp->sls_o_nontcp);
-		tprintf("\t%10ld Searches, %10ld Misses\n",
+		tprintf("\t%10ld Searches,"
+			" %10ld Misses\n",
 			comp->sls_o_searches,
 			comp->sls_o_misses);
 	}
 }
 
 
-

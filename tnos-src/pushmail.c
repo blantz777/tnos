@@ -3,8 +3,10 @@
  * host but want your mail delivered by your "buddy"):
  */
 #include <stdio.h>
+#ifdef MSDOS
 #include <dir.h>
 #include <dos.h>
+#endif
 #include <fcntl.h>
 #include <string.h>
 #define MAXLINE 256

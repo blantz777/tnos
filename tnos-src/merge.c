@@ -1,4 +1,10 @@
 #include <stdio.h>
+#ifndef DEMO
+#include "config.h"
+#include "global.h"
+#include "commands.h"
+#include "proc.h"
+#endif
 
 FILE *
 fopennew (fname, mode)
@@ -11,7 +17,7 @@ char newname[256];
 }
 
 
-void
+int
 merge (fname)
 char *fname;
 {
@@ -20,11 +26,13 @@ char buf[128], name[128];
 
 	sprintf (name, "%s.new", fname);
 	if ((fpnew = fopen(name, "rt")) == (FILE *)NULL)
-		return;
+		return 0;
 	if ((fp = fopen(fname, "r+t")) == (FILE *)NULL)		{
 		fclose (fpnew);
-		return;
+		rename(name, fname);
+		return 1;
 	}
+	pwait (NULL);
 	fseek (fp, 0, 2);
 	while (fgets (buf, 128, fpnew))		{
 		pwait (NULL);
@@ -33,8 +41,8 @@ char buf[128], name[128];
 	fclose (fp);
 	fclose (fpnew);
 	remove (name);
+	return 1;
 }
-
 
 
 #ifdef DEMO

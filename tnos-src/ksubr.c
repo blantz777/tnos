@@ -3,14 +3,19 @@
  * Copyright 1991 Phil Karn, KA9Q
  */
 #include <stdio.h>
+#ifdef MSDOS
 #include <dos.h>
+#endif
 #include "global.h"
 #include "config.h"
 #include "proc.h"
+#ifndef UNIX
 #include "pc.h"
+#endif
 #include "commands.h"
+#include "socket.h"
 
-#ifndef TNOS_68K
+#if !defined(TNOS_68K) && !defined(UNIX)
 static char *Taskers[] = {
 	"",
 	"DoubleDos",
@@ -21,7 +26,8 @@ static char *Taskers[] = {
         "DPMI"
 };
 
-
+#endif
+#ifdef MSDOS
 /* Template for contents of jmp_buf in Turbo C */
 struct env {
 	unsigned	sp;
@@ -36,7 +42,8 @@ struct env {
 	unsigned	ds;
 };
 
-#else
+#endif
+#ifdef TNOS_68K
 /* Template for contents of jmp_buf for 68302 */
 struct env {
 	unsigned	_pc;
@@ -61,25 +68,57 @@ struct env {
 
 #endif
 
-static unsigned short oldNull;
+#ifdef UNIX
+/*
+ * There are several different ways to implement jmp_buf's.  We use macros to
+ * extract the fields.  Note that these must expand into lvalues, because we
+ * load them during process initialization.  Current code only uses _SP and
+ * _PC; this may change.
+ *
+ * I should fold the DOS code into this, but then I need to worry about
+ * segments.  No thanks.
+ */
 
+#ifdef M_UNIX
+/*
+ * I am unsure of these; the i386 contents are not documented in 3.2.2.  I
+ * guessed at them by comparing "info regs" with the contents of a jmp_buf
+ * immediately after a setjmp().
+ */
+#define _PC(p) (p->env[5])
+#define _SP(p) (p->env[4])
+#define _BP(p) (p->env[3])
+#endif
+
+#ifdef linux
+#define _PC(p) (p->env->__pc)
+#define _SP(p) (p->env->__sp)
+#define _BP(p) (p->env->__bp)
+#endif
+
+#endif
+
+#ifndef UNIX
+static unsigned short oldNull;
 static int chkintstk __ARGS((void));
+#endif
 int stkutil __ARGS((struct proc *pp));
 
 void
 kinit()
 {
+#if !defined(UNIX) && !defined(TNOS_68K)
 	int i;
 
-#ifndef TNOS_68K
 	/* Initialize interrupt stack for high-water-mark checking */
 	for(i=0;i<512;i++)
 		Intstk[i] = STACKPAT;
 #endif
 
+#ifndef UNIX
 	/* Remember location 0 pattern to detect null pointer derefs */
 	oldNull = *(unsigned short *)NULL;
-
+#endif
 }
 /* Print process table info
  * Since things can change while ps is running, the ready proceses are
@@ -95,19 +134,86 @@ char *argv[];
 void *p;
 {
 	register struct proc *pp;
+#ifndef UNIX
 	register struct env *ep;
+#endif
 	int i;
 
-#ifndef TNOS_68K
+#if !defined(UNIX) && !defined(TNOS_68K)
+
 	tprintf("Uptime %s Stack %x max intstk %u",tformat(secclock()),
 		getss(),chkintstk());
 	if(Mtasker != 0)
 		tprintf(" Running under %s",Taskers[Mtasker]);
 #else
+#ifdef UNIX
+	tprintf("Uptime %s",tformat(secclock()));
+#endif
+#ifdef TNOS_68K
 	tprintf("Uptime %s Stack %x",tformat(secclock()),stacksiz());
+#endif
 #endif
 	tprintf("\n");
 
+#ifdef UNIX
+	tprintf("PID      SP       stksize  maxstk   event    fl  in  \
+out  name\n");
+
+	for (pp = Susptab; pp != NULLPROC; pp = pp->next)
+	{
+		if (tprintf("%8.8lx %8.8lx %8.8lx %8.8lx %8.8lx %c%c%c %3d \
+%3d  %s\n",
+			    FP_SEG(pp), FP_SEG(_SP(pp)), (int32) pp->stksize,
+			    (int32) stkutil(pp), FP_SEG(pp->event),
+			    pp->i_state ? 'I' : ' ',
+			    (pp->state & WAITING) ? 'W' : ' ',
+			    (pp->state & SUSPEND) ? 'S' : ' ',
+			    pp->input, pp->output, pp->name) == EOF)
+			return 0;
+	}
+	for (i = 0; i < PHASH; i++)
+	{
+		for (pp = Waittab[i]; pp != NULLPROC; pp = pp->next)
+		{
+			if (tprintf("%8.8lx %8.8lx %8.8lx %8.8lx %8.8lx \
+%c%c%c %3d %3d  %s\n",
+				    FP_SEG(pp), FP_SEG(_SP(pp)),
+				    (int32) pp->stksize, (int32) stkutil(pp),
+				    FP_SEG(pp->event),
+				    pp->i_state ? 'I' : ' ',
+				    (pp->state & WAITING) ? 'W' : ' ',
+				    (pp->state & SUSPEND) ? 'S' : ' ',
+				    pp->input, pp->output, pp->name) == EOF)
+				return 0;
+		}
+	}
+	for (pp = Rdytab; pp != NULLPROC; pp = pp->next)
+	{
+		if (tprintf("%8.8lx %8.8lx %8.8lx %8.8lx %8.8lx \
+%c%c%c %3d %3d  %s\n",
+			    FP_SEG(pp), FP_SEG(_SP(pp)), (int32) pp->stksize,
+			    (int32) stkutil(pp), FP_SEG(pp->event),
+			    pp->i_state ? 'I' : ' ',
+			    (pp->state & WAITING) ? 'W' : ' ',
+			    (pp->state & SUSPEND) ? 'S' : ' ',
+			    pp->input, pp->output, pp->name) == EOF)
+			return 0;
+	}
+	if( Curproc != NULLPROC)
+	{
+		if (tprintf("%8.8lx %8.8lx %8.8lx %8.8lx %8.8lx \
+%c%c%c %3d %3d  %s\n",
+			    FP_SEG(Curproc), FP_SEG(_SP(Curproc)),
+			    (int32) Curproc->stksize, (int32) stkutil(Curproc),
+			    FP_SEG(Curproc->event),
+			    Curproc->i_state ? 'I' : ' ',
+			    (Curproc->state & WAITING) ? 'W' : ' ',
+			    (Curproc->state & SUSPEND) ? 'S' : ' ',
+			    Curproc->input, Curproc->output,
+			    Curproc->name) == EOF)
+			return 0;
+	}
+#else
 #ifndef TNOS_68K
     tprintf("PID  SP        stksize   maxstk    event     fl  in  out  name\n");
 #else
@@ -204,6 +310,7 @@ void *p;
 		 Curproc->input,Curproc->output,
 		 Curproc->name);
 	}
+#endif
 	return 0;
 }
 int
@@ -213,6 +320,14 @@ struct proc *pp;
 	unsigned i;
 	register int16 *sp;
 
+#ifdef UNIX
+#ifdef linux
+	if (FP_SEG(pp->stack) == 0xC0000000)
+#else
+	if (FP_SEG(pp->stack) == 0x80000000)
+#endif
+		return pp->stksize;
+#endif
 	i = pp->stksize;
 	for(sp = pp->stack;*sp == STACKPAT && sp < pp->stack + pp->stksize;sp++)
 		i--;
@@ -221,7 +336,7 @@ struct proc *pp;
 /* Return number of used words in interrupt stack. Note hardwired value
  * for stack size; this is also found in the various .asm files
  */
-#ifndef TNOS_68K
+#if !defined(TNOS_68K) && !defined(UNIX)
 static int
 chkintstk()
 {
@@ -237,9 +352,39 @@ chkintstk()
 /* Verify that stack pointer for current process is within legal limits;
  * also check that no one has dereferenced a null pointer
  */
+#ifdef UNIX
+static void
+#ifdef PROTOTYPES
+__chkstk_internal(int16 spp)
+#else
+__chkstk_internal(spp)
+    int16 spp;
+#endif
+{
+	int16 *sp, *sbase, *stop;
+
+	sp = &spp;		/* close enough for government work */
+	sbase = Curproc->stack;
+	if(sbase == NULL)
+		return;	/* Main task -- too hard to check */
+	stop = sbase + Curproc->stksize;
+	if(sp < sbase || sp >= stop){
+		tprintf("Stack violation, process %s\n",Curproc->name);
+		tprintf("SP = %lx, legal stack range [%lx,%lx)\n",
+			ptol(sp),ptol(sbase),ptol(stop));
+		tflush();
+		rflush();
+		killself();
+	}
+}	
+#endif
+
 void
 chkstk()
 {
+#ifdef UNIX
+	__chkstk_internal(0);	/* must have an argument to take address of */
+#else
 	int16 *sbase;
 	int16 *stop;
 	int16 *sp;
@@ -276,6 +421,7 @@ chkstk()
         *(unsigned short *)NULL = oldNull;
 		fflush(stdout);
 	}
+#endif
 }
 /* Machine-dependent initialization of a task */
 void
@@ -284,10 +430,12 @@ struct proc *pp;	/* Pointer to task structure */
 int iarg;		/* Generic integer arg */
 void *parg1;		/* Generic pointer arg #1 */
 void *parg2;		/* Generic pointer arg #2 */
-void (*pc)();		/* Initial execution address */
+void (*pc)__ARGS((int,void*,void*));           /* Initial execution address */
 {
-	register int *stktop;
+	register int16 *stktop; /* KF8NH was "int", this breaks 32-bit code */
+#ifndef UNIX
 	register struct env *ep;
+#endif
 
 	/* Set up stack to make it appear as if the user's function was called
 	 * by killself() with the specified arguments. When the user returns,
@@ -296,7 +444,28 @@ void (*pc)();		/* Initial execution address */
 	 * First, push args on stack in reverse order, simulating what C
 	 * does just before it calls a function.
 	 */
-	stktop = (int *)(pp->stack + pp->stksize);
+	stktop = (int16 *)(pp->stack + pp->stksize); /* KF8NH as above */
+#ifdef UNIX
+#ifdef LITTLE_ENDIAN
+	*--stktop = (((unsigned long) parg2 & 0xFFFF0000) >> 16) & 0x0000FFFF;
+	*--stktop = ((unsigned long) parg2 & 0x0000FFFF);
+	*--stktop = (((unsigned long) parg1 & 0xFFFF0000) >> 16) & 0x0000FFFF;
+	*--stktop = ((unsigned long) parg1 & 0x0000FFFF);
+	*--stktop = (((unsigned long) iarg & 0xFFFF0000) >> 16) & 0x0000FFFF;
+	*--stktop = ((unsigned long) iarg & 0x0000FFFF);
+	*--stktop = (((unsigned long) killself & 0xFFFF0000) >> 16) & 0x0000FFFF;
+	*--stktop = ((unsigned long) killself & 0x0000FFFF);
+#else
+	*--stktop = ((unsigned long) parg2 & 0x0000FFFF);
+	*--stktop = (((unsigned long) parg2 & 0xFFFF0000) >> 16) & 0x0000FFFF;
+	*--stktop = ((unsigned long) parg1 & 0x0000FFFF);
+	*--stktop = (((unsigned long) parg1 & 0xFFFF0000) >> 16) & 0x0000FFFF;
+	*--stktop = ((unsigned long) iarg & 0x0000FFFF);
+	*--stktop = (((unsigned long) iarg & 0xFFFF0000) >> 16) & 0x0000FFFF;
+	*--stktop = ((unsigned long) killself & 0x0000FFFF);
+	*--stktop = (((unsigned long) killself & 0xFFFF0000) >> 16) & 0x0000FFFF;
+#endif
+#else
 #ifdef	LARGEDATA
 	*--stktop = FP_SEG(parg2);
 #endif
@@ -316,6 +485,7 @@ void (*pc)();		/* Initial execution address */
 #endif
 #endif
 	*--stktop = FP_OFF(killself);
+#endif
 
 	/* Set up task environment. Note that for Turbo-C, the setjmp
 	 * sets the interrupt enable flag in the environment so that
@@ -324,6 +494,11 @@ void (*pc)();		/* Initial execution address */
 	 * enabled!
 	 */
 	setjmp(pp->env);
+#ifdef UNIX
+	_SP(pp) = stktop;
+	_BP(pp) = stktop;
+	_PC(pp) = pc;
+#else
 #ifndef TNOS_68K
 	ep = (struct env *)&pp->env;
 	ep->ss = FP_SEG(stktop);
@@ -337,20 +512,29 @@ void (*pc)();		/* Initial execution address */
 	ep->_a7 = stktop;
 	ep->_pc = pc;
 #endif
+#endif
 	/* Task initially runs with interrupts on */
 	pp->i_state = 1;
 }
 unsigned
+#ifdef PROTOTYPES
+phash(volatile void *event)
+#else
 phash(event)
-void *event;
+volatile void *event;
+#endif
 {
 	register unsigned x;
 
-#ifndef TNOS_68K
 	/* Fold the two halves of the pointer */
+#ifdef UNIX
+	x = (unsigned) event;
+#else
+#ifndef TNOS_68K
 	x = FP_SEG(event) ^ FP_OFF(event);
 #else
 	x = hiword(((long)event)) ^ loword(((long)event));
+#endif
 #endif
 
 	/* If PHASH is a power of two, this will simply mask off the

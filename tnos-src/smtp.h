@@ -33,6 +33,9 @@ struct smtpsv {
 	struct list *to;	/* Linked list of recipients */
 	char *bid;		/* BID if any */
 	int dupbid;		/* indicates a duplicate bid */
+#ifdef TRANSLATE
+	int translated;
+#endif
 	FILE *data;		/* Temporary input file pointer */
 };
 
@@ -88,7 +91,7 @@ struct list *addlist __ARGS((struct list **head,char *val,int type,char *orig));
 int mdaemon __ARGS((FILE *data,char *to,struct list *lp,int bounce));
 
 /* In smtpcli.c: */
-int smtptick __ARGS((void *t));
+void smtptick __ARGS((void *t));
 int mlock __ARGS((char *dir,char *id));
 int rmlock __ARGS((char *dir,char *id));
 void del_list __ARGS((struct list *lp));

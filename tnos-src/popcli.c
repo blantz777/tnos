@@ -108,7 +108,7 @@ static char ackd_cmd[] = "ACKD\n",
 	fold_cmd[] = "FOLD %s\n",
 #endif
 	login_cmd[] = "HELO %s %s\n",
-	/* nack_cmd[]      = "NACK\n",     /* Not implemented */
+	/* nack_cmd[]      = "NACK\n",   */  /* Not implemented */
 	quit_cmd[]      = "QUIT\n",
 	read_cur_cmd[]  = "READ\n",
 	retr_cmd[]      = "RETR\n";

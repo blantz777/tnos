@@ -1,22 +1,33 @@
 #include <stdio.h>
+#ifdef MSDOS
 #include <conio.h>
 #include <dir.h>
 #include <dos.h>
 #include <io.h>
+#endif
 #include "global.h"
 #include "session.h"
 #include "config.h"
+#include "commands.h"
+#include "timer.h"
 
-extern unsigned char SCREENwidth, SCREENlength;
 #ifdef SCREENSAVER
+extern unsigned char SCREENwidth, SCREENlength;
 int32 LastIO, ScreenSaver;
 static int line, state, delayit, statline;
-int32 secclock ();
 
-#ifdef TNOS_68K
+int dossaver __ARGS((int argc,char *argv[],void *p));
+extern void statLineToggle __ARGS((void));
+void setscreens __ARGS((int back, int fore, int clr));
+
+#if defined(TNOS_68K) || defined(UNIX)
+#undef tputs
+#include <curses.h>
 static WINDOW *saved;
 extern short UseCurses;
+#ifdef TNOS_68K
 extern chtype MY_NORMAL;
+#endif
 #endif
 
 #define DELAYVAL 2
@@ -37,18 +48,19 @@ screensaver ()
 				statLineToggle ();
 			state = 1;
 			swapscreen (Current, NULLSESSION);
+#if defined(TNOS_68K) || defined(UNIX)
+			saved = newwin (24, 80, 0, 0);
 #ifdef TNOS_68K
-			saved = newwin (24, 80, 0, 0);			
 			wattrset (saved, MY_NORMAL);
+#endif
 			leaveok (saved, 1);
-			beep();
 #else
 			_setcursortype (_NOCURSOR);
 #endif
 			line = delayit = 0;
 		}
 		if (!delayit++)	{
-#ifndef TNOS_68K
+#if !defined(TNOS_68K) || !defined(UNIX)
 			setscreens (0, 7, 1);
 			gotoxy (12, ++line);
 			line %= SCREENlength;
@@ -64,12 +76,12 @@ screensaver ()
 		}
 		delayit %= DELAYVAL;
 	} else if (state)	{
-#ifdef TNOS_68K
+#if defined(TNOS_68K) || defined(UNIX)
 		delwin (saved);
 #endif
 		swapscreen (NULLSESSION, Current);
 		state = 0;
-#ifndef TNOS_68K
+#if !defined(TNOS_68K) || !defined(UNIX)
 		_setcursortype (_NORMALCURSOR);
 #endif
 		if (statline)
@@ -87,10 +99,17 @@ void *p;
 	return setlong(&ScreenSaver,"Screen Saver delay (seconds)",argc,argv);
 
 }
+
 void
 sskick()
 {
+#ifdef UNIX
+extern int16 intrace;
+
+	if (!intrace && ScreenSaver)	{
+#else
 	if (ScreenSaver)	{
+#endif
 		LastIO = secclock();
 		if (state)
 			screensaver();
@@ -105,4 +124,3 @@ ssenabled ()
 
 #endif /* SCREENSAVER */
 
-

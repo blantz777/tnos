@@ -64,7 +64,9 @@ struct mbuf **bpp;
 		case NR4OPACK:		/* information acknowledge */
 			hdr->yourindex = tbuf[0];
 			hdr->yourid = tbuf[1];
-			hdr->u.ack.rxseq = tbuf[3];
+            /* tbuf[2], ordinarily used for txseq,
+               is not significant for info ack */
+            hdr->u.ack.rxseq = tbuf[3];
 			break;
 		default:		/* what kind of frame is this? */
 			return -1;
@@ -138,10 +140,10 @@ register struct nr4hdr *hdr;
 		case NR4OPACK:
 			*cp++ = hdr->yourindex;
 			*cp++ = hdr->yourid;
-			*cp++ = 0;  /* txseq field is don't care, but
-				       emulate real netrom and G8BPQ
-                                       behavior with a zero -- N1BEE */
-			*++cp = hdr->u.ack.rxseq;	/* skip third byte (tricky yuck) */
+            *cp++ = 0;  /* txseq field is don't care, but
+					   emulate real netrom and G8BPQ
+					   behavior with a zero -- N1BEE */
+            *cp = hdr->u.ack.rxseq;
 			break;
 	}
 	return rbuf;

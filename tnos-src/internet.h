@@ -12,6 +12,7 @@
 
 /* IP protocol field values */
 #define	ICMP_PTCL	1	/* Internet Control Message Protocol */
+#define ENCAP_PTCL	4	/* new IP encap value */
 #define	TCP_PTCL	6	/* Transmission Control Protocol */
 #define	UDP_PTCL	17	/* User Datagram Protocol */
 #define	RSPF_PTCL	73	/* Radio Shortest Path First Protocol */

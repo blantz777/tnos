@@ -31,6 +31,7 @@ struct ftpcli {
 #define COMMAND_STATE   0       /* Awaiting user command */
 #define SENDING_STATE   1       /* Sending data to user */
 #define RECEIVING_STATE 2       /* Storing data from user */
+#define EXITING_STATE 3       /* Connection closed down */
 
 	int16 verbose;          /* Transfer verbosity level */
 #define V_QUIET         0       /* Error messages only */

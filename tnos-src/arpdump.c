@@ -8,10 +8,6 @@
 #include "netuser.h"
 #include "trace.h"
 
-#ifdef TNOS_68K
-#define fprintf traceprintf
-#endif
-
 void
 arp_dump(fp,bpp)
 FILE *fp;
@@ -78,4 +74,4 @@ struct mbuf **bpp;
 		fprintf(fp," IPaddr %s",inet_ntoa(arp.tprotaddr));
 	fprintf(fp," hwaddr %s\n",at->format(tmp,arp.thwaddr));
 }
-
+

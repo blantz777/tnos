@@ -25,6 +25,8 @@
 #include "trace.h"
 #include "main.h"
 
+#ifdef PPP
+
 static int dopap_user		__ARGS((int argc, char *argv[], void *p));
 
 static void pap_monitor __ARGS((int mustask, void *v1, void *v2));
@@ -380,7 +382,7 @@ struct mbuf *data;
 		register int i;
 		register char *cp;
 
-		cp = username = mallocw(userlen+1);
+		cp = username = mallocw((unsigned)userlen+1);
 		for ( i = userlen; i-- > 0; ) {
 			*cp++ = PULLCHAR(&data);
 		}
@@ -396,7 +398,7 @@ struct mbuf *data;
 		register int i;
 		register char *cp;
 
-		cp = password = mallocw(passwordlen+1);
+		cp = password = mallocw((unsigned)passwordlen+1);
 		for ( i = passwordlen; i-- > 0; ) {
 			*cp++ = PULLCHAR(&data);
 		}
@@ -466,9 +468,9 @@ struct mbuf *data;
 
 	/* Log ASCII message from remote host, if any */
 	if ( (mess_length = pullchar(&data)) != -1 ) {
-		message = mallocw( mess_length+1 );
+		message = mallocw((unsigned) mess_length+1 );
 		full_length = len_p(data);
-		len = dqdata(data, message, mess_length);
+		len = dqdata(data, message,(unsigned) mess_length);
 		message[len] = '\0';
 
 		free( pap_p->message );
@@ -723,3 +725,4 @@ struct ppp_s *ppp_p;
 }
 
 
+#endif /* PPP */

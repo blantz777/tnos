@@ -4,11 +4,14 @@
 #include "version.c"
 
 void
+#ifdef PROTOTYPES
+main (int argc, char *argv[])
+#else
 main (argc, argv)
 int argc;
 char *argv[];
+#endif
 {
-FILE *fp;
 char file[256];
 
 	if (argc < 2)	{
@@ -20,7 +23,7 @@ char file[256];
 		fprintf (stderr, "mkvers: can't open version file '%s'\n", file);
 		exit (errno);
 	}
-	fprintf (stderr, "Creating new TNOS VersionFile....\n");
+	fprintf (stderr, "Creating new TNOS "VERSION" VersionFile....\n");
 	fflush (stderr);
 	doversion (0, (char **) 0, (void *) 0);
 }

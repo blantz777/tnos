@@ -1,3 +1,4 @@
+#ifdef MSDOS
 #include <stdio.h>
 #include <dir.h>
 #include <dos.h>
@@ -24,7 +25,7 @@ time_t now;
 }
 
 
-// Returns a copy (strdup'ed) of existing entry if string is in whitepages file
+/* Returns a copy (strdup'ed) of existing entry if string is in whitepages file */
 char *
 wpageCheck(string)
 char *string;
@@ -116,3 +117,5 @@ char fname[32];
 		} while (findnext(&ff) == 0);
 	}
 }
+#endif /* MSDOS */
+

@@ -24,8 +24,10 @@
  */
 #include <stdio.h>
 #include <stdlib.h>
+#ifdef MSDOS
 #include <dir.h>
 #include <dos.h>
+#endif
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <sys/timeb.h>
@@ -38,18 +40,43 @@
 #include "proc.h"
 #include "bm.h"
 #include "files.h"
-#include "cmdparse.h"
+#include "commands.h"
+#include "socket.h"
+#ifdef DELEGATE
+#include "delegate.h"
+#endif
+
+#ifdef linux
+extern int unlink __ARGS((char *));
+#endif
+
+#ifdef UNIX
+#define mktime j_mktime
+#endif
 
 int ExpireActive = 0;
 char *ExpireArea = NULLCHAR;
 time_t ExpireLast = 0;
 extern char *skipwhite __ARGS((char *ptr));
 extern char *nntp_name_expansion __ARGS((char *name));
+extern void statusCtl __ARGS((char *who, char *extension,struct let *info,int entry, int readit));
+extern void updateCtl __ARGS((char *who,struct let *info));
+extern void sortit __ARGS((char *fname,int entrysize, int searchsize, int strsize,time_t age));
+void exp_function __ARGS((char *funcname, char *filename, char *fname,int theage,struct timer *thetimer,int strsize, int sortsize));
+int dooldbids __ARGS((int argc,char **argv,void *p));
+int dooldwpages __ARGS((int argc,char *argv[],void *p));
+static void Oldbidprocess __ARGS((int a,void *v1, void *v2));
+void Oldbidtick __ARGS((void *p));
+static void Oldwpagesprocess __ARGS((int a,void *v1, void *v2));
+void Oldwpagestick __ARGS((void *p));
+static int dotimer __ARGS((int argc,char **argv,void *p));
+static int doexpkick __ARGS((int argc,char **argv,void *p));
+static int doage __ARGS((int argc,char **argv,void *p));
 
 
 #ifndef __BORLANDC__
 
-time_t mktime __ARGS((struct tm *));
+time_t j_mktime __ARGS((struct tm *));
 
 /* If you're using BC++ 2.0 or higher, you don't need this,
  * but TCC 2.0 doesn't have it...
@@ -61,8 +88,8 @@ time_t mktime __ARGS((struct tm *));
  * and might be off by a day for leap year corrections
  * Simply 'sort-a' calculates the number of seconds since 1970 - WG7J
  */
-static time_t
-mktime(t)
+time_t
+j_mktime(t)
 struct tm *t;
 {
     static int total[12]={0,31,59,90,120,151,181,212,243,273,304,334};
@@ -77,8 +104,12 @@ struct tm *t;
     if (!((years+70) & 3) && (t->tm_mon < 2))
         --leapyears;
 
+#ifdef linux
+    days = years*365L + leapyears + total[t->tm_mon] + (t->tm_mday-1);
+    return( days*86400L + t->tm_hour*3600L + t->tm_min*60L + t->tm_sec);
+#else
+#endif
     days = years*365L + leapyears + total[t->tm_mon] + t->tm_mday;
-
     return( days*86400L + t->tm_hour*3600L + t->tm_min*60L - 19*3600L);
 }
 #endif
@@ -94,10 +125,14 @@ void Expiretick __ARGS((void *));
 static void expire __ARGS((char *,int));
 
 int
+#ifdef PROTOTYPES
+doexpire(int argc,char **argv,void *p)
+#else
 doexpire(argc,argv,p)
 int argc;
 char *argv[];
 void *p;
+#endif
 {
     if(argc < 2) {
         tprintf("timer: %lu/%lu hrs\n",
@@ -111,7 +146,7 @@ void *p;
     }
     /* set the timer */
     stop_timer(&Expiretimer); /* Just in case */
-    Expiretimer.func = (void (*)())Expiretick;/* what to call on timeout */
+    Expiretimer.func = (void (*)__FARGS((void*)))Expiretick;/* what to call on timeout */
     Expiretimer.arg = NULL;        /* dummy value */
     set_timer(&Expiretimer,atol(argv[1])*MSPHOUR); /* set timer duration */
     start_timer(&Expiretimer);
@@ -135,12 +170,15 @@ int a;
 void *v1, *v2;
 {
     char line[80];
-    int age;
+    int age = DEFAULT_AGE;
     char *cp;
     FILE *ctl;
 
     ExpireActive = 1;
     log(-1,"EXPIRE process started");
+#ifdef DELEGATE
+    purge_delegate();
+#endif
     if ((ctl = fopen(Expirefile, "r")) == NULLFILE)	{
         ExpireActive = 0;
         return;
@@ -184,7 +222,6 @@ int age;
     time_t then;
     struct tm t;
     struct let lt;
-    long startedat, endedat;
     int entrynum = 1;
 
     /* first replace all '.' and '\' with '/' */
@@ -198,8 +235,8 @@ int age;
     }
 
     /* rename the old *.ctl file */
-    sprintf(file,"%s/CONTROL/%s.ctl",Mailspool,filename);
-    sprintf(bckctl,"%s/CONTROL/%s.exp",Mailspool,filename);
+    sprintf(file,"%s/control/%s.ctl",Mailspool,filename);
+    sprintf(bckctl,"%s/control/%s.exp",Mailspool,filename);
     unlink (bckctl);
     if(rename(file,bckctl) == -1) {
         rmlock(Mailspool, filename);
@@ -339,11 +376,15 @@ int strsize, sortsize;
 {
 extern int expired;
 time_t age;
+int didit;
 
     stop_timer(thetimer);
     log(-1,"%s: processing",funcname);
+    pwait (NULL);
 
-    merge (filename);		/* add in contents of '.new' file */
+    didit = merge (filename);		/* add in contents of '.new' file */
+    if (!didit)
+	return;		/* skip expire if no NEW extries - for performance */
     age = (time_t)(theage*86400L);
     sortit (filename, strsize + 17, sortsize, strsize,age);	/* sort entire file */
 
@@ -392,14 +433,22 @@ void *p;
 		log (-1, "Couldn't start Oldbid process");
 }
 
+void
+RenewWPages ()
+{
+    exp_function ("Oldwpages", WhitePages, "wpages", Oldwpages_age, &Oldwpagestimer, 13, 6);
+}
+
+
 static void
 Oldwpagesprocess(a,v1,v2)
 int a;
 void *v1, *v2;
 {
     exp_function ("Oldwpages", WhitePagesBBS, "wpagebbs", Oldwpages_age, &Oldwpagestimer, 32, 6);
-    exp_function ("Oldwpages", WhitePages, "wpages", Oldwpages_age, &Oldwpagestimer, 13, 6);
+    RenewWPages();
 }
+
 
 void
 Oldwpagestick(p)
@@ -418,7 +467,7 @@ char *argv[];
 void *p;
 {
 struct timer *thetimer;
-void (*thefunc) ();	/* Function to call at expiration */
+void (*thefunc) __ARGS((void *));	/* Function to call at expiration */
 
 	thetimer = (p) ? &Oldbidtimer : &Oldwpagestimer;
 	thefunc = (p) ? Oldbidtick : Oldwpagestick;
@@ -429,21 +478,21 @@ void (*thefunc) ();	/* Function to call at expiration */
 		return 0;
 	}
 	stop_timer (thetimer);	/* just in case */
-	thetimer->func = (void (*)())thefunc;/* what to call on timeout */
+	thetimer->func = (void (*)__ARGS((void *)))thefunc;/* what to call on timeout */
 	thetimer->arg = NULL;		/* dummy value */
 	set_timer(thetimer,atol(argv[1])*MSPMINUTE); /* set timer duration */
-//	(*thefunc)(NULL); /* Do one now and start it all!*/
+/*	(*thefunc)(NULL);    */   /*  Do one now and start it all!*/
 	start_timer(thetimer);     /* fire it up */
 	return 0;
 }
 
 static int
-dokick(argc,argv,p)
+doexpkick(argc,argv,p)
 int argc;
 char *argv[];
 void *p;
 {
-void (*thefunc) ();	/* Function to call at expiration */
+void (*thefunc) __ARGS((void *));	/* Function to call at expiration */
 
 	thefunc = (p) ? Oldbidtick : Oldwpagestick;
 	(*thefunc) (NULL);
@@ -458,7 +507,6 @@ char *argv[];
 void *p;
 {
 int *theage;
-void (*thefunc) ();	/* Function to call at expiration */
 
 	theage = (p) ? &Oldbid_age : &Oldwpages_age;
 	if(argc < 2)
@@ -473,29 +521,36 @@ void (*thefunc) ();	/* Function to call at expiration */
 
 static struct cmds DFAR OLDcmds[] = {
 	"age",		doage,		0,	0,	NULLCHAR,
-	"kick",		dokick,		0,	0,	NULLCHAR,
+	"kick",		doexpkick,	0,	0,	NULLCHAR,
 	"timer",	dotimer,	0,	0,	NULLCHAR,
 	NULLCHAR,
 };
 
 
 int
+#ifdef PROTOTYPES
+dooldbids(int argc,char **argv,void *p)
+#else
 dooldbids(argc,argv,p)
 int argc;
 char *argv[];
 void *p;
+#endif
 {
 	return (subcmd (OLDcmds, argc, argv, (void *)1));
 }
 
 
 int
+#ifdef PROTOTYPES
+dooldwpages(int argc,char *argv[],void *p)
+#else
 dooldwpages(argc,argv,p)
 int argc;
 char *argv[];
 void *p;
+#endif
 {
 	return (subcmd (OLDcmds, argc, argv, (void *)0));
 }
-
 

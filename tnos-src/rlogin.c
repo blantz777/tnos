@@ -122,7 +122,11 @@ struct session *sp;
 
 	/* Process input on the connection */
 	while((c = recvchar(s)) != -1){
+#ifdef UNIX
+		putch((char) c);
+#else
 		putc((char)c,Rawterm);
+#endif
 	}
 	/* A close was received from the remote host.
 	 * Notify the user, kill the output task and wait for a response
@@ -159,14 +163,17 @@ void *p;
 	struct session *sp;
 	struct mbuf *bp;
 	char *cp;
-	char *logname;
+	char *logname, *termname;
 	sp = (struct session *)sp1;
 
 	logname = getenv("USER");
 	if(logname == NULLCHAR)
 		logname = username;
-	bp = ambufw(1 + strlen(logname)+1 + strlen(logname)+1 +
-		strlen(terminal) + strlen(termspeed)+1);
+	termname = getenv("TERM");
+	if(termname == NULLCHAR)
+		termname = terminal;
+	bp = ambufw((int16)(1 + strlen(logname)+1 + strlen(logname)+1 +
+		strlen(termname) + strlen(termspeed)+1));
 
 	cp = bp->data;
 	*cp++ = '\0';
@@ -174,8 +181,8 @@ void *p;
 	cp += strlen(logname) + 1;
 	strcpy(cp, logname);
 	cp += strlen(logname) + 1;
-	strcpy(cp, terminal);
-	cp += strlen(terminal);
+	strcpy(cp, termname);
+	cp += strlen(termname);
 	strcpy(cp, termspeed);
 	cp += strlen(termspeed) + 1;
 	bp->cnt = ((unsigned char *) cp - bp->data);

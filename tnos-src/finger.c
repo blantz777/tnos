@@ -42,23 +42,17 @@ int thesocket;
 	thesocket = Curproc->output;
 	for(i=1;i<argc;i++){
 		cp = strchr(argv[i],'@');
-#ifdef notdef
 		if(cp == NULLCHAR){
-			tprintf("%s: local names not supported\n",argv[i]);
-			continue;
-		}
-		*cp++ = '\0';
-#else
-		if (cp != NULLCHAR)
+			tprintf("%s@localhost -- ",argv[i]);
+			sock.sin_addr.s_addr = 0x7f000001;  /* 127.0.0.1 */
+		} else {
 			*cp++ = '\0';
-		else
-			cp = Hostname;
-#endif
-		tprintf("%s@%s -- ",argv[i],cp);
-		tprintf("Resolving %s... ",cp);
-		if((sock.sin_addr.s_addr = resolve(cp)) == 0){
-			tprintf("Host %s unknown\n",cp);
-			continue;
+			tprintf("%s@%s -- ",argv[i],cp);
+			tprintf("Resolving %s... ",cp);
+			if((sock.sin_addr.s_addr = resolve(cp)) == 0){
+				tprintf("Host %s unknown\n",cp);
+				continue;
+			}
 		}
 		tprintf("trying %s",psocket((struct sockaddr *)&sock));
 		if((sp->s = s = socket(AF_INET,SOCK_STREAM,0)) == -1){

@@ -19,6 +19,7 @@ static int Sttylink = -1;	/* Protoype socket for service */
 extern int Attended;
 static char Tnbanner[] = "Welcome to TTY-Link at %s - The system is %s.\n";
 extern char SysopBusy[];
+extern int Numrows,Numcols;
 
 int
 ttylstart(argc,argv,p)
@@ -49,7 +50,11 @@ void *p;
 		if((s = accept(Sttylink,NULLCHAR,(int *)NULL)) == -1)
 			break;	/* Service is shutting down */
 		
-		if(availmem() < Memthresh){
+#ifdef UNIX
+        if(!Attended){
+#else
+		/* Check for enough mem for new screen - WG7J */
+		if(availmem() < Memthresh+(2*Numrows*Numcols)){
 #ifndef TNOS_68K
 			usprintf(s,"System is overloaded; try again later\r\n");
 #else
@@ -57,11 +62,13 @@ void *p;
 #endif
 			shutdown(s,1);
 		} else if(!Attended)	{
+#endif
 			usprintf(s,SysopBusy);
 			shutdown(s,1);
 		} else {
 			type = TELNET;
-			newproc("chat",2048,ttylhandle,s,(void *)&type,NULL,0);
+			if (newproc("chat",2048,ttylhandle,s,(void *)&type,NULL,0) == NULLPROC)
+				shutdown(s, 1);
 		}
 	}
 	return 0;

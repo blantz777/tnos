@@ -1,3 +1,4 @@
+#ifdef MSDOS
 #include "dmsmgr.hpp"
 #include <io.h>
 
@@ -77,3 +78,4 @@ size_t done;
 		return FALSE;
 	}
 }
+#endif /* MSDOS */

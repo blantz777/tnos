@@ -1,6 +1,14 @@
 #include <stdio.h>
 #include <string.h>
+#ifdef MSDOS
 #include <io.h>
+#endif
+#ifndef DEMO
+#include "config.h"
+#include "hardware.h"
+#include "proc.h"
+#include "commands.h"
+#endif
 
 int searchfileFP (searchfor, fp, buf, entrysize, passes, searchlen)
 register char *searchfor;
@@ -8,11 +16,12 @@ register FILE *fp;
 register char *buf;
 int entrysize, *passes, searchlen;
 {
-long size;
-register int start, result, found = 0;
-int index;
-char *cp;
 register int low = 0, high;
+long size;
+register int start;
+register int result, found = 0;
+int index = 0;
+char *cp, origchar = 0;
 
 	if (passes)
 		*passes = 0;
@@ -25,16 +34,23 @@ register int low = 0, high;
 	for ( ; ; )	{
 		pwait (NULL);
 		fseek (fp, (long) ((long)index * (long)entrysize), 0);
-		fread (buf, 1, entrysize, fp);
+		fread (buf, 1, (unsigned)entrysize, fp);
+		if (feof(fp))
+			continue;
 		if (passes)
 			(*passes)++;
 		cp = strpbrk (buf, ".@ \t");
-		if (cp)
+		if (cp)	{
+			origchar = *cp;
 			*cp = 0;
-		result = strnicmp (searchfor, buf, searchlen);
+		}
+		result = strnicmp (searchfor, buf, (unsigned)searchlen);
 		if (!result)	{
-			found = 1;
-			break;
+			if (searchlen == strlen(buf))	{
+				found = 1;
+				*cp = origchar;
+				break;
+			}
 		}
 		if (start != 1)
 			start /= 2;
@@ -50,11 +66,10 @@ register int low = 0, high;
 	}
 	if (found)	{		/* refresh it */
 		fseek (fp, (long) ((long)index * (long)entrysize), 0);
-		fread (buf, 1, entrysize, fp);
+		fread (buf, 1, (unsigned) entrysize, fp);
 	}
 	return ((found) ? index : -1);
 }
-
 
 
 int searchfile (searchfor, fname, buf, entrysize, passes, searchlen)
@@ -72,7 +87,6 @@ FILE *fp;
 	fclose (fp);
 	return (result);	
 }
-
 
 
 #ifdef DEMO

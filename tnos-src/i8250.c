@@ -1,3 +1,4 @@
+#ifdef MSDOS
 /* OS- and machine-dependent stuff for the 8250 asynch chip on a IBM-PC
  * Copyright 1991 Phil Karn, KA9Q
  *
@@ -895,3 +896,5 @@ carrier_detect(int dev)
 }
 
 
+#endif /* MSDOS */
+

@@ -107,6 +107,10 @@ register char *path;
 	register char *cp;
 	
 
+	if (!strncmp ("./", path, 2) || !strncmp ("../", path, 3))	{
+		strcpy (buf, path);
+		return;
+	}
 	cp = buf + strlen(buf);	/* Start write at end of current buffer */
 	
 	/* Now start crunching the pathname argument */

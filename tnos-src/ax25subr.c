@@ -88,9 +88,9 @@ struct ax25_cb *conn;
 	stop_timer(&axp->t3);
 	stop_timer(&axp->t4);
 
-	axp->r_upcall = NULLVFP;
-	axp->s_upcall = NULLVFP;
-	axp->t_upcall = NULLVFP;
+	axp->r_upcall = NULLVFP((struct ax25_cb*,int));
+	axp->s_upcall = NULLVFP((struct ax25_cb*,int,int));
+	axp->t_upcall = NULLVFP((struct ax25_cb*,int));
 
 	/* Free allocated resources */
 	free_q(&axp->txq);
@@ -259,7 +259,7 @@ register int control;
 		return (int16)(uchar(control) & 0xf);
 }
 
-#ifndef TNOS_68K
+#if !defined(TNOS_68K) && !defined(UNIX)
 void
 lapb_garbage(red)
 int red;

@@ -1,8 +1,9 @@
 /* NOTE: because of size, the previous 'mailbox.c' has been
- * split in 2 parts:
- * mboxcmd.c, containing the 'mbox' subcommands, and
- * mailbox.c, containing the remote user mailbox commands
- * 920325 - WG7J
+ * split in 3 parts:
+ * mboxcmd.c, containing the 'mbox' subcommands,
+ * mailbox.c, containing some user mailbox commands, and
+ * mailbox2.c, containing the remaining user commands.
+ * 921125 - WG7J
  */
 /* There are only two functions in this mailbox code that depend on the
  * underlying protocol, namely mbx_getname() and dochat(). All the other
@@ -28,15 +29,25 @@
  *
  */
 #include <stdio.h>
+#ifdef MSDOS
+#include <io.h>
+#endif
 #include <time.h>
 #include <ctype.h>
+#ifdef MSDOS
 #include <alloc.h>
+#include <fcntl.h>
+#endif
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #ifdef  UNIX
 #include <sys/types.h>
 #include <sys/stat.h>
+#endif
+#ifdef MSDOS
+#include <dir.h>
+#include <dos.h>
 #endif
 #include "global.h"
 #include "config.h"
@@ -61,6 +72,9 @@
 #include "nr4mail.h"
 #include "cmdparse.h"
 #include "mailfor.h"
+#ifdef POOLED
+#include "pool.h"
+#endif
 
 #ifdef MAILBOX
 
@@ -68,6 +82,7 @@
 #define MBDEBUG
 */
 
+void Expiretick __ARGS((void *));
 extern char *mblookname __ARGS((struct mbx *m,char *str));
 extern int dombmovemail __ARGS((int argc,char *argv[],void *p));
 extern char *host_or_wpage_exp __ARGS((char *to,int hier,int exphome));
@@ -109,6 +124,10 @@ extern unsigned subchannels[NUMMBX];
 extern int subchannelusage[NUMMBX];
 #endif
 
+#ifdef DELEGATE
+int Mbdelegate = 1;
+#endif
+
 extern int MbSent;
 extern int MbRead;
 extern int MbRecvd;
@@ -128,19 +147,29 @@ static char Telnet[] =     "Telnet   (%s @ %s)";
 static char Telnetdown[] = "Telnet   (%s)";
 static char Local[] =      "Local    (%s @ %s)";
 
+struct pu *pu_lookup __ARGS((char *name));
+void updatedefaults __ARGS((struct mbx *m,int homeonly));
+char DFAR *findhome __ARGS((char *name));
+void askhome __ARGS((struct mbx *m,int initial));
+int dobbshome __ARGS((int argc,char *argv[],void *p));
+void askrealname __ARGS((struct mbx *m,int initial));
+int dorealname __ARGS((int argc,char *argv[],void *p));
+char *cmd_line __ARGS((int argc,char *argv[],char stype));
+static int dostr __ARGS((int argc,char *argv[],char *label, char **str));
 static int dobbsdumperr __ARGS((int argc,char *argv[],void *p));
 static int doalias __ARGS((int argc,char *argv[],void *p));
 static int donewmotdfile __ARGS((int argc,char *argv[],void *p));
 static int doattend __ARGS((int argc,char *argv[],void *p));
+#ifdef notagain
 static int domaxmsg __ARGS((int argc,char *argv[],void *p));
-static int domotd __ARGS((int argc,char *argv[],void *p));
+#endif
+static int dombmotd __ARGS((int argc,char *argv[],void *p));
 static int domexit __ARGS((int argc,char *argv[],void *p));
 static int dotimeout __ARGS((int argc,char *argv[],void *p));
 static int dotipsecurity __ARGS((int argc,char *argv[],void *p));
 static int dombsubchannel __ARGS((int argc,char *argv[],void *p));
 int dombusers __ARGS((int argc,char *argv[],void *p));
 static int dombpast __ARGS((int argc,char *argv[],void *p));
-static int doarea __ARGS((int argc,char *argv[],void *p));
 static int dojumpstart __ARGS((int argc,char *argv[],void *p));
 static int dombnrid __ARGS((int argc,char *argv[],void *p));
 static int dombpasswd __ARGS((int argc,char *argv[],void *p));
@@ -173,6 +202,10 @@ static int dozap __ARGS((int argc,char *argv[],void *p));
 static int dombhideport __ARGS((int argc,char *argv[],void *p));
 static int dombnobid __ARGS((int argc,char *argv[],void *p));
 static int domblogging __ARGS((int argc,char *argv[],void *p));
+static int dombmaxtimer __ARGS((int argc,char *argv[],void *p));
+#ifdef DELEGATE
+static int dombdelegate __ARGS((int argc,char *argv[],void *p));
+#endif
 extern char *mbxtime __ARGS((char *line));
 extern void updateFwd __ARGS((char *who, char *area, long bid));
 extern void bbsbump __ARGS((char *user, int zap));
@@ -193,6 +226,7 @@ int Mbsendquery = 1;
 #ifdef MBXTDISC
 int32 Mbtdiscinit = 0;
 #endif
+int32 mbxMaxTimer = 0;
 #ifdef TIPMAIL
 int32 Mbtipperms = 0x109401;	/* no_slip, ftp_read, no_sendcmd, no_3party, no_convers */
 #endif
@@ -205,7 +239,10 @@ static struct cmds DFAR Mbtab[] = {
 	"bbsdumperr",	dobbsdumperr,	0, 0, NULLCHAR,
 	"bump",		dobump,		0, 0, NULLCHAR,
 #ifdef CONVERS
-    "convers",  dombconvers,0, 0, NULLCHAR,
+	"convers",	dombconvers,	0, 0, NULLCHAR,
+#endif
+#ifdef DELEGATE
+	"delegate",	dombdelegate,	0, 0, NULLCHAR,
 #endif
 #ifdef MBFWD
     "fullservice", dombfullsvc,0,0, NULLCHAR,
@@ -230,9 +267,10 @@ static struct cmds DFAR Mbtab[] = {
 	"maxmsg",	domaxmsg,	0, 0, NULLCHAR,
 #endif
 	"mailstats",	dombmailstats,	0, 0, NULLCHAR,
+	"maxtimer",	dombmaxtimer,	0, 0, NULLCHAR,
 	"mexit",	domexit,	0, 0, NULLCHAR,
 	"mid",		dombmid,	0, 0, NULLCHAR,
-	"motd",		domotd,		0, 0, NULLCHAR,
+	"motd",		dombmotd,		0, 0, NULLCHAR,
 #ifdef AX25
 	"mport",	dombmport,	0, 0, NULLCHAR,
 #endif
@@ -508,6 +546,17 @@ void *p;
     return setbool(&Mbfullsvc,"Full Service BBS",argc,argv);
 }
 
+#ifdef DELEGATE
+static int
+dombdelegate(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+    return setbool(&Mbdelegate,"Allow user delegation forwarding",argc,argv);
+}
+#endif
+
 static int
 dombbid(argc,argv,p)
 int argc;
@@ -604,7 +653,7 @@ void *p;
 
 #ifdef MBXTDISC
 /* Set mailbox redundancy timer */
-static
+static int
 dombtdisc(argc,argv,p)
 int argc;
 char *argv[];
@@ -613,6 +662,16 @@ void *p;
     return setlong(&Mbtdiscinit,"Mbox redundancy timer (sec)",argc,argv);
 }
 #endif
+
+/* Set mailbox maximum session timer */
+static int
+dombmaxtimer(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+    return setlong(&mbxMaxTimer,"Mbox Maximum session time allowed (sec)",argc,argv);
+}
 
 #ifdef MBFWD
 static int
@@ -660,8 +719,7 @@ int argc ;
 char *argv[] ;
 void *p;
 {
-	int len;
-	char tmp[AXBUF];
+char tmp[AXBUF];
 
 	if(argc < 2) {
 		tprintf("%s\n",pax25(tmp,MyBBS));
@@ -704,7 +762,7 @@ char *label, **str;
 }
 
 static int
-domotd(argc,argv,p)
+dombmotd(argc,argv,p)
 int argc;
 char *argv[];
 void *p;
@@ -831,7 +889,7 @@ void *p;
 		}
         if(len == 0)
 			return 0;		/* clearing the buffer */
-        Mbzip = mallocw(len+1); /* room for \0 */
+        Mbzip = mallocw((unsigned)(len+1)); /* room for \0 */
         strcpy(Mbzip, argv[1]);
 	}
 	return 0;
@@ -968,6 +1026,9 @@ struct pu {
 };
 #define NULLPU (struct pu *)NULL
 struct pu *Pu = NULLPU;
+#ifdef POOLED
+struct mempool Pu_pool = {NULLPOOLBLK, NULLPOOLBLK, 0, sizeof (struct pu), 50};
+#endif
 
 /* Look up an entry in the users-list*/
 struct pu *
@@ -1003,6 +1064,8 @@ N - use netrom lookalike prompt
 R - has the motd file been read?
 S - give new message statistics on login
 L - use LZW compressed streams
+G - use ANSI color graphics
+D - forwarding delegation enabled?
 Cx - Connection type x (A=AX.25, N=NET/ROM, T=TELNET)
 */
 
@@ -1014,7 +1077,7 @@ updatedefaults(m, homeonly)
 struct mbx *m;
 int homeonly;
 {
-FILE *Ufile, *Lfile, *tfile;
+FILE *Ufile, *tfile;
 char buf[256];
 char *cp, *cp2;
 time_t t;
@@ -1066,7 +1129,7 @@ time_t t;
         	free (cp);
         	free (cp2);
             } else
-	            sprintf(buf,"%s @%s %s %lu M%d %c %c %c %c %c %c %c C%c\n",
+	            sprintf(buf,"%s @%s %s %lu M%d %c %c %c %c %c %c %c %c C%c\n",
         	            m->name,
 			    (m->home && strnicmp (m->home, Hostname, strlen(m->home)))
 				 ? m->home : "",
@@ -1079,6 +1142,7 @@ time_t t;
         	            (m->sid&MBX_STATS) ? 'S' : ' ',
                 	    (m->sid&MBX_TNOS) ? 'L' : ' ',
                 	    (m->sid&MBX_GFX) ? 'G' : ' ',
+			    (m->sid&MBX_DELEGATE) ? 'D' : ' ',
 	                    (m->family == AF_AX25) ? 'A' : \
         	            ((m->family == AF_NETROM) ? 'N' : 'T'));	
         } else
@@ -1130,13 +1194,14 @@ int initial;
 {
 #ifdef ASKHOME
 char *cp;
-char name[80];
+char name[80], here[AXBUF];
 
 	if (initial && m->privs & IS_BBS)	{
 		m->home = strdup (m->name);
 		m->morerows = 0;
 		return;
 	}
+	pax25(here,Mycall);
 	if (initial)	{
 		tputs ("\nSorry to have to ask, but this system does not know your HOME BBS!\n");
 		tputs ("This information is needed in order to properly send any mail to you from\nusers of this system\n\n");
@@ -1145,13 +1210,13 @@ char name[80];
 		tputs ("\nNOTE: only use a BBS hierarchial address, not a TCP/IP address.\n");
 		if (Mbhome != NULLCHAR)
 			tputs (Mbhome);
-		strcpy (name, Hostname);
+		strcpy (name, here);
 		if((cp=strchr(name,'.')) != NULLCHAR)
 			*cp = '\0';
 		m->home = strdup (name);
 	} else
 		tprintf ("\nChanging HOME BBS from '%s'! Enter name of new HOME...\n",
-			(m->home) ? m->home : Hostname);
+			(m->home) ? m->home : here);
 	tputs ("\nHOME BBS>\n");
 	if (mbxrecvline(m) == -1)
 		return;
@@ -1162,7 +1227,7 @@ char name[80];
 		strlwr (cp);
 		m->home = strdup (cp);
 	}
-	tprintf ("\nHOME BBS set to '%s'\n", (m->home) ? m->home: Hostname);
+	tprintf ("\nHOME BBS set to '%s'\n", (m->home) ? m->home: here);
 /*	if (!initial)	*/
 		m->update = 1;
 #endif
@@ -1298,7 +1363,11 @@ struct mbx *m;
     time(&t);
     m->logontime = (long) t;
     if((pu = pu_lookup(m->name)) == NULLPU) {   /* not 'known' user */
+#ifdef POOLED
+        pu = (struct pu *)pool_alloc(&Pu_pool);
+#else
         pu = (struct pu *)callocw(1,sizeof(struct pu));
+#endif
         strcpy(pu->name,m->name);
         pu->next = Pu;
         Pu = pu;
@@ -1386,6 +1455,9 @@ struct mbx *m;
                             /* All options end BEFORE the CT/CN or CA */
                             *(cp+1) = '\0';
                             break;
+			case 'D':
+			    m->sid |= MBX_DELEGATE;
+			    break;
                         case 'M':
                             cp++;
                             m->morerows = atoi(cp);
@@ -1495,14 +1567,34 @@ void *p;
     return 0;
 }
 
+void
+smtpqueuecheck ()
+{
+struct ffblk block;
+int done,i = 0;
+char buffer[1024];
+
+	sprintf(buffer, "%s/*.wrk",Mailqdir);
+	done = findfirst(buffer,&block,0x3F);
+	while (!done) {
+		i++;
+		done = findnext(&block);
+	}
+	if (i)
+		tprintf ("SMTP queued messages: %d\n", i);
+}
+
+
 int
 dombmailstats(argc,argv,p)
 int argc;
 char *argv[];
 void *p;
 {
+#ifndef UNIX
     tprintf ("Mem: ");
     mbmemory ();
+#endif
     tprintf("Total Logins: %d   (BBS: %d - CONF: %d - TUTOR: %d - INFO: %d - NEWS: %d)\nUp: %s\nUsers: %d\nCount: %d\n",
              Totallogins,BBSlogins,
              Conflogins,Tutorlogins[0],Tutorlogins[1],Tutorlogins[2],tformat(secclock()),BbsUsers,DiffUsers);
@@ -1519,7 +1611,8 @@ void *p;
 			ExpireArea ? ExpireArea : "", ExpireArea ? "\' " : "");
 	else if (ExpireLast)
 		tprintf ("Last Expiration: %s", ptime(&ExpireLast));	
-       	dombmailfor (1, (char *) 0, (void *) 0);
+	smtpqueuecheck();
+       	dombmailfor (1, (char **) 0, (void *) 0);
     return 0;
 }
 
@@ -1693,7 +1786,7 @@ void *p;
         return dombmovemail(argc,argv,p);
     if (caller->stype == 'R')		{
     	FILE *fp;
-    	char *from, *to, *file, msgtype;
+    	char *from, *to = NULLCHAR, *file, msgtype;
 	if (!(caller->privs & SYSOP_CMD))	{
     		tputs ("Only available to SYSOPs, sorry!\n");
     		return 0;

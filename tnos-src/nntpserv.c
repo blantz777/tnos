@@ -18,13 +18,17 @@
 #include <stdarg.h>
 #include <ctype.h>
 #include <setjmp.h>
+#ifdef MSDOS
 #include <dos.h>
 #include <dir.h>
+#endif
 #ifdef UNIX
 #include <sys/types.h>
 #endif
 #include <sys/stat.h>
+#ifdef MSDOS
 #include <io.h>
+#endif
 #include <string.h>
 #include "global.h"
 #include "config.h"

@@ -1,3 +1,4 @@
+#ifdef MSDOS
 #include "vmsmgr.hpp"
 
 vmsmgr::vmsmgr(unsigned long the_size, unsigned long num_elements)
@@ -50,3 +51,4 @@ Boolean retval;
 		retval = dmsmgr::fetch (receive, listnum);
 	return retval;
 }
+#endif /* MSDOS */

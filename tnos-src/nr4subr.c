@@ -224,7 +224,8 @@ struct nr4cb *cb ;
 	return 0 ;
 }
 
-#ifndef TNOS_68K
+#if !defined(UNIX) && !defined(TNOS_68K)
+
 void
 nr_garbage(red)
 int red;
@@ -238,6 +239,5 @@ int red;
 			mbuf_crunch(&ncp->rxq);
 	}
 }
-#endif
 
-
+#endif

@@ -8,7 +8,9 @@
 #include <io.h>
 #include <fcntl.h>
 #endif
+#ifdef MSDOS
 #include <conio.h>
+#endif
 #include "global.h"
 #include "config.h"
 #include "mbuf.h"
@@ -22,6 +24,9 @@
 #include "usock.h"
 
 extern unsigned char SCREENwidth, SCREENlength;
+#ifdef CONVERS
+extern char CConsole[];
+#endif
 static int filemode __ARGS((FILE *fp,int mode));
 #ifndef CTLZ
 #define	CTLZ	26
@@ -73,7 +78,7 @@ void *p;
 		fsocket.sin_port = atoip(argv[2]);
 
 	fsocket.sin_addr.s_addr = 0x7f000001L; /* 127.0.0.1 the loopback interface */
-#ifdef not again
+#ifdef notagain
 	if((fsocket.sin_addr.s_addr = Ip_addr) == 0){
 		tprintf(Badhost,sp->name);
 		keywait(NULLCHAR,1);
@@ -113,6 +118,7 @@ void *p;
 #endif
 
 #ifdef ALLSESSIONS
+#ifdef CONVERS
 /* Execute user conference command */
 int
 doconf(argc,argv,p)
@@ -120,17 +126,28 @@ int argc;
 char *argv[];
 void *p;
 {
-char buf[32], buf2[32], *cptr;
-int i = 0;
+char buf[32], buf2[32];
+#if 1
+char *cptr;
+#endif
 
 	free (argv[0]);
 	argv[0] = strdup ("telnet");
+#if 1
 	strcpy (buf2, Hostname);
 	cptr = strchr (buf2, '.');
 	if (cptr)
 		*cptr = 0;
+#else
+	strcpy (buf2, CConsole);
+#endif
 	strlwr (buf2);
+#if 0
 	sprintf (buf, "/NA %s %s\n", buf2, (argv[2]) ? argv[2] : "-1");
+#else
+	strlwr(CConsole);	/* just in case */
+	sprintf (buf, "/NA %s %s\n", CConsole, (argv[2]) ? argv[2] : "-1");
+#endif
 	if (argv[2])
 		free (argv[2]);
 	argv[2] = strdup ("3600");
@@ -140,6 +157,11 @@ int i = 0;
 	usesplit = 1;
 	return dotelnet(3,argv,p);
 }
+#endif /* CONVERS */
+
+
+extern void clrchatline __ARGS((struct session *sp));
+
 
 /* Execute user telnet command */
 int
@@ -169,6 +191,7 @@ void *p;
 	        tputs(TooManySessions);
 		return 1;
 	}
+
 	fsocket.sin_family = AF_INET;
 	if(argc < 3)	{
 		if(split)
@@ -212,6 +235,13 @@ int len;
 	sp->cb.telnet = &tn;	/* Downward pointer */
 	sockmode(sp->s,SOCK_ASCII);	/* Default to ascii mode */
 
+/* place the initial cursor in the input area of split screens */
+
+	if(sp->split)	{
+		clrchatline (sp);
+		clrscr();
+	}
+
 	tprintf("Trying %s...\n",psocket((struct sockaddr *)fsocket));
 	if(connect(sp->s,fsocket,len) == -1){
   		tprintf("%s session %u failed: %s errno %d\n",
@@ -235,12 +265,14 @@ struct telnet *tn;
 int c,s,index;
 struct session *sp;
 char *cp;
-#ifndef TNOS_68K
+#if !defined(TNOS_68K) && !defined(UNIX)
 struct text_info tr;
 unsigned char attr;
 #endif
+#ifdef LZW
 int bits, mode;
 struct usock *up;
+#endif
 
 	sp = tn->session;
 	s = sp->s;
@@ -299,7 +331,7 @@ struct usock *up;
 			break;
 #endif
 		case CLEARSCREEN:
-#ifndef TNOS_68K
+#if !defined(TNOS_68K) && !defined(UNIX)
 			if (!sp->split)	{
 				window(1,1,SCREENwidth,SCREENlength);
 				clrscr ();		/* clear the screen */
@@ -318,7 +350,9 @@ struct usock *up;
 #endif
 			break; 
 		case CLEARSPLIT:
+#if !defined(TNOS_68K) && !defined(UNIX)
         		clrchatline (sp);
+#endif
 			break; 
 		case IAC:	/* Escaped IAC */
 			tputc(IAC);

@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <ctype.h>
 #include "global.h"
+#include "commands.h"
 
 /*
  *	getline() 
@@ -10,8 +11,12 @@
  *	It skips any connent lines. It follows rfc 1133 , 1134 , 1135 , 1136.
  */
 char *
+#ifdef PROTOTYPES
+getline(FILE *fp)
+#else
 getline(fp)
 FILE *fp;
+#endif
 {
 	char *line;
 	char *contline;
@@ -23,6 +28,9 @@ FILE *fp;
 	if(fp == NULLFILE)
 		return NULLCHAR;	/* just in case */
 	line = mallocw(256);		/* get buffer space */
+#ifdef __GNUC__
+	s1 = 0;			/* this one may be for real... */
+#endif
 	while(loop){
 		if(fgets(line,256,fp) == NULL){
 			free(line);
@@ -56,15 +64,15 @@ FILE *fp;
 		}
 		s2 = strlen(contline);
 		contline[s2-1] = '\0';	/* kill nl */
-		if(line[0] == '#' || line[0] == ';')
+        if(contline[0] == '#' || contline[0] == ';')
 			continue;	/* skip comment lines */
-		if((s1 = strlen(line)) < 2)
+        if((s2 = strlen(contline)) < 2)
 			continue;	/* empty line */
 		if((chrptr1 = strchr(contline,';')) != NULLCHAR){
 			*chrptr1 = '\0';	/* eliminate comment */
 			s2 = strlen(contline);	/* recompute line size */
 		}
-		chrptr1 = mallocw(s1+s2+2);
+		chrptr1 = mallocw((unsigned)s1+s2+2);
 		sprintf(chrptr1,"%s %s",line,contline);
 		free(line);
 		line = chrptr1;

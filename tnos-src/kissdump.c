@@ -11,10 +11,6 @@
 #include "ax25.h"
 #include "trace.h"
 
-#ifdef TNOS_68K
-#define fprintf traceprintf
-#endif
-
 void
 ki_dump(fp,bpp,check)
 FILE *fp;
@@ -78,4 +74,3 @@ struct mbuf *bp;
 	free_p(bpp);
 	return i;
 }
-

@@ -24,6 +24,7 @@
 
 #include "global.h"
 #define index strchr
+/* extern char *index(); */
 #ifdef BSD
 #include <strings.h>
 #else
@@ -42,15 +43,13 @@
 #define NULL	0
 #endif
 #define EOF	(-1)
+/* extern int write __ARGS((int,void*,unsigned));	*/
 #define ERR(s, c)	if(opterr){\
-	extern int write();\
 	char errbuf[2];\
 	errbuf[0] = c; errbuf[1] = '\n';\
 	(void) write(2, argv[0], (unsigned)strlen(argv[0]));\
 	(void) write(2, s, (unsigned)strlen(s));\
 	(void) write(2, errbuf, 2);}
-
-extern char *index();
 
 int	opterr = 1;
 int	optind = 1;

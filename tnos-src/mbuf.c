@@ -5,14 +5,18 @@
  */
 
 #include <stdio.h>
+#ifdef MSDOS
 #include <dos.h>	/* TEMP */
+#endif
 #include "global.h"
+#ifdef MSDOS
 #include <alloc.h>
+#endif
 #include "mbuf.h"
 #include "proc.h"
 #include "config.h"
 
-#ifndef TNOS_68K
+#if !defined(TNOS_68K) && !defined(UNIX)
 /* Interrupt buffer pool */
 int Intqlen;			/* Number of free mbufs on Intq */
 struct mbuf *Intq;		/* Mbuf pool for interrupt handlers */
@@ -92,7 +96,9 @@ register int16 size;
 {
 	register struct mbuf *bp;
 
+#ifndef UNIX
 	if(istate()){
+#endif
 		/* Interrupts are enabled, use the heap normally */
 		bp = (struct mbuf *)malloc((unsigned)(size + sizeof(struct mbuf)));
 		if(bp == NULLBUF)
@@ -102,8 +108,10 @@ register int16 size;
 		if((bp->size = size) != 0)
 			bp->data = (unsigned char *)(bp + 1);
 		bp->refcnt++;
+#ifndef UNIX
 	}
-#ifndef TNOS_68K
+#endif
+#if !defined(TNOS_68K) && !defined(UNIX)
 	else {
 		/* Interrupts are off, use special interrupt buffer pool */
 		if(size > Ibufsize || Intq == NULLBUF){
@@ -157,10 +165,12 @@ register struct mbuf *bp;
 	}
 	/* Decrement reference count. If it has gone to zero, free it. */
 	if(--bp->refcnt <= 0){
-		if(istate()){
+#ifndef UNIX
+		if(istate())
+#endif
 			free((char *)bp);
-		} else {
-#ifndef TNOS_68K
+#if !defined(TNOS_68K) && !defined(UNIX)
+		else {
 			/* If the interrupt pool isn't full and this buffer
 			 * appears to have come from it, put it back.
 			 * Otherwise put it on the garbage list where it
@@ -184,8 +194,8 @@ register struct mbuf *bp;
 				bp->next = Garbq;
 				Garbq = bp;
 			}
-#endif
 		}
+#endif
 	}
 	return bpnext;
 }
@@ -351,7 +361,7 @@ register int16 cnt;
 	wp = cp->data;
 	while(cnt != 0 && bp != NULLBUF){
 		n = min(cnt,bp->cnt);
-		memcpy(wp,bp->data,n);
+		memcpy(wp,bp->data,(size_t)n);
 		wp += n;
 		cp->cnt += n;
 		cnt -= n;
@@ -376,11 +386,11 @@ int16 cnt;
 		return 0;
 	while(cnt != 0 && (bp = *bph) != NULLBUF){
 		n = min(cnt,bp->cnt);
-		if(buf != NULLCHAR){
+		if(buf != (unsigned char *)0){
 			if(n == 1)	/* Common case optimization */
 				*buf = *bp->data;
 			else if(n > 1)
-				memcpy(buf,bp->data,n);
+				memcpy(buf,bp->data,(size_t)n);
 			buf += n;
 		}
 		tot += n;
@@ -409,9 +419,12 @@ struct mbuf **bph;
 struct mbuf *bp;
 {
 	register struct mbuf *p;
+	char i_state;
 
 	if(bph == NULLBUFP || bp == NULLBUF)
 		return;
+
+	i_state=dirps();
 	if(*bph == NULLBUF){
 		/* First one on chain */
 		*bph = bp;
@@ -420,6 +433,8 @@ struct mbuf *bp;
 			;
 		p->next = bp;
 	}
+ 	restore(i_state);
+	psignal(bph,1);
 }
 /* Insert specified amount of contiguous new space at the beginning of an
  * mbuf chain. If enough space is available in the first mbuf, no new space
@@ -503,7 +518,7 @@ int16 cnt;
 	register struct mbuf *bp;
 
 	bp = ambufw(cnt);
-	memcpy(bp->data,data,cnt);
+	memcpy(bp->data,data,(size_t)cnt);
 	bp->cnt = cnt;
 	return bp;
 }
@@ -518,7 +533,7 @@ unsigned cnt;
 	unsigned n;
 	struct mbuf *bp1;
 
-	if(buf == NULLCHAR)
+	if(buf == (unsigned char *)0)
 		return 0;
 	
 	tot = 0;
@@ -579,12 +594,13 @@ FILE *fp;
 struct mbuf *bp;
 {
 	while(bp != NULLBUF){
-		if(fwrite(bp->data,1,bp->cnt,fp) != bp->cnt)
+		if(fwrite(bp->data,1,(size_t)bp->cnt,fp) != bp->cnt)
 			return -1;
 		bp = bp->next;
 	}
 	return 0;
 }
+#ifndef UNIX
 /* Reclaim unused space in a mbuf chain. If the argument is a chain of mbufs
  * and/or it appears to have wasted space, copy it to a single new mbuf and
  * free the old mbuf(s). But refuse to move mbufs that merely
@@ -618,3 +634,4 @@ struct mbuf **bpp;
 	free_p(bp);
 	*bpp = nbp;
 }
+#endif

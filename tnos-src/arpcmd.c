@@ -15,7 +15,9 @@
 #include "timer.h"
 #include "internet.h"
 #include "ip.h"
+#ifdef ETHER
 #include "enet.h"
+#endif
 #include "ax25.h"
 #include "arp.h"
 #include "netuser.h"
@@ -89,7 +91,7 @@ void *p;
 	return subcmd(Arpcmds,argc,argv,p);
 }
 
-static
+static int
 doarpadd(argc,argv,p)
 int argc;
 char *argv[];
@@ -103,7 +105,7 @@ void *p;
 	int pub = 0;
 	struct iface *iface;
 
-	if(argv[0][0] == 'p')	/* Is this entry published? */
+	if(argv[0][0] == 'p')   /* Is this entry published? */
 		pub = 1;
 	if((addr = resolve(argv[1])) == 0){
 		tprintf(Badhost,argv[1]);
@@ -116,15 +118,15 @@ void *p;
 	}
 	/* This is a kludge. It really ought to be table driven */
 	switch(tolower(argv[2][0])){
-	case 'n':	/* Net/Rom pseudo-type */
+	case 'n':       /* Net/Rom pseudo-type */
 		argc = 5;
-		argv[4] = "netrom";	/* Force use of netrom interface */
+		argv[4] = "netrom";     /* Force use of netrom interface */
 		hardware = ARP_NETROM;
 		break;
-	case 'e':	/* "ether" */
+	case 'e':       /* "ether" */
 		hardware = ARP_ETHER;
-		break;		
-	case 'a':	/* "ax25" */
+		break;          
+	case 'a':       /* "ax25" */
 		switch(tolower(argv[2][1])) {
 		case 'x':
 			hardware = ARP_AX25;
@@ -138,7 +140,7 @@ void *p;
 			return -1;
 		}
 		break;
-	case 'm':	/* "mac appletalk" */
+	case 'm':       /* "mac appletalk" */
 		hardware = ARP_APPLETALK;
 		break;
 	default:
@@ -155,21 +157,21 @@ void *p;
 		arp_drop(ap);
 
 	at = &Arp_type[hardware];
-	if(at->scan == NULLFP){
+	if(at->scan == NULLFP((char*,char*))){
 		tputs("Attach device first\n");
 		return 1;
 	}
 	/* Allocate buffer for hardware address and fill with remaining args */
-	hwaddr = mallocw(at->hwalen);
+	hwaddr = mallocw((unsigned)at->hwalen);
 	/* Destination address */
 	(*at->scan)(hwaddr,argv[3]);
-	ap = arp_add(addr,hardware,hwaddr,pub,iface);	/* Put in table */
-	free(hwaddr);					/* Clean up */
-	stop_timer(&ap->timer);			    /* Make entry permanent */
+	ap = arp_add(addr,hardware,hwaddr,pub,iface);   /* Put in table */
+	free(hwaddr);                                   /* Clean up */
+	stop_timer(&ap->timer);                     /* Make entry permanent */
 	set_timer(&ap->timer,0L);
-#ifdef	RSPF
+#ifdef  RSPF
     rspfarpupcall(addr,hardware,NULLIF);  /* Do a RSPF upcall */
-#endif	/* RSPF */
+#endif  /* RSPF */
 	return 0;
 }
 
@@ -179,7 +181,7 @@ int argc ;
 char *argv[] ;
 void *p;
 {
-    return(dosetflag(argc,argv,p,ARP_EAVESDROP, 0));
+    return dosetflag(argc,argv,p,ARP_EAVESDROP,0);
 }
 
 static int
@@ -188,7 +190,7 @@ int argc ;
 char *argv[] ;
 void *p;
 {
-    return(dosetflag(argc,argv,p,ARP_KEEPALIVE, 0));
+    return dosetflag(argc,argv,p,ARP_KEEPALIVE,0);
 }
 
 int Maxarpq = 5;
@@ -204,7 +206,7 @@ void *p;
 
 
 /* Remove an ARP entry */
-static
+static int
 doarpdrop(argc,argv,p)
 int argc;
 char *argv[];
@@ -227,13 +229,13 @@ void *p;
 	switch(tolower(argv[2][0])){
 	case 'n':
 		argc = 4;
-		argv[3] = "netrom";	/* Force use of netrom interface */
+		argv[3] = "netrom";     /* Force use of netrom interface */
 		hardware = ARP_NETROM;
 		break;
-	case 'e':	/* "ether" */
+	case 'e':       /* "ether" */
 		hardware = ARP_ETHER;
-		break;		
-	case 'a':	/* "ax25" */
+		break;          
+	case 'a':       /* "ax25" */
 		switch(tolower(argv[2][1])) {
 		case 'x':
 			hardware = ARP_AX25;
@@ -246,7 +248,7 @@ void *p;
 			return -1;
 		}
 		break;
-	case 'm':	/* "mac appletalk" */
+	case 'm':       /* "mac appletalk" */
 		hardware = ARP_APPLETALK;
 		break;
 	default:
@@ -260,7 +262,7 @@ void *p;
 	if((ap = arp_lookup(hardware,addr,iface)) == NULLARP)
 		return -1;
 	arp_drop(ap);
-	return 0;	
+	return 0;       
 }
 
 /* Flush all automatic entries in the arp cache */
@@ -306,14 +308,14 @@ dumparp()
 
       tprintf("IP addr         Type           Time Q Address           Interface\n");
     
-	  temp=mallocw(j*80);
+	  temp=mallocw((unsigned)j*80);
 	
 	  for(i=0,k=0;i<HASHMOD;i++) {
 	     for(ap = Arp_tab[i];ap != (struct arp_tab *)NULL;ap = ap->next,k+=80)
-            make_arp_string(ap,&temp[k]);
+	    make_arp_string(ap,&temp[k]);
 	  }
 
-	  if (Arp_Sort) qsort(temp,(size_t)j,80,strcmp);
+	  if (Arp_Sort) qsort(temp,(size_t)j,80,(int (*)__FARGS((const void*,const void*))) strcmp);
 
 	  for(i=0,k=4;i<j;i++,k+=80) {
 	      tprintf("%s",&temp[k]);
@@ -335,27 +337,27 @@ char *buf;
     char *name;
 
     if(DTranslate && (name = resolve_a(ap->ip_addr,!DVerbose)) != NULLCHAR) {
-        strcpy(buf, name);
-        a+=4;
-        free(name);
+	strcpy(buf, name);
+	a+=4;
+	free(name);
     } else {
-        a=sprintf(buf,"%4.4s",inet_ntobos(ap->ip_addr));
+	a=sprintf(buf,"%4.4s",inet_ntobos(ap->ip_addr));
     }
 
     a+=sprintf(&buf[a],"%-15.15s ",inet_ntoa(ap->ip_addr));
-    a+=sprintf(&buf[a],"%-14.14s ",smsg(Arptypes,NHWTYPES,ap->hardware));
+    a+=sprintf(&buf[a],"%-14.14s ",smsg(Arptypes,NHWTYPES,(unsigned)ap->hardware));
     a+=sprintf(&buf[a],"%4ld ",read_timer(&ap->timer)/1000L);
 
     if(ap->state == ARP_PENDING)
-        a+=sprintf(&buf[a],"%1.1u ",len_q(ap->pending));
+	a+=sprintf(&buf[a],"%1.1u ",len_q(ap->pending));
     else
-        a+=sprintf(&buf[a],"  ");
+	a+=sprintf(&buf[a],"  ");
 
     if(ap->state == ARP_VALID){
-        if(Arp_type[ap->hardware].format != NULL){
-            (*Arp_type[ap->hardware].format)(e,ap->hw_addr);
+	if(Arp_type[ap->hardware].format != NULL){
+	    (*Arp_type[ap->hardware].format)(e,ap->hw_addr);
 	   } else {
-            e[0]='\0';
+	    e[0]='\0';
 	   }
        a+=sprintf(&buf[a],"%-17.17s ",e);
     } else {
@@ -363,10 +365,10 @@ char *buf;
     }
 
     if (ap->iface)
-        a+=sprintf(&buf[a],"%-6.6s ",ap->iface->name);
+	a+=sprintf(&buf[a],"%-6.6s ",ap->iface->name);
 
     if(ap->pub)
-        a+=sprintf(&buf[a],"(published)");
+	a+=sprintf(&buf[a],"(published)");
 
     return;
 }

@@ -9,11 +9,17 @@
 #include <time.h>
 #include "global.h"
 #include "mbuf.h"
+#include "hardware.h"
 #include "socket.h"
 #include "session.h"
 #include "proc.h"
+#include "commands.h"
 
+#ifdef __GNUC__
+#define DIFFTIME 2208988800LU
+#else
 #define DIFFTIME 2208988800
+#endif
 #define IPPORT_TIME 37
 
 static int Stime = -1;	/* Prototype socket for service */
@@ -22,10 +28,14 @@ static void timeserver __ARGS((int s,void *unused,void *p));
 
 /* Start up time server */
 int
+#ifdef PROTOTYPES
+time1(int argc,char **argv,void *p)
+#else
 time1(argc,argv,p)
 int argc;
 char *argv[];
 void *p;
+#endif
 {
 	struct sockaddr_in lsocket;
 	int s;
@@ -74,7 +84,7 @@ void *p;
 	 * Change 1970 start time to 1900 start time, and put
 	 * it in network order
 	 */
-	put32(datetime,time((time_t *)0)+DIFFTIME);
+	put32(datetime,(int32)(time((time_t *)0)+DIFFTIME));
 
 	/* enqueue for transmission */
 	bp = qdata(datetime,sizeof(int32));
@@ -88,12 +98,16 @@ void *p;
 
 /* Stop the time server */
 int
+#ifdef PROTOTYPES
+time0(int argc,char **argv,void *p)
+#else
 time0(argc,argv,p)
 int argc;
 char *argv[];
 void *p;
+#endif
 {
 	close_s(Stime);
 	Stime = -1;
 	return 0;
-} /* time0 */
+} /* time0 */

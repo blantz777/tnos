@@ -19,7 +19,9 @@
 #include <string.h>
 #include <ctype.h>
 #include <time.h>
+#ifdef MSDOS
 #include <io.h>
+#endif
 #include "global.h"
 #include "config.h"
 #include "ftpserv.h"
@@ -36,7 +38,9 @@
 #include "bm.h"
 #include "mailutil.h"
 
+#ifndef UNIX
 #define		SETVBUF
+#endif
 #if	defined(UNIX) || defined(MICROSOFT)
 #include	<sys/types.h>
 #endif
@@ -164,9 +168,9 @@ register struct	let *cmsg;
 struct let *new;
 
 	m->newmsgs = m->hmsgs = 0;
-	sprintf(mailbox,"%s/CONTROL/%s.ctl",Mailspool,m->area);
+	sprintf(mailbox,"%s/control/%s.ctl",Mailspool,m->area);
 	if((fp = subdir_fopen(mailbox,READ_BINARY)) != NULLFILE){
-#ifndef TNOS_68K
+#if !defined(TNOS_68K)
 		m->stdoutbuf = mallocw(MYBUF);
 		setvbuf(fp, m->stdoutbuf, _IOFBF, MYBUF);
 #endif
@@ -175,11 +179,11 @@ struct let *new;
 		size = ftell (fp);
 		fseek (fp, 0L, 0);	*/
 		new = (struct let *) malloc (size + sizeof(struct let));
-		fread (&new[1], size, 1, fp);
+		fread (&new[1], (unsigned)size, 1, fp);
 		fclose(fp);
 		if (already && !strcmp (m->area, m->name))
 			memcpy (new, m->mbox, (already + 1) * sizeof(struct let));
-#ifndef TNOS_68K
+#if !defined(TNOS_68K)
 		free (m->stdoutbuf);
 		m->stdoutbuf = 0;
 #endif
@@ -431,7 +435,7 @@ long msgid;
 		/* More prompting added - WG7J */
 		if(usemore && lin == 0)		{
 			if(m->type == TELNET || m->type == TIP)
-				c = tkeywait("--More--",0);
+				c = tkeywait("--More--",0,m->linemode);
 			else  /* For AX.25 and NET/ROM connects - WG7J */
 				c = mykeywait(anymore, m);
 #ifdef MBXTDISC
@@ -697,7 +701,7 @@ int foundstatus, firstIDline;
 
 	cl = (struct clparms *) b;
 	line = tstring;
-	sprintf(buf,"%s/CONTROL/%s.ctl",Mailspool,cl->area);
+	sprintf(buf,"%s/control/%s.ctl",Mailspool,cl->area);
 	remove (buf);
 
 	fclose (cl->mfile);
@@ -929,7 +933,7 @@ struct mbx *m;
 			char buf[80];
 			sprintf (buf, "Mail file '%s' is busy, Abort or *Retry ? ", m->area);
 			cnt = 0;
-			c = tkeywait(buf,1);
+			c = tkeywait(buf,1,m->linemode);
 			if (c == 'A' || c == 'a' || c == EOF) {
 				mfclose(m);
 				return 1;
@@ -1267,9 +1271,9 @@ void *p;
 				}
 			}
 			col = 0;
-            if(usemore && --lin == 0){
+            if(usemore && --lin <= 0){
                 if(m->type == TELNET || m->type == TIP)
-                    c = tkeywait("--More--",0);
+                    c = tkeywait("--More--",0,m->linemode);
                 else  /* For AX.25 and NET/ROM connects - WG7J */
                     c = mykeywait(anymore, m);
 #ifdef MBXTDISC
@@ -1476,7 +1480,7 @@ struct mbx *m;
 
     m->lastread = m->newlastread = 0L;
 
-	sprintf(buf,"%s/USERS/%s.usr",Mailspool,m->area);
+	sprintf(buf,"%s/users/%s.usr",Mailspool,m->area);
 	if ((Alog = subdir_fopen(buf,"r+")) == NULLFILE) {
 		/* USR file doesn't exist, create it */
 		if((Alog = subdir_fopen(buf,"w")) == NULLFILE)
@@ -1546,10 +1550,15 @@ int doit = 0;
 #endif
 
 
-        sprintf(buf,"%s/USERS/%s.usr",Mailspool,m->area);
+        sprintf(buf,"%s/users/%s.usr",Mailspool,m->area);
 
         /* Rename the USR file to a tempfile */
+#ifdef UNIX
+	strcpy(tmpname, buf);
+	strcat(tmpname, ".bak");
+#else
         tmpnam(tmpname);
+#endif
         if(rename(buf,tmpname))
             /* Can't rename ??? */
             return;
@@ -1692,17 +1701,22 @@ int i;
 
 /* Print prompt and read one character, telnet version */
 int
-tkeywait(prompt,flush)
+tkeywait(prompt,flush,linemode)
 char *prompt;	/* Optional prompt */
 int flush;	/* Flush queued input? */
+int linemode;	/* Negotiate line mode? */
 {
-	int c, oldimode,oldomode;
+	int c, cl, oldimode,oldomode;
 
 	if(flush && socklen(Curproc->input,0) != 0)
 		recv_mbuf(Curproc->input,NULL,0,NULLCHAR,0); /* flush */
 	if(prompt == NULLCHAR)
 		prompt = "Hit enter to continue"; 
-	tprintf("%s%c%c%c",prompt,IAC,WILL,TN_ECHO);
+	tprintf("%s",prompt);
+	/* hack - handle Unix telnet clients correctly */
+	if (linemode)
+	    tprintf("%c%c%c%c%c%c%c",IAC,SB,TN_LINEMODE,1,2,IAC,SE);
+	tprintf("%c%c%c",IAC,WILL,TN_ECHO);
 	usflush(Curproc->output);
 
 	/* discard the response */
@@ -1712,7 +1726,16 @@ int flush;	/* Flush queued input? */
 
 	while((c = rrecvchar(Curproc->input)) == IAC){
 		c = rrecvchar(Curproc->input);
-		if(c > 250 && c < 255)
+		if(c == SB) {
+			if((c = rrecvchar(Curproc->input)) == EOF)
+				break;
+			cl = c;
+			c = rrecvchar(Curproc->input);
+			while((c != EOF) && !(cl == IAC && c == SE)) {
+				cl = c;
+				c = rrecvchar(Curproc->input);
+			}
+		} else if(c > 250 && c < 255)
 			rrecvchar(Curproc->input);
 	}
 
@@ -1721,6 +1744,8 @@ int flush;	/* Flush queued input? */
 
 	backEmUp (strlen(prompt));
 	tprintf("%c%c%c",IAC,WONT,TN_ECHO);
+	if (linemode)
+	    tprintf("%c%c%c%c%c%c%c",IAC,SB,TN_LINEMODE,1,1,IAC,SE);
 	usflush(Curproc->output);
 	return c;
 }

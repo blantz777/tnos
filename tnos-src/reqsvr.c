@@ -5,7 +5,10 @@
 
 #include <stdio.h>
 #include <time.h>
+#include <ctype.h>
+#ifdef MSDOS
 #include <dos.h>
+#endif
 #include "config.h"
 #include "bm.h"
 #include "ftpserv.h"
@@ -14,6 +17,9 @@
 #include "files.h"
 #include "smtp.h"
 
+static void rmailit __ARGS((FILE *fp,char *from, char *to, char *subject,long startat));
+static int handleError __ARGS((FILE *fp,char *from, char *str));
+void parseheader __ARGS((FILE *fp,char *from, char *subject, char *buf,long *startat));
 extern int mailuser __ARGS((FILE *data,char *from,char *to,char *origto));
 extern int groupcommand __ARGS((char *action,char *group,char *user,int local, FILE **out, FILE *in));
 extern char DAEMONSTR[], Version[];
@@ -68,7 +74,8 @@ long mid;
 		fprintf(tfile,"%s%s\n",Hdrs[FROM],from);
 	fprintf(tfile,"%s%s\n",Hdrs[TO], orgto);
 	fprintf(tfile,"%s%s\n\n",Hdrs[SUBJECT], msg);
-
+	pwait (NULL);
+	
 	if (data != NULLFILE)	{
 		if (mode)
 			fprintf(tfile,"  ===== Message %sfollows ====\n", (msg == SysMessage) ? "" : "header ");
@@ -89,11 +96,12 @@ long mid;
 	free (to);
 	free (orgto);
 	fclose(tfile);
+	pwait (NULL);
 	return 0;
 }
-#if defined(REQSVR) || defined(RMAIL)
+#if defined(REQSVR) || defined(RMAIL) || defined(DELEGATE)
 
-static void
+void
 parseheader (fp, from, subject, buf, startat)
 FILE *fp;
 char *from, *subject, *buf;
@@ -241,8 +249,9 @@ int anony = 1, mode = RETR_CMD, found = 0, first = 0;
 FILE *out, *out2;
 long prev, msgdata, privs;
 unsigned attr;
+#ifdef SAMCALLB
 int err;
-
+#endif
 	parseheader (fp, realfrom, subject, buf, &prev);
 	sprintf(buf,"%s/reqsvr.log",Spool);
 	if((out = fopen(buf,APPEND_TEXT)) != NULLFILE)	{
@@ -291,7 +300,9 @@ int err;
 	file = skipnonwhite (&subject[1]);
 	file = skipwhite (file);
 	file = pathname (path, file);
+#ifdef DOS_GETFILEATTR
 	_dos_getfileattr (file, &attr);
+#endif
 	if (!strnicmp (subject, "infor", 5))
 		cmd = 'f';	/* inform */
 	if (!strnicmp (subject, "uni", 3))

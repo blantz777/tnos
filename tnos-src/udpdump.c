@@ -13,10 +13,6 @@
 #include "socket.h"
 #include "trace.h"
 
-#ifdef TNOS_68K
-#define fprintf traceprintf
-#endif
-
 void rwho_dump __ARGS((FILE *fp,struct mbuf **bpp));
 
 /* Dump a UDP header */
@@ -55,11 +51,7 @@ int check;		/* If 0, bypass checksum verify */
 	if(check)
 		fprintf(fp," CHECKSUM ERROR (%u)",csum);
 
-#ifdef TNOS_68K
 	fprintf (fp, "\n");
-#else
-	putc('\n',fp);
-#endif
 
 	switch(udp.dest){
 #ifdef RIP
@@ -72,4 +64,3 @@ int check;		/* If 0, bypass checksum verify */
 
 }
 
-

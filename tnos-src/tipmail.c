@@ -19,7 +19,9 @@
 #include "timer.h"
 #include "proc.h"
 #include "iface.h"
-#ifndef UNIX
+#ifdef UNIX
+#include "unixasy.h"
+#else
 #include "i8250.h"
 #endif
 #include "asy.h"
@@ -29,12 +31,16 @@
 #include "mailbox.h"
 #include "tipmail.h"
 #include "devparam.h"
+#include "commands.h"
 
 #ifdef TIPMAIL
 #ifdef ALLSERV
 
+struct tipcb *Tiplist;
+
 static void tip_in __ARGS((int dev,void *n1,void *n2));
 static void tipidle __ARGS((void *t));
+void suspendTipMail __ARGS((struct mbx *m));
 
 unsigned Tiptimeout = 180;	/* Default tip inactivity timeout (seconds) */
 
@@ -138,7 +144,9 @@ void *p;
 	register struct asy *ap;
 	register struct tipcb *tip;
 	struct mbuf *bp, *dp, *op; /* op is output, dp is duplicate */
+#ifndef UNIX
 	struct fifo *fp; 
+#endif
 	char *buf[2];
 	int dev, c, i, off, cnt, cmd, s[2], type = TIP;
 
@@ -221,6 +229,7 @@ void *p;
 		sockmode(tip->s,SOCK_ASCII);
 
 		/* Now fork into two paths, one rx, one tx */
+#ifndef UNIX
 		/* first clear (ignore) junk in asyinc input
 		   which is always receiving - modem can garbage
 		   on disconnect
@@ -228,7 +237,8 @@ void *p;
 		fp = &ap->fifo;
 		fp->wp = fp->rp = fp->buf;
 		fp->cnt = 0;
-		
+#endif
+
 		tip->in = newproc("Mbox tip in",
 				256,tip_in,dev,(void *)tip,NULL,0);
 		while((cnt = recv_mbuf(tip->s,&bp,0,NULL,0)) != -1) {
@@ -296,7 +306,7 @@ void *p;
 				  break;
 			 }
 
-			(void)pullup(&bp,NULLBUF,off);
+			(void)pullup(&bp,(unsigned char *)0,off);
 			asy_send(dev,bp);
 		     } else {
 			asy_send(dev,bp);
@@ -374,12 +384,12 @@ void *t;
 	if (tip->default_timeout && --tip->timeout <= 0) {
 	      if (tip->firstwarn) {
 		  tip->iface->lastsent = secclock();
-		  asy_send(tip->iface->dev,qdata(msg1,strlen(msg1)));
+		  asy_send(tip->iface->dev,qdata(msg1,(int16)strlen(msg1)));
 		  tip->timeout=60;
 		  start_timer(&tip->timer);
 		  tip->firstwarn=0;
 	      } else {
-		  asy_send(tip->iface->dev,qdata(msg2,strlen(msg2)));
+		  asy_send(tip->iface->dev,qdata(msg2,(int16)strlen(msg2)));
 		  close_s(tip->s);
 	      }
 	} else {
@@ -395,8 +405,6 @@ suspendTipMail(m)
 struct mbx *m;
 {
 char *args[2];
-register int k;
-register struct tipcb *tip;
 
 	if (m->tip->modem)		{	/* if modem connect, we can resume */
 		/* save the interface in the suspended array, for asytimer() */

@@ -6,10 +6,6 @@
 #include "slhc.h"
 #include "trace.h"
 
-#ifdef TNOS_68K
-#define fprintf traceprintf
-#endif
-
 static int16 decodeint __ARGS((struct mbuf **bpp));
 
 static int16
@@ -122,4 +118,3 @@ int unused;
 }
 
 
-

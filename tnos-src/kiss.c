@@ -32,7 +32,7 @@ struct mbuf *data;
 	bp->data[0] |= (iface->port << 4);
 	if(iface->port){
 		iface->rawsndcnt++;
-		iface->lastsent = secclock();
+        iface->lastsent = secclock();
 	}
 	/* slip_raw also increments sndrawcnt */
 	slip_raw(Slip[iface->xdev].iface,bp);
@@ -76,7 +76,7 @@ int32 val;
 {
 	struct mbuf *hbp;
 	char *cp;
-	int rval = 0;
+    int32 rval = 0L;
 
 	/* At present, only certain parameters are supported by
 	 * stock KISS TNCs. As additional params are implemented,
@@ -110,7 +110,7 @@ int32 val;
 			hbp->data[0] |= (iface->port << 4);
 		if(iface->port){
 			iface->rawsndcnt++;
-			iface->lastsent = secclock();
+            iface->lastsent = secclock();
 		}
 		/* Even more "raw" than kiss_raw */
 		slip_raw(Slip[iface->xdev].iface,hbp);
@@ -122,6 +122,9 @@ int32 val;
 	case PARAM_RTS:
     case PARAM_UP:
     case PARAM_DOWN:
+#ifdef UNIX
+    case PARAM_MIN:		/* almost certainly not its intended use... */
+#endif
         rval = asy_ioctl(iface,cmd,set,val);
 		break;
 	default:		/* Not implemented */
@@ -132,8 +135,12 @@ int32 val;
 }
 
 int
+#ifdef PROTOTYPES
+kiss_stop(struct iface *iface)
+#else
 kiss_stop(iface)
 struct iface *iface;
+#endif
 {
 	Slip[iface->xdev].kiss[iface->port] = NULLIF;
 	return 0;
@@ -147,10 +154,14 @@ struct iface *iface;
  * argv[4]: maximum transmission unit, bytes
  */
 int
+#ifdef PROTOTYPES
+kiss_attach(int argc,char **argv,void *p)
+#else
 kiss_attach(argc,argv,p)
 int argc;
 char *argv[];
 void *p;
+#endif
 {
 	struct iface *if_asy, *if_kiss;
 	int port;
@@ -203,10 +214,10 @@ void *p;
 	if_kiss->raw = kiss_raw;
 	if(if_kiss->hwaddr == NULLCHAR)
 		if_kiss->hwaddr = mallocw(AXALEN);
+        if(if_kiss->ipcall == NULLCHAR)
+                if_kiss->ipcall = mallocw(AXALEN);
+        memcpy(if_kiss->ipcall,Mycall,AXALEN);
 	memcpy(if_kiss->hwaddr,Mycall,AXALEN);
-	if(if_kiss->ipcall == NULLCHAR)
-		if_kiss->ipcall = mallocw(AXALEN);
-	memcpy(if_kiss->ipcall,Mycall,AXALEN);
 	if_kiss->xdev = if_asy->xdev;
 	if_kiss->next = Ifaces;
 	Ifaces = if_kiss;

@@ -119,6 +119,6 @@ int check;
 		fprintf(fp," NAK");
 	if(thdr[4] & NR4MORE)
 		fprintf(fp," MORE");
-	putc('\n',fp);
+	fprintf(fp, "\n");
 }
 

@@ -58,12 +58,15 @@ char Ax25multi[][AXALEN] = {
 char NOCALL[] =	{'N'<<1, 'O'<<1, 'C'<<1, 'A'<<1, 'L'<<1, 'L'<<1, '0'<<1};
 char Mycall[AXALEN];
 char MyBBS[AXALEN];
-#ifdef NETROM
 char Myalias[AXALEN];    /* the NETROM alias in 'call' form */
+#ifdef NETROM
 char Nralias[ALEN+1];      /* the NETROM alias in 'alias' form */
 #endif
 #ifdef CONVERS
-char Ccall[AXALEN];
+char Ccall[AXALEN], Calias[AXALEN];
+#endif
+#ifdef TTYCALL
+char Ttycall[AXALEN];
 #endif
 char Tcall[AXALEN];
 char Icall[AXALEN];
@@ -248,7 +251,7 @@ struct mbuf *data;	/* Data field (includes PID) */
 	addr.cmdrsp = cmdrsp;
 
 	if(axr != NULLAXR){
-		memcpy(addr.digis,axr->digis,axr->ndigis*AXALEN);
+		memcpy(addr.digis,axr->digis,(size_t)axr->ndigis*AXALEN);
 		addr.ndigis = axr->ndigis;
 		idest = addr.digis[0];
 	} else {
@@ -354,7 +357,7 @@ int rxbroadcast;	/* Accepted for now */
  * directed to us as a digipeater, repeat it.  If it is addressed to
  * us or to QST-0, kick it upstairs depending on the protocol ID.
  */
-extern int16 CT4init;
+extern int32 CT4init;
 
 void
 ax_recv(iface,bp)
@@ -395,7 +398,6 @@ struct mbuf *bp;
 
     if(iface->flags & LOG_IPHEARD) {
         struct mbuf *nbp;
-        int pid;
         struct ip ip;
         int len;
 
@@ -452,7 +454,7 @@ struct mbuf *bp;
 	 * already logged by axsend() and by the digipeater code.
 	 */
 #ifdef NETROM
-    if(!addreq(isrc,iface->hwaddr) && !addreq(isrc,Nr_iface->hwaddr)){
+    if(!addreq(isrc,iface->hwaddr) && !addreq(isrc,Nr_iface->hwaddr) && !addreq(isrc,iface->ipcall)){
 #else    
 	if(!addreq(isrc,iface->hwaddr) && !addreq(isrc,iface->ipcall)){
 #endif
@@ -474,6 +476,9 @@ struct mbuf *bp;
      * There should be no more digis needed!
      * Added 11/15/91 WG7J
      */
+#ifdef __GNUC__
+	axp = 0;		/* silence warning */
+#endif
     if(hdr.nextdigi == hdr.ndigis)
         /* See if the source and destination address are in hash table */
         if((axp = find_ax25(hdr.dest,hdr.source,iface)) != NULLAX25)
@@ -498,6 +503,8 @@ struct mbuf *bp;
 #ifdef CONVERS
         else if(addreq(hdr.dest,Ccall) && (iface->flags & IS_CONV_IFACE))
             To_us = CONF_LINK;      /* this is for the conference call */
+        else if(addreq(hdr.dest,Calias) && (iface->flags & IS_CONV_IFACE))
+            To_us = CONF_LINK;      /* this is for the conference alias */
 #endif
 #ifdef TUTOR
         else if(addreq(hdr.dest,Tcall))
@@ -506,6 +513,10 @@ struct mbuf *bp;
             To_us = INFO_LINK;      /* this is for the info server call */
         else if(addreq(hdr.dest,Ncall))
             To_us = NEWS_LINK;      /* this is for the news server call */
+#endif
+#ifdef TTYCALL
+	else if (addreq(idest, Ttycall))
+	    To_us = TTY_LINK;
 #endif
 	else if (addreq(idest,MyBBS))
 		To_us = ALIAS_LINK;
@@ -729,7 +740,7 @@ struct iface *ifp;
 	if(axr->ndigis != ndigis)
 		axr->ndigis = ndigis;
 
-	memcpy(axr->digis,digis[0],ndigis*AXALEN);
+	memcpy(axr->digis,digis[0],(size_t)ndigis*AXALEN);
 	return axr;
 }
 int
@@ -774,7 +785,7 @@ int mcast;
         /* beac_input(iface,src,bp); */
 	} else {
 		append(&axp->rxq,bp);
-		if(axp->r_upcall != NULLVFP)
+		if(axp->r_upcall != NULLVFP((struct ax25_cb*,int)))
 			(*axp->r_upcall)(axp,len_p(axp->rxq));
 	}
 }
@@ -831,9 +842,9 @@ void *p;
      if(argc > 4) {
      	  free (ifp->hwaddr);
      	  free (ifp->ipcall);
-	  ifp->hwaddr = mallocw(ifp->iftype->hwalen);
+	  ifp->hwaddr = mallocw((unsigned)ifp->iftype->hwalen);
 	  (*ifp->iftype->scan)(ifp->hwaddr,argv[4]);
-	  ifp->ipcall = mallocw(ifp->iftype->hwalen);
+	  ifp->ipcall = mallocw((unsigned)ifp->iftype->hwalen);
 	  (*ifp->iftype->scan)(ifp->ipcall,argv[4]);
      }
      ifp->raw = axip_raw;
@@ -859,7 +870,7 @@ struct mbuf *bp;        /* Data field */
      int16 len, fcs = 0xffff;
      struct mbuf *bp1;
 
-     dump(iface,IF_TRACE_OUT,iface->type,bp);
+     dump(iface,IF_TRACE_OUT,(unsigned)iface->type,bp);
      iface->rawsndcnt++;
      iface->lastsent = secclock();
      len = len_p(bp);

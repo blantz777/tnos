@@ -5,11 +5,15 @@
  */
 #include <ctype.h>
 #include "global.h"
+#include "config.h"
 #include "mbuf.h"
 #include "iface.h"
 #include "ax25.h"
 #include "ip.h"
 #include "timer.h"
+#ifdef POOLED
+#include "pool.h"
+#endif
 
 #define iscallsign(c) ((isupper(c)) || (isdigit(c)) || (c ==' '))
 int axheard_filter_flag = AXHEARD_PASS;
@@ -197,6 +201,9 @@ int sort;
 }
 
 extern int Maxax25heard;
+#ifdef POOLED
+struct mempool lq_pool = {NULLPOOLBLK, NULLPOOLBLK, 0, sizeof(struct lq), 50};
+#endif
 
 /* Create a new entry in the source database */
 /* If there are too many entries, override the oldest one - WG7J */
@@ -216,7 +223,11 @@ char *addr;
         lplast->next = NULLLQ;
     } else {    /* create a new entry */
         numdb++;
+#ifdef POOLED
+        lp = (struct lq *)pool_alloc(&lq_pool);
+#else
         lp = (struct lq *)callocw(1,sizeof(struct lq));
+#endif
     }
     memcpy(lp->addr,addr,AXALEN);
     lp->iface = ifp;
@@ -249,6 +260,11 @@ int sort;
 	}
 	return NULLLD;
 }
+
+#ifdef POOLED
+struct mempool ld_pool = {NULLPOOLBLK, NULLPOOLBLK, 0, sizeof(struct ld), 50};
+#endif
+
 /* Create a new entry in the destination database */
 static struct ld *
 ad_create(ifp,addr)
@@ -265,7 +281,11 @@ char *addr;
         lplast->next = NULLLD;
     } else {    /* create a new entry */
         numdb++;
+#ifdef POOLED
+        lp = (struct ld *)pool_alloc(&ld_pool);
+#else
         lp = (struct ld *)callocw(1,sizeof(struct ld));
+#endif
     }
     memcpy(lp->addr,addr,AXALEN);
     lp->iface = ifp;

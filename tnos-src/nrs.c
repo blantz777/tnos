@@ -85,7 +85,7 @@ struct mbuf *bp;
 	*cp++ = NUL;
 	*cp++ = NUL;
 	
-	lbp->cnt = cp - lbp->data;
+	lbp->cnt = cp - (char *)lbp->data;
 	return lbp;
 }
 /* Process incoming bytes in net/rom serial format

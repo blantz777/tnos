@@ -24,7 +24,7 @@ struct let lt;
 int cnt, k;
 
 	for (k = 1; k < argc; k++)	{
-		sprintf (buf, "CONTROL\\%s", argv[k]);
+		sprintf (buf, "control\\%s", argv[k]);
 		if (strstr (buf, ".TXT") || strstr (buf, ".txt"))
 			strcpy (&buf[strlen(buf) - 3], "ctl");
 		else

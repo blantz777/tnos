@@ -71,7 +71,7 @@ struct pseudo_header *ph;
 			*cp++ = MSS_LENGTH;
 			cp = put16(cp,tcph->mss);
 		} else
-			memcpy(cp,tcph->options,tcph->optlen);
+			memcpy(cp,tcph->options,(size_t)tcph->optlen);
 	}
 	/* Recompute checksum, if requested */
 	if(ph != NULLHEADER)
@@ -121,7 +121,7 @@ struct mbuf **bpp;
 	if(tcph->optlen == 0)
 		return (int)hdrlen;	/* No options, all done */
 
-	if(tcph->optlen > len_p(*bpp)){
+	if((int16) tcph->optlen > len_p(*bpp)){
 		/* Remainder too short for options length specified */
 		return -1;
 	}

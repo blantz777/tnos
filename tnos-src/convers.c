@@ -6,7 +6,9 @@
  * Major additions, rewrites, enhancements by KO4KS
  */
 
+#ifdef MSDOS
 #define extern extern far
+#endif
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
@@ -15,7 +17,11 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #endif
+#ifdef MSDOS
 #include <io.h>
+#else
+#define DFAR
+#endif
 #include "global.h"
 #include "config.h"
 #ifdef MAILBOX
@@ -32,6 +38,7 @@
 #ifdef LZW
 #include "lzw.h"
 #endif
+#include "usock.h"
 
 char stars[] = "*** ";
 
@@ -43,30 +50,22 @@ char stars[] = "*** ";
 #define space
 
 
-#ifdef LZW
+#if defined(LZW) && !defined(UNIXJNOS)
 void togglelzw __ARGS((int soc, int mode));
 #endif
 
-#ifdef LINK
-struct proc *Linker;
-static void connect_permlinks __ARGS((int a,void *b,void *c));
-static void update_permlinks __ARGS((char *name,struct convection *cp));
-#endif
-static void cmdsummary_command __ARGS((struct convection *cp));
-static void personal_command __ARGS((struct convection *cp));
-static void nickname_command __ARGS((struct convection *cp));
-static void convcolorchange __ARGS((struct convection *p, unsigned char *str));
-static void roll_command __ARGS((struct convection *cp));
-static void cut_command __ARGS((struct convection *cp));
-void save_personal __ARGS((struct convection *cp));
-void conv_incom __ARGS((int s,void *t,void *p));
-extern void statlog __ARGS((char *buf));
-
 int Sconv = -1;
 static int ConvNet0 = 0;
+static int ConvHeader = 0;
 static int TimeStamp = 0;
 extern char Chostname[];
+extern char CConsole[];
+extern char shortversion[];
+#ifndef UNIX 
 extern int Conflogins;
+#else
+int Conflogins = 0;
+#endif
 #ifdef space
 static char cnumber[] = "*** Channel numbers must be in the range 0..%d.\n";
 #else
@@ -79,7 +78,6 @@ static char msgtext[] = "<*%s*>: %s\n";
 static char DFAR theysigned[] = "%s%s signed o%s at %s.\n";
 static char DFAR theyswitched[] = "%s%s switched to channel %d at %s.\n";
 static char DFAR conversd[] = "conversd";
-static char DFAR shortlist[] = "%-8.8s %-12s %s\n";
 static char DFAR fullstr[] = "%s";
 static char DFAR fullstrcr[] = "%s\n";
 static char sosorry[] = "*** Sorry, ";
@@ -101,8 +99,8 @@ static char DFAR gethelpstr[] = " Type /HELP for help.\n";
 static char DFAR noopenstr[] = "Can't open '%s'\n";
 static char DFAR activenetstr[] = "%sActive Net '%s'\n";
 static char DFAR net2str[] = "%sNet %s %s\n";
-static char DFAR conferencestr[] = "*** Conference @ ";
-static char DFAR namecmdstr[] = "%sPlease login with '/na <call>'\n";
+static char DFAR conferencestr[] = "*** TNOS Conference @ ";
+static char DFAR namecmdstr[] = "%sPlease login with '/n <call>'\n";
 static char DFAR nonetstr[] = "%sNo Net!\n";
 static char DFAR recheckstr[] = "*** Recheck";
 static char DFAR questionstr[] = "*** Question";
@@ -116,29 +114,31 @@ static char DFAR urassigned[] = "%s'%s' has assigned you as %s on %s %d\n";
 static char DFAR wrongchannel[] = "%s%s '%s' not on this %s\n";
 static char DFAR openminutes[] = "%sMinutes starting at %s\n%sNet '%s' - %s is '%s'\n";
 static char DFAR closeminutes[] = "%sMinutes ending at %s\n";
-static char DFAR headerstr[] = "User       Host              Via             Channel   Time Personal\n";
-static char DFAR userdata[] = "%-10s %-16s %-16s %7d  %s %s\n";
+static char DFAR headerstr[] = "User       Host       Via         Channel  Time Personal\n";
+static char DFAR userdata[] = "%-10.10s %-10.10s %-11.11s %6d %s %s\n";
 static char DFAR hinvi[] = "/\377\200INVI %s %s %d %s\n";
-static char DFAR huser[] = "/\377\200USER %s %s %d %d %d\n";
-static char DFAR udatstr[] = "/\377\200UDAT %s %s %s %d %s\n";
+static char DFAR uaddstr[] = "/\377\200UADD %s %s %s %d %s\n";
 static char DFAR bumpstr[] = "/\377\200BUMP %s %d\n";
 static char DFAR ndatstr[] = "/\377\200NDAT %d %d %d %d %d %s|%s|%s|\n";
 static char DFAR quesstr[] = "/\377\200QUES %d %c %s %s\n";
 static char DFAR umsgstr[] = "/\377\200UMSG %s %s %s\n";
-static char DFAR cmsgstr[] = "/\377\200CMSG %s %d |%s|\n";
-static char DFAR hhoststr[] = "/\377\200HOST %s\n";
-static char DFAR huserstr[] = "/\377\200USER %s %s %d %d %d\n";
+static char DFAR cmsgstr[] = "/\377\200CMSG %s %d %s\n";
+static char DFAR hhoststr[] = "/\377\200HOST %s %s %s\n";
+static char DFAR huserstr[] = "/\377\200USER %s %s %ld %d %d %s\n";
 static char DFAR loopstr[] = "/\377\200LOOP %s %s %s\n";
 static char DFAR SYSCOLORS[] = "0C";
 static char DFAR TEXTCOLORS[] = "09";
 static char DFAR INFOCOLORS[] = "0B";
+#if 0
 static char DFAR INPUTCOLORS[] = "0F";
-static char DFAR summary[] = "%sConference Bridge command summary:\n ";
+#endif
+static char DFAR summary[] = "%sTNOS Conference Bridge command summary:\n ";
 static char DFAR modeis[] = "Mode is: %s\n";
 static char DFAR acceptstr[] = "Accept";
 static char DFAR refuse[] = "Refuse";
 static char DFAR redun[] = "Conf. redundancy timer (sec)";
 static char DFAR entrystr[] = "Conf. entry channel";
+static char DFAR givehead[] = "Display login header on connect";
 static char DFAR allownets[] = "Allow Nets on Channel 0";
 static char DFAR timestampstr[] = "Timestamp all user messages";
 static char DFAR maxwaitstr[] = "Re-link max wait (sec)";
@@ -157,15 +157,17 @@ static char DFAR exitingstr[] = "Exiting %s%s\n";
 static char DFAR welcome[] = "%s%s%sNet '%s' - %s is '%s'... Welcome, %s!\n";
 static char DFAR welcomeback[] = "%sWelcome back, %s\n";
 static char DFAR noinvite[] = "%s%s net, only %s can invite\n";
+#ifndef UNIX
 static char DFAR linkhdr[] = "Host             State         Since%s\n";
 static char DFAR linkhdr2[] = " NextTry Tries Queue Receivd Xmitted";
+#endif
 static char DFAR nosuchuser[] = "%sNo such user: %s.\n";
 static char DFAR online[] = "%sThere are %d users online\n";
 static char DFAR groupsavail[] = "%sThere %s %d group%s available\n";
 static char DFAR colorstatus[] = "%sCurrently ANSI Color graphics are O%s\n";
 static char DFAR personalset[] = "%sPersonal data set to: %s\n";
 static char DFAR quotebanner[] = "*** Quote of the day:\n";
-static char DFAR whobanner[] = "%s             %s        %s Personal\n";
+static char DFAR whobanner[] = "%s             %s  %s Personal\n";
 static char DFAR rollstr[] = "%s'%s' has rolled a %d and a %d for a total of %d! %s";
 static char DFAR cutstr[] = "%s'%s' has cut the deck and selected the %s of %s! %s";
 static char DFAR gloghdr[] = "*** Current Check-ins\n";
@@ -185,6 +187,8 @@ static char DFAR invitetext[] = "%s%s at %s ...\n%sPse join ch. %d.\n";
 static char DFAR mbinvitetext[] = "%s at %s ...\n%sPse hit 'CONF %d' for conference ch. %d.\n";
 static char DFAR responsetext[] = "%ssent to %s @ %s";
 #endif
+
+static char myfeatures[] = "un";
 
 #define MAXCHANNEL 	((int) 32767)
 #define LINELEN 	256
@@ -217,6 +221,13 @@ struct convection {
 #define USE_LZW 8
 #define USE_COLOR 16
 	char colorset[2];		/* current color set */
+  int  features;
+#define FEATURE_AWAY    1       /* a - "away feature" */
+#define FEATURE_FWD     2       /* d - "destination forwarding" */
+#define FEATURE_MODES   4       /* m - "channel modes" */
+#define FEATURE_LINK    8       /* p - "ping pong link measurement" */
+#define FEATURE_UDAT    16      /* u - "udat command extension and user command understood both" */
+#define FEATURE_NICK    32      /* n - "TNOS Nickname extensions" */
     /* This buffer is only needed for local users; a lot of space is wasted
      * for users from other hosts (256 bytes per user!). Fixed 930728 - WG7J
      * char ibuf[LINELEN];
@@ -261,8 +272,127 @@ struct filter_link {
 static struct filter_link *Filterlinks;
 static int FilterMode;
 
+#ifdef LINK
+struct proc *Linker;
+static void connect_permlinks __ARGS((int a,void *b,void *c));
+static void update_permlinks __ARGS((char *name,struct convection *cp));
+#endif
+
+extern char *getquote __ARGS((void));
+static void cmdsummary_command __ARGS((struct convection *cp));
+static void personal_command __ARGS((struct convection *cp));
+static void nickname_command __ARGS((struct convection *cp));
+static void convcolorchange __ARGS((struct convection *p, unsigned char *str));
+static void roll_command __ARGS((struct convection *cp));
+static void cut_command __ARGS((struct convection *cp));
+void save_personal __ARGS((struct convection *cp));
+void conv_incom __ARGS((int s,void *t,void *p));
+#ifndef UNIXJNOS
+extern void statlog __ARGS((char *buf));
+#endif
+int conv0 __ARGS((int argc,char *argv[],void *p));
+int conv1 __ARGS((int argc,char *argv[],void *p));
+#ifdef UNIX
+#define CREATE_TEXT "w+"
+#define UPDATE_TEXT "r+"
+extern int dosetflag __ARGS((int argc,char *argv[],void *p,int flagtoset, int AX25only));
+extern int deleteserver __ARGS((int *mysocket));
+extern int installserver __ARGS((int argc,char *argv[],int *mysocket,char *listener,int defport,char *procname,void (*proc)__ARGS((int,void *,void *)),int size,void *parm));
+#endif
+static void free_connection __ARGS((register struct convection *cp));
+static void free_closed_connections __ARGS((void));
+static struct convection *alloc_connection __ARGS((int fd));
+void check_buffer_overload __ARGS((void));
+static void clear_locks __ARGS((void));
+static void send_sounds __ARGS((struct convection *p));
+static char *timestring __ARGS((long  gmt));
+static void send_user_change_msg __ARGS((char *name,char *host,long time,int oldchannel,int newchannel,char *pers));
+static char *formatline __ARGS((char *prefix,char *text));
+static void send_msg_to_user __ARGS((char *fromname,char *toname,char *text));
+static void send_msg_to_channel __ARGS((char *fromname,int channel,char *text));
+static void send_invite_msg __ARGS((char *fromname,char *toname,int channel,char *msg));
+static void time_command __ARGS((struct convection *cp));
+static int onchannel __ARGS((int channel));
+static void mystatus __ARGS((struct convection *cp,int old));
+static void channel_command __ARGS((struct convection *cp));
+static int gatekeeper __ARGS((struct convection *cp,int channel));
+static void accept_command __ARGS((struct convection *cp));
+static char *skipone __ARGS((char *cptr, int times));
+static void help_command __ARGS((struct convection *cp));
+static void news_command __ARGS((struct convection *cp));
+static void invite_command __ARGS((struct convection *cp));
+static void links_command __ARGS((struct convection *cp));
+static void msg_command __ARGS((struct convection *cp));
+static void announce_new_user __ARGS((struct convection *cp));
+static void color_command __ARGS((struct convection *cp));
+void set_personal __ARGS((struct convection *cp));
+static void name_command __ARGS((struct convection *cp));
+#ifdef LZW
+static void compressed_command __ARGS((struct convection *cp));
+#endif
+static void sounds_command __ARGS((struct convection *cp));
+static void update_user_data __ARGS((struct convection *cp,int personal));
+static void password_command __ARGS((struct convection *cp));
+int isrosedigit __ARGS((char c));
+static char *getVia __ARGS((char *call));
+int CountConfUsers __ARGS((void));
+int CountConfGroups __ARGS((void));
+static void quote_command __ARGS((struct convection *cp));
+static void who_command __ARGS((struct convection *cp));
+static void whois_command __ARGS((struct convection *cp));
+static void realname_command __ARGS((struct convection *cp));
+static void h_cmsg_command __ARGS((struct convection *cp));
+int Allow_host __ARGS((int s));
+static void h_host_command __ARGS((struct convection *cp));
+static void h_invi_command __ARGS((struct convection *cp));
+static void h_loop_command __ARGS((struct convection *cp));
+void h_uadd_command __ARGS((struct convection *cp));
+static void initialusers __ARGS((int channel));
+void h_ndat_command __ARGS((struct convection *cp));
+void h_ques_command __ARGS((struct convection *cp));
+static void h_umsg_command __ARGS((struct convection *cp));
+static void h_bump_command __ARGS((struct convection *cp));
+static void h_user_command __ARGS((struct convection *cp));
+static void gname_command __ARGS((struct convection *cp,char *cptr));
+static void assignnet_command __ARGS((struct convection *cp,char *cptr));
+static void bumpnet_command __ARGS((struct convection *cp,char *cptr));
+static void process_question __ARGS((int channel,char type,char *name,char *cptr));
+static void question_command __ARGS((struct convection *cp,char *cptr));
+static void log_command __ARGS((struct convection *cp,char *cptr));
+static void nonet_command __ARGS((struct convection *cp));
+static void gpassword_command __ARGS((struct convection *cp,char *cptr));
+static void gprivate_command __ARGS((struct convection *cp,char *cptr));
+static void group_command __ARGS((struct convection *cp,char *cptr));
+static int conv_rand __ARGS((void));
+static void conv_randomize __ARGS((void));
+static int conv_random __ARGS((int num, int base));
+static void smiley_command __ARGS((struct convection *cp));
+#ifdef SAMCALLB
+static void call_command __ARGS((struct convection *cp));
+#endif
+static void roll_command __ARGS((struct convection *cp));
+static void cut_command __ARGS((struct convection *cp));
+static void glog_command __ARGS((struct convection *cp));
+static void net_command __ARGS((struct convection *cp));
+static void list_groups_command __ARGS((struct convection *cp));
+static void join_command __ARGS((struct convection *cp));
+static int gatekeeper __ARGS((struct convection *cp,int channel));
+static void process_commands __ARGS((struct convection *cp,struct mbx *m));
+void conv_incom __ARGS((int s,void *t,void *p));
+void conversWriteall __ARGS((char *str));
+static void convcolorchange __ARGS((struct convection *p,unsigned char *str));
+static void cmdsummary_command __ARGS((struct convection *cp));
+#ifdef UNIX
+long sendfile __ARGS((FILE *fp,int s,int mode,int hash));
+int DisplayFile __ARGS((char *fname,int socket));
+#endif
+int sockblock __ARGS((int s, int value));
+static void conv_usflush __ARGS((int s));
+
+
+#undef CNAMELEN
 #define CNAMELEN 16
-char Chostname[CNAMELEN+1];
+char Chostname[CNAMELEN+1], CConsole[CNAMELEN+1];
 
 char *confMOTD = NULL;
 
@@ -290,15 +420,22 @@ static void bye_command __ARGS((struct convection *cp));
 static void nonet_command __ARGS((struct convection *cp));
 static void process_question __ARGS((int channel, char type, char *name, char *cptr));
 static void glog_command __ARGS((struct convection *cp));
-extern int deleteserver __ARGS((int *mysocket));
+static void update_net_data __ARGS((struct group *gp));
+static struct group *find_group __ARGS((int channel));
+static struct group *get_group __ARGS((struct convection *cp));
+static struct group *can_gcontrol __ARGS((struct convection *cp));
+static struct group *lookup_group __ARGS((char *name));
+
 extern char *confMOTD;
-extern char Ccall[AXALEN];
+extern char Ccall[AXALEN], Calias[AXALEN];
 
 
 static int docfilter __ARGS((int argc,char *argv[],void *p));
+static int doconvconsole __ARGS((int argc,char *argv[],void *p));
 static int dochostname __ARGS((int argc,char *argv[],void *p));
 static int dociface __ARGS((int argc,char *argv[],void *p));
 static int doconfcall __ARGS((int argc,char *argv[],void *p));
+static int doconfalias __ARGS((int argc,char *argv[],void *p));
 static int doclink __ARGS((int argc,char *argv[],void *p));
 static int doct4 __ARGS((int argc,char *argv[],void *p));
 static int doentrychannel __ARGS((int argc,char *argv[],void *p));
@@ -308,11 +445,18 @@ static int dotimestamp __ARGS((int argc,char *argv[],void *p));
 static int docmaxwait __ARGS((int argc,char *argv[],void *p));
 static int dohmaxq __ARGS((int argc,char *argv[],void *p));
 static int doumaxq __ARGS((int argc,char *argv[],void *p));
+static int doheader __ARGS((int argc,char *argv[],void *p));
+int doconvers __ARGS((int argc,char *argv[],void *p));
 
 static struct cmds DFAR Ccmds[] = {
+#ifdef AX25
+    "alias",	doconfalias,0, 0, NULLCHAR,
+#endif
+    "console",	doconvconsole, 0, 0, NULLCHAR,
     "entrychannel", doentrychannel, 0, 0, NULLCHAR,
     "filter",    docfilter,   0, 0, NULLCHAR,
     "hmaxq",    dohmaxq,    0, 0, NULLCHAR,
+    "header",   doheader,   0, 0, NULLCHAR,
     "hostname", dochostname,0, 0, NULLCHAR,
     "interface",dociface,   0, 0, NULLCHAR,
 #ifdef LINK
@@ -344,7 +488,7 @@ void *p;
 
 #ifdef AX25
 /* Display or change our AX.25 conference call */
-static
+static int
 doconfcall(argc,argv,p)
 int argc;
 char *argv[];
@@ -361,10 +505,28 @@ void *p;
     return 0;
 }
 
+/* Display or change our AX.25 conference alias */
+static int
+doconfalias(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+    char tmp[AXBUF];
+
+	if(argc < 2){
+        tprintf(fullstrcr,pax25(tmp,Calias));
+		return 0;
+	}
+    if(setcall(Calias,argv[1]) == -1)
+		return -1;
+    return 0;
+}
+
 int32 CT4init = 7200;   /* 2 hours default */
 
 /* Set link redundancy timer */
-static
+static int
 doct4(argc,argv,p)
 int argc;
 char *argv[];
@@ -378,7 +540,7 @@ void *p;
 int CChannel = 0;	/* default entry to channel 0 */
 
 /* Set entry channel number */
-static
+static int
 doentrychannel(argc,argv,p)
 int argc;
 char *argv[];
@@ -389,7 +551,7 @@ void *p;
 
 
 /* Allow nets to be held on channel 0 */
-static
+static int
 doconvnet0(argc,argv,p)
 int argc;
 char *argv[];
@@ -399,8 +561,19 @@ void *p;
 }
 
 
+/* Give login header */
+static int
+doheader(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+    return setbool(&ConvHeader,givehead,argc,argv);
+}
+
+
 /* Allow broadcasts to be timestamped */
-static
+static int
 dotimestamp(argc,argv,p)
 int argc;
 char *argv[];
@@ -410,7 +583,61 @@ void *p;
 }
 
 
-static
+#ifdef UNIXJNOS
+int DisplayFile (char *fname,int socket)
+{
+FILE *fp;
+int size = 0;
+
+	if((fp = fopen(fname,READ_TEXT)) != (FILE *)0) {
+		sendfile(fp,socket,ASCII_TYPE,0);
+		size = ftell (fp);
+		fclose(fp);
+		}
+	return (size);
+}
+
+
+/* Set interface (or AX25) flags on 1 or all interfaces */
+int
+dosetflag(int argc,char *argv[],void *p,int flagtoset, int AX25only)
+{
+struct iface *ifp;
+
+	if(argc < 2) {
+		for(ifp = Ifaces;ifp != NULLIF;ifp = ifp->next)
+			if(ifp->flags & flagtoset)
+		tprintf("%s\n",ifp->name);
+	} else {
+		if((argc == 3) && (strcmp(argv[1],"all") == 0)) {
+			for(ifp = Ifaces;ifp != NULLIF;ifp = ifp->next)
+				if(!AX25only || ifp->type == CL_AX25) {
+					if(strcmp(argv[2],"on") == 0)
+						ifp->flags |= flagtoset;
+					else if(strcmp(argv[2],"off") == 0)
+						ifp->flags &= ~flagtoset;
+					else {
+						tprintf("Please use on or off.\n");
+						return 0;
+					}
+				}
+			return 0;
+		} else if((ifp = if_lookup(argv[1])) == NULLIF){
+			tprintf(Badinterface,argv[1]);
+			return 1;
+		}
+		if(AX25only && ifp->type != CL_AX25) {
+			tprintf("not an AX.25 interface\n");
+			return -1;
+		}
+		ifp->flags ^= flagtoset;
+	}
+	return 0;
+}
+#endif
+
+
+static int
 dociface(argc,argv,p)
 int argc;
 char *argv[];
@@ -431,7 +658,7 @@ void *p;
     return setlong(&CMaxwait,maxwaitstr,argc,argv);
 }
 
-int HMaxQ = 5*1024L;
+int HMaxQ = 6*1024L;
 
 /* Set max qlimit for host links */
 static int
@@ -443,7 +670,7 @@ void *p;
     return setint(&HMaxQ,hostqueuestr,argc,argv);
 }
 
-int UMaxQ = 1024L;
+int UMaxQ = 3*1024L;
 
 /* Set max qlimit for user links */
 static int
@@ -455,7 +682,7 @@ void *p;
     return setint(&UMaxQ,userqueuestr,argc,argv);
 }
 
-static
+static int
 dochostname(argc,argv,p)
 int argc;
 char *argv[];
@@ -466,6 +693,22 @@ void *p;
     else {
         strncpy(Chostname,argv[1],NAMELEN);
         Chostname[NAMELEN] = '\0';
+    }
+    return 0;
+}
+
+
+static int
+doconvconsole(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+    if(argc == 1)
+        tprintf(fullstrcr,CConsole);
+    else {
+        strncpy(CConsole,argv[1],NAMELEN);
+        CConsole[NAMELEN] = '\0';
     }
     return 0;
 }
@@ -485,7 +728,7 @@ void *p;
 	else
 	{
 		if (confMOTD != NULL) free(confMOTD);
-		confMOTD = malloc(strlen(argv[1]));
+		confMOTD = malloc(strlen(argv[1]) + 1);
 		strcpy(confMOTD,argv[1]);
 	}
 	return 0;
@@ -537,7 +780,7 @@ void *p;
 }
 
 #ifdef LINK
-static
+static int
 doclink(argc,argv,p)
 int argc;
 char *argv[];
@@ -578,6 +821,55 @@ void *p;
         Linker = newproc("Clinker",1024,connect_permlinks,0,0,NULL,0);
 
     return 0;
+}
+#endif
+
+
+#ifdef UNIXJNOS
+int
+deleteserver (int *mysocket)
+{
+	if (*mysocket != -1)	{
+		close_s(*mysocket);
+		*mysocket = -1;
+	} else
+		tprintf ("The server is not active - nothing to stop!\n");
+	return 0;
+}
+
+
+/* Start up a TCP server */
+int
+installserver(int argc,char *argv[],int *mysocket,char *listener,int defport,
+	char *procname,void (*proc)__ARGS((int,void *,void *)),int size,void *parm)
+{
+struct sockaddr_in lsocket;
+int s;
+
+	if(*mysocket != -1){
+		return 0;
+	}
+	psignal(Curproc,0); 	/* Don't keep the parser waiting */
+	chname(Curproc,listener);
+
+	lsocket.sin_family = AF_INET;
+	lsocket.sin_addr.s_addr = INADDR_ANY;
+	if(argc < 2)
+		lsocket.sin_port = defport;
+	else
+		lsocket.sin_port = atoi(argv[1]);
+	*mysocket = socket(AF_INET,SOCK_STREAM,0);
+	bind(*mysocket,(char *)&lsocket,sizeof(lsocket));
+	listen(*mysocket,1);
+	for(;;){
+		if((s = accept(*mysocket,NULLCHAR,(int *)NULL)) == -1)
+			break;	/* Service is shutting down */
+
+        /* Low mem check now done in tcpin.c - WG7J */
+        /* Spawn a server */
+        newproc(procname,(unsigned int)size,proc,s,parm,NULL,0);
+	}
+	return 0;
 }
 #endif
 
@@ -635,7 +927,7 @@ time_t currtime;
 
 	for(p = NULLCONNECTION,cp = convections; cp; )
 		if(cp->type == CT_CLOSED ||
-			cp->type == CT_UNKNOWN && cp->time + 300 < currtime) {
+			(cp->type == CT_UNKNOWN && cp->time + 300 < currtime)) {
 			if(p) {
 				p->next = cp->next;
 				free_connection(cp);
@@ -688,6 +980,7 @@ time_t currtime;
 	cp->next = convections;
 	cp->paged = -1;
 	cp->net = -1;
+	cp->features = 0;
 	convections = cp;
 	return cp;
 }
@@ -784,16 +1077,18 @@ time_t currtime;
 
 	tm = localtime(&gmt);
 	if(gmt + 24 * 60 * 60 > currtime)
-		sprintf(buffer,"%02d:%02d",tm->tm_hour,tm->tm_min);
+		sprintf(buffer," %02d:%02d",tm->tm_hour,tm->tm_min);
 	else
 		sprintf(buffer,"%-3.3s %2d",Months[tm->tm_mon + 1],tm->tm_mday);
 	return buffer;
 }
 
 static void
-send_user_change_msg(name,host,oldchannel,newchannel)
+send_user_change_msg(name,host,mytime,oldchannel,newchannel,pers)
 char  *name,*host;
+long mytime;
 int  oldchannel,newchannel;
+char *pers;
 {
 register struct convection *p;
 time_t currtime;
@@ -814,27 +1109,38 @@ register struct group *gold, *gnew;
 		fprintf(gnew->logfile,theysigned, stars, name, n_str, timestring (currtime));
 
 	for(p = convections; p; p = p->next) {
+		pwait(NULL);
 		if(p->type == CT_USER && !p->via && !p->locked) {
-			if(p->channel == oldchannel) {
-				convcolorchange (p, SYSCOLORS);
-				if(newchannel >= 0)
-					p->xmitted += usprintf(p->fd, theyswitched, stars,
-					     name,newchannel, timestring (currtime));
-				else
+			if ((newchannel == oldchannel) && (newchannel != -1)) {
+				if (p->channel == newchannel) {
+					if ((*pers != '\0') && (strcmp(pers, "@")))
+						p->xmitted += usprintf(p->fd, "*** (%s) %s@%s on channel %d set personal text:\n    %s\n", timestring(currtime), name, host, newchannel, pers);
+					else
+						p->xmitted += usprintf(p->fd, "*** (%s) %s@%s on channel %d removed personal text.\n", timestring(currtime), name, host, newchannel);
+					p->locked = 1;
+				}
+			} else {
+				if(p->channel == oldchannel) {
+					convcolorchange (p, SYSCOLORS);
+					if(newchannel >= 0)
+						p->xmitted += usprintf(p->fd, theyswitched, stars,
+						     name,newchannel, timestring (currtime));
+					else
+						p->xmitted += usprintf(p->fd,
+							theysigned, stars, name, ff_str, timestring (currtime));
+					p->locked = 1;
+				}
+				if(p->channel == newchannel) {
+					convcolorchange (p, SYSCOLORS);
+					send_sounds (p);
 					p->xmitted += usprintf(p->fd,
-						theysigned, stars, name, ff_str, timestring (currtime));
-				p->locked = 1;
-			}
-			if(p->channel == newchannel) {
-				convcolorchange (p, SYSCOLORS);
-				send_sounds (p);
-				p->xmitted += usprintf(p->fd,
-					theysigned, stars, name, n_str, timestring (currtime));
-				p->locked = 1;
+						theysigned, stars, name, n_str, timestring (currtime));
+					p->locked = 1;
+				}
 			}
 		}
 		if(p->type == CT_HOST && !p->locked) {
-			p->xmitted += usprintf(p->fd,huser,name,host,0,oldchannel,newchannel);
+			p->xmitted += usprintf(p->fd,huserstr,name,host,mytime,oldchannel,newchannel,pers);
 			p->locked = 1;
 		}
 	}
@@ -903,6 +1209,7 @@ char  *fromname,*toname,*text;
 register struct convection *p;
 
 	for(p = convections; p; p = p->next) 		{
+		pwait(NULL);
 		if(p->type == CT_USER && (!strcmpi(p->name,toname) || !strcmpi(p->nickname, toname)))
 			if(p->via) 	{
 				if(!p->via->locked) 	{
@@ -947,6 +1254,7 @@ time_t currtime;
 		fprintf(gp->logfile,fullstr,(!strcmp (fromname,conversd)) ? text : formatline(buffer,text));
 
 	for(p = convections; p; p = p->next) {
+		pwait(NULL);
 		if(p->type == CT_USER && p->channel == channel)
 			if(p->via) {
 				if(!p->via->locked) {
@@ -959,7 +1267,10 @@ time_t currtime;
 					convcolorchange (p, TEXTCOLORS);
 					p->xmitted += usprintf(p->fd,fullstr,
 						(!strcmp (fromname,conversd)) ? text : formatline(buffer,text));
+					if (!strcmp (fromname,conversd) && !strchr (text, '\n'))
+						p->xmitted += usprintf(p->fd,"\n");
 					p->locked = 1;
+					usflush (p->fd);
 				}
 			}
 	}
@@ -976,16 +1287,22 @@ char buffer[80];
 struct convection *p;
 #ifdef MAILBOX
 int i, yep = 0;
-struct mbx *m;
+struct mbx *m = 0;
 #endif
 time_t currtime;
 
 	currtime = time(&currtime);
 
 #ifdef MAILBOX
-	if (!yep)	{  
+	if (!yep)	{
+#ifdef UNIXJNOS
+		m = Mbox;
+		for(i = 0; i < NUMMBX; m++,i++){
+		        if(m != NULLMBX){
+#else
 		for(i = 0; i < NUMMBX; i++){
 		        if((m = Mbox[i]) != NULLMBX){
+#endif
 		            if(m->state == MBX_CMD && !stricmp(m->name,toname)) {
 		                (void) usprintf(m->user,mbinvitetext,amessage,fromname,timestring(currtime),stars,channel,channel);
 				if (msg[0])
@@ -1087,7 +1404,7 @@ register struct convection *p;
 		convcolorchange (cp, SYSCOLORS);
 		cp->xmitted += usprintf(cp->fd, exitingstr,conferencestr, Chostname);
 		clear_locks();
-		send_user_change_msg(cp->name,cp->host,cp->channel,-1);
+		send_user_change_msg(cp->name,cp->host,cp->time,cp->channel,-1,cp->data);
 		save_personal (cp);
 		break;
 	case CT_HOST:
@@ -1097,7 +1414,7 @@ register struct convection *p;
 			if(p->via == cp) 	{
 				p->type = CT_CLOSED;
 				clear_locks();
-				send_user_change_msg(p->name,p->host,p->channel,-1);
+				send_user_change_msg(p->name,p->host,p->time,p->channel,-1,p->data);
 				}
 		break;
     case CT_CLOSED:
@@ -1121,7 +1438,7 @@ struct group *gp;
 		cp->xmitted += usprintf(cp->fd, welcome, stars, (gp->private) ? privatestr : empty,
 			(gp->private) ? " " : empty, gp->name, netcontrolstr, gp->moderator, cp->nickname);
 	}
-	send_user_change_msg(cp->name,cp->host,old,cp->channel);
+	send_user_change_msg(cp->name,cp->host,cp->time,old,cp->channel,cp->data);
 }
 
 static void
@@ -1207,7 +1524,7 @@ struct convection *cp;
 {
 int k;
 char *cptr;
-char *file2open;
+char *file2open = 0;
 
 	sockblock (cp->fd, SOCK_BLOCK);
 	cptr = cp->ibuf;
@@ -1241,7 +1558,6 @@ struct convection *cp;
 {
 struct group *gp;
 char toname[10], chk[4], *cptr, *cp2;
-int k;
 	
 	chk[0] = toname[0] = '\0';
 	sscanf(cp->ibuf,"%*s %16s %3s",toname, chk);
@@ -1263,6 +1579,68 @@ int k;
 		}
 }
 
+#ifdef UNIX
+int ShowConfLinks(int s, int full) {
+    int num;
+    struct convection *pc;
+    struct permlink *pp;
+    char  tmp[20];
+
+    num = usprintf(s,"Host       State         Since%s\n",
+                (full) ? " NextTry Tries Receivd Xmitted" : "");
+    for(pc = convections; pc; pc = pc->next)	{
+	pwait(NULL);
+        if(pc->type == CT_HOST)
+            num += usprintf(s,
+                (full) ?
+                "%-10s Connected    %s            %7d %7d\n" :
+                "%-10s Connected    %s\n",
+                pc->name,
+                timestring(pc->time),
+                pc->received,
+                pc->xmitted);
+    }
+
+    for(pp = permlinks; pp; pp = pp->next)	{
+	pwait(NULL);
+        if(!pp->convection || pp->convection->type != CT_HOST) {
+            strcpy(tmp,timestring(pp->retrytime));
+            num += usprintf(s,
+                (full) ?
+                "%-10s %-12s %s %s %5d\n" :
+                "%-10s %-12s %s\n",
+                pp->name,
+                pp->convection ? "Connecting" : "Disconnected",
+                timestring(pp->statetime),
+                tmp,
+                pp->tries);
+        }
+    }
+    num += usprintf(s,"***\n");
+    return num;
+}
+
+static void
+#ifdef PROTOTYPES
+links_command(struct convection *cp)
+#else
+links_command(cp)
+struct convection *cp;
+#endif
+{
+	char full[3];
+    int f = 0;
+
+	full[0] = '\0';
+	sscanf(cp->ibuf,"%*s %2s",full);
+    if(*full == 'l' || *full == 'L')
+        f = 1;
+    cp->xmitted += ShowConfLinks(cp->fd,f);
+    return;
+}
+
+#else
+
 static void
 links_command(cp)
 struct convection *cp;
@@ -1277,7 +1655,8 @@ struct permlink *pp;
 
 	sscanf(cp->ibuf,"%*s %2s",full);
 	cp->xmitted += usprintf(cp->fd,linkhdr,	(full[0] != 'l') ? empty : linkhdr2);
-	for(pc = convections; pc; pc = pc->next)
+	for(pc = convections; pc; pc = pc->next)	{
+		pwait(NULL);
 		if(pc->type == CT_HOST) {
 			cp->xmitted += usprintf(cp->fd,
 				(*full == 'l') ?
@@ -1290,7 +1669,9 @@ struct permlink *pp;
 				pc->received,
 				pc->xmitted);
 		}
-	for(pp = permlinks; pp; pp = pp->next)
+	}
+	for(pp = permlinks; pp; pp = pp->next)	{
+		pwait(NULL);
 		if(!pp->convection || pp->convection->type != CT_HOST) {
 			strcpy(tmp,timestring(pp->retrytime)),
 				cp->xmitted += usprintf(cp->fd,
@@ -1302,9 +1683,12 @@ struct permlink *pp;
 				timestring(pp->statetime),
 				tmp,
 				pp->tries);
+		}
 	}
 	cp->xmitted += usprintf(cp->fd,trailer);
 }
+#endif
+
 
 static void
 msg_command(cp)
@@ -1340,13 +1724,14 @@ int numgroups;
 	if (CountConfUsers() > 1)	{
 		cp->xmitted += usprintf (cp->fd, online, stars, CountConfUsers());
 		if ((numgroups = CountConfGroups()) != 0)
-			cp->xmitted += usprintf (cp->fd, groupsavail, stars, (numgroups > 1) ? "are" : "is", (numgroups > 1) ? "s" : empty, numgroups);
+			cp->xmitted += usprintf (cp->fd, groupsavail, stars, (numgroups > 1) ? "are" : "is", numgroups, (numgroups > 1) ? "s" : empty);
 	}
 
 	sprintf (dummy, newuserstr, stars, cp->name, cp->channel);
 	for (gp = groups; gp; gp = gp->next)
 		if (gp->channel != cp->channel)
 			send_msg_to_user (conversd, gp->moderator, dummy);
+	send_user_change_msg(cp->name,cp->host,cp->time,-1,cp->channel,cp->data);
 }
 
 
@@ -1354,7 +1739,6 @@ static void
 color_command(cp)
 struct convection *cp;
 {
-int  newchannel, now;
 char dummy[8];
 
 	sscanf(cp->ibuf,"%*s %6s",dummy);
@@ -1383,7 +1767,8 @@ int found = 0;
 	if ((!cp->nickname[0] && !cp->data) || !(cp->flags & CHANGED_INFO))
 		return;
 	if((old = fopen(ConfInfo,UPDATE_TEXT)) == NULL)
-		return;
+		if((old = fopen(ConfInfo,CREATE_TEXT)) == NULL)
+			return;
 	rewind (old);
 	newname = (char *) malloc (strlen (ConfInfo) + 5);
 	sprintf (newname, "%s.new", ConfInfo);
@@ -1393,11 +1778,13 @@ int found = 0;
 		return;
 	}
 	while (fgets(cp->ibuf,LINELEN,old) != NULLCHAR)	{
+		pwait(NULL);
 		rip (cp->ibuf);
 		if (!stricmp (cp->ibuf, cp->name))	{
 			found = 1;
 			for ( ; ; )		{
-				fgets(cp->ibuf, LINELEN, old);
+				if (fgets(cp->ibuf, LINELEN, old) == NULLCHAR)
+					break;
 				if (cp->ibuf[0] != ' ')		{
 /*					fputs (cp->ibuf, new);		*/
 					break;
@@ -1431,11 +1818,11 @@ void set_personal(cp)
 struct convection *cp;
 {
 FILE *fp;
-char *cp1;
 
 	if((fp = fopen(ConfInfo,READ_TEXT)) == NULL)
 		return;
 	while(fgets(cp->ibuf,LINELEN,fp) != NULL) {
+		pwait(NULL);
 		if (*(cp->ibuf) == ' ')
 			continue;
 		rip (cp->ibuf);
@@ -1470,7 +1857,7 @@ static void
 name_command(cp)
 struct convection *cp;
 {
-int  newchannel, now;
+int  newchannel;
 char dummy[8];
 
 	cp->name[0] = dummy[0] = '\0';
@@ -1496,6 +1883,7 @@ static void
 compressed_command(cp)
 struct convection *cp;
 {
+#ifndef UNIXJNOS 
 char *cp2;
 struct usock *up;
 
@@ -1514,6 +1902,7 @@ struct usock *up;
     }
 
     convcolorchange (cp, SYSCOLORS);
+#endif 
     usprintf(cp->fd,"%sStream compression o%s\n", stars, (cp->flags & USE_LZW) ? n_str : ff_str);
     return;
 }
@@ -1549,25 +1938,34 @@ struct group *gp;
 {
 struct convection *p;
         /* update all links */
-        for(p=convections;p;p=p->next)
+        for(p=convections;p;p=p->next)	{
+	    pwait(NULL);
             if(p->type == CT_HOST)
                 p->xmitted += usprintf(p->fd,ndatstr,
                     gp->channel,gp->private,gp->logged,gp->nextq,gp->totalq,
 		    gp->name,gp->moderator,gp->password);
+	}
 }
 
 
-/* Send updated personal data, nickname, and password */
+/* Send updated personal data, nickname */
 static void
-update_user_data(cp)
+update_user_data(cp, personal)
 struct convection *cp;
+int personal;
 {
 struct convection *p;
         /* update all links */
-        for(p=convections;p;p=p->next)
-            if(p->type == CT_HOST)
-                p->xmitted += usprintf(p->fd,udatstr,
-                    cp->name,cp->host,cp->nickname, cp->net, cp->data ? cp->data : "~~");
+        for(p=convections;p;p=p->next)	{
+	    pwait(NULL);
+            if(p->type == CT_HOST) 	{
+		if (personal)
+			send_user_change_msg(cp->name, cp->host, cp->time, cp->channel, cp->channel, cp->data);
+		if (p->features & FEATURE_NICK)
+	                p->xmitted += usprintf(p->fd,uaddstr,
+        	            cp->name,cp->host,cp->nickname, cp->net, cp->data ? cp->data : "~~");
+	    }
+	}
 }
 
 /* Set some personal data, like name and qth - WG7J */
@@ -1575,7 +1973,6 @@ static void
 personal_command(cp)
 struct convection *cp;
 {
-struct convection *p;
 char *cptr;
 
     cptr = cp->ibuf;
@@ -1585,7 +1982,7 @@ char *cptr;
             free(cp->data);
         rip(cptr);      /* get rid of ending '\n' */
         cp->data = strdup(cptr);
-        update_user_data (cp);
+        update_user_data (cp, 1);
 	cp->flags |= CHANGED_INFO;
     }
     convcolorchange (cp, SYSCOLORS);
@@ -1619,7 +2016,7 @@ int nonick = 0, err = 0;
 		}
 	cp->xmitted += usprintf(cp->fd,	nicknamestr, stars, nicknmstr, (nonick) ? "re" : empty, cp->nickname);
 	if (!err)
-		update_user_data (cp);
+		update_user_data (cp, 0);
 	cp->flags |= CHANGED_INFO;
 }
 
@@ -1691,7 +2088,7 @@ register struct ax_route *axr;
 				}
 				if (k != 6)
 					continue;
-				sprintf (roseaddr, "ROSE <%-6.6s>", tmp);
+				sprintf (roseaddr, "ROSE:%-6.6s", tmp);
 				return (roseaddr);
 			}
 			break;
@@ -1709,10 +2106,12 @@ struct convection *p;
 int cnt;
 
 	cnt = usprintf (s, headerstr);
-	for (p = convections; p; p = p->next)
+	for (p = convections; p; p = p->next)	{
+		pwait(NULL);
 	        if (p->type == CT_USER)
 			cnt += usprintf(s,userdata,p->name,p->host,p->via ? p->via->name : getVia(p->name),
 				p->channel,timestring(p->time),p->data ? p->data : empty);
+	}
 	return (cnt);
 }
 
@@ -1740,9 +2139,52 @@ register struct group *gp;
 	return (cnt);
 }
 
+#ifdef UNIXJNOS
+#define Quotes "/usr/lib/quotes"
 
-extern char *getquote __ARGS((void));
+static void
+quote_command(cp)
+struct convection *cp;
+{
+char buf2[512];
+char searchstr[5];
+char *cptr;
+FILE *fp;
+int dt;
+time_t tm;
 
+	if((fp = fopen(Quotes,READ_TEXT)) == NULLFILE)
+		return;
+	tm = time((time_t *)0);
+	dt = atoi (&(ctime(&tm))[8]);
+	sprintf (searchstr, "[%-d]", dt);
+	while(fgets(buf2,512,fp) != NULLCHAR) 	{
+		pwait(NULL);
+		if (!strncmp (searchstr, buf2, strlen(searchstr)))
+			break;
+	}
+	if ((cptr = strchr (buf2, '%')) != NULLCHAR)	{
+		rip (buf2);
+		fclose (fp);
+		if ((fp = fopen (++cptr,READ_TEXT)) == NULLFILE)	{
+/*			printf ("Couldn't open '%s'\n", &buf2[1]);    */
+			return;
+		}
+	}
+	clear_locks ();
+	send_msg_to_channel(conversd,cp->channel,quotebanner);
+	clear_locks ();
+	while(fgets(buf2,512,fp) != NULLCHAR)	{
+		if (*buf2 == '[')
+			break;
+		send_msg_to_channel(conversd,cp->channel,buf2);
+		clear_locks ();
+	}
+	send_msg_to_channel(conversd,cp->channel,trailer);
+	fclose (fp);
+	return;
+}
+#else
 static void
 quote_command(cp)
 struct convection *cp;
@@ -1762,6 +2204,9 @@ char *p;
 }
 
 
+#endif
+
+
 static void
 who_command(cp)
 struct convection *cp;
@@ -1772,7 +2217,7 @@ struct convection *p;
 char whois[16];
 #ifdef MAILBOX
 int i;
-struct mbx *m;
+struct mbx *m = 0;
 #endif
 
 	convcolorchange (cp, INFOCOLORS);
@@ -1793,6 +2238,7 @@ struct mbx *m;
 		do {
 			channel = -1;
 			for(p = convections; p; p = p->next) {
+				pwait(NULL);
 				if(p->type == CT_USER &&
 				  !p->locked &&
 				  (channel < 0 || channel == p->channel)) {
@@ -1816,10 +2262,11 @@ struct mbx *m;
 	} else	if (realname)	{
 		cp->xmitted += usprintf (cp->fd, whobanner, userstr, nicknmstr, channelstr);
 		for (p = convections; p; p = p->next)		{
+			pwait(NULL);
 			if (p->type != CT_USER)
 				continue;
-			if (!*whois || !strncmp (whois, p->nickname, strlen (whois)))
-				cp->xmitted += usprintf (cp->fd, "%-16.16s %-16.16s %7d %s\n",
+			if (!*whois || !strnicmp (whois, p->nickname, strlen (whois)) || !strnicmp (whois, p->name, strlen(whois)))
+				cp->xmitted += usprintf (cp->fd, "%-16.16s %-10.10s %7d %s\n",
 					p->name, p->nickname, p->channel, p->data ? p->data : empty);
 			}
 	} else {
@@ -1828,8 +2275,14 @@ struct mbx *m;
 #ifdef MAILBOX
 	if (!realname)		{
 		cp->xmitted += usprintf (cp->fd, "\nMailbox %ss\n", userstr);
+#ifdef UNIXJNOS
+		m = Mbox;
+		for(i = 0; i < NUMMBX; m++,i++)
+			if(m != NULLMBX)
+#else
 		for(i = 0; i < NUMMBX; i++)
 			if((m = Mbox[i]) != NULLMBX)
+#endif
 				if(m->state == MBX_CMD) {
 					realname = 1;	/* we found one! */
 					if(quick)
@@ -1868,14 +2321,21 @@ char *text, *cptr;
 int  channel;
 char name[NAMELEN+1];
 
-	sscanf (cp->ibuf, "%*s %16s %d |", name, &channel);
+	sscanf (cp->ibuf, "%*s %16s %d ", name, &channel);
 	text = &cp->ibuf[0];
 	text = skipone (text, 3);
-	text++;		/* skip the '|' */
-	cptr = strrchr (text, '|');
-	if (!cptr)
-		return;		/* invalid CMSG */
-	*cptr = 0;
+	if (*text == '|')	{
+		text++;		/* skip the '|' */
+		cptr = strrchr (text, '|');
+		if (cptr)
+			*cptr = 0;
+	} else if (*(text-1) == ' ')	{
+		do	{
+		        text--;
+		} while (*(text-1) == ' ');
+		text++;
+	}
+
 /*	text[strlen(text) - 1] = 0;	*/
 	if (isprint (*text) != 0)
 		send_msg_to_channel (name, channel, text);
@@ -1903,23 +2363,39 @@ static void
 h_host_command(cp)
 struct convection *cp;
 {
-char name[NAMELEN+1];
+char name[NAMELEN+1], features[20];
 register struct convection *p;
 register struct permlink *pp;
-struct sockaddr_in fsocket;
-int i = sizeof(struct sockaddr_in);
 
     if(!Allow_host(cp->fd)) {
         bye_command(cp);
         return;
     }
 	name[0] = '\0';
-	sscanf(cp->ibuf,"%*s %16s",name);
+	features[0] = '\0';
+	cp->features = 0;
+	sscanf(cp->ibuf,"%*s %16s %*s %18s",name,features);
     if(name[0] == '\0') {
         bye_command(cp);
         return;
     }
-	for(p = convections; p; p = p->next)
+	if (strchr(features,'a')) cp->features |= FEATURE_AWAY;
+	if (strchr(features,'d')) cp->features |= FEATURE_FWD;
+	if (strchr(features,'m')) cp->features |= FEATURE_MODES;
+	if (strchr(features,'p')) cp->features |= FEATURE_LINK;
+	if (strchr(features,'u')) cp->features |= FEATURE_UDAT;
+	if (strchr(features,'n')) cp->features |= FEATURE_NICK;
+/* #define DEBUG */
+#ifdef DEBUG
+        printf ("Features '%s': %s%s%s%s%s%s\n", name,
+        (cp->features & FEATURE_AWAY) ? "a" : "",
+        (cp->features & FEATURE_FWD) ? "d" : "",
+        (cp->features & FEATURE_MODES) ? "m" : "",
+        (cp->features & FEATURE_LINK) ? "p" : "",
+        (cp->features & FEATURE_UDAT) ? "u" : "",
+        (cp->features & FEATURE_NICK) ? "n" : "");
+#endif
+ 	for(p = convections; p; p = p->next)
 		if(!strcmp(p->name,name))	{
 			bye_command(p);
 			return;
@@ -1935,12 +2411,12 @@ int i = sizeof(struct sockaddr_in);
     cp->maxq = HMaxQ;
 	strcpy(cp->name,name);		/* already allocated */
 	update_permlinks(name,cp);
-	cp->xmitted += usprintf(cp->fd,hhoststr,Chostname);
+	cp->xmitted += usprintf(cp->fd,hhoststr,Chostname, shortversion, myfeatures);
 	for(p = convections; p; p = p->next)
 		if(p->type == CT_USER) {
 			cp->xmitted += usprintf(cp->fd,huserstr,
-				p->name,p->host,0,-1,p->channel);
-	                cp->xmitted += usprintf(cp->fd,udatstr,
+				p->name,p->host,p->time,-1,p->channel,p->data);
+	                cp->xmitted += usprintf(cp->fd,uaddstr,
                 	        p->name,p->host,p->nickname,p->net,p->data ? p->data : "~~");
         }
 }
@@ -1972,7 +2448,7 @@ char host[NAMELEN+1];
 
 /* Command to take user's personal data across a link - WG7J */
 void
-h_udat_command(cp)
+h_uadd_command(cp)
 struct convection *cp;
 {
 char *name,*host,*data,*nickname,*channel;
@@ -1994,7 +2470,7 @@ struct convection *p;
     if((data = strchr(channel,' ')) == NULLCHAR)
         return;
     *data++ = '\0';
-    if (*data == '~' && data[1] == '~')
+    if ((*data == '~' && data[1] == '~') || *data == '@')
     	*data = 0;
     else
     	data[strlen(data) - 1] = 0;
@@ -2084,12 +2560,12 @@ void
 h_ques_command(cp)
 struct convection *cp;
 {
-char *name,*cptr;
+char *name = 0,*cptr;
 struct group *p;
 int channel;
 char type;
 
-	sscanf (cp->ibuf, "%*s %d %c %s", &channel, &type, &name);
+	sscanf (cp->ibuf, "%*s %d %c %s", &channel, &type, name);
 	cptr = cp->ibuf;
 	cptr = skipone (cptr, 4);
 	p = find_group (channel);
@@ -2119,7 +2595,6 @@ struct convection *cp;
 char name[NAMELEN+1];
 char channel[10];
 register struct convection *p;
-register struct group *gp;
 
 	channel[0] = name[0] = 0;
 	sscanf(cp->ibuf,"%*s %16s %s",name,channel);
@@ -2137,14 +2612,19 @@ static void
 h_user_command(cp)
 struct convection *cp;
 {
-char host[NAMELEN+1],name[NAMELEN+1];
+char host[NAMELEN+1],name[NAMELEN+1], timestr[18];
+char *pers;
 int  newchannel,oldchannel;
 register struct convection *p;
 time_t currtime;
 
-	currtime = time(&currtime);
+	sscanf(cp->ibuf,"%*s %16s %16s %18s %d %d",name,host,timestr,&oldchannel,&newchannel);
+	currtime = atol(timestr);
+	if (currtime == 0)
+		currtime = time((time_t *)0);
 
-	sscanf(cp->ibuf,"%*s %16s %16s %*s %d %d",name,host,&oldchannel,&newchannel);
+	pers = skipone (cp->ibuf, 6);
+	rip (pers);
 
 	for(p = convections; p; p = p->next)
         if(p->type == CT_USER) {
@@ -2176,15 +2656,20 @@ time_t currtime;
         strcpy(p->host,host);
 		p->via = cp;
 		p->channel = newchannel;
-		p->time = currtime;
 		p->next = convections;
 		convections = p;
 	}
+	p->time = currtime;
+	if (p->data)
+		free (p->data);
+	if ((*pers == '~' && pers[1] == '~') || *pers == '@')
+		*pers = 0;
+	p->data = strdup(pers);
 	if((p->channel = newchannel) < 0)	{
 		p->type = CT_CLOSED;
         free_closed_connections();  /*  VE3DTE Apr 5/93 */
     }
-	send_user_change_msg(name,host,oldchannel,newchannel);
+	send_user_change_msg(name,host,currtime,oldchannel,newchannel,pers);
 }
 
 
@@ -2225,7 +2710,6 @@ static struct group *
 can_gcontrol (cp)
 struct convection *cp;
 {
-	register struct group *g;
 	if (cp->net != cp->channel)	{
 		convcolorchange (cp, SYSCOLORS);
 		cp->xmitted += usprintf (cp->fd, urnotstr, stars, netcontrolstr);
@@ -2301,8 +2785,8 @@ register struct group *gp;
 			if (p->net != cp->channel)
 				cp->xmitted += usprintf(cp->fd, buf);
 			send_msg_to_channel (conversd, gp->channel, buf);
-			update_user_data (p);
-			update_user_data (cp);
+			update_user_data (p, 0);
+			update_user_data (cp, 0);
 			update_net_data (gp);
 			}
 		}
@@ -2532,7 +3016,7 @@ register struct group *gp, *g;
 		clear_locks ();
 		send_msg_to_channel (conversd, gp->channel, "*** Net complete!\n");
 		cp->net = -1;
-		update_user_data (cp);
+		update_user_data (cp, 0);
 		}
 	if (gp == groups)
 		groups = gp->next;
@@ -2660,8 +3144,11 @@ FILE *fp;
 	if (!(fp = fopen (SMILEYFile, "r")))
 		return;
 	sprintf (buff, "%sSmiley: ", stars);
-	for (k = 0; k < offset; k++)
+	for (k = 0; k < offset; k++)	{
+		pwait(NULL);
 		fgets (&buff[12], 188, fp);
+	}
+	fclose (fp);
  	clear_locks ();
 	send_msg_to_channel(conversd,cp->channel,buff);
 }
@@ -2842,7 +3329,7 @@ register struct group *gp;
 					}
 				gp = get_group (cp);
 				cp->net = cp->channel;
-				update_user_data (cp);
+				update_user_data (cp, 0);
 				gname_command (cp, cptr);
 				break;
 		default:	cp->xmitted += usprintf(cp->fd,unkcmdstr,unknownstr, cptr, gethelpstr);
@@ -2899,7 +3386,7 @@ int k, old;
 
 	s[0] = '\0';
 	sscanf(cp->ibuf,"%*s %34s",s);
-	if (!s)
+	if (!s[0])
 		return;
 	if ((gp = lookup_group(s)) == NULLGROUP)	{
 		old = cp->channel;
@@ -2909,8 +3396,14 @@ int k, old;
 		}
 		cp->channel = k;
 		gp = get_group (cp);
+		if (cp->net != -1)	{
+			int old = cp->channel;
+			cp->channel = cp->net;
+			nonet_command (cp);
+			cp->channel = old;
+		}
 		cp->net = cp->channel;
-		update_user_data (cp);
+		update_user_data (cp, 0);
 		gname_command (cp, cp->ibuf);
 		cp->channel = old;
 	}
@@ -2936,6 +3429,7 @@ char buf[40];
 	}
 	if (cp->net == channel)		/* we control the net */
 		return (0);
+	pwait(NULL);
 	sprintf (buf, "%s'%s' tried to join", stars, cp->name);
 	if (gp->private)	{
 		cp->xmitted += usprintf (cp->fd, sorry, sosorry, privatestr, channelstr, channel);
@@ -2951,9 +3445,61 @@ char buf[40];
 	return (0);			
 }
 
+void whois_command(cp)
+struct convection *cp;
+{
+struct convection *p;
+char name[36];
+int found = 0;
+
+	name[0] = '\0';
+	sscanf(cp->ibuf,"%*s %34s",name);
+	if (!name[0])
+		cp->xmitted += usprintf(cp->fd,"%sNeed username...", stars);
+	else {
+		for (p = convections; p; p = p->next)	{
+			pwait(NULL);
+			if ((p->type == CT_USER) &&(!stricmp(p->name, name) || !stricmp(p->nickname, name))) {
+				found = 1;
+				cp->xmitted += usprintf (cp->fd, headerstr);
+				cp->xmitted += usprintf(cp->fd,userdata,
+					p->name,p->host,p->via ? p->via->name : getVia(p->name),
+					p->channel,timestring(p->time),p->data ? p->data : empty);
+				if (strcmp(p->name, p->nickname))
+					cp->xmitted += usprintf(cp->fd, "\n      Nickname: %s", p->nickname);
+				if (*p->data && strcmp(p->data, "@"))
+					cp->xmitted += usprintf(cp->fd, "\n      Personal: %s", p->data);
+				cp->xmitted += usprintf(cp->fd, "\n       Channel: %d", p->channel);
+				break;
+			}
+		} /* for convections */
+		if (!found)
+			cp->xmitted += usprintf(cp->fd,"%sUser not found...", stars);
+	}
+	cp->xmitted += usprintf(cp->fd, "\n%s", trailer);
+}
+
+
+static void
+conv_usflush (s)
+int s;
+{
+register struct usock *up;
+
+	if((up = itop(s)) == NULLUSOCK)
+		return;
+
+	if(up->obuf == NULLBUF)
+		return;
+	if (len_p (up->obuf) < 2400)
+		return;
+	usflush (s);
+}
+
+
 struct cmdtable {
 	char  *name;
-	void (*fnc)();
+	void (*fnc) __ARGS((struct convection *));
 	int  states;
 	} DFAR cmdtable[] = {
 		"?",		cmdsummary_command,	CM_USER,
@@ -2975,8 +3521,8 @@ struct cmdtable {
 		"join",		join_command,		CM_USER,
 		"links",	links_command,		CM_USER,
 		"msg",		msg_command,		CM_USER,
-		"net",		net_command,		CM_USER,
 		"name",		name_command,		CM_UNKNOWN,
+		"net",		net_command,		CM_USER,
 		"news",		news_command,		CM_USER,
 		"nickname",	nickname_command,	CM_USER,
 		"nonickname",   nickname_command,	CM_USER,
@@ -2993,6 +3539,7 @@ struct cmdtable {
 		"sounds",	sounds_command,		CM_USER,
 		"time",		time_command,		CM_USER,
 		"who",		who_command,		CM_USER,
+		"whois",	whois_command,		CM_USER,
 		"write",	msg_command,		CM_USER,
 
 		"\377\200bump", h_bump_command,		CM_HOST,
@@ -3002,7 +3549,7 @@ struct cmdtable {
 		"\377\200loop", h_loop_command,		CM_HOST,
 		"\377\200ndat", h_ndat_command,		CM_HOST,
 		"\377\200ques", h_ques_command,		CM_HOST,
-		"\377\200udat", h_udat_command,		CM_HOST,
+		"\377\200uadd", h_uadd_command,		CM_HOST,
 		"\377\200umsg", h_umsg_command,		CM_HOST,
 		"\377\200user", h_user_command,		CM_HOST,
 		0,		0,			0,
@@ -3025,7 +3572,7 @@ struct cmdtable *cmdp;
 		firstcmd = 0;
 	if (m == (struct mbx *) 1)
 		m = NULLMBX;
-	if (confMOTD != NULL)
+	if (confMOTD != NULL && !cp->features)
 		cp->xmitted += usprintf(cp->fd, "\n%s\n", confMOTD);
 	for (;;) 	{
 loop:
@@ -3036,6 +3583,8 @@ loop:
 			start_timer(&m->tdisc);
 #endif
 		}
+		conv_usflush(cp->fd);
+		pwait(NULL);
 		if (cp->type == CT_CLOSED)
 			break;
 		memset (cp->ibuf, 0, LINELEN);
@@ -3050,7 +3599,7 @@ loop:
 			sscanf (ccp, fullstr, arg);
 			arglen = strlen (arg);
 			for (cmdp = cmdtable; cmdp->name; cmdp++)	{
-				if (!strncmpi (cmdp->name, arg, arglen))	{
+				if (!strncmpi (cmdp->name, arg, (unsigned int)arglen))	{
 					if (cmdp->states & (1 << cp->type))		{
 						(*cmdp->fnc)(cp);
 						if (cp->type != CT_UNKNOWN)
@@ -3068,7 +3617,9 @@ loop:
 			goto loop;
 			}
 		if (firstcmd)	{
-			cp->xmitted += usprintf(cp->fd,namecmdstr, stars);
+			/* only before a valid user */
+			if (!cp->features)	/* not a pending host link */
+				cp->xmitted += usprintf(cp->fd,namecmdstr, stars);
 			goto loop;
 			}
 #ifndef TNOS_68K
@@ -3107,21 +3658,27 @@ struct convection *cp;
 	sockblock(s,SOCK_NOTXBLOCK);   /* prevent backlogs ! */
 	cp = alloc_connection(s);
 	cp->channel = CChannel;
+#ifndef UNIXJNOS
 	statlog ("CONFERENCE - New Telnet User");
+#endif
 	
 	{
 	struct permlink *pl;
 
-	for(pl = permlinks; pl; pl = pl->next)
+	for(pl = permlinks; pl; pl = pl->next)	{
 		if(pl->fd == s) {
 			pl->convection = cp;
-			cp->xmitted += usprintf(s,hhoststr,Chostname);
+			cp->xmitted += usprintf(s,hhoststr,Chostname, shortversion, myfeatures);
+			cp->features = 1;	/* to suppress error msgs */
+			break;
 			}
+	}
 
 	if(pl == NULLPERMLINK) {
 		cp->xmitted += usprintf(cp->fd,
 			"%s%s %s",conferencestr, Chostname, gethelpstr);
-/*		usprintf(cp->fd,namecmdstr, stars);	*/
+		if (ConvHeader)
+			usprintf(cp->fd,namecmdstr, stars);
 		}
 	}
     process_commands(cp,(struct mbx *) 0);
@@ -3162,7 +3719,6 @@ void conversWriteall (str)
 char *str;
 {
 struct convection *p;
-int cnt;
 
 	for (p = convections; p; p = p->next)
 	        if (p->type == CT_USER)
@@ -3175,6 +3731,7 @@ convcolorchange (p, str)
 struct convection *p;
 unsigned char *str;
 {
+#ifndef UNIX
 int old;
 
     	if (p->flags & USE_COLOR)	{
@@ -3183,6 +3740,7 @@ int old;
 	    	p->xmitted += colorchange (str, p->colorset);
 	    	Curproc->output = old;
 	}
+#endif
 }
 
 

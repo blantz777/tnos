@@ -37,6 +37,14 @@
 #include "bm.h"
 #include "mailcli.h"                    /* N1BEE */
 
+#include "dirutil.h"
+
+#ifdef linux
+extern int unlink __ARGS((char *));
+#endif
+
+#ifdef POP2SERVER
+
 #undef DEBUG                            /* N1BEE */
 
 
@@ -95,10 +103,14 @@ static int Spop = -1; /* prototype socket for service */
 
 /* Start up POP receiver service */
 int
+#ifdef PROTOTYPES
+pop2start(int argc,char **argv,void *p)
+#else
 pop2start(argc,argv,p)
 int argc;
 char *argv[];
 void *p;
+#endif
 {
 	return (installserver (argc, argv, &Spop, "POP2 listener", IPPORT_POP2,
 		"POP2 server", popserv, 4096, NULL));
@@ -107,10 +119,14 @@ void *p;
 /* Shutdown POP2 service (existing connections are allowed to finish) */
 
 int
+#ifdef PROTOTYPES
+pop2stop(int argc,char **argv,void *p)
+#else
 pop2stop(argc,argv,p)
 int argc;
 char *argv[];
 void *p;
+#endif
 {
 	return (deleteserver (&Spop));
 }
@@ -154,6 +170,10 @@ loop:   if ((scb->count = recvline(s,scb->buf,TLINELEN)) == -1){
                 /* getch(); */
         }
 #endif /* DEBUG */
+
+	/* Convert lower, and mixed case commands to UPPER case - Ashok */
+	for(cp = scb->buf;*cp != ' ' && *cp != '\0';cp++)
+	    *cp = toupper(*cp);
 
         pop_sm(scb);
         if (scb->state == DONE)
@@ -380,8 +400,12 @@ struct pop_scb *scb;
 }
 
 static void
+#ifdef PROTOTYPES
+do_cleanup(struct pop_scb *scb)
+#else
 do_cleanup(scb)
 struct pop_scb *scb;
+#endif
 {
         void close_folder __ARGS((struct pop_scb *));
 
@@ -391,9 +415,13 @@ struct pop_scb *scb;
 }
 
 static void
+#ifdef PROTOTYPES
+state_error(struct pop_scb *scb,char *msg)
+#else
 state_error(scb,msg)
 struct pop_scb *scb;
 char *msg;
+#endif
 {
         if(Mailtrace >= 2)
                 tprintf(error_rsp,msg);
@@ -419,8 +447,12 @@ struct pop_scb  *scb;
 
 
 static void
+#ifdef PROTOTYPES
+close_folder(struct pop_scb *scb)
+#else
 close_folder(scb)
 struct pop_scb *scb;
+#endif
 {
         char folder_pathname[64];
         char line[TLINELEN+1];
@@ -481,7 +513,7 @@ struct pop_scb *scb;
 
         rewind(scb->wf);
 
-	sprintf(line,"%s/CONTROL/%s.ctl",Mailspool,scb->username);
+	sprintf(line,"%s/control/%s.ctl",Mailspool,scb->username);
 	remove (line);
 	lt.start = last = 0;
 
@@ -547,8 +579,12 @@ struct pop_scb *scb;
 }
 
 static void
+#ifdef PROTOTYPES
+open_folder(struct pop_scb *scb)
+#else
 open_folder(scb)
 struct pop_scb  *scb;
+#endif
 {
         char folder_pathname[64];
         char line[TLINELEN+1];
@@ -634,8 +670,12 @@ struct pop_scb  *scb;
 }
 
 static void
+#ifdef PROTOTYPES
+read_message(struct pop_scb *scb)
+#else
 read_message(scb)
 struct pop_scb  *scb;
+#endif
 {
         void get_message __ARGS((struct pop_scb *,int));
         void print_message_length __ARGS((struct pop_scb *));
@@ -653,8 +693,12 @@ struct pop_scb  *scb;
 }
 
 static void
+#ifdef PROTOTYPES
+retrieve_message(struct pop_scb *scb)
+#else
 retrieve_message(scb)
 struct pop_scb  *scb;
+#endif
 {
         char line[TLINELEN+1];
         long cnt;
@@ -679,12 +723,17 @@ struct pop_scb  *scb;
 }
 
 static void
+#ifdef PROTOTYPES
+get_message(struct pop_scb *scb,int msg_no)
+#else
 get_message(scb,msg_no)
 struct pop_scb  *scb;
 int msg_no;
+#endif
 {
         char line[TLINELEN+1];
-        long ftell();
+	long ftell __ARGS((FILE *));
+	int isdeleted __ARGS((struct pop_scb *, int));
 
         if (scb == NULLSCB)     /* check for null -- wa6smn */
                 return;
@@ -803,9 +852,13 @@ char *username;
 }
 
 static int
+#ifdef PROTOTYPES
+isdeleted(struct pop_scb *scb,int msg_no)
+#else
 isdeleted(scb,msg_no)
 struct pop_scb *scb;
 int msg_no;
+#endif
 {
         int16 mask = 1,offset;
 
@@ -816,9 +869,13 @@ int msg_no;
 }
 
 static void
+#ifdef PROTOTYPES
+deletemsg(struct pop_scb *scb,int msg_no)
+#else
 deletemsg(scb,msg_no)
 struct pop_scb *scb;
 int msg_no;
+#endif
 {
         int16 mask = 1,offset;
 
@@ -832,8 +889,12 @@ int msg_no;
 }
 
 static int
+#ifdef PROTOTYPES
+newmail(struct pop_scb *scb)
+#else
 newmail(scb)
 struct pop_scb *scb;
+#endif
 {
         char folder_pathname[64];
         struct stat folder_stat;
@@ -849,8 +910,12 @@ struct pop_scb *scb;
 }
 
 static void
+#ifdef PROTOTYPES
+print_message_length(struct pop_scb *scb)
+#else
 print_message_length(scb)
 struct pop_scb *scb;
+#endif
 {
         char *print_control_string;
 
@@ -868,3 +933,4 @@ struct pop_scb *scb;
 
 
 
+#endif

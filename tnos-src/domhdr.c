@@ -14,6 +14,8 @@ static int dn_expand __ARGS((char *msg,char *eom,char *compressed,char *full,
 	int fullen));
 static char *getq __ARGS((struct rr **rrpp,char *msg,char *cp));
 static char *ntohrr __ARGS((struct rr **rrpp,char *msg,char *cp));
+static char *dn_compress __ARGS((char *cp,char *name));
+static char *htonrr __ARGS((struct rr *rr,char *buffer));
 
 int
 ntohdomain(dhdr,bpp)
@@ -26,7 +28,7 @@ struct mbuf **bpp;
 	struct rr **rrpp;
 
 	len = len_p(*bpp);
-	msg = mallocw(len);
+	msg = mallocw((unsigned)len);
 	pullup(bpp,msg,len);
 	memset((char *)dhdr,0,sizeof(*dhdr));
 
@@ -134,8 +136,8 @@ char *cp;
 static char *
 ntohrr(rrpp,msg,cp)
 struct rr **rrpp; /* Where to allocate resource record structure */
-char *msg;	/* Pointer to beginning of domain message */
-char *cp;	/* Pointer to start of encoded RR record */
+char *msg;      /* Pointer to beginning of domain message */
+char *cp;       /* Pointer to start of encoded RR record */
 {
 	register struct rr *rrp;
 	int len;
@@ -183,14 +185,14 @@ char *cp;	/* Pointer to start of encoded RR record */
 		break;
 	case TYPE_HINFO:
 		len = *cp++;
-		rrp->rdata.hinfo.cpu = mallocw(len+1);
-		memcpy( rrp->rdata.hinfo.cpu, cp, len );
+		rrp->rdata.hinfo.cpu = mallocw((unsigned)len+1);
+		memcpy( rrp->rdata.hinfo.cpu, cp, (size_t)len );
 		rrp->rdata.hinfo.cpu[len] = '\0';
 		cp += len;
 
 		len = *cp++;
-		rrp->rdata.hinfo.os = mallocw(len+1);
-		memcpy( rrp->rdata.hinfo.os, cp, len );
+		rrp->rdata.hinfo.os = mallocw((unsigned)len+1);
+		memcpy( rrp->rdata.hinfo.os, cp, (size_t)len );
 		rrp->rdata.hinfo.os[len] = '\0';
 		cp += len;
 		break;
@@ -238,8 +240,8 @@ char *cp;	/* Pointer to start of encoded RR record */
 		break;
 	case TYPE_TXT:
 		/* Just stash */
-		rrp->rdata.data = mallocw(rrp->rdlength);
-		memcpy(rrp->rdata.data,cp,rrp->rdlength);
+		rrp->rdata.data = mallocw((unsigned)rrp->rdlength);
+		memcpy(rrp->rdata.data,cp,(size_t)rrp->rdlength);
 		cp += rrp->rdlength;
 		break;
 	default:
@@ -254,21 +256,21 @@ char *cp;	/* Pointer to start of encoded RR record */
 /* Convert a compressed domain name to the human-readable form */
 static int
 dn_expand(msg,eom,compressed,full,fullen)
-char *msg;		/* Complete domain message */
+char *msg;              /* Complete domain message */
 char *eom;
-char *compressed;	/* Pointer to compressed name */
-char *full;		/* Pointer to result buffer */
-int fullen;		/* Length of same */
+char *compressed;       /* Pointer to compressed name */
+char *full;             /* Pointer to result buffer */
+int fullen;             /* Length of same */
 {
-	unsigned int slen;	/* Length of current segment */
+	unsigned int slen;      /* Length of current segment */
 	register char *cp;
-	int clen = 0;	/* Total length of compressed name */
-	int indirect = 0;	/* Set if indirection encountered */
-	int nseg = 0;		/* Total number of segments in name */
+	int clen = 0;   /* Total length of compressed name */
+	int indirect = 0;       /* Set if indirection encountered */
+	int nseg = 0;           /* Total number of segments in name */
 
 	cp = compressed;
 	for(;;){
-		slen = uchar(*cp++);	/* Length of this segment */
+		slen = uchar(*cp++);    /* Length of this segment */
 		if(!indirect)
 			clen++;
 		if((slen & 0xc0) == 0xc0){
@@ -279,7 +281,7 @@ int fullen;		/* Length of same */
 			cp = &msg[((slen & 0x3f)<<8) + uchar(*cp)];
 			slen = uchar(*cp++);
 		}
-		if(slen == 0)	/* zero length == all done */
+		if(slen == 0)   /* zero length == all done */
 			break;
 		fullen -= slen + 1;
 		if(fullen < 0)
@@ -298,7 +300,7 @@ int fullen;		/* Length of same */
 	}
 	*full++ = '\0';
 	fullen--;
-	return clen;	/* Length of compressed message */
+	return clen;    /* Length of compressed message */
 }
 
 
@@ -321,17 +323,17 @@ char *cp, *name;
 		/* Look for next dot */
 		cp1 = strchr(name,'.');
 		if(cp1 != NULLCHAR)
-			len = cp1-name;	/* More to come */
+			len = cp1-name; /* More to come */
 		else
-			len = dlen;	/* Last component */
-		*cp++ = len;		/* Write length of component */
+			len = dlen;     /* Last component */
+		*cp++ = len;            /* Write length of component */
 		if(len == 0)
 			return cp;
 		/* Copy component up to (but not including) dot */
-		strncpy(cp,name,len);
+		strncpy(cp,name,(size_t)len);
 		cp += len;
 		if(cp1 == NULLCHAR){
-			*cp++ = 0;	/* Last one; write null and finish */
+			*cp++ = 0;      /* Last one; write null and finish */
 			return cp;
 		}
 		name += len+1;
@@ -352,78 +354,78 @@ char *buffer;
     cp = buffer;
     for(rrp = rr; rrp != NULLRR; rrp = rrp->next) {
 #ifdef notdef
-        i = strlen(rrp->name);
-        if(rrp->name[i-1] != '.'
-           && rrp->origin != NULLCHAR) {
-            p = mallocw(i + strlen(rrp->origin) + 2);
-            sprintf(p,"%s.%s",rrp->name,rrp->origin);
-            cp = dn_compress(cp,p);
-            free(p);
-        } else
+	i = strlen(rrp->name);
+	if(rrp->name[i-1] != '.'
+	   && rrp->origin != NULLCHAR) {
+	    p = mallocw(i + strlen(rrp->origin) + 2);
+	    sprintf(p,"%s.%s",rrp->name,rrp->origin);
+	    cp = dn_compress(cp,p);
+	    free(p);
+	} else
 #endif
-            cp = dn_compress(cp,rrp->name);
-        cp = put16(cp,rrp->type);
-        cp = put16(cp,rrp->class);
-        cp = put32(cp,rrp->ttl);
+	    cp = dn_compress(cp,rrp->name);
+	cp = put16(cp,rrp->type);
+	cp = put16(cp,rrp->class);
+	cp = put32(cp,rrp->ttl);
 #ifdef notdef
-        /* The length doesn't seem to be right for all types ! */
-        cp = put16(cp,rrp->rdlength);
+	/* The length doesn't seem to be right for all types ! */
+	cp = put16(cp,rrp->rdlength);
 #endif
-        p = cp;     /* This is where the length goes ! */
-        cp += 2;    /* Save the space for lenght field */
+	p = cp;     /* This is where the length goes ! */
+	cp += 2;    /* Save the space for lenght field */
 
-        switch(rrp->type) {
-        case TYPE_A:
-            cp = put32(cp,rrp->rdata.addr);
-            break;
-        case TYPE_SOA:
-            cp = dn_compress(cp,rrp->rdata.soa.mname);
-            cp = dn_compress(cp,rrp->rdata.soa.rname);
-            cp = put32(cp,rrp->rdata.soa.serial);
-            cp = put32(cp,rrp->rdata.soa.refresh);
-            cp = put32(cp,rrp->rdata.soa.retry);
-            cp = put32(cp,rrp->rdata.soa.expire);
-            cp = put32(cp,rrp->rdata.soa.minimum);
-            break;
-        case TYPE_HINFO:
-            *cp++ = len = strlen(rrp->rdata.hinfo.cpu); 
-            strncpy(cp,rrp->rdata.hinfo.cpu,len); 
-            cp += len;
-            *cp++ = len = strlen(rrp->rdata.hinfo.os);
-            strncpy(cp,rrp->rdata.hinfo.os,len); 
-            cp += len;
-            break;
-        case TYPE_MX:
-            cp = put16(cp,rrp->rdata.mx.pref); 
-            cp = dn_compress(cp,rrp->rdata.mx.exch);
-            break;
-        case TYPE_CNAME:
-        case TYPE_MB:
-        case TYPE_MG:
-        case TYPE_MR:
-        case TYPE_NS:
-        case TYPE_PTR:
-            cp = dn_compress(cp,rrp->rdata.data);
-            break;
-        case TYPE_MINFO:    /* Unsupported type */
-        cp = dn_compress(cp,rrp->rdata.minfo.rmailbx);
-        cp = dn_compress(cp,rrp->rdata.minfo.emailbx);
-        case TYPE_MD:       /* Unsupported type */
-        case TYPE_MF:       /* Unsupported type */
-        case TYPE_NULL:     /* Unsupported type */
-        case TYPE_WKS:      /* Unsupported type */
-            cp = dn_compress(cp,rrp->rdata.data);
-            break;
-        case TYPE_TXT:
-        default:
-            cp = put16(cp,rrp->rdlength);
-            for(i=0 ; i < rrp->rdlength ; i++)
-                *cp++ = rrp->rdata.data[i];
-            break;
-        }
-        /* Calculate the lenght of the RR */
-        len = cp - p - 2;
-        put16(p,len);       /* and set it */
+	switch(rrp->type) {
+	case TYPE_A:
+	    cp = put32(cp,rrp->rdata.addr);
+	    break;
+	case TYPE_SOA:
+	    cp = dn_compress(cp,rrp->rdata.soa.mname);
+	    cp = dn_compress(cp,rrp->rdata.soa.rname);
+	    cp = put32(cp,rrp->rdata.soa.serial);
+	    cp = put32(cp,rrp->rdata.soa.refresh);
+	    cp = put32(cp,rrp->rdata.soa.retry);
+	    cp = put32(cp,rrp->rdata.soa.expire);
+	    cp = put32(cp,rrp->rdata.soa.minimum);
+	    break;
+	case TYPE_HINFO:
+	    *cp++ = len = strlen(rrp->rdata.hinfo.cpu); 
+	    strncpy(cp,rrp->rdata.hinfo.cpu,(size_t)len); 
+	    cp += len;
+	    *cp++ = len = strlen(rrp->rdata.hinfo.os);
+	    strncpy(cp,rrp->rdata.hinfo.os,(size_t)len); 
+	    cp += len;
+	    break;
+	case TYPE_MX:
+	    cp = put16(cp,rrp->rdata.mx.pref); 
+	    cp = dn_compress(cp,rrp->rdata.mx.exch);
+	    break;
+	case TYPE_CNAME:
+	case TYPE_MB:
+	case TYPE_MG:
+	case TYPE_MR:
+	case TYPE_NS:
+	case TYPE_PTR:
+	    cp = dn_compress(cp,rrp->rdata.data);
+	    break;
+	case TYPE_MINFO:    /* Unsupported type */
+	cp = dn_compress(cp,rrp->rdata.minfo.rmailbx);
+	cp = dn_compress(cp,rrp->rdata.minfo.emailbx);
+	case TYPE_MD:       /* Unsupported type */
+	case TYPE_MF:       /* Unsupported type */
+	case TYPE_NULL:     /* Unsupported type */
+	case TYPE_WKS:      /* Unsupported type */
+	    cp = dn_compress(cp,rrp->rdata.data);
+	    break;
+	case TYPE_TXT:
+	default:
+	    cp = put16(cp,rrp->rdlength);
+	    for(i=0 ; i < rrp->rdlength ; i++)
+		*cp++ = rrp->rdata.data[i];
+	    break;
+	}
+	/* Calculate the lenght of the RR */
+	len = cp - p - 2;
+	put16(p,len);       /* and set it */
     }
     return cp;
 }
@@ -431,8 +433,8 @@ char *buffer;
 int
 htondomain(dhdr,buffer,buflen)
 struct dhdr *dhdr;
-char *buffer;	/* Area for query */
-int16 buflen;	/* Length of same */
+char *buffer;   /* Area for query */
+int16 buflen;   /* Length of same */
 {
 	char *cp;
     struct rr *rrp;
@@ -440,7 +442,7 @@ int16 buflen;	/* Length of same */
 	int i, count;
 
 	cp = buffer;
-	cp = put16(cp,dhdr->id);	
+	cp = put16(cp,dhdr->id);        
 	if(dhdr->qr)
 		parameter = 0x8000;
 	else
@@ -461,38 +463,38 @@ int16 buflen;	/* Length of same */
 	cp = put16(cp,dhdr->nscount);
 	cp = put16(cp,dhdr->arcount);
 	if((count = dhdr->qdcount) > 0) {
-        rrp = dhdr->questions;
+	rrp = dhdr->questions;
 		for(i = 0; i < count; i++) {
-            cp = dn_compress(cp,rrp->name);
-            cp = put16(cp,rrp->type);
-            cp = put16(cp,rrp->class);
-            rrp = rrp->next;
+	    cp = dn_compress(cp,rrp->name);
+	    cp = put16(cp,rrp->type);
+	    cp = put16(cp,rrp->class);
+	    rrp = rrp->next;
 		}
 	}
     if((count = dhdr->ancount) > 0) {
-        rrp = dhdr->answers;
+	rrp = dhdr->answers;
 		for(i = 0; i < count; i++) {
-            cp = htonrr(rrp,cp);
-            rrp = rrp->next;
+	    cp = htonrr(rrp,cp);
+	    rrp = rrp->next;
 		}
     }
     if((count = dhdr->nscount) > 0) {
-        rrp = dhdr->authority;
+	rrp = dhdr->authority;
 		for(i = 0; i < count; i++) {
-            cp = htonrr(rrp,cp);
-            rrp = rrp->next;
+	    cp = htonrr(rrp,cp);
+	    rrp = rrp->next;
 		}
     }
     if((count = dhdr->arcount) > 0) {
-        rrp = dhdr->additional;
-        for(i = 0; i < count; i++) {
-            cp = htonrr(rrp,cp);
-            rrp = rrp->next;
+	rrp = dhdr->additional;
+	for(i = 0; i < count; i++) {
+	    cp = htonrr(rrp,cp);
+	    rrp = rrp->next;
 		}
     }
 	return cp - buffer;
 }
 
 
-#endif
+#endif /* DSERVER */
 

@@ -81,6 +81,35 @@
 #define SOCK_NOTXBLOCK  1
 #define SOCK_NORXBLOCK  2   /* currently not implemented - WG7J */
 
+
+#ifdef UNIX
+
+/*
+ * Avoid collisions with the C library's socket interface.  We may want to use
+ * that in the future, anyway.  (Something like WAMPES tcpgate, but with some
+ * protections.)
+ */
+
+#define accept j_accept
+#define bind j_bind
+#define connect j_connect
+#define getpeername j_getpeername
+#define getsockname j_getsockname
+#define listen j_listen
+#define setflush j_setflush
+#define shutdown j_shutdown
+#define socket j_socket
+#define socketpair j_socketpair
+#define recv j_recv
+#define recvfrom j_recvfrom
+#define send j_send
+#define sendto j_sendto
+
+#define EABORT ECONNRESET
+#define EALARM ETIME
+
+#else
+
 #define	EMFILE	1
 #define	EBADF	2
 #define	EINVAL	3
@@ -99,6 +128,8 @@
 #define EMSGSIZE	16
 #define	EALARM		17
 #define	EABORT		18
+
+#endif
 
 /* In socket.c: */
 extern int Axi_sock;	/* Socket listening to AX25 (there can be only one) */
@@ -138,7 +169,28 @@ int sockmode __ARGS((int s,int mode));
 void tflush __ARGS((void));
 int tprintf __ARGS((char *fmt,...));
 int tputc __ARGS((unsigned char c));
+#ifdef UNIX
+#define tputs j_tputs
+#else
 int tputs __ARGS((unsigned char *s));
+#endif
+#ifdef UNIX
+int traceprintf __ARGS((FILE *fp, char *fmt, ...))
+#ifdef __GNUC__
+    __attribute__ ((format (printf, 2, 3)))
+#endif
+    ;
+int tcmdprintf __ARGS((char *fmt, ...))
+#ifdef __GNUC__
+    __attribute__ ((format (printf, 1, 2)))
+#endif
+    ;
+int tfprintf __ARGS((FILE *fp, char *fmt, ...))
+#ifdef __GNUC__
+    __attribute__ ((format (printf, 2, 3)))
+#endif
+    ;
+#endif
 int usflush __ARGS((int s));
 int usprintf __ARGS((int s,char *fmt,...));
 int usputc __ARGS((int s,unsigned char c));

@@ -98,12 +98,12 @@ int rxbroadcast;
 			case ICMP_TIME_EXCEED:
 				ok_trace=1;
 				sprintf(temp,"%s",
-				 smsg(Exceed,NEXCEED,uchar(icmp.code)));
+				 smsg(Exceed,NEXCEED,(unsigned)uchar(icmp.code)));
 				break;
 			case ICMP_DEST_UNREACH:
 				ok_trace=1;
 				sprintf(temp,"%s",
-				 smsg(Unreach,NUNREACH,uchar(icmp.code)));
+				 smsg(Unreach,NUNREACH,(unsigned)uchar(icmp.code)));
 				break;
 			default:
 				ok_trace=0;
@@ -115,7 +115,7 @@ int rxbroadcast;
 
 		     printf("ICMP from %s:",inet_ntoa(ip->source));
 		     printf(" dest %s %s ",inet_ntoa(oip.dest),
-		      smsg(Icmptypes,ICMP_TYPES,uchar(type)));
+		      smsg(Icmptypes,ICMP_TYPES,(unsigned)uchar(type)));
 		     printf(" %s\n",temp);
 		     
 		  }

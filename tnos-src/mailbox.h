@@ -14,13 +14,14 @@
 #ifndef _TIPMAIL_H
 #include "tipmail.h"
 #endif
+#include <time.h>
 
 /* a mailbox entry */
 struct let {
 	long	start;
 	long	size;
 	long	bid;
-	int	status;
+	int16	status;
 };
 
 #define MAXPWDLEN 30
@@ -61,7 +62,7 @@ struct mbx {
     FILE *tfp;              /* Temporary file when reading R: headers */
     char line[MBXLINE+1] ;  /* Room for null at end */
 	int mbnum ;		/* which mailbox session is this? */
-	int sid ;		/* Characteristics indicated by the SID */
+	int32 sid ;		/* Characteristics indicated by the SID */
 				/* banner of the attaching station.  If */
 				/* no SID was sent, this is zero.  If an */
 				/* SID of any kind was received, it is */
@@ -84,6 +85,8 @@ struct mbx {
 #define MBX_STATS   	0x800	/* scan for new messages on login ? */
 #define MBX_MID     	0x1000	/* BBS supports MID's */
 #define MBX_GFX     	0x2000	/* use ANSI color graphics */
+#define MBX_FBBFWD	0x4000  /* use FBB-style forwarding */
+#define MBX_DELEGATE	0x8000  /* is forwarding delegation on */
     char stype ;        /* BBS send command type (B,P,T, etc.) */
     char special;		/* special mode flag for '~' and '^' */
 	int type ;		/* Type of session when invoking "chat" */
@@ -136,6 +139,7 @@ struct mbx {
 	char usecolor;		/* use color this login ? */
 	char inmessage;		/* are we in a message read/write? */
 	char *realname;		/* user's real name */
+	int linemode;
 } ;
 #define 	NULLMBX		(struct mbx *)0
 
@@ -145,6 +149,50 @@ struct gwalarm {
 	int s2;
 	struct timer t;
 };
+
+
+#ifdef FBBFWD
+/* FBB Packet	*/
+struct fbbpacket {
+     int    number;          /* Message number in mail area.	*/
+     int    accept;          /* NotActive = 0 / Reject(-) = 1	*/
+                             /* Accept(+) = 2 / Defer(=)  = 3	*/
+     char   fbbcmd[3];       /* FB ( FA when compression is added )	*/
+     char   type;            /* (B)ulletin, (P)ersonal, (T)raffic/NTS	*/
+     char   bid[15];         /* Hold makecl() modified bid.	*/
+     char   *sline;          /* bufptr that holds the bbs send command	*/
+                             /* used to enter a message onto the system.	*/
+     char   *to;
+     char   *from;
+     char   *messageid;
+     char   *area;
+     char   *subject;
+     int    size;
+     FILE   *fwdfile;
+     long   fwdfilesize;
+     long   fwdfileindex;
+};
+
+/* A forward entry */
+struct fwd {
+    struct mbx *m;
+    char bid[15];
+    char subject[80];
+    FILE *fwdfile;
+    long fwdfileindex;
+    struct fbbpacket *msglst;
+};
+
+#endif
+
+
+/* Log all gateway connects to the logfile - WG7J */
+#define GWTRACE 1
+
+/* In converse.c */
+void mbox_converse __ARGS((int fd,char *name,int channel,struct mbx *mbox));
+extern int ShowConfLinks __ARGS((int s,int full));
+extern int ShowConfUsers __ARGS((int s));
 
 /* In mailbox.c */
 extern struct mbx *Mbox[NUMMBX] ;
@@ -169,7 +217,20 @@ char *rewrite_address __ARGS((char *addr));
 void listusers __ARGS((int s));
 void bbscolorcls __ARGS((struct mbx *m));
 void bbscolorchange __ARGS((struct mbx *m,unsigned char *str));
+void putprompt __ARGS((struct mbx *m));
+int doxmodem __ARGS((char mode,char *filename,void *p));
+int dombtelnet __ARGS((int argc,char *argv[],void *p));
+int dombports __ARGS((int argc,char *argv[],void *p));
 
+/* In mailbox2.c */
+int dombupload __ARGS((int argc,char *argv[],void *p));
+
+/* in mboxcmd.c */
+extern char Mbnrid[];
+int dombuserinfo __ARGS((int argc,char *argv[],void *p));
+time_t loguser __ARGS((struct mbx *m));
+void setmbnrid __ARGS((void));
+void listnewmail(struct mbx *m);
 
 /* In forward.c: */
 int dorevfwd __ARGS((int argc,char *argv[],void *p));
@@ -178,6 +239,11 @@ int dombkick __ARGS((int argc,char *argv[],void *p));
 
 /* In tipmail.c */
 extern unsigned Tiptimeout;
+
+#ifdef TUTOR
+/* In tutor.c */
+void mbscripthook __ARGS((struct mbx *m,char *hookfile));
+#endif
 
 #endif	/* _MAILBOX_H */
 

@@ -159,6 +159,77 @@ tprintf(char *fmt,...)
 	va_end(args);
 	return len;
 }
+
+#ifdef UNIX
+
+int16 intrace = 0;
+
+/* Print on Tracesession stdout socket */
+int
+traceprintf(FILE *fp, char *fmt, ...)
+{
+	extern struct session *Trace;
+	extern int Tracesession;
+	int tsock;
+	va_list args;
+	int len;
+
+	intrace = 1;
+	va_start(args,fmt);
+	if (fp == stdout)
+	{
+	    if (Tracesession)
+		tsock = Trace->output;
+	    else
+		tsock = Command->output;
+	    len = usvprintf(tsock, fmt, args);
+	}
+	else
+	    len = vfprintf(fp, fmt, args);
+	va_end(args);
+	intrace = 0;
+	return len;
+}
+
+/* New style - use session manager switch's status entry point */
+int
+tcmdprintf(char *fmt, ...)
+{
+    va_list args;
+    char *buf;
+    int len;
+
+    buf = mallocw(SOBUF);
+    va_start(args, fmt);
+    if ((len = vsprintf(buf, fmt, args)) >= SOBUF)
+    {
+	log(-1, "tcmdprintf() buffer overflow");
+	where_outta_here(1);
+    }
+    va_end(args);
+    sm_status(0, buf);
+    free(buf);
+    return len;
+}
+
+/* Print on Command stdout socket or a file */
+int
+tfprintf(FILE *fp, char *fmt,...)
+{
+	va_list args;
+	int len;
+
+	va_start(args,fmt);
+	if (fp == stdout)
+	    len = usvprintf(Command->output, fmt, args);
+	else
+	    len = vfprintf(fp, fmt, args);
+	va_end(args);
+	return len;
+}
+
+#endif
+
 /* The guts of printf, uses variable arg version of sprintf */
 int
 usvprintf(int s,char *fmt, va_list args)
@@ -372,6 +443,10 @@ unsigned char *buf;
 	ascii = up->flag & SOCK_ASCII;
 	if(ascii)
 		eol_len = strlen(up->eol);
+#ifdef __GNUC__
+	else
+	    eol_len = 0;	/* shut off "uninitialized" warning */
+#endif
 	doflush = (up->flush != -1) && (strchr(buf,up->flush) != NULLCHAR);
 	len = strlen(buf);
 
@@ -411,7 +486,7 @@ unsigned char *buf;
 		/* ...but no more than the room available */
 		clen = min(clen,bp->size - bp->cnt);
 		if(clen != 0){
-			memcpy(wp,buf,clen);
+			memcpy(wp,buf,(size_t)clen);
 			wp += clen;
 			bp->cnt += clen;
 			buf += clen;
@@ -425,7 +500,7 @@ unsigned char *buf;
 
 		if(ascii && *buf == '\n' && bp->cnt < flushpt){
 			/* Add appropriate end-of-line sequence */
-			strncpy(wp,up->eol,eol_len);
+			strncpy(wp,up->eol,(size_t)eol_len);
 			wp += eol_len;
 			bp->cnt += eol_len;
 			buf++;	/* Skip newline in buffer */

@@ -11,7 +11,7 @@ htonarp(arp)
 register struct arp *arp;
 {
 	struct mbuf *bp;
-	register char *buf;
+	char *buf;
 
 	if(arp == (struct arp *)NULL)
 		return NULLBUF;
@@ -26,10 +26,10 @@ register struct arp *arp;
 	*buf++ = arp->hwalen;
 	*buf++ = arp->pralen;
 	buf = put16(buf,arp->opcode);
-	memcpy(buf,arp->shwaddr,(int16)uchar(arp->hwalen));
+	memcpy(buf,arp->shwaddr,(size_t)uchar(arp->hwalen));
 	buf += arp->hwalen;
 	buf = put32(buf,arp->sprotaddr);
-	memcpy(buf,arp->thwaddr,(int16)uchar(arp->hwalen));
+	memcpy(buf,arp->thwaddr,(size_t)uchar(arp->hwalen));
 	buf += arp->hwalen;
 	buf = put32(buf,arp->tprotaddr);
 
@@ -61,4 +61,3 @@ struct mbuf **bpp;
 	return 0;
 }
 
-

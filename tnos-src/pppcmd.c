@@ -9,8 +9,8 @@
  *	Acknowledgements and correction history may be found in PPP.C
  */
 
+#include <stdio.h>
 #include "global.h"
-#ifdef PPP
 #include "mbuf.h"
 #include "iface.h"
 #include "pktdrvr.h"
@@ -20,6 +20,7 @@
 #include "ppppap.h"
 #include "pppipcp.h"
 #include "cmdparse.h"
+#ifdef PPP
 
 static struct iface *ppp_lookup __ARGS((char *ifname));
 
@@ -107,7 +108,7 @@ void *p;
 	register struct iface *ifp;
 
 	if (argc < 2) {
-        tputs( "ppp <iface> required\n" );
+		tputs( "ppp <iface> required\n" );
 		return -1;
 	}
 	if ((ifp = ppp_lookup(argv[1])) == NULLIF)
@@ -223,13 +224,13 @@ genstat(ppp_p)
 register struct ppp_s *ppp_p;
 {
 
-    tputs(PPPStatus[ppp_p->phase]);
+	tprintf("%s", PPPStatus[ppp_p->phase]);
 
 	if (ppp_p->phase == pppREADY) {
 		tprintf("\t(open for %s)",
 			tformat(secclock() - ppp_p->upsince));
 	}
-    tputc('\n');
+	tputc('\n');
 
 	tprintf("%10lu In,  %10lu Flags,%6u ME, %6u FE, %6u CSE, %6u other\n",
 		ppp_p->InRxOctetCount,
@@ -270,7 +271,7 @@ int16 mask;
 	} else if ( (want ^ work) & mask ) {
 		blot = (result ? '+' : '-');
 	}
-    tputc( blot );
+	tputc( blot );
 	return result;
 }
 
@@ -293,7 +294,7 @@ struct fsm_s *fsm_p;
 
 	tprintf("\t\t MRU\t ACCM\t\t AP\t PFC  ACFC Magic\n");
 
-    tputs("\tLocal:\t");
+	tputs("\tLocal:\t");
 
 	spot( localwork, localwant, localwill, LCP_N_MRU );
 	tprintf( "%4d\t", localp->mru );
@@ -304,14 +305,14 @@ struct fsm_s *fsm_p;
 	if ( spot( localwork, localwant, localwill, LCP_N_AUTHENT ) ) {
 		switch ( localp->authentication ) {
 		case PPP_PAP_PROTOCOL:
-            tputs( "Pap\t" );
+			tputs( "Pap\t" );
 			break;
 		default:
 			tprintf( "0x%04x\t", localp->authentication);
 			break;
 		};
 	} else {
-        tputs( "None\t" );
+		tputs( "None\t" );
 	}
 
 	tprintf( spot( localwork, localwant, localwill, LCP_N_PFC )
@@ -323,10 +324,10 @@ struct fsm_s *fsm_p;
 	if ( localp->magic_number != 0L ) {
 		tprintf( "0x%08lx\n", localp->magic_number );
 	} else {
-        tputs( "unused\n" );
+		tputs( "unused\n" );
 	}
 
-    tputs("\tRemote:\t");
+	tputs("\tRemote:\t");
 
 	spot( remotework, remotewant, remotewill, LCP_N_MRU );
 	tprintf( "%4d\t", remotep->mru );
@@ -337,14 +338,14 @@ struct fsm_s *fsm_p;
 	if ( spot( remotework, remotewant, remotewill, LCP_N_AUTHENT ) ) {
 		switch ( remotep->authentication ) {
 		case PPP_PAP_PROTOCOL:
-            tputs( "Pap\t" );
+			tputs( "Pap\t" );
 			break;
 		default:
 			tprintf( "0x%04x\t", remotep->authentication);
 			break;
 		};
 	} else {
-        tputs( "None\t" );
+		tputs( "None\t" );
 	}
 
 	tprintf( spot( remotework, remotewant, remotewill, LCP_N_PFC )
@@ -356,7 +357,7 @@ struct fsm_s *fsm_p;
 	if ( remotep->magic_number != 0L ) {
 		tprintf( "0x%08lx\n", remotep->magic_number );
 	} else {
-        tputs( "unused\n" );
+		tputs( "unused\n" );
 	}
 }
 
@@ -422,7 +423,7 @@ void *p;
 	struct timer *t = &(fsm_p->timer);
 
 	if (argc < 2) {
-		tprintf("%d\n",dur_timer(t)/1000L);
+ 		tprintf("%ld\n",dur_timer(t)/1000L);
 	} else {
 		int x = (int)strtol( argv[1], NULLCHARP, 0 );
 
@@ -537,5 +538,6 @@ void *p;
 	ppp_p->trace = tracing;
 	return result;
 }
+
 
 #endif /* PPP */

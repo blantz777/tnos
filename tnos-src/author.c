@@ -1,3 +1,4 @@
+#ifdef MSDOS
 #include <stdio.h>
 #include <dir.h>
 #include <dos.h>
@@ -102,3 +103,5 @@ char *call;
 		puts ("\n\n");
 	}
 }
+#endif /* MSDOS */
+

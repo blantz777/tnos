@@ -3,7 +3,9 @@
  *	This material is believed to be in the public domain.
  */
 #include <stdio.h>
+#ifdef MSDOS
 #include <io.h>
+#endif
 #include <fcntl.h>
 #include <ctype.h>
 #include "global.h"
@@ -13,6 +15,10 @@
 #include "smtp.h"
 #include "files.h"
 
+#ifdef linux
+extern int close __ARGS((int)); /* this should be in fcntl.h... */
+extern int unlink __ARGS((char *)); /* can't include unistd.h, collisions */
+#endif
 
 extern FILE *subdir_fopen __ARGS((char *name, char *mode));
 extern char *nntp_name_expansion __ARGS((char *name));
@@ -87,7 +93,7 @@ char from[256], to[256];
 	rewind (wfp);
 	from[0] = 0;
 	to[0] = 0;
-	while(fgets(buf,len,wfp) != NULLCHAR){
+	while(fgets(buf,(int)len,wfp) != NULLCHAR){
 		pwait(NULL);	/* give other processes time in long copy */
 		if (!first)	{
 			mfp = tmpfile();
@@ -301,7 +307,7 @@ char *Hdrs[] = {
 	"Apparently-To: ",
 	"Errors-To: ",
 	"Organization: ",
-    "Newsgroups: ",
+    "Newsgroup: ",
     "Path: ",
     "X-BBS-Hold: ",
     "X-Mail-Group: ",

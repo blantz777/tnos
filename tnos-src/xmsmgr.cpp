@@ -1,3 +1,4 @@
+#ifdef MSDOS
 #pragma inline
 
 #include "xmsmgr.hpp"
@@ -278,3 +279,4 @@ badnews:
 	installed = FALSE;	// and signal error
 	return FALSE;
 }
+#endif /* MSDOS */

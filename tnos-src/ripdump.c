@@ -9,10 +9,6 @@
 #include "rip.h"
 #include "trace.h"
 
-#ifdef TNOS_68K
-#define fprintf traceprintf
-#endif
-
 void
 rip_dump(fp,bpp)
 FILE *fp;
@@ -54,19 +50,9 @@ struct mbuf **bpp;
 			continue;
 		}
 		fprintf(fp,"%-16s%-3u ",inet_ntoa(entry.target),entry.metric);
-		if((++i % 3) == 0){
-#ifdef TNOS_68K
+		if((++i % 3) == 0)
 			fprintf (fp, "\n");
-#else
-			putc('\n',fp);
-#endif
-		}
 	}
 	if((i % 3) != 0)
-#ifdef TNOS_68K
 		fprintf (fp, "\n");
-#else
-		putc('\n',fp);
-#endif
 }
-

@@ -241,7 +241,7 @@ extern int Tcp_retries;
 extern int Tcp_syndata;
 extern int Tcp_trace;
 extern int16 Tcp_window;
-extern int tcp_access __ARGS((struct rtaccess accptr,int32 src,int16 port));
+extern int tcp_access __ARGS((struct rtaccess *accptr,int32 src,int16 port));
 
 void st_tcp __ARGS((struct tcb *tcb));
 
@@ -269,6 +269,12 @@ int seq_gt __ARGS((int32 x,int32 y));
 int seq_le __ARGS((int32 x,int32 y));
 int seq_lt __ARGS((int32 x,int32 y));
 int seq_within __ARGS((int32 x,int32 low,int32 high));
+#ifdef UNIX
+#ifdef setstate
+#undef setstate
+#endif
+#define setstate j_setstate
+#endif
 void setstate __ARGS((struct tcb *tcb,int newstate));
 void tcp_garbage __ARGS((int red));
 

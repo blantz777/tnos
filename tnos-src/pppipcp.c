@@ -9,6 +9,7 @@
  *	Acknowledgements and correction history may be found in PPP.C
  */
 
+#include <stdio.h>
 #include <ctype.h>
 #include <time.h>
 #include "global.h"
@@ -206,7 +207,7 @@ void *p;
 
 	if (argc < 2) {
 		if ( ipcp_p->peer_min == 0L ) {
-            tputs("None");
+			tputs("None");
 		} else {
 			tprintf("%s thru ", inet_ntoa(ipcp_p->peer_min));
 			tprintf("%s\n", inet_ntoa(ipcp_p->peer_max));
@@ -225,7 +226,7 @@ void *p;
 		pool_cnt = (int)strtol( argv[2], NULLCHARP, 0 );
 
 	if (pool_cnt <= 0) {
-		tprintf("Pool count %s (%d) must be > 0\n");
+		tprintf("Pool count %s (%d) must be > 0\n",argv[2],pool_cnt);
 		return -1;
 	}
 
@@ -297,7 +298,7 @@ void *p;
 				break;
 			};
 		} else {
-            tputs("None\n");
+			tputs("None\n");
 		}
 	} else if ( stricmp(argv[1],"allow") == 0 ) {
 		return bit16cmd( &(side_p->will_negotiate), IPCP_N_COMPRESS,
@@ -308,7 +309,7 @@ void *p;
 		if ( argc >= 3 ) {
 			side_p->want.slots = strtol(argv[2],NULLCHARP,0);
 			if ( side_p->want.slots < 1 || side_p->want.slots > 255 ) {
-                tputs( "slots must be in range 1 to 255" );
+				tputs( "slots must be in range 1 to 255" );
 				return 1;
 			}
 		} else {
@@ -323,7 +324,7 @@ void *p;
 	} else if (stricmp(argv[1],"none") == 0) {
 		side_p->want.negotiate &= ~IPCP_N_COMPRESS;
 	} else {
-        tputs("allow tcp none\n");
+		tputs("allow tcp none\n");
 		return 1;
 	}
 	return 0;
@@ -1124,5 +1125,6 @@ struct ppp_s *ppp_p;
 
 	fsm_init(fsm_p);
 }
-#endif /* PPP */
 
+
+#endif /* PPP */

@@ -73,7 +73,11 @@ mation */
 
 /* Queue structures  */
 
-typedef  struct  q_elt {
+#ifndef __GNUC__
+/* was this supposed to accomplish something???  ++bsa */
+typedef
+#endif
+struct  q_elt {
         struct  q_elt *next;
 };
 
@@ -194,6 +198,7 @@ extern int bp_ReadingCMDFile;
 /*
  * Done serving a network.
  */
+int
 da_done_net(iface)
 struct iface *iface;
 {
@@ -501,7 +506,7 @@ int pendtime;
 			q_remove(&dr->dr_reclaimq, (struct q_elt *)da);
 			--dr->dr_rcount;
 			da->da_time = now;		/* Time tested. */
-			memcpy(da->da_hwaddr, ap->hw_addr, Arp_type[ap->hardware].hwalen);
+			memcpy(da->da_hwaddr, ap->hw_addr, (size_t)Arp_type[ap->hardware].hwalen);
 			q_enqueue(&dr->dr_usedq, (struct q_elt *)da);
 
 		} else {
@@ -611,7 +616,7 @@ int32	*ipaddr;	/* <- Address assigned to host. */
 	
 	/* If I got an address, assign it and link it in to the use list. */
 	if(status == 0){
-		memcpy(da->da_hwaddr, hwaddr, dr->dr_hwaddrlen);
+		memcpy(da->da_hwaddr, hwaddr, (size_t)dr->dr_hwaddrlen);
 		*ipaddr = da->da_addr;
 		da->da_time = time(NULL);	/* Time assigned */
 		q_enqueue(&dr->dr_usedq,(struct q_elt *)da);
@@ -686,7 +691,7 @@ struct daddr **dap;
 
 	/* Search the used queue */
         for(da = (struct daddr *) dr->dr_usedq.head; da != NULLDADDR; da = da->da_next){
-                if(memcmp(da->da_hwaddr, hwaddr, dr->dr_hwaddrlen) == 0){
+                if(memcmp(da->da_hwaddr, hwaddr, (size_t)dr->dr_hwaddrlen) == 0){
                         q_remove(&dr->dr_usedq,(struct q_elt *)da);
                         *dap = da;
                         return 0;
@@ -696,7 +701,7 @@ struct daddr **dap;
 	/* Search the relaimq queue */
         for(da = (struct daddr *) dr->dr_reclaimq.head; da != NULLDADDR; 
 		da = da->da_next){
-                if(memcmp(da->da_hwaddr, hwaddr, dr->dr_hwaddrlen) == 0){
+                if(memcmp(da->da_hwaddr, hwaddr, (size_t)dr->dr_hwaddrlen) == 0){
                         /* Here is the address.  I have to be carefull in removing it from
 			 * reclaim queue, I may be verifying this address.
                          * If I am, I have to fix up the pointers before removing this
@@ -717,7 +722,7 @@ struct daddr **dap;
 
 	/* Search the free queue */
         for(da = (struct daddr *) dr->dr_freeq.head; da != NULLDADDR; da = da->da_next){
-                if(memcmp(da->da_hwaddr, hwaddr, dr->dr_hwaddrlen) == 0){
+                if(memcmp(da->da_hwaddr, hwaddr, (size_t)dr->dr_hwaddrlen) == 0){
                         q_remove(&dr->dr_freeq,(struct q_elt *)da);
                         --dr->dr_fcount;
                         *dap = da;

@@ -7,6 +7,9 @@
 #include "netuser.h"
 #include "socket.h"
 #include "rspf.h"
+#include "ip.h"
+
+#ifdef RSPF
 
 int Rspfownmode = -1;
 static int dointerface __ARGS((int argc,char *argv[],void *p));
@@ -21,23 +24,27 @@ static int dosuspect __ARGS((int argc,char *argv[],void *p));
 static struct timer rrhtimer, rspftimer;
 
 static struct cmds Rspfcmds[] = {
-	"interface",	dointerface,	0,	0,	NULLCHAR,
-	"message",	domessage,	0,	0,	NULLCHAR,
-	"maxping",	domaxping,	0,	0,	NULLCHAR,
-	"mode",		domode,		0,	0,	NULLCHAR,
-	"rrhtimer",	dorrhtimer,	0,	0,	NULLCHAR,
-	"routes",	doroutes,	0,	0,	NULLCHAR,
-	"status",	dostatus,	0,	0,	NULLCHAR,
-	"suspecttimer",	dosuspect,	0,	0,	NULLCHAR,
-	"timer",	dotimer,	0,	0,	NULLCHAR,
+	"interface",    dointerface,    0,      0,      NULLCHAR,
+	"message",      domessage,      0,      0,      NULLCHAR,
+	"maxping",      domaxping,      0,      0,      NULLCHAR,
+	"mode",         domode,         0,      0,      NULLCHAR,
+	"rrhtimer",     dorrhtimer,     0,      0,      NULLCHAR,
+	"routes",       doroutes,       0,      0,      NULLCHAR,
+	"status",       dostatus,       0,      0,      NULLCHAR,
+	"suspecttimer", dosuspect,      0,      0,      NULLCHAR,
+	"timer",        dotimer,        0,      0,      NULLCHAR,
 	NULLCHAR
 };
 
 int
+#ifdef PROTOTYPES
+dorspf(int argc,char **argv,void *p)
+#else
 dorspf(argc,argv,p)
 int argc;
 char *argv[];
 void *p;
+#endif
 {
 	return subcmd(Rspfcmds,argc,argv,p);
 }
@@ -62,9 +69,9 @@ void *p;
 		return 0;
 	}
 	Susptimer.func = rspfsuspect; /* what to call on timeout */
-	Susptimer.arg = NULL;			/* dummy value */
+	Susptimer.arg = NULL;                   /* dummy value */
 	set_timer(&Susptimer,atol(argv[1])*1000L); /* set timer duration */
-	start_timer(&Susptimer);		/* and fire it up */
+	start_timer(&Susptimer);                /* and fire it up */
 	return 0;
 }
 
@@ -91,7 +98,7 @@ void *p;
 	rrhtimer.func = rspfevent; /* what to call on timeout */
 	rrhtimer.arg = (void *) &rrhtimer;
 	set_timer(&rrhtimer,atol(argv[1])*1000L); /* set timer duration */
-	start_timer(&rrhtimer);		/* and fire it up */
+	start_timer(&rrhtimer);         /* and fire it up */
 	return 0;
 }
 
@@ -115,7 +122,7 @@ void *p;
 	rspftimer.func = rspfevent; /* what to call on timeout */
 	rspftimer.arg = (void *) &rspftimer;
 	set_timer(&rspftimer,atol(argv[1])*1000L); /* set timer duration */
-	start_timer(&rspftimer);		/* and fire it up */
+	start_timer(&rspftimer);                /* and fire it up */
 	return 0;
 }
 
@@ -172,13 +179,13 @@ void *p;
 	else {
 		if(Rrh_message != NULLCHAR){
 			free(Rrh_message);
-			Rrh_message = NULLCHAR;	/* reset the pointer */
+			Rrh_message = NULLCHAR; /* reset the pointer */
 		}
 		if(!strlen(argv[1]))
-			return 0;		/* clearing the buffer */
+			return 0;               /* clearing the buffer */
 		Rrh_message = mallocw(strlen(argv[1])+5);/* allow for EOL */
 		strcpy(Rrh_message, argv[1]);
-		strcat(Rrh_message, INET_EOL);	/* add the EOL char */
+		strcat(Rrh_message, INET_EOL);  /* add the EOL char */
 	}
 	return 0;
 }
@@ -281,14 +288,14 @@ void *p;
     riface->next = Rspfifaces;
     if(Rspfifaces == NULLRIFACE) {
 #ifdef AUTOROUTE
-        RspfActive = 1;        /* Make sure ARP autorouting is off ! - WG7J */
-        Ax25_autoroute = 0;
+	RspfActive = 1;        /* Make sure ARP autorouting is off ! - WG7J */
+	Ax25_autoroute = 0;
 #endif
-        newproc("RSPF",2048,rspfmain,0,NULL,NULL,0);
+	newproc("RSPF",2048,rspfmain,0,NULL,NULL,0);
     }
     Rspfifaces = riface;
     bp = ambufw(1+sizeof(int32));
-    *bp->data = RSPFE_RRH;		/* Send an RRH immediately */
+    *bp->data = RSPFE_RRH;              /* Send an RRH immediately */
     memcpy(bp->data + 1,&riface,sizeof(riface));
     bp->cnt = bp->size;
     enqueue(&Rspfinq,bp);
@@ -407,3 +414,5 @@ void *p;
 	}
 	return 0;
 }
+
+#endif /*RSPF */

@@ -1,3 +1,4 @@
+#ifdef MSDOS
 /*
  *                   XSPAWN
  *                Version 1.33
@@ -589,3 +590,5 @@ char *envp[];                    /* array of pointers to environment strings */
 
     return( rc );
 }
+
+#endif /* MSDOS */

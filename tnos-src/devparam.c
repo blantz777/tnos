@@ -28,8 +28,8 @@ static struct param Parms[] = {
 	PARAM_DOWN,	"Down",
 	PARAM_UP,	"Up",
 	PARAM_BLIND,	"Blind",
-    PARAM_RETURN2,  "Return2",
     PARAM_RETURN,   "Return",
+    PARAM_RETURN2,  "Return2",
 	-1,		NULLCHAR,
 };
 	
@@ -49,7 +49,7 @@ char *s;
 
 	sp = &Parms[0];
 	while(sp->number != -1){
-		if(strnicmp(s,sp->name,len) == 0)
+		if(strnicmp(s,sp->name,(size_t)len) == 0)
 			return sp->number;
 		sp++;
 	}		

@@ -12,10 +12,6 @@
 #include "trace.h"
 #include "netuser.h"
 
-#ifdef TNOS_68K
-#define fprintf traceprintf
-#endif
-
 void
 ip_dump(fp,bpp,check)
 FILE *fp;
@@ -67,11 +63,7 @@ int check;
 		fprintf(fp," CHECKSUM ERROR (%u)",csum);
 
 	if(ip.offset != 0){
-#ifdef TNOS_68K
 		fprintf (fp, "\n");
-#else
-		putc('\n',fp);
-#endif
 		return;
 	}
 	switch(uchar(ip.protocol)){
@@ -87,6 +79,7 @@ int check;
 		fprintf(fp," prot ICMP\n");
 		icmp_dump(fp,bpp,ip.source,ip.dest,check);
 		break;
+	case ENCAP_PTCL:
 	case IP_PTCL:
 		fprintf(fp," prot IP\n");
 		ip_dump(fp,bpp,check);
@@ -108,4 +101,3 @@ int check;
 		break;
 	}
 }
-

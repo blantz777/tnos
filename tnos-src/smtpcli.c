@@ -76,14 +76,17 @@ int	UseMX = 0;			/* use MX records in domain lookup */
 static struct smtpcli *cli_session[MAXSESSIONS]; /* queue of client sessions  */
 
 static void dosmtptick __ARGS((int i,void *p1,void *p2));
+static void dosmtpkick __ARGS((int i,void *p1, void *p2));
 static void del_job __ARGS((struct smtp_job *jp));
 static void del_session __ARGS((struct smtpcli *cb));
 static int dogateway __ARGS((int argc,char *argv[],void *p));
 static int dosmtpmaxcli __ARGS((int argc,char *argv[],void *p));
 static int dotimer __ARGS((int argc,char *argv[],void *p));
 static int doquiet __ARGS((int argc,char *argv[],void *p));
+#ifdef LZW
 static int doclzw __ARGS((int argc,char *argv[],void *p));
 static int doslzw __ARGS((int argc,char *argv[],void *p));
+#endif
 static int dousemx __ARGS((int argc,char *argv[],void *p));
 static int dosmtpkill __ARGS((int argc,char *argv[],void *p));
 static int dosmtplist __ARGS((int argc,char *argv[],void *p));
@@ -293,7 +296,7 @@ void *p;
 	char status;
 	int flowsave;
 	struct stat stbuf;
-	struct tm *tminfo, *localtime();
+	struct tm *tminfo;
 	FILE *fp;
 
 	flowsave = Current->flowmode;
@@ -301,7 +304,7 @@ void *p;
 #ifdef	TABS
 	tprintf("S\tJob   Size Date  Time  Host\t\tFrom\n");
 #else
-	tprintf("S       Job   Size Date  Time  Host              From\n");
+	tprintf("S     Job    Size  Date  Time Host                 From\n");
 #endif
 	filedir(Mailqueue,0,line);
 	while(line[0] != '\0') {
@@ -388,7 +391,7 @@ void *p;
 		dur_timer(&Smtpcli_t)/1000L);
 		return 0;
 	}
-	Smtpcli_t.func = (void (*)())smtptick;/* what to call on timeout */
+	Smtpcli_t.func = (void (*)__ARGS((void*)))smtptick;/* what to call on timeout */
 	Smtpcli_t.arg = NULL;		/* dummy value */
 	set_timer(&Smtpcli_t,atol(argv[1])*1000L);	/* set timer duration */
 	start_timer(&Smtpcli_t);		/* and fire it up */
@@ -419,7 +422,7 @@ void *p;
 }
 
 
-int
+void
 smtptick(t)
 void *t;
 {
@@ -452,12 +455,14 @@ void *p1, *p2;
 	if (Smtptrace > 5)
 		printf("smtp daemon entered, target = %s\n",inet_ntoa(target));
 #endif
+#ifndef UNIX
 	if(availmem() < Memthresh){
 		/* Memory is tight, don't do anything */
 		/* Restart timer */
 		start_timer(&Smtpcli_t);
 		return;
 	}
+#endif
 	/* permit only one general purpose smtp client at a time */
 	if (!target)	{
 		if (Ssmtpcli)	{

@@ -49,7 +49,11 @@ extern int Lzwmode;
 extern int16 Lzwbits;
 
 #ifdef ANSIPROTO
+#ifdef __GNUC__
+struct usock;
+#else
 extern struct usock;		/* To please Turbo C++ */
+#endif
 #endif
 void lzwencode __ARGS((int s,char c));
 void lzwinit __ARGS((int s,int bits,int mode));

@@ -17,6 +17,17 @@
  * are initialized in config.c with all of the information necessary
  * to attach a device.
  */
+#ifdef __GNUC__
+struct iface;			/* forward declaration for gcc */
+#endif
+
+#ifdef UNIX
+#ifndef send
+/* ugly hack to avoid both libc collisions and jnos misconnections */
+#include "socket.h"
+#endif
+#endif
+
 struct iftype {
 	char *name;		/* Name of encapsulation technique */
     int (*send) __ARGS((struct mbuf *,struct iface *,int32,int,int,int,int));
@@ -43,11 +54,10 @@ struct iface {
 	int32 addr;		/* IP address */
 	int32 broadcast;	/* Broadcast address */
 	int32 netmask;		/* Network mask */
-
 	int16 mtu;		/* Maximum transmission unit size */
     int16 paclen;   /* AX.25 paclen, if applicable */
 
-	int16 flags;		/* Configuration flags */
+	int32 flags;		/* Configuration flags */
 #define DATAGRAM_MODE   0   /* Send datagrams in raw link frames */
 #define	CONNECT_MODE	1	/* Send datagrams in connected mode */
 #define IS_NR_IFACE     2   /* Activated for NET/ROM - WG7J */
@@ -61,6 +71,10 @@ struct iface {
 #define ARP_KEEPALIVE   512 /* Keep arp entries alive after timeout */
 #define LOG_AXHEARD    1024 /* Do ax.25 heard logging on this interface */
 #define LOG_IPHEARD    2048 /* Do IP heard logging on this interface */
+#define NO_AX25        4096 /* No ax.25 mbox connections on this port */
+#define BBS_ONLY       8192 /* BBS's only in mbox via this port */
+#define USERS_ONLY     16384 /* Users only on this port */
+#define SYSOP_ONLY     32768 /* Sysops only on this port */
 
     int quality;            /* Netrom interface quality */
 

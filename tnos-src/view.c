@@ -1,17 +1,23 @@
 /* Random access file viewer. PC specific */
 
 #include <stdio.h>
+#ifdef MSDOS
 #include <conio.h>
+#endif
 #include "global.h"
 #include "session.h"
 #include "tty.h"
 #include "commands.h"
 #include "socket.h"
 
+#ifdef MSDOS
 #include <dos.h>
+#endif
 
 static long lineseek __ARGS((FILE *fp,long offset,int nlines,int width));
+#ifdef notdef
 static int ctlproc __ARGS((int c));
+#endif
 void view __ARGS((int s, void *p1, void*p2));
 
 extern char NoRead[];
@@ -56,6 +62,9 @@ int s;		/* If non-zero, poll interval for a changing file */
 void *p1;	/* Open file pointer to read from */
 void *p2;	/* If non-null, name to give to session. We free it */
 {
+#ifdef UNIX
+	extern int Numrows, Numcols;
+#endif
 	struct session *sp;
 	FILE *fp;
 	char *name;
@@ -65,11 +74,16 @@ void *p2;	/* If non-null, name to give to session. We free it */
 	int cols;
 	int rows;
 	int32 polldelay = 0;
+#ifndef UNIX
 	struct text_info text_info;
 
 	gettextinfo(&text_info);
 	cols = text_info.screenwidth;
 	rows = text_info.screenheight-1;	/* Allow for status line */
+#else
+	cols = Numcols;
+	rows = Numrows;
+#endif
 
 	fp = (FILE *)p1;
 /*	if(p2 != NULL)		*/
@@ -261,7 +275,7 @@ int width;	/* Screen width (max line size) */
 	/* Keep a circular list of the last 'nlines' worth of offsets to
 	 * each line, starting with the first
 	 */
-	pointers = (int32 *)calloc(sizeof(long),nlines);
+	pointers = (int32 *)calloc(sizeof(long),(unsigned)nlines);
 	pointers[newlines++ % nlines] = offset;
 
 	/* Now count newlines up but not including the original
@@ -311,6 +325,7 @@ int width;	/* Screen width (max line size) */
 	return offset;
 }
 
+#ifdef notdef
 /* Handle special keystrokes */
 static int
 ctlproc(c)
@@ -340,3 +355,4 @@ int c;
 	return c;
 }
 
+#endif

@@ -18,10 +18,6 @@
 #include "ppp.h"
 #include "trace.h"
 
-#ifdef TNOS_68K
-#define fprintf traceprintf
-#endif
-
 #ifdef TURBOC_SWITCH_BUG
 #pragma option -G-
 #endif

@@ -7,6 +7,8 @@
 #include "timer.h"
 #include "rspf.h"
 
+#ifdef RSPF
+
 /* Convert RRH header in internal format to an mbuf in external format */
 struct mbuf *
 htonrrh(rrh,data,ph)
@@ -171,3 +173,5 @@ struct mbuf **bpp;
     linkh->adjn = (unsigned char) pullchar(bpp);
     return 0;
 }
+
+#endif /* RSPF */

@@ -1,3 +1,4 @@
+#ifdef MSDOS
 #include <dos.h>
 #include <errno.h>
 #include <alloc.h>
@@ -74,3 +75,4 @@ hmastat ()
 }
 #endif
 
+#endif /* MSDOS */

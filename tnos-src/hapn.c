@@ -1,3 +1,4 @@
+#ifdef MSDOS
 /*  Driver for HAPN-1 8273 card on PC
  *  Jon Bloom, KE3Z; adapted from KA9Q's PC-100 driver
  *  Modified Rx interrupt routine to prevent lockup
@@ -530,3 +531,5 @@ struct mbuf *bp;
 		htxint(hp);
 	return 0;
 }
+#endif /* MSDOS */
+

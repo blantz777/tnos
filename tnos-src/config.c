@@ -9,8 +9,10 @@
  /* Mods by PA0GRI */
 
 #include <stdio.h>
+#ifdef MSDOS
 #include <dos.h>
 #include <conio.h>
+#endif
 #include "global.h"
 #include "config.h"
 #include "mbuf.h"
@@ -25,7 +27,9 @@
 #endif
 #include "lapb.h"
 #include "ax25.h"
+#ifdef ETHER
 #include "enet.h"
+#endif
 #include "kiss.h"
 #include "netrom.h"
 #include "nr4.h"
@@ -36,7 +40,6 @@
 #include "icmp.h"
 #include "hardware.h"	/***/
 #include "usock.h"
-#include "cmdparse.h"
 #include "commands.h"
 #include "mailbox.h"
 #include "mailcli.h"
@@ -49,19 +52,18 @@
 #include "rspf.h"
 #include "main.h"
 #include "gps.h"
+#include "rip.h"
 
 static int dostart __ARGS((int argc,char *argv[],void *p));
 static int dostop __ARGS((int argc,char *argv[],void *p));
 #ifdef WPAGES
 extern int dooldwpages __ARGS((int argc,char *argv[],void *p));
 #endif
+extern int doftpmaxclients __ARGS((int argc,char *argv[],void *p));
 extern int dossaver __ARGS((int argc,char *argv[],void *p));
 extern int dodrive __ARGS((int argc,char *argv[],void *p));
 #ifdef XSPAWN
 extern int doxspawn __ARGS((int argc,char *argv[],void *p));
-#endif
-#ifdef ITT
-extern int donv __ARGS((int argc,char *argv[],void *p));
 #endif
 extern int doquote __ARGS((int argc,char *argv[],void *p));
 #ifdef MBFWD
@@ -87,7 +89,7 @@ extern int donews __ARGS((int argc,char *argv[],void *p));
 int news0 __ARGS((int argc,char *argv[],void *p));
 int news1 __ARGS((int argc,char *argv[],void *p));
 #endif
-#ifdef TNOS_68K
+#if defined(TNOS_68K) || defined(UNIX)
 extern void screendaemon __ARGS((int i, char *v1, void *v2));
 #endif
 
@@ -97,6 +99,7 @@ extern int doprompt __ARGS((int argc,char *argv[],void *p));
 extern int doview __ARGS((int argc,char *argv[],void *p));
 extern int dosystime __ARGS((int argc,char *argv[],void *p));
 extern int dorepeat __ARGS((int argc,char *argv[],void *p));
+static void network __ARGS((int,void *,void *));
 
 #ifdef	NNTPS
 extern int donntpcli __ARGS((int argc,char *argv[],void *p));
@@ -117,15 +120,20 @@ static void axip __ARGS((struct iface *iface,struct ax25_cb *axp,char *src,
 	char *dest,struct mbuf *bp,int mcast));
 static void axarp __ARGS((struct iface *iface,struct ax25_cb *axp,char *src,
 	char *dest,struct mbuf *bp,int mcast));
+#ifdef RARP
 static void axrarp __ARGS((struct iface *iface,struct ax25_cb *axp,char *src,
 	char *dest,struct mbuf *bp,int mcast));
+#endif
+#ifdef NETROM
 static void axnr __ARGS((struct iface *iface,struct ax25_cb *axp,char *src,
 	char *dest,struct mbuf *bp,int mcast));
+#endif
 #endif
 
 struct mbuf *Hopper;
 unsigned Nsessions = NSESSIONS;
 
+#ifndef UNIX
 /* Free memory threshold, below which things start to happen to conserve
  * memory, like garbage collection, source quenching and refusing connects
  */
@@ -135,6 +143,7 @@ int32 Memthresh = MTHRESH;
 int Nibufs = NIBUFS;		/* Number of interrupt buffers */
 unsigned Ibufsize = IBUFSIZE;	/* Size of each interrupt buffer */
 #endif
+#endif
 
 /* Transport protocols atop IP */
 struct iplink Iplink[] = {
@@ -142,6 +151,7 @@ struct iplink Iplink[] = {
 	UDP_PTCL,	udp_input,
 	ICMP_PTCL,	icmp_input,
 #ifdef ENCAP
+    ENCAP_PTCL,	ipip_recv,
     IP_PTCL,    ipip_recv,
 #endif
 #ifdef  AXIP
@@ -227,6 +237,7 @@ struct daemon Mailreaders[] = {
 #ifndef BOOTP
 int WantBootp = 0;
 
+int
 bootp_validPacket(ip,bpp)
 struct ip *ip;
 struct mbuf **bpp;
@@ -247,12 +258,13 @@ struct daemon Daemons[] = {
 	"timer",	1024,	timerproc,
 	"network",	3072,	network,
 	"keyboard",	512,	keyboard,
-#ifndef TNOS_68K
+#if !defined(TNOS_68K) && !defined(UNIX)
 	"gcollect",	512,	gcollect,
-#else
+#endif
+#if defined(TNOS_68K) || defined(UNIX)
 	"screendaemon", 512,	screendaemon,
 #endif
-	NULLCHAR,	0,	NULLVFP
+	NULLCHAR,	0,	NULLVFP((int, void *, void *))
 };
 
 struct iftype Iftypes[] = {
@@ -297,7 +309,6 @@ struct iftype Iftypes[] = {
 	NULLCHAR
 };
 
-extern int dowrite(),dowriteall(),dotest(),docopy(),dohistory();
 
 /* Command lookup and branch tables */
 struct cmds DFAR Cmds[] = {
@@ -322,6 +333,10 @@ struct cmds DFAR Cmds[] = {
 	"arp",		doarp,		0, 0, NULLCHAR,
 #endif
 #ifdef ASY
+#ifdef UNIX
+	"asyconfig",	doasyconfig,	0, 2,
+		"asyconfig <iface> <parameter>",
+#endif
 	"asystat",	doasystat,	0, 0, NULLCHAR,
 #endif
 #ifdef ATCMD
@@ -365,7 +380,7 @@ struct cmds DFAR Cmds[] = {
 #if defined(CALLCLI) || defined(SAMCALLB)
   "callserver", docallserver, 0, 0, NULLCHAR,
 #endif
-#if !defined(UNIX) && !defined(AMIGA)
+#if !defined(AMIGA)
 #ifdef ALLCMD
     "cd",       docd,       0, 0, NULLCHAR,
 #endif
@@ -377,9 +392,11 @@ struct cmds DFAR Cmds[] = {
     "chd",       docd,       0, 0, NULLCHAR,
 #endif
 	"close",	doclose,	0, 0, NULLCHAR,
-    "cls",      clrscr,      0, 0, NULLCHAR,
+    "cls",      (int (*)__ARGS((int,char**,void*)))clrscr,      0, 0, NULLCHAR,
 	"color",	docolor,	0, 3,"color <background> <foreground>",
+#ifdef ASY
 	"comm",		doasycomm,	0, 3,"comm <interface> <text-string>",
+#endif
 #if defined(ALLSESSIONS) && defined(CONVERS)
 	"conference",	doconf,		1024, 0, NULLCHAR,
 	"convers",	doconvers,	0, 0, NULLCHAR,
@@ -432,7 +449,9 @@ struct cmds DFAR Cmds[] = {
 #endif
 #ifdef ALLCMD
     "finger",   dofinger,   1024, 2, "finger name@host",
+#ifdef MSDOS
 	"fkey",		dofkey,		0, 0, NULLCHAR,
+#endif
 #ifdef MBFWD
 	"forward",	doforward,	0, 0, NULLCHAR,
 #endif
@@ -444,6 +463,7 @@ struct cmds DFAR Cmds[] = {
 #ifdef FTPTDISC
     "ftptdisc", doftptdisc, 0, 0, NULLCHAR,
 #endif
+    "ftpmaxclients", doftpmaxclients, 0, 0, NULLCHAR,
 #ifdef GPS
 	"gps",		dogps,		0, 0, NULLCHAR,
 #endif
@@ -473,10 +493,15 @@ struct cmds DFAR Cmds[] = {
     "lock",     dolock,     0, 0, NULLCHAR,
 #endif
     "log",      dolog,      0, 0, NULLCHAR,
+#ifndef AMIGA
+#ifdef ALLCMD
+    "ls",      dodir,      0, 0, NULLCHAR,
+#endif
+#endif
 #ifdef LZW
 	"lzw",      dolzw,      0, 2, "lzw <mode|bits>",
 #endif
-#if defined(ALLCMD) && !defined(ITT)
+#if defined(ALLCMD) && !defined(UNIX)
     "mail",     dobmail,    0, 0, NULLCHAR,
 #endif
 #if defined(ALLCMD) && defined(TNOS_68K)
@@ -517,9 +542,6 @@ struct cmds DFAR Cmds[] = {
 #endif
 #ifdef NRS
 	"nrstat",	donrstat,	0, 0, NULLCHAR,
-#endif
-#ifdef ITT
-	"nvram",	donv,		0, 0, NULLCHAR,
 #endif
 	"param",	doparam,	0, 2, "param <interface>",
 	"ping",		doping,		0, 2,
@@ -574,6 +596,9 @@ struct cmds DFAR Cmds[] = {
 	"rlogin",	dorlogin,	2048, 2, "rlogin <address>",
 #endif
 #ifdef ALLCMD
+    "rm",   dodelete,   0, 2, "rm <file>",
+#endif
+#ifdef ALLCMD
     "rmdir",    dormd,      0, 2, "rmdir <directory>",
 #endif
     "route",    doroute,    0, 0, NULLCHAR,
@@ -581,6 +606,9 @@ struct cmds DFAR Cmds[] = {
 	"rspf",		dorspf,		0, 0, NULLCHAR,
 #endif	/* RSPF */
 	"session",	dosession,	0, 0, NULLCHAR,
+#ifdef UNIX
+	"sessmgr",	dosessmgr,	0, 0, NULLCHAR,
+#endif
 #ifdef	SCC
 	"sccstat",	dosccstat,	0, 0, NULLCHAR,
 #endif
@@ -617,13 +645,13 @@ struct cmds DFAR Cmds[] = {
 #ifdef  TRACE
     "strace",   dostrace,   0, 0, NULLCHAR,
 #endif
+#ifdef ALLSESSIONS	/* deliberately out of order to be first */
+    "telnet",   dotelnet,   1024, 2, "telnet <address> [port]",
+#endif
 #ifdef ALLCMD
     "tail",     dotail,     0, 2, "tail <filename> [lines]",
 #endif
     "tcp",      dotcp,      0, 0, NULLCHAR,
-#ifdef ALLSESSIONS
-    "telnet",   dotelnet,   1024, 2, "telnet <address> [port]",
-#endif
 #ifdef nope
     "test",     dotest,     0, 0, NULLCHAR,
 #endif
@@ -653,7 +681,9 @@ struct cmds DFAR Cmds[] = {
 #if defined(MSDOS) && defined(ALLCMD) && (SWATCH)
     "watch",    doswatch,   0, 0, NULLCHAR,
 #endif
+#ifndef UNIX
     "watchdog", dowatchdog, 0, 0, NULLCHAR,
+#endif
 #if defined(EXPIRY) && defined(WPAGES)
     "wpages",dooldwpages, 0, 0, NULLCHAR,
 #endif
@@ -673,7 +703,7 @@ struct cmds DFAR Cmds[] = {
 	"g:",		dodrive,	0, 0, NULLCHAR,
 /* other drive can be added also.... */
 #endif
-	NULLCHAR,	NULLFP,		0, 0,
+	NULLCHAR,       NULLFP((int,char**,void*)),         0, 0,
 		"Unknown command; type \"?\" for list",
 };
 
@@ -786,16 +816,14 @@ struct cmds Attab[] = {
 	NULLCHAR,
 };
 
+#ifndef UNIX
+
 /* Functions to be called on each clock tick */
-void (*Cfunc[])() = {
+void (*Cfunc[]) __ARGS((void)) = {
 	pctick,	/* Call PC-specific stuff to keep time */
 	kbint,	/* Necessary because there's no hardware keyboard interrupt */
 #ifndef TNOS_68K
 	refiq,	/* Replenish interrupt pool */
-#endif
-#ifdef ITT
-	panictick,
-	gpstick,
 #endif
 #ifdef ASY
 	asytimer,
@@ -808,7 +836,7 @@ void (*Cfunc[])() = {
 
 #ifndef TNOS_68K
 /* Entry points for garbage collection */
-void (*Gcollect[])() = {
+void (*Gcollect[])  __ARGS((int)) = {
 	tcp_garbage,
 	ip_garbage,
 	udp_garbage,
@@ -824,87 +852,96 @@ void (*Gcollect[])() = {
 #endif
 
 /* Functions to be called at shutdown */
-void (*Shutdown[])() = {
+void (*Shutdown[]) __ARGS((void)) = {
 #ifdef SCC
 	sccstop,
 #endif
 #ifndef TNOS_68K
 	uchtimer,	/* Unlink timer handler from timer chain */
 #endif
-	NULLVFP,
+	NULLVFP((void)),
 };
+
+#endif
 
 /* Packet tracing stuff */
 #ifdef	TRACE
 #include "trace.h"
 
+/* #ifdef MONITOR
+#define NULLMONFP NULLVFP((FILE *,struct mbuf **, int, int))
+#else
+*/
+#define NULLMONFP NULLVFP((FILE *,struct mbuf **, int))
+/*#endif*/
+
 /* Protocol tracing function pointers. Matches list of class definitions
  * in pktdrvr.h.
  */
 struct trace DFAR Tracef[] = {
-	NULLFP,		ip_dump,	/* CL_NONE */
+	NULLFP((struct iface*,struct mbuf*)),	ip_dump,	/* CL_NONE */
 
 #ifdef	ETHER				/* CL_ETHERNET */
 	ether_forus,	ether_dump,
 #else
-	NULLFP,		NULLVFP,
+	NULLFP((struct iface*,struct mbuf*)),		NULLMONFP,
 #endif	/* ETHER */
 
-	NULLFP,		NULLVFP,	/* CL_PRONET_10 */
-	NULLFP,		NULLVFP,	/* CL_IEEE8025 */
-	NULLFP,		NULLVFP,	/* CL_OMNINET */
+	NULLFP((struct iface*,struct mbuf*)),		NULLMONFP,	/* CL_PRONET_10 */
+	NULLFP((struct iface*,struct mbuf*)),		NULLMONFP,	/* CL_IEEE8025 */
+	NULLFP((struct iface*,struct mbuf*)),		NULLMONFP,	/* CL_OMNINET */
 
 #ifdef	APPLETALK
 	at_forus,	at_dump,	/* CL_APPLETALK */
 #else
-	NULLFP,		NULLVFP,
+	NULLFP((struct iface*,struct mbuf*)),		NULLMONFP,
 #endif	/* APPLETALK */
 
 #ifdef VJCOMPRESS
-	NULLFP,		sl_dump,	/* CL_SERIAL_LINE */
+	NULLFP((struct iface*,struct mbuf*)),		sl_dump,	/* CL_SERIAL_LINE */
 #else
-	NULLFP,		ip_dump,	/* CL_SERIAL_LINE */
+	NULLFP((struct iface*,struct mbuf*)),		ip_dump,	/* CL_SERIAL_LINE */
 #endif
-	NULLFP,		NULLVFP,	/* CL_STARLAN */
+	NULLFP((struct iface*,struct mbuf*)),		NULLMONFP,	/* CL_STARLAN */
 
 #ifdef	ARCNET
 	arc_forus,	arc_dump,	/* CL_ARCNET */
 #else
-	NULLFP,		NULLVFP,
+	NULLFP((struct iface*,struct mbuf*)),		NULLMONFP,
 #endif	/* ARCNET */
 
 #ifdef	AX25
 	ax_forus,	ax25_dump,	/* CL_AX25 */
 #else
-	NULLFP,		NULLVFP,
+	NULLFP((struct iface*,struct mbuf*)),		NULLMONFP,
 #endif	/* AX25 */
 
 #ifdef	KISS				/* CL_KISS */
 	ki_forus,	ki_dump,
 #else
-	NULLFP,		NULLVFP,
+	NULLFP((struct iface*,struct mbuf*)),		NULLMONFP,
 #endif	/* KISS */
 
-	NULLFP,		NULLVFP,	/* CL_IEEE8023 */
-	NULLFP,		NULLVFP,	/* CL_FDDI */
-	NULLFP,		NULLVFP,	/* CL_INTERNET_X25 */
-	NULLFP,		NULLVFP,	/* CL_LANSTAR */
+	NULLFP((struct iface*,struct mbuf*)),		NULLMONFP,	/* CL_IEEE8023 */
+	NULLFP((struct iface*,struct mbuf*)),		NULLMONFP,	/* CL_FDDI */
+	NULLFP((struct iface*,struct mbuf*)),		NULLMONFP,	/* CL_INTERNET_X25 */
+	NULLFP((struct iface*,struct mbuf*)),		NULLMONFP,	/* CL_LANSTAR */
 #ifdef	SLFP
-	NULLFP,		ip_dump,	/* CL_SLFP */
+	NULLFP((struct iface*,struct mbuf*)),		ip_dump,	/* CL_SLFP */
 #else
-	NULLFP,		NULLVFP,
+	NULLFP((struct iface*,struct mbuf*)),		NULLMONFP,
 #endif	/* SLFP */
 
 #ifdef	NETROM				/* CL_NETROM */
-	NULLFP,		ip_dump,
+	NULLFP((struct iface*,struct mbuf*)),		ip_dump,
 #else
-	NULLFP,		NULLVFP,
+	NULLFP((struct iface*,struct mbuf*)),		NULLMONFP,
 #endif
 
 #ifdef PPP
-	NULLFP,		ppp_dump,	/* CL_PPP */
+	NULLFP((struct iface*,struct mbuf*)),		ppp_dump,	/* CL_PPP */
 #else
-	NULLFP,		NULLVFP,
+	NULLFP((struct iface*,struct mbuf*)),		NULLMONFP,
 #endif /* PPP */
 };
 
@@ -912,18 +949,26 @@ struct trace DFAR Tracef[] = {
 
 /* Stub for packet dump function */
 void
+#ifdef PROTOTYPES
+dump(struct iface *iface,int direction,unsigned type,struct mbuf *bp)
+#else
 dump(iface,direction,type,bp)
 struct iface *iface;
 int direction;
 unsigned type;
 struct mbuf *bp;
+#endif
 {
 }
 void
+#ifdef PROTOTYPES
+raw_dump(struct iface *iface,int direction,struct mbuf *bp)
+#else
 raw_dump(iface,direction,bp)
 struct iface *iface;
 int direction;
 struct mbuf *bp;
+#endif
 {
 }
 
@@ -1172,17 +1217,22 @@ int argc;
 char *argv[];
 void *p;
 {
-    int insave,outsave;
+    int insave,outsave, swapped = 0;
 
-    insave = Curproc->input;
-    outsave = Curproc->output;
-    Curproc->input = Cmdpp->input;
-    Curproc->output = Cmdpp->output;
+    if(Curproc->input == Command->input)	{
+	    insave = Curproc->input;
+	    outsave = Curproc->output;
+	    Curproc->input = Cmdpp->input;
+	    Curproc->output = Cmdpp->output;
+	    swapped = 1;
+    }
 
     subcmd(Startcmds,argc,argv,p);
 
-    Curproc->input = insave;
-    Curproc->output = outsave;
+    if(swapped)	{
+	    Curproc->input = insave;
+	    Curproc->output = outsave;
+    }
     return 0;
 }
 
@@ -1239,7 +1289,7 @@ void *v2;
 	int i_state;
 
 loop:
-#ifndef TNOS_68K
+#if !defined(TNOS_68K) && !defined(UNIX)
 	refiq();	/* Replenish interrupt buffer pool */
 #endif
 
@@ -1262,7 +1312,7 @@ loop:
 		phdr.iface->lastrecv = secclock();
 	}
 #ifdef TRACE
-    dump(phdr.iface,IF_TRACE_IN,phdr.type,bp);
+    dump(phdr.iface,IF_TRACE_IN,(unsigned)phdr.type,bp);
 #endif
     switch(phdr.type){
 #ifdef	KISS

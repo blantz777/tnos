@@ -6,7 +6,15 @@
 /* added "resume" and "rput" commands for interrupted file transfers
  * by iw0cnb 15 Feb 92 */
 
+ /* VIEW command added by Simon G1FHY. Mod by Paul@wolf.demon.co.uk */
 #include <stdio.h>
+#ifdef MSDOS
+#include <dir.h>
+#endif
+#ifdef UNIX
+#include <sys/types.h>
+#include <sys/stat.h>
+#endif
 #include "global.h"
 #include "config.h"
 #include "mbuf.h"
@@ -24,12 +32,16 @@
 #ifdef LZW
 #include "lzw.h"
 #endif
+#include "files.h"
+#include "config.h"
 
 #define	DIRBUF	256
 
 extern char *FTPHelp;           /* FTP Help file */
 
 #ifdef ALLSESSIONS
+static int compsub __ARGS((struct ftpcli *ftp,char *localname,char *remotename));
+static int txlate __ARGS((int argc,char *argv[],void *p,char *substr,int parm));
 static int doascii __ARGS((int argc,char *argv[],void *p));
 static int dobatch __ARGS((int argc,char *argv[],void *p));
 static int dobinary __ARGS((int argc,char *argv[],void *p));
@@ -48,6 +60,9 @@ static int dolcd  __ARGS((int argc,char *argv[],void *p));
 static int dolmkdir __ARGS((int argc,char *argv[],void *p));
 static int dolrename __ARGS((int argc,char *argv[],void *p));
 static int dolrmdir __ARGS((int argc,char *argv[],void *p));
+#ifdef LZW
+static int doftplzw __ARGS((int argc,char *argv[],void *p));
+#endif
 static int domcompare __ARGS((int argc,char *argv[],void *p));
 static int domkdir __ARGS((int argc,char *argv[],void *p));
 static int domget __ARGS((int argc,char *argv[],void *p));
@@ -57,17 +72,19 @@ static int dopwd __ARGS((int argc,char *argv[],void *p));
 static int doftphelp __ARGS((int argc,char *argv[],void *p));
 static int doquit __ARGS((int argc,char *argv[],void *p));
 static int dormdir __ARGS((int argc,char *argv[],void *p));
-static int dorename __ARGS((int argc,char *argv[],void *p));
+static int doftprename __ARGS((int argc,char *argv[],void *p));
 static int doresume __ARGS((int argc,char *argv[],void *p));
 static int dorput __ARGS((int argc,char *argv[],void *p));
 static int dotype __ARGS((int argc,char *argv[],void *p));
-static int getline __ARGS((struct session *sp,char *prompt,char *buf,int n));
+static int doftpview __ARGS((int argc,char *argv[],void *p));
+static int ftpgetline __ARGS((struct session *sp,char *prompt,char *buf,int n));
 static int getresp __ARGS((struct ftpcli *ftp,int mincode));
 static int doupdate __ARGS((int argc,char *argv[],void *p));
 static long getsub __ARGS((struct ftpcli *ftp,char *command,char *remotename,
 	char *localname));
 static long putsub __ARGS((struct ftpcli *ftp,char *remotename,char *localname,int putr));
 static void sendport __ARGS((int s,struct sockaddr_in *socket));
+static char *ftpcli_login __ARGS((struct ftpcli *ftp,char *host)); 
 
 static char Notsess[] = "Not an FTP session!\n";
 static int Ftp_type = ASCII_TYPE;
@@ -98,7 +115,7 @@ static struct cmds DFAR Ftpcmds[] = {
 	"lrmdir",       dolrmdir,       0, 2, "lrmdir <local Directory>",
 	"ls",		dols,		0, 0, NULLCHAR,
 #ifdef LZW
-	"lzw",		dolzw,		0, 0, NULLCHAR,
+	"lzw",		doftplzw,		0, 0, NULLCHAR,
 #endif
 	"mcompare",	domcompare,	0, 2, "mcompare <file> [<file> ...]",
 	"md",		domkdir,	0, 2, "md <directory>",
@@ -106,18 +123,20 @@ static struct cmds DFAR Ftpcmds[] = {
 	"mget",		domget,		0, 2, "mget <file> [<file> ...]",
 	"mkdir",	domkdir,	0, 2, "mkdir <directory>",
 	"mput",		domput,		0, 2, "mput <file> [<file> ...]",
+	"nlist",	dols,		0, 0, NULLCHAR,
 	"nlst",		dols,		0, 0, NULLCHAR,
 	"put",		doput,		0, 2, "put <localfile> <remotefile>",
 	"pwd",		dopwd,		0, 0, NULLCHAR,
 	"quit",		doquit,		0, 0, NULLCHAR,
-	"rename",	dorename,	0, 3, "rename <oldname> <newname>",
+	"rename",	doftprename,	0, 3, "rename <oldname> <newname>",
 	"resume",       doresume,       0, 2, "resume <remotefile> <localfile>",
 	"rmdir",	dormdir,	0, 2, "rmdir <directory>",
 	"rput",         dorput,         0, 2, "rput <localfile> <remotefile>",
 	"type",		dotype,		0, 0, NULLCHAR,
 	"update",	doupdate,	0, 0, NULLCHAR,
 	"verbose",	doverbose,	0, 0, NULLCHAR,
-	NULLCHAR,	NULLFP,		0, 0, NULLCHAR,
+	"view",         doftpview,         0, 2,"view <remotefile>",
+	NULLCHAR,	NULLFP((int,char**,void*)),	0, 0, NULLCHAR,
 };
 
 
@@ -144,9 +163,14 @@ void *p;
 	int resp,vsave;
 	char *buf,*bufsav,*cp,*un;
 	char prmt[40];
+#ifdef notyet
 	char l[17];
-	int control;
-	char *ftpcli_login();
+#endif
+	int control, rmt;
+#ifdef __GNUC__
+	static
+#endif
+	char *ftpcli_login __ARGS((struct ftpcli *, char *));
 	FILE *fp1 = NULLFILE;
 	struct  cur_dirs dirs;
 
@@ -201,6 +225,9 @@ void *p;
 
 	if(resp >= 400)
 		goto quit;
+#ifdef UNIX
+	if (!(un = getenv("LOGNAME")))
+#endif
 	un = getenv("USER");
 		if(un != NULLCHAR)
 			sprintf(prmt,"Enter user name (%s): ",un);
@@ -209,6 +236,7 @@ void *p;
 	/* Now process responses and commands */
 	buf = mallocw(LINELEN);
 
+	rmt = 0;
 	if(argc > 2)
 		if((fp1 = fopen(argv[2],READ_TEXT)) == NULLFILE) goto quit;
 	while(resp != -1){
@@ -219,7 +247,7 @@ void *p;
 							if(fgets(buf,LINELEN,fp1) == NULLCHAR)
 								goto quit;
 						} else
-							getline(sp,prmt,buf,LINELEN);
+							ftpgetline(sp,prmt,buf,LINELEN);
 						/* Send the command only if the user response
 						 * was non-null
 						 */
@@ -248,7 +276,7 @@ void *p;
 								goto quit;
 						} else	{
 							sp->ttystate.echo = 0;
-							getline(sp,"Password: ",buf,LINELEN);
+							ftpgetline(sp,"Password: ",buf,LINELEN);
 							tprintf("\n");
 							/* Turn echo back on */
 							sp->ttystate.echo = 1;
@@ -287,7 +315,7 @@ void *p;
 #ifdef notyet
 			case 399:	/* Encrypted password login */
 					if(ftp.password == NULLCHAR)	{
-						getline(sp,"Key ? --> ",buf,LINELEN);
+						ftpgetline(sp,"Key ? --> ",buf,LINELEN);
 						/* Send the command only if the user response
 						 * was non-null
 						 */
@@ -329,7 +357,7 @@ void *p;
 						if(fgets(buf,LINELEN,fp1) == NULLCHAR)
 							goto quit;
 					} else
-						getline(sp,"ftp> ",buf,LINELEN);
+						ftpgetline(sp,"ftp> ",buf,LINELEN);
 
 					/* Copy because cmdparse modifies the original */
 					bufsav = strdup(buf);
@@ -447,13 +475,15 @@ void *p;
 	usprintf(ftp->control,"QUIT\n");
 	getresp(ftp,200);	/* Get the closing message */
 	getresp(ftp,200);	/* Wait for the server to close */
+	/* prevent spurious retry caused by "error" return */
+	ftp->state = EXITING_STATE;
 	return -1;
 }
 
 #ifdef LZW
 /* Toggle LZW compressed streams mode on */
 static int
-dolzw(argc,argv,p)
+doftplzw(argc,argv,p)
 int argc;
 char *argv[];
 void *p;
@@ -482,7 +512,7 @@ int retval;
 
 /* Rename remote file */
 static int
-dorename(argc,argv,p)
+doftprename(argc,argv,p)
 int argc;
 char *argv[];
 void *p;
@@ -720,6 +750,28 @@ void *p;
 	return 0;
 }
 
+/* View added to jnos1.08 by Simon G1FHY _ mod by Paul@wolf.demon.co.uk */
+/* Start view transfer. Syntax: view <remote name> */
+static int
+doftpview(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+    char *remotename;
+	register struct ftpcli  *ftp;
+
+    ftp = (struct ftpcli *)p;
+	if(ftp == NULLFTP){
+		tprintf(Notsess);
+		return 1;
+	}
+	remotename = argv[1];
+
+    getsub(ftp,"RETR",remotename,NULLCHAR);
+	return 0;
+}
+
 /* Start receive transfer. Syntax: get <remote name> [<local name>] */
 static int
 doget(argc,argv,p)
@@ -755,7 +807,10 @@ void *p;
 	register struct ftpcli *ftp;
 	FILE *files, *filel;
 	char tmpname[80];
-	char *buf, *local, *c;
+	char *buf, *local;
+#ifdef MSDOS
+	char *c;
+#endif
 	int i, inlist;
 	long r;
 
@@ -1048,14 +1103,13 @@ struct ftpcli *ftp;
 char *localname;
 char *remotename;
 {
-	char *mode,*cp;
+	char *mode = NULLCHAR,*cp;
 	FILE *fp;
 	int control;
 	int resp,i;
 	int typewait = 0;
 	char remhash[16];
 	char lochash[16];
-	char *file;
 
 	control = ftp->control;
 
@@ -1149,6 +1203,9 @@ char *command,*remotename,*localname;
 		return -1;
 	control = ftp->control;
 	savmode = ftp->type;
+#ifdef __GNUC__
+	mode = 0;		/* semi-spurious warning */
+#endif
 
 	switch(ftp->type){
 	case IMAGE_TYPE:
@@ -1257,9 +1314,9 @@ char *command,*remotename,*localname;
 	if(strcmp(command,"RSME") == 0){
 		if((starting = getsize(fp)) == -1)
 			starting = 0L;
-		usprintf(control,"%lu %lu\n",starting,checksum(fp,starting));
+		usprintf(control,"%lu %lu\n",starting,checksum(fp,(long)starting));
 		usflush(control);
-		fseek(fp,starting,SEEK_SET);
+		fseek(fp,(long)starting,SEEK_SET);
 	}
 	total = recvfile(fp,ftp->data,ftp->type,(ftp->verbose >= V_HASH) ? ftp->verbose : 0);
 	/* Immediately close the data connection; some servers (e.g., TOPS-10)
@@ -1343,7 +1400,10 @@ void *p;
 {
 	register struct ftpcli *ftp;
 	FILE *files;
-	int i, j;
+	int i;
+#if 0
+	int j;
+#endif
 	char tmpname[80];	
 	char *buf, *file;
 
@@ -1362,9 +1422,11 @@ void *p;
          * a lcd command to change dir !
          */
         file = pathname(ftp->curdirs->dir,argv[i]);
+#if 0		/* was #ifdef MSDOS */
         /* Shift everything back one byte, pathname returns with a leading '/'! */
         for(j=1;j<=strlen(file);j++)
             file[j-1] = file[j];
+#endif
         getdir(file,0,files);
         free(file);
     }
@@ -1538,7 +1600,7 @@ int putr;       /* Flag: 0 if standard put, 1 if put with resume, if 2 append */
 		starting=atol(line);
 		check = (unsigned long)atol(strchr(line,' '));
 		free(line);
-		local_check = checksum(fp,starting);
+		local_check = checksum(fp,(long)starting);
 		if(ftp->verbose >= V_HASH)
 			tprintf("Remote checksum: %lu - Local checksum: %lu - Offset: %lu\n",check,local_check,starting);
 		check -= local_check;
@@ -1680,7 +1742,7 @@ int mincode;	/* Keep reading until at least this code comes back */
 
 /* Issue a prompt and read a line from the user */
 static int
-getline(sp,prompt,buf,n)
+ftpgetline(sp,prompt,buf,n)
 struct session *sp;
 char *prompt;
 char *buf;
@@ -1691,7 +1753,7 @@ int n;
 		tprintf(prompt);
 
 	usflush(sp->output);
-	return recvline(sp->input,buf,n);
+	return recvline(sp->input,buf,(unsigned)n);
 }
 
 /* Attempt to log in the user whose name is in ftp->username and password
@@ -1702,7 +1764,7 @@ ftpcli_login(ftp,host)
 struct ftpcli *ftp;
 char *host; {
 
-	char buf[80],*cp,*cp1;
+	char buf[80],*cp = NULLCHAR,*cp1;
 	FILE *fp;
 
 	extern char *Hostfile;	/* List of user names and permissions */
@@ -1774,7 +1836,6 @@ void *p;
 {
 	register struct ftpcli *ftp;
 	char ** margv;
-	char path[128],*q;
 
 	margv=(char **)callocw(2,sizeof(char*));
 
@@ -1812,7 +1873,11 @@ void *p;
 	}
 /*	undosify(argv[1]);	done in make_fname	*/
 	buf=strdup(make_fname(ftp->curdirs->dir,argv[1]));
+#ifdef UNIX
+	if (mkdir(buf, 0777) == -1)
+#else
 	if (mkdir(buf) == -1)
+#endif
 		tprintf("Can't make %s: %s\n",buf,sys_errlist[errno]);
 	else
 		tprintf("Directory %s Created\n",buf);

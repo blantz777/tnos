@@ -7,16 +7,16 @@
  * Mods by SM6RPZ
  * 1992-05-28 - Added interface to arp_lookup() and arp_add().
  * 1992-07-07 - Added arp_timeout(). This function now works according to the
- *		last page in RFC826. When an ARP entry times out we will first
- *		try an ARP reply before deleting the entry.
+ *              last page in RFC826. When an ARP entry times out we will first
+ *              try an ARP reply before deleting the entry.
  * 1992-07-08 - We will update the ARP table and create new entries each time
- *		we hear an ARP request message on the channel. By doing so we
- *		will gain knowledge of other stations hardware addresses
- *		whithout sending a lot of ARP requests. If we are running RSPF,
- *		it will be informed about these "findings".
+ *              we hear an ARP request message on the channel. By doing so we
+ *              will gain knowledge of other stations hardware addresses
+ *              whithout sending a lot of ARP requests. If we are running RSPF,
+ *              it will be informed about these "findings".
  * 1992-07-11 - Datagrams to be sent while awaiting an resolution will be put
- *		on a queue. The length of this queue in datagrams is defined
- *		in arp.h (ARP_QUEUE).
+ *              on a queue. The length of this queue in datagrams is defined
+ *              in arp.h (ARP_QUEUE).
  *
  * 1992-10-27 The above 3 behaviours are now configurable via additional
  *      arp subcommands - WG7J
@@ -28,7 +28,9 @@
 #include "mbuf.h"
 #include "timer.h"
 #include "iface.h"
+#ifdef MSDOS
 #include "enet.h"
+#endif
 #include "ax25.h"
 #include "icmp.h"
 #include "ip.h"
@@ -53,10 +55,10 @@ struct arp_stat Arp_stat;
  */
 char *
 res_arp(iface,hardware,target,bp)
-struct iface *iface;	/* Pointer to interface block */
-int16 hardware;		/* Hardware type */
-int32 target;		/* Target IP address */
-struct mbuf *bp;	/* IP datagram to be queued if unresolved */
+struct iface *iface;    /* Pointer to interface block */
+int16 hardware;         /* Hardware type */
+int32 target;           /* Target IP address */
+struct mbuf *bp;        /* IP datagram to be queued if unresolved */
 {
 	register struct arp_tab *arp;
 	struct ip ip;
@@ -64,22 +66,22 @@ struct mbuf *bp;	/* IP datagram to be queued if unresolved */
     if((arp = arp_lookup(hardware,target,iface)) != NULLARP && arp->state == ARP_VALID)
 		return arp->hw_addr;
 	if(arp != NULLARP){
-        if(len_q(arp->pending) > Maxarpq) {
+	if(len_q(arp->pending) > Maxarpq) {
 			/* Earlier packets are already pending, kick
- 			 * this one back as a source quench
+			 * this one back as a source quench
 			 */
 			ntohip(&ip,&bp);
 			icmp_output(&ip,bp,ICMP_QUENCH,0,NULL);
 			free_p(bp);
 		} else
-            enqueue(&arp->pending,bp);
+	    enqueue(&arp->pending,bp);
 	} else {
 		/* Create an entry and put the datagram on the
 		 * queue pending an answer
 		 */
-        arp = arp_add(target,hardware,NULLCHAR,0,iface);
+	arp = arp_add(target,hardware,NULLCHAR,0,iface);
 		enqueue(&arp->pending,bp);
-        arp_output(iface,hardware,target,NULLCHAR);
+	arp_output(iface,hardware,target,NULLCHAR);
 	}
 	return NULLCHAR;
 }
@@ -103,7 +105,7 @@ struct mbuf *bp;
 	int i;
 	
 	Arp_stat.recv++;
-	if(ntoharp(&arp,&bp) == -1)	/* Convert into host format */
+	if(ntoharp(&arp,&bp) == -1)     /* Convert into host format */
 		return;
 	if(arp.hardware >= NHWTYPES){
 		/* Unknown hardware type, ignore */
@@ -116,12 +118,13 @@ struct mbuf *bp;
 		Arp_stat.badtype++;
 		return;
 	}
-	if(uchar(arp.hwalen) > MAXHWALEN || uchar(arp.pralen) != sizeof(int32)){
+	if((int16)uchar(arp.hwalen) > MAXHWALEN || uchar(arp.pralen) != sizeof(int32)){
 		/* Incorrect protocol addr length (different hw addr lengths
 		 * are OK since AX.25 addresses can be of variable length)
 		 */
 		Arp_stat.badlen++;
 		return;
+	  
 	}
 	if(arp.sprotaddr == 0L || arp.tprotaddr == 0L){
 		/* We are going to dead-end references for [0.0.0.0], since
@@ -130,7 +133,7 @@ struct mbuf *bp;
 		Arp_stat.badaddr++;
 		return;
 	}
-	if(memcmp(arp.shwaddr,at->bdcst,at->hwalen) == 0){
+	if(memcmp(arp.shwaddr,at->bdcst,(size_t)at->hwalen) == 0){
 		/* This guy is trying to say he's got the broadcast address! */
 		Arp_stat.badaddr++;
 		return;
@@ -141,29 +144,29 @@ struct mbuf *bp;
      * the ARP traffic a little. -- sm6rpz
      */
     if(((ap = arp_lookup(arp.hardware,arp.sprotaddr,iface)) != NULLARP
-        && dur_timer(&ap->timer) != 0)
+	&& dur_timer(&ap->timer) != 0)
        || ( (iface->flags & ARP_EAVESDROP) &&
-            ap == NULLARP && arp.opcode != REVARP_REQUEST)
+	    ap == NULLARP && arp.opcode != REVARP_REQUEST)
       ) {
 	ap = arp_add(arp.sprotaddr,arp.hardware,arp.shwaddr,0,iface);
     }
 	/* See if we're the address they're looking for */
 	if(ismyaddr(arp.tprotaddr) != NULLIF){
-        if(ap == NULLARP)   /* Only if not already in the table */
-            arp_add(arp.sprotaddr,arp.hardware,arp.shwaddr,0,iface);
+	if(ap == NULLARP)   /* Only if not already in the table */
+	    arp_add(arp.sprotaddr,arp.hardware,arp.shwaddr,0,iface);
 
 		if(arp.opcode == ARP_REQUEST){
-            /* Swap sender's and target's (us) hardware and protocol
+	    /* Swap sender's and target's (us) hardware and protocol
 			 * fields, and send the packet back as a reply
 			 */
-			memcpy(arp.thwaddr,arp.shwaddr,(int16)uchar(arp.hwalen));
+			memcpy(arp.thwaddr,arp.shwaddr,(size_t)uchar(arp.hwalen));
 			/* Mark the end of the sender's AX.25 address
 			 * in case he didn't
 			 */
 			if(arp.hardware == ARP_AX25)
 				arp.thwaddr[uchar(arp.hwalen)-1] |= E;
 
-			memcpy(arp.shwaddr,iface->hwaddr,at->hwalen);
+			memcpy(arp.shwaddr,iface->hwaddr,(size_t)at->hwalen);
 			arp.tprotaddr = arp.sprotaddr;
 			arp.sprotaddr = iface->addr;
 			arp.opcode = ARP_REPLY;
@@ -177,16 +180,16 @@ struct mbuf *bp;
 				(*iface->output)(iface,arp.thwaddr,
 				 iface->hwaddr,at->arptype,bp);
 			Arp_stat.inreq++;
-#ifdef	RSPF
+#ifdef  RSPF
 			/* Do an RSPF upcall */
 			rspfarpupcall(arp.tprotaddr,arp.hardware,NULLIF);
-#endif	/* RSPF*/
+#endif  /* RSPF*/
 		} else {
 			Arp_stat.replies++;
-#ifdef	RSPF
+#ifdef  RSPF
 			/* Do an RSPF upcall */
 			rspfarpupcall(arp.sprotaddr,arp.hardware,iface);
-#endif	/* RSPF*/
+#endif  /* RSPF*/
 		}
 	} else if(arp.opcode == ARP_REQUEST
      && (ap = arp_lookup(arp.hardware,arp.tprotaddr,iface)) != NULLARP
@@ -194,8 +197,8 @@ struct mbuf *bp;
 		/* Otherwise, respond if the guy he's looking for is
 		 * published in our table.
 		 */
-		memcpy(arp.thwaddr,arp.shwaddr,(int16)uchar(arp.hwalen));
-		memcpy(arp.shwaddr,ap->hw_addr,at->hwalen);
+		memcpy(arp.thwaddr,arp.shwaddr,(size_t)uchar(arp.hwalen));
+		memcpy(arp.shwaddr,ap->hw_addr,(size_t)at->hwalen);
 		arp.tprotaddr = arp.sprotaddr;
 		arp.sprotaddr = ap->ip_addr;
 		arp.opcode = ARP_REPLY;
@@ -211,10 +214,10 @@ struct mbuf *bp;
 	} else if(arp.opcode == REVARP_REQUEST){
 		for(i=0;i<HASHMOD;i++)
 			for(ap = Arp_tab[i];ap != NULLARP;ap = ap->next)
-				if(memcmp(ap->hw_addr,arp.thwaddr,at->hwalen) == 0)
+				if(memcmp(ap->hw_addr,arp.thwaddr,(size_t)at->hwalen) == 0)
 					goto found;
-	found:	if(ap != NULLARP && ap->pub){
-			memcpy(arp.shwaddr,iface->hwaddr,at->hwalen);
+	found:  if(ap != NULLARP && ap->pub){
+			memcpy(arp.shwaddr,iface->hwaddr,(size_t)at->hwalen);
 			arp.tprotaddr = ap->ip_addr;
 			arp.sprotaddr = iface->addr;
 			arp.opcode = REVARP_REPLY;
@@ -233,10 +236,10 @@ struct mbuf *bp;
 /* Add an IP-addr / hardware-addr pair to the ARP table */
 struct arp_tab *
 arp_add(ipaddr,hardware,hw_addr,pub,iface)
-int32 ipaddr;		/* IP address, host order */
-int16 hardware;		/* Hardware type */
-char *hw_addr;		/* Hardware address, if known; NULLCHAR otherwise */
-int pub;		/* Publish this entry? */
+int32 ipaddr;           /* IP address, host order */
+int16 hardware;         /* Hardware type */
+char *hw_addr;          /* Hardware address, if known; NULLCHAR otherwise */
+int pub;                /* Publish this entry? */
 struct iface *iface;
 {
 	struct mbuf *bp;
@@ -245,18 +248,18 @@ struct iface *iface;
 	unsigned hashval;
 
 	if(hardware >=NHWTYPES)
-		return NULLARP;	/* Invalid hardware type */
+		return NULLARP; /* Invalid hardware type */
 	at = &Arp_type[hardware];
 
     if((ap = arp_lookup(hardware,ipaddr,iface)) == NULLARP){
 		/* New entry */
 		ap = (struct arp_tab *)callocw(1,sizeof(struct arp_tab));
-		ap->hw_addr = mallocw(at->hwalen);
-        ap->timer.func = arp_timeout;
+		ap->hw_addr = mallocw((unsigned)at->hwalen);
+	ap->timer.func = arp_timeout;
 		ap->timer.arg = ap;
 		ap->hardware = hardware;
 		ap->ip_addr = ipaddr;
-        ap->iface = iface;
+	ap->iface = iface;
 
 		/* Put on head of hash chain */
 		hashval = hash_ip(ipaddr);
@@ -275,7 +278,7 @@ struct iface *iface;
 		/* Response has come in, update entry and run through queue */
 		ap->state = ARP_VALID;
 		set_timer(&ap->timer,ARPLIFE*1000L);
-		memcpy(ap->hw_addr,hw_addr,at->hwalen);
+		memcpy(ap->hw_addr,hw_addr,(size_t)at->hwalen);
 		ap->pub = pub;
 		while((bp = dequeue(&ap->pending)) != NULLBUF)
 			ip_route(NULLIF,bp,0);
@@ -294,7 +297,7 @@ void *p;
 	ap = (struct arp_tab *)p;
 	if(ap == NULLARP)
 		return;
-	stop_timer(&ap->timer);	/* Shouldn't be necessary */
+	stop_timer(&ap->timer); /* Shouldn't be necessary */
 	if(ap->next != NULLARP)
 		ap->next->prev = ap->prev;
 	if(ap->prev != NULLARP)
@@ -316,8 +319,8 @@ struct iface *iface;
 	register struct arp_tab *ap;
 
 	for(ap = Arp_tab[hash_ip(ipaddr)]; ap != NULLARP; ap = ap->next){
-        if(ap->ip_addr == ipaddr && ap->hardware == hardware \
-            && ap->iface == iface)
+	if(ap->ip_addr == ipaddr && ap->hardware == hardware \
+	    && ap->iface == iface)
 			break;
 	}
 	return ap;
@@ -335,7 +338,7 @@ char *hw_addr;
 	struct arp_type *at;
 
 	at = &Arp_type[hardware];
-	if(iface->output == NULLFP)
+	if(iface->output == NULLFP((struct iface*,char*,char*,int16,struct mbuf*)))
 		return;
 	
 	arp.hardware = hardware;
@@ -343,16 +346,28 @@ char *hw_addr;
 	arp.hwalen = at->hwalen;
 	arp.pralen = sizeof(int32);
 	arp.opcode = ARP_REQUEST;
-	memcpy(arp.shwaddr,iface->hwaddr,at->hwalen);
+#if 1
+	memcpy(arp.shwaddr,iface->ipcall,(size_t)at->hwalen);
+#else
+	memcpy(arp.shwaddr,iface->hwaddr,(size_t)at->hwalen);
+#endif
 	arp.sprotaddr = iface->addr;
-	memset(arp.thwaddr,0,at->hwalen);
+	memset(arp.thwaddr,0,(size_t)at->hwalen);
 	arp.tprotaddr = target;
 	if((bp = htonarp(&arp)) == NULLBUF)
 		return;
     if(hw_addr == NULLCHAR)
+#if 1
+		(*iface->output)(iface,at->bdcst,iface->ipcall,at->arptype,bp);
+#else
 		(*iface->output)(iface,at->bdcst,iface->hwaddr,at->arptype,bp);
+#endif
 	else
-        (*iface->output)(iface,hw_addr,iface->hwaddr,at->arptype,bp);
+#if 1
+	(*iface->output)(iface,hw_addr,iface->ipcall,at->arptype,bp);
+#else
+	(*iface->output)(iface,hw_addr,iface->hwaddr,at->arptype,bp);
+#endif
     Arp_stat.outreq++;
 }
 
@@ -371,23 +386,23 @@ void *p;
     struct arp_tab *ap = (struct arp_tab *)p;
     
     if(ap == NULLARP)
-        return;
+	return;
     stop_timer(&ap->timer);
     /* Check to see if the timer is set to ARPLIFE or pendtime. Set_timer()
      * adds at least one tick so we must do a little more flexible check.
      */
     if( (ap->iface->flags & ARP_KEEPALIVE) &&
-        (dur_timer(&ap->timer) >= ARPLIFE * 1000L)) {
-        at = &Arp_type[ap->hardware];
-        set_timer(&ap->timer,at->pendtime * 1000L);
-        /* timer functions should NEVER call blocked allocs ! - WG7J */
-        if((hwaddr = mallocw(at->hwalen)) != 0) {
-            memcpy(hwaddr,ap->hw_addr,at->hwalen);
-            arp_output(ap->iface,ap->hardware,ap->ip_addr,hwaddr);
-            free(hwaddr);           /* clean up */
-        }
-        start_timer(&ap->timer);
+	(dur_timer(&ap->timer) >= ARPLIFE * 1000L)) {
+	at = &Arp_type[ap->hardware];
+	set_timer(&ap->timer,at->pendtime * 1000L);
+	/* timer functions should NEVER call blocked allocs ! - WG7J */
+	if((hwaddr = (char *)mallocw((unsigned)at->hwalen))!=NULLCHAR) {
+	    memcpy(hwaddr,ap->hw_addr,(size_t)at->hwalen);
+	    arp_output(ap->iface,ap->hardware,ap->ip_addr,hwaddr);
+	    free(hwaddr);           /* clean up */
+	}
+	start_timer(&ap->timer);
     } else
-        arp_drop(ap);
+	arp_drop(ap);
 }
 

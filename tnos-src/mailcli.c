@@ -255,10 +255,12 @@ void *p;
 	fullname = domainsuffix(argv[1]);
 	for (np = Mailservers; np != NULLMAIL; np = np->next) {
 		if(strnicmp(np->hostname,fullname,strlen(fullname)) == 0) {
+#ifndef UNIX
 			if(availmem() - np->reader->stksize < Memthresh){
 				tprintf("insufficient memory\n");
 				return 1;
 			}
+#endif
 			/* If the timer is not running, the timeout function
 			 * has already been called, and we don't want to call
 			 * it again.
@@ -288,6 +290,8 @@ void *tp;
 	time_t t;
 	int now;
 
+#ifndef UNIX
+
 	if(availmem() - np->reader->stksize < Memthresh){
 		/* Memory is tight, don't do anything */
 		if (Mailtrace >= 2)
@@ -296,6 +300,7 @@ void *tp;
 		start_timer(&np->timer);
 		return;
 	}
+#endif
 
 	time(&t);
 	ltm = localtime(&t);

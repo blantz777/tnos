@@ -13,9 +13,16 @@
 #define	WONT		252
 #define	DO		253
 #define	DONT		254
-#define CLEARSCREEN     250
+#define CLEARSCREEN     247
 #define CLEARSPLIT      249
-#define COMPRESSED	248
+#define COMPRESSED      248
+#define	SB		250
+#define	SE		240
+
+#define TN_LINEMODE 34
+
+#define	TS_IS		0
+#define	TS_SEND		1
 
 /* Telnet options */
 #define	TN_TRANSMIT_BINARY	0
@@ -51,3 +58,4 @@ void answer __ARGS((struct telnet *tn,int r1,int r2));
 void ttylhandle __ARGS((int s,void *unused,void *p));
 
 #endif	/* _TELNET_H */
+

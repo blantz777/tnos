@@ -1,24 +1,39 @@
-// make executable with the command:
-//        bcc -ms buildctl.c \borlandc\lib\wildargs.obj
+/* make executable with the command:
+   DOS:
+        bcc -ms buildctl.c \borlandc\lib\wildargs.obj
+   LINUX:
+	gcc buildctl.c -o buildctl
+*/
+
 
 #include <stdio.h>
 #include <string.h>
+#include <ctype.h>
+#ifdef MSDOS
 #include <dir.h>
 #include <dos.h>
 #include <io.h>
+#else
+#define stricmp strcasecmp
+#endif
 #define NULLFILE (FILE *) 0
 #define NULLCHAR (char *) 0
 #define	BM_READ		2
 
+#ifdef MSDOS
 char *dirname = ".";
+#else
+char *dirname = "/nos";
+#endif
 
+typedef short int int16;
 
 /* a mailbox entry */
 struct let {
 	long	start;
 	long	size;
 	long	bid;
-	int	status;
+	int16	status;
 };
 
 
@@ -30,12 +45,12 @@ char *name;
 char buf[100], *cp;
 FILE *fp;
 
-	sprintf (buf, "%s/SPOOL/areas.sys", dirname);
+	sprintf (buf, "%s/spool/areas.sys", dirname);
 	if((fp = fopen(buf,"r")) == NULLFILE)
 		return 0;
 	while(fgets(buf,sizeof(buf),fp) != NULLCHAR) 	{
 		/* The first word on each line is all that matters */
-		if(isalnum(buf[0])) 	{ // skip comments
+		if(isalnum(buf[0])) 	{ /* skip comments */
 		        if((cp = strchr(buf,' ')) != NULLCHAR)
 				*cp = '\0';
 		        /*There could still be a tab before the space ! -WG7J */
@@ -73,13 +88,13 @@ long last, start, size;
 	if (!cp)
 		cp = strrchr (str, '\\');
 	if (!cp)	{
-		sprintf (buf2, "%s/SPOOL/MAIL", dirname);
-		sprintf (buf, "%s/CONTROL/%s", buf2, str);
+		sprintf (buf2, "%s/spool/mail", dirname);
+		sprintf (buf, "%s/control/%s", buf2, str);
 		cp = str;
 	} else	{
 		*cp++ = 0;			
 		strcpy (buf2, str);
-		sprintf (buf, "%s/CONTROL/%s", str, cp);
+		sprintf (buf, "%s/control/%s", str, cp);
 	}
 	if (strstr (buf, ".TXT") || strstr (buf, ".txt"))
 		strcpy (&buf[strlen(buf) - 3], "ctl");
@@ -96,7 +111,7 @@ long last, start, size;
 		strcat (buf, cp);
 	}
 #endif
-	if (!strstr (buf, ".TXT") && !strstr (buf, ".txt"))
+	if (!strstr (buf, ".txt") && !strstr (buf, ".txt"))
 		strcat (buf, ".txt");
 	if ((fp = fopen (buf, "rt")) == NULLFILE)	{
 		printf ("Can't open file '%s'\n", buf);
@@ -111,7 +126,11 @@ long last, start, size;
 	lines = 0;
 	while(fgets(buf,sizeof(buf),fp) != NULLCHAR){
 		if (!strncmp(buf, "From ", 5))	{
+#ifdef MSDOS
 			size = last - start - lines; 
+#else
+			size = last - start; 
+#endif
 			if (size)	{
 				fwrite (&start, sizeof(long), 1, cfp);
 				fwrite (&size, sizeof(long), 1, cfp);
@@ -151,7 +170,11 @@ long last, start, size;
 		last = ftell (fp);
 	}
 	fclose(fp);
+#ifdef MSDOS
 	size = last - start - lines; 
+#else
+	size = last - start; 
+#endif
 	fwrite (&start, sizeof(long), 1, cfp);
 	fwrite (&size, sizeof(long), 1, cfp);
 	fwrite (&msgid, sizeof(long), 1, cfp);
@@ -159,6 +182,7 @@ long last, start, size;
 	fclose(cfp);
 }
 
+#ifdef MSDOS
 int
 newertime (txt, ctl)
 struct ftime *txt, *ctl;
@@ -180,6 +204,7 @@ int same = 0;
 		retval = 1;
 	return (retval);
 }
+#endif
 
 
 void
@@ -188,36 +213,56 @@ int argc;
 char *argv[];
 {
 int k = 1, doit, doall = 0;
+#ifdef MSDOS
 char buf[128], *cp;
 struct ffblk ff;
+struct ftime txt, ctl;
 FILE *fp;
 long size;
-struct ftime txt, ctl;
+#endif
 
 	if (argc == 1)
+#ifdef MSDOS
 		doall = 1;
 	if ((argc > 1) && ((argv[1][0] == '-') || (argv[1][0] == '/')))	{
+#else
+	{
+		fprintf (stderr, "usage: buildctl [-ddirname] <file> [<file> ...]\n");
+		exit (1);
+	}
+	if (argv[1][0] == '-')	{
+#endif
 		switch (tolower (argv[1][1]))	{
 			case 'd':	if (argv[1][2])		{
 						dirname = &argv[1][2];
 						k = 2;
 						if (argc == 2)
+#ifdef MSDOS
 							doall = 1;
+#else
+						{
+							fprintf (stderr, "usage: buildctl [-ddirname] <file> [<file> ...]\n");
+							exit (1);
+						}
+#endif
 						break;
 					}
-					// else fall through
+					/* else fall through */
 			default:	printf ("usage: buildctl [-ddirname] [mailfile]\n");
-					exit (0);
+					exit (1);
 		}
 	}
+#ifdef MSDOS
 	if (!doall)		{
+#endif
 		for ( ; k < argc; k++)
 			rebuild_one (argv[k]);
+#ifdef MSDOS
 	} else	{
-		sprintf(buf,"%s/SPOOL/MAIL/*.txt", dirname);
+		sprintf(buf,"%s/spool/mail/*.txt", dirname);
 		if (findfirst(buf, &ff, 0) == 0) {
 			do {
-				sprintf (buf, "%s/SPOOL/MAIL/%s", dirname, ff.ff_name);
+				sprintf (buf, "%s/spool/mail/%s", dirname, ff.ff_name);
 				if ((fp = fopen (buf, "r")) == NULL)
 					continue;
 				getftime (fileno (fp), &txt);
@@ -228,7 +273,7 @@ struct ftime txt, ctl;
 					remove (buf);
 					continue;
 				}
-				sprintf (buf, "%s/SPOOL/MAIL/CONTROL/%s", dirname, ff.ff_name);
+				sprintf (buf, "%s/spool/mail/control/%s", dirname, ff.ff_name);
 				cp = &buf[strlen(buf) - 3];
 				strcpy (cp, "ctl");
 				doit = 1;
@@ -245,18 +290,20 @@ struct ftime txt, ctl;
 			printf ("Couldn't find any mail files...\nThis command (without the -d option) must be executed from your\nTNOS root directory\n");
 
 		/* now we remove any ctl files that do not have coresponding txt files */
-		sprintf(buf,"%s/SPOOL/MAIL/CONTROL/*.ctl", dirname);
+		sprintf(buf,"%s/spool/mail/control/*.ctl", dirname);
 		if (findfirst(buf, &ff, 0) == 0) {
 			do {
-				sprintf (buf, "%s/SPOOL/MAIL/%s", dirname, ff.ff_name);
+				sprintf (buf, "%s/spool/mail/%s", dirname, ff.ff_name);
 				cp = &buf[strlen(buf) - 3];
 				strcpy (cp, "txt");
 				if (access (buf, 0) != NULL)	{
-					sprintf(buf,"%s/SPOOL/MAIL/CONTROL/%s", dirname, ff.ff_name);
+					sprintf(buf,"%s/spool/mail/control/%s", dirname, ff.ff_name);
 					remove (buf);
 				}
 			} while (findnext(&ff) == 0);
 		}
 
 	}
+#endif	/* MSDOS */
 }
+

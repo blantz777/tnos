@@ -45,17 +45,5 @@ struct pop_scb {
 
 #define NULLSCB		(struct pop_scb *)0
 
-/* Response messages */
-
-static char	count_rsp[]    = "#%d messages in this folder\n",
-		error_rsp[]    = "- ERROR: %s\n",
-		greeting_msg[] = "+ POP2 %s\n",
-/*		length_rsp[]   = "=%ld bytes in this message\n", */
-		length_rsp[]   = "=%ld characters in Message #%d\n",
-        msg_line[]     = "%s\n",
-		no_mail_rsp[]  = "+ No mail, sorry\n",
-		no_more_rsp[]  = "=%d No more messages in this folder\n",
-		signoff_msg[]  = "+ Bye, thanks for calling\n";
-
 /* ------------------------ end of header file ---------------------------- */
 

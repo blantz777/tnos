@@ -1,15 +1,17 @@
 /* "Dumb terminal" session command for serial lines
  * Copyright 1991 Phil Karn, KA9Q
  *
- *	Feb '91	Bill Simpson
- *		rlsd control and improved dialer
+ *      Feb '91 Bill Simpson
+ *              rlsd control and improved dialer
  */
 /* mods by PA0GRI */
 #include "global.h"
 #include "mbuf.h"
 #include "proc.h"
 #include "iface.h"
-#ifndef	UNIX
+#ifdef UNIX
+#include "unixasy.h"
+#else
 #include "i8250.h"
 #endif
 #include "asy.h"
@@ -41,7 +43,7 @@ void *p;
 		return 0;
 
     if((ifp = if_lookup(argv[1])) == NULLIF){
-        tprintf(Badinterface,argv[1]);
+	tprintf(Badinterface,argv[1]);
 		return 1;
 	}
 	if( ifp->dev >= ASY_MAX || Asy[ifp->dev].iface != ifp ){
@@ -55,7 +57,7 @@ void *p;
 
 	/* Allocate a session descriptor */
 	if((sp = newsession(argv[1],TIP,0)) == NULLSESSION){
-        tputs(TooManySessions);
+	tputs(TooManySessions);
 		return 1;
 	}
 
@@ -115,9 +117,13 @@ void *n1,*n2;
 #else
 		if(c == '\l')
 #endif
-			c = '\r';		/* NL => CR */
+			c = '\r';               /* NL => CR */
 		bp = pushdown(NULLBUF,1);
+#if 1
 		bp->data[0] = c;
+#else
+		bp->data[0] = (c & 0x7f);
+#endif
 		asy_send(dev,bp);
 		Asy[dev].iface->lastsent = secclock();
 	}

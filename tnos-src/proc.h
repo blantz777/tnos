@@ -15,6 +15,10 @@
 #include "timer.h"
 #endif
 
+#ifdef __GNUC__
+struct session;			/* forward declaration */
+#endif
+
 #define	OUTBUFSIZE	512	/* Size to be malloc'ed for outbuf */
 
 /* Kernel process control block */
@@ -30,6 +34,9 @@ struct proc {
 #define	READY	0
 #define	WAITING	1
 #define	SUSPEND	2
+#ifdef __STDC__
+	volatile
+#endif
 	void *event;		/* Wait event */
 	int16 *stack;		/* Process stack */
 	unsigned stksize;	/* Size of same */
@@ -43,6 +50,9 @@ struct proc {
 	void *parg1;		/* Copy of parg1 */
 	void *parg2;		/* Copy of parg2 */
 	int freeargs;		/* Free args on termination if set */
+#ifdef UNIX
+	struct session *session; /* for session manager - sigh */
+#endif
 };
 #define NULLPROC (struct proc *)0
 extern struct proc *Waittab[];	/* Head of wait list */
@@ -50,6 +60,11 @@ extern struct proc *Rdytab;	/* Head of ready list */
 extern struct proc *Curproc;	/* Currently running process */
 extern struct proc *Susptab;	/* Suspended processes */
 extern int Stkchk;		/* Stack checking flag */
+
+#ifdef UNIX
+#define psignal j_psignal
+int j_psignal __ARGS((volatile void *event,int n));
+#endif
 
 /* In  kernel.c: */
 void alert __ARGS((struct proc *pp,int val));
@@ -60,15 +75,17 @@ struct proc *mainproc __ARGS((char *name));
 struct proc *newproc __ARGS((char *name,unsigned int stksize,
 	void (*pc) __ARGS((int,void *,void *)),
 	int iarg,void *parg1,void *parg2,int freeargs));
-int psignal __ARGS((void *event,int n));
-int pwait __ARGS((void *event));
+#ifndef UNIX
+int psignal __ARGS((volatile void *event,int n));
+#endif
+int pwait __ARGS((volatile void *event));
 void resume __ARGS((struct proc *pp));
 void suspend __ARGS((struct proc *pp));
 
 /* In ksubr.c: */
 void chkstk __ARGS((void));
 void kinit __ARGS((void));
-unsigned phash __ARGS((void *event));
+unsigned phash __ARGS((volatile void *event));
 void psetup __ARGS((struct proc *pp,int iarg,void *parg1,void *parg2,
 	void  __ARGS(((*pc) __ARGS((int,void *,void *)) )) ));
 #ifdef	AMIGA
@@ -82,4 +99,4 @@ void init_psetup __ARGS((struct proc *pp));
 #define	NULLPAT		0xdead
 
 #endif	/* _PROC_H */
-
+

@@ -7,8 +7,10 @@
 #include "global.h"
 #endif
 
+#ifndef UNIX
 extern unsigned Ibufsize;	/* Size of interrupt buffers to allocate */
 extern int Nibufs;		/* Number of interrupt buffers to allocate */
+#endif
 
 /* Basic message buffer structure */
 struct mbuf {
@@ -17,7 +19,7 @@ struct mbuf {
 	int16 size;		/* Size of associated data buffer */
 	int refcnt;		/* Reference count */
 	struct mbuf *dup;	/* Pointer to duplicated mbuf */
-	unsigned char *data;		/* Active working pointers */
+	unsigned char *data;	/* Active working pointers */
 	int16 cnt;
 };
 #define	NULLBUF	(struct mbuf *)0
@@ -60,9 +62,11 @@ int32 get32 __ARGS((char *cp));
 char *put16 __ARGS((char *cp,int16 x));
 char *put32 __ARGS((char *cp,int32 x));
 
+#ifndef UNIX
 void iqclear __ARGS((void));
 void iqstat __ARGS((void));
 void refiq __ARGS((void));
+#endif
 void mbuf_crunch __ARGS((struct mbuf **bpp));
 
 #define AUDIT(bp)       audit(bp,__FILE__,__LINE__)

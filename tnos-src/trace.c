@@ -33,24 +33,24 @@ extern struct session *Command;
 extern int Nokeys;
 #endif
 
-#ifdef TNOS_68K
-#define fprintf traceprintf
-#endif
-
 extern int Tracesession;
 extern struct session *Trace;
 
 #ifdef MONITOR
 int Trace_compact_header = 0;
-static char *kissname __ARGS((struct iface *ifp,struct mbuf *bp,int type));
+static char *kissname __ARGS((struct iface *ifp,struct mbuf *bp,unsigned type));
 
 #include "slip.h"
 
 static char *
+#ifdef PROTOTYPES
+kissname(struct iface *ifp, struct mbuf *bp, unsigned type)
+#else
 kissname(ifp, bp, type)
-struct iface *ifp;
-struct mbuf *bp;
-int type;
+    struct iface *ifp;
+    struct mbuf *bp;
+    unsigned type;
+#endif
 {
     int port;
 
@@ -72,7 +72,7 @@ void *p;
 {
     if(Trace == NULLSESSION)	{
 	if (argc > 1)
-	        tputs ("Session tracing not available!\x07\n");
+	        tputs ("Session tracing not available!\007\n");
         argc = 0; /* No session setup, so don't allow turning it on ! */
     }
     return setbool(&Tracesession,"Trace to session",argc,argv);
@@ -123,6 +123,11 @@ struct mbuf *bp;
     if(ifp == NULL || (ifp->trace & direction) == 0)
         return; /* Nothing to trace */
 
+#ifdef UNIX
+	/* need to check if the traced-to session is a "blocking" session */
+	if (sm_blocked(Tracesession? Trace: Command))
+	    return;
+#else
     if(Tracesession) {
         /* Disable trace if this is not Trace-sessions,
          * or when shelled out, and not tracing to file */
@@ -141,6 +146,7 @@ struct mbuf *bp;
 #endif
             return; /* Nothing to trace */
     }
+#endif
 
     time(&timer);
     cp = ctime(&timer);
@@ -149,7 +155,7 @@ struct mbuf *bp;
     switch(direction){
 	case IF_TRACE_IN:
 		if((ifp->trace & IF_TRACE_NOBC)
-		 && (Tracef[type].addrtest != NULLFP)
+		 && (Tracef[type].addrtest != NULLFP((struct iface*,struct mbuf*)))
 		 && (*Tracef[type].addrtest)(ifp,bp) == 0)
 			return;		/* broadcasts are suppressed */
 #ifdef MONITOR
@@ -176,7 +182,7 @@ struct mbuf *bp;
 	if(type < NCLASS)
 		func = Tracef[type].tracef;
 	else
-		func = NULLVFP;
+		func = NULLVFP((FILE *,struct mbuf**,int));
 
 	dup_p(&tbp,bp,0,size);
 	if(tbp == NULLBUF){
@@ -186,7 +192,7 @@ struct mbuf *bp;
 #ifdef MONITOR
 	Trace_compact_header = ((ifp->trace&IF_TRACE_PLAIN) == IF_TRACE_PLAIN);
 #endif
-	if(func != NULLVFP)
+	if(func != NULLVFP((FILE*,struct mbuf**,int)))
 		(*func)(ifp->trfp,&tbp,1);
 #ifdef MONITOR
 	if ((ifp->trace & IF_TRACE_PLAIN) == IF_TRACE_PLAIN)
@@ -244,7 +250,9 @@ register struct mbuf **bpp;
 		return;
 
 	address = 0;
+#if 0
 	pullup(bpp, buf, 1);	/* remove first zero byte */
+#endif
 	while((n = pullup(bpp,buf,sizeof(buf))) != 0){
 		fmtline(fp,address,buf,n);
 		address += n;
@@ -266,11 +274,7 @@ register struct mbuf **bpp;
 	while((c = PULLCHAR(bpp)) != -1){
 		if((tot % 64) == 0)
 			fprintf(fp,"%04x  ",tot);
-#ifdef TNOS_68K
 		fprintf (fp, "%c", isprint(uchar(c)) ? c : '.');
-#else
-		putc(isprint(uchar(c)) ? c : '.',fp);
-#endif
 		if((++tot % 64) == 0)
 			fprintf(fp,"\n");
 	}
@@ -305,12 +309,8 @@ int16 len;
 		*cptr++ = isprint(uchar(c)) ? c : '.';
 	}
 	*cptr++ = '\n';
-#ifdef TNOS_68K
 	*cptr = 0;
 	fprintf (fp, line);
-#else
-	fwrite(line,1,(unsigned)(cptr-line),fp);
-#endif
 }
 /* Convert byte to two ascii-hex characters */
 static void

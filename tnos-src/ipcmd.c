@@ -18,11 +18,23 @@
 #include "rspf.h"
 #include "domain.h"
 #include "pktdrvr.h"
+#include "socket.h"
+#ifdef POOLED
+#include "pool.h"
+#endif
 
 int32 Ip_addr;
+#ifdef __GNUC__
 int Route_Sort=1;
+#else
+extern int Route_Sort=1;
+#endif
 
 static int doadd __ARGS((int argc,char *argv[],void *p));
+#ifdef ENCAP
+static int doencap __ARGS((int argc,char *argv[],void *p));
+int Encapnew = 0;
+#endif
 #ifdef  IPACCESS
 static int doaccess __ARGS((int argc,char *argv[],void *p));
 #endif
@@ -44,6 +56,9 @@ static struct cmds DFAR Ipcmds[] = {
 	"access",       doaccess,       0,      0, NULLCHAR,
 #endif
 	"address",      doipaddr,       0,      0, NULLCHAR,
+#ifdef ENCAP
+	"encapnew",	doencap,	0,	0, NULLCHAR,
+#endif
     "heard",        doipheard,      0,      0, NULLCHAR,
     "hport",        doiphport,      0,      0, NULLCHAR,
     "hsize",        doiphsize,      0,      0, NULLCHAR,
@@ -74,6 +89,20 @@ static struct cmds Rtcmds[] = {
 
 	NULLCHAR,
 };
+
+
+#ifdef ENCAP
+int
+doencap(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+    return setbool(&Encapnew,"Encapsulation using packet type 4",argc,argv);
+}
+
+#endif
+
 
 int
 doip(argc,argv,p)
@@ -153,7 +182,7 @@ void *p;
 	} else {
 		if((strcmp(argv[1],"deny") == 0) 
 		|| (strcmp(argv[1],"delete") == 0)){
-			state = -1;
+			state = (int16) -1;
 		} else {
 			tprintf(" Format: ip access <permit|deny|delete> <proto> <src addr>[/<bits>] <dest addr>[/<bits>] <if name> [low [high]]\n");
 			return 1;
@@ -326,7 +355,7 @@ int argc;
 char *argv[];
 void *p;
 {
-	register int i,j,k,l,m,bits,numflg,flow_tmp;
+	register int i,j,k,bits,flow_tmp;
 	register struct route *rp;
 	char *temp,temp2[80];
 
@@ -350,14 +379,14 @@ void *p;
 
 	if (j){
 	
-	  temp=mallocw(j*80);
+	  temp=mallocw((unsigned)j*80);
 
 	  for(bits=31,k=0;bits>=0;bits--)
 		for(i=0;i<HASHMOD;i++)
 			for(rp = Routes[bits][i];rp != NULLROUTE;rp = rp->next,k+=80)
 				dumproute(rp,&temp[k]);
 	  
-	  if (Route_Sort) qsort(temp,(size_t)j,80,strcmp);              
+	  if (Route_Sort) qsort(temp,(size_t)j,80,(int (*)__FARGS((const void*,const void*))) strcmp);
 	
 	  for (i=0,k=4;i<j;i++,k+=80) {
 	      tprintf("%s",&temp[k]);
@@ -372,7 +401,7 @@ void *p;
 	}
 	if(R_default.iface != NULLIF){
 		dumproute(&R_default,temp2);
-		tprintf("%s\n",temp2);
+		tprintf("%s\n",&temp2[4]);
 	 }
 	Current->flowmode = flow_tmp;
 	return 0;
@@ -384,39 +413,38 @@ dumproute(rp,temp)
 register struct route *rp;
 char *temp;
 {
-	char *cp;
-    unsigned int a=0;
-	char *name;                      
+char *cp;
+unsigned int a=4;
+char *name;                      
 
-    if(rp->target != 0) {
-        if(DTranslate && (name = resolve_a(rp->target,!DVerbose)) != NULLCHAR) {
-            a+=4;
-            strcpy(temp,name);
-            free(name);
-	    } else {    
-            cp = inet_ntobos(rp->target);
-            a=sprintf(temp,"%4s",cp);
-	    }
-	    cp = inet_ntoa(rp->target);
+	if(rp->target != 0) {
+		if(DTranslate && (name = resolve_a(rp->target,!DVerbose)) != NULLCHAR) {
+			strcpy(temp,name);
+			free(name);
+		} else {    
+			cp = inet_ntobos(rp->target);
+			a=sprintf(temp,"%4s",cp);
+		}
+		cp = inet_ntoa(rp->target);
 	} else {
+		strcpy(temp,"default");    /* Don't really matter, but avoid unknown value */
 		cp = "default";
 	}
-    a+=sprintf(&temp[a],"%-16.16s ",cp);
+	a+=sprintf(&temp[a],"%-16.16s ",cp);
 	a+=sprintf(&temp[a],"%-4u",rp->bits);
-    a+=sprintf(&temp[a],"%-9.9s ",rp->iface->name);
+	a+=sprintf(&temp[a],"%-9.9s ",rp->iface->name);
 	if(rp->gateway != 0)
 		cp = inet_ntoa(rp->gateway);
 	else
 		cp = "";
-    a+=sprintf(&temp[a],"%-16.16s ",cp);
-    a+=sprintf(&temp[a],"%-6lu ",rp->metric);
+	a+=sprintf(&temp[a],"%-16.16s ",cp);
+	a+=sprintf(&temp[a],"%-6lu ",rp->metric);
 	a+=sprintf(&temp[a],"%c ",(rp->flags & RTPRIVATE) ? 'P' : ' ');
-	if(rp->timer.state == TIMER_STOP){
-		if(rp->timer.duration == 1) a+=sprintf(&temp[a],"rspf   ");
-		else a+=sprintf(&temp[a],"man    ");
-	} else {
+	if(rp->timer.state == TIMER_STOP)	{
+		if(rp->timer.duration == 1) 	a+=sprintf(&temp[a],"rspf   ");
+		else 				a+=sprintf(&temp[a],"man    ");
+	} else
 		a+=sprintf(&temp[a],"%-7lu",read_timer(&rp->timer) / 1000L);
-	}
 	sprintf(&temp[a],"%lu",rp->uses);
 }
 
@@ -674,7 +702,7 @@ void *p;
     if(tputs("Tcp/Ip systems heard:\nAddress                Port       Since       Pkts\n") == EOF)
         return EOF;
     for(iph=Iph;iph;iph=iph->next) {
-        if(tprintf("%-22s %-8s %12s %5d\n",inet_ntoa(iph->addr),iph->iface->name,
+        if(tprintf("%-22s %-8s %12s %5ld\n",inet_ntoa(iph->addr),iph->iface->name,
             tformat(secclock() - iph->time),iph->count) == EOF)
             return EOF;
     }
@@ -718,6 +746,10 @@ int32 addr;
     return NULLIPH;
 }
 
+#ifdef POOLED
+struct mempool iph_pool = {NULLPOOLBLK, NULLPOOLBLK, 0, sizeof(struct iph), 50};
+#endif
+
 /* Create a new entry in the source database */
 /* If there are too many entries, override the oldest one - WG7J */
 static struct iph *
@@ -735,7 +767,11 @@ int32 addr;
         last->next = NULLIPH;
     } else {    /* create a new entry */
         numdb++;
+#ifdef POOLED
+        iph = (struct iph *)pool_alloc(&iph_pool);
+#else
         iph = (struct iph *)callocw(1,sizeof(struct iph));
+#endif
     }
     iph->addr = addr;
     iph->next = Iph;

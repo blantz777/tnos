@@ -19,7 +19,9 @@
 
 #define	MD5BLOCK	64	/* Preferred MD5 block size */
 
-void
+static void hashit __ARGS((int hash,long total, long *hmark));
+
+static void
 hashit (hash, total, hmark)
 int hash;
 long total, *hmark;
@@ -50,7 +52,7 @@ int hash;	/* Print hash marks every BLKSIZE bytes */
 register int c;
 register long total = 0;
 long hmark = 0;
-int oldf;
+int oldf = 0;
 struct usock *up;
 register struct mbuf *bp;
 

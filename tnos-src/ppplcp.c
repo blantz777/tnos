@@ -28,7 +28,7 @@ static struct lcp_value_s lcp_default = {
 	FALSE,		/* no need to negotiate defaults */
 
 	LCP_MRU_DEFAULT,
-	LCP_ACCM_DEFAULT,
+	(int32)LCP_ACCM_DEFAULT,
 	0,		/* no authentication */
 	0,		/* no encryption */
 	0L,		/* no magic number */
@@ -227,7 +227,7 @@ void *p;
 			"Allow ACCM", --argc, &argv[1] );
 	} else {
 		side_p->want.accm = strtoul(argv[1], NULLCHARP, 0);
-		if ( side_p->want.accm != LCP_ACCM_DEFAULT )
+		if ( side_p->want.accm != (int32)LCP_ACCM_DEFAULT )
 			side_p->want.negotiate |= LCP_N_ACCM;
 		else
 			side_p->want.negotiate &= ~LCP_N_ACCM;
@@ -300,7 +300,7 @@ void *p;
 	int result = 0;
 
 	if (argc < 2) {
-		tprintf("%d\n",side_p->want.magic_number);
+		tprintf("%ld\n",side_p->want.magic_number);
 	} else if (stricmp(argv[1],"allow") == 0) {
 		return bit16cmd(&(side_p->will_negotiate),LCP_N_MAGIC,
 			"Allow Magic Number", --argc, &argv[1] );

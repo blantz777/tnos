@@ -7,6 +7,7 @@
 #include <time.h>
 #ifdef UNIX
 #include <sys/types.h>
+#include <fcntl.h>
 #endif
 #if	defined(__STDC__) || defined(__TURBOC__)
 #include <stdarg.h>
@@ -31,7 +32,11 @@
 #include "bm.h"
 #include "domain.h"
 #include "session.h"
+#include "files.h"
 #include "mailfor.h"
+#ifdef DELEGATE
+#include "delegate.h"
+#endif
 #ifdef  NNTPS
 #include "nntp.h"
 #endif
@@ -45,6 +50,9 @@ char *Months[12] = { "Jan","Feb","Mar","Apr","May","Jun",
 char *host_or_wpage_exp __ARGS((char *to,int hier,int exphome));
 extern char *wpage_exp __ARGS((char *to,int hier,int exphome));
 extern FILE *fopennew __ARGS((char *fname, char *mode));
+extern void wpageAdd __ARGS((char *entry, int bbs, int updateit));
+extern int isgroup __ARGS((char *group));
+extern int BBSlookup __ARGS((char *bbs));
 struct list *expandalias __ARGS((struct list **head,char *user,char *orig));
 static int  getmsgtxt __ARGS((struct smtpsv *mp));
 static struct smtpsv *mail_create __ARGS((void));
@@ -54,7 +62,7 @@ static int router_queue __ARGS((FILE *data,char *from,struct list *to));
 static void smtplog __ARGS((char *fmt,...));
 static void smtpserv __ARGS((int s,void *unused,void *p));
 int mailuser __ARGS((FILE *data,char *from,char *to,char *origto));
-extern int msgidcheckg __ARGS((char *string));
+extern int msgidcheck __ARGS((char *string));
 extern int rdaemon __ARGS((FILE *data,char *from,char *to,char *msg,char msgtype, int mode));
 #ifdef RMAIL
 extern int rmail __ARGS((FILE *fp, char *from));
@@ -62,8 +70,21 @@ extern int rmail __ARGS((FILE *fp, char *from));
 #ifdef REQSVR
 extern int reqsvr __ARGS((FILE *fp, char *from));
 #endif
+#ifdef TUTOR
+extern int proxy __ARGS((FILE *fp,char *from));
+#endif
 extern FILE *subdir_fopen __ARGS((char *name, char *mode));
 extern char *nntp_name_expansion __ARGS((char *name));
+void statusCtl __ARGS((char *who, char *extension,struct let *info,int entry, int readit));
+void updateCtl __ARGS((char *who,struct let *info));
+int makeBBSbid __ARGS((char *bid, char *line,int ours));
+void updateFwd __ARGS((char *who, char *area,long bid));
+int isanIPhost __ARGS((char *str));
+static struct list *expandgroup __ARGS((struct list **head,char *user, char *orig));
+#ifdef TRANSLATE
+char *translate __ARGS((register char *searchfor, int *didwe));
+#endif
+
 
 /* Command table */
 static char *commands[] = {
@@ -107,7 +128,9 @@ static char Help[] = "214-Commands:\n214-HELO NOOP MAIL QUIT RCPT HELP DATA RSET
 #endif
 static char Enter[] = "354 Enter mail, end with .\n";
 static char DupBidMsg[] = "550 Duplicate BID found in Message-Id line\n";
+#if 0
 static char Lowmem[] = "421 System overloaded, try again later\n";
+#endif
 static char Ioerr[] = "452 Temp file write error\n";
 static char Badcmd[] = "500 Command unrecognized\n";
 static char Syntax[] = "501 Syntax error\n";
@@ -250,8 +273,15 @@ loop:	pwait (NULL);
 			(void) usprintf(mp->s,Syntax);
 			break;
 		}
+#ifdef TRANSLATE
+		cp = translate (cp, &mp->translated);
+#endif
 		free(mp->from);
+#ifdef TRANSLATE
+		mp->from = cp;
+#else
 		mp->from = strdup(cp);
+#endif
 		(void) usprintf(mp->s,Ok);
 		break;
 	case QUIT_CMD:
@@ -472,6 +502,16 @@ int foundbid = 0;
 		if (!strncmp(p,"From ",5))
 			(void) putc('>',mp->data);
  		/* Append to data file */
+#ifdef TRANSLATE
+	if (mp->translated && !strnicmp(p, Hdrs[FROM], 6))
+		sprintf (p, "%s%s", Hdrs[FROM], mp->from);
+#endif
+
+#ifdef MSDOS
+	/* change suggested by "Erik Olson" <erik@marge.phys.washington.edu> */
+	while ((cp = strchr(p,CTLZ))!=NULL) /* Change control-Z's to \n */
+            *cp='\n';
+#endif
 		if(fprintf(mp->data,"%s\n",p) < 0)	{
 			(void) usprintf(mp->s,Ioerr);
 			return 1;
@@ -528,6 +568,7 @@ register struct smtpsv *mp;
 		return;
 	free(mp->system);
 	free(mp->from);
+	free(mp->bid);
 	if(mp->data != NULLFILE)
 		fclose(mp->data);
 	del_list(mp->to);
@@ -547,7 +588,7 @@ register FILE *fp;
 char mailbox[100];
 int oldstatus;
 
-	sprintf(mailbox,"%s/CONTROL/%s.%s",Mailspool,who, extension);
+	sprintf(mailbox,"%s/control/%s.%s",Mailspool,who, extension);
 	if((fp = subdir_fopen(mailbox,(readit) ? READ_BINARY : UPDATE_TEXT)) != NULLFILE){
 		fseek (fp, (long) ((entry - 1) * sizeof (struct let)), 0);
 		if (readit)
@@ -574,7 +615,7 @@ register FILE *fp;
 char mailbox[100];
 
 	pwait (NULL);
-	sprintf(mailbox,"%s/CONTROL/%s.ctl",Mailspool,who);
+	sprintf(mailbox,"%s/control/%s.ctl",Mailspool,who);
 	if((fp = subdir_fopen(mailbox,APPEND_BINARY)) != NULLFILE){
 		fwrite (info, sizeof(struct let), 1, fp);
 		fclose(fp);
@@ -594,6 +635,7 @@ char mailbox[100];
 
 	pwait (NULL);
 	sprintf(mailbox,"%s/%s.fwd",Mailspool,who);
+	strlwr (mailbox);
 	if((fp = fopen(mailbox,APPEND_TEXT)) != NULLFILE)	{
 		fprintf (fp, " %s %-ld\n", area, bid);
 		fclose(fp);
@@ -612,14 +654,20 @@ char *from;
 struct list *tolist;
 {
 struct list *ap, *dlist = NULLLIST;
-FILE *fp, *out;
+FILE *fp;
+#if 0
+FILE *out;
+#endif
 char	mailbox[50], *cp, *host, *qhost;
 char forwardto[32];
 char origaddressee[40];
-int	c, fail = 0, lines, k;
+#if 0
+int	c;
+#endif
+int fail = 0, lines, k;
 time_t	t;
 extern int Smtpquiet;
-int lastWasCR, wasForwarded;
+int lastWasCR = 0, wasForwarded;
 #ifdef USERLOG
 long msgid;
 int nextisBID;
@@ -627,6 +675,7 @@ int nextisBID;
 char *realnm, *realarea;
 int index;
 int Holdit = 0, firstIDline;
+int skipped = 0;
 
 	struct let lt;
 	long startedat, endedat;
@@ -636,7 +685,8 @@ int Holdit = 0, firstIDline;
 
 	do {
 		qhost = NULLCHAR;
-		for(ap = tolist;ap != NULLLIST;ap = ap->next)
+		for(ap = tolist;ap != NULLLIST;ap = ap->next)	{
+			pwait (NULL);
 			if (ap->type == DOMAIN){
 				if ((host = strrchr(ap->val,'@')) != NULLCHAR)
 					host++;
@@ -649,12 +699,14 @@ int Holdit = 0, firstIDline;
 					addlist(&dlist,ap->val,0, ap->val);
 				}
 			}
+		}
 		if(qhost != NULLCHAR){
 			rewind(data);
 			queuejob(data,qhost,dlist,from);
 			del_list(dlist);
 			dlist = NULLLIST;
 		}
+		pwait (NULL);
 	} while(qhost != NULLCHAR);
 
 #ifdef	NNTPS
@@ -668,6 +720,8 @@ int Holdit = 0, firstIDline;
 
 	index = 0;
 	for(ap = tolist;ap != NULLLIST;ap = ap->next,index++){
+		skipped = 0;
+		pwait (NULL);
 		if(ap->type != LOCAL){
 			ap->type = DOMAIN;
 			continue;
@@ -690,30 +744,50 @@ int Holdit = 0, firstIDline;
 			if (reqsvr (data, from))
 				continue;	/* if handled by reqsvr() */
 		}
+		pwait (NULL);
 #endif
+#ifdef TUTOR
+		/* If Proxy server, then call it */
+		if (!stricmp (ap->val, "proxy"))		{
+			if (proxy (data, from))
+				continue;	/* if handled by reqsvr() */
+		}
+#endif
+		pwait (NULL);
+
+#ifdef DELEGATE
+		/* See if the local BBS user has forwarding delegation enabled */
+		if (!delegate (data, from, ap->val))	{
+			skipped = 1;
+			continue;	/* if handled by delegate() */
+		}
+#endif
+		pwait (NULL);
 		/* strip off host name of LOCAL addresses */
 		if ((cp = strchr(ap->val,'@')) != NULLCHAR)
 			*cp = '\0';
 
 		rewind(data);
-        /* replace '\' and '.' with '/',
-         * this allows mailing into subdirs of spool/mail - WG7J
-         */
-        cp = ap->val;
-        while((cp=strchr(cp,'.')) != NULLCHAR)
-            *cp++ = '/';
-        cp = ap->val;
-        while((cp=strchr(cp,'\\')) != NULLCHAR)
-            *cp++ = '/';
+		/* replace '\' and '.' with '/',
+		 * this allows mailing into subdirs of spool/mail - WG7J
+		 */
+		cp = ap->val;
+		while((cp=strchr(cp,'.')) != NULLCHAR)
+			*cp++ = '/';
+		cp = ap->val;
+		while((cp=strchr(cp,'\\')) != NULLCHAR)
+			*cp++ = '/';
 
-        /* truncate long user names */
-/*        if (strlen(ap->val) > MBOXLEN)
-             ap->val[MBOXLEN] = '\0';
- */
+#if 0
+		/* truncate long user names */
+		if (strlen(ap->val) > MBOXLEN)
+			ap->val[MBOXLEN] = '\0';
+#endif
 
 		if ((realarea = rewrite_address (ap->orig)) == NULLCHAR)
 			realarea = strdup (ap->val);
 
+		pwait (NULL);
 		/* if mail file is busy save it in our smtp queue
 		 * and let the smtp daemon try later.
 		 */
@@ -727,6 +801,7 @@ int Holdit = 0, firstIDline;
 			char buf[LINELEN];
 			int tocnt = 0;
 			int chkwpages = 1;
+			pwait (NULL);
 			sprintf(mailbox,"%s/%s",Mailspool,realarea);
 			nntp_name_expansion (mailbox);
 			strcat(mailbox,".txt");
@@ -803,6 +878,7 @@ int Holdit = 0, firstIDline;
 						}
 					} else
 						fputs(buf, fp);
+					pwait (NULL);
 #ifdef USERLOG
 					if (!firstIDline && nextisBID && (cp=strstr(buf,"AA")) != NULLCHAR) {
 						/*what follows is the message-number*/
@@ -851,6 +927,7 @@ int Holdit = 0, firstIDline;
 						break;
 					}
 					fputc('\n', fp);
+					pwait (NULL);
 				}
 				while(fgets(buf,sizeof(buf),data) != NULLCHAR)	{
 					pwait (NULL);
@@ -876,24 +953,39 @@ int Holdit = 0, firstIDline;
 				fclose(fp);
 
 #ifdef USERLOG
+#ifdef MSDOS
 			lt.size = (endedat - startedat - lines - 1);
+#else
+			lt.size = (endedat - startedat);
+#endif
 			lt.status = ((isarea (realarea) && MbHolding && !wasForwarded) || Holdit) ? BM_ONHOLD : 0;
 			lt.start = startedat;
 			lt.bid = msgid;
 			updateCtl (realarea, &lt);
 #endif
+			pwait (NULL);
 			if (msgid)
 				for (k = 0; k < Numfwds; k++)
-					if ((!forwardto[k]) && AREAlookup (realarea, k))
+					if ((!forwardto[k]) && AREAlookup (realarea, k))	{
 						updateFwd (MyFwds[k], realarea, lt.bid);
+						pwait (NULL);
+					}
 
 /* If we use tprintf here, instead of printf, flowcontrol
  * in the command screen is used; if the system is unattended for
  * more then 24 messages coming in, it will lock up mail delivery.
  * Make sure this only goes to the command screen - WG7J
  */
+#ifdef DELEGATE
+			if (!skipped)
+#endif
+#ifdef UNIX
+/* true, but we defeat that when using the trace interface anyway.  KF8NH */
+		tcmdprintf("New mail for %s from <%s>%c\n",ap->val,from,(Smtpquiet? ' ': '\007'));
+#else
                 	if(Current->output == Command->output)
 	                    printf("New mail for %s from <%s>%c\n",realarea,from, Smtpquiet ? ' ' : '\007');
+#endif
 			if(host != NULLCHAR){
 				rewind(data); /* Send return receipt */
 				mdaemon(data,host,NULLLIST,0);
@@ -904,7 +996,11 @@ int Holdit = 0, firstIDline;
 			(void) rmlock(Mailspool,realarea);
 			if (fail)
 				break;
+#ifdef DELEGATE
+			if (!skipped)
+#endif
 			smtplog("deliver: To: %s From: %s Size: %ld",realarea,from, lt.size);
+			pwait (NULL);
 			free (realarea);
 		}
 	}
@@ -922,7 +1018,7 @@ long *t;
 	register struct tm *ltm;
 	static char tz[4];
 	static char str[40];
-	char *p, *getenv();
+	char *p;
 	/* Read the system time */
 	ltm = localtime(t);
 
@@ -1070,7 +1166,7 @@ char *from;
 	while((cnt = fread(buf, 1, LINELEN, dfile)) > 0)	{
 		totalcnt += cnt;
 		pwait (NULL);
-		if(fwrite(buf, 1, cnt, fp) != cnt)
+		if(fwrite(buf, 1, (unsigned)cnt, fp) != cnt)
 			break;
 	}
 	if(ferror(fp)){
@@ -1185,12 +1281,11 @@ char *host;
 	    strstr (str, ".gov") && strstr (str, ".mil") &&
 	    strstr (str, ".net") && strstr (str, ".edu"))
 	    	return 1;
-	if ((host = strchr (str, '@')) != 0)
+	if ((host = strchr (str, '@')) != 0)	{
 		host++;
-	else
-		host = str;
-	if(resolve(host))
-		return 1;
+		if(resolve(host))
+			return 1;
+	}
 	return 0;
 }
 
@@ -1218,9 +1313,8 @@ char *user, *orig;
 {
 FILE *fp;
 register char *s,*p;
-struct rr *rrp, *rrlp;
 int ingroup = 0;
-struct list *tp;
+struct list *tp = (struct list *) 0;
 char buf[LINELEN], *t;
 	
 	/* no group file found */
@@ -1296,6 +1390,9 @@ char *user, *orig;
 	struct list *tp;
 	char buf[LINELEN], *t;
 	
+#ifdef __GNUC__
+	tp = 0;			/* silence "uninitialized" warning */
+#endif
 	/* no alias file found */
 	if ((fp = fopen(Alias, READ_TEXT)) == NULLFILE){
 		/* Try MB, MG or MR domain name records */
@@ -1511,7 +1608,7 @@ int bounce;		/* True for failed mail, otherwise return receipt */
 	if(bounce){
 		fputc('\n',tfile);
 		while((cnt = fread(buf,1,sizeof(buf),data)) > 0)
-			fwrite(buf,1,cnt,tfile);
+			fwrite(buf,1,(unsigned)cnt,tfile);
 	}
 	fseek(tfile,0L,0);
 	/* A null From<> so no looping replys to MAIL-DAEMONS */

@@ -203,8 +203,8 @@ struct iface *iface;
 			(*at->format)(bp_ascii, rq->chaddr));
 
 		for(hp = &hosts[0], n = 0 ; n < Nhosts ; n++,hp++)
-			if((rq->htype == hp->htype)
-			   && (strncmp(rq->chaddr, hp->haddr, rq->hlen) == 0))
+			if(((int16)rq->htype == hp->htype)
+			   && (strncmp(rq->chaddr, hp->haddr, (size_t)rq->hlen) == 0))
 				break;
 
 		/* If the client wasn't found, assign an IP address */
@@ -222,13 +222,13 @@ struct iface *iface;
 			}
 		} else {
 			bp_log ("     Static address assigned: %s\n", 
-				inet_ntoa (hp->iaddr.s_addr));
-			put32 ((char *) &(rp->yiaddr), hp->iaddr.s_addr);
+				inet_ntoa ((int32)hp->iaddr.s_addr));
+			put32 ((char *) &(rp->yiaddr), (int32)hp->iaddr.s_addr);
 		}
 
 	} else {
 		/* search by IP address */
-		bp_log ("     Resolve by IP addr %s\n", inet_ntoa (rq->ciaddr.s_addr));
+		bp_log ("     Resolve by IP addr %s\n", inet_ntoa ((int32)rq->ciaddr.s_addr));
 		for(hp = &hosts[0], n = 0 ; n < Nhosts ; n++,hp++)
 			if(rq->ciaddr.s_addr == hp->iaddr.s_addr)
 				break;
@@ -237,7 +237,7 @@ struct iface *iface;
 			bp_log ("     Host not found, default values used.\n");
 		} else
 			bp_log ("     Lookup successful.\n");
-		put32 ((char *) &(rp->ciaddr), rq->ciaddr.s_addr);
+		put32 ((char *) &(rp->ciaddr), (int32)rq->ciaddr.s_addr);
 	}
 
 	put32 ((char *) &(rp->siaddr), iface->addr);

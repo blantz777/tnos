@@ -2,6 +2,7 @@
  * Copyright 1991 Phil Karn, KA9Q
  */
 #include "global.h"
+#include "config.h"
 #include "mbuf.h"
 #include "ip.h"
 #include "internet.h"

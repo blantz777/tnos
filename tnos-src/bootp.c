@@ -24,7 +24,7 @@
 #include "rip.h"
 #include "cmdparse.h"
 #include "bootp.h"
-#include "config.h"
+#include "commands.h"
 
 static int bootp_rx __ARGS((struct iface *ifp,struct mbuf *bp));
 static void ntoh_bootp __ARGS((struct mbuf **bpp,struct bootp *bootpp));
@@ -39,10 +39,14 @@ int WantBootp = 0;
 static int SilentStartup = 0;
 
 int
+#ifdef PROTOTYPES
+dobootp(int argc,char **argv,void *p)
+#else
 dobootp(argc,argv,p)
 int argc;
 char *argv[];
 void *p;
+#endif
 {
 	struct iface *ifp = NULLIF;
 	struct socket lsock, fsock;
@@ -78,7 +82,7 @@ void *p;
 	lsock.address = ifp->addr;
 	lsock.port = IPPORT_BOOTPC;
 
-	bootp_cb = open_udp(&lsock,NULLVFP);
+	bootp_cb = open_udp(&lsock,NULLVFP((struct iface*,struct udp_cb*,int)));
 
 	fsock.address = ifp->broadcast;
 	fsock.port = IPPORT_BOOTPS;
@@ -123,7 +127,7 @@ void *p;
 			cp = put32(cp, 0L);		/* yiaddr */
 			cp = put32(cp, 0L);		/* siaddr */
 			cp = put32(cp, 0L);		/* giaddr */
-			memcpy(cp, ifp->hwaddr, ifp->iftype->hwalen);
+			memcpy(cp, ifp->hwaddr, (size_t)ifp->iftype->hwalen);
 			cp += 16;			/* chaddr */
 			memset(cp, 0, 64);		/* sname */
 			cp += 64;
@@ -131,7 +135,7 @@ void *p;
 			cp += 128;
 			memset(cp, 0, 64);		/* vend */
 			cp += 64;
-			bp->cnt = ((unsigned char *) cp - bp->data);
+			bp->cnt = ((unsigned char *)cp - bp->data);
 			/* assert(bp->cnt == BOOTP_LEN) */
 
 			/* Send out one BOOTP Request packet as a broadcast */
@@ -216,11 +220,11 @@ struct mbuf *bp;
 			netmask = get32(cp);
 			cp += 4;
 
-        		rp = rt_blookup(ifp->addr & ifp->netmask,mask2width(ifp->netmask));
+        		rp = rt_blookup(ifp->addr & ifp->netmask,(unsigned)mask2width(ifp->netmask));
         		if(rp != NULLROUTE)
                 		rt_drop(rp->target,rp->bits);
         		ifp->netmask = netmask;
-        		rt_add(ifp->addr,mask2width(ifp->netmask),0L,ifp,0L,0L,0);
+        		rt_add(ifp->addr,(unsigned)mask2width(ifp->netmask),0L,ifp,0L,0L,0);
 
 			if(!SilentStartup)
 				tprintf("     Subnet mask: %s\n", inet_ntoa(netmask));
@@ -243,8 +247,8 @@ struct mbuf *bp;
 
 			if(Hostname != NULLCHAR)
 				free(Hostname);
-			Hostname = mallocw(count);
-			strncpy(Hostname, cp, count);
+			Hostname = mallocw((unsigned)count);
+			strncpy(Hostname, cp, (size_t)count);
 			cp += count;
 
 			if(!SilentStartup)
@@ -284,7 +288,7 @@ struct mbuf *bp;
 			break;
 	}
 
-	rt_add(ifp->addr,mask2width(ifp->netmask),0L,ifp,1,0,0);
+	rt_add(ifp->addr,(unsigned)mask2width(ifp->netmask),0L,ifp,1,0,0);
 
 	return(1);
 }

@@ -14,7 +14,8 @@
 #include "pktdrvr.h"
 
 struct arp_stat Rarp_stat;
-static int Rwaiting = 0;	/* Semaphore used when waiting for a reply */
+static int Rwaiting = 0;        /* Semaphore used when waiting for a reply */
+/*static void arp_output __ARGS((struct iface *iface,int16 hardware,char *hwaddr,char *target));*/
 static int dorarpquery __ARGS((int argc,char *argv[],void *p));
 static void rarpstat __ARGS((void));
 static void rarp_output __ARGS((struct iface *iface,int16 hardware,char *hwaddr,char *target));
@@ -30,10 +31,14 @@ static struct cmds Rarpcmds[] = {
 };
 
 int
+#ifdef PROTOTYPES
+dorarp(int argc,char **argv,void *p)
+#else
 dorarp(argc,argv,p)
 int argc;
 char *argv[];
 void *p;
+#endif
 {
 	if(argc < 2){
 		rarpstat();
@@ -53,7 +58,7 @@ void *p;
 	int16 hardware, t;
 	static char *errmsg = "Illegal hardware address\n";
 	if((ifp = if_lookup(argv[1])) == NULLIF){
-         tprintf(Badinterface,argv[1]);
+	 tprintf(Badinterface,argv[1]);
 	     return -1;
 	}
 	switch(ifp->iftype->type) {
@@ -81,7 +86,7 @@ void *p;
 	     return -1;
 	}
 	if(argc == 3)
-	     memcpy(qhwaddr,hwaddr,ifp->iftype->hwalen);
+	     memcpy(qhwaddr,hwaddr,(size_t)ifp->iftype->hwalen);
 	rarp_output(ifp,hardware,hwaddr,qhwaddr);
 
 	t = Arp_type[hardware].pendtime;
@@ -113,7 +118,7 @@ struct mbuf *bp;
 	char shwaddr[MAXHWALEN];
 	
 	Rarp_stat.recv++;
-	if(ntoharp(&rarp,&bp) == -1)	/* Convert into host format */
+	if(ntoharp(&rarp,&bp) == -1)    /* Convert into host format */
 		return;
 	if(rarp.hardware >= NHWTYPES){
 		/* Unknown hardware type, ignore */
@@ -126,14 +131,14 @@ struct mbuf *bp;
 		Rarp_stat.badtype++;
 		return;
 	}
-	if(uchar(rarp.hwalen) > MAXHWALEN || uchar(rarp.pralen) != sizeof(int32)){
+	if((int16)uchar(rarp.hwalen) > MAXHWALEN || uchar(rarp.pralen) != sizeof(int32)){
 		/* Incorrect protocol addr length (different hw addr lengths
 		 * are OK since AX.25 addresses can be of variable length)
 		 */
 		Rarp_stat.badlen++;
 		return;
 	}
-	if(memcmp(rarp.shwaddr,at->bdcst,at->hwalen) == 0){
+	if(memcmp(rarp.shwaddr,at->bdcst,(size_t)at->hwalen) == 0){
 		/* This guy is trying to say he's got the broadcast address! */
 		Rarp_stat.badaddr++;
 		return;
@@ -144,14 +149,14 @@ struct mbuf *bp;
 		 * use the ARP table to answer requests for someone elses
 		 * IP address.
 		 */
-		if(memcmp(rarp.thwaddr,iface->hwaddr,at->hwalen) == 0) {
-			memcpy(shwaddr,rarp.shwaddr,at->hwalen);
+		if(memcmp(rarp.thwaddr,iface->hwaddr,(size_t)at->hwalen) == 0) {
+			memcpy(shwaddr,rarp.shwaddr,(size_t)at->hwalen);
 			/* Mark the end of the sender's AX.25 address
 			 * in case he didn't
 			 */
 			if(rarp.hardware == ARP_AX25)
 				rarp.thwaddr[uchar(rarp.hwalen)-1] |= E;
-			memcpy(rarp.shwaddr,iface->hwaddr,at->hwalen);
+			memcpy(rarp.shwaddr,iface->hwaddr,(size_t)at->hwalen);
 			rarp.sprotaddr = iface->addr;
 			rarp.tprotaddr = iface->addr;
 			rarp.opcode = REVARP_REPLY;
@@ -191,7 +196,7 @@ char *target;
 	struct arp_type *at;
 
 	at = &Arp_type[hardware];
-	if(iface->output == NULLFP)
+	if(iface->output == NULLFP((struct iface*,char*,char*,int16,struct mbuf*)))
 		return;
 	
 	rarp.hardware = hardware;
@@ -199,9 +204,9 @@ char *target;
 	rarp.hwalen = at->hwalen;
 	rarp.pralen = sizeof(int32);
 	rarp.opcode = REVARP_REQUEST;
-	memcpy(rarp.shwaddr,iface->hwaddr,at->hwalen);
+	memcpy(rarp.shwaddr,iface->hwaddr,(size_t)at->hwalen);
 	rarp.sprotaddr = 0;
-	memcpy(rarp.thwaddr,hwaddr,at->hwalen);
+	memcpy(rarp.thwaddr,hwaddr,(size_t)at->hwalen);
 	rarp.tprotaddr = 0;
 	if((bp = htonarp(&rarp)) == NULLBUF)
 		return;

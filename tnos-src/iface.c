@@ -12,11 +12,16 @@
 #include "ip.h"
 #include "netuser.h"
 #include "ax25.h"
+#ifdef ETHER
 #include "enet.h"
+#endif
+#include "arp.h"
 #include "pktdrvr.h"
 #include "cmdparse.h"
 #include "commands.h"
 #include "nr4.h"
+#include "socket.h"
+#include "mailbox.h" 
 
 #ifdef NETROM
 extern struct iface *Nr_iface;
@@ -35,7 +40,6 @@ static int ifforw __ARGS((int argc,char *argv[],void *p));
 static int ifencap __ARGS((int argc,char *argv[],void *p));
 static int ifdescr __ARGS((int argc,char *argv[],void *p));
 static int ifpaclen __ARGS((int argc,char *argv[],void *p));
-void dohelper __ARGS((char *title,struct cmds *cmdp, char *stopstr));
 
 /* Interface list header */
 struct iface *Ifaces = &Loopback;
@@ -50,8 +54,8 @@ struct iface Loopback = {
     "loopback", /* name     */
     NULLCHAR,   /* description */
 	0x7f000001L,	/* addr		127.0.0.1 */
-	0xffffffffL,	/* broadcast	255.255.255.255 */
-	0xffffffffL,	/* netmask	255.255.255.255 */
+	-1L,		/* broadcast	255.255.255.255 */
+	-1L,		/* netmask	255.255.255.255 */
 	MAXINT16,	/* mtu		No limit */
     0,          /* AX.25 paclen, if applicable */
     0,      /* flags    */
@@ -64,9 +68,9 @@ struct iface Loopback = {
 	NULLPROC,	/* txproc	*/
 	NULLPROC,	/* supv		*/
 	0,		/* dev		*/
-	NULL,		/* (*ioctl)	*/
-	NULLFP,		/* (*iostatus)	*/
-	NULLFP,		/* (*stop)	*/
+	(int32(*)__FARGS((struct iface*,int,int,int32)))NULL,/* (*ioctl)     */
+	NULLFP((struct iface*,int,int32)),         /* (*iostatus)  */
+	NULLFP((struct iface*)),         /* (*stop)      */
 	NULLCHAR,	/* hwaddr	*/
 	NULLCHAR,	/* ipcall	*/
 	NULL,		/* extension	*/
@@ -74,12 +78,12 @@ struct iface Loopback = {
 	0,		/* xdev		*/
 	0,		/* port		*/
 	&Iftypes[0],	/* iftype	*/
-	NULLFP,		/* (*send)	*/
-	NULLFP,		/* (*output)	*/
-	NULLFP,		/* (*raw)	*/
-	NULLVFP,	/* (*show)	*/
-	NULLFP,		/* (*discard)	*/
-	NULLFP,		/* (*echo)	*/
+	NULLFP((struct mbuf*,struct iface*,int32,int,int,int,int)),/* (*send)      */
+	NULLFP((struct iface*,char*,char*,int16,struct mbuf*)),/* (*output)    */
+	NULLFP((struct iface*,struct mbuf*)),         /* (*raw)       */
+	NULLVFP((struct iface*)),        /* (*show)      */
+	NULLFP((struct iface*,struct mbuf*)),         /* (*discard)   */
+	NULLFP((struct iface*,struct mbuf*)),         /* (*echo)      */
 	0,		/* ipsndcnt	*/
 	0,		/* rawsndcnt	*/
 	0,		/* iprecvcnt	*/
@@ -95,8 +99,8 @@ struct iface Encap = {
 	"encap",	/* name		*/
     NULLCHAR,   /* description */
 	INADDR_ANY,	/* addr		0.0.0.0 */
-	0xffffffffL,	/* broadcast	255.255.255.255 */
-	0xffffffffL,	/* netmask	255.255.255.255 */
+	-1L,		/* broadcast	255.255.255.255 */
+	-1L,	/* netmask	255.255.255.255 */
 	MAXINT16,	/* mtu		No limit */
     0,          /* AX.25 paclen, if applicable */
     0,      /* flags    */
@@ -109,9 +113,9 @@ struct iface Encap = {
 	NULLPROC,	/* txproc	*/
 	NULLPROC,	/* supv		*/
 	0,		/* dev		*/
-	NULL,		/* (*ioctl)	*/
-	NULLFP,		/* (*iostatus)	*/
-	NULLFP,		/* (*stop)	*/
+	(int32(*)__FARGS((struct iface*,int,int,int32)))NULL,/* (*ioctl)     */
+	NULLFP((struct iface*,int,int32)),         /* (*iostatus)  */
+	NULLFP((struct iface*)),         /* (*stop)      */
 	NULLCHAR,	/* hwaddr	*/
 	NULLCHAR,	/* ipcall	*/
 	NULL,		/* extension	*/
@@ -120,11 +124,11 @@ struct iface Encap = {
 	0,		/* port		*/
 	&Iftypes[0],	/* iftype	*/
 	ip_encap,	/* (*send)	*/
-	NULLFP,		/* (*output)	*/
-	NULLFP,		/* (*raw)	*/
-	NULLVFP,	/* (*show)	*/
-	NULLFP,		/* (*discard)	*/
-	NULLFP,		/* (*echo)	*/
+	NULLFP((struct iface*,char*,char*,int16,struct mbuf*)),/* (*output)    */
+	NULLFP((struct iface*,struct mbuf*)),         /* (*raw)       */
+	NULLVFP((struct iface*)),        /* (*show)      */
+	NULLFP((struct iface*,struct mbuf*)),         /* (*discard)   */
+	NULLFP((struct iface*,struct mbuf*)),         /* (*echo)      */
 	0,		/* ipsndcnt	*/
 	0,		/* rawsndcnt	*/
 	0,		/* iprecvcnt	*/
@@ -174,13 +178,13 @@ void *p;
 	}
 	if(argc == 2){
 		showiface(ifp);
-		if ( ifp->show != NULLVFP ) {
+		if ( ifp->show != NULLVFP((struct iface*)) ) {
 			(*ifp->show)(ifp);
 		}
 		return 0;
 	}
 	if(argc == 3){
-		dohelper ("valid subcommands:\n", Ifcmds, NULLCHAR);
+		dohelper ("valid subcommands:\n", Ifcmds, NULLCHAR, NULLCHAR, NULLCHAR);
 		return 1;
 	}
 	for(i=2;i<argc-1;i+=2)
@@ -223,7 +227,7 @@ void *p;
 	}
 	if(ifp->ipcall != NULLCHAR)
 		free(ifp->ipcall);
-	ifp->ipcall = mallocw(ifp->iftype->hwalen);
+	ifp->ipcall = mallocw((unsigned)ifp->iftype->hwalen);
 	(*ifp->iftype->scan)(ifp->ipcall,argv[1]);
 	return 0;
 }
@@ -243,7 +247,7 @@ void *p;
 	}
 	if(ifp->hwaddr != NULLCHAR)
 		free(ifp->hwaddr);
-	ifp->hwaddr = mallocw(ifp->iftype->hwalen);
+	ifp->hwaddr = mallocw((unsigned)ifp->iftype->hwalen);
 	(*ifp->iftype->scan)(ifp->hwaddr,argv[1]);
 #ifdef MAILBOX
 #ifdef NETROM
@@ -287,12 +291,12 @@ void *p;
 	struct route *rp;
 
 	/* Remove old entry if it exists */
-	rp = rt_blookup(ifp->addr & ifp->netmask,mask2width(ifp->netmask));
+	rp = rt_blookup(ifp->addr & ifp->netmask,(unsigned)mask2width(ifp->netmask));
 	if(rp != NULLROUTE)
 		rt_drop(rp->target,rp->bits);
 
 	ifp->netmask = htol(argv[1]);
-	rt_add(ifp->addr,mask2width(ifp->netmask),0L,ifp,0L,0L,0);
+	rt_add(ifp->addr,(unsigned)mask2width(ifp->netmask),0L,ifp,0L,0L,0);
 	return 0;
 }
 
@@ -330,8 +334,10 @@ char *mode;
 	ifp->output = ift->output;
 	ifp->type = ift->type;
 #ifdef AX25
-    if(ift->type == CL_AX25)
+    if(ift->type == CL_AX25)	{
         ifp->paclen = Paclen; /* default to the 'ax25 paclen' value */
+	ifp->flags += AX25_BEACON+MAIL_BEACON+AX25_DIGI+LOG_AXHEARD+LOG_IPHEARD;
+    }
 #endif
     return 0;
 }
@@ -471,7 +477,7 @@ register struct iface *ifp;
             tputc('\n');
         }
 	}
-	tprintf("           flags %u trace 0x%x netmask 0x%08lx broadcast %s\n",
+        tprintf("           flags 0x%lx trace 0x%x netmask 0x%08lx broadcast %s\n",
 		ifp->flags,ifp->trace,ifp->netmask,inet_ntoa(ifp->broadcast));
 	if(ifp->forw != NULLIF)
 		tprintf("           output forward to %s\n",ifp->forw->name);
@@ -509,6 +515,8 @@ register struct iface *ifp;
 	struct iface *iftmp;
 	struct route *rp,*rptmp;
     int i,j;
+    struct ax_route *axr, *axr1;
+    struct arp_tab *ap, *ap1;
 
 #ifdef ENCAP
 	if(ifp == &Loopback || ifp == &Encap)
@@ -516,6 +524,26 @@ register struct iface *ifp;
     if(ifp == &Loopback)
 #endif
             return -1;
+
+#ifdef AX25
+	/* Drop all ax25 routes that points to this interface */
+	for(axr = Ax_routes; axr != NULLAXR; axr = axr1) {
+		axr1 = axr->next;/* Save the next pointer */
+		if(axr->iface == ifp)
+            ax_drop(axr->target, ifp);
+		/* axr will be undefined after ax_drop() */
+	}
+#endif
+
+	/* Drop all ARP's that point to this interface */
+	for(i = 0; i < HASHMOD; ++i)
+	    for(ap = Arp_tab[i]; ap != NULLARP; ap = ap1) {
+		ap1 = ap->next;	/* Save the next pointer */
+		if(ap->iface == ifp)
+			arp_drop(ap);
+		/* ap will be undefined after arp_drop() */
+	    }
+
 
 	/* Drop all routes that point to this interface */
 	if(R_default.iface == ifp)
@@ -538,7 +566,7 @@ register struct iface *ifp;
 	}
 
 	/* Call device shutdown routine, if any */
-	if(ifp->stop != NULLFP)
+	if(ifp->stop != NULLFP((struct iface*)))
 		(*ifp->stop)(ifp);
 
 	killproc(ifp->rxproc);

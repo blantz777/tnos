@@ -12,10 +12,6 @@
 #include "trace.h"
 #include "socket.h"
 
-#ifdef TNOS_68K
-#define fprintf traceprintf
-#endif
-
 static char *decode_type __ARGS((int16 type));
 
 /* Dump an AX.25 packet header */
@@ -54,11 +50,7 @@ int check;	/* Not used */
 	if((control = PULLCHAR(bpp)) == -1)
 		return;
 
-#ifdef TNOS_68K
 	fprintf(fp, " ");
-#else
-	putc(' ',fp);
-#endif
 	type = ftype(control);
 	fprintf(fp,"%s",decode_type(type));
 	/* Dump poll/final bit */
@@ -95,11 +87,7 @@ int check;	/* Not used */
 
 			switch(pid){
 			case PID_SEGMENT:
-#ifdef TNOS_68K
 				fprintf (fp, "\n");
-#else
-				putc('\n',fp);
-#endif
 				break;	/* Already displayed */
 			case PID_ARP:
 				fprintf(fp," pid=ARP (0x%x)\n",pid);
@@ -146,17 +134,9 @@ int check;	/* Not used */
 			fprintf(fp," Too-long I-field");
 		if(frmr[2] & Z)
 			fprintf(fp," Invalid seq number");
-#ifdef TNOS_68K
 			fprintf (fp, "\n");
-#else
-			putc('\n',fp);
-#endif
 	} else
-#ifdef TNOS_68K
 		fprintf (fp, "\n");
-#else
-		putc('\n',fp);
-#endif
 
 }
 static char *
@@ -215,4 +195,3 @@ struct mbuf *bp;
 
 #endif /* AX25 */
 
-

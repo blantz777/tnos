@@ -7,10 +7,6 @@
 #include "trace.h"
 #include "ip.h"
 
-#ifdef TNOS_68K
-#define fprintf traceprintf
-#endif
-
 /* Dump an ICMP header */
 void
 icmp_dump(fp,bpp,source,dest,check)
@@ -56,11 +52,7 @@ int check;		/* If 0, bypass checksum verify */
 	if(check && csum != 0){
 		fprintf(fp," CHECKSUM ERROR (%u)",csum);
 	}
-#ifdef TNOS_68K
 	fprintf (fp, "\n");
-#else
-	putc('\n',fp);
-#endif
 	/* Dump the offending IP header, if any */
 	switch(icmp.type){
 	case ICMP_DEST_UNREACH:
@@ -73,4 +65,3 @@ int check;		/* If 0, bypass checksum verify */
 	}
 }
 
-

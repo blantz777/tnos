@@ -1,5 +1,5 @@
-#ifndef _DIRUTIL_H
-#define _DIRUTIL_H
+#ifndef _HELP_H
+#define _HELP_H
 
 #ifndef _GLOBAL_H
 #include "global.h"
@@ -17,5 +17,5 @@ extern int syntax __ARGS((char *cmd));
 extern int dombxhelp __ARGS((int argc,char *argv[],void *p));
 extern int mbxsyntax __ARGS((char *cmd));
 
-#endif /* _DIRUTIL_H */
+#endif /* _HELP_H */
 

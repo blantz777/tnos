@@ -43,9 +43,9 @@ static void s_ttcall __ARGS((struct tcb *tcb,int cnt));
 static void s_urcall __ARGS((struct iface *iface,struct udp_cb *udp,int cnt));
 static void trdiscard __ARGS((struct tcb *tcb,int cnt));
 #ifdef	NETROM
-static void s_nrcall __ARGS((struct nr4cb *cb,int cnt));
+static void s_nrcall __ARGS((struct nr4cb *cb,int16 cnt));
 static void s_nscall __ARGS((struct nr4cb *cb,int old,int new));
-static void s_ntcall __ARGS((struct nr4cb *cb,int cnt));
+static void s_ntcall __ARGS((struct nr4cb *cb,int16 cnt));
 #endif
 
 static int16 Lport = 1024;
@@ -111,7 +111,7 @@ sockinit()
 {
 	if(Usock != NULLUSOCK)
 		return;	/* Already initialized */
-	Usock = (struct usock *)callocw(Nusock,sizeof(struct usock));
+	Usock = (struct usock *)callocw((unsigned)Nusock,sizeof(struct usock));
 }
 
 /* Create a user socket, return socket index
@@ -276,8 +276,8 @@ int namelen;	/* Length of name */
 	}
 	/* Stash name in an allocated block */
 	up->namelen = namelen;
-	up->name = mallocw(namelen);
-	memcpy(up->name,name,namelen);
+	up->name = mallocw((unsigned)namelen);
+	memcpy(up->name,name,(size_t)namelen);
 	/* Create control block for datagram sockets */
 	switch(up->type){
 	case TYPE_UDP:
@@ -374,16 +374,18 @@ int peernamelen;	/* Length of peer name */
 {
 	register struct usock *up;
 	union cb cb;
-	union sp local,remot;
+	union sp local,remote;
 	struct socket lsock,fsock;
 #ifdef	AX25
 	struct iface *iface;
 #endif
 
+#ifndef UNIX
     if(availmem() < Memthresh){  /* Not enough resources - WG7J */
         errno = ENOMEM;
         return -1;
     }
+#endif
     if((up = itop(s)) == NULLUSOCK){
 		errno = EBADF;
 		return -1;
@@ -407,8 +409,8 @@ int peernamelen;	/* Length of peer name */
 		errno = EISCONN;
 		return -1;
 	}
-	up->peername = mallocw(peernamelen);
-	memcpy(up->peername,peername,peernamelen);
+	up->peername = mallocw((unsigned)peernamelen);
+	memcpy(up->peername,peername,(size_t)peernamelen);
 	up->peernamelen = peernamelen;
 
 	/* Set up the local socket structures */
@@ -437,17 +439,17 @@ int peernamelen;	/* Length of peer name */
 	case TYPE_TCP:
 		/* Construct the TCP-style ports from the sockaddr structs */
 		local.in = (struct sockaddr_in *)up->name;
-		remot.in = (struct sockaddr_in *)up->peername;
+		remote.in = (struct sockaddr_in *)up->peername;
 
 		if(local.in->sin_addr.s_addr == INADDR_ANY)
 			/* Choose a local address */
 			local.in->sin_addr.s_addr =
-			 locaddr(remot.in->sin_addr.s_addr);
+			 locaddr((int32)remote.in->sin_addr.s_addr);
 
 		lsock.address = local.in->sin_addr.s_addr;
 		lsock.port = local.in->sin_port;
-		fsock.address = remot.in->sin_addr.s_addr;
-		fsock.port = remot.in->sin_port;
+		fsock.address = remote.in->sin_addr.s_addr;
+		fsock.port = remote.in->sin_port;
 
 		/* Open the TCB in active mode */
 		up->cb.tcb = open_tcp(&lsock,&fsock,TCP_ACTIVE,0,
@@ -456,12 +458,12 @@ int peernamelen;	/* Length of peer name */
 		/* Wait for the connection to complete */
 		while((cb.tcb = up->cb.tcb) != NULLTCB && cb.tcb->state != TCP_ESTABLISHED){
 #ifdef useblock
-			if(up->noblock){
+            if(up->noblock){
 				errno = EWOULDBLOCK;
 				return -1;
-			} else
+            } else
 #endif
-			if((errno = pwait(up)) != 0){
+                if((errno = pwait(up)) != 0){
 				return -1;
 			}
 		}
@@ -486,8 +488,8 @@ int peernamelen;	/* Length of peer name */
 #ifdef	AX25
 	case TYPE_AX25I:
 		local.ax = (struct sockaddr_ax *)up->name;
-		remot.ax = (struct sockaddr_ax *)up->peername;
-		if((iface = if_lookup(remot.ax->iface)) == NULLIF){
+		remote.ax = (struct sockaddr_ax *)up->peername;
+		if((iface = if_lookup(remote.ax->iface)) == NULLIF){
 			errno = EINVAL;
 			return -1;
 		}
@@ -499,7 +501,7 @@ int peernamelen;	/* Length of peer name */
 		}
 		/* If we already have an AX25 link we can use it */
         if((up->cb.ax25 = find_ax25(local.ax->ax25_addr, \
-                                    remot.ax->ax25_addr,iface)) != NULLAX25
+                                    remote.ax->ax25_addr,iface)) != NULLAX25
 		   && up->cb.ax25->state != LAPB_DISCONNECTED &&
 		   up->cb.ax25->user == -1) {
 			up->cb.ax25->user = s;
@@ -511,18 +513,18 @@ int peernamelen;	/* Length of peer name */
 			    	return 0;
 		} else
 			up->cb.ax25 = open_ax25(iface,local.ax->ax25_addr,
-			 remot.ax->ax25_addr,AX_ACTIVE,
+			 remote.ax->ax25_addr,AX_ACTIVE,
 			 Axwindow,s_arcall,s_atcall,s_ascall,s);
 
 		/* Wait for the connection to complete */
 		while((cb.ax25 = up->cb.ax25) != NULLAX25 && cb.ax25->state != LAPB_CONNECTED){
 #ifdef useblock
-			if(up->noblock){
+            if(up->noblock){
 				errno = EWOULDBLOCK;
 				return -1;
-			} else
+            } else
 #endif
-			if((errno = pwait(up)) != 0){
+                if((errno = pwait(up)) != 0){
 				return -1;
 			}
 		}
@@ -538,19 +540,19 @@ int peernamelen;	/* Length of peer name */
 #ifdef	NETROM
 	case TYPE_NETROML4:
 		local.nr = (struct sockaddr_nr *)up->name;
-		remot.nr = (struct sockaddr_nr *)up->peername;
-		up->cb.nr4 = open_nr4(&local.nr->nr_addr,&remot.nr->nr_addr,
+		remote.nr = (struct sockaddr_nr *)up->peername;
+		up->cb.nr4 = open_nr4(&local.nr->nr_addr,&remote.nr->nr_addr,
 		 AX_ACTIVE,s_nrcall,s_ntcall,s_nscall,s);
 
 		/* Wait for the connection to complete */
 		while((cb.nr4 = up->cb.nr4) != NULLNR4CB && cb.nr4->state != NR4STCON){
 #ifdef useblock
-			if(up->noblock){
+            if(up->noblock){
 				errno = EWOULDBLOCK;
 				return -1;
-			} else
+            } else
 #endif
-			if((errno = pwait(up)) != 0){
+                if((errno = pwait(up)) != 0){
 				return -1;
 			}
 		}
@@ -605,12 +607,12 @@ int *peernamelen;	/* Length of peer name */
 	/* Wait for the state-change upcall routine to signal us */
 	while(up->cb.p != NULLCHAR && up->rdysock == -1){
 #ifdef useblock
-		if(up->noblock){
+        if(up->noblock){
 			errno = EWOULDBLOCK;
 			return -1;
-		} else
+        } else
 #endif
-		if((errno = pwait(up)) != 0){
+            if((errno = pwait(up)) != 0){
 			return -1;
 		}
 	}
@@ -625,7 +627,7 @@ int *peernamelen;	/* Length of peer name */
 	up = itop(i);
 	if(peername != NULLCHAR && peernamelen != NULL){
 		*peernamelen = min(up->peernamelen,*peernamelen);
-		memcpy(peername,up->peername,*peernamelen);
+		memcpy(peername,up->peername,(size_t)*peernamelen);
 	}
     /* set the time this was created - WG7J */
     up->created = time(NULL);
@@ -650,7 +652,7 @@ int *fromlen;		/* Length of peer address */
 #ifdef	NETROM
 	struct nr3hdr n3hdr;
 #endif
-	union sp remot;
+	union sp remote;
 	struct ip ip;
 	struct mbuf *bp;
 
@@ -668,18 +670,21 @@ int *fromlen;		/* Length of peer address */
 		up->ibuf = NULLBUF;		
 		return cnt;
 	}
+#ifdef __GNUC__
+	cnt = 0;	/* silence warning */
+#endif
 	switch(up->type){
 	case TYPE_LOCAL_STREAM:
 	case TYPE_LOCAL_DGRAM:
 		while(up->cb.local != NULLLOC && up->cb.local->q == NULLBUF
 		      && up->cb.local->peer != NULLUSOCK){
 #ifdef useblock
-			if(up->noblock){
+            if(up->noblock){
 				errno = EWOULDBLOCK;
 				return -1;
-			} else
+            } else
 #endif
-			if((errno = pwait(up)) != 0){
+                if((errno = pwait(up)) != 0){
 				return -1;
 			}
 		}
@@ -708,12 +713,12 @@ int *fromlen;		/* Length of peer address */
 		 && cb.tcb->r_upcall != trdiscard
                  && (cnt = recv_tcp(cb.tcb,&bp,(int16)0)) == -1){
 #ifdef useblock
-			if(up->noblock){
+            if(up->noblock){
 				errno = EWOULDBLOCK;
 				return -1;
-			} else
+            } else
 #endif
-			if((errno = pwait(up)) != 0){
+                if((errno = pwait(up)) != 0){
 				return -1;
 			}
 		}
@@ -731,12 +736,12 @@ int *fromlen;		/* Length of peer address */
 		while((cb.udp = up->cb.udp) != NULLUDP
 		&& (cnt = recv_udp(cb.udp,&fsocket,&bp)) == -1){
 #ifdef useblock
-			if(up->noblock){
+            if(up->noblock){
 				errno = EWOULDBLOCK;
 				return -1;
-			} else
+            } else
 #endif
-			if((errno = pwait(up)) != 0){
+                if((errno = pwait(up)) != 0){
 				return -1;
 			}
 		}
@@ -746,10 +751,10 @@ int *fromlen;		/* Length of peer address */
 			return -1;
 		}
 		if(from != NULLCHAR && fromlen != (int *)NULL && *fromlen >= SOCKSIZE){
-			remot.in = (struct sockaddr_in *)from;
-			remot.in->sin_family = AF_INET;
-			remot.in->sin_addr.s_addr = fsocket.address;
-			remot.in->sin_port = fsocket.port;
+			remote.in = (struct sockaddr_in *)from;
+			remote.in->sin_family = AF_INET;
+			remote.in->sin_addr.s_addr = fsocket.address;
+			remote.in->sin_port = fsocket.port;
 			*fromlen = SOCKSIZE;
 		}
 		break;
@@ -757,12 +762,12 @@ int *fromlen;		/* Length of peer address */
 		while((cb.rip = up->cb.rip) != NULLRIP
 		 && cb.rip->rcvq == NULLBUF){
 #ifdef useblock
-			if(up->noblock){
+            if(up->noblock){
 				errno = EWOULDBLOCK;
 				return -1;
-			} else
+            } else
 #endif
-			if((errno = pwait(up)) != 0){
+                if((errno = pwait(up)) != 0){
 				return -1;
 			}
 		}
@@ -776,10 +781,10 @@ int *fromlen;		/* Length of peer address */
 
 		cnt = len_p(bp);
 		if(from != NULLCHAR && fromlen != (int *)NULL && *fromlen >= SOCKSIZE){
-			remot.in = (struct sockaddr_in *)from;
-			remot.in->sin_family = AF_INET;
-			remot.in->sin_addr.s_addr = ip.source;
-			remot.in->sin_port = 0;
+			remote.in = (struct sockaddr_in *)from;
+			remote.in->sin_family = AF_INET;
+			remote.in->sin_addr.s_addr = ip.source;
+			remote.in->sin_port = 0;
 			*fromlen = SOCKSIZE;
 		}
 		break;
@@ -788,12 +793,12 @@ int *fromlen;		/* Length of peer address */
 		while((cb.ax25 = up->cb.ax25) != NULLAX25
 		 && (bp = recv_ax25(cb.ax25,(int16)0)) == NULLBUF){
 #ifdef useblock
-			if(up->noblock){
+            if(up->noblock){
 				errno = EWOULDBLOCK;
 				return -1;
-			} else
+            } else
 #endif
-			if((errno = pwait(up)) != 0){
+                if((errno = pwait(up)) != 0){
 				return -1;
 			}
 		}
@@ -808,12 +813,12 @@ int *fromlen;		/* Length of peer address */
 	case TYPE_AX25UI:
 		while(s == Axui_sock && Bcq == NULLBUF){
 #ifdef useblock
-			if(up->noblock){
+            if(up->noblock){
 				errno = EWOULDBLOCK;
 				return -1;
-			} else
+            } else
 #endif
-			if((errno = pwait(&Bcq)) != 0){
+                if((errno = pwait(&Bcq)) != 0){
 				return -1;
 			}
 		}
@@ -839,12 +844,12 @@ int *fromlen;		/* Length of peer address */
 		while((cb.rnr = up->cb.rnr) != NULLRNR
 		 && cb.rnr->rcvq == NULLBUF){
 #ifdef useblock
-			if(up->noblock){
+            if(up->noblock){
 				errno = EWOULDBLOCK;
 				return -1;
-			} else
+            } else
 #endif
-			if((errno = pwait(up)) != 0){
+                if((errno = pwait(up)) != 0){
 				return -1;
 			}
 		}
@@ -858,11 +863,11 @@ int *fromlen;		/* Length of peer address */
 		cnt = len_p(bp);
 		if(from != NULLCHAR && fromlen != NULLINT
 		   && *fromlen >= sizeof(struct sockaddr_nr)){
-			remot.nr = (struct sockaddr_nr *)from;
-			remot.nr->nr_family = AF_NETROM;
+			remote.nr = (struct sockaddr_nr *)from;
+			remote.nr->nr_family = AF_NETROM;
 			/* The callsign of the local user is not part of
 			   NET/ROM level 3, so that field is not used here */
-			memcpy(remot.nr->nr_addr.node,n3hdr.source,AXALEN);
+			memcpy(remote.nr->nr_addr.node,n3hdr.source,AXALEN);
 			*fromlen = sizeof(struct sockaddr_nr);
 		}
 		break;
@@ -870,12 +875,12 @@ int *fromlen;		/* Length of peer address */
 		while((cb.nr4 = up->cb.nr4) != NULLNR4CB
 		 && (bp = recv_nr4(cb.nr4,(int16)0)) == NULLBUF){
 #ifdef useblock
-			if(up->noblock){
+            if(up->noblock){
 				errno = EWOULDBLOCK;
 				return -1;
-			} else
+            } else
 #endif
-			if((errno = pwait(up)) != 0){
+                if((errno = pwait(up)) != 0){
 				return -1;
 			}
 		}
@@ -911,7 +916,7 @@ int tolen;		/* Length of destination */
 {
 	register struct usock *up;
 	union cb cb;
-	union sp local,remot;
+	union sp local,remote;
 	struct socket lsock,fsock;
 	int cnt;
 
@@ -974,10 +979,10 @@ int tolen;		/* Length of destination */
 		while(up->cb.local->peer != NULLUSOCK &&
 		      len_q(up->cb.local->peer->cb.local->q) >=
 		      up->cb.local->peer->cb.local->hiwat){
-			if(up->noblock){
+            if(up->noblock){
 				errno = EWOULDBLOCK;
 				return -1;
-			} else if((errno = pwait(up->cb.local->peer)) != 0){
+            } else if((errno = pwait(up->cb.local->peer)) != 0){
 				return -1;
 			}
 		}
@@ -998,10 +1003,10 @@ int tolen;		/* Length of destination */
 		while(up->cb.local->peer != NULLUSOCK &&
 		      len_p(up->cb.local->peer->cb.local->q) >=
 		      up->cb.local->peer->cb.local->hiwat){
-			if(up->noblock){
+            if(up->noblock){
 				errno = EWOULDBLOCK;
 				return -1;
-			} else if((errno = pwait(up->cb.local->peer)) != 0){
+            } else if((errno = pwait(up->cb.local->peer)) != 0){
 				return -1;
 			}
 		}
@@ -1021,7 +1026,7 @@ int tolen;		/* Length of destination */
 		while((cb.tcb = up->cb.tcb) != NULLTCB &&
 		 cb.tcb->sndcnt > cb.tcb->window){
 			/* Send queue is full */
-			if(up->noblock){
+            if(up->noblock){
 				errno = EWOULDBLOCK;
 				return -1;
 			} else if((errno = pwait(up)) != 0){
@@ -1038,28 +1043,28 @@ int tolen;		/* Length of destination */
 		lsock.address = local.in->sin_addr.s_addr;
 		lsock.port = local.in->sin_port;
 		if(to != NULLCHAR)
-			remot.in = (struct sockaddr_in *)to;
+			remote.in = (struct sockaddr_in *)to;
 		else if(up->peername != NULLCHAR)
-			remot.in = (struct sockaddr_in *)up->peername;
+			remote.in = (struct sockaddr_in *)up->peername;
 		else {
 			errno = ENOTCONN;
 			return -1;
 		}	
-		fsock.address = remot.in->sin_addr.s_addr;
-		fsock.port = remot.in->sin_port;
+		fsock.address = remote.in->sin_addr.s_addr;
+		fsock.port = remote.in->sin_port;
 		send_udp(&lsock,&fsock,0,0,bp,0,0,0);
 		break;
 	case TYPE_RAW:
 		local.in = (struct sockaddr_in *)up->name;
 		if(to != NULLCHAR)
-			remot.in = (struct sockaddr_in *)to;
+			remote.in = (struct sockaddr_in *)to;
 		else if(up->peername != NULLCHAR)
-			remot.in = (struct sockaddr_in *)up->peername;
+			remote.in = (struct sockaddr_in *)up->peername;
 		else {
 			errno = ENOTCONN;
 			return -1;
 		}	
-		ip_send(local.in->sin_addr.s_addr,remot.in->sin_addr.s_addr,
+		ip_send((int32)local.in->sin_addr.s_addr,(int32)remote.in->sin_addr.s_addr,
 			(char)up->cb.rip->protocol,0,0,bp,0,0,0);
 		break;
 #ifdef	AX25
@@ -1073,7 +1078,7 @@ int tolen;		/* Length of destination */
 
 		while((cb.ax25 = up->cb.ax25) != NULLAX25 &&
 		 len_q(cb.ax25->txq) * cb.ax25->paclen > cb.ax25->window){
-			if(up->noblock){
+            if(up->noblock){
 				errno = EWOULDBLOCK;
 				return -1;
 			} else if((errno = pwait(up)) != 0){
@@ -1088,15 +1093,15 @@ int tolen;		/* Length of destination */
 	case TYPE_AX25UI:
 		local.ax = (struct sockaddr_ax *)up->name;
 		if(to != NULLCHAR)
-			remot.ax = (struct sockaddr_ax *)to;
+			remote.ax = (struct sockaddr_ax *)to;
 		else if(up->peername != NULLCHAR)
-			remot.ax = (struct sockaddr_ax *)up->peername;
+			remote.ax = (struct sockaddr_ax *)up->peername;
 		else {
 			errno = ENOTCONN;
 			return -1;
 		}
-		ax_output(if_lookup(remot.ax->iface),
-			  remot.ax->ax25_addr,
+		ax_output(if_lookup(remote.ax->iface),
+			  remote.ax->ax25_addr,
 			  local.ax->ax25_addr,PID_NO_L3,bp);
 		break;
 #endif
@@ -1112,16 +1117,16 @@ int tolen;		/* Length of destination */
 		}
 		local.nr = (struct sockaddr_nr *)up->name;
 		if(to != NULLCHAR)
-			remot.nr = (struct sockaddr_nr *)to;
+			remote.nr = (struct sockaddr_nr *)to;
 		else if(up->peername != NULLCHAR)
-			remot.nr = (struct sockaddr_nr *)up->peername;
+			remote.nr = (struct sockaddr_nr *)up->peername;
 		else {
 			errno = ENOTCONN;
 			return -1;
 		}	
 		/* The NETROM username is always ignored in outgoing traffic */
-		nr_sendraw(remot.nr->nr_addr.node,
-		 up->cb.rnr->protocol,up->cb.rnr->protocol,bp);
+		nr_sendraw(remote.nr->nr_addr.node,
+		(unsigned) up->cb.rnr->protocol,(unsigned)up->cb.rnr->protocol,bp);
 		break;
 	case TYPE_NETROML4:
 		if((cb.nr4 = up->cb.nr4) == NULLNR4CB) {
@@ -1184,7 +1189,7 @@ int *namelen;	/* Length of same */
 	}
 	if(up->name != NULLCHAR){
 		*namelen = min(*namelen,up->namelen);
-		memcpy(name,up->name,*namelen);
+		memcpy(name,up->name,(size_t)*namelen);
 	}
 	return 0;
 }
@@ -1210,7 +1215,7 @@ int *peernamelen;	/* Length of same */
 		return -1;
 	}
 	*peernamelen = min(*peernamelen,up->peernamelen);
-	memcpy(peername,up->peername,*peernamelen);
+	memcpy(peername,up->peername,(size_t)*peernamelen);
 	return 0;
 }
 /* Return length of protocol queue, either send or receive. */
@@ -1316,7 +1321,7 @@ int rtx;	/* 0 = receive queue, 1 = transmit queue */
 	case TYPE_NETROML4:
 		switch(rtx){
 		case 0:
-			len = len_p(up->cb.nr4->rxq) + len_p(up->ibuf);
+            len = len_p(up->cb.nr4->rxq) + len_p(up->ibuf);
 			break;
 		case 1:	/* Number of packets, not bytes */
 			len = len_q(up->cb.nr4->txq);
@@ -1623,7 +1628,7 @@ static void
 s_urcall(iface,udp,cnt)
 struct iface *iface;
 struct udp_cb *udp;
-int cnt;
+int16 cnt;
 {
 	psignal(itop(udp->user),1);
 	pwait(NULL);
@@ -1632,7 +1637,7 @@ int cnt;
 static void
 s_trcall(tcb,cnt)
 struct tcb *tcb;
-int cnt;
+int16 cnt;
 {
 	/* Wake up anybody waiting for data, and let them run */
 	psignal(itop(tcb->user),1);
@@ -1642,7 +1647,7 @@ int cnt;
 static void
 s_ttcall(tcb,cnt)
 struct tcb *tcb;
-int cnt;
+int16 cnt;
 {
 	/* Wake up anybody waiting to send data, and let them run */
 	psignal(itop(tcb->user),1);
@@ -1859,7 +1864,7 @@ int old,new;
 static void
 s_nrcall(cb,cnt)
 struct nr4cb *cb;
-int cnt;
+int16 cnt;
 {
 	/* Wake up anybody waiting for data, and let them run */
 	psignal(itop(cb->user),1);
@@ -1869,7 +1874,7 @@ int cnt;
 static void
 s_ntcall(cb,cnt)
 struct nr4cb *cb;
-int cnt;
+int16 cnt;
 {
 	/* Wake up anybody waiting to send data, and let them run */
 /*    psignal(itop(cb->user),1); */
@@ -2064,4 +2069,3 @@ int sv[];
 }
 #endif
 
-

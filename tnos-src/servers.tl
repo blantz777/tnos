@@ -22,4 +22,5 @@
 +tutor.obj &
 +reqsvr.obj &
 +sam.obj &
-+samlib.obj
++samlib.obj &
++delegate.obj

@@ -1,0 +1,19 @@
+Building the source tree in either DOS or Linux is nearly identical.
+
+1) Set up for proper makefile...
+
+	DOS:	copy makefile.dos makefile
+		touch depend
+
+	Linux:	ln -s makefile.lnx Makefile
+
+
+2) Edit the config.h file for the features desired...
+
+
+3) Make it....
+
+	make doeverything
+
+
+Can't make it any easier!

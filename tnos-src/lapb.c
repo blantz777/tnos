@@ -29,11 +29,12 @@ static int ackours __ARGS((struct ax25_cb *axp,int16 n));
 static void clr_ex __ARGS((struct ax25_cb *axp));
 static void enq_resp __ARGS((struct ax25_cb *axp));
 static void inv_rex __ARGS((struct ax25_cb *axp));
+static void drop_axr __ARGS((struct ax25_cb *axp));
 
 /*needed for mailbox jumpstart - WG7J */
 #ifdef MAILBOX
 #ifdef NETROM
-extern struct nrnbr_tab *find_nrnbr __ARGS((char *, unsigned));
+extern struct nrnbr_tab *find_nrnbr __ARGS((char *, struct iface *));
 #endif
 extern int Mbjumpstart;
 extern struct no_js *Exclude;
@@ -99,11 +100,17 @@ struct mbuf *bp;		/* Rest of frame, starting with ctl */
 		}
 	}
 	/* Extract sequence numbers, if present */
+#ifdef __GNUC__
+	ns = 0;			/* silence warning */
+#endif
 	switch(class){
 	case I:
 	case I+2:
 		ns = (control >> 1) & MMASK;
 	case S:	/* Note fall-thru */
+#ifdef __GNUC__
+	default:		/* shuts off warning about nr */
+#endif
 		nr = (control >> 5) & MMASK;
 		break;
 	}
@@ -116,10 +123,12 @@ struct mbuf *bp;		/* Rest of frame, starting with ctl */
              * Accept if we have enough memory left
              * 920115 - WG7J
              */
+#ifndef UNIX
             if(availmem() < Memthresh){
                 sendctl(axp,LAPB_RESPONSE,DM|pf);
                 break;
             }
+#endif
             sendctl(axp,LAPB_RESPONSE,UA|pf);   /* Always accept */
 			clr_ex(axp);
 			axp->unack = axp->vr = axp->vs = 0;
@@ -194,6 +203,7 @@ struct mbuf *bp;		/* Rest of frame, starting with ctl */
 			drop_axr(axp);		/* drop ax25 route */
             del_ax25(axp);      /* clean out the trash */
             free_p(bp);
+	    return 0;
 		}
 		break;
 	case LAPB_SETUP:
@@ -306,6 +316,7 @@ struct mbuf *bp;		/* Rest of frame, starting with ctl */
 			break;
 		case RR:
 		case RNR:
+			/* ve3dte@gw.ve3rpi.ampr.org: "control" isn't right */
 			axp->flags.remotebusy = (type == RNR) ? YES : NO;
 			if(poll)
 				enq_resp(axp);
@@ -345,7 +356,7 @@ struct mbuf *bp;		/* Rest of frame, starting with ctl */
 				break;
 			}
 			/* Reject or ignore I-frames with receive sequence number errors */
-			if(ns != axp->vr){
+			if(ns != (unsigned)axp->vr){
 				if(axp->proto == V1 || !axp->flags.rejsent){
 					axp->flags.rejsent = YES;
 					sendctl(axp,LAPB_RESPONSE,REJ | pf);
@@ -495,7 +506,7 @@ struct mbuf *bp;		/* Rest of frame, starting with ctl */
 				break;
 			}
 			/* Reject or ignore I-frames with receive sequence number errors */
-			if(ns != axp->vr){
+			if(ns != (unsigned)axp->vr){
 				if(axp->proto == V1 || !axp->flags.rejsent){
 					axp->flags.rejsent = YES;
 					sendctl(axp,LAPB_RESPONSE,REJ | pf);
@@ -595,7 +606,7 @@ int16 n;
 		/* If user has set a transmit upcall, indicate how many frames
 		 * may be queued
 		 */
-		if(axp->t_upcall != NULLVFP)
+		if(axp->t_upcall != NULLVFP((struct ax25_cb*,int)))
 			(*axp->t_upcall)(axp,axp->paclen * (axp->maxframe - axp->unack));
 	}
 	return 0;
@@ -729,7 +740,7 @@ int s;
 		drop_axr(axp);		/* any ax25 route that hasn't been dropped yet*/
     }
 	/* Don't bother the client unless the state is really changing */
-	if((oldstate != s) && (axp->s_upcall != NULLVFP))
+	if((oldstate != s) && (axp->s_upcall != NULLVFP((struct ax25_cb*,int,int))))
 		(*axp->s_upcall)(axp,oldstate,s);
 }
 /* Process a valid incoming I frame */

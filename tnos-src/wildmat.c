@@ -1,6 +1,5 @@
-
 /*
- * @(#)wildmat.c 1.3 87/11/06	Public Domain.
+ * @(#)wildmat.c 1.3 87/11/06   Public Domain.
  *
 From: rs@mirror.TMC.COM (Rich Salz)
 Newsgroups: net.sources
@@ -48,19 +47,37 @@ were, I'd use the code I mentioned above.
    argument. Each part of the string that matches '*' is returned as a
    null-terminated, malloced string in this array.
  */
+#include <ctype.h>
 #include "global.h"
-static int Star __ARGS((char *s,char *p,char **argv));
+
+
+static int Star __ARGS((char *s,char *p,char **argv,int single));
+static int haveDot __ARGS((register char *c,register int len));
 
 static int
-Star(s,p,argv)
+haveDot(s,len)
+register char *s;
+register int len;
+{
+	while (len-- > 0)
+		if (*s++ == '.')
+			return TRUE;
+	return FALSE;
+}
+
+static int
+Star(s,p,argv,single)
 register char *s;
 register char *p;
 register char **argv;
+int single;
 {
 	char *cp = s;
 	while (wildmat(cp, p, argv) == FALSE)
 		if(*++cp == '\0')
 			return -1;
+	if ((single == TRUE) && haveDot(s, cp - s))
+		return -1;
 	return cp - s;
 }
 
@@ -74,6 +91,7 @@ register char **argv;
 	register int matched;
 	register int reverse;
 	register int cnt;
+	int single;
 
 	for(; *p; s++,p++){
 		switch(*p){
@@ -81,7 +99,8 @@ register char **argv;
 			/* Literal match with following character; fall through. */
 			p++;
 		default:
-			if(tolower(*s) != tolower(*p))
+		     /*   if(*s != *p)   */
+		     if (tolower(*s) != tolower(*p))
 				return FALSE;
 			continue;
 		case '?':
@@ -90,22 +109,27 @@ register char **argv;
 				return FALSE;
 			continue;
 		case '*':
+		case '+':
+			single = (*p == '+');
+
 			/* Trailing star matches everything. */
 			if(argv == NULLCHARP)
-				return *++p ? 1 + Star(s, p, NULLCHARP) : TRUE;
+				return *++p ? 1 + Star(s, p, NULLCHARP, single) : TRUE;
 			if(*++p == '\0'){
 				cnt = strlen(s);
+				if ((single == TRUE) && haveDot(s, cnt))
+					return FALSE;
 			} else {
-				if((cnt = Star(s, p, argv+1)) == -1)
+				if((cnt = Star(s, p, argv+1, single)) == -1)
 					return FALSE;
 			}
-			*argv = mallocw(cnt+1);
-			strncpy(*argv,s,cnt);
+			*argv = mallocw((unsigned)cnt+1);
+			strncpy(*argv,s,(size_t)cnt);
 			*(*argv + cnt) = '\0';
 			return TRUE;
 		case '[':
 			/* [^....] means inverse character class. */
-			reverse = (p[1] == '^') ? TRUE : FALSE;
+			reverse = (p[1] == '^' || p[1] == '!') ? TRUE : FALSE;
 			if(reverse)
 				p++;
 			for(last = 0400, matched = FALSE; *++p && *p != ']'; last = *p){
@@ -123,7 +147,7 @@ register char **argv;
 }
 
 
-#ifdef	TEST
+#ifdef  TEST
 #include <stdio.h>
 
 extern char *gets();
@@ -140,7 +164,11 @@ main()
 		if(gets(pattern) == NULL)
 			break;
 		while (TRUE){
+#ifdef UNIX
+			memset(argv, 0, 80 * sizeof (char *));
+#else
 			bzero(argv,80*sizeof(char *));
+#endif
 			printf("Enter text:  ");
 			if(gets(text) == NULL)
 				exit(0);
@@ -156,5 +184,4 @@ main()
 	}
 	exit(0);
 }
-#endif	/* TEST */
-
+#endif  /* TEST */

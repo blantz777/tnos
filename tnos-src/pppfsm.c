@@ -19,6 +19,7 @@
 #include "ppplcp.h"
 #include "trace.h"
 
+#ifdef PPP
 
 char *fsmStates[] = {
 	"Closed",
@@ -822,7 +823,7 @@ struct fsm_s *fsm_p;
 	fsm_reset(fsm_p);
 
 	/* Initialize timer */
-	t->func = (void (*)())fsm_timeout;
+	t->func = (void (*)__ARGS((void*)))fsm_timeout;
 	t->arg = (void *)fsm_p;
 	set_timer(t, fsm_p->pdc->timeout);
 	fsm_timer(fsm_p);
@@ -843,4 +844,5 @@ struct fsm_s *fsm_p;
 }
 
 
-
+
+#endif /* PPP */

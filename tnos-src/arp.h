@@ -65,7 +65,7 @@ struct arp_type {
 	int (*scan) __ARGS((char *,char *));
 				/* Reverse of format */
 };
-extern struct arp_type DFAR Arp_type[];
+extern struct arp_type far Arp_type[];
 #define	NULLATYPE	(struct arp_type *)0
 
 /* Format of an ARP request or reply packet. From p. 3 */
@@ -99,6 +99,13 @@ struct arp_tab {
 #define	NULLARP	(struct arp_tab *)0
 extern struct arp_tab *Arp_tab[];
 
+#ifdef UNIX
+#ifndef recv
+/* hack; we #define'd recv to j_recv to avoid stdc botch, so we need it here
+   else some things call this arp_stat.recv and others arp_stat.j_recv! */
+#include "socket.h"
+#endif
+#endif
 struct arp_stat {
 	unsigned recv;		/* Total number of ARP packets received */
 	unsigned badtype;	/* Incoming requests for unsupported hardware */
@@ -128,5 +135,10 @@ int ntoharp __ARGS((struct arp *arp,struct mbuf **bpp));
 /* In rarp.c: */
 void rarp_input __ARGS((struct iface *iface,struct mbuf *bp));
 
+#ifdef UNIX
+/* should this be being used by non-ethernet-specific code? (arp.c) */
+/* (ans: no.  this could cause problems if rarp used on ax.25...) */
+#define REVARP_TYPE 	0x8035
+#endif
+
 #endif /* _ARP_H */
-

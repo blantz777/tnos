@@ -1,3 +1,4 @@
+#ifdef OSK
 /* OS- and machine-dependent stuff for OS-9
  * Copyright 1993 Brian A. Lantz, KO4KS
  */
@@ -1309,4 +1310,6 @@ longjmp:
 	movea.l 36(a0),a0
 	rts
 #endasm
+
+#endif /* OSK */
 

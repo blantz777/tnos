@@ -31,6 +31,8 @@ char *Quotes	= "/spool/quotes";		/* List of quotes of the day */
 char *Tutor     = "/spool/tutor";		/* Tutorial Server directory */
 char *Info      = "/spool/info";		/* Information Center directory */
 char *News      = "/spool/news";		/* News Center directory */
+char *UserCmds	= "/spool/cmds";		/* BBS CMD directory */
+char *UCmdsHelp	= "/spool/help/usercmds.hlp";	/* BBS CMD help file */
 #endif
 char *Spool	= "/spool";			/* Spool directory */
 char *Arealist	= "/spool/areas";		/* List of message areas */
@@ -98,56 +100,64 @@ char *ANSIArea = "/spool/menus/areas.bbs";	/* ANSI areas file */
 char *ANSILogin = "/spool/menus/login.bbs";	/* ANSI login file */
 char *SMILEYFile = "/spool/help/smileys.txt";	/* conf smiley file */
 char *ConfNews = "/spool/help/confnews.txt";	/* conference bridge news file */
+#ifdef DELEGATE
+char *DelegateFile = "/spool/mail/delegate";	/* delegation data file */
+#endif
 #define	SEPARATOR	"/"
+#define ROOTDIR "/"
 #endif
 
 #ifdef	UNIX
 char System[] = "UNIX";
-char *Startup	= "./startup.nos";		/* Initialization file */
+char *Startup	= "./autoexec.nos";		/* Initialization file */
 char *Config	= "./config.nos";		/* Device configuration list */
 char *Hostfile	= "./net.rc";			/* hosts and passwords */
 char *Userfile	= "./ftpusers";
-char *Mailspool	= "./mail";
-char *Maillog	= "./mail.log";			/* mail log */
-char *Mailqdir	= "./mqueue";
-char *Mailqueue	= "./mqueue/*.wrk";
-char *Routeqdir	= "./rqueue";			/* queue for router */
+char *Mailspool	= "./spool/mail";
+char *Maillog	= "./spool/mail.log";		/* mail log */
+char *Mailqdir	= "./spool/mqueue";
+char *Mailqueue	= "./spool/mqueue/*.wrk";
+char *Routeqdir	= "./spool/rqueue";		/* queue for router */
 char *Alias	= "./alias";			/* the alias file */
 char *Group	= "./group";			/* the group file */
 char *Dfile	= "./domain.txt";		/* Domain cache */
 char *Fdir	= "./finger";			/* Finger info directory */
 char *Fdbase 	= "./finger/dbase.dat";		/* Finger database */
-char *Quotes	= "./quotes";			/* List of quotes of the day */
+char *Quotes	= "./spool/quotes";		/* List of quotes of the day */
 #ifdef TUTOR
-char *Tutor     = "./tutor";			/* Tutorial Server directory */
-char *Info      = "./info";			/* Information Center directory */
-char *News      = "./news";			/* News Center directory */
+char *Tutor     = "./spool/tutor";		/* Tutorial Server directory */
+char *Info      = "./spool/info";		/* Information Center directory */
+char *News      = "./spool/news";		/* News Center directory */
+char *UserCmds	= "./spool/cmds";		/* BBS CMD directory */
+char *UCmdsHelp	= "./spool/help/usercmds.hlp";	/* BBS CMD help file */
 #endif
 char *Spool	= "./spool";			/* Spool directory */
-char *Arealist	= "./areas";			/* List of message areas */
-char *AreaSlist	= "./areas.sys";		/* List of message areas for sysops */
-char *Helpdir	= "./help";			/* Mailbox help file directory */
-char *Rewritefile = "./rewrite";		/* Address rewrite file */
-char *Signature	= "./signatur";			/* Mail signature file directory */
+char *Arealist	= "./spool/areas";		/* List of message areas */
+char *AreaSlist	= "./spool/areas.sys";		/* List of message areas for sysops */
+char *Helpdir	= "./spool/help";		/* Mailbox help file directory */
+char *Rewritefile = "./spool/rewrite";		/* Address rewrite file */
+char *Signature	= "./spool/signatur";		/* Mail signature file directory */
 char *Popusers	= "./popusers";			/* POP user and password file */
-char *Newsdir	= "./nnews";			/* News messages and NNTP data */
-char *Forwardfile = "./forward.bbs";		/* Mail forwarding file */
-char *Historyfile = "./history";		/* Message ID history file */
+char *Newsdir	= "./spool/nnews";		/* News messages and NNTP data */
+char *Forwardfile = "./spool/forward.bbs";	/* Mail forwarding file */
+char *Historyfile = "./spool/history";		/* Message ID history file */
 char *Netromfile = "./netrom.sav";		/* Netrom node save file */
-char *UDefaults = "/spool/users.dat";       /* User preference file */
-char *Onexit = "./onexit.nos";           /* Commands to be executed on exiting */
-char *Expirefile = "./expire.dat"; /* Message expiration control file */
-char *EditorHelp = "./help/editor.hlp";		/* Mini-Editor Help file */
-char *FTPHelp = "./help/ftp.hlp";		/* FTP Help file */
-char *MOTDfile = "./motd";			/* Mailbox MOTD file */
-char *MOTDsysfile = "./motd.sys";		/* Mailbox MOTD file for SYSOPs */
-char *NEWUSERfile = "./newuser";		/* New Mbox User file */
-char *WhitePagesBBS = "./wpagebbs";		/* White Pages BBS log file */
-char *WhitePages = "./wpages";			/* White Pages user log file */
+char *UDefaults = "./spool/users.dat";		/* User preference file */
+char *UDefbak = "./spool/users.bak";
+char *Onexit = "./onexit.nos";           	/* Commands to be executed on exiting */
+char *Expirefile = "./spool/expire.dat";	/* Message expiration control file */
+char *EditorHelp = "./spool/help/editor.hlp";		/* Mini-Editor Help file */
+char *FTPHelp = "./spool/help/ftp.hlp";		/* FTP Help file */
+char *Ftpmotd = "./spool/ftpmotd";		/* FTP message of the day */
+char *MOTDfile = "./spool/motd";		/* Mailbox MOTD file */
+char *MOTDsysfile = "./spool/motd.sys";		/* Mailbox MOTD file for SYSOPs */
+char *NEWUSERfile = "./spool/newuser";		/* New Mbox User file */
+char *WhitePagesBBS = "./spool/wpagebbs";	/* White Pages BBS log file */
+char *WhitePages = "./spool/wpages";		/* White Pages user log file */
 #ifdef  CONVERS
 char *ConfInfo	= "./spool/confinfo";		/* Conferenge bridge config */
-char *ConfHlp = "./help/confmode.hlp";
-char *NetControlHlp = "./help/netcntrl.hlp";
+char *ConfHlp = "./spool/help/confmode.hlp";
+char *NetControlHlp = "./spool/help/netcntrl.hlp";
 #endif
 #ifdef	NNTPS
 char *Active	= "./spool/nnews/active";		/* */
@@ -162,7 +172,20 @@ char *MBOXHelp	= "./spool/help/mbox.hlp";	/* MBOX Help file */
 char *CommandHelp = "./spool/help/command.hlp";	/* Command Session Help file */
 char *VersionFile = "./spool/help/version.hlp";  /* Command Session version file */
 char Eol[]	= "\n";
+#ifdef GPS
+char *GPSfile = "/GPSfile";	/* All heard GPS position data */
+#endif
+char *ANSIArea = "./spool/menus/areas.bbs";	/* ANSI areas file */
+char *ANSILogin = "./spool/menus/login.bbs";	/* ANSI login file */
+char *SMILEYFile = "./spool/help/smileys.txt";	/* conf smiley file */
+char *ConfNews = "./spool/help/confnews.txt";	/* conference bridge news file */
+#ifdef DELEGATE
+char *DelegateFile = "./spool/mail/delegate";	/* delegation data file */
+#endif
 #define	SEPARATOR	"/"
+#define ROOTDIR "."
+char *Command_sessmgr = "";
+char *Trace_sessmgr = "";
 #endif
 
 #ifdef	AMIGA
@@ -293,7 +316,7 @@ char Eol[]	= "\r";
 #define	SEPARATOR	":"
 #endif
 
-static char *rootdir = "";
+static char *rootdir = ROOTDIR;
 static int Assigned;
 int Initroot;
 extern char *firstMsg;
@@ -307,7 +330,7 @@ initroot(root)
 char *root;
 {
     if(Assigned) {
-        firstMsg = strdup ("\a-f option used, -d ignored !\n");
+        firstMsg = strdup ("\007-f option used, -d ignored !\n");
         return;
     }
 #ifdef  MSDOS
@@ -333,6 +356,8 @@ char *root;
 	Tutor = rootdircat(Tutor);
 	Info = rootdircat(Info);
 	News = rootdircat(News);
+	UserCmds = rootdircat(UserCmds);
+	UCmdsHelp = rootdircat(UCmdsHelp);
 #endif
 	Spool = rootdircat(Spool);
 	Arealist = rootdircat(Arealist);
@@ -395,6 +420,10 @@ char *root;
 	ANSILogin = rootdircat(ANSILogin);
 	SMILEYFile = rootdircat(SMILEYFile);
 	ConfNews = rootdircat(ConfNews);
+#ifdef DELEGATE
+	DelegateFile = rootdircat(DelegateFile);
+#endif
+	
     Initroot = 1;
 }
 
@@ -452,6 +481,9 @@ int32 *ip_address;
 		return NULLCHAR;
 
 	buf = mallocw(128);
+#ifdef __GNUC__
+	cp = 0;			/* silence "uninitialized" warning */
+#endif
 	while ( fgets(buf,128,fp) != NULLCHAR ){
 		if(*buf == '#')
 			continue;	/* Comment */
@@ -710,7 +742,8 @@ static char *Files[] = {
 	"WhitePages", "ConfInfo", "ConfHlp", "NetControlHlp", "Active",
 	"Pointer", "NInfo", "Nhelp", "History", "Forward", "Poll",
 	"MBOXHelp", "CommandHelp", "GPSfile", "ANSIArea", "ANSILogin",
-	"SMILEYFile", "ConfNews", "VersionFile", NULLCHAR
+	"SMILEYFile", "ConfNews", "VersionFile", "Command", "Trace",
+	"DelegateFile", "UserCmds", "UCmdsHelp", NULLCHAR
 };
 
 
@@ -807,6 +840,17 @@ int k;
 		case 55:	this = &SMILEYFile;	break;
 		case 56:	this = &ConfNews;	break;
 		case 57:	this = &VersionFile;	break;
+#ifdef UNIX
+		case 58:	this = &Command_sessmgr;break;
+		case 59:	this = &Trace_sessmgr;	break;
+#endif
+#ifdef DELEGATE
+		case 60:	this = &DelegateFile;	break;
+#endif
+#ifdef TUTOR
+		case 61:	this = &UserCmds;	break;
+		case 62:	this = &UCmdsHelp;	break;
+#endif
 	}
 	if (this != NULLCHARP)	{
 		if(Initroot)

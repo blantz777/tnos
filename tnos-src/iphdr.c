@@ -56,7 +56,7 @@ int cflag;
 	cp = put32(cp,ip->source);
 	cp = put32(cp,ip->dest);
 	if(ip->optlen != 0)
-		memcpy(cp,ip->options,min(ip->optlen,IP_MAXOPT));
+		memcpy(cp,ip->options,min(ip->optlen,(size_t)IP_MAXOPT));
 
 	/* If requested, recompute checksum and insert into header */
 	if(!cflag)
@@ -99,7 +99,7 @@ struct mbuf **bpp;
 		return -1;
 	}
 	if ( (ip->optlen = ihl - IPLEN) != 0 ) {
-		if ( pullup(bpp,ip->options,ip->optlen) < ip->optlen )
+		if ( pullup(bpp,ip->options,ip->optlen) < (int16)ip->optlen )
 			return -1;
 	}
 	return ihl;

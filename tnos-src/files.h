@@ -33,6 +33,8 @@ extern char *Quotes;		/* List of quotes of the day */
 extern char *Tutor;		/* Tutorial Server directory */
 extern char *Info;		/* Information Center directory */
 extern char *News;		/* News Center directory */
+extern char *UserCmds;		/* BBS CMD directory */
+extern char *UCmdsHelp;		/* BBS CMD help file */
 extern char *Spool;		/* Spool directory */
 extern char *Arealist;		/* List of message areas */
 extern char *AreaSlist;		/* List of message areas for sysops */
@@ -69,6 +71,25 @@ extern char *Poll;
 extern char *MBOXHelp;		/* MBOX Help file */
 extern char *CommandHelp;	/* Command Session Help file */
 extern char *VersionFile;
+
+#ifdef UNIX
+/* Session manager defaults */
+extern char *Trace_sessmgr;	/* Session manager for Trace session */
+extern char *Command_sessmgr;	/* Session manager for Command session */
+
+/* Colors */
+extern char *trace_bg;
+extern char *trace_port_fg;
+extern char *trace_hdr_fg;
+extern char *trace_data_fg;
+extern char *command_bg;
+extern char *command_prompt;
+extern char *command_fg;
+#endif
+
+#ifdef DELEGATE
+extern char *DelegateFile;	/* delegation data file */
+#endif
 
 void initroot __ARGS((char *root));
 long userlogin __ARGS((char *name,char *pass,char **path,int len,int *pwdignore));

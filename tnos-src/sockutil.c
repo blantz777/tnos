@@ -140,7 +140,7 @@ register int s;	/* Socket index */
 	return up;
 }
 
-#ifndef TNOS_68K
+#if !defined(TNOS_68K) && !defined(UNIX)
 void
 st_garbage(red)
 int red;
@@ -157,4 +157,4 @@ int red;
 }
 #endif
 
-
+

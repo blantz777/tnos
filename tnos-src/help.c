@@ -8,9 +8,13 @@
 #include "cmdparse.h"
 #include "help.h"
 #include "files.h"
+#include "socket.h"
 
 extern struct cmds DFAR Mbcmds[];
 extern struct cmds DFAR Cmds[];
+
+static int ours __ARGS((char *buf, char *search));
+
 
 static int
 ours (buf, search)
@@ -142,4 +146,4 @@ char *cmd;
 }
 
 
-
+

@@ -17,6 +17,8 @@
 #include "cmdparse.h"
 #include "commands.h"
 
+static void pinghdr __ARGS((struct session *sp,struct ping *ping,time_t *start));
+static int pingcmd __ARGS((int argc,char *argv[],void *p));
 static int doicmpec __ARGS((int argc, char *argv[],void *p));
 static int doicmpstat __ARGS((int argc, char *argv[],void *p));
 static int doicmptr __ARGS((int argc, char *argv[],void *p));
@@ -113,7 +115,7 @@ struct mbuf *bp;
 int32 timestamp,rtt,abserr;
 int s,fromlen;
 struct ping ping;
-struct session *sp;
+struct session *sp = (struct session *)0;
 time_t starttime, thetime;
 char *cptr;
 int usesession = 0;
@@ -134,7 +136,7 @@ int usesession = 0;
 		return 1;
 	}
     }
-	if((sp->s = s = socket(AF_INET,SOCK_RAW,ICMP_PTCL)) == -1){
+	if((s = socket(AF_INET,SOCK_RAW,ICMP_PTCL)) == -1){
 		tputs(Nosock);
         	if(usesession) {
 			keywait(NULLCHAR,1);
@@ -142,6 +144,8 @@ int usesession = 0;
 		}
 		return 1;
 	}
+       	if(usesession)
+		sp->s = s;
 	tprintf("Resolving %s... ",argv[1]);
 	if((ping.target = resolve(argv[1])) == 0){
 		tprintf(Badhost,argv[1]);
@@ -258,7 +262,7 @@ void *p;
         /* Make private copy of argv and args,
          * spawn off subprocess and return.
          */
-        pargv = (char **)callocw(argc + 1,sizeof(char *));
+        pargv = (char **)callocw((unsigned)argc + 1,sizeof(char *));
         for(i=0;i<argc;i++)
             pargv[i] = strdup(argv[i]);
         pargv[i] = NULL;
@@ -345,7 +349,7 @@ int16 len;      /* Length of optional data field */
 	data->cnt = len+sizeof(clock);
 	/* Set optional data field, if any, to all 55's */
 	if(len != 0)
-		memset(data->data+sizeof(clock),0x55,len);
+		memset(data->data+sizeof(clock),0x55,(size_t)len);
 
 	/* Insert timestamp and build ICMP header */
 	memcpy(data->data,(char *)&clock,sizeof(clock));

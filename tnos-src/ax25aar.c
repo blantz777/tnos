@@ -9,6 +9,7 @@
 #include "arp.h"
 #include "icmp.h"
 #include "rip.h"
+#include "commands.h"
 #include <ctype.h>
 
 #ifdef AX25
@@ -23,10 +24,14 @@ extern int RspfActive;
 #endif
 
 int
+#ifdef PROTOTYPES
+doax25autoroute(int argc,char **argv,void *p)
+#else
 doax25autoroute(argc,argv,p)
 int argc ;
 char *argv[] ;
 void *p;
+#endif
 {
 #ifdef RSPF
     if(RspfActive) {
@@ -43,17 +48,20 @@ void *p;
  *
  */
 void
+#ifdef PROTOTYPES
+ax25eavesdrop(struct iface *iface,char *source,char *dest,struct mbuf *bp)
+#else
 ax25eavesdrop(iface,source,dest,bp)
 struct iface *iface;
 char *source;
 char *dest;
 struct mbuf *bp;
+#endif
 {
 	struct ip ipstuff;
 	register struct route *rt;
 	struct arp_tab *ap;
 	int16 ip_len;
-	int16 length;
     char (*mpp)[AXALEN];
     
 	if(len_p(bp) < IPLEN){
@@ -105,9 +113,9 @@ struct mbuf *bp;
 		 * unless it's a manual entry (noted by the lack of a timer)
 		 */
 		ap = NULLARP;	/* ap plays the role of merge_flag in the spec */
-		if(((ap = arp_lookup(ARP_AX25,ipstuff.source,iface)) != NULLARP
+        if(((ap = arp_lookup(ARP_AX25,ipstuff.source,iface)) != NULLARP
             && ap->timer.duration != 0) || ap == NULLARP){
-				ap = arp_add(ipstuff.source,ARP_AX25,source,0,iface);
+                ap = arp_add(ipstuff.source,ARP_AX25,source,0,iface);
 		}
 	}
 	return;

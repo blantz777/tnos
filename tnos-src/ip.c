@@ -154,7 +154,7 @@ int rxbroadcast;	/* True if received on subnet broadcast address */
 		dup_p(&bp1,bp,0,len_p(bp));
 		if(bp1 != NULLBUF && (tbp = htonip(ip,bp1,IP_CS_OLD)) != NULLBUF){
 			enqueue(&rp->rcvq,tbp);
-			if(rp->r_upcall != NULLVFP)
+			if(rp->r_upcall != NULLVFP((struct raw_ip *)))
 				(*rp->r_upcall)(rp);
 		} else {
 			free_p(bp1);
@@ -361,7 +361,7 @@ struct mbuf *bp;	/* The fragment itself */
 struct raw_ip *
 raw_ip(protocol,r_upcall)
 int protocol;
-void (*r_upcall)();
+void (*r_upcall)__ARGS((struct raw_ip *));
 {
 	register struct raw_ip *rp;
 
@@ -512,7 +512,8 @@ struct frag *fp;
 	free((char *)fp);
 }
 
-#ifndef TNOS_68K
+#if !defined(UNIX) && !defined(TNOS_68K)
+
 /* In red alert mode, blow away the whole reassembly queue. Otherwise crunch
  * each fragment on each reassembly descriptor
  */
@@ -539,6 +540,5 @@ int red;
 	for(rwp = Raw_ip;rwp != NULLRIP;rwp = rwp->next)
 		mbuf_crunch(&rwp->rcvq);
 }
-#endif
 
-
+#endif

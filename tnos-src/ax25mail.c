@@ -72,7 +72,8 @@ void *p;
 					recvline(s,NULLCHAR,80);
 				}
 			}
-            newproc("mbox",2048,mbx_incom,s,(void *)whatcall,NULL,0);
+            if(newproc("mbox",2048,mbx_incom,s,(void *)whatcall,NULL,0) == NULLPROC)
+		close_s(s);
 #ifdef notdef
         }
 #endif
@@ -87,4 +88,4 @@ void *p;
 {
 	return (deleteserver (&Axi_sock));
 }
-
+

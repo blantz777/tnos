@@ -126,6 +126,8 @@ struct ax25_cb {
 #define INFO_LINK   1024    /* new connection to info call */
 #define NEWS_LINK   2048    /* new connection to news call */
 #define RLOGIN_LINK 4096    /* sysop rlogin connection */
+#define TIP_LINK    8192
+#define TTY_LINK    16384   /* new connection to the ttylink call */
 };
 #define	NULLAX25	((struct ax25_cb *)0)
 extern struct ax25_cb Ax25default,*Ax25_cb;

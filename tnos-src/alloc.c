@@ -1,3 +1,4 @@
+#ifndef UNIX
 /* memory allocation routines
  * Copyright 1991 Phil Karn, KA9Q
  *
@@ -215,6 +216,10 @@ unsigned nu;
 register HEADER HUGE *up;
 
 	Morecores++;
+
+	if ((long)nu * ABLKSIZE > 32767L)
+		return NULLHDR;
+
 	if ((int)(newbrk = (char HUGE *)sbrk(nu * ABLKSIZE)) == -1){
 		if (Memdebug)	{
 			log(-1,"morecore: Failure requesting %ul (coreleft %ul)",
@@ -603,3 +608,4 @@ void *p;
 	return setuns(&Minheap,"Minimum free heap when shelled out",argc,argv);
 }
 #endif
+#endif /* !UNIX */

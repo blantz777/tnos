@@ -11,7 +11,9 @@
  
  
 #include <stdio.h>
+#ifdef MSDOS
 #include <io.h>
+#endif
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <stdarg.h>
@@ -20,10 +22,20 @@
 #include "socket.h"
 #include "mailbox.h"
 
+#ifdef TIPMAIL
 #ifdef XMODEM
 
 #ifdef min
 #undef min
+#endif
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+extern int access __ARGS((const char *, int));
+extern int unlink __ARGS((const char *));
+#ifdef __cplusplus
+}
 #endif
 
 #define SPEED 2400       /* Serial line Baudrate */
@@ -37,7 +49,9 @@
 #define ACK       6      /* ACKnowledge */
 #define NAK       21     /* Negative AcKnowledge */
 #define CAN       24     /* CANcel */
+#ifndef BS
 #define BS        8      /* Backspace */ 
+#endif
 
 static int recvfile __ARGS((char*,struct mbx *m));
 static int sendfile __ARGS((char*,struct mbx *m));
@@ -255,6 +269,11 @@ struct mbx *m;
              print_text(m,"xmodem: Can't open '%s' for write\n", tfile);
              return(1);
         }
+#ifdef __GNUC__
+	c1 = 0;			/* silence warnings */
+	c2 = 0;
+	cksum = 0;
+#endif
         print_text(m,"File open - ready to receive\n");
         print_text(m,"To cancel: use CTRL-X numerous times\n");
         mspause(3000L);
@@ -512,4 +531,5 @@ print_text (struct mbx *m,char *fmt, ...)
         usflush(m->user);
 }        
 
+#endif
 #endif

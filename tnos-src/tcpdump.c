@@ -10,10 +10,6 @@
 #include "ip.h"
 #include "trace.h"
 
-#ifdef TNOS_68K
-#define fprintf traceprintf
-#endif
-
 /* TCP segment header flags */
 static char *Tcpflags[] = {
 	"FIN",	/* 0x01 */
@@ -78,11 +74,6 @@ int check;		/* 0 if checksum test is to be bypassed */
 		fprintf(fp," Data %u",dlen);
 	if(check && csum != 0)
 		fprintf(fp," CHECKSUM ERROR (%u)",csum);
-#ifdef TNOS_68K
 	fprintf (fp, "\n");
-#else
-	putc('\n',fp);
-#endif
 }
 
-

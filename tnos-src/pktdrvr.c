@@ -1,3 +1,4 @@
+#ifdef MSDOS
 /* Driver for FTP Software's packet driver interface. (PC specific code)
  * Copyright 1991 Phil Karn, KA9Q
  */
@@ -447,3 +448,4 @@ int len;
 	}
 	return 0;
 }
+#endif /* MSDOS */

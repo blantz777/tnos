@@ -262,7 +262,9 @@ void nr4unchoke __ARGS((void *));
 void disc_nr4 __ARGS((struct nr4cb *));
 int kick_nr4 __ARGS((struct nr4cb *));
 struct nr4cb *open_nr4 __ARGS((struct nr4_addr *, struct nr4_addr *, int,
-  void (*)(), void (*)(), void (*)(),int));
+  void (*) __ARGS((struct nr4cb *, int16)),
+  void (*) __ARGS((struct nr4cb *, int16)),
+  void (*) __ARGS((struct nr4cb *, int, int)),int));
 struct mbuf *recv_nr4 __ARGS((struct nr4cb *, int16));
 void reset_nr4 __ARGS((struct nr4cb *));
 int send_nr4 __ARGS((struct nr4cb *, struct mbuf *));

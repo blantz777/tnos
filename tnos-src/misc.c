@@ -2,9 +2,13 @@
  * Copyright 1991 Phil Karn, KA9Q
  */
 #include <stdio.h>
+#include <string.h>
 #include "global.h"
 #include "socket.h"
 #include "mbuf.h"
+#include "commands.h"
+
+int htob __ARGS((char c));
 
 char Whitespace[] = " \t\r\n";
 
@@ -17,11 +21,11 @@ char *s;
 
     if((p=atoi(s)) == 0) {
         n = strlen(s);
-        if(!strncmp(s,"convers",n))
+        if(!strncmp(s,"convers",(size_t)n))
             p = IPPORT_CONVERS;
-        else if(!strncmp(s,"telnet",n))
+        else if(!strncmp(s,"telnet",(size_t)n))
             p = IPPORT_TELNET;
-        else if(!strncmp(s,"ttylink",n))
+        else if(!strncmp(s,"ttylink",(size_t)n))
             p = IPPORT_TTYLINK;
     }
     return p;
@@ -129,9 +133,9 @@ const char *s;
 	if(s == NULLCHAR)
 		return NULLCHAR;
 	len = strlen(s);
-	out = mallocw(len+1);
+	out = mallocw((unsigned)len+1);
 	/* This is probably a tad faster than strcpy, since we know the len */
-	memcpy(out,s,len);
+	memcpy(out,s,(size_t)len);
 	out[len] = '\0';
 	return out;
 }

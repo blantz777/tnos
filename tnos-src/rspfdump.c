@@ -7,9 +7,7 @@
 #include "ip.h"
 #include "rspf.h"
 
-#ifdef TNOS_68K
-#define fprintf traceprintf
-#endif
+#ifdef RSPF
 
 /* Dump an RSPF packet */
 void
@@ -72,11 +70,7 @@ int check;		/* If 0, bypass checksum verify */
 	    fprintf(fp,"type RRH seq 0x%04x flags %d",rspf.rrh.seq,rspf.rrh.flags);
 	    if(check)
 		fprintf(fp," CHECKSUM ERROR (%u)",csum);
-#ifdef TNOS_68K
 	    fprintf (fp, "\n");
-#else
-	    putc('\n',fp);
-#endif
 	    break;
 	default:
 	    fprintf(fp,"Unknown packet type\n");
@@ -129,4 +123,4 @@ int adjcnt;		/* number of links before first node header */
      }
 }
 
-
+#endif /* RSPF */

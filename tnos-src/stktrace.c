@@ -1,3 +1,4 @@
+#ifdef MSDOS
 /* This file contains code to print function/arg stack tracebacks
  * at run time, which is extremely useful for finding heap free() errors.
  *
@@ -255,3 +256,5 @@ FILE *fp;
 }
 
 #endif /* STKTRACE */
+#endif /* MSDOS */
+

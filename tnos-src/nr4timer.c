@@ -62,13 +62,18 @@ void *p ;
 	/* Scan through the send window looking for expired timers */
 	
 	for (seq = cb->ackxpected ;
-		 nr4between(cb->ackxpected, seq, cb->nextosend) ;
+		 nr4between((unsigned)cb->ackxpected, seq, (unsigned)cb->nextosend) ;
 		 seq = (seq + 1) & NR4SEQMASK) {
 		
 		t = &cb->txbufs[seq % cb->window] ;
 
 		if (t->tretry.state == TIMER_EXPIRE) {
 			t->tretry.state = TIMER_STOP ;	/* So we don't do it again */
+            /* This thing above fails because the timer code
+			   itself does the reverse, changing TIMER_STOP to
+			   TIMER_EXPIRE.  What we really want to do here
+			   is properly restart the timer.  -- N1BEE */
+            /* start_timer(&(t->tretry)); */
 
 			if (t->retries == Nr4retries) {
 				cb->dreason = NR4RTIMEOUT ;
@@ -78,7 +83,7 @@ void *p ;
 			t->retries++ ;
 			
 			/* We keep track of the highest retry count in the window. */
-			/* If packet times out and its new retry count exceeds the *
+			/* If packet times out and its new retry count exceeds the */
 			/* max, we update the max and bump the backoff level.  This */
 			/* expedient is to avoid bumping the backoff level for every */
 			/* expiration, since with more than one timer we would back */

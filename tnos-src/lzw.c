@@ -29,10 +29,14 @@ static void decodetbl __ARGS((int32 code,struct lzw *lzw));
 static int32 nextcode __ARGS((struct usock *up));
 
 int
+#ifdef PROTOTYPES
+dolzw(int argc,char **argv,void *p)
+#else
 dolzw(argc,argv,p)
 int argc;
 char *argv[];
 void *p;
+#endif
 {
 	if(argc > 1) {
 		switch(tolower(*argv[1])) {
@@ -131,7 +135,7 @@ char data;
 	struct usock *up;
 	register struct lzw *lzw;
 	int32 code, pagelim;
-	register int16 i,j;
+	register unsigned int i,j;
 
 	if((up = itop(s)) == NULLUSOCK)
 		return;
@@ -373,11 +377,11 @@ int32 code;
 		up->zout->code = ZFLUSH;
 		return;
 	}
-	up->obuf->data[up->obuf->cnt] = code >> 8 - up->zout->nextbit;
+	up->obuf->data[up->obuf->cnt] = code >> (8 - up->zout->nextbit);
 	/* start on a third byte if necessary */
 	if(16 - up->zout->nextbit < up->zout->codebits)
 		up->obuf->data[++up->obuf->cnt] =
-					code >> 16 - up->zout->nextbit;
+					code >> (16 - up->zout->nextbit);
 	up->zout->nextbit = (up->zout->nextbit + up->zout->codebits) % 8;
 	if(up->zout->nextbit == 0)
 		++up->obuf->cnt;
@@ -449,7 +453,7 @@ getstring(code,lzw)
 int32 code;
 struct lzw *lzw;
 {
-	int16 i,j;
+	int i,j;
 	for(;;) {
 		if(code < ZFLUSH) {
 			addchar(uchar(code),lzw);
@@ -466,7 +470,7 @@ firstchar(code,lzw)
 int32 code;
 struct lzw *lzw;
 {
-	int16 i,j;
+	int i,j;
 	for(;;) {
 		if(code < ZFLUSH)
 			return uchar(code);
@@ -480,7 +484,7 @@ decodetbl(code,lzw)
 int32 code;
 struct lzw *lzw;
 {
-	register int16 i,j;
+	register unsigned int i,j;
 	int32 pagelim;
 
 	if(code > lzw->next) {
@@ -554,7 +558,7 @@ struct usock *up;
 		return -1;
 	/* continue assembling the codeword */
 	up->zin->code |= ((int32) uchar(*up->ibuf->data) <<
-			8 - up->zin->nextbit) & (((int32) 1 <<
+			(8 - up->zin->nextbit)) & (((int32) 1 <<
 			up->zin->codebits) - 1);
 	if(16 - up->zin->nextbit < up->zin->codebits) {
 		(void) PULLCHAR(&up->ibuf);

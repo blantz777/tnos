@@ -9,7 +9,11 @@
 #include "iface.h"
 #include "netuser.h"
 #include "slhc.h"
+#ifdef UNIX
+#include "unixasy.h"
+#else
 #include "i8250.h"
+#endif
 #include "asy.h"
 #include "ax25.h"
 #include "kiss.h"
@@ -157,9 +161,9 @@ void *p;
 		if(ifp->hwaddr == NULLCHAR)
 			ifp->hwaddr = mallocw(AXALEN);
 		memcpy(ifp->hwaddr,Mycall,AXALEN);
-		if(ifp->ipcall == NULLCHAR)
-			ifp->ipcall = mallocw(AXALEN);
-		memcpy(ifp->ipcall,Mycall,AXALEN);
+                if(ifp->ipcall == NULLCHAR)
+                        ifp->ipcall = mallocw(AXALEN);
+                memcpy(ifp->ipcall,Mycall,AXALEN);
 		ifp->xdev = xdev;
 
 		sp->iface = ifp;
@@ -194,8 +198,8 @@ void *p;
 /*		ifp->show = nrs_status; */
 		ifp->hwaddr = mallocw(AXALEN);
 		memcpy(ifp->hwaddr,Mycall,AXALEN);
-		ifp->ipcall = mallocw(AXALEN);
-		memcpy(ifp->ipcall,Mycall,AXALEN);
+                ifp->ipcall = mallocw(AXALEN);
+                memcpy(ifp->ipcall,Mycall,AXALEN);
 		ifp->xdev = xdev;
 		np->iface = ifp;
 		np->send = asy_send;
@@ -234,8 +238,16 @@ void *p;
 	/* Link in the interface */
 	ifp->next = Ifaces;
 	Ifaces = ifp;
+#ifdef UNIX
+	/* *ix version can fail (e.g. "device locked"). Detach if it does. */
+	if (asy_init(dev,ifp,argv[1],argv[2],(int16)atol(argv[5]),
+		     trigchar,monitor,(int16)atol(argv[7]),
+		     force,triglevel) == -1)
+		if_detach(ifp);
+#else
 	asy_init(dev,ifp,argv[1],argv[2],(int16)atol(argv[5]),
         trigchar,monitor,(int16)atol(argv[7]),force,triglevel);
+#endif
 	return 0;
 }
 
@@ -305,7 +317,7 @@ void *p;
 		return 1;
 	}
 
-	bp = pushdown(NULLBUF,strlen(argv[2]) + 2 );
+	bp = pushdown(NULLBUF,(int16)strlen(argv[2]) + 2 );
 	strcpy(bp->data,argv[2]);
 	strcat(bp->data,"\r");
 	bp->cnt = strlen(argv[2]) + 1;

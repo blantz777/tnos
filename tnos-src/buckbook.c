@@ -1,16 +1,58 @@
 #ifdef CALLCLI
 /*
-   Fred Peachman KB7YW
-   7186 Northview Drive
-   Brookfield, OH 44403
-   Sun  03-01-1992
+    Fred Peachman KB7YW
+    7186 Northview Drive
+    Brookfield, OH 44403
 
-   This is a substitute for N4PCR's callsign server. The intent is to replace
+    Fri  05-08-1992
+    OK here is my "final" product for the Buckmaster "HamCall" CD-ROM based
+    callsign server. 
+
+   It is a substitute for N4PCR's callsign server. The intent is to replace
    N4PCR's callbook.c with this file - and have a callsign server that will
-   run off Buckmaster's CD-ROM: the October 1991 "HAM CALL" CD.
+   run off Buckmaster's CD-ROM: the October 1991 "HAM CALL" CD.(or May  '92)
 
    The CD-ROM must be configured with a driver installed in config.sys,
    and the mscdex.exe TSR must be running.
+
+   This module can be compiled one of two ways.
+
+    In config.h:
+
+   - If CALLSERVER is defined, but ICALL is not:
+      you get the same sort of callsign server that I did for the
+      October '91 Ham Call CD. It is compatible with either the October
+      '91 CD or the May '92 CD. The October '91 CD can utilize the
+      Canadian Callsign database as well as the U.S. The May '92 CD does
+      not provide the separate Canadian callsign database so the
+      "callserver database canadian" command should not be used in
+      autoexec.nos. One new feature to this old server is provision for
+      "cross-referencing", a feature that is new with May '92 HamCall CD
+      but not on the October '91 CD.
+
+   - If ICALL is defined, you get the international callsign database
+      that is new for the May '92 HamCall CD. The international callsign
+      database contains U.S., Canadian and a smattering of foreign callsigns.
+      It is based on shelling out to Buckmaster's icall.exe utility which
+      is located in the root directory of the May '92 CD. THIS option is
+      NOT available on the October '91 HamCall CD!!
+
+        To set it up, you use the "cdrom" command to tell NOS the drive
+      letter of your CD-ROM drive. You set yourself up as the callserver
+      with "callserver hostname <hostname>". You "start callbook". That's it!
+
+      - de KB7YW
+
+   ---------------------------------------------------------------------------
+   - for CALLSERVER:
+   Wed  04-29-1992 Mods for the May '92 callbook server. Buckmaster does
+   not provide a separate Canadian callsign database on this CD. So this
+   code will only be good for the USA database: "s:\\ham0\\hamcall.129".
+   "Cross-referencing" works: For a callsign which has changed, the old
+   call will be displayed, the date it was changed will be given, and the
+   amateur's directory listing under his new callsign will be given. As
+   for ICALL, since this is a simple shell to Buckmaster's icall.exe
+   utility, I cannot add cross-referencing!
 
    The callserver database commands will configure the cd-rom.
 
@@ -28,21 +70,59 @@
 #include "global.h"
 #include "files.h"
 #include <stdlib.h>
+#ifdef MSDOS
 #include  <dos.h>
 #include <alloc.h>
+#endif
 #include <ctype.h>
 #include <fcntl.h>
+#ifdef MSDOS
 #include <io.h>
-
-#include "cmdparse.h"
-#include "config.h"
-
-#ifdef CALLSERVER
-/* CD-ROM code by Fred Peachman KB7YW */
-char *CDROM = NULLCHAR;
 #endif
 
+#include "cmdparse.h"
+#include "ftp.h"
+#include "config.h"
+
+/* if ICALL is defined, it forces CALLSERVER to be defined. However, if
+  CALLSERVER is defined, it does not force ICALL. Therefore definition of
+  ICALL controls which server code gets compiled.
+
+  If neither CALLSERVER nor ICALL is defined, this module might still be
+  needed if CALLCLI is defined, for the callserver client code.
+
+ */
+  struct months {
+    char *m;  /* name of month  */
+    int  d;   /* days in month  */
+  };
+
+#ifdef ICALL
+#ifndef CALLSERVER
+#define CALLSERVER 1
+#endif    /* #ifndef CALLSERVER */
+#endif    /* #ifdef ICALL */
+
 char  *Callserver = NULLCHAR;
+static int
+docallserver_hostname(int argc,char *argv[],void *p);
+
+#ifdef CALLSERVER
+static int
+docallserver_databases(int argc,char *argv[],void *p);
+
+/* CD-ROM code by Fred Peachman KB7YW */
+char *CDROM = NULLCHAR;
+char *cdrom_prompt =
+            "\tUse the \"cdrom\" command to specify CD-ROM's drive letter\n";
+struct months month[12] = {
+  {"January", 31},{"February",28},{"March",31},{"April",30},{"May",31},
+  {"June",30},{"July",31},{"August",31},{"September",30},{"October",31},
+  {"November",30},{"December",31}
+  };
+
+#ifndef ICALL
+/* What follows is the original stuff for the Oct '91 Ham Call CD:  */
 
 /*struct database_activity
   One of these structs gets filled out by init -
@@ -59,10 +139,6 @@ char  *Callserver = NULLCHAR;
     void *record_buf;           /* where to read the record to      */
   };
 
-  struct months {
-    char *m;  /* name of month  */
-    int  d;   /* days in month  */
-  };
 /* The Buckmaster HAM CALL CD format for U.S. Callsign database       */
   struct usa  {
     char callsign[6];   /* None of these fields are ASCIIZ so be careful */
@@ -99,40 +175,34 @@ char  *Callserver = NULLCHAR;
   };
                     /* generic function calls: headers */
 static int
-init __ARGS((struct database_activity *db,int type,int s));
+init(struct database_activity *db,int type,int s);
 static int
-close_down __ARGS((struct database_activity *db));
+close_down(struct database_activity *db);
 static void
-disp __ARGS((char *cfield, int siz, int s));
+ disp(char *cfield, int siz, int s);
 static int
-readrec __ARGS((struct database_activity *db));
+readrec(struct database_activity *db);
 static int
-displayrec __ARGS((struct database_activity *db, int s));
+displayrec(struct database_activity *db, int s);
 static int
-find_call __ARGS((struct database_activity *db, char *callsign));
+find_call(struct database_activity *db, char *callsign);
 static int
-make_mask __ARGS((char *mask, char *callsign, int s));
-
-static int
-docallserver_hostname __ARGS((int argc,char *argv[],void *p));
-static int
-docallserver_databases __ARGS((int argc,char *argv[],void *p));
+make_mask(char *mask, char *callsign, int s);
 
                         /* for u.s.a database:  */
 static int
-display_usa __ARGS((void *,int s));
+display_usa(void *,int s);
 static int
-comp_usa_calls __ARGS((char *, char *));
+comp_usa_calls(char *, char *);
 
                         /* for canada database  */
 static int
-display_canada __ARGS((void *,int s));
+display_canada(void *,int s);
 static int
-comp_canada_calls __ARGS((char *, char *));
+comp_canada_calls(char *, char *);
 
 /* most of this module is server code, but some is client: CALLCLI is by
    default - forced on in config.h whenever CALLSERVER is #define'd */
-#ifdef CALLSERVER
 
 /* How many different databases are we supporting right now?              */
 #define DATABASE_TYPES 2
@@ -140,6 +210,7 @@ comp_canada_calls __ARGS((char *, char *));
 /* how many passes should we make before we give up (in find_call)?    */
 #define MAXREADS 30
 /*----------------------------------------------------------------------------
+
     Here are arrays of variables to use depending on which database is
     needed. In each array make sure the value order is same as defs for
     database_activity.types i.e. USA, CANADA, ....
@@ -179,14 +250,16 @@ int (*displayfunc[DATABASE_TYPES])(void *, int) = {
 /* basic record size, in bytes, in each database  */
 int record_size[DATABASE_TYPES] =   {   129, 154  };
 
-            /* How fresh is this stuff in the database?  */
+            /* How fresh is this stuff in the database?
+            Wed  04-29-1992  Now handled by getftime  - KB7YW
 static char *Volume = "October 1991";
+              */
 
             /* number of records in each type of database */
 unsigned long records[DATABASE_TYPES];
 
        /* The database-specific callsign comparison procedure  */
-int (*compare_calls[DATABASE_TYPES]) __ARGS((char *,char *)) = {
+int (*compare_calls[DATABASE_TYPES])(char *,char *) = {
   {comp_usa_calls},{comp_canada_calls}
 };
 /*      At what offset within a database struct is the callsign located?
@@ -194,18 +267,18 @@ int (*compare_calls[DATABASE_TYPES]) __ARGS((char *,char *)) = {
  */
 int call_offset[DATABASE_TYPES] = { 0,0 };
 
+/*
 char *BusyServer = "\n\nThe callsign server is busy right now\n\
 .... please call back later\n\n";
+ */
+
+char *Db_Unavail = "\n\nDatabase is not available.\n";
+
+char *Db_Not_config = "\n\nDatabase is not configured.\n";
 
 static char *TAB = "        ";
 
-                   /* for use in display_usa */
-struct months month[12] = {
-  {"January", 31},{"February",28},{"March",31},{"April",30},{"May",31},
-  {"June",30},{"July",31},{"August",31},{"September",30},{"October",31},
-  {"November",30},{"December",31}
-  };
-/*----------------------------------------------------------------------------
+/*--------------------------------------------------------------------------*/
 /* --------------- Generic (database-independent) functions ----------------*/
 /*----------------------------------------------------------------------------
   Initialize a database activity struct. this consists of making sure
@@ -225,10 +298,15 @@ extern char *Callserver;  /* declared in calldbd.c  */
 
   db->type = type;
 
+  if (database[type] == NULLCHAR)  {
+    usprintf(s,"%s",Db_Not_config);
+    return -1;
+  }
+
   i = db->handle = _open(database[type], O_RDONLY | O_BINARY);
   if (i == -1) {
-    usprintf(s,"%s",BusyServer);
-    return 0;
+    usprintf(s,"%s",Db_Unavail);
+    return -1;
   }
   for (i = 0; i < 50; i++)  pwait(NULL);
   /* The CD-ROM is a slow device!! - give other processes lots of slack */
@@ -244,7 +322,7 @@ extern char *Callserver;  /* declared in calldbd.c  */
 
   db->record_buf = (char *)malloc(record_size[type]);
   if (db->record_buf == NULL) {
-    usprintf(s,"%s",BusyServer);  /* No memory to allocate, actually  */
+    usprintf(s,"%s",Db_Unavail);  /* No memory to allocate, actually  */
     return -1;
   }
   return 0;
@@ -256,6 +334,7 @@ struct database_activity* db;
 {
   free(db->record_buf);
   _close(db->handle);
+  return 0;
 }
 static int
 invalid_callsign(callsign, s)
@@ -352,32 +431,19 @@ int i, sw=0;
     q++;
   }
 }
-static int
 readrec(db)
 struct database_activity *db;
 {
-unsigned long tmp, filepointer;
-size_t n;
+unsigned long filepointer;
+int n;
 int st;
 
   st = db->type;
   filepointer = db->record*((long) record_size[st]);
-  tmp = lseek(db->handle, filepointer,SEEK_SET);
-/*
-  if (tmp != filepointer) {
-    usprintf(s,"filepointer moved to %08lu\n", tmp);
-    return -1;
-  }
-*/
+  lseek(db->handle, filepointer,SEEK_SET);
   n = _read(db->handle, db->record_buf,record_size[st]);
-/*
-  if (n != record_size[st]) {
-     usprintf(s,"Error reading database\n");
-     return -1;
-  }
-  else
-*/
-    return 0;
+  if (n != -1) return 0;
+  else return -1;
 }
 
 static int
@@ -388,9 +454,8 @@ int s;
 int (*func)(void *v, int s);
 
   func = displayfunc[db->type];
-  usprintf(s,"\n%s*** Record # % 8lu:***\n",TAB, db->record);
-  func(db->record_buf,s);
-  return 0;
+/*   usprintf(s,"\n%s*** Record # % 8lu:***\n",TAB, db->record);  */
+  return func(db->record_buf,s);
 }
 /* find_call: Find the record number that matches the callsign. For any
    callbook data where the records are all of the same length. The
@@ -555,8 +620,38 @@ char *p, *q;
   return 0;
 }
 
+/* for display of an 'X' record in a US callsign record Apr '92 HamCall CD.
+  first three elements of the usa struct look like this:
 
+       callsign: ùN8MVI
+       lastname: ùCHANGEDù08/27/91ùùùùùùù
+      firstname: ùSEEùKF8PHù
+
+      where 'ù' is a placeholder to show size only.
+      Let's do an appropriate display of this information.
+  */
+
+static int
+display_x(us,s)
+struct usa *us;
+int s;
+{
 /*
+  in us->lastname, ["ùCHANGEDù08/27/91ùùùùùùù"] us->lastname[17] is where
+  to ASCIIZ-ize it. us->callsign is not NULL-terminated, and us->lastname
+  follows it immediately. So we will just print out the first two elements
+  of the structure usa:
+ */
+  us->lastname[17] = '\0';
+/* A NULL at us->middle will ASCIIZ-ise us->firstname, of which we want
+  all past the "SEE".
+ */
+  us->middle[0] = '\0';
+  usprintf(s,"%s\nNew callsign is \"%s\"\n\n", us->callsign, &us->firstname[5]);
+  return 0;
+}
+/*
+    Old U.S. callsign display format:
     Buckmaster CD-ROM October 1991
       *** Record #   452100:***
 Call:   KB7YW
@@ -575,25 +670,42 @@ int s;
 struct usa *u;
 char daystr[20];
 int yeardate;
+char *Unknown = "%sUnknown Expiration Date\n";
+
+/* Sat  05-02-1992  Here I am inserting code to recognize license class 'X',
+  which is Buckmaster's way of saying that the license has expired because
+  the licensee has changed his callsign - for whatever reason. This is only
+  a possibility with the USA database and then only for CD's dated april
+  '92 or later. See 'display_x()', above.
+    I have commented out my old display format. Gonna simplify it
+  somewhat - KB7YW */
 
   u = (struct usa *)us;
-  usprintf(s, "CALL:   ");
+
+  if (u->class[0] == 'X')  {
+    display_x(us,s);
+    return -2;  /* -2 is a flag for the caller to recognize an 'X' record */
+  }
+/*   usprintf(s, "CALL:   "); */
   disp(u->callsign,sizeof(u->callsign),s);
-  usprintf(s,"\n%s", TAB);
+/*   usprintf(s,"\n%s", TAB); */
+  usprintf(s, "\n");
   disp(u->firstname,sizeof(u->firstname),s);
   disp(u->middle,sizeof(u->middle),s);
   usprintf(s," ");
   disp(u->lastname,sizeof(u->lastname),s);
-  usprintf(s,"\n%s", TAB);
+/*   usprintf(s,"\n%s", TAB); */
+  usprintf(s, "\n");
   disp(u->street,sizeof(u->street),s);
-  usprintf(s,"\n%s", TAB);
+/*   usprintf(s,"\n%s", TAB); */
+  usprintf(s, "\n");
   disp(u->city,sizeof(u->city),s);
   usprintf(s,", ");
   disp(u->state,sizeof(u->state),s);
   usprintf(s," ");
   disp(u->zip,sizeof(u->zip),s);
   if (u->born[0] != '-')  {
-    usprintf(s,"\nBorn:   19");
+    usprintf(s,"\nBorn 19");
     disp(u->born,sizeof(u->born),s);
   }
   usprintf(s,"\nClass:  ");
@@ -632,12 +744,12 @@ int yeardate;
   if (day_calc(u->expirday, daystr, u->expiryr) != NULL)  {
     if (daystr[0] != '\0')  {
       if ((u->exp[0] == ' ') || (yeardate > 2000))  {
-        usprintf(s,"Expires:");
+        usprintf(s,"Expires ");
         usprintf(s,"%s\n", daystr);
       }
-      else usprintf(s,"%sUnknown Expiration Date\n",TAB);
+      else usprintf(s,Unknown,TAB);
     }
-    else usprintf(s,"%sUnknown Expiration Date\n",TAB);
+    else usprintf(s,Unknown,TAB);
   }
   return 0;
 }
@@ -697,12 +809,22 @@ char  *call;
   that happens before calling cb_lookup. Eventually we will have to
   launch the US, Canadian, or foreign Buckmaster CD databases. For right
   now, tho, we only have USA and CANADA.
+
+  For April '92 CD we only have USA! - KB7YW
+
+    Sat  05-02-1992  Here I am inserting code to recognize license class 'X',
+  which is Buckmaster's way of saying that the license has expired because
+  the licensee has changed his callsign - for whatever reason. This is only
+  a possibility with the USA database and then only for CD's dated april
+  '92 or later - KB7YW
  */
 char *q;
 int len, j;
 char mask[7];
 struct database_activity DA;
 char *cant = "Can't handle callsign \"%s\"\n";
+struct ftime ft;
+struct usa *u;
 
                   /* FIRST TEST CALLSIGN FOR VALIDITY */
 
@@ -752,8 +874,31 @@ char *cant = "Can't handle callsign \"%s\"\n";
   if ((find_call(&DA,mask)) == -1)
     usprintf(s, "\n\nCallsign \"%s\" not found\n\n",call);
   else {
-    displayrec(&DA,s);
-    usprintf(s,"\n%sDatabase date: %s\n\n\n",TAB, Volume);
+    while (displayrec(&DA,s) == -2)  {
+/* If we got to here, we are dealing with an 'X' record, which is only a
+  possibility in the USA database. (Of course now (Sat  05-02-1992), we
+  only have the U.S. database to play with as of April '92 HamCall CD).
+  Soon we can get rid of the Canadian stuff, since the CD's that support
+  it will be too old to use.
+ */
+        u = (struct usa *) DA.record_buf;
+
+/* Buckmaster will have filled out u->firstname as: "ùSEEùKF8PHù". So
+   our new callsign to look up is at position 5 in u->firstname!
+ */
+        strncpy(call, &u->firstname[5], 6);/* put in the new callsign !!! */
+        if ((make_mask(mask, call, s)) == -1)   {
+          close_down(&DA);
+          return 0;
+        }
+      if ((find_call(&DA,mask)) == -1)  {
+        usprintf(s, "\n\nCallsign \"%s\" not found\n\n",call);
+        break;  /* Get out of what might otherwise be an infinite loop  */
+      }
+    }
+    getftime(DA.handle, &ft);
+    usprintf(s,"\nDatabase date: %s %d, %02d\n\n\n",
+      month[ft.ft_month-1].m, ft.ft_day, ft.ft_year+1980);
   }
     /* find_call returns with appropriate record already read into
        DA.record_buf and the return value is -1 for error or number of
@@ -763,11 +908,75 @@ char *cant = "Can't handle callsign \"%s\"\n";
   close_down(&DA);
   return 0;
 }
+
+#else   /* #ifndef ICALL  i.e. ICALL is now defined, & here's what you get: */
+
+/* Buckmaster's international callsign database - new April '92             */
+long Mincoreleft = 77000L;      /* minimum coreleft needed for icall.exe    */
+int init_Database(char *);      /* public - used by cdbstart in callcdb.c   */
+static int get_Database_date(char *);
+char *Database_date = NULLCHAR; /* set once in get_Database_date()          */
+char *Database = NULLCHAR;      /* set by init_Database()                   */
+char *db = "/ham0/hamcall.all"; /* default initialized address for Database */
+
+int
+cb_lookup(s,call)
+int s;
+char  *call;
+{
+  FILE *fp, *fd;
+  char command[50];
+  char file[20], dosfile[20];
+  int fhandle, retval;
+  long filesize;
+  char *q, *p;
+
+  if (coreleft() < Mincoreleft) {
+    usprintf(s,
+"\n\n\tLow System Memory !!!.\n\
+\tAlert sysop @ %s:\n\
+\tCannot service callsign -\n\
+\tdatabase requests until\n\
+\tprogram reboots.\n\n", Callserver);
+    log(s,"callserver failure [insufficient memory]");
+    return 0;
+  }
+
+  if (Database == NULLCHAR)
+    init_Database(NULLCHAR);
+
+  tmpnam(file);
+  strcpy(dosfile, file);
+  q = dosfile;
+
+  while (*q != '\0')  {
+    if (*q == '/') *q = '\\'; /* make slashes into backslashes for MS-DOS */
+    q++;
+  }
+
+  sprintf(command,"%s\\icall.exe %s %s *> %s",CDROM, CDROM, call, dosfile);
+
+  retval = system(command);
+
+  if (!retval)  {
+    if((fp = fopen(file,READ_TEXT)) != NULLFILE) {
+        sendfile(fp,s,ASCII_TYPE,0);
+        if (Database_date != NULLCHAR)
+          usprintf(s, "\n\nDatabase date: %s\n\n\n", Database_date);
+        fclose(fp);
+        remove(file);
+        return 0;
+    }
+  }
+  usprintf(s,"Could not open database - please try later\n\n");
+  return 0;
+}
+#endif  /* #ifndef ICALL */
 #endif /* #ifdef CALLSERVER */
 
 struct cmds Callserver_cmds[] = {
   "hostname", docallserver_hostname, 0,  0,  NULLCHAR,
-#ifdef CALLSERVER
+#ifdef CALLSERVER     /* not used if only CALLCLI is defined  */
   "database", docallserver_databases,  0,  0,  NULLCHAR,
 #endif
   NULLCHAR,
@@ -775,10 +984,14 @@ struct cmds Callserver_cmds[] = {
 
 /* Another public, headered in commands.h */
 int
+#ifdef PROTOTYPES
+docallserver(int argc,char **argv,void *p)
+#else
 docallserver(argc,argv,p)
 int argc;
 char *argv[];
 void *p;
+#endif
 {
   return subcmd(Callserver_cmds, argc, argv, p);
 }
@@ -789,22 +1002,128 @@ int argc;
 char *argv[];
 void *p;
 {
-	if(argc < 2)	{
+	if(argc < 2)
+	{
 		if(Callserver != NULLCHAR)
-			tprintf("The callserver's hostname is: %s\n",Callserver);
-		else	{
+      tprintf("The callserver's hostname is: %s\n",Callserver);
+		else
+		{
 			tprintf("Callserver not configured!\n");
-			tprintf("Usage: callserver hostname <hostname>|<ip_address>\n");
+      tprintf("Usage: callserver <hostname>|<ip_address>\n");
 		}
-	} else {
+	}
+	else {
 		if(Callserver != NULLCHAR)
 			free(Callserver);
 		Callserver = strdup(argv[1]);
 	}
 	return 0;
 }
-
 #ifdef CALLSERVER
+#ifdef ICALL
+
+/* For the new (May '92) HamCall CD the  callserver database is
+"/ham0/hamcall.all" unless the user specifies otherwise
+ */
+
+static int
+get_Database_date(db)
+char *db; /* temporary string contains putative database filename  */
+{
+FILE *fd;
+int fhandle;
+struct ftime ft;
+char tmpstr[50];
+char database[50];
+
+/*  CDROM contains drive letter + ':', e.g. "s:"
+    db contains the rest of the path + database file name, e.g.
+    "/ham0/hamcall.exe".
+ */
+    sprintf(database, "%s%s", CDROM, db);
+
+    if ((fd = fopen(database, "rb")) != NULLFILE) {
+      fhandle = fileno(fd);
+      getftime(fhandle, &ft);
+      sprintf(tmpstr,"%s %d, %02d",
+        month[ft.ft_month-1].m, ft.ft_day, ft.ft_year+1980);
+      fclose(fd);
+      if (Database_date != NULLCHAR) free(Database_date);
+      Database_date = strdup(tmpstr); /* Now it's initialized!! */
+      return 0;
+    }
+    else return -1;   /* Database could not be opened for binary read */
+}
+
+/* public: called when the ICALL callserver is started. db must be allocated
+    with strdup unless it is to be assigned to the global char *db,
+    declared this module. In which case db should be passed as NULLCHAR.
+ */
+
+int
+init_Database(tmp_db)
+char *tmp_db;
+{
+extern char *db;  /* global: "/ham0/hamcall.all"  */
+
+    if (tmp_db == NULLCHAR) tmp_db = db;
+
+    if (Database == NULLCHAR)
+      if (CDROM == NULLCHAR)  {
+        tprintf(cdrom_prompt);
+        return -1;
+      }
+      if (get_Database_date(tmp_db) == 0) {
+        Database = tmp_db;
+        return 0;
+      } else  {
+        tprintf(
+          "\t%c%s could not be found.\n\
+\tPlace \"Ham Call\" CD in CD-ROM drive \"%s\" -OR\n",'\007',tmp_db, CDROM);
+        tprintf(
+          "\tspecify alternate callserver database filename.\n");
+        return -1;
+      }
+}
+
+static int
+docallserver_databases(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+char *tmpstr;
+char *cs = "callserver database";
+
+  if (argc == 1 ) {
+      tprintf("%s ", cs);
+      if (Database == NULLCHAR) {
+        tprintf("not configured.\n"); /* Will not be configured unless
+                                         user has already used the "cdrom"
+                                         command, and optionally
+                                         "callserver database </path/filename>"
+                                         as well as "start callbook".
+                                       */
+        if (CDROM == NULLCHAR)
+          tprintf(cdrom_prompt);
+      }
+      else  tprintf("is \"%s\" (dated %s)\n", Database, Database_date);
+      return 0;
+  } else if (argc >= 2)   {
+    tmpstr = strdup(argv[1]);
+    if (init_Database(tmpstr) == 0) {
+      return 0;
+    } else  {
+      free(tmpstr);
+      /* no error reporting. init_Database() does plenty of that  */
+      return -1;
+    }
+  }
+}
+
+
+#else       /* #ifdef ICALL i.e. ICALL is NOT defined here. You use this
+                with the old-style database  */
 static int
 docallserver_databases(argc,argv,p)
 int argc;
@@ -818,8 +1137,7 @@ int t;
       tprintf("callserver database %s ", database_label[t]);
       if (database[t] == NULLCHAR)  {
         tprintf("not configured.\n");
-      }
-      else  tprintf("%s\n", database[t]);
+      } else  tprintf("%s\n", database[t]);
     }
     return 0;
   } else  { /* argc >= 2 */
@@ -847,6 +1165,7 @@ int t;
   }
   /* not reached  */
 }
+#endif  /* #ifdef ICALL  */
 
 /* the last public of this module, also headered in commands.h  */
 int

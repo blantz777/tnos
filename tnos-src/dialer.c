@@ -15,6 +15,8 @@
  *		Check known DTR & RSLD state for redial decision
  *
  * Mods by PA0GRI (newsession parameters)
+ *
+ * Mods by KF8NH:  iffailed, begin/end
  */
 #include <stdio.h>
 #include <ctype.h>
@@ -25,7 +27,12 @@
 #include "proc.h"
 #include "iface.h"
 #include "netuser.h"
+#include "commands.h"
+#ifdef UNIX
+#include "unixasy.h"
+#else
 #include "i8250.h"
+#endif
 #include "asy.h"
 #include "tty.h"
 #include "session.h"
@@ -38,10 +45,25 @@
 #include "trace.h"
 
 #define MIN_INTERVAL	5L
+#define MAXDEPTH	8
+
+static int Failmode = 0;
+static char Failed;
+static char Depth;
+static char Skip[MAXDEPTH];
+static char SkipOverride;
+static char OverrideDepth;
 
 static int redial __ARGS((struct iface *ifp,char *file));
 
+static int dodial_nothing	__ARGS((int argc,char *argv[],void *p));
+static int dodial_begin		__ARGS((int argc,char *argv[],void *p));
 static int dodial_control	__ARGS((int argc,char *argv[],void *p));
+static int dodial_end		__ARGS((int argc,char *argv[],void *p));
+static int dodial_exit		__ARGS((int argc,char *argv[],void *p));
+static int dodial_failmode	__ARGS((int argc,char *argv[],void *p));
+static int dodial_iffail	__ARGS((int argc,char *argv[],void *p));
+static int dodial_ifok		__ARGS((int argc,char *argv[],void *p));
 static int dodial_send		__ARGS((int argc,char *argv[],void *p));
 static int dodial_speed		__ARGS((int argc,char *argv[],void *p));
 static int dodial_status	__ARGS((int argc,char *argv[],void *p));
@@ -49,14 +71,21 @@ static int dodial_wait		__ARGS((int argc,char *argv[],void *p));
 
 
 static struct cmds dial_cmds[] = {
+	"",		dodial_nothing, 0, 0, "",
+	"begin",	dodial_begin,	0, 1, "begin",
 	"control",	dodial_control,	0, 2, "control up | down",
+	"end",		dodial_end,	0, 1, "end",
+	"exit",		dodial_exit,	0, 1, "exit",
+	"failmode",	dodial_failmode,0, 2, "failmode on | off",
+	"iffail",	dodial_iffail,	0, 2, "iffail \"command\"",
+	"ifok",		dodial_ifok,	0, 2, "ifok \"command\"",
 	"send",		dodial_send,	0, 2,
 	"send \"string\" [<milliseconds>]",
 	"speed",	dodial_speed,	0, 2, "speed <bps>",
 	"status",	dodial_status, 0, 2, "status up | down",
 	"wait",		dodial_wait,	0, 2,
 	"wait <milliseconds> [ \"string\" [speed] ]",
-	NULLCHAR,	NULLFP,		0, 0, "Unknown command",
+	NULLCHAR,	NULLFP((int,char**,void*)), 0, 0, "Unknown command",
 };
 
 
@@ -69,10 +98,14 @@ static struct cmds dial_cmds[] = {
  *	<hostid>	interface to ping.
  */
 int
+#ifdef PROTOTYPES
+dodialer(int argc,char **argv,void *p)
+#else
 dodialer(argc,argv,p)
 int argc;
 char *argv[];
 void *p;
+#endif
 {
 	struct iface *ifp;
 	struct asy *ap;
@@ -110,7 +143,8 @@ void *p;
 
 	chname( Curproc, ifn = if_name( ifp, " dialer" ) );
 	free( ifn );
-	filename = rootdircat(argv[2]);
+	if ((argv[2][0] != '/') && (argv[2][0] != '\\'))
+		filename = rootdircat(argv[2]);
 
 	/* handle minimal command (just thru filename) */
 	if ( argc < 4 ) {
@@ -123,7 +157,7 @@ void *p;
 
 	/* get polling interval (arg 3) */
 	} else if ( (interval = atol(argv[3])) <= MIN_INTERVAL ) {
-		tprintf("interval must be > %d seconds\n", MIN_INTERVAL);
+		tprintf("interval must be > %ld seconds\n", MIN_INTERVAL);
 		return 1;
 	}
 
@@ -148,13 +182,21 @@ void *p;
 	while ( !main_exit ) {
 		int32 wait_for = interval;
 
+		/*
+		 * N.B. Eventually, when the rest of this is stable, I will
+		 * look into supporting DTR and RTS.  For now, it's enough to
+		 * just have the code work.
+		 */
+#ifndef UNIX
 		if ( ap->dtr_usage == FOUND_DOWN
 		 ||  ap->dtr_usage == MOVED_DOWN
 		 ||  ap->rlsd_line_control == MOVED_DOWN ) {
 			/* definitely down */
 			if ( redial(ifp,filename) < 0 )
 				break;
-		} else if ( ifp->lastrecv >= last_wait ) {
+		} else
+#endif
+		if ( ifp->lastrecv >= last_wait ) {
 			/* got something recently */
 			wait_for -= secclock() - ifp->lastrecv;
 			countdown = pings;
@@ -168,7 +210,7 @@ void *p;
 			pingem(s,target,0,(int16)s,0);
 			close_s(s);
 			countdown--;
-		} else if ( ifp->echo != NULLFP ) {
+		} else if ( ifp->echo != NULLFP((struct iface*,struct mbuf*))) {
 			(*ifp->echo)(ifp,NULLBUF);
 			countdown--;
 		}
@@ -205,19 +247,21 @@ char *file;
 	int save_input = Curproc->input;
 	int save_output = Curproc->output;
 
-	if((fp = fopen(file,READ_TEXT)) == NULLFILE){
-		tprintf("redial: can't read %s\n",file);
-		return -1;	/* Causes dialer proc to terminate */
-	}
 	/* Save output handler and temporarily redirect output to null */
 	if(ifp->raw == bitbucket){
 		tprintf("redial: tip or dialer already active on %s\n",ifp->name);
 		return -1;
 	}
 
+	if((fp = fopen(file,READ_TEXT)) == NULLFILE){
+		tprintf("redial: can't read %s\n",file);
+		return -1;	/* Causes dialer proc to terminate */
+	}
+
 	/* allocate a session descriptor */
 	if ( (sp = newsession( ifp->name, DIAL, 0 )) == NULLSESSION ) {
-        tputs(TooManySessions);
+		tputs(TooManySessions);
+		fclose(fp);
 		return 1;
 	}
 	tprintf( "Dialing on %s\n\n", ifp->name );
@@ -237,6 +281,11 @@ tprintf("rlsd: 0x%02x, dtr: 0x%02x\n",
 	Asy[ifp->dev].dtr_usage );
 #endif
 
+	Failed = 0;
+	Depth = 0;
+	Skip[0] = 0;
+	SkipOverride = -1;
+
 	inbuf = mallocw(BUFSIZ);
 	intmp = mallocw(BUFSIZ);
 	while ( fgets( inbuf, BUFSIZ, fp ) != NULLCHAR ) {
@@ -244,10 +293,24 @@ tprintf("rlsd: 0x%02x, dtr: 0x%02x\n",
 		rip( intmp );
 		log( -1, "%s dialer: %s", ifp->name, intmp );
 		if( (result = cmdparse(dial_cmds,inbuf,ifp)) != 0 ){
-			tprintf("input line: %s",intmp);
-			break;
+			if (Failmode)
+			    Failed = 1;
+			else {
+				tprintf("input line: %s",intmp);
+				break;
+			}
+		}
+		else
+		    Failed = 0;
+		if (Depth == -1)
+		    break;
+		if (SkipOverride != -1)   {
+		    Skip[OverrideDepth] = SkipOverride;
+		    SkipOverride = -1;
 		}
 	}
+	if (Depth > 0)
+	    tprintf("Warning: %d unmatched `begin's in command file\n", Depth);
 	free(inbuf);
 	free(intmp);
 	fclose(fp);
@@ -280,6 +343,10 @@ void *p;
 	struct iface *ifp = p;
 	int param;
 
+	if (Skip[Depth])
+	    return 0;
+
+	tprintf("control %s %ld\n", argv[1], atol(argv[2]));
 	if ( ifp->ioctl == NULL )
 		return -1;
 
@@ -300,6 +367,10 @@ void *p;
 	struct iface *ifp = p;
 	struct mbuf *bp;
 
+	if (Skip[Depth])
+	    return 0;
+
+	tprintf("send <%s>\n", argv[1]);
 	if(argc > 2){
 		/* Send characters with inter-character delay
 		 * (for dealing with prehistoric Micom switches that
@@ -315,7 +386,7 @@ void *p;
 			mspause(cdelay);
 		}
 	} else {
-		bp = qdata( argv[1], strlen(argv[1]) );
+		bp = qdata( argv[1], (int16)strlen(argv[1]) );
 
 		if (ifp->trace & IF_TRACE_RAW)
 			raw_dump( ifp, IF_TRACE_OUT, bp );
@@ -333,10 +404,14 @@ void *p;
 {
 	struct iface *ifp = p;
 
+	if (Skip[Depth])
+	    return 0;
+
 	if ( argc < 2 ) {
-		tprintf( "current speed = %u bps\n", Asy[ifp->dev].speed );
+		tprintf( "current speed = %lu bps\n", Asy[ifp->dev].speed );
 		return 0;
 	}
+	tprintf("speed %ld\n", atol(argv[1]));
 	return asy_speed( ifp->dev, (int16)atol( argv[1] ) );
 }
 
@@ -349,6 +424,9 @@ void *p;
 {
 	struct iface *ifp = p;
 	int param;
+
+	if (Skip[Depth])
+	    return 0;
 
 	if ( ifp->iostatus == NULL )
 		return -1;
@@ -370,18 +448,25 @@ void *p;
 	struct iface *ifp = p;
 	register int c = -1;
 
+	if (Skip[Depth])
+	    return 0;
+
 	alarm( atol( argv[1] ) );
 
 	if ( argc == 2 ) {
+		tprintf("wait %ld\nimsg <", atol(argv[1]));
 		while ( (c = get_asy(ifp->dev)) != -1 ) {
 			tputc( c &= 0x7F );
 			tflush();
 		}
 		alarm( 0L );
+		tprintf(">\n");
 		return 0;
 	} else {
 		register char *cp = argv[2];
 
+		tprintf("waitfor <%s>\nimsg <", argv[2]);
+		tflush();
 		while ( *cp != '\0'  &&  (c = get_asy(ifp->dev)) != -1 ) {
 			tputc( c &= 0x7F );
 			tflush();
@@ -404,16 +489,133 @@ void *p;
 						speed += c - '0';
 					} else {
 						alarm( 0L );
+						tprintf("> ok\n");
 						return asy_speed( ifp->dev, speed );
 					}
 				}
 			} else {
+				tprintf("> bad command\n");
 				return -1;
 			}
 		}
 	}
 	alarm( 0L );
+	tprintf("> %s\n", (c == -1? "failed": "ok"));
 	return ( c == -1 );
 }
 
+
+
+
+static int
+dodial_failmode(argc, argv, p)
+    int argc;
+    char **argv;
+    void *p;
+{
+    if (Skip[Depth])
+	return 0;
+    tprintf("failmode %s\n", argv[1]);
+    return setbool(&Failmode, "Continue on dial command failure", argc, argv);
+}
+
+static int
+dodial_iffail(argc, argv, p)
+    int argc;
+    char **argv;
+    void *p;
+{
+    if (!Skip[Depth])
+    {
+	if (SkipOverride == -1)
+	{
+	    SkipOverride = Skip[Depth];
+	    OverrideDepth = Depth;
+	}
+	Skip[Depth] = !Failed;
+    }
+    return cmdparse(dial_cmds, argv[1], p);
+}
+
+static int
+dodial_ifok(argc, argv, p)
+    int argc;
+    char **argv;
+    void *p;
+{
+    if (!Skip[Depth])
+    {
+	if (SkipOverride == -1)
+	{
+	    SkipOverride = Skip[Depth];
+	    OverrideDepth = Depth;
+	}
+	Skip[Depth] = Failed;
+    }
+    return cmdparse(dial_cmds, argv[1], p);
+}
+
+static int
+dodial_begin(argc, argv, p)
+    int argc;
+    char **argv;
+    void *p;
+{
+    if (Depth == MAXDEPTH)
+    {
+	Depth = -1;
+	tprintf("Blocks nested too deep\n");
+	return -1;
+    }
+    if (!Skip[Depth])
+	tprintf("begin\n");
+    Skip[Depth + 1] = Skip[Depth];
+    Depth++;
+    return 0;
+}
+
+static int
+dodial_end(argc, argv, p)
+    int argc;
+    char **argv;
+    void *p;
+{
+    if (!Skip[Depth])
+	tprintf("end\n");
+    if (Depth-- == 0)
+    {
+	tprintf("`end' without `begin'\n");
+	return -1;
+    }
+    return 0;
+}
+
+static int
+dodial_exit(argc, argv, p)
+    int argc;
+    char **argv;
+    void *p;
+{
+    if (Skip[Depth])
+	return 0;
+    if (argc > 1)
+	tprintf("exit %d\n", atoi(argv[1]));
+    else
+	tprintf("exit\n");
+    Depth = -1;
+    return (argc > 1? atoi(argv[1]): Failed);
+}
+
+/*
+ * cmdparse sends blank lines to the first command, sigh
+ */
+
+static int
+dodial_nothing(argc, argv, p)
+    int argc;
+    char **argv;
+    void *p;
+{
+    return 0;
+}
 

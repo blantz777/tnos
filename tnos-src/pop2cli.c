@@ -30,6 +30,7 @@
 #include "mailutil.h"
 #include "smtp.h"
 
+#ifdef POP2CLIENT
 extern char Badhost[];
 
 /* Response string keys */
@@ -158,3 +159,4 @@ quit:
 	start_timer(&np->timer);
 }
 
+#endif

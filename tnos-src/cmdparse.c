@@ -11,12 +11,17 @@
  */
 #include <stdio.h>
 #include <ctype.h>
+#ifdef MSDOS
 #include <conio.h>
+#endif
 #include "global.h"
 #include "config.h"
 #include "proc.h"
 #include "cmdparse.h"
 #include "session.h"
+#include "pktdrvr.h"
+#include "iface.h"
+#include "socket.h"
 
 void dohelper __ARGS((char *title,struct cmds *cmdp,char *stopstr,char *filename,char *search));
 
@@ -80,11 +85,9 @@ char *line;
 				*cp++ = '\l';
 				break;
 #endif
-#ifndef UNIX
 			case 'a':
-				*cp++ = '\a';
+				*cp++ = '\007';
 				break;
-#endif
 			case '\\':
 				*cp++ = '\\';
 				break;
@@ -236,11 +239,11 @@ int argc,i, isconv;
 					|| !stricmp (cmdp->name, "tutor")
 					|| !stricmp (cmdp->name, "info")
 					|| !stricmp (cmdp->name, "news"));
-				pargv = (char **)callocw((isconv) ? 3 : argc,sizeof(char *));
+				pargv = (char **)callocw((unsigned)((isconv) ? 3 : argc),sizeof(char *));
 				for(i=0;i<argc;i++)
 					pargv[i] = strdup(argv[i]);
-				newproc(cmdp->name,cmdp->stksize,
-				(void (*)())cmdp->func,(isconv) ? 3 : argc,pargv,p,1);
+				newproc(cmdp->name,(unsigned)cmdp->stksize,
+				(void (*)__ARGS((int,void*,void*)))cmdp->func,(isconv) ? 3 : argc,pargv,p,1);
 				return(0);
 			}
 		}
@@ -296,11 +299,11 @@ void *p;
 		return (*cmdp->func)(argc,argv,p);
 	} else {
 		/* Make private copy of argv and args */
-		pargv = (char **)callocw(argc,sizeof(char *));
+		pargv = (char **)callocw((unsigned)argc,sizeof(char *));
 		for(i=0;i<argc;i++)
 			pargv[i] = strdup(argv[i]);
-		newproc(cmdp->name,cmdp->stksize,
-		 (void (*)())cmdp->func,argc,pargv,p,1);
+		newproc(cmdp->name,(unsigned)cmdp->stksize,
+		 (void (*)__ARGS((int,void*,void*)))cmdp->func,argc,pargv,p,1);
 		return(0);
 	}
 }

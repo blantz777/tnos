@@ -50,4 +50,4 @@ struct mbuf *htonether __ARGS((struct ether *ether,struct mbuf *data));
 int ntohether __ARGS((struct ether *ether,struct mbuf **bpp));
 
 #endif	/* _ENET_H */
-
+

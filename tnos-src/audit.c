@@ -67,11 +67,11 @@ int line;
 		 */
 		bufstart = (char *)(bp + 1);
 		bufend = (char *)bufstart + datasize;
-		if(bp->data < bufstart){
+		if(bp->data < (unsigned char *)bufstart){
 			printf("Data pointer before buffer\n");
 			errors++;
 		}
-		if(bp->data + bp->cnt > bufend){
+		if(bp->data + bp->cnt > (unsigned char *)bufend){
 			printf("Data pointer + count past bounds\n");
 			errors++;
 		}
@@ -80,8 +80,8 @@ int line;
 		 * heap area
 		*/
 
-		if(bp->data < heapbot
-		 || bp->data + bp->cnt > heaptop){
+		if(bp->data < (unsigned char *) heapbot
+		 || bp->data + bp->cnt > (unsigned char *)heaptop){
 			printf("Data outside heap\n");
 			errors++;
 		}

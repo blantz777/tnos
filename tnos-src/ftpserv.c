@@ -10,7 +10,10 @@
 #include <io.h>
 #include <dir.h>
 #endif
+#ifdef UNIX
+#include <sys/types.h>
 #include <sys/stat.h>
+#endif
 #include "global.h"
 #include "config.h"
 #include "mbuf.h"
@@ -33,6 +36,7 @@ extern char *CDROM; /* buckbook.c: defines CDROM drive letter e.g. "s:"  */
 #include "lzw.h"
 #endif
 
+static int isanonymous __ARGS((char *name));
 static void ftpserv __ARGS((int s,void *unused,void *p));
 static int pport __ARGS((struct sockaddr_in *sock,char *arg));
 static void ftplogin __ARGS((struct ftpserv *ftp,char *pass));
@@ -43,6 +47,20 @@ int doftptdisc __ARGS((int argc, char *argv[], void *p));
 extern char *addroot __ARGS((char *root, char *name));
 extern int dir_ok __ARGS((char * newpath,struct cur_dirs * dirs));
 extern char * defpath __ARGS((struct cur_dirs *curdirs, char *path));
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+extern int access __ARGS((const char *,int));
+extern int unlink __ARGS((const char *));
+extern int rmdir __ARGS((const char *));
+#ifdef __cplusplus
+}
+#endif
+
+#ifdef UNIX
+extern unsigned long filelength __ARGS((int));
+#endif
 
 /* Command table */
 static char *commands[] = {
@@ -82,18 +100,17 @@ static char *commands[] = {
 };
 
 /* Response messages */
-#ifdef ITT
-static char banner[] = "220 %s, ITT-TMNG FTP version %s\n";
-#else
 static char banner[] = "220 %s, KA9Q-NOS FTP version %s\n";
-#endif
 static char banner1[] = "230- Ready on %s";
+static char banner2[] = "230- Total active FTP sessions at %s: %d out of %d maximum\n";
 static char badcmd[] = "500 Unknown command\n";
 static char binwarn[] = "100 Warning: type is ASCII and %s appears to be binary\n";
 static char unsupp[] = "500 Unsupported command or option\n";
 static char givepass[] = "331 Enter PASS command\n";
 static char anonokay[] = "331 Anonymous access, give email address as password\n";
+#ifdef notdef
 static char challenge[] = "399 PASS challenge : %016lx\n";
+#endif
 static char logged[] = "230 Logged in\n";
 static char loggeda[] = "230 Logged in as anonymous, restrictions apply\n";
 static char typeok[] = "200 Type %s OK\n";
@@ -117,7 +134,9 @@ static char txok[] = "226 File sent OK\n";
 static char noperm[] = "550 Permission denied\n";
 static char noconn[] = "425 Data connection reset\n";
 static char badcheck[] = "425 Bad checksum\n";
+#ifdef notdef
 static char lowmem[] = "421 System overloaded, try again later\n";
+#endif
 static char notlog[] = "530 Please log in with USER and PASS\n";
 static char userfirst[] = "503 Login with USER first.\n";
 static char okay[] = "200 Ok\n";
@@ -128,6 +147,7 @@ static char norename[] = "550 Can't rename: %s\n";
 
 int Sftp = -1;	/* Prototype socket for service */
 int FtpUsers = 0;
+int FtpMaxUsers = 255;
 
 #ifdef FTPTDISC
 int32 Ftptdiscinit = 0;
@@ -143,8 +163,12 @@ void *p;
 }
 
 static void
+#ifdef PROTOTYPES
+ftp_redundant(struct ftpserv *ftp)
+#else
 ftp_redundant(ftp)
 struct ftpserv *ftp;
+#endif
 {
     /* Clean up */
     shutdown(ftp->control,2);
@@ -157,6 +181,16 @@ struct ftpserv *ftp;
     return;
 }
 #endif
+
+/* Set ftp Maximum number of connections */
+int
+doftpmaxclients(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+    return setint(&FtpMaxUsers,"Maximum Ftp incoming clients",argc,argv);
+}
 
 /* Start up FTP service */
 int
@@ -215,8 +249,11 @@ void *unused;
 void *p;
 {
 	struct ftpserv ftp;
+	char **cmdp,buf[512],*arg,*cp,*file,*mode = NULLCHAR;
+#ifdef notdef
 	struct stat cwdstat;
-	char **cmdp,buf[512],*arg,*cp,*cp1,*file,*mode;
+	char *cp1;
+#endif
 	long t;
 	int cnt,i;
 	struct sockaddr_in socket;
@@ -239,16 +276,21 @@ void *p;
 #ifdef FTPTDISC
     /* Set the timeout timer - WG7J */
     set_timer(&ftp.tdisc,Ftptdiscinit * 1000L);
-    ftp.tdisc.func = ftp_redundant;
+    ftp.tdisc.func = (void(*)__FARGS((void*)))ftp_redundant;
     ftp.tdisc.arg = &ftp;
     start_timer(&ftp.tdisc);
 #endif
 
+	if (++FtpUsers > FtpMaxUsers)	{
+		usprintf (s, "\n200- Sorry, too many FTP users at %s this time. Try again later!\n",  Hostname);
+/*		usflush (s);	*/
+		FtpUsers--;
+		return;
+	}
 	log(s,"open FTP");
-	FtpUsers++;
+    usprintf(s,banner,Hostname,Version);
 	init_dirs(&dirs);
 	ftp.curdirs = &dirs;      
-    usprintf(s,banner,Hostname,Version);
     time(&t);
     cp = ctime(&t);
 #ifdef notdef
@@ -387,6 +429,9 @@ loop:
 		case LOGICAL_TYPE:
 			mode = READ_BINARY;
 			break;
+#ifdef __GNUC__
+		default:
+#endif
 		case ASCII_TYPE:
 			mode = READ_TEXT;
 			break;
@@ -429,6 +474,9 @@ store2:		file = addroot(ftp.curdirs->dir,arg);
 			else
 				mode = WRITE_BINARY;
 			break;
+#ifdef __GNUC__
+		default:
+#endif
 		case ASCII_TYPE:
 			if(cmdp-commands != STOR_CMD)
 				mode = APPEND_TEXT;
@@ -473,7 +521,6 @@ store2:		file = addroot(ftp.curdirs->dir,arg);
 	case CDUP_CMD:
 		sprintf (arg, "..");	/* and fall through */
 	case CWD_CMD:
-cwdentry:
 #ifdef old_CALLSERVER
 		/* if the requested path contains the CROM drive letter:  */
 		if (CDROM != NULLCHAR && strnicmp(CDROM, arg, 2) == 0)  {
@@ -484,8 +531,12 @@ cwdentry:
 			if(!permcheck(ftp.path,ftp.perms,RETR_CMD,file)){
 				usprintf(ftp.control,noperm);
 				free(file);
+#ifdef MSDOS
 			/* Don'tcha just LOVE %%$#@!! MS-DOS? - which is what we are running */
 			} else if(file[2] == '/' || access(file,0) == 0){
+#else
+			} else if(access(file,0) == 0){ /* See if it exists */
+#endif
 				/* Succeeded, record in control block */
 				free(ftp.cd);
 				ftp.cd = file;
@@ -641,7 +692,6 @@ cwdentry:
 		if (ftp.lzw)
 			usprintf (ftp.control, "550 Already using LZW compression\n");
 		else	{
-			int lzwbits, lzwmode;
 			usprintf (ftp.control, okay);
 			sscanf(&buf[5],"%d %d",&ftp.lzwbits,&ftp.lzwmode);
 /*			lzwinit (ftp.control, ftp.lzwbits, ftp.lzwmode);	*/
@@ -734,7 +784,7 @@ char *pass;
 	ftp->path = strdup(ftp->cd);
 	free(path);
 #else
-	ftp->path = path;
+	ftp->path = strdup(path);
 #endif
 
 	{
@@ -751,6 +801,7 @@ char *pass;
        time(&t);
        cp = ctime(&t);
        usprintf(ftp->control,banner1,cp);
+       usprintf(ftp->control,banner2,Hostname,FtpUsers, FtpMaxUsers);
  
 	/* everyone gets the ftpmotd file, if it exists */
      if((fp = fopen(Ftpmotd,"r")) != NULL) {
@@ -846,7 +897,7 @@ char *file;
 			cp2 = cp1;
 		else
 			newperms = atoi (cp2+1);
-		if(!strnicmp(file,cp,cp2 - cp)
+		if(!strnicmp(file,cp,(unsigned)(cp2 - cp))
 #ifdef MSDOS	/* start past the X: drive letter */
 			|| !strnicmp(file+2,cp,cp2 - cp)
 #endif
@@ -924,6 +975,9 @@ char *file;
 		return -1;
 	}
 	if(strcmp(command,"RSME") == 0) {
+#ifdef __GNUC__
+	    total = -1;
+#endif
 		cp = mallocw(40);
 		recvline(ftp->control,cp,40);
 		starting = atol(cp);

@@ -1,3 +1,4 @@
+#ifdef MSDOS
 /*
  * Interface driver for the VE3IFB 8530 card (PI card)
  * Copyright 1990 by Dave Perry, VE3IFB
@@ -1413,3 +1414,5 @@ int32 val;
 	}
 	return -1;
 }
+#endif /* MSDOS */
+

@@ -19,7 +19,9 @@
 */
 
 #include <stdio.h>
+#ifdef MSDOS
 #include <dos.h>
+#endif
 #include "global.h"
 #include "config.h"
 #include "mbuf.h"
@@ -36,6 +38,7 @@
 #include "nr4.h"
 #include "commands.h"
 #include "pktdrvr.h"
+#include "netrom.h" 
 
 int axheard __ARGS((struct iface *ifp));
 static void axflush __ARGS((struct iface *ifp));
@@ -63,12 +66,23 @@ static int dopthresh __ARGS((int argc,char *argv[],void *p));
 static int dot3 __ARGS((int argc,char *argv[],void *p));
 static int doaxtype __ARGS((int argc,char *argv[],void *p));
 static int dot4 __ARGS((int argc,char *argv[],void *p));
-static int doversion __ARGS((int argc,char *argv[],void *p));
+static int doaxversion __ARGS((int argc,char *argv[],void *p));
 static int dotutorcall __ARGS((int argc,char *argv[],void *p));
+static int dorosecall __ARGS((int argc,char *argv[],void *p));
 static int doinfocall __ARGS((int argc,char *argv[],void *p));
 static int donewscall __ARGS((int argc,char *argv[],void *p));
+void dobroadtick __ARGS((void));
+int donralias __ARGS((int argc,char *argv[],void *p));
+#ifdef AXBCSTR
+static void ax_bc __ARGS((struct iface *axif, char *str));
+#else
 static void ax_bc __ARGS((struct iface *axif));
+#endif
 static int axdest __ARGS((struct iface *ifp));
+#ifdef TTYCALL
+static int dottycall __ARGS((int argc, char *argv[], void *p));
+extern char Ttycall[AXALEN];	/* the ttylink call in 'call' form */
+#endif
 
 extern int axheard_filter_flag;		/* in axheard.c */
 /* Defaults for IDing. */
@@ -77,6 +91,9 @@ static struct timer Broadtimer;	/* timer for broadcasts */
 extern char Tcall[AXALEN];
 extern char Icall[AXALEN];
 extern char Ncall[AXALEN];
+extern char Myalias[AXALEN];
+extern char Nralias[ALEN+1];
+char AXRosecall[AXALEN];
 
 char *Ax25states[] = {
 	"",
@@ -98,11 +115,13 @@ char *Axreasons[] = {
 };
 
 static struct cmds DFAR Axcmds[] = {
+	"alias",	donralias,	0, 0, NULLCHAR,
 	"bc",		dobc,		0, 0, NULLCHAR,
 	"bcinterval",	dobcint,	0, 0, NULLCHAR,
 	"bcport",	dobcport,	0, 0, NULLCHAR,
 	"blimit",	doblimit,	0, 0, NULLCHAR,
 	"bctext",	dobctext,	0, 0, NULLCHAR,
+	"dest",		doaxdest,	0, 0, NULLCHAR,
 	"digipeat",	dodigipeat,	0, 0, NULLCHAR,
 	"filter",	doaxfilter,	0, 0, NULLCHAR,
 	"flush",	doaxflush,	0, 0, NULLCHAR,
@@ -124,6 +143,7 @@ static struct cmds DFAR Axcmds[] = {
 	"pthresh",	dopthresh,	0, 0, NULLCHAR,
 	"reset",	doaxreset,	0, 2, "ax25 reset <axcb>",
 	"retry",	don2,		0, 0, NULLCHAR,
+	"rosecall",	dorosecall,	0, 0, NULLCHAR,
 	"route",	doaxroute,	0, 0, NULLCHAR,
 	"status",	doaxstat,	0, 0, NULLCHAR,
 	"t3",		dot3,		0, 0, NULLCHAR,
@@ -132,7 +152,10 @@ static struct cmds DFAR Axcmds[] = {
 #ifdef TUTOR
 	"tutorcall",    dotutorcall,    0, 0, NULLCHAR,
 #endif
-	"version",	doversion,	0, 0, NULLCHAR,
+#ifdef TTYCALL
+	"ttycall",	dottycall,	0, 0, NULLCHAR,
+#endif
+	"version",	doaxversion,	0, 0, NULLCHAR,
 	"window",	doaxwindow,	0, 0, NULLCHAR,
 	NULLCHAR,
 };
@@ -147,6 +170,40 @@ void *p;
 }
 
 
+
+#ifdef MAILBOX
+#include "mailbox.h"
+#endif
+
+int
+donralias(argc,argv,p)
+int argc ;
+char *argv[] ;
+void *p;
+{
+    char tmp[AXBUF];
+
+    if(argc < 2) {
+	tprintf("%s\n",pax25(tmp,Myalias));
+	return 0;
+    }
+    if( (setcall(Myalias,argv[1]) == -1)
+#ifdef NETROM
+       || (putalias(Nralias,argv[1],1) == -1)
+#endif
+					     ){
+	    tputs("can't set alias\n");
+	    Myalias[0] = '\0';
+#ifdef NETROM
+	    Nralias[0] = '\0';
+#endif
+	    return 0;
+    }
+#ifdef MAILBOX
+    setmbnrid();
+#endif
+    return 0;
+}
 
 /*
 ** This function is called to send the current broadcast message
@@ -172,8 +229,16 @@ void *p;
 		tprintf("unknown interface\n");
 	else if (ifa->type != CL_AX25)
 		tprintf("not an AX.25 interface\n");
+#ifdef AXBCSTR
+	else if (argc > 2)
+		ax_bc(ifa, argv[2]);
+#endif
 	else	{
+#ifdef AXBCSTR
+		ax_bc(ifa, axbctext);
+#else
 		ax_bc(ifa);
+#endif
 		stop_timer(&Broadtimer) ;	/* in case it's already running */
 		start_timer(&Broadtimer);		/* and fire it up */
 	}
@@ -195,7 +260,7 @@ void *p;
 		tprintf("Broadcast text: %s\n",axbctext);
 	else	{
 		if (axbctext != NULL) free(axbctext);
-		axbctext = malloc(strlen(argv[1]));
+		axbctext = malloc(strlen(argv[1]) + 1);
 		strcpy(axbctext,argv[1]);
 	}
 	return 0;
@@ -213,8 +278,6 @@ int argc;
 char *argv[];
 void *p;
 {
-	void dobroadtick();
-
 	if(argc < 2)	{
 		tprintf("Broadcast timer %lu/%lu seconds\n",
 			read_timer(&Broadtimer)/1000L,
@@ -222,7 +285,7 @@ void *p;
 		return 0;
 	}
 	stop_timer(&Broadtimer) ;	/* in case it's already running */
-	Broadtimer.func = (void (*)())dobroadtick;/* what to call on timeout */
+	Broadtimer.func = (void (*)__ARGS((void*)))dobroadtick;/* what to call on timeout */
 	Broadtimer.arg = NULLCHAR;		/* dummy value */
 	set_timer(&Broadtimer,atoi(argv[1])*1000L);	/* set timer duration */
 	start_timer(&Broadtimer);		/* and fire it up */
@@ -241,7 +304,11 @@ void *p;
 }
 
 void
+#ifdef PROTOTYPES
+dobroadtick(void)
+#else
 dobroadtick()
+#endif
 {
 	struct iface *ifa;
 
@@ -249,7 +316,11 @@ dobroadtick()
 
 	while (ifa != NULL)	{
 	        if (ifa->flags & AX25_BEACON)
-        		ax_bc(ifa);
+#ifdef AXBCSTR
+			ax_bc(ifa, axbctext);
+#else
+			ax_bc(ifa);
+#endif
 		ifa = ifa->next;
 	}
 
@@ -263,7 +334,12 @@ dobroadtick()
 ** This is the low-level broadcast function.
 */
 
+#ifdef AXBCSTR
+static void ax_bc(axif, axbctext)
+char *axbctext;
+#else
 static void ax_bc(axif)
+#endif
 struct iface *axif;
 {
 	struct mbuf *hbp;
@@ -275,7 +351,7 @@ struct iface *axif;
 		return;
 		
 	hbp->cnt = i;	
-	memcpy(hbp->data,axbctext,i);
+	memcpy(hbp->data,axbctext,(size_t)i);
 
     (*axif->output)(axif, Ax25multi[IDCALL], axif->hwaddr,
 		PID_NO_L3, hbp);	/* send it */
@@ -468,7 +544,7 @@ struct iface *ifp;
 	Ld = NULLLD;
 }
 
-static
+static int
 doaxreset(argc,argv,p)
 int argc;
 char *argv[];
@@ -490,7 +566,7 @@ void *p;
 }
 
 /* Display AX.25 link level control blocks */
-static
+static int
 doaxstat(argc,argv,p)
 int argc;
 char *argv[];
@@ -501,9 +577,17 @@ void *p;
     char tmp2[AXBUF];
 
 	if(argc < 2){
+#if defined(UNIX) || defined(TNOS_68K)
+        tprintf("&AXB     Snd-Q   Rcv-Q   Remote    Local     Iface  State\n");
+#else
         tprintf("&AXB Snd-Q   Rcv-Q   Remote    Local     Iface  State\n");
+#endif
 		for(axp = Ax25_cb;axp != NULLAX25; axp = axp->next){
+#if defined(UNIX) || defined(TNOS_68K)
+            if(tprintf("%8.8lx %-8d%-8d%-10s%-10s%-7s%s\n",
+#else
             if(tprintf("%4.4x %-8d%-8d%-10s%-10s%-7s%s\n",
+#endif
                 FP_SEG(axp),
 				len_q(axp->txq),len_p(axp->rxq),
 				pax25(tmp,axp->remote),
@@ -536,9 +620,13 @@ register struct ax25_cb *axp;
 
 	if(axp == NULLAX25)
 		return;
+#if defined(UNIX) || defined(TNOS_68K)
+    tprintf("&AXB     Local     Remote    Iface  RB V(S) V(R) Unack P Retry State\n");
+    tprintf("%8.8lx %-9s %-9s %-6s %c%c",FP_SEG(axp),
+#else
     tprintf("&AXB Local     Remote    Iface  RB V(S) V(R) Unack P Retry State\n");
-
     tprintf("%4.4x %-9s %-9s %-6s %c%c",FP_SEG(axp),
+#endif
         pax25(tmp,axp->local),
         pax25(tmp2,axp->remote),
         axp->iface?axp->iface->name:"",
@@ -572,7 +660,7 @@ register struct ax25_cb *axp;
 }
 
 /* Set limit on retransmission backoff */
-static
+static int
 doblimit(argc,argv,p)
 int argc;
 char *argv[];
@@ -582,7 +670,7 @@ void *p;
 }
 
 /* Display or change our AX.25 address */
-static
+static int
 domycall(argc,argv,p)
 int argc;
 char *argv[];
@@ -605,8 +693,30 @@ void *p;
     return 0;
 }
 
+#ifdef TTYCALL
+
+/* Display or change ttylink AX.25 address */
+static int
+dottycall(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+    char tmp[AXBUF];
+
+	if(argc < 2){
+		tprintf("%s\n",pax25(tmp,Ttycall));
+		return 0;
+	}
+	if(setcall(Ttycall,argv[1]) == -1)
+		return -1;
+    return 0;
+}
+
+#endif
+
 /* Control AX.25 digipeating */
-static
+static int
 dodigipeat(argc,argv,p)
 int argc;
 char *argv[];
@@ -635,8 +745,8 @@ void *p;
     return(dosetflag(argc,argv,p,AX25_BEACON, 1));
 }
 
-static
-doversion(argc,argv,p)
+static int
+doaxversion(argc,argv,p)
 int argc;
 char *argv[];
 void *p;
@@ -644,7 +754,7 @@ void *p;
 	return setshort(&Axversion,"AX25 version",argc,argv);
 }
 
-static
+static int
 doaxirtt(argc,argv,p)
 int argc;
 char *argv[];
@@ -654,7 +764,7 @@ void *p;
 }
 
 /* Set idle timer */
-static
+static int
 dot3(argc,argv,p)
 int argc;
 char *argv[];
@@ -664,7 +774,7 @@ void *p;
 }
 
 /* Set link redundancy timer */
-static
+static int
 dot4(argc,argv,p)
 int argc;
 char *argv[];
@@ -674,7 +784,7 @@ void *p;
 }
 
 /* Set retry limit count */
-static
+static int
 don2(argc,argv,p)
 int argc;
 char *argv[];
@@ -683,7 +793,7 @@ void *p;
 	return setshort(&N2,"Retry limit",argc,argv);
 }
 /* Force a retransmission */
-static
+static int
 doaxkick(argc,argv,p)
 int argc;
 char *argv[];
@@ -705,7 +815,7 @@ void *p;
 }
 
 /* Set maximum number of frames that will be allowed in flight */
-static
+static int
 domaxframe(argc,argv,p)
 int argc;
 char *argv[];
@@ -715,7 +825,7 @@ void *p;
 }
 
 /* Set maximum length of I-frame data field */
-static
+static int
 dopaclen(argc,argv,p)
 int argc;
 char *argv[];
@@ -724,7 +834,7 @@ void *p;
 	return setshort(&Paclen,"Max frame length (bytes)",argc,argv);
 }
 /* Set size of I-frame above which polls will be sent after a timeout */
-static
+static int
 dopthresh(argc,argv,p)
 int argc;
 char *argv[];
@@ -734,7 +844,7 @@ void *p;
 }
 
 /* Set high water mark on receive queue that triggers RNR */
-static
+static int
 doaxwindow(argc,argv,p)
 int argc;
 char *argv[];
@@ -758,6 +868,7 @@ void *p;
 	char digis[MAXDIGIS][AXALEN];
 	char target[AXALEN];
     int split = 0;
+	char tmp[AXBUF];
 
 	/*Make sure this comes from console - WG7J*/
     if(Curproc->input != Command->input)
@@ -773,6 +884,10 @@ void *p;
 		return 1;
 	}
 
+	if(argc > 3 && !strcmp(argv[3], "@"))	{
+		free (argv[3]);
+		argv[3] = strdup(pax25(tmp,AXRosecall));
+	}
 	if(setcall(target,argv[2]) == -1){
 		tprintf("Bad callsign %s\n", argv[2]);
 		return 1;
@@ -780,10 +895,6 @@ void *p;
 
 	/* If digipeaters are given, put them in the routing table */
 	if(argc > 3){
-		if(setcall(target,argv[2]) == -1){
-			tprintf("Bad callsign %s\n", argv[2]);
-			return 1;
-		}
 		ndigis = argc - 3;
 		if(ndigis > MAXDIGIS){
 			tprintf("Too many digipeaters\n");
@@ -924,7 +1035,7 @@ void *p;
 }
 
 /* ax25 timers type - linear v exponential */
-static
+static int
 doaxtype(argc,argv,p)
 int argc ;
 char *argv[] ;
@@ -971,7 +1082,7 @@ void *p ;
 
 #ifdef TUTOR
 /* Display or change an AX.25 tutorial-type call */
-static
+static int
 docall(argc,argv,p, call)
 int argc;
 char *argv[];
@@ -990,8 +1101,19 @@ char tmp[AXBUF];
 }
 
 
+/* Display or change our AX.25 rose entry call */
+static int
+dorosecall(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+	return (docall (argc, argv, p, AXRosecall));
+}
+
+
 /* Display or change our AX.25 tutorial call */
-static
+static int
 dotutorcall(argc,argv,p)
 int argc;
 char *argv[];
@@ -1002,7 +1124,7 @@ void *p;
 
 
 /* Display or change our AX.25 info call */
-static
+static int
 doinfocall(argc,argv,p)
 int argc;
 char *argv[];
@@ -1013,7 +1135,7 @@ void *p;
 
 
 /* Display or change our AX.25 news call */
-static
+static int
 donewscall(argc,argv,p)
 int argc;
 char *argv[];

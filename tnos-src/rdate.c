@@ -22,10 +22,14 @@
 #include "cmdparse.h"
 
 #define IPPORT_TIME 37
+#ifdef __GNUC__
+#define DIFFTIME 2208988800LU
+#else
 #define DIFFTIME 2208988800
+#endif
 #define RDATETIMEOUT 30
 
-static void rdate_timeout();
+static void rdate_timeout __ARGS((void *));
 static int rdate_offset=0;
 
 static int dordateserver __ARGS((int argc,char *argv[],void *p));
@@ -57,14 +61,13 @@ char *argv[];
 void *p;
 {
 	struct sockaddr_in sock;
-	int s,i;
+    int s,i_state;
 	struct mbuf *bp;
 	struct timer *t;
 	time_t rtime, raw_time;
-	char i_state;
 
 	if((sock.sin_addr.s_addr = resolve(argv[1])) == 0){
-		log(-1,"RDATE:Host %s unknown",argv[1]);
+		log(-1,"RDATE:Host %s unknown\n",argv[1]);
 		return 1;
 	}
 	sock.sin_family = AF_INET;
@@ -104,10 +107,10 @@ void *p;
 	raw_time=rtime;
 	rtime += (rdate_offset*3600L);
 	/* Set the system time */
-	i_state=dirps();
-	stime(&rtime);
-	restore(i_state);
-	log(s,"RDATE:Clock set to %s from %s",ctime(&rtime),argv[1]);
+    i_state = dirps();
+    stime(&rtime);
+    restore(i_state);
+    log(s,"RDATE:Clock set to %s from %s\n",ctime(&rtime),argv[1]);
 	printf("\nTime received from %s - %s",argv[1],ctime(&raw_time));
 	printf("System time set to %s\n",ctime(&rtime));
 	free_q(&bp);
@@ -120,7 +123,6 @@ void *p;
  */
 static void
 rdate_timeout(arg)
-
 void *arg;
 {
 	int     *s;

@@ -1,3 +1,4 @@
+#ifdef MSDOS
 /*
  * Interface driver for the EAGLE board for KA9Q's TCP/IP on an IBM-PC ONLY!
  *
@@ -834,3 +835,5 @@ int32 val;
 	}
 	return -1;
 }
+#endif /* MSDOS */
+

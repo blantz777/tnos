@@ -178,6 +178,10 @@ struct ld {
 
 extern struct ld *Ld;	/* Destination address record headers */
 
+#ifdef __GNUC__
+struct ax25_cb;			/* forward declaration */
+#endif
+
 /* Linkage to network protocols atop ax25 */
 struct axlink {
 	int pid;

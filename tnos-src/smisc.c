@@ -3,7 +3,9 @@
  */
 #include <stdio.h>
 #include <time.h>
+#ifdef MSDOS
 #include <dos.h>
+#endif
 #include "global.h"
 #include "config.h"
 #include "netuser.h"
@@ -51,7 +53,7 @@ int argc;
 char *argv[];
 int *mysocket, defport;
 char *listener, *procname;
-void (*proc)();
+void (*proc) __ARGS((int,void *,void *));
 int size;
 void *parm;
 {
@@ -434,8 +436,11 @@ char *
 getquote()
 {
 char buf2[512];
+char searchstr[5];
+char buf3[4096];
+char *cptr;
 FILE *fp;
-int size;
+struct date dt;
 
 	if(Squote == -1)
 		return (NULLCHAR);
@@ -444,28 +449,29 @@ int size;
 			return (strdup(MMotd));
 		else
 			return (NULLCHAR);
-	} else	{
-		struct date dt;
-		getdate (&dt);
-		while(fgets(buf2,512,fp) != NULLCHAR) 	{
-			if (!--dt.da_day)
-				break;
-		}
 	}
-	fclose (fp);
-	if (*buf2 == '%')	{
+	getdate (&dt);
+	sprintf (searchstr, "[%-d]", dt.da_day);
+	while(fgets(buf2,512,fp) != NULLCHAR) 	{
+		if (!strncmp (searchstr, buf2, strlen(searchstr)))
+			break;
+	}
+	buf3[0] = 0;
+	if ((cptr = strchr (buf2, '%')) != NULLCHAR)	{
 		rip (buf2);
-		if ((fp = fopen (&buf2[1],READ_TEXT)) == NULLFILE)	{
+		fclose (fp);
+		if ((fp = fopen (++cptr,READ_TEXT)) == NULLFILE)	{
 			printf ("Couldn't open '%s'\n", &buf2[1]);
 			return (NULLCHAR);
 		}
-		else	{
-			size = fread (buf2, 1, 512, fp);
-			buf2[size] = 0;
-			fclose (fp);
-		}
 	}
-	return (strdup (buf2));
+	while(fgets(buf2,512,fp) != NULLCHAR)	{
+		if (*buf2 == '[')
+			break;
+		strcat (buf3, buf2);
+	}
+	fclose (fp);
+	return (strdup (buf3));
 }
 
 
@@ -490,6 +496,7 @@ int i = 0;
 }
 
 
+#if 0
 #ifdef RLOGINSERV
 static void
 rloginserver(s,o,p)
@@ -499,6 +506,7 @@ void *p;
 {
 	mbx_incom (s, (void *)RLOGIN_LINK, p);
 }
+#endif
 #endif
 
 
@@ -536,8 +544,13 @@ int argc;
 char *argv[];
 void *p;
 {
+#if 0
 	return (installserver (argc, argv, &Srlogin, "RLogin listener", IPPORT_RLOGIN,
 		"RLogin server", rloginserver, 2048, (void *) 0));
+#else
+	return (installserver (argc, argv, &Srlogin, "RLogin listener", IPPORT_RLOGIN,
+		"RLogin server", mbx_incom, 2048, (void *) RLOGIN_LINK));
+#endif
 }
 
 /* Stop RLOGIN server */

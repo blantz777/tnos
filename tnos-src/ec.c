@@ -1,3 +1,4 @@
+#ifdef MSDOS
 /* Driver for 3COM Ethernet card (PC specific code)
  *
  * This driver is deprecated - use the loadable packet driver from the
@@ -338,3 +339,5 @@ void *p;
 
 	return 0;
 }
+#endif /* MSDOS */
+

@@ -1,3 +1,4 @@
+#ifdef MSDOS
 /* Interface driver for the PACCOMM PC-100 board for the IBM PC */
 /* UNFINISHED, DOESN'T WORK YET - work in progress by Bdale */
 /* currently only attempting to use the AMD7910 on Channel A */
@@ -497,3 +498,5 @@ struct mbuf *bp;
 		htxint(&Hdlc[iface->dev]);
 	return 0;
 }
+#endif /* MSDOS */
+

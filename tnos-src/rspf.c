@@ -22,6 +22,7 @@
 #include "socket.h"
 #include "rspf.h"
 
+#ifdef RSPF
 extern struct route *rt_lookup __ARGS((int32 target));
 
 #ifdef	AX25
@@ -231,7 +232,7 @@ struct rspfiface *ri;		/* interface to use, if specified */
 	      rrh.addr = riface->iface->addr;
 	      ph.length = 0;
 	      if(Rrh_message != NULLCHAR) {
-		   data = ambufw(strlen(Rrh_message));
+		   data = ambufw((int16)strlen(Rrh_message));
 		   memcpy(data->data,Rrh_message,strlen(Rrh_message));
 		   ph.length = data->cnt = strlen(Rrh_message);
 	      }
@@ -866,6 +867,9 @@ int16 mtu;	/* The maximum transmission unit */
     nodemax = nodes;		/* total number of nodes in envelope */
     nodecnt = nodes;		/* nodes left to packetize */
     linkcnt = adjcnt = 0;
+#ifdef __GNUC__
+    cp = 0;			/* silence warning */
+#endif
     while(len_p(bp) != 0){
 	n = min(mtu,len_p(bp)+RSPFPKTLEN);	/* length of this packet */
 	n -= RSPFPKTLEN;
@@ -1344,7 +1348,8 @@ void *t;
 	if(re->time < low || low == 0)
 	    low = re->time;
     if(low){
-	set_timer(&Rspfreasmt,RSPF_RTIME*1000L - clock() + low);
+	/* KF8NH 1993.01.17: clock() on below line changed to secclock() */
+	set_timer(&Rspfreasmt,RSPF_RTIME*1000L - secclock() + low);
 	if(dur_timer(&Rspfreasmt) > 0) /* just to be safe */
 	    start_timer(&Rspfreasmt);
     }
@@ -1475,7 +1480,7 @@ int full;		/* False if we got a partial update */
 	    return;
         }
 	ntohrspfnode(&rnodeh,&tbp);
-	if(nodeh.seq == rnodeh.seq && nodeh.subseq <= rr->subseq){
+	if(nodeh.seq == rnodeh.seq && nodeh.subseq <= (unsigned) rr->subseq){
 	    free_p(bp);
 	    return;	/*  We already have this one */
 	}
@@ -1486,7 +1491,7 @@ int full;		/* False if we got a partial update */
 	    ++Rspf_stat.oldreport;
 	    return;
 	}
-	if(nodeh.subseq > rr->subseq && nodeh.seq == rnodeh.seq){
+	if(nodeh.subseq > (unsigned) rr->subseq && nodeh.seq == rnodeh.seq){
 	    rr->subseq = nodeh.subseq;
 	    partialupdate(rr,bp);
 	    makeroutes();
@@ -1658,6 +1663,9 @@ makeroutes()
     struct rspflinkh linkh;
     struct rspfrouter *rr, *rrprev;
 
+#ifdef __GNUC__
+    gateway = 0;		/* avoid "uninitialized" warning */
+#endif
     if(Keeprouter)	/* if false, purge unreachable router entries */
 	 --Keeprouter;
     /* Before we change anything in the routing table, we have to save
@@ -1668,9 +1676,13 @@ makeroutes()
     /* Remove all non-manual routes */
     for(bits = 1; bits <= 32; bits++)
 	for(i = 0; i < HASHMOD; i++)
-	    for(rp = Routes[bits-1][i]; rp != NULLROUTE; rp = rp->next)
-		if(dur_timer(&rp->timer) != 0)
-		    rt_drop(rp->target,bits);
+        for(rp = Routes[bits-1][i]; rp != NULLROUTE; rp = rp2) {
+            rp2 = rp->next;         /* BIG BUG FIX -- sm6rpz */
+            if(dur_timer(&rp->timer) != 0)
+                rt_drop(rp->target,(unsigned)bits);
+            /* rp will be undefined here if(dur_timer(&rp->timer) */
+        }
+		    rt_drop(rp->target,(unsigned)bits);
 
     if((rp = rt_blookup(0,0)) != NULLROUTE && dur_timer(&rp->timer) != 0)
 	 rt_drop(0,0);	/* delete non-manual default route */
@@ -1720,13 +1732,13 @@ makeroutes()
 	}
 	if(lowp != NULLCHAR){
 	    /* Check if we already have this one */
-	    rp = rt_blookup(lowaddr,bits);
+	    rp = rt_blookup(lowaddr,(unsigned)bits);
 	    if((rp == NULLROUTE || (rp != NULLROUTE && 
 			rp->metric > (int32) low)) && !ismyaddr(lowaddr)) {
 		 /* This is a new route, or a route with strict lower cost than
 		  * the previous route (possible only if it was manual)
 		  */
-		rp = rt_add(lowaddr,bits,gateway->addr,
+		rp = rt_add(lowaddr,(unsigned)bits,gateway->addr,
 		       ((struct rspfiface *)gateway->scratch)->iface,
 		       (int32)low,0,0);
 		set_timer(&rp->timer,MSPTICK); /* a dummy value */
@@ -1884,4 +1896,5 @@ int sort;
 	return NULLLQ;
 }
 #endif	/* AX25 */
-
+
+#endif /* RSPF */

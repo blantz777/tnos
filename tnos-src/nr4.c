@@ -14,6 +14,7 @@
 #include "lapb.h"
 #include "netrom.h"
 #include "nr4.h"
+#include "cmdparse.h"
 #include <ctype.h>
 
 #undef NR4DEBUG
@@ -26,14 +27,14 @@ struct nr4circp Nr4circuits[NR4MAXCIRC];
 
 /* Various limits */
 
-unsigned short Nr4window = 4;		/* Max window to negotiate */
-unsigned short Nr4retries = 10;	/* Max retries */
-unsigned short Nr4qlimit = 2048;	/* Max bytes on receive queue */
+unsigned short Nr4window = 4;           /* Max window to negotiate */
+unsigned short Nr4retries = 10; /* Max retries */
+unsigned short Nr4qlimit = 2048;        /* Max bytes on receive queue */
 
 /* Timers */
 
 int32 Nr4irtt = 45000;          /* Initial round trip time */
-int32 Nr4acktime = 3000;		/* ACK delay timer */
+int32 Nr4acktime = 3000;                /* ACK delay timer */
 int32 Nr4choketime = 180000;    /* CHOKEd state timeout */
 
 static void nr4ackours __ARGS((struct nr4cb *, unsigned, int));
@@ -46,10 +47,14 @@ static void nr4rframe __ARGS((struct nr4cb *, unsigned, struct mbuf *));
 int32 Nr4tdiscinit = 0;          /* Inactivity timeout - WG7J */
 
 int
+#ifdef PROTOTYPES
+donr4tdisc(int argc,char **argv,void *p)
+#else
 donr4tdisc(argc,argv,p)
 int argc;
 char *argv[];
 void *p;
+#endif
 {
     return setlong(&Nr4tdiscinit,"NR4 redundancy timer (sec)",argc,argv);
 }
@@ -72,24 +77,24 @@ struct nr4cb *cb;
     switch(cb->state){
     case NR4STCPEND:
     case NR4STCON:
-        /* Format disconnect request packet */
-        hdr.opcode = NR4OPDISRQ ;
-        hdr.yourindex = cb->yournum ;
-        hdr.yourid = cb->yourid ;
+	/* Format disconnect request packet */
+	hdr.opcode = NR4OPDISRQ ;
+	hdr.yourindex = cb->yournum ;
+	hdr.yourid = cb->yourid ;
 
-        /* Set and start timer */
-        cb->cdtries = 1 ;
-        set_timer(&cb->tcd,2 * cb->srtt);
-        cb->tcd.func = nr4cdtimeout ;
-        cb->tcd.arg = cb ;
-        start_timer(&cb->tcd) ;
+	/* Set and start timer */
+	cb->cdtries = 1 ;
+	set_timer(&cb->tcd,2 * cb->srtt);
+	cb->tcd.func = nr4cdtimeout ;
+	cb->tcd.arg = cb ;
+	start_timer(&cb->tcd) ;
 
-        /* Send packet */
-        nr4sframe(cb->remote.node, &hdr, NULLBUF) ;
+	/* Send packet */
+	nr4sframe(cb->remote.node, &hdr, NULLBUF) ;
 
-        /* Signal state change.  nr4state will take care of stopping */
-        /* the appropriate timers and resetting window pointers. */
-        nr4state(cb, NR4STDPEND) ;
+	/* Signal state change.  nr4state will take care of stopping */
+	/* the appropriate timers and resetting window pointers. */
+	nr4state(cb, NR4STDPEND) ;
 		break;
     }
 
@@ -112,16 +117,16 @@ struct mbuf *bp;
 	struct nr4cb *cb, *cb2;
 	int op;
 	unsigned window;
-	int acceptc;		/* indicates that connection should be accepted */
-	int newconn;		/* indicates that this is a new incoming */
+	int acceptc;            /* indicates that connection should be accepted */
+	int newconn;            /* indicates that this is a new incoming */
 						/* connection.  You'll see. */
-	int gotchoke;		/* The choke flag was set in this packet */
+	int gotchoke;           /* The choke flag was set in this packet */
 	int i;
 	long t;
 	
-	op = hdr->opcode & NR4OPCODE;	/* Mask off flags */
+	op = hdr->opcode & NR4OPCODE;   /* Mask off flags */
 	
-	if(op == NR4OPCONRQ){			/* process connect request first */
+	if(op == NR4OPCONRQ){                   /* process connect request first */
 		acceptc = 1;
 		newconn = 0;
 
@@ -133,63 +138,67 @@ struct mbuf *bp;
 		/* request for this circuit. */
 		if((cb = match_n4circ(hdr->u.conreq.myindex,
 		 hdr->u.conreq.myid,hdr->u.conreq.user,hdr->u.conreq.node))
-		 == NULLNR4CB){	/* No existing circuit if NULL */
-            
-            /* If low on memory, don't accept - WG7J */
-            if(availmem() < Memthresh)
-                acceptc = 0;
-            else {
-                /* Try to get a new circuit */
-                if((cb = new_n4circ()) == NULLNR4CB)
-                    acceptc = 0;
-                /* See if we have any listening sockets */
-                for(i = 0; i < NR4MAXCIRC; i++){
-                    if((cb2 = Nr4circuits[i].ccb) == NULLNR4CB)
-                        continue;/* not an open circuit */
-                    if(cb2->state == NR4STLISTEN)
-                        /* A listener was found */
-                        break;
-                }
-                if(i == NR4MAXCIRC){ /* We are refusing connects */
-                    acceptc = 0;
-                    free_n4circ(cb);
-                }
-                if(acceptc){
-                    /* Load the listeners settings */
-                    cb->clone = cb2->clone;
-                    cb->user = cb2->user;
-                    cb->t_upcall = cb2->t_upcall;
-                    cb->s_upcall = cb2->s_upcall;
-                    cb->r_upcall = cb2->r_upcall;
-                    ASSIGN(cb->local,cb2->local);
+		 == NULLNR4CB){ /* No existing circuit if NULL */
+	    
+#ifndef UNIX
+	    /* If low on memory, don't accept - WG7J */
+	    if(availmem() < Memthresh)
+		acceptc = 0;
+	    else {
+#endif
+		/* Try to get a new circuit */
+		if((cb = new_n4circ()) == NULLNR4CB)
+		    acceptc = 0;
+		/* See if we have any listening sockets */
+		for(i = 0; i < NR4MAXCIRC; i++){
+		    if((cb2 = Nr4circuits[i].ccb) == NULLNR4CB)
+			continue;/* not an open circuit */
+		    if(cb2->state == NR4STLISTEN)
+			/* A listener was found */
+			break;
+		}
+		if(i == NR4MAXCIRC){ /* We are refusing connects */
+		    acceptc = 0;
+		    free_n4circ(cb);
+		}
+		if(acceptc){
+		    /* Load the listeners settings */
+		    cb->clone = cb2->clone;
+		    cb->user = cb2->user;
+		    cb->t_upcall = cb2->t_upcall;
+		    cb->s_upcall = cb2->s_upcall;
+		    cb->r_upcall = cb2->r_upcall;
+		    ASSIGN(cb->local,cb2->local);
 
-                    /* Window is set to min of the offered
-                     * and local windows
-                     */
-                    window = hdr->u.conreq.window > Nr4window ?
-                            Nr4window : hdr->u.conreq.window;
+		    /* Window is set to min of the offered
+		     * and local windows
+		     */
+		    window = hdr->u.conreq.window > Nr4window ?
+			    Nr4window : hdr->u.conreq.window;
 
-                    if(init_nr4window(cb, window) == -1){
-                        free_n4circ(cb);
-                        acceptc = 0;
-                    } else {
-                        /* Set up control block */
-                        cb->yournum = hdr->u.conreq.myindex;
-                        cb->yourid = hdr->u.conreq.myid;
-                        memcpy(cb->remote.user,
-                            hdr->u.conreq.user,AXALEN);
-                        memcpy(cb->remote.node,
-                            hdr->u.conreq.node,AXALEN);
-                        /* Default round trip time */
-                        cb->srtt = Nr4irtt;
-                        /* set up timers, window pointers */
-                        nr4defaults(cb);
-                        cb->state = NR4STDISC;
-                        newconn = 1;
-                    } /* End if window successfully allocated */
-                }   /* End if new circuit available */
-            } /* End of memory-low else */
-         } /* End if no existing circuit matching parameters */
+		    if(init_nr4window(cb, window) == -1){
+			free_n4circ(cb);
+			acceptc = 0;
+		    } else {
+			/* Set up control block */
+			cb->yournum = hdr->u.conreq.myindex;
+			cb->yourid = hdr->u.conreq.myid;
+			memcpy(cb->remote.user,
+			    hdr->u.conreq.user,AXALEN);
+			memcpy(cb->remote.node,
+			    hdr->u.conreq.node,AXALEN);
+			/* Default round trip time */
+			cb->srtt = Nr4irtt;
+			/* set up timers, window pointers */
+			nr4defaults(cb);
+			cb->state = NR4STDISC;
+			newconn = 1;
+		    } /* End if window successfully allocated */
+		}   /* End if new circuit available */
+#ifndef UNIX
+	    } /* End of memory-low else */
+#endif
+	 } /* End if no existing circuit matching parameters */
 
 		/* Now set up response */
 		if(!acceptc){
@@ -239,7 +248,7 @@ struct mbuf *bp;
 			/* Save the round trip time for later use */
 			t = dur_timer(&cb->tcd) - read_timer(&cb->tcd);
 			stop_timer(&cb->tcd);
-			if(gotchoke){		/* connect rejected */
+			if(gotchoke){           /* connect rejected */
 				cb->dreason = NR4RREFUSED;
 				nr4state(cb, NR4STDISC);
 				break;
@@ -253,9 +262,9 @@ struct mbuf *bp;
 				cb->dreason = NR4RRESET;
 				nr4state(cb, NR4STDISC);
 			} else {
-				nr4defaults(cb);	/* set up timers, window pointers */
+				nr4defaults(cb);        /* set up timers, window pointers */
 				
-				if(cb->cdtries == 1)	/* No retries */
+				if(cb->cdtries == 1)    /* No retries */
 					/* Use measured rtt */
 					cb->srtt = t;
 				else
@@ -263,14 +272,14 @@ struct mbuf *bp;
 					cb->srtt = Nr4irtt;
 					
 				nr4state(cb, NR4STCON);
-				nr4output(cb);		/* start sending anything on the txq */
+				nr4output(cb);          /* start sending anything on the txq */
 			}
 			break;
 		default:
 			/* We can't respond to anything else without
 			 * Their ID and index
 			 */
-		  	free_p(bp);
+			free_p(bp);
 			return;
 		}
 		break;
@@ -287,7 +296,7 @@ struct mbuf *bp;
 			break;
 		  case NR4OPINFO:
 			/* Do receive frame processing */
-		  	nr4rframe(cb, hdr->u.info.txseq, bp);
+			nr4rframe(cb, (unsigned)hdr->u.info.txseq, bp);
 
 			/* Reset the choke flag if no longer choked.  Processing
 			 * the ACK will kick things off again.
@@ -307,7 +316,7 @@ struct mbuf *bp;
 			 * standard for this protocol
 			 */
 			if(hdr->opcode & NR4NAK && !gotchoke)
-				nr4gotnak(cb, hdr->u.info.rxseq);
+				nr4gotnak(cb, (unsigned)hdr->u.info.rxseq);
 
 			/* We always do ACK processing, too, since the NAK of one
 			 * packet may be the implied ACK of another.  The gotchoke
@@ -316,7 +325,7 @@ struct mbuf *bp;
 			 * the first time we've seen the choke flag.  If we are
 			 * already choked, this call will return immediately.
 			 */
-			nr4ackours(cb, hdr->u.info.rxseq, gotchoke);
+			nr4ackours(cb, (unsigned)hdr->u.info.rxseq, gotchoke);
 
 			/* If we haven't seen the choke flag before, purge the
 			 * send window and set the timer and the flag.
@@ -329,14 +338,14 @@ struct mbuf *bp;
 				/* clear choke if appropriate */
 				stop_timer(&cb->tchoke);
 				cb->choked = 0;
-			}	
-		  	if(hdr->opcode & NR4NAK && !gotchoke)
-				nr4gotnak(cb, hdr->u.ack.rxseq);	/* process NAKs */
+			}       
+			if(hdr->opcode & NR4NAK && !gotchoke)
+				nr4gotnak(cb, (unsigned)hdr->u.ack.rxseq);        /* process NAKs */
 				
-		  	nr4ackours(cb, hdr->u.ack.rxseq, gotchoke); /* and ACKs */
+			nr4ackours(cb, (unsigned)hdr->u.ack.rxseq, gotchoke); /* and ACKs */
 
-			if(!cb->choked && gotchoke)	/* First choke seen */
-				nr4choke(cb);		/* Set choke status */
+			if(!cb->choked && gotchoke)     /* First choke seen */
+				nr4choke(cb);           /* Set choke status */
 
 			break;
 		}
@@ -344,7 +353,7 @@ struct mbuf *bp;
 	case NR4STDPEND:
 		switch(op){
 		case NR4OPDISAK:
-		  	cb->dreason = NR4RNORMAL;
+			cb->dreason = NR4RNORMAL;
 			nr4state(cb, NR4STDISC);
 			break;
 		case NR4OPINFO:
@@ -353,10 +362,10 @@ struct mbuf *bp;
 			 * bother to process ACKs, since we've flushed our
 			 * transmit buffers and queue already.
 			 */
-		  	nr4rframe(cb, hdr->u.info.txseq, bp);
+			nr4rframe(cb, (unsigned)hdr->u.info.txseq, bp);
 			break;
 		}
-	}	/* End switch(state) */
+	}       /* End switch(state) */
 }
 
 
@@ -390,7 +399,7 @@ struct mbuf *bp;
 	struct nr4hdr rhdr;
 	unsigned window = cb->window;
 	unsigned rxbuf = rxseq % window;
-	unsigned newdata = 0;		/* whether to upcall */
+	unsigned newdata = 0;           /* whether to upcall */
 
 #ifdef NR4DEBUG
 	printf("Processing received info\n");
@@ -418,20 +427,20 @@ struct mbuf *bp;
 	 * Therefore, if the frame is out-of-sequence, but within the last
 	 * 'n' frames by sequence number ('n' being the window size), just
 	 * accept it and discard it.  Else, NAK it if we haven't already.
-	 *	(Modified by Rob Stampfli, kd8wk, 9 Jan 1990)
+	 *      (Modified by Rob Stampfli, kd8wk, 9 Jan 1990)
 	 */
 	if(rxseq != cb->rxpected && !cb->naksent){
 #ifdef NR4DEBUG
 		printf("Frame out of sequence -- expected %u, got %u.\n",
 			   cb->rxpected, rxseq);
-#endif				
-		if(nr4between(cb->rxpected,
-		   (rxseq + window) & NR4SEQMASK, cb->rxpastwin))
+#endif                          
+		if(nr4between((unsigned)cb->rxpected,
+		   (rxseq + window) & NR4SEQMASK, (unsigned)cb->rxpastwin))
 			/* just a repeat of old frame -- queue ack for
 			 * expected frame
 			 */
 			start_timer(&cb->tack);
-		else {			/* really bogus -- a NAKable frame */
+		else {                  /* really bogus -- a NAKable frame */
 			rhdr.opcode = NR4OPACK | NR4NAK;
 			rhdr.yourindex = cb->yournum;
 			rhdr.yourid = cb->yourid;
@@ -450,7 +459,7 @@ struct mbuf *bp;
 	/* If this is a new frame, within the window, buffer it,
 	 * then see what we can deliver
 	 */
-	if(nr4between(cb->rxpected,rxseq,cb->rxpastwin)
+	if(nr4between((unsigned)cb->rxpected,rxseq,(unsigned)cb->rxpastwin)
 		&& !cb->rxbufs[rxbuf].occupied){
 #ifdef NR4DEBUG
 		printf("Frame within window\n");
@@ -471,8 +480,8 @@ struct mbuf *bp;
 			cb->rxpastwin = (cb->rxpastwin + 1) & NR4SEQMASK;
 		}
 		if(newdata){
-			cb->naksent = 0;	/* OK to send NAKs again */
-			if(cb->r_upcall != NULLVFP)
+			cb->naksent = 0;        /* OK to send NAKs again */
+			if(cb->r_upcall != NULLVFP((struct nr4cb*,int16)))
 				(*cb->r_upcall)(cb,len_p(cb->rxq));
 
 			/* Now that our upcall has had a shot at the queue, */
@@ -481,11 +490,11 @@ struct mbuf *bp;
 
 			if(len_p(cb->rxq) > Nr4qlimit){
 				cb->qfull = 1;
-				nr4ackit((void *)cb);	/* Tell `em right away */
+				nr4ackit((void *)cb);   /* Tell `em right away */
 			} else
 				start_timer(&cb->tack);
 		}
-	} else 	/* It's out of the window or we've seen it already */
+	} else  /* It's out of the window or we've seen it already */
 		free_p(bp);
 }
 
@@ -530,7 +539,7 @@ unsigned seq;
 	}
 
 	/* Prepare the header */
-	if(cb->qfull)				/* are we choked? */
+	if(cb->qfull)                           /* are we choked? */
 		hdr.opcode = NR4OPINFO | NR4CHOKE;
 	else
 		hdr.opcode = NR4OPINFO;
@@ -553,7 +562,7 @@ static void
 nr4ackours(cb, seq, gotchoke)
 struct nr4cb *cb;
 unsigned seq;
-int gotchoke;	/* The choke flag is set in the received frame */
+int gotchoke;   /* The choke flag is set in the received frame */
 {
 	unsigned txbuf;
 	struct timer *t;
@@ -572,7 +581,7 @@ int gotchoke;	/* The choke flag is set in the received frame */
 	/* Free up all the ack'd frames, and adjust the round trip
 	 * timing stuff
 	 */
-	while (nr4between(cb->ackxpected, seq, cb->nextosend)){
+	while (nr4between((unsigned)cb->ackxpected, seq, (unsigned)cb->nextosend)){
 #ifdef NR4DEBUG
 		printf("Sequence # %u acknowledged\n", seq);
 #endif
@@ -599,7 +608,7 @@ int gotchoke;	/* The choke flag is set in the received frame */
 			cb->blevel = 0;
 		}
 		stop_timer(&cb->txbufs[txbuf].tretry);
-	}	
+	}       
 	/* Now we recalculate tmax, the maximum number of retries for
 	 * any frame in the window.  tmax is used as a baseline to
 	 * determine when the window has reached a new high in retries.
@@ -610,7 +619,7 @@ int gotchoke;	/* The choke flag is set in the received frame */
 	cb->txmax = 0;
 	
 	for(seq = cb->ackxpected;
-		 nr4between(cb->ackxpected, seq, cb->nextosend);
+		 nr4between((unsigned)cb->ackxpected, seq, (unsigned)cb->nextosend);
 		 seq = (seq + 1) & NR4SEQMASK)
 		if(cb->txbufs[seq % cb->window].retries > cb->txmax)
 			cb->txmax = cb->txbufs[seq % cb->window].retries;
@@ -631,14 +640,14 @@ int gotchoke;	/* The choke flag is set in the received frame */
 	if(gotchoke)
 		return;
 		
-	nr4output(cb);			/* yank stuff off txq and send it */
+	nr4output(cb);                  /* yank stuff off txq and send it */
 
 	/* At this point, either the send window is full, or
 	 * nr4output() didn't find enough on the txq to fill it.
 	 * If the window is not full, then the txq must be empty,
 	 * and we'll make a tx upcall
 	 */
-	if(cb->nbuffered < cb->window && cb->t_upcall != NULLVFP)
+	if(cb->nbuffered < cb->window && cb->t_upcall != NULLVFP((struct nr4cb*,int16)))
 		(*cb->t_upcall)(cb, (int16)((cb->window - cb->nbuffered) * NR4MAXINFO));
 
 }
@@ -658,7 +667,7 @@ struct nr4cb *cb;
 
 	/* Are we in the proper state? */
 	if(cb->state != NR4STCON || cb->choked)
-		return 0;		/* No sending if not connected */
+		return 0;               /* No sending if not connected */
 					/* or if choked */
 		
 	/* See if the window is open */
@@ -674,7 +683,7 @@ struct nr4cb *cb;
 	for(i = 0; i < numq; i++){
 		bp = dequeue(&cb->txq);
 #ifdef NR4DEBUG
-		if(len_p(bp) > NR4MAXINFO){	/* should be checked higher up */
+		if(len_p(bp) > NR4MAXINFO){     /* should be checked higher up */
 			printf("Upper layers queued too big a buffer\n");
 			continue;
 		}
@@ -683,14 +692,14 @@ struct nr4cb *cb;
 		tp = &cb->txbufs[cb->nextosend % cb->window];
 		tp->retries = 0;
 		tp->data = bp;
-		nr4sbuf(cb, cb->nextosend);
+		nr4sbuf(cb, (unsigned)cb->nextosend);
 
 		/* Update window and buffered count */
 		cb->nextosend = (cb->nextosend + 1) & NR4SEQMASK;
 		if(++cb->nbuffered >= cb->window)
 			break;
 	}
-	return i;		
+	return i;               
 }
 
 void
@@ -706,25 +715,25 @@ int newstate;
 	switch(cb->state){
 #ifdef NR4TDISC
     case NR4STCON:
-        /* We're connected now, start inactivity timer - WG7J */
-        set_timer(&cb->tdisc,Nr4tdiscinit*1000L);
-        /*
-            cb->tdisc.func = nr4_redundant ;
-         * Second try; the call to nr4_redundant() (see above)
-         * doesn't seem to catch ALL situations.
-         * Changes are if we reachs this, with 'normal' values of tdisc,
-         * the other end has already timed out and retried out.
-         * So simply reset the control block - WG7J
-         */
-        cb->tdisc.func = reset_nr4;
-        cb->tdisc.arg = cb ;
-        start_timer(&cb->tdisc) ;
-        break;
+	/* We're connected now, start inactivity timer - WG7J */
+	set_timer(&cb->tdisc,Nr4tdiscinit*1000L);
+	/*
+	    cb->tdisc.func = nr4_redundant ;
+	 * Second try; the call to nr4_redundant() (see above)
+	 * doesn't seem to catch ALL situations.
+	 * Changes are if we reachs this, with 'normal' values of tdisc,
+	 * the other end has already timed out and retried out.
+	 * So simply reset the control block - WG7J
+	 */
+	cb->tdisc.func = (void (*)__ARGS((void*))) reset_nr4;
+	cb->tdisc.arg = cb ;
+	start_timer(&cb->tdisc) ;
+	break;
 #endif
 	case NR4STDPEND:
 		stop_timer(&cb->tchoke);
 #ifdef NR4TDISC
-        start_timer(&cb->tdisc);
+	start_timer(&cb->tdisc);
 #endif
 
 		/* When we request a disconnect, we lose the contents of
@@ -753,7 +762,7 @@ int newstate;
 		stop_timer(&cb->tack);
 		stop_timer(&cb->tcd);
 #ifdef NR4TDISC
-        stop_timer(&cb->tdisc);
+	stop_timer(&cb->tdisc);
 #endif
 
 		/* We don't clear the rxq, since the state change upcall
@@ -777,7 +786,7 @@ int newstate;
 		break;
 	}
 
-	if(oldstate != newstate && cb->s_upcall != NULLVFP)
+	if(oldstate != newstate && cb->s_upcall != NULLVFP((struct nr4cb*,int,int)))
 		(*cb->s_upcall)(cb, oldstate, newstate);
 
 	/* We take responsibility for deleting the circuit
@@ -796,7 +805,7 @@ nr4gotnak(cb, seq)
 struct nr4cb *cb;
 unsigned seq;
 {
-	if(nr4between(cb->ackxpected, seq, cb->nextosend))
+	if(nr4between((unsigned)cb->ackxpected, seq, (unsigned)cb->nextosend))
 		nr4sbuf(cb, seq);
 }
 
@@ -819,22 +828,22 @@ struct nr4cb *cb;
 	 * txq in the proper order.
 	 */
 	for(seq = (cb->nextosend - 1) & NR4SEQMASK;
-		 nr4between(cb->ackxpected, seq, cb->nextosend);
+		 nr4between((unsigned)cb->ackxpected, seq, (unsigned)cb->nextosend);
 		 seq = (seq - 1) & NR4SEQMASK){
 
 		t = &cb->txbufs[seq % cb->window];
 		stop_timer(&t->tretry);
 		bp = t->data;
 		t->data = NULLBUF;
-		enqueue(&bp, q);	/* prepend this packet to the queue */
+		enqueue(&bp, q);        /* prepend this packet to the queue */
 		q = bp;
 	 }
 
-	cb->nextosend = cb->ackxpected;	/* close the window */
-	cb->nbuffered = 0;		/* nothing in the window */
-	cb->txq = q;			/* Replace the txq with the one that has */
+	cb->nextosend = cb->ackxpected; /* close the window */
+	cb->nbuffered = 0;              /* nothing in the window */
+	cb->txq = q;                    /* Replace the txq with the one that has */
 					/* the purged packets prepended */
-	cb->choked = 1;		/* Set the choked flag */
+	cb->choked = 1;         /* Set the choked flag */
 
 	start_timer(&cb->tchoke);
 }
