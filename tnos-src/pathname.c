@@ -10,8 +10,8 @@
 extern char *CDROM; /* buckbook.c: defines CDROM drive letter e.g. "s:"  */
 #endif
 
-void crunch __ARGS((char *buf,char *path));
-extern char *skipwhite __ARGS((char *str));
+void crunch __ARGS((char *buf,const char *path));
+extern char *skipwhite __ARGS((char const *str));
 
 /* Given a working directory and an arbitrary pathname, resolve them into
  * an absolute pathname. Memory is allocated for the result, which
@@ -19,8 +19,8 @@ extern char *skipwhite __ARGS((char *str));
  */
 char *
 pathname(cd,path)
-char *cd;	/* Current working directory */
-char *path;	/* Pathname argument */
+const char *cd;	/* Current working directory */
+const char *path;	/* Pathname argument */
 {
 	register char *buf;
 #ifdef	MSDOS
@@ -102,7 +102,7 @@ char *path;	/* Pathname argument */
 void
 crunch(buf,path)
 char *buf;
-register char *path;
+register const char *path;
 {
 	register char *cp;
 	

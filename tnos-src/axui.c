@@ -11,8 +11,8 @@
 #include "pktdrvr.h"
 #include "iface.h"
   
-extern char *skipnonwhite __ARGS((char *ptr));
-extern char *skipwhite __ARGS((char *ptr));
+extern char *skipnonwhite __ARGS((char const *ptr));
+extern char *skipwhite __ARGS((char const *ptr));
 int doaxui __ARGS((int argc, char *argv[],void *p));
 void axui_input __ARGS((struct iface *iface,struct ax25_cb *axp,char *src,char *dest,struct mbuf *bp,int mcast));
 int Axui_sock = -1;  /* Socket number listening for AX25 UI frames */
@@ -77,12 +77,10 @@ restart:
 				case 'h':
 				case '?':	tprintf("<Cmds>: /c=call /i=iface /q-quit\n");
 						goto restart;
-						break;
 				case 'c':	if (setcall (tmpcall2, cp) == -1)
 							break;
 						memcpy (tmpcall, tmpcall2, AXALEN);
 						goto restart;
-						break;
 				case 'i':	if(((ifc = if_lookup(cp)) != NULLIF) && (ifc->type == CL_AX25)) {
 							axif = ifc;
 							goto restart;
@@ -92,10 +90,10 @@ restart:
 				case 'b':
 				case 'e':
 				case 'q':	goto done;
-						break;
 			}
 		} else	{
 			i = strlen(buf);
+			buf[i - 1] = '\r';
 			if((bp = alloc_mbuf(i)) == NULLBUF)
 				goto done;
 			bp->cnt = i;	

@@ -61,7 +61,7 @@ struct pseudo_header {
 
 /* Format of a MIB entry for statistics gathering */
 struct mib_entry {
-	char *name;
+	const char *name;
 	struct {
 		int32 integer;
 	} value;

@@ -22,7 +22,7 @@ extern int BbsUsers, FtpUsers;
 extern int Tutored;
 #endif
 
-extern int ShowConfUsers __ARGS((int s));
+extern int ShowConfUsers __ARGS((int s, char *athost));
 extern int ShowConfLinks __ARGS((int s, int full));
 extern int cb_lookup __ARGS((int, char *, FILE *));
 
@@ -40,9 +40,10 @@ extern int dombmailstats __ARGS((int argc,char *argv[],void *p));
 extern int dombstatus __ARGS((int argc,char *argv[],void *p));
 extern int domemstat __ARGS((int argc,char *argv[],void *p));
 extern int dosock __ARGS((int argc,char *argv[],void *p));
-extern char *skipwhite __ARGS((char *cp));
-
-
+extern char *skipwhite __ARGS((char const *cp));
+#ifdef FOQ_CMDS
+extern int dombfinger __ARGS((int argc,char *argv[],void *p));
+#endif
 
 /* Start up finger service */
 int
@@ -60,8 +61,8 @@ void *p;
 #define FPT int (*)__ARGS((int argc,char *argv[],void *p))
 
 struct finger_cmds {
-	char *name;		/* Name of command */
-	char *description;	/* Brief description of command */
+	const char *name;		/* Name of command */
+	const char *description;	/* Brief description of command */
 	int (*func) __ARGS((int argc,char *argv[],void *p));
 				/* Function to execute command */
 	int savestate;		/* Whether to save state and send null args */
@@ -101,7 +102,9 @@ struct finger_cmds {
 	{"netrom",	"Netrom status",	donrstatus,	1,	0},
 	{"nodes",	"Netrom nodes",		donrroute,	1,	0},
 #endif
+#ifdef GATECMDS
 	{"ports",	"Available ports",	dombports,	1,	0},
+#endif
 #ifdef RIP
 	{"ripstat",	"RIP status data",	doripstat,	1,	0},
 #endif
@@ -129,9 +132,9 @@ int ulen,found;
 FILE *fp;
 char *file,*cp;
 char line[FLINE+1];
-int doconf = 0, dobbs = 0;
-#ifdef USERLOG
+int dotheconf = 0, dothebbs = 0;
 int outsave;
+#ifdef USERLOG
 char *newargv[2];
 #endif
 struct finger_cmds *cmd;
@@ -139,7 +142,8 @@ struct finger_cmds *cmd;
 	sockmode(s,SOCK_ASCII);
 	sockowner(s,Curproc);
 	log(s,"open Finger");
-	recvline(s,user,80);
+	if (recvline(s,user,80) == -1)
+		return;
 	rip(user);
 	uptr = skipwhite(user);
 	ulen = strlen(uptr);
@@ -147,18 +151,35 @@ struct finger_cmds *cmd;
 #ifdef MSDOS
     		if (!strcmp (uptr, "con") || !strcmp (uptr, "aux"))	{
     			usprintf (s, "Can't finger '%s'... DOS Reserved Device Name\n", uptr);
-			close_s(s);
-			log(s,"close Finger");
-			return;
+			goto done;
 		}
 #endif
 #ifdef CONVERS
     		if (!stricmp (uptr, "conf") || !stricmp (uptr, "stat"))
-    			doconf = 1;
+    			dotheconf = 1;
 #endif
 	    	if (!stricmp (uptr, "bbs") || !stricmp (uptr, "stat"))
-    			dobbs = 1;
+    			dothebbs = 1;
 	}
+
+#ifdef FOQ_CMDS
+	/* handle a user%host request */
+	if ((cp = strrchr(uptr, '%')) != NULLCHAR)	{
+		struct mbx m;
+		char *myargv[2];
+		int old;
+		*cp = '@';
+		myargv[1] = uptr;
+		strcpy(m.name, "fingerd");
+		m.user = s;
+		m.privs = TELNET_CMD + AMPR_CMD + NO_ESCAPE + SYS_CHAT + ALL_AREAS;
+		old = Curproc->output;
+		Curproc->output = s;
+		dombfinger(2, myargv, &m);
+		Curproc->output = old;
+		goto done;
+	}
+#endif
 
 	/* handle the pseudo users */
 	for (cmd = fingercmds; cmd->name; cmd++)	{
@@ -174,9 +195,9 @@ struct finger_cmds *cmd;
 			Curproc->output = outsave;
 		} else
 			(*cmd->func)(s, (char **)cmd->arg, (void *)0);
-	} else if (doconf || dobbs)	{
+	} else if (dotheconf || dothebbs)	{
 		usprintf (s, "Current Status at %s\n\n", Hostname);
-    		if (dobbs)	{
+    		if (dothebbs)	{
 	    		if (!BbsUsers)
 				usputs (s, "No users currently on the BBS\n");
 			else if (Listusers != NULL)	{
@@ -184,9 +205,9 @@ struct finger_cmds *cmd;
 				(*Listusers)(s);
 			}
 #ifdef CONVERS
-			if (doconf && dobbs)	{
+			if (dotheconf && dothebbs)	{
 #else
-			if (dobbs)	{
+			if (dothebbs)	{
 #endif
 				if (Sftp == -1)
 					usprintf (s, "\nFTP Server not started\n");
@@ -197,7 +218,7 @@ struct finger_cmds *cmd;
 #endif
 				usputs (s, "\n");
 			}
-			if (dobbs)	{
+			if (dothebbs)	{
 				outsave = Curproc->output;
 				Curproc->output = s;
 				dombmailstats(0,NULLCHARP,NULL);
@@ -205,12 +226,12 @@ struct finger_cmds *cmd;
 			}
 		}
 #ifdef CONVERS
-		if (doconf)	{
+		if (dotheconf)	{
 			if(Sconv == -1)
 				usputs(s,"Conference not started\n");
 			else	{
 				usputs (s, "Conference Bridge Users:\n");
-				ShowConfUsers(s);
+				ShowConfUsers(s, NULLCHAR);
 			}
 		}
 #endif
@@ -292,6 +313,9 @@ struct finger_cmds *cmd;
 			(*Listusers)(s);
 		}
 	}
+#ifdef FOQ_CMDS
+done:
+#endif
 	close_s(s);
 	log(s,"close Finger");
 }

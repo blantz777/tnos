@@ -17,7 +17,7 @@
 #include "ip.h"
 
 /* TCP connection states */
-char *Tcpstates[] = {
+const char *Tcpstates[] = {
 	"",
 	"Closed",
 	"Listen",
@@ -33,7 +33,7 @@ char *Tcpstates[] = {
 };
 
 /* TCP closing reasons */
-char *Tcpreasons[] = {
+const char *Tcpreasons[] = {
 	"Normal",
 	"Reset/Refused",
 	"Timeout",
@@ -208,7 +208,7 @@ register int newstate;
 	tcb->state = newstate;
 	if(Tcp_trace)
 		printf("TCB %lx %s -> %s\n",ptol(tcb),
-		 Tcpstates[oldstate],Tcpstates[newstate]);
+		 Tcpstates[(int)oldstate],Tcpstates[newstate]);
 
 	/* Update MIB variables */
 	switch(oldstate){

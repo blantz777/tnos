@@ -23,11 +23,11 @@
 #include "iface.h"
 #include "socket.h"
 
-void dohelper __ARGS((char *title,struct cmds *cmdp,char *stopstr,char *filename,char *search));
+void dohelper __ARGS((const char *title,struct cmds *cmdp,const char *stopstr,const char *filename,const char *search));
 
 struct boolcmd {
-	char *str;	/* Token */
-	int val;	/* Value */
+	const char *str;	/* Token */
+	int val;		/* Value */
 };
 
 static struct boolcmd Boolcmds[] = {
@@ -144,7 +144,8 @@ register char *line;
 void *p;
 {
 struct cmds *cmdp;
-char *argv[NARG],*cp;
+char const *argv[NARG];
+char *cp;
 char **pargv;
 int argc,i, isconv;
 
@@ -228,7 +229,7 @@ int argc,i, isconv;
 			return -1;
 		} else {
 			if(cmdp->stksize == 0){
-				return (*cmdp->func)(argc,argv,p);
+				return (*cmdp->func)(argc,(char **)argv,p);
 			} else {
 				/* Make private copy of argv and args,
 				 * spawn off subprocess and return.
@@ -312,7 +313,7 @@ void *p;
 int
 setbool(var,label,argc,argv)
 int *var;
-char *label;
+char const *label;
 int argc;
 char *argv[];
 {
@@ -342,7 +343,7 @@ int
 bit16cmd(bits,mask,label,argc,argv)
 int16 *bits;
 int16 mask;
-char *label;
+const char *label;
 int argc;
 char *argv[];
 {
@@ -363,7 +364,7 @@ char *argv[];
 int
 setlong(var,label,argc,argv)
 long *var;
-char *label;
+char const *label;
 int argc;
 char *argv[];
 {
@@ -380,7 +381,7 @@ char *argv[];
 int
 setshort(var,label,argc,argv)
 unsigned short *var;
-char *label;
+char const *label;
 int argc;
 char *argv[];
 {
@@ -396,7 +397,7 @@ char *argv[];
 int
 setint(var,label,argc,argv)
 int *var;
-char *label;
+char const *label;
 int argc;
 char *argv[];
 {
@@ -414,7 +415,7 @@ char *argv[];
 int
 setuns(var,label,argc,argv)
 unsigned *var;
-char *label;
+char const *label;
 int argc;
 char *argv[];
 {
@@ -431,7 +432,7 @@ char *argv[];
 int
 setintrc(var, label, argc, argv, minval, maxval)
 int16 *var;
-char *label;
+char const *label;
 int argc;
 char *argv[];
 int minval;

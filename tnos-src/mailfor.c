@@ -39,7 +39,7 @@ int mflen = DEFMFLEN; /*Initial lenght of mail-for string*/
 
 extern int CountConfUsers __ARGS((void));
 extern unsigned long filelength __ARGS((int));
-extern int issysarea __ARGS((char *name));
+extern int issysarea __ARGS((const char *name));
 int checknewmail __ARGS((char *area));
 int mf_exclude __ARGS((char *name));
 void countMessages __ARGS((void));

@@ -95,13 +95,7 @@ int argc;
 char *argv[];
 void *p;
 {
-char *cp;
-
-	if (!CurrentPos || !*CurrentPos)
-		cp = "unknown!\n";
-	else
-		cp = CurrentPos;
-	tprintf ("Current GPS Position data:\n%s\n", cp);
+	tprintf ("Current GPS Position data:\n%s\n", (!CurrentPos || !*CurrentPos) ? "unknown!\n" : CurrentPos);
 	return 0;
 }
 
@@ -194,7 +188,7 @@ int cnt;
 struct mbuf *bp;
 struct socket fsock;
 char buf[GPSMAXLEN + 1], *cp = buf;
-char inbuf[GPSMAXLEN + 1];
+char inbuff[GPSMAXLEN + 1];
 FILE *fp;
 int hostnamelen;
 
@@ -210,8 +204,8 @@ int hostnamelen;
 	fp = fopen (GPSfile, "a+");	/* no error checking yet */
 	fseek (fp, GPSMAXLEN, 0);	/* don't touch 1st entry */
 	while (!feof (fp))	{
-		fread (inbuf, 1, GPSMAXLEN, fp);
-		if (!strncmp (inbuf, buf, (unsigned)hostnamelen))		{ /* found it */
+		fread (inbuff, 1, GPSMAXLEN, fp);
+		if (!strncmp (inbuff, buf, (unsigned)hostnamelen))		{ /* found it */
 			fseek (fp, (long) (ftell (fp) - (long) GPSMAXLEN), 0L);
 			break;
 		}

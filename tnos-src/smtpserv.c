@@ -41,8 +41,8 @@
 #include "nntp.h"
 #endif
 
-char *Days[7] = {  "Sun","Mon","Tue","Wed","Thu","Fri","Sat" };
-char *Months[12] = { "Jan","Feb","Mar","Apr","May","Jun",
+const char *Days[7] = {  "Sun","Mon","Tue","Wed","Thu","Fri","Sat" };
+const char *Months[12] = { "Jan","Feb","Mar","Apr","May","Jun",
 		"Jul","Aug","Sep","Oct","Nov","Dec" };
 
 
@@ -50,44 +50,37 @@ char *Months[12] = { "Jan","Feb","Mar","Apr","May","Jun",
 char *host_or_wpage_exp __ARGS((char *to,int hier,int exphome, int *dns));
 extern int isaPBBShost __ARGS((char *str));
 extern char *wpage_exp __ARGS((char *to,int hier,int exphome));
-extern FILE *fopennew __ARGS((char *fname, char *mode));
 extern void wpageAdd __ARGS((char *entry, int bbs, int updateit));
 extern int isgroup __ARGS((char *group));
 extern int BBSlookup __ARGS((char *bbs));
-struct list *expandalias __ARGS((struct list **head,char *user,char *orig));
+struct list *expandalias __ARGS((struct list **head,const char *user,const char *orig));
 static int  getmsgtxt __ARGS((struct smtpsv *mp));
 static struct smtpsv *mail_create __ARGS((void));
 static void mail_clean __ARGS((struct smtpsv *mp));
-int mailit __ARGS((FILE *data,char *from,struct list *tolist));
-static int router_queue __ARGS((FILE *data,char *from,struct list *to));
-static void smtplog __ARGS((char *fmt,...));
+int mailit __ARGS((FILE *data,const char *from,struct list *tolist, char *sender));
+static int router_queue __ARGS((FILE *data,const char *from,struct list *to));
+static void smtplog __ARGS((const char *fmt,...));
 static void smtpserv __ARGS((int s,void *unused,void *p));
-int mailuser __ARGS((FILE *data,char *from,char *to,char *origto));
+int mailuser __ARGS((FILE *data,const char *from,const char *to,const char *origto));
 extern int msgidcheck __ARGS((char *string));
-#ifdef RMAIL
-extern int rmail __ARGS((FILE *fp, char *from));
-#endif
-#ifdef REQSVR
-extern int reqsvr __ARGS((FILE *fp, char *from));
-#endif
 #ifdef TUTOR
-extern int proxy __ARGS((FILE *fp,char *from));
+extern int proxy __ARGS((FILE *fp,const char *from));
 #endif
-extern FILE *subdir_fopen __ARGS((char *name, char *mode));
+extern FILE *subdir_fopen __ARGS((char *name, const char *mode));
 extern char *nntp_name_expansion __ARGS((char *name));
-void statusCtl __ARGS((char *who, char *extension,struct let *info,int entry, int readit));
-void updateCtl __ARGS((char *who,struct let *info));
+void statusCtl __ARGS((const char *who, const char *extension,struct let *info,int entry, int readit));
+void updateCtl __ARGS((const char *who,struct let *info));
 int makeBBSbid __ARGS((char *bid, char *line,int ours));
 void updateFwd __ARGS((char *who, char *area,long bid));
 int isanIPhost __ARGS((char *str));
-static struct list *expandgroup __ARGS((struct list **head,char *user, char *orig));
+static struct list *expandgroup __ARGS((struct list **head,const char *user, const char *orig));
 #ifdef TRANSLATE
 char *translate __ARGS((register char *searchfor, int *didwe));
 #endif
 
 
 /* Command table */
-static char *commands[] = {
+static const char *commands[] = {
 	"helo",
 #define	HELO_CMD	0
 	"noop",
@@ -144,7 +137,7 @@ char DAEMONSTR[] = "%sMAILER-DAEMON@%s (Mail Delivery Subsystem)\n";
 static int Ssmtp = -1; /* prototype socket for service */
 int MbHolding = 0;
 int MbHoldall = 0;
-extern char *Historyfile;
+extern const char *Historyfile;
 #ifdef WPAGES
 extern int MbWpages;
 #endif
@@ -154,6 +147,8 @@ extern int Smtpbidcheck;
 extern char *BIDsuffix;
 extern int ExpireActive;
 extern char *ExpireArea;
+extern int Smtpslzw;
+extern int Smtpquiet;
 
 #ifdef	MSDOS
 /* Valid characters in a DOS filename matrix */
@@ -194,13 +189,13 @@ void *unused;
 void *p;
 {
 	struct smtpsv *mp;
-	char **cmdp,buf[LINELEN],*arg,*cp,*cmd,*newaddr;
+	char const **cmdp;
+	char buf[LINELEN],*arg,*cp,*cmd,*newaddr;
 	struct list *ap,*list;
 	int cnt;
 	char address_type;
     	char *orig;
 #ifdef	LZW
-	extern int Smtpslzw;
 	int lzwbits, lzwmode;
 #endif
 
@@ -308,9 +303,15 @@ loop:	pwait (NULL);
 			free(newaddr);
 		}
 
+#if 0
 		/* check if address is ok */
 		if ((address_type = validate_address(cp)) == BADADDR){
-			(void) usprintf(mp->s,Unknown,cp);
+#else
+		/* check if address is ok (and short enough for us to handle) */
+		if ((address_type = validate_address(cp)) == BADADDR ||
+		(address_type==LOCAL && strlen(cp) > FILE_PATH_SIZE - strlen(Mailspool) - 6))	{
+#endif
+ 			(void) usprintf(mp->s,Unknown,cp);
 			free (orig);
 			break;
 		}
@@ -437,14 +438,14 @@ struct smtpsv *mp;
 char buf[LINELEN];
 register char *p = buf;
 long t;
-#if (defined(MBFWD) || defined(WPAGES))
+#ifdef WPAGES
 char *cp, *cp2;
+#endif
 #ifdef MBFWD
 char bid[LINELEN];
 time_t now;
 FILE *fp;
 int foundbid = 0;
-#endif
 #endif
 #ifdef MSDOS
 char *cp3;
@@ -484,7 +485,7 @@ char *cp3;
 					(void) usputs(mp->s,DupBidMsg);
 				else
 #endif
-					if(mailit(mp->data,mp->from,mp->to) != 0)
+					if(mailit(mp->data,mp->from,mp->to, mp->sender) != 0)
 						(void) usputs(mp->s,Ioerr);
 				else
 					(void) usprintf(mp->s,Sent);
@@ -520,8 +521,17 @@ char *cp3;
 			(void) putc('>',mp->data);
  		/* Append to data file */
 #ifdef TRANSLATE
+#if 0
 	if (mp->translated && !strnicmp(p, Hdrs[FROM], 6))
 		sprintf (p, "%s%s", Hdrs[FROM], mp->from);
+#else
+	if (!strnicmp(p, Hdrs[FROM], 6))	{
+		fprintf(mp->data, "Sender: %s\n", &p[6]);
+		mp->sender = strdup(&p[6]);
+		if (mp->translated)
+			sprintf (p, "%s%s", Hdrs[FROM], mp->from);
+	}
+#endif
 #endif
 
 #ifdef MSDOS
@@ -585,6 +595,8 @@ register struct smtpsv *mp;
 		return;
 	free(mp->system);
 	free(mp->from);
+	if (mp->sender)
+		free(mp->sender);
 	free(mp->bid);
 	if(mp->data != NULLFILE)
 		fclose(mp->data);
@@ -597,7 +609,7 @@ register struct smtpsv *mp;
 
 void
 statusCtl (who, extension, info, entry, readit)
-char *who, *extension;
+const char *who, *extension;
 struct let *info;
 int entry, readit;
 {
@@ -625,7 +637,7 @@ int oldstatus;
 
 void
 updateCtl (who, info)
-char *who;
+const char *who;
 struct let *info;
 {
 register FILE *fp;
@@ -659,23 +671,46 @@ char mailbox[100];
 	}
 }
 
+#ifdef HOLDMODS
+int holdscan __ARGS((char *buf, char *badbuf, char *badwords[]));
+
+int
+holdscan(buf, badbuf, badwords)
+char *buf, *badbuf;
+char *badwords[];
+{
+int k, Holdit = 0;
+
+	strcpy (badbuf, buf);
+	strlwr(badbuf);
+	for (k = 0; k < 100 && badwords[k]; k++)	{
+		if (strstr(badbuf, badwords[k]))	{
+			Holdit = 1;
+			break;
+		}
+	}
+	return (Holdit);
+}
+#endif
+
 
 /* General mailit function. It takes a list of addresses which have already
 ** been verified and expanded for aliases. Base on the current mode the message
 ** is place in an mbox, the outbound smtp queue or the rqueue interface
 */
 int
-mailit(data,from,tolist)
+mailit(data,from,tolist,sender)
 FILE *data;
-char *from;
+const char *from;
 struct list *tolist;
+char *sender;
 {
 struct list *ap, *dlist = NULLLIST;
 FILE *fp;
 #if 0
 FILE *out;
 #endif
-char	mailbox[50], *cp, *host, *qhost;
+char	mailbox[FILE_PATH_SIZE], *cp, *host, *qhost;
 char forwardto[32];
 char origaddressee[40];
 #if 0
@@ -683,23 +718,50 @@ int	c;
 #endif
 int fail = 0, lines, k;
 time_t	t;
-extern int Smtpquiet;
 int lastWasCR = 0, wasForwarded;
-#ifdef USERLOG
+#if defined(USERLOG) || defined(MBFWD)
 long msgid;
-int nextisBID;
+int nextisBID = 0;
 #endif
 char *realnm, *realarea;
-int index;
-int Holdit = 0, firstIDline;
+int theindex;
+int Holdit = 0;
+#ifdef USERLOG
+int firstIDline = 0;
+#endif
 int skipped = 0;
-
-	struct let lt;
-	long startedat, endedat;
+char bbstype = 'P';
+#ifdef HOLDMODS
+char *badwords[100];
+char badbuf[LINELEN];
+#endif
+struct let lt;
+long startedat;
+#ifdef USERLOG
+long endedat;
+#endif
 
 	if ((Smtpmode & QUEUE) != 0)
 		return(router_queue(data,from,tolist));
 
+#ifdef HOLDMODS
+	{
+	FILE *fpp;
+		theindex = 0;
+		if((fpp = fopen(WordHoldFile, "r")) != NULLFILE)	{
+			while(fgets(badbuf,sizeof(badbuf),fpp) != NULLCHAR){
+				rip(badbuf);
+				strlwr(badbuf);
+				badwords[theindex++] = strdup(badbuf);
+				if (theindex == 100)
+					break;
+			}
+			fclose(fpp);
+		}
+		if (theindex != 100)
+			badwords[theindex] = NULLCHAR;
+	}
+#endif
 	do {
 		qhost = NULLCHAR;
 		for(ap = tolist;ap != NULLLIST;ap = ap->next)	{
@@ -735,8 +797,8 @@ int skipped = 0;
 	}
 #endif
 
-	index = 0;
-	for(ap = tolist;ap != NULLLIST;ap = ap->next,index++){
+	theindex = 0;
+	for(ap = tolist;ap != NULLLIST;ap = ap->next,theindex++){
 		skipped = 0;
 		pwait (NULL);
 		if(ap->type != LOCAL){
@@ -808,8 +870,11 @@ int skipped = 0;
 			ap->val[MBOXLEN] = '\0';
 #endif
 
-		if ((realarea = rewrite_address (ap->orig)) == NULLCHAR)
-			realarea = strdup (ap->val);
+		if ((realarea = rewrite_address ((!strnicmp(ap->orig, "cc:", 3)) ? &ap->orig[3] : ap->orig)) == NULLCHAR)
+			if (!strnicmp(ap->val, "cc:", 3))
+				realarea = strdup (&ap->val[3]);
+			else
+				realarea = strdup (ap->val);
 
 		pwait (NULL);
 		/* if mail file is busy save it in our smtp queue
@@ -843,16 +908,23 @@ int skipped = 0;
 #ifdef USERLOG
 				wasForwarded = nextisBID = firstIDline = 0;
 				origaddressee[0] = 0;
-				msgid = 0;
 				lines = 0;
 				for (k = 0; k < 32; k++)
 					forwardto[k] = 0;
+#endif
+#if defined(MBFWD) || defined(USERLOG)
+				msgid = 0;
 #endif
 				startedat = ftell(fp);
 				fprintf(fp,"From %s %s",from,ctime(&t));
 				host = NULLCHAR;
 				while(fgets(buf,sizeof(buf),data) != NULLCHAR){
 					pwait (NULL);
+#ifdef HOLDMODS
+					if (!Holdit)
+						holdscan(buf, badbuf, badwords);
+#endif
+
 #ifndef TNOS_68K
 					lines++;
 #endif
@@ -876,7 +948,11 @@ int skipped = 0;
 							lines += 2;
 #endif
 						}
-						if (chkwpages)
+						if ((*ap->orig == '!') || (!strnicmp (ap->orig, "Cc:", 3)))	{
+log(-1, "CC: found - now '%s'", origaddressee);
+							realnm = strdup (origaddressee);
+}
+						else if (chkwpages)
 							realnm = wpage_exp (strdup (ap->orig), 1, 0);
 						else
 							realnm = strdup (ap->orig);
@@ -884,7 +960,7 @@ int skipped = 0;
 						free (realnm);
 					} else if (htype(buf) == MSGID)	{
 						long nerf;
-						if (index)	{
+						if (theindex)	{
 #if 0
 							msgid = get_msgid(1);
 							fprintf (fp, "%s<%ld@%s>",Hdrs[MSGID],msgid,Hostname);
@@ -906,7 +982,7 @@ int skipped = 0;
 					} else
 						fputs(buf, fp);
 					pwait (NULL);
-#ifdef USERLOG
+#if defined(USERLOG) || defined(MBFWD)
 					if (!firstIDline && nextisBID && (cp=strstr(buf,"AA")) != NULLCHAR) {
 						/*what follows is the message-number*/
 						msgid = atol(cp+2);
@@ -925,7 +1001,7 @@ int skipped = 0;
 						       nextisBID = 1;
 #endif
 						       break;
-					case BBSTYPE:  
+					case BBSTYPE:  bbstype = buf[16];
 						       chkwpages = 0;
 						       break;
 					case XBBSHOLD:	{
@@ -958,6 +1034,10 @@ int skipped = 0;
 				}
 				while(fgets(buf,sizeof(buf),data) != NULLCHAR)	{
 					pwait (NULL);
+#ifdef HOLDMODS
+					if (!Holdit)
+						holdscan(buf, badbuf, badwords);
+#endif
 					fputs(buf,fp);
 #ifndef TNOS_68K
 					lines++;
@@ -979,6 +1059,34 @@ int skipped = 0;
 #endif
 				fclose(fp);
 
+#ifdef HOLDMODS
+			{
+			FILE *fpp;
+
+				if (!Holdit)
+					if((fpp = fopen(UserHoldFile, "r")) != NULLFILE)	{
+						while(fgets(buf,sizeof(buf),fpp) != NULLCHAR){
+							rip(buf);
+							strlwr(buf);
+							strcpy(badbuf, from);
+							strlwr(badbuf);
+							if (strstr(badbuf, buf))	{
+								Holdit = 1;
+								break;
+							}
+							if (sender)	{
+								strcpy(badbuf, sender);
+								strlwr(badbuf);
+								if (strstr(badbuf, buf))	{
+									Holdit = 1;
+									break;
+								}
+							}
+						}
+						fclose(fpp);
+					}
+			}
+#endif
 #ifdef USERLOG
 #ifdef MSDOS
 			lt.size = (endedat - startedat - lines - 1);
@@ -1010,7 +1118,7 @@ int skipped = 0;
 #endif
 #ifdef UNIX
 /* true, but we defeat that when using the trace interface anyway.  KF8NH */
-		tcmdprintf("New mail for %s from <%s>%c\n",ap->val,from,(Smtpquiet? ' ': '\007'));
+		tcmdprintf("New mail for %s from <%s>%c\n",realarea,from,(Smtpquiet? ' ': '\007'));
 #else
                 	if(Current->output == Command->output)
 	                    printf("New mail for %s from <%s>%c\n",realarea,from, Smtpquiet ? ' ' : '\007');
@@ -1028,11 +1136,16 @@ int skipped = 0;
 #ifdef DELEGATE
 			if (!skipped)
 #endif
-			smtplog("deliver: To: %s From: %s Size: %ld",realarea,from, lt.size);
+			smtplog("deliver %c: To: %s From: %s Size: %ld",bbstype, realarea,from, lt.size);
 			pwait (NULL);
 			free (realarea);
 		}
 	}
+#ifdef HOLDMODS
+	for (theindex = 0; theindex < 100 && badwords[theindex]; theindex++)
+		free(badwords[theindex]);
+#endif
+
 	return fail;
 }
 
@@ -1108,7 +1221,7 @@ int type;	/* is this a sequence number (0) or a MID (1)? */
 /* test if mail address is valid */
 int
 validate_address(s)
-char *s;
+const char *s;
 {
 	char *cp;
 	int32 addr;
@@ -1177,7 +1290,7 @@ queuejob(dfile,host,to,from)
 register FILE *dfile;
 char *host;
 struct list *to;
-char *from;
+const char *from;
 {
 	register FILE *fp;
 	struct list *ap;
@@ -1224,7 +1337,7 @@ char *from;
 static int
 router_queue(data,from,to)
 FILE *data;
-char *from;
+const char *from;
 struct list *to;
 {
 	int c;
@@ -1273,7 +1386,7 @@ struct list *to;
 struct list *
 addlist(head,val,type,orig)
 struct list **head;
-char *val, *orig;
+const char *val, *orig;
 int type;
 {
 register struct list *tp;
@@ -1341,7 +1454,7 @@ int *dns;	/* return if this is a DNS address */
 static struct list *
 expandgroup(head, user, orig)
 struct list **head;
-char *user, *orig;
+const char *user, *orig;
 {
 FILE *fp;
 register char *s,*p;
@@ -1413,7 +1526,7 @@ char buf[LINELEN], *t;
 struct list *
 expandalias(head, user, orig)
 struct list **head;
-char *user, *orig;
+const char *user, *orig;
 {
 	FILE *fp;
 	register char *s,*p;
@@ -1517,7 +1630,7 @@ char *user, *orig;
 
 #if	defined(ANSIPROTO)
 static void
-smtplog(char *fmt, ...)
+smtplog(const char *fmt, ...)
 {
 	va_list ap;
 	char *cp;
@@ -1541,7 +1654,7 @@ smtplog(char *fmt, ...)
 
 static void
 smtplog(fmt,arg1,arg2,arg3,arg4)
-char *fmt;
+const char *fmt;
 int arg1,arg2,arg3,arg4;
 {
 	char *cp;
@@ -1566,8 +1679,7 @@ int arg1,arg2,arg3,arg4;
 int
 mailuser(data,from,to, origto)
 FILE *data;
-char *from;
-char *to, *origto;
+const char *from, *to, *origto;
 {
 
 		int address_type, ret;
@@ -1583,7 +1695,7 @@ char *to, *origto;
 		else
 			/* a remote address is added to the list */
 			addlist(&tolist, to, address_type, origto);
-		ret = mailit(data,from,tolist);
+		ret = mailit(data,from,tolist,NULLCHAR);
 		del_list(tolist);
 		return ret;
 
@@ -1593,7 +1705,7 @@ char *to, *origto;
 int
 mdaemon(data,to,lp,bounce)
 FILE *data;		/* pointer to rewound data file */
-char *to;		/* Overridden by Errors-To: line if bounce is true */
+const char *to;		/* Overridden by Errors-To: line if bounce is true */
 struct list *lp;	/* error log for failed mail */
 int bounce;		/* True for failed mail, otherwise return receipt */
 {

@@ -129,7 +129,7 @@ struct ping {
 	int16 len;		/* Length of data portion of ping */
 };
 /* ICMP messages, decoded */
-extern char *Icmptypes[],*Unreach[],*Exceed[],*Redirect[];
+extern const char *Icmptypes[],*Unreach[],*Exceed[],*Redirect[];
 
 struct icmplink {
 	char proto;

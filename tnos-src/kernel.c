@@ -35,13 +35,14 @@ static struct mbuf *Killq;
 static void addproc __ARGS((struct proc *entry));
 static void delproc __ARGS((struct proc *entry));
 
+
 /* Create a process descriptor for the main function. Must be actually
  * called from the main function!
  * Note that standard I/O is NOT set up here.
  */
 struct proc *
 mainproc(name)
-char *name;
+const char *name;
 {
 	register struct proc *pp;
 #ifndef UNIX
@@ -94,7 +95,7 @@ char *name;
  */
 struct proc *
 newproc(name,stksize,pc,iarg,parg1,parg2,freeargs)
-char *name;		/* Arbitrary user-assigned name string */
+const char *name;		/* Arbitrary user-assigned name string */
 unsigned int stksize;	/* Stack size in words to allocate */
 void (*pc)__ARGS((int,void*,void*));		/* Initial execution address */
 int iarg;		/* Integer argument (argc) */
@@ -506,7 +507,7 @@ int n;		/* Max number of processes to wake up */
 void
 chname(pp,newname)
 struct proc *pp;
-char *newname;
+const char *newname;
 {
 	free(pp->name);
 	pp->name = strdup(newname);

@@ -48,9 +48,9 @@
 
 /* extern declaration */
 #ifndef	CPU386	/* Fast assembler version exists for 386/486 */
-static void Transform __ARGS((UINT4 *buf,UINT4 *in));
+static void Transform __ARGS((UINT4 *buf,UINT4 const *in));
 #else
-static void Transform __ARGS((long *buf,long *input));
+static void Transform __ARGS((long *buf,long const *input));
 #endif
 
 static unsigned char PADDING[64] = {
@@ -130,7 +130,7 @@ MD5_CTX *mdContext;
  */
 void MD5Update (mdContext, inBuf, inLen)
 MD5_CTX *mdContext;
-unsigned char *inBuf;
+const unsigned char *inBuf;
 unsigned int inLen;
 {
   UINT4 in[16];
@@ -150,7 +150,7 @@ unsigned int inLen;
   /* Speedup for little-endian machines suggested in MD5 report --P Karn */
 	if(mdi == 0 && ((int)inBuf & 3) == 0){
 		while(inLen >= 64){
-			Transform(mdContext->buf,(UINT4 *)inBuf);
+			Transform(mdContext->buf,(UINT4 const *)inBuf);
 			inLen -= 64;
 			inBuf += 64;
 		}		
@@ -221,7 +221,7 @@ MD5_CTX *mdContext;
  */
 static void Transform (buf, in)
 UINT4 *buf;
-UINT4 *in;
+UINT4 const *in;
 {
   UINT4 a = buf[0], b = buf[1], c = buf[2], d = buf[3];
 

@@ -34,7 +34,7 @@
 #define BP_DEFAULT_DIR "bpfiles"
 #define BP_DEFAULT_FILE "boot"
 
-static char    *bootptab = BP_DEFAULT_TAB;
+static const char    *bootptab = BP_DEFAULT_TAB;
 static FILE    *bootfp;                 /* bootptab fp */
 static long     modtime;                /* last modification time of bootptab */
 
@@ -115,7 +115,7 @@ void *p;
 
 	struct socket lsock;
 	time_t tloc;
-	char *usage = "bootpd start\n";
+	const char *usage = "bootpd start\n";
 
 	if (argc != 1) {
 		tprintf (usage);
@@ -159,7 +159,7 @@ char *argv[];
 void *p;
 {
 	time_t now;
-	char *usage = "bootpd stop\n";
+	const char *usage = "bootpd stop\n";
 
 	if (argc != 1) {
 		tprintf (usage);
@@ -188,7 +188,7 @@ void *p;
 {
 	int i;
 	time_t now;
-	char *usage = "bootpd logfile [<file_name> | default] [on | off] \n"; 
+	const char *usage = "bootpd logfile [<file_name> | default] [on | off] \n"; 
 
 	time (&now);
 
@@ -232,7 +232,7 @@ int argc;
 char *argv[];
 void *p;
 {
-	char *usage = "bootpd logscreen [on | off]\n";  
+	const char *usage = "bootpd logscreen [on | off]\n";  
 
 	if (argc == 1)
 		if (LogOnScreen)        
@@ -262,7 +262,7 @@ void *p;
 {
 	int a0, a1, a2, a3;
 	int i;
-	char *usage = "bootpd dns [<IP addr of domain name server>...]\n";
+	const char *usage = "bootpd dns [<IP addr of domain name server>...]\n";
 
 	if (argc == 1) {
 		tprintf ("Bootp domain name servers: ");
@@ -311,7 +311,7 @@ void *p;
 	int i;
 	struct host *hp = NULLHOST;
 	struct host *cp = NULLHOST;
-	char *usage = "bootpd rmhost <host name>\n";
+	const char *usage = "bootpd rmhost <host name>\n";
 
 
 	if (argc == 2) {
@@ -378,7 +378,7 @@ void *p;
 	struct host *hp;
 	int a0, a1, a2, a3;
 	struct arp_type *at;
-	char *usage = "bootpd host [<hostname> <hardware type> <hardware addr> <ip addr> [boot file]]\n";
+	const char *usage = "bootpd host [<hostname> <hardware type> <hardware addr> <ip addr> [boot file]]\n";
 
 	switch (argc) {
 	case 1: 
@@ -414,7 +414,7 @@ void *p;
 		}
 
 		at = &Arp_type[hp->htype];
-		if(at->scan == NULLFP((char*,char*))){
+		if(at->scan == NULLFP((char*,const char*))){
 			return 1;
 		}
 		/* Destination address */
@@ -457,7 +457,7 @@ int argc;
 char *argv[];
 void *p;
 {
-	char *usage = "bootpd homedir [<name of home directory> | default]\n";
+	const char *usage = "bootpd homedir [<name of home directory> | default]\n";
 
 	if (argc == 1)  
 		tprintf ("Bootp home directory: '%s'\n", homedir);
@@ -485,7 +485,7 @@ int argc;
 char *argv[];
 void *p;
 {
-	char *usage = "bootpd defaultfile [<name of default boot file> | default]\n";
+	const char *usage = "bootpd defaultfile [<name of default boot file> | default]\n";
 
 	if (argc == 1)
 		tprintf ("Bootp default boot file:  '%s'\n", defaultboot);
@@ -515,7 +515,7 @@ void *p;
 	int i0, i1, i2, i3;
 	int32 start, end;
 	struct iface *iface;
-	char *usage = "bootpd dynip [<net name> | <netname>  <IP address> <IP address> | <netname> off]\n";
+	const char *usage = "bootpd dynip [<net name> | <netname>  <IP address> <IP address> | <netname> off]\n";
 
 	if (argc == 1) {
 		da_status (NULLIF);
@@ -652,7 +652,7 @@ readtab_shut()
  */
 #if     defined(ANSIPROTO)
 void
-bp_log(char *fmt,...)
+bp_log(const char *fmt,...)
 {
 	FILE *fp;
 	va_list ap;
@@ -678,7 +678,7 @@ bp_log(char *fmt,...)
 #else
 void
 bp_log(fmt, argv1, argv2, argv3, argv4, argv5, argv6, argv7, argv8, argv9, argv10)
-char *fmt;
+const char *fmt;
 char *argv1;
 char *argv2;
 char *argv3;

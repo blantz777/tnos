@@ -49,7 +49,7 @@
 #define	ARP_IEEE802	6	/* Who uses this? */
 #define	ARP_ARCNET	7
 #define	ARP_APPLETALK	8
-extern char *Arptypes[];	/* Type fields in ASCII, defined in arpcmd */
+extern const char *Arptypes[];	/* Type fields in ASCII, defined in arpcmd */
 #define	NHWTYPES 9
 
 /* Table of hardware types known to ARP */
@@ -59,10 +59,10 @@ struct arp_type {
 	int16 arptype;		/* Hardware type field for ARP */
 	int16 rarptype;		/* Hardware type field for RARP */
 	int16 pendtime;		/* # secs to wait pending response */
-	char *bdcst;		/* Hardware broadcast address */
+	const char *bdcst;	/* Hardware broadcast address */
 	char *(*format) __ARGS((char *,char *));
 				/* Function that formats addresses */
-	int (*scan) __ARGS((char *,char *));
+	int (*scan) __ARGS((char *,const char *));
 				/* Reverse of format */
 };
 extern struct arp_type far Arp_type[];

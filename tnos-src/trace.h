@@ -13,9 +13,9 @@
 
 /* Table of trace subcommands */
 struct tracecmd {
-	char *name;	/* Name of trace subcommand */
-	int val;	/* New setting for these bits */
-	int mask;	/* Mask of bits affected in trace word */
+	const char *name;	/* Name of trace subcommand */
+	int val;		/* New setting for these bits */
+	int mask;		/* Mask of bits affected in trace word */
 };
 extern struct tracecmd Tracecmd[];	/* Defined in trace.c */
 
@@ -32,7 +32,7 @@ extern struct trace DFAR Tracef[];
 /* In trace.c: */
 void dump __ARGS((struct iface *ifp,int direction,unsigned type,struct mbuf *bp));
 void raw_dump __ARGS((struct iface *ifp,int direction, struct mbuf *bp));
-void trace_log __ARGS((struct iface *ifp,char *fmt, ...));
+void trace_log __ARGS((struct iface *ifp,const char *fmt, ...));
 void shuttrace __ARGS ((void));
 
 /* In arcdump.c: */

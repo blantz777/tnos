@@ -10,6 +10,7 @@
  */
 
 #include "global.h"
+#include <errno.h>
 #ifdef PPP
 #include "mbuf.h"
 #include "iface.h"

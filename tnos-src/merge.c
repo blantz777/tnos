@@ -8,7 +8,7 @@
 
 FILE *
 fopennew (fname, mode)
-char *fname, *mode;
+const char *fname, *mode;
 {
 char newname[256];
 
@@ -19,7 +19,7 @@ char newname[256];
 
 int
 merge (fname)
-char *fname;
+const char *fname;
 {
 FILE *fp, *fpnew;
 char buf[128], name[128];

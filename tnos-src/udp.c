@@ -10,7 +10,7 @@
 #include "internet.h"
 #include "icmp.h"
 
-static struct udp_cb *lookup_udp __ARGS((struct socket *socket));
+static struct udp_cb *lookup_udp __ARGS((struct socket *thesocket));
 
 struct mib_entry Udp_mib[] = {
 	"",			0,
@@ -253,15 +253,15 @@ int rxbroadcast;	/* The only protocol that accepts 'em */
  * searches.
  */
 static struct udp_cb *
-lookup_udp(socket)
-struct socket *socket;
+lookup_udp(thesocket)
+struct socket *thesocket;
 {
 	register struct udp_cb *up;
 	struct udp_cb *uplast = NULLUDP;
 
 	for(up = Udps;up != NULLUDP;uplast = up,up = up->next){
-		if(socket->port == up->socket.port
-		 && (socket->address == up->socket.address
+		if(thesocket->port == up->socket.port
+		 && (thesocket->address == up->socket.address
 		 || up->socket.address == INADDR_ANY)){
 			if(uplast != NULLUDP){
 				/* Move to top of list */

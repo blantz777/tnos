@@ -53,11 +53,11 @@ struct connection {
 	struct socket remote;
 };
 /* In domain.c: */
-int32 resolve __ARGS((char *name));
-int32 resolve_mx __ARGS((char *name));
+int32 resolve __ARGS((const char *name));
+int32 resolve_mx __ARGS((const char *name));
 
 /* In netuser.c: */
-int32 aton __ARGS((char *s));
+int32 aton __ARGS((const char *s));
 char *inet_ntoa __ARGS((int32 a));
 char *pinet __ARGS((struct socket *s));
 char *inet_ntobos __ARGS((int32 a));

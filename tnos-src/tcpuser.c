@@ -16,11 +16,11 @@
 int16 Tcp_window = DEF_WND;
 
 struct tcb *
-open_tcp(lsocket,fsocket,mode,window,r_upcall,t_upcall,s_upcall,tos,user)
+open_tcp(lsocket,fsocket,mode,thewindow,r_upcall,t_upcall,s_upcall,tos,user)
 struct socket *lsocket;	/* Local socket */
 struct socket *fsocket;	/* Remote socket */
 int mode;		/* Active/passive/server */
-int16 window;		/* Receive window (and send buffer) sizes */
+int16 thewindow;	/* Receive window (and send buffer) sizes */
 void (*r_upcall)__ARGS((struct tcb *,int));	/* Function to call when data arrives */
 void (*t_upcall)__ARGS((struct tcb *,int));	/* Function to call when ok to send more data */
 void (*s_upcall)__ARGS((struct tcb *,int,int));	/* Function to call when connection state changes */
@@ -53,8 +53,8 @@ int user;		/* User linkage area */
 		return NULLTCB;
 	}
 	tcb->user = user;
-	if(window != 0)
-		tcb->window = tcb->rcv.wnd = window;
+	if(thewindow != 0)
+		tcb->window = tcb->rcv.wnd = thewindow;
 	else
 		tcb->window = tcb->rcv.wnd = Tcp_window;
 	tcb->snd.wnd = 1;	/* Allow space for sending a SYN */

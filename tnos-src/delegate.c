@@ -18,8 +18,8 @@ static void send_delegate_log __ARGS((char *name));
 int
 delegate(fp,from, to)
 FILE *fp;
-char *from;
-char *to;
+const char *from;
+const char *to;
 {
 struct delegate del;
 char subject[256], realfrom[128];
@@ -110,56 +110,61 @@ time_t t = (time_t)0;
 	del.notify = 0;
 	
 	tputs ("Hold a copy of all messages received (*y/n) ?\n");
-	if (mbxrecvline(m) != -1)	{
-		if (tolower (*m->line) != 'n')
-			del.hold = 1;
-	}
+	if (mbxrecvline(m) == -1)
+		goto done;
+
+	if (tolower (*m->line) != 'n')
+		del.hold = 1;
 
 	tputs ("Forward a copy of all messages received to another person (y/*n) ?\n");
-	if (mbxrecvline(m) != -1)	{
-		if (tolower (*m->line) != 'y')
-			del.forward = NULLCHAR;
-		else	{
-			tputs ("Forward to which user ?\n");
-			if (mbxrecvline(m) != -1)
-				del.forward = strdup (m->line);
-		}
+	if (mbxrecvline(m) == -1)
+		goto done;
+
+	if (tolower (*m->line) != 'y')
+		del.forward = NULLCHAR;
+	else	{
+		tputs ("Forward to which user ?\n");
+		if (mbxrecvline(m) != -1)
+			del.forward = strdup (m->line);
 	}
 
 	tputs ("Notify sender of your absence (*y/n) ?\n");
-	if (mbxrecvline(m) != -1)	{
-		if (tolower (*m->line) != 'n')	{
-			del.notify = 1;
-			tputs ("Now you can enter a personal message to attach to notifications...\n");
-			m->stype = 'M';
-			dombupload(0, (char **)0, (void *)m);
-			m->stype = 'D';
-		}
+	if (mbxrecvline(m) == -1)
+		goto done;
+
+	if (tolower (*m->line) != 'n')	{
+		del.notify = 1;
+		tputs ("Now you can enter a personal message to attach to notifications...\n");
+		m->stype = 'M';
+		dombupload(0, (char **)0, (void *)m);
+		m->stype = 'D';
 	}
 
 
 	del.start = t = time((time_t *)0);
 
 	tputs ("How many days before we start delegation (<CR> for start now) ?\n");
-	if (mbxrecvline(m) != -1)	{
-		if (*m->line)	{
-			del.start = atoi(m->line);
-			if (del.start)	{
-				del.start *= 86400;
-				del.start += t;
-			} else
-				del.start = t;
-		}
+	if (mbxrecvline(m) == -1)
+		goto done;
+
+	if (*m->line)	{
+		del.start = atoi(m->line);
+		if (del.start)	{
+			del.start *= 86400;
+			del.start += t;
+		} else
+			del.start = t;
 	}
 
 	tputs ("How many days before we terminate delegation (<CR> for no end date) ?\n");
-	if (mbxrecvline(m) != -1)	{
-		if (*m->line)	{
-			del.date = atoi(m->line);
-			if (del.date)	{
-				del.date *= 86400;
-				del.date += t;
-			}
+	if (mbxrecvline(m) == -1)
+		goto done;
+
+	if (*m->line)	{
+		del.date = atoi(m->line);
+		if (del.date)	{
+			del.date *= 86400;
+			del.date += t;
 		}
 	}
 
@@ -190,6 +195,7 @@ time_t t = (time_t)0;
 	}
 	tputs ("Delegation setup complete!\n\n");
 /*	display_delegation (m->name);	*/
+done:
 	if (del.forward)
 		free (del.forward);
 }
@@ -283,7 +289,7 @@ int intheentry = 0;
 int
 read_delegate (del, to)
 struct delegate *del;
-char *to;
+const char *to;
 {
 FILE *fpin;
 char buf[1024];

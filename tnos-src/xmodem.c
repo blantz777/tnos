@@ -57,10 +57,10 @@ extern int unlink __ARGS((const char *));
 
 static int recvfile __ARGS((char*,struct mbx *m));
 static int sendfile __ARGS((char*,struct mbx *m));
-static char getchar_t __ARGS((int socket));
+static char getchar_t __ARGS((int thesocket));
 static void update_crc __ARGS((unsigned char c, unsigned char *crc1, unsigned char *crc2));
 static void error __ARGS((struct mbx *m));
-static void print_text __ARGS((struct mbx *m,char *fmt, ...));
+static void print_text __ARGS((struct mbx *m,const char *fmt, ...));
 static void rawmode __ARGS((struct mbx *));
 static void restoremode __ARGS((struct mbx *));
 
@@ -257,7 +257,7 @@ char *tfile;
 struct mbx *m;
 {
         FILE *fp;
-        unsigned char hdr, blk, cblk, tmp, cksum, crc1, crc2;
+        unsigned char hdr, blk, cblk, tmp, thecksum, crc1, crc2;
         unsigned char c1, c2, sum, block, sector[SECSIZE];
         unsigned char first, mode, errcount, two_can;
         int i;
@@ -274,7 +274,7 @@ struct mbx *m;
 #ifdef __GNUC__
 	c1 = 0;			/* silence warnings */
 	c2 = 0;
-	cksum = 0;
+	thecksum = 0;
 #endif
         print_text(m,"File open - ready to receive\n");
         print_text(m,"To cancel: use CTRL-X numerous times\n");
@@ -374,7 +374,7 @@ struct mbx *m;
                         c2 = getchar_t(m->user);
                 }
                 else
-                        cksum = getchar_t(m->user);
+                        thecksum = getchar_t(m->user);
                 if (blk != block && blk != (block - 1))
                         goto nak;
                 tmp = ~blk;
@@ -387,7 +387,7 @@ struct mbx *m;
                                 goto nak;
                 }
                 else {
-                        if (cksum != sum)
+                        if (thecksum != sum)
                                 goto nak;
                 }
                 if (block == blk) {
@@ -517,9 +517,9 @@ void
 #ifdef TNOS_68K
 print_text(m, fmt)
 struct mbx *m;
-char *fmt;
+const char *fmt;
 #else
-print_text (struct mbx *m,char *fmt, ...)
+print_text (struct mbx *m,const char *fmt, ...)
 #endif
 {
         va_list ap;

@@ -180,11 +180,11 @@ extern int DVerbose;
 /* In domain.c */
 void free_rr __ARGS((struct rr *rrlp));
 struct rr *inverse_a __ARGS((int32 ip_address));
-struct rr *resolve_rr __ARGS((char *dname,int16 dtype,int recurse));
+struct rr *resolve_rr __ARGS((const char *dname,int16 dtype,int recurse));
 char *resolve_a __ARGS((int32 ip_address, int shorten));
-struct rr *resolve_mailb __ARGS((char *name));
+struct rr *resolve_mailb __ARGS((const char *name));
 int add_nameserver __ARGS((int32 address,int timeout));
-char *domainsuffix __ARGS((char *dname));
+char *domainsuffix __ARGS((const char *dname));
 
 /* In domhdr.c: */
 int ntohdomain __ARGS((struct dhdr *dhdr,struct mbuf **bpp));

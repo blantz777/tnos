@@ -10,10 +10,10 @@ struct delegate {
 };
 
 
-int delegate __ARGS((FILE *fp, char *from, char *to));
+int delegate __ARGS((FILE *fp, const char *from, const char *to));
 void setup_delegate __ARGS((struct mbx *m));
 void clear_delegate __ARGS((struct mbx *m));
-int read_delegate __ARGS((struct delegate *del, char *to));
+int read_delegate __ARGS((struct delegate *del, const char *to));
 void display_delegation __ARGS((char *to));
 void purge_delegate __ARGS((void));
 

@@ -22,9 +22,9 @@
 #define	BM_READ		2
 
 #ifdef MSDOS
-char *dirname = ".";
+char const *dirname = ".";
 #else
-char *dirname = "/nos";
+char const *dirname = "/nos";
 #endif
 
 typedef short int int16;

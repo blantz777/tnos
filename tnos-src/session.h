@@ -96,7 +96,7 @@ struct session {
 };
 #define	NULLSESSION	(struct session *)0
 
-extern char *Sestypes[];
+extern const char *Sestypes[];
 extern unsigned Nsessions;		/* Maximum number of sessions */
 extern struct session *Sessions;	/* Session descriptors themselves */
 extern struct session *Current;		/* Always points to current session */
@@ -106,7 +106,7 @@ extern struct session *Command;		/* Pointer to command session */
 /* In session.c: */
 void freesession __ARGS((struct session *sp));
 struct session *sessptr __ARGS((char *cp));
-struct session *newsession __ARGS((char *name,int type,int split));
+struct session *newsession __ARGS((const char *name,int type,int split));
 void upload __ARGS((int unused,void *sp1,void *p));
 extern char TooManySessions[];
 

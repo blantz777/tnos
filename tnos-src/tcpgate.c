@@ -14,13 +14,13 @@
 #include "sockaddr.h"
 #include "bldsaddr.h"
 #include "commands.h"
-char *tcp_port_name (int portnum);
+#ifdef TCPGATE
+const char *tcp_port_name (int portnum);
 int tcpgate1(int argc, char *argv[], void *p);
 int tcpgate0(int argc, char *argv[], void *p);
 static void tcpgateserv(int s,void *ds,void *p);
 void gate_output(int s1,void *s2,void *p);
 
-#ifdef TCPGATE
 struct dest {
   int port;
   int socket;
@@ -140,8 +140,9 @@ int datalen;
 	/* Process input on the connection */
 	while(1)	{
 /*		if((datalen = socklen(s,0)) > 0)	{	*/
-			recv_mbuf(s,&bp,0,NULLCHAR,0);
-			if(send_mbuf(rmtsock,bp,0,NULLCHAR,0) == -1)
+			if (recv_mbuf(s,&bp,0,NULLCHAR,0) == -1)
+				break;
+			if (send_mbuf(rmtsock,bp,0,NULLCHAR,0) == -1)
 				break;
 /*		} else if(datalen < 0)
 			break;			*/

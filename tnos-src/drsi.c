@@ -803,6 +803,7 @@ char *argv[];
 	register struct iface *if_pca,*if_pcb;
 	struct drchan *hp;
 	int dev;
+	char *cp;
 
 	/* Quick check to make sure args are good and mycall is set */
 	if(strcmp(argv[3],"ax25") != 0){
@@ -858,14 +859,16 @@ char *argv[];
 		return -1;
 	}
 	/* Append "a" to iface associated with A channel */
-	if_pca->name = mallocw((unsigned)strlen(argv[4])+2);
-	strcpy(if_pca->name,argv[4]);
-	strcat(if_pca->name,"a");
+	cp = mallocw((unsigned)strlen(argv[4])+2);
+	strcpy(cp,argv[4]);
+	strcat(cp,"a");
+	if_pca->name = cp;
 
 	/* Append "b" to iface associated with B channel */
-	if_pcb->name = mallocw((unsigned)strlen(argv[4])+2);
-	strcpy(if_pcb->name,argv[4]);
-	strcat(if_pcb->name,"b");
+	cp = mallocw((unsigned)strlen(argv[4])+2);
+	strcpy(cp,argv[4]);
+	strcat(cp,"b");
+	if_pcb->name = cp;
 
 	if_pcb->mtu = if_pca->mtu = atoi(argv[6]);
 	if_pcb->type = if_pca->type = CL_AX25;

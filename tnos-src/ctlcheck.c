@@ -7,9 +7,9 @@
 #endif
 
 #ifdef MSDOS
-char *dirname = ".";
+const char *dirname = ".";
 #else
-char *dirname = "/nos";
+const char *dirname = "/nos";
 #endif
 
 typedef short int int16;

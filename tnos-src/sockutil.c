@@ -26,7 +26,7 @@ void *p;	/* Pointer to structure to decode */
 #endif
 	static char buf[30];
 	union sp sp;
-	struct socket socket;
+	struct socket thesocket;
 
 	sp.p = p;
 	switch(sp.sa->sa_family){
@@ -34,9 +34,9 @@ void *p;	/* Pointer to structure to decode */
 		buf[0] = '\0';
 		break;
 	case AF_INET:
-		socket.address = sp.in->sin_addr.s_addr;
-		socket.port = sp.in->sin_port;
-		strcpy(buf,pinet(&socket));
+		thesocket.address = sp.in->sin_addr.s_addr;
+		thesocket.port = sp.in->sin_port;
+		strcpy(buf,pinet(&thesocket));
 		break;
 #ifdef	AX25
 	case AF_AX25:
@@ -60,7 +60,7 @@ void *p;	/* Pointer to structure to decode */
 }
 
 /* Return ASCII string giving reason for connection closing */
-char *
+const char *
 sockerr(s)
 int s;	/* Socket index */
 {
@@ -75,25 +75,25 @@ int s;	/* Socket index */
 	case TYPE_AX25I:
 		if(up->cb.ax25 != NULLAX25)
 			return NULLCHAR;	/* nothing wrong */
-		return Axreasons[up->errcodes[0]];
+		return Axreasons[(int)up->errcodes[0]];
 #endif
 #ifdef	NETROM
 	case TYPE_NETROML4:
 		if(up->cb.nr4 != NULLNR4CB)
 			return NULLCHAR;	/* nothing wrong */
-		return Nr4reasons[up->errcodes[0]];
+		return Nr4reasons[(int)up->errcodes[0]];
 #endif
 	case TYPE_TCP:
 		if(up->cb.tcb != NULLTCB)
 			return NULLCHAR;	/* nothing wrong */		
-		return Tcpreasons[up->errcodes[0]];
+		return Tcpreasons[(int)up->errcodes[0]];
 	default:
 		errno = EOPNOTSUPP;	/* not yet, anyway */
 		return NULLCHAR;
 	}
 }
 /* Get state of protocol. Valid only for connection-oriented sockets. */
-char *
+const char *
 sockstate(s)
 int s;		/* Socket index */
 {
@@ -109,7 +109,7 @@ int s;		/* Socket index */
 	}
 	switch(up->type){
 	case TYPE_TCP:
-		return Tcpstates[up->cb.tcb->state];
+		return Tcpstates[(int)up->cb.tcb->state];
 #ifdef	AX25
 	case TYPE_AX25I:
 		return Ax25states[up->cb.ax25->state];

@@ -44,6 +44,7 @@
 #include "dirutil.h"
 #include "files.h"
 #include "hardware.h"
+#include "mailutil.h"
 
 extern char Badhost[];
 
@@ -88,8 +89,8 @@ static void delete_ccb __ARGS((void));
 static void pop_send __ARGS((int unused,void *cb1,void *p));
 static int popkick __ARGS((int argc,char *argv[],void *p));
 int dopop __ARGS((int argc,char *argv[],void *p));
-void pop_csm __ARGS((struct pop_ccb *ccb));
-void quit_session __ARGS((struct pop_ccb  *ccb));
+void pop_csm __ARGS((struct pop_ccb *theccb));
+void quit_session __ARGS((struct pop_ccb  *theccb));
 extern void set_timer __ARGS((struct timer *t,int32 interval));
 extern void rrip __ARGS((register char *s));
 
@@ -121,7 +122,7 @@ static char ackd_cmd[] = "ACKD\n",
 
 /* Response string keys */
 
-static char *greeting_rsp  = "+ POP2 ";
+static const char *greeting_rsp  = "+ POP2 ";
 
 FILE	*fd;
 #define	NULLFILE	(FILE *)0
@@ -283,41 +284,39 @@ int unused;
 void *cb1;
 void *p;
 {
-	char *cp;
+	char const *cp;
 	struct sockaddr_in fsocket;
-	struct pop_ccb	*ccb;
-	void pop_csm __ARGS((struct pop_ccb *));
-	void quit_session __ARGS((struct pop_ccb *));
+	struct pop_ccb	*theccb;
 
-	ccb = (struct pop_ccb *)cb1;
+	theccb = (struct pop_ccb *)cb1;
 	fsocket.sin_family = AF_INET;
 	fsocket.sin_addr.s_addr = mailhost;
 	fsocket.sin_port = IPPORT_POP;
 
-	ccb->socket = socket(AF_INET,SOCK_STREAM,0);
+	theccb->socket = socket(AF_INET,SOCK_STREAM,0);
 
-	ccb->state = CALL;
+	theccb->state = CALL;
 
-	if (connect(ccb->socket,(char *)&fsocket,SOCKSIZE) == 0) {
-		log(ccb->socket,"Connected to mailhost %s", inet_ntoa(mailhost));
+	if (connect(theccb->socket,(char *)&fsocket,SOCKSIZE) == 0) {
+		log(theccb->socket,"Connected to mailhost %s", inet_ntoa(mailhost));
 	} else {
-		cp = sockerr(ccb->socket);
-		log(ccb->socket,"Connect to mailhost %s failed: %s", inet_ntoa(mailhost),
+		cp = sockerr(theccb->socket);
+		log(theccb->socket,"Connect to mailhost %s failed: %s", inet_ntoa(mailhost),
 		    (cp != NULLCHAR)? cp: "");
 	}
 
 	while(1) {
-		if (recvline(ccb->socket,ccb->buf,BUF_LEN) == -1)
+		if (recvline(theccb->socket,theccb->buf,BUF_LEN) == -1)
 			goto quit;
 
-        rrip(ccb->buf);
-		pop_csm(ccb);
-		if (ccb->state == EXIT)
+        rrip(theccb->buf);
+		pop_csm(theccb);
+		if (theccb->state == EXIT)
 			goto quit;
 	}
 quit:
-	log(ccb->socket,"Connection closed to mailhost %s", inet_ntoa(mailhost));
-	(void) close_s(ccb->socket);
+	log(theccb->socket,"Connection closed to mailhost %s", inet_ntoa(mailhost));
+	(void) close_s(theccb->socket);
 	if (fd != NULLFILE)
 		fclose(fd);
 	delete_ccb();
@@ -340,49 +339,44 @@ delete_ccb()
 static struct
 pop_ccb *new_ccb()
 {
-	register struct pop_ccb *ccb;
+	register struct pop_ccb *theccb;
 
-	if ((ccb = (struct pop_ccb *) callocw(1,sizeof(struct pop_ccb))) == NULLCCB)
+	if ((theccb = (struct pop_ccb *) callocw(1,sizeof(struct pop_ccb))) == NULLCCB)
 		return(NULLCCB);
-	return(ccb);
+	return(theccb);
 }
 
 /* ---------------------- pop client code starts here --------------------- */
 
 void
-pop_csm(ccb)
-struct pop_ccb	*ccb;
+pop_csm(theccb)
+struct pop_ccb	*theccb;
 {
 	FILE *mf;
 
-	void quit_session __ARGS((struct pop_ccb *));
-	int mlock __ARGS((char *dir,char *id));
-	int rmlock __ARGS((char *dir,char *id));
-
-
-	switch(ccb->state) {
+	switch(theccb->state) {
 	case CALL:
-		if (strncmp(ccb->buf,greeting_rsp,strlen(greeting_rsp)) == 0) {
-			 (void)usprintf(ccb->socket,login_cmd,username,password);
-			ccb->state = NMBR;
+		if (strncmp(theccb->buf,greeting_rsp,strlen(greeting_rsp)) == 0) {
+			 (void)usprintf(theccb->socket,login_cmd,username,password);
+			theccb->state = NMBR;
 		} else
-			(void) quit_session(ccb);
+			(void) quit_session(theccb);
 		break;
 
 	case NMBR:
 
-		switch (ccb->buf[0]) {
+		switch (theccb->buf[0]) {
 		case '#':
 			if ((fd = fopen(Workfile_name,"a+")) == NULLFILE) {
 				perror("Unable to open work file");
-				quit_session(ccb);
+				quit_session(theccb);
 				return;
 			}
 
 			fseek(fd,0,SEEK_SET);
-			ccb->folder_len = atoi(&(ccb->buf[1]));
-			(void)usprintf(ccb->socket,read_cur_cmd);
-			ccb->state = SIZE;
+			theccb->folder_len = atoi(&(theccb->buf[1]));
+			(void)usprintf(theccb->socket,read_cur_cmd);
+			theccb->state = SIZE;
 			break;
 
 		case '+':
@@ -393,28 +387,28 @@ struct pop_ccb	*ccb;
 			 * there is nothing more to do!! */
 
 		default:
-			quit_session(ccb);
+			quit_session(theccb);
 			break;
 		}
 	break;
 
 	case SIZE:
-		if (ccb->buf[0] == '=') {
-			ccb->msg_len = atol(&(ccb->buf[1]));
-			if (ccb->msg_len > 0) {
-				(void)usprintf(ccb->socket,retr_cmd);
+		if (theccb->buf[0] == '=') {
+			theccb->msg_len = atol(&(theccb->buf[1]));
+			if (theccb->msg_len > 0) {
+				(void)usprintf(theccb->socket,retr_cmd);
 
-				ccb->state = XFER;
+				theccb->state = XFER;
 			} else {
-				log(ccb->socket,"POP client retrieved %d messages",
-					    ccb->folder_len);
+				log(theccb->socket,"POP client retrieved %d messages",
+					    theccb->folder_len);
 
 				/* All done, so do local cleanup */
 
 				if (mlock(Mailspool,mailbox_name)) {
 					tprintf("\n*** Local mailbox locked, new mail in file %s\n",
 						 Workfile_name);
-					quit_session(ccb);
+					quit_session(theccb);
 					return;
 				}
 
@@ -423,15 +417,15 @@ struct pop_ccb	*ccb;
 				if ((mf = fopen(mailbox_pathname,"a+")) == NULL) {
 					tprintf("\n*** Unable to open local mailbox, new mail in file %s\n",
 					       Workfile_name);
-					quit_session(ccb);
+					quit_session(theccb);
 					return;
 				}
 
 				fseek(fd,0,SEEK_SET);
 
 				while (!feof(fd)) {
-					if(fgets(ccb->buf,BUF_LEN,fd) != NULLCHAR) {
-						fputs(ccb->buf,mf);
+					if(fgets(theccb->buf,BUF_LEN,fd) != NULLCHAR) {
+						fputs(theccb->buf,mf);
 					}
 				}
 				fclose(mf);
@@ -442,24 +436,24 @@ struct pop_ccb	*ccb;
 					Popquiet ? ' ' : '\007');
 				rmlock(Mailspool,mailbox_name);
 				unlink(Workfile_name);
-				quit_session(ccb);
+				quit_session(theccb);
 			}
 		} else
-			quit_session(ccb);
+			quit_session(theccb);
 		break;
 
 		case XFER:
-			fprintf(fd,"%s\n",ccb->buf);
+			fprintf(fd,"%s\n",theccb->buf);
 
-			ccb->msg_len -= (long)(strlen(ccb->buf)+2);	/* Add CRLF */
+			theccb->msg_len -= (long)(strlen(theccb->buf)+2);	/* Add CRLF */
 
-			if (ccb->msg_len > 0)
+			if (theccb->msg_len > 0)
 				return;
 
-			(void)usprintf(ccb->socket,ackd_cmd);
+			(void)usprintf(theccb->socket,ackd_cmd);
 
-			ccb->msg_num++;
-			ccb->state = SIZE;
+			theccb->msg_num++;
+			theccb->state = SIZE;
 			break;
 
 		case EXIT:
@@ -473,10 +467,10 @@ struct pop_ccb	*ccb;
 }
 
 void
-quit_session(ccb)
-struct pop_ccb	*ccb;
+quit_session(theccb)
+struct pop_ccb	*theccb;
 {
-	(void)usprintf(ccb->socket,quit_cmd);
+	(void)usprintf(theccb->socket,quit_cmd);
 
-	ccb->state  = EXIT;
+	theccb->state  = EXIT;
 }

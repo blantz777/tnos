@@ -342,17 +342,17 @@ int16 len;      /* Length of optional data field */
 	struct mbuf *bp;
 	struct icmp icmp;
 	struct sockaddr_in to;
-	int32 clock;
+	int32 theclock;
 
-	clock = msclock();
-	data = ambufw((int16)(len+sizeof(clock)));
-	data->cnt = len+sizeof(clock);
+	theclock = msclock();
+	data = ambufw((int16)(len+sizeof(theclock)));
+	data->cnt = len+sizeof(theclock);
 	/* Set optional data field, if any, to all 55's */
 	if(len != 0)
-		memset(data->data+sizeof(clock),0x55,(size_t)len);
+		memset(data->data+sizeof(theclock),0x55,(size_t)len);
 
 	/* Insert timestamp and build ICMP header */
-	memcpy(data->data,(char *)&clock,sizeof(clock));
+	memcpy(data->data,(char *)&theclock,sizeof(theclock));
 	icmpOutEchos++;
 	icmpOutMsgs++;
 	icmp.type = ICMP_ECHO;

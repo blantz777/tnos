@@ -29,7 +29,7 @@ void *p;
 	register struct usock *up;
 	int s,i;
 	struct sockaddr fsock;
-	char *cp;
+	char const *cp;
 
 	if(argc < 2){
 #if !defined(TNOS_68K) && !defined(UNIX)
@@ -58,7 +58,7 @@ void *p;
             tprintf("%3d %-8s%8.8lx %-22s%8.8lx %-10s\n",
 #endif
 #endif
-             s,Socktypes[up->type],FP_SEG(up->cb.p),cp,
+             s,Socktypes[(int)up->type],FP_SEG(up->cb.p),cp,
              FP_SEG(up->owner),up->owner->name);
 		}
 		return 0;
@@ -74,7 +74,7 @@ void *p;
 		return 0;
 	}
 #ifdef UNIX
-    tprintf("%s %8.8lx %s",Socktypes[up->type],FP_SEG(up->cb.p),
+    tprintf("%s %8.8lx %s",Socktypes[(int)up->type],FP_SEG(up->cb.p),
 #else
     tprintf("%s %4.4x %s",Socktypes[up->type],FP_SEG(up->cb.p),
 #endif

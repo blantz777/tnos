@@ -20,8 +20,8 @@ extern int close __ARGS((int)); /* this should be in fcntl.h... */
 extern int unlink __ARGS((char *)); /* can't include unistd.h, collisions */
 #endif
 
-extern char *skipwhite __ARGS((char *str));
-extern FILE *subdir_fopen __ARGS((char *name, char *mode));
+extern char *skipwhite __ARGS((char const *str));
+extern FILE *subdir_fopen __ARGS((char *name, const char *mode));
 extern char *nntp_name_expansion __ARGS((char *name));
 
 /* 	Jan 92	Bill Simpson
@@ -108,7 +108,7 @@ char from[256], to[256];
 			pwait (NULL);		/* just to be nice to others */
 			if (to[0] && from[0])
 #if 0
-				mailit(mfp,from,cclist);
+				mailit(mfp,from,cclist, NULLCHAR);
 #else
 				queuejob(mfp,Hostname,cclist,from);
 #endif
@@ -158,7 +158,8 @@ char from[256], to[256];
 /* create mail lockfile */
 int
 mlock(dir,id)
-char *dir,*id;
+const char *dir;
+char *id;
 {
 	char lockname[FILE_PATH_SIZE];
 	int fd;
@@ -208,7 +209,8 @@ char *dir,*id;
 /* remove mail lockfile */
 int
 rmlock(dir,id)
-char *dir,*id;
+const char *dir;
+char *id;
 {
 	char lockname[FILE_PATH_SIZE];
 
@@ -294,7 +296,7 @@ int cont;		/* true if string is a continued header line */
 }
 
 
-char *Hdrs[] = {
+const char *Hdrs[] = {
 	"Approved: ",
 	"From: ",
 	"To: ",
@@ -355,7 +357,7 @@ char *s;
  */
 char *
 rewrite_address(addr)
-register char *addr;
+register const char *addr;
 {
 char *argv[10], buf[PLINELEN];
 register char *cp, *cp2, *retstr;

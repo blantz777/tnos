@@ -25,8 +25,14 @@
 #define oldusputs
 */
 
+#ifdef TRACE
+extern struct session *Trace;
+extern int Tracesession;
+#endif
 extern void backEmUp __ARGS((int len));
 int sockblock __ARGS((int s,int value));
+extern const char hitEnter[];
+
 
 /* Higher-level receive routine, intended for connection-oriented sockets.
  * Can be used with datagram sockets, although the sender id is lost.
@@ -170,7 +176,7 @@ unsigned len;	/* Length of buffer */
 #if	defined(ANSIPROTO)
 /* Do printf on a user socket */
 int
-usprintf(int s,char *fmt,...)
+usprintf(int s,const char *fmt,...)
 {
 	va_list args;
 	int len;
@@ -182,7 +188,7 @@ usprintf(int s,char *fmt,...)
 }
 /* Printf on standard output socket */
 int
-tprintf(char *fmt,...)
+tprintf(const char *fmt,...)
 {
 	va_list args;
 	int len;
@@ -200,10 +206,8 @@ int16 intrace = 0;
 #ifdef TRACE
 /* Print on Tracesession stdout socket */
 int
-traceprintf(FILE *fp, char *fmt, ...)
+traceprintf(FILE *fp, const char *fmt, ...)
 {
-	extern struct session *Trace;
-	extern int Tracesession;
 	int tsock;
 	va_list args;
 	int len;
@@ -230,7 +234,7 @@ extern void sm_status __ARGS((int pos, char *str));
 
 /* New style - use session manager switch's status entry point */
 int
-tcmdprintf(char *fmt, ...)
+tcmdprintf(const char *fmt, ...)
 {
     va_list args;
     char *buf;
@@ -251,7 +255,7 @@ tcmdprintf(char *fmt, ...)
 
 /* Print on Command stdout socket or a file */
 int
-tfprintf(FILE *fp, char *fmt,...)
+tfprintf(FILE *fp, const char *fmt,...)
 {
 	va_list args;
 	int len;
@@ -269,42 +273,36 @@ tfprintf(FILE *fp, char *fmt,...)
 
 /* The guts of printf, uses variable arg version of sprintf */
 int
-usvprintf(int s,char *fmt, va_list args)
+usvprintf(int s,const char *fmt, va_list args)
 {
-	int len,withargs;
-	char *buf;
+int len;
+char *buf;
 
 	if(strchr(fmt,'%') == NULLCHAR){
 		/* Common case optimization: no args, so we don't
 		 * need vsprintf()
 		 */
-		withargs = 0;
-		buf = fmt;
+		buf = strdup(fmt);
 		len = strlen(fmt);
 	} else {
 		/* Use a default value that is hopefully longer than the
 		 * biggest output string we'll ever print (!)
 		 */
-		withargs = 1;
 		buf = mallocw(SOBUF);
-/* Start of mod by N4YYH */
-        if((len=vsprintf(buf,fmt,args)) >= SOBUF) {
-            /* It's too late to be sorry. He's dead, Jim. */
+		/* Start of mod by N4YYH */
+		if((len=vsprintf(buf,fmt,args)) >= SOBUF) {
+			/* It's too late to be sorry. He's dead, Jim. */
 #ifdef STKTRACE
-            stktrace();
+			stktrace();
 #endif
-            log(s,"usvprintf() has exceeded the size of it's buffer. Restarting NOS.");
-            where_outta_here(1);
-        }
-/* End of mod by N4YYH */
-/*
-		len = strlen(buf);
-*/
-    }
+			log(s,"usvprintf() has exceeded the size of it's buffer. Restarting NOS.");
+			where_outta_here(1);
+		}
+		/* End of mod by N4YYH */
+	}
 	if(usputs(s,buf) == EOF)
 		len = -1;
-	if(withargs)
-		free(buf);
+	free(buf);
 	return len;
 }
 #else
@@ -312,7 +310,7 @@ usvprintf(int s,char *fmt, va_list args)
 /* Printf to standard output socket */
 int
 tprintf(fmt,arg1,arg2,arg3,arg4,arg5,arg6,arg7,arg8,arg9,arg10,arg11,arg12)
-char *fmt;		/* Message format */
+const char *fmt;		/* Message format */
 int arg1,arg2,arg3;	/* Arguments */
 int arg4,arg5,arg6;
 int arg7,arg8,arg9;
@@ -325,7 +323,7 @@ int arg10,arg11,arg12;
 int
 usprintf(s,fmt,arg1,arg2,arg3,arg4,arg5,arg6,arg7,arg8,arg9,arg10,arg11,arg12)
 int s;			/* Socket index */
-char *fmt;		/* Message format */
+const char *fmt;		/* Message format */
 int arg1,arg2,arg3;	/* Arguments */
 int arg4,arg5,arg6;
 int arg7,arg8,arg9;
@@ -367,7 +365,7 @@ int arg10,arg11,arg12;
 int
 usputc(s,c)
 int s;
-unsigned char c;
+const unsigned char c;
 {
 	struct usock *up;
 	register struct mbuf *bp;
@@ -458,7 +456,7 @@ unsigned char c;
 int
 usputs(s,buf)
 int s;
-unsigned char *buf;
+const unsigned char *buf;
 {
 	register struct usock *up;
 	register struct mbuf *bp;
@@ -469,7 +467,7 @@ unsigned char *buf;
 	int16 flushpt;
 	int ascii;
 #ifdef LOOKSESSION
-	char *oldbuf;
+	const char *oldbuf;
 #endif
 
 	if((up = itop(s)) == NULLUSOCK){
@@ -525,7 +523,7 @@ unsigned char *buf;
 		if(ascii && (cp = strchr(buf,'\n')) != (unsigned char *)0){
 #endif
 			/* Copy up to, but not including, newline */
-			clen = cp - buf;
+			clen = (const unsigned char *)cp - buf;
 		} else {
 			/* Copy whole thing */
 			clen = len;
@@ -574,7 +572,7 @@ unsigned char *buf;
 int
 usputs(s,x)
 int s;
-register unsigned char *x;
+register const unsigned char *x;
 {
 	while(*x != '\0')
 		if(usputc(s,*x++) == EOF)
@@ -586,7 +584,7 @@ register unsigned char *x;
 /* Put a string to standard output socket */
 int
 tputs(s)
-unsigned char *s;
+const unsigned char *s;
 {
 	return usputs(Curproc->output,s);
 }
@@ -706,7 +704,7 @@ tflush()
 /* Print prompt and read one character */
 int
 keywait(prompt,flush)
-char *prompt;	/* Optional prompt */
+const char *prompt;	/* Optional prompt */
 int flush;	/* Flush queued input? */
 {
 int c;
@@ -718,7 +716,7 @@ int echo, edit;
 	if(flush && socklen(Curproc->input,1) != 0)
 		recv_mbuf(Curproc->input,NULLBUFP,0,NULLCHAR,0); /* flush */
 	if(prompt == NULLCHAR)
-		prompt = "Hit enter to continue"; 
+		prompt = hitEnter; 
 	tprintf(prompt);
 	tflush();
 #ifdef nope
@@ -739,7 +737,7 @@ int echo, edit;
 int
 seteol(s,seq)
 int s;
-char *seq;
+const char *seq;
 {
 	register struct usock *up;
 

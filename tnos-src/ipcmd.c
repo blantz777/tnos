@@ -30,6 +30,7 @@ int Route_Sort=1;
 extern int Route_Sort=1;
 #endif
 
+
 static int doadd __ARGS((int argc,char *argv[],void *p));
 #ifdef ENCAP
 static int doencap __ARGS((int argc,char *argv[],void *p));
@@ -42,7 +43,7 @@ static int dodrop __ARGS((int argc,char *argv[],void *p));
 static int doflush __ARGS((int argc,char *argv[],void *p));
 static int doipaddr __ARGS((int argc,char *argv[],void *p));
 static int doipstat __ARGS((int argc,char *argv[],void *p));
-static int dolook __ARGS((int argc,char *argv[],void *p));
+static int doiplook __ARGS((int argc,char *argv[],void *p));
 static int dortimer __ARGS((int argc,char *argv[],void *p));
 static int dottl __ARGS((int argc,char *argv[],void *p));
 int doipheard __ARGS((int argc,char *argv[],void *p));
@@ -81,7 +82,7 @@ static struct cmds Rtcmds[] = {
 	"flush",        doflush,        0,      0,
 	NULLCHAR,
 
-	"lookup",       dolook,         0,      2,
+	"lookup",       doiplook,         0,      2,
 	"route lookup <dest addr>",
 	
 	"sort",         doroutesort,    0,      0,
@@ -124,7 +125,7 @@ void *p;
 	unsigned sbits,tbits;
 	char *bitp;
 	int16 lport,hport,protocol,state;
-	char *cp; /* for printing the table */
+	char const *cp; /* for printing the table */
 	struct rtaccess *tpacc;
 	struct rtaccess *btacc;
 	struct rtaccess *bfacc;
@@ -413,7 +414,7 @@ dumproute(rp,temp)
 register struct route *rp;
 char *temp;
 {
-char *cp;
+char const *cp;
 unsigned int a=4;
 char *name;                      
 
@@ -456,8 +457,6 @@ int argc ;
 char *argv[] ;
 void *p;
 {
-	extern int Route_Sort;
-
 	return setbool(&Route_Sort,"Route Sort flag",argc,argv);
 }
 
@@ -601,7 +600,7 @@ void *p;
 }
 
 static int
-dolook(argc,argv,p)
+doiplook(argc,argv,p)
 int argc;
 char *argv[];
 void *p;

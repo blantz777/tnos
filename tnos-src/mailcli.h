@@ -31,7 +31,7 @@ extern int Mailquiet;
 
 int domsread __ARGS((int argc,char *argv[],void *p));
 
-int mailresponse __ARGS((int s, char *buf, char *comment));
+int mailresponse __ARGS((int s, char *buf, const char *comment));
 int mailbusy __ARGS((struct mailservers *np));
 
 /* in pop2cli.c */

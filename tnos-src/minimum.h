@@ -11,16 +11,23 @@
 #undef  MAILFOR		1	/* Include Mailbox 'Mail for' beacon */
 #undef  RLINE		1	/* Include BBS R:-line interpretation code */
 #undef  MBFWD		1	/* Include Mailbox AX.25 forwarding */
-#define USERLOG		1	/* Include last-message-read tracking for users */
+#undef  USERLOG		1	/* Include last-message-read tracking for users */
 #undef  ASKHOME		1	/* ask new user for home BBS? */
 #undef  WPAGES		1	/* White Pages support */
 #undef  FBBFWD		1	/* FBB Forwarding code (no compression) */
-#define MAILCMDS 	1
 #undef  MBXTDISC	1	/* Include mailbox timeout-disconnect */
 #undef  EXPIRY		1	/* Include message and bid expiry */
 #undef  TIPMAIL		1	/* Include TIP mailbox server */
 #undef  XMODEM		1	/* xmodem file xfer for tipmail  */
 #undef  DELEGATE	1	/* Include mail forwarding "delegation" server */
+#undef  CALLBOOK	1	/* Simple (older) callbook server over Internet */
+#undef  CALLCLI		1	/* An improved, generic IP callbook client */
+#define MAILCMDS	1	/* Include mail commands, S, R, V etc */
+#undef  FILECMDS	1	/* Include D,U,W,Z commands */
+#undef  GATECMDS	1	/* Include gateway releated commands C,E,N,NR,P,PI,T */
+#undef  FOQ_CMDS	1	/* Include Finger, Operator, Query
+				 * If GATECMDS and FOQ_CMDS are both undefined,
+				 * extra code is saved! */
 
 
 /* Mail Specific options - SMTP, POP, POP2, POP3 or BBS */
@@ -32,6 +39,9 @@
 #undef 	POP3CLIENT	1	/* POP3 client -- IAB draft standard */
 #undef  POP3SERVER	1	/* POP3 server -- IAB draft standard */
 #undef  TRANSLATE	1	/* incoming 'from' translation */
+#undef  MAILFILTER	1	/* enable mail filtering */
+#undef  HOLDMODS	1	/* enable word/address scanning */
+#undef  HOPPER		1	/* Include SMTP hopper code by G8FSL */
 
 
 /* Options related to assorted servers */
@@ -66,6 +76,8 @@
 #undef  ENCAP		1	/* Include IP encapsulation code */
 #undef  AUTOROUTE	1	/* Include AX.25 IP auto-route code(causes problems when VC mode is used for ip) */
 #undef  HOPCHECK	1	/* IP path tracing command */
+#undef  TCPGATE		1	/* TCP gateway server */
+#undef  LOOKSESSION	1	/* Include sysop look code */
 
 
 /* MSDOS Specific options - do not use with Linux! */
@@ -74,9 +86,8 @@
 #undef 	XSPAWN		1	/* Include swapping to ems or disk on spawning shell */
 #undef 	MULTITASK	1	/* Include Dos shell multi-tasker */
 #undef 	SAMCALLB	1	/* SAM callbook support */
-#undef  CALLBOOK	1	/* Simple callbook server over Internet */
 #undef 	CALLSERVER	1	/* Include BuckMaster CDROM server support */
-#undef 	CALLCLI		1	/* Include BuckMaster CDROM client code only  */
+#undef  UMB		1	/* Include UMB access code */
 
 
 /* Linux Specific options - do not use with MSDOS! */
@@ -92,7 +103,7 @@
 
 
 /* Assorted Software options */
-#define VERSION_ON_FILE	1	/* Version command reads file */
+#undef  VERSION_ON_FILE	1	/* Version command reads file */
 #undef  SCREENSAVER	1	/* Local screen saver */
 #undef  ESCAPE		1	/* Allow Unix style escape on PC */
 #undef  CONVERS		1	/* Conference bridge (babble-box :-) */
@@ -107,6 +118,7 @@
 #undef  LOCK		1	/* Include keyboard locking */
 #undef  TTYCALL		1	/* Include AX.25 ttylink call */
 #undef  AXBCSTR		1	/* Include "ax bc <if> <str>" */
+#undef  AXUI		1	/* Include AX UI client */
 #undef  SHELL		1	/* Include shell command */
 #define ALLSESSIONS	1	/* Include all session types */
 	/*if undefined, deletes outgoing telnet,ftp,ax25,netrom sessions */
@@ -151,92 +163,6 @@
 #undef 	SLFP		1	/* SLFP packet driver class supported */
 
 
-
-/* The rest of this file is sanity checking. Undue bad combinations of flags */
-
-#if (defined(ARCNET) || defined(SLFP))
-# undef	PACKET
-# define PACKET		1	/* FTP Software's Packet Driver interface */
-#endif
-
-#if (defined(PC_EC) || defined(PACKET))
-# define ETHER		1	/* Generic Ethernet code */
-#endif
-
-#if defined(NRS)
-# undef	NETROM
-# define NETROM		1	/* NRS implies NETROM */
-#endif
-
-#if defined(CALLSERVER)
-# define CALLCLI	1
-#endif
-
-#ifdef RLOGINSERV
-# undef RLOGINCLI
-#endif
-
-#ifdef RLOGINCLI
-# undef RLOGINSERV
-#endif
-
-#if (defined(AXIP)||defined(HS)||defined(NETROM)||defined(KISS)||defined(HAPN)||defined(EAGLE)||defined(PC100)||defined(PI))
-# define AX25		1	/* AX.25 subnet code */
-#endif
-
-#if (defined(POP2CLIENT) || defined(POP2SERVER))
-# undef POP 1
-#endif
-
-#if (defined(POP2CLIENT) || defined(POP3CLIENT))
-# define	MAILCLIENT	1
-# undef POP 1
-#endif
-
-#define TNOS		// use TNOS extensions
-
-#ifdef XSPAWN
-# define SHELL 1
-# undef MULTITASK 1
-#endif
-
-#ifndef MAILBOX
-# undef CALLBOOK 1
-# undef CALLCLI 1
-# undef EXPIRY 1
-# undef MBXTDISC 1
-# undef TIPMAIL 1
-# undef MAILFOR 1
-# undef RLINE 1
-# undef MBFWD 1
-# undef USERLOG 1
-#endif
-
-#ifndef MAILCMDS
-# undef USERLOG 1
-# undef MAILFOR 1
-# undef RLINE 1
-# undef MBFWD 1
-#endif
-
-#ifndef TIPMAIL
-#undef XMODEM 1
-#endif
-
-#ifdef UNIX
-# undef SCREENSAVER
-# undef DOS_GETFILEATTR
-# ifndef SM_CURSES
-#  ifndef SM_DUMB
-#   ifndef SM_RAW
-#    define SM_CURSES 1
-#   endif
-#  endif
-# endif
-#else
-# undef SM_CURSES 1
-# undef SM_DUMB 1
-# undef SM_RAW 1
-#endif
+#include "config.chk"
 
 #endif	/* _CONFIG_H */

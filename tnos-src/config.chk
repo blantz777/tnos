@@ -1,0 +1,121 @@
+/* This file is sanity checking. Undue bad combinations of flags */
+
+#if (defined(ARCNET) || defined(SLFP))
+# undef	PACKET
+# define PACKET		1	/* FTP Software's Packet Driver interface */
+#endif
+
+#if (defined(PC_EC) || defined(PACKET))
+# define ETHER		1	/* Generic Ethernet code */
+#endif
+
+#if defined(NRS)
+# undef	NETROM
+# define NETROM		1	/* NRS implies NETROM */
+#endif
+
+#if defined(CALLSERVER)
+# define CALLCLI	1
+#endif
+
+#ifdef RLOGINSERV
+# undef RLOGINCLI
+#endif
+
+#ifdef RLOGINCLI
+# undef RLOGINSERV
+#endif
+
+#if (defined(AXIP)||defined(HS)||defined(NETROM)||defined(KISS)||defined(HAPN)||defined(EAGLE)||defined(PC100)||defined(PI))
+# define AX25		1	/* AX.25 subnet code */
+#endif
+
+#if (defined(POP2CLIENT) || defined(POP2SERVER))
+# undef POP 1
+#endif
+
+#if (defined(POP2CLIENT) || defined(POP3CLIENT))
+# define	MAILCLIENT	1
+# undef POP 1
+#endif
+
+#define TNOS		// use TNOS extensions
+
+#ifdef XSPAWN
+# define SHELL 1
+# undef MULTITASK 1
+#endif
+
+#ifndef MAILBOX
+# undef MAILCMDS 1
+# undef FILECMDS 1
+# undef GATECMDS 1
+# undef FOQ_CMDS 1
+# undef CALLBOOK 1
+# undef CALLCLI 1
+# undef EXPIRY 1
+# undef MBXTDISC 1
+# undef TIPMAIL 1
+# undef MAILFOR 1
+# undef RLINE 1
+# undef MBFWD 1
+# undef FBBFWD 1
+# undef USERLOG 1
+# undef RMAIL 1
+# undef WPAGES 1
+#endif
+
+#ifndef MAILCMDS
+# undef USERLOG 1
+# undef MAILFOR 1
+# undef RLINE 1
+# undef MBFWD 1
+# undef ASKHOME 1
+# undef DELEGATE 1
+# undef RMAIL 1
+#endif
+
+#ifndef TIPMAIL
+#undef XMODEM 1
+#endif
+
+#ifdef UNIX
+/* # undef SCREENSAVER */
+# undef DOS_GETFILEATTR
+# undef ARCNET
+# undef PC_EC
+# undef HS
+# undef HAPN
+# undef EAGLE
+# undef PACKET
+# undef PC100
+# undef APPLETALK
+# undef DRSI
+# undef SCC
+# undef PI
+# undef SLFP
+# undef SWATCH
+# undef STKTRACE
+# undef XSPAWN
+# undef MULTITASK
+# undef SAMCALLB
+# undef CALLSERVER
+# undef UMB
+# ifndef SM_CURSES
+#  ifndef SM_DUMB
+#   ifndef SM_RAW
+#    define SM_CURSES 1
+#   endif
+#  endif
+# endif
+#else
+# undef SM_CURSES 1
+# undef SM_DUMB 1
+# undef SM_RAW 1
+#endif
+
+
+#ifndef USERLOG
+# undef WPAGES
+# undef ASKHOME
+#endif

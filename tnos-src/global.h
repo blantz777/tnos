@@ -36,6 +36,9 @@
 #define _FAR
 #define near
 #define _NEAR
+#include <sys/types.h>
+#else
+typedef long off_t;
 #endif
 
 /* Distinguish between Turbo C 2.0, and TC++ v1.0 and Borland C++ 2.0,3.0,3.1 */
@@ -235,14 +238,14 @@ typedef unsigned char byte_t;	/*  8-bit unsigned integer */
 #define strnicmp strncasecmp
 /* and work around a collision which is currently making me drop core... */
 #define tputs j_tputs
-int tputs __ARGS((unsigned char *s));
+int tputs __ARGS((const unsigned char *s));
 /* some older systems lack strtoul(); we'll just have to hope this is okay */
 #ifdef NO_STRTOUL
 #define strtoul(s,cp,b) ((unsigned long) strtol((s),(cp),(b)))
 #endif
 /* minimal malloc checking is done, so intercept free() */
 #define free j_free
-void j_free __ARGS((void *));
+void j_free __ARGS((const void *));
 #endif
 
 /* string equality shorthand */
@@ -296,20 +299,22 @@ int tfprintf __ARGS ((FILE *,const char *,...))
 unsigned long availmem __ARGS((void));
 #endif
 void *callocw __ARGS((unsigned nelem,unsigned size));
+#ifndef UNIX
 int32 clock __ARGS((void));
+#endif
 int dirps __ARGS((void));
 #ifdef UNIX
 #define getopt j_getopt
 /* not sure how NOS will work with the GNU one... */
 #endif
-int getopt __ARGS((int argc,char *argv[],char *opts));
+int getopt __ARGS((int argc,char *argv[],const char *opts));
 int atoip __ARGS((char *));
-int htoi __ARGS((char *));
+int htoi __ARGS((const char *));
 long htol __ARGS((char *));
 char *inbuf __ARGS((int16 port,char *buf,int16 cnt));
 int16 hash_ip __ARGS((int32 addr));
 int istate __ARGS((void));
-void log __ARGS((int s,char *fmt, ...));
+void log __ARGS((int s,const char *fmt, ...));
 int log2 __ARGS((int16 x));
 #ifdef UNIX
 #define ltop(l) ((void *) (l))
@@ -326,8 +331,8 @@ long ptol __ARGS((void *));
 void restore __ARGS((int));
 void rflush __ARGS((void));
 void rip __ARGS((char *));
-char *smsg __ARGS((char *msgs[],unsigned nmsgs,unsigned n));
-int tprintf __ARGS((char *fmt,...))
+const char *smsg __ARGS((const char *msgs[],unsigned nmsgs,unsigned n));
+int tprintf __ARGS((const char *fmt,...))
 #ifdef __GNUC__
     __attribute__ ((format (printf, 1, 2)))
 #endif
@@ -335,7 +340,7 @@ int tprintf __ARGS((char *fmt,...))
 #if	!defined __TURBOC__
 char *strdup __ARGS((const char *));
 #endif
-int wildmat __ARGS((char *s,char *p,char **argv));
+int wildmat __ARGS((const char *s,char *p,char **argv));
 
 #ifdef TNOS_68K
 #include "osk.h"
@@ -424,7 +429,7 @@ extern char Nosversion[];
 extern char *Hostname;
 
 /* Your system's end-of-line convention */
-extern char Eol[];
+extern const char Eol[];
 
 #ifndef LINUX
 extern void (*Gcollect[]) __ARGS((int));
@@ -439,7 +444,7 @@ extern char *itoa __ARGS((int, char *, int));
 #endif
 
 /* Your system OS - set in files.c */
-extern char System[];
+extern const char System[];
 
 extern void (*Gcollect[])__ARGS((int));
 

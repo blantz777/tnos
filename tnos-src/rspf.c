@@ -401,10 +401,12 @@ struct rspfadj *adj;
 	    goodbadnews(adj);			/* ..that is good news */
 	break;
     }
-    stop_timer(&oldadj->timer);		/* stop timer before free() -- KZ1F */
+    if (oldadj) {
+	stop_timer(&oldadj->timer);		/* stop timer before free() -- KZ1F */
 #ifndef KZ1F
-    free((char *)oldadj);
+	free((char *)oldadj);
 #endif
+    }
 }
 
 /* Take appropriate action if an adjacency is Bad or Tentative */
@@ -942,16 +944,16 @@ struct mbuf **bpp;
 int32 dest;
 {
     struct pseudo_header ph;
-    int16 checksum;
+    int16 thechecksum;
     ph.length = len_p(*bpp);
     ph.source = locaddr(dest);
     ph.dest = dest;
     ph.protocol = RSPF_PTCL;
-    if((checksum = cksum(&ph,*bpp,ph.length)) == 0)
-	/* was checksum = 0xffffffff - odd, since it is a int16! */
-	checksum = 0xffff;
+    if((thechecksum = cksum(&ph,*bpp,ph.length)) == 0)
+	/* was thechecksum = 0xffffffff - odd, since it is a int16! */
+	thechecksum = 0xffff;
     /* This assumes that the checksum really is at this position */
-    put16((*bpp)->data+4,checksum);
+    put16((*bpp)->data+4,thechecksum);
 }
 
 /* This function creates our own routing update and returns it in an mbuf */
@@ -1686,6 +1688,7 @@ makeroutes()
                 rt_drop(rp->target,(unsigned)bits);
             /* rp will be undefined here if(dur_timer(&rp->timer) */
         }
+	if (rp)
 		    rt_drop(rp->target,(unsigned)bits);
 
     if((rp = rt_blookup(0,0)) != NULLROUTE && dur_timer(&rp->timer) != 0)

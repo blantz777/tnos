@@ -12,7 +12,7 @@
 #include "trace.h"
 #include "socket.h"
 
-static char *decode_type __ARGS((int16 type));
+static const char *decode_type __ARGS((int16 type));
 
 /* Dump an AX.25 packet header */
 void
@@ -139,7 +139,7 @@ int check;	/* Not used */
 		fprintf (fp, "\n");
 
 }
-static char *
+static const char *
 decode_type(type)
 int16 type;
 {

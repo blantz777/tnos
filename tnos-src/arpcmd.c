@@ -40,11 +40,13 @@ static int doarppoll __ARGS((int argc,char *argv[],void *p));
 static int doarpeaves __ARGS((int argc,char *argv[],void *p));
 static int doarpexpire __ARGS((int argc,char *argv[],void *p));
 static int doarpqueue __ARGS((int argc,char *argv[],void *p));
+static int doarpdupcall __ARGS((int argc,char *argv[],void *p));
 static void dumparp __ARGS((void));
 
 static struct cmds DFAR Arpcmds[] = {
 	"add",		doarpadd,	0, 4,	"arp add <hostid> ether|ax25|netrom|arcnet|mac <hardware addr> <iface>",
 	"drop",		doarpdrop,	0, 3,	"arp drop <hostid> ether|ax25|netrom|arcnet|mac <iface>",
+	"dupcall",	doarpdupcall,	0, 0,	NULLCHAR,
 	"eaves",	doarpeaves,	0, 0,	NULLCHAR,
 	"expire",	doarpexpire,	0, 0,	NULLCHAR,
 	"flush",	doarpflush,	0, 0,	NULLCHAR,
@@ -55,7 +57,7 @@ static struct cmds DFAR Arpcmds[] = {
 	NULLCHAR,
 };
 
-char *Arptypes[] = {
+const char *Arptypes[] = {
 	"NET/ROM",
 	"10 Mb Ethernet",
 	"3 Mb Ethernet",
@@ -81,11 +83,12 @@ void *p;
 }
 
 static int
-doarpadd(argc,argv,p)
+doarpadd(argc,argvv,p)
 int argc;
-char *argv[];
+char *argvv[];
 void *p;
 {
+	char const **argv = (char const **)argvv;
 	int16 hardware;
 	int32 addr;
 	char *hwaddr;
@@ -146,7 +149,7 @@ void *p;
 		arp_drop(ap);
 
 	at = &Arp_type[hardware];
-	if(at->scan == NULLFP((char*,char*))){
+	if(at->scan == NULLFP((char*,const char*))){
 		tputs("Attach device first\n");
 		return 1;
 	}
@@ -182,6 +185,29 @@ void *p;
     return dosetflag(argc,argv,p,ARP_KEEPALIVE,0);
 }
 
+
+char ArpDupcall[AXALEN];
+
+static int
+doarpdupcall(argc,argv,p)
+int argc ;
+char *argv[] ;
+void *p;
+{
+char tmp[AXBUF];
+
+	if(argc < 2){
+		tprintf("%s\n",pax25(tmp,ArpDupcall));
+		return 0;
+	}
+	if (argv[1][0])	{
+		if(setcall(ArpDupcall,argv[1]) == -1)
+			return -1;
+	} else
+		*ArpDupcall = 0;
+	return 0;
+}
+
 int Maxarpq = 5;
 
 static int
@@ -208,11 +234,12 @@ void *p;
 
 /* Remove an ARP entry */
 static int
-doarpdrop(argc,argv,p)
+doarpdrop(argc,argvv,p)
 int argc;
-char *argv[];
+char *argvv[];
 void *p;
 {
+	char const **argv = (char const **)argvv;
 	int16 hardware;
 	int32 addr;
 	struct arp_tab *ap;
@@ -381,8 +408,6 @@ int argc ;
 char *argv[] ;
 void *p;
 {
-	extern int Arp_Sort;
-
 	return setbool(&Arp_Sort,"ARP Sort flag",argc,argv);
 }
 

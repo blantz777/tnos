@@ -16,13 +16,18 @@
 #include <dir.h>
 #include <dos.h>
 #else
+#include <sys/param.h>
 #include <sys/stat.h>
 /* There are at least FOUR variants of statfs()... we handle SCO and Linux */
 #ifdef M_UNIX
 #include <sys/statfs.h>
 #define f_bavail f_bfree
 #else
+#ifdef BSD
+#include <sys/mount.h>
+#else 
 #include <sys/vfs.h>
+#endif /* BSD */
 #endif /* M_UNIX */
 #endif /* UNIX */
 #include <ctype.h>
@@ -62,13 +67,13 @@ static void format_fname_full __ARGS((FILE *file,struct ffblk *sbuf,int full,
 static void free_clist __ARGS((struct dirsort *this));
 
 #ifdef	notdef
-static int getdir_nosort __ARGS((char *path,int full,FILE *file));
+static int getdir_nosort __ARGS((char const *path,int full,FILE *file));
 #endif
-static int nextname __ARGS((int command, char *name, struct ffblk *sbuf));
-static void print_free_space __ARGS((char *path,FILE *file,int n));
+static int nextname __ARGS((int command, const char *name, struct ffblk *sbuf));
+static void print_free_space __ARGS((const char *path,FILE *file,int n));
 void undosify __ARGS((char *s));
-extern void crunch __ARGS((char *buf,char *path));
-static char *wildcardize __ARGS((char *path));
+extern void crunch __ARGS((char *buf,const char *path));
+static char const *wildcardize __ARGS((char const *path));
 char *defpath __ARGS((struct cur_dirs *curdirs,char *path));
 
 #ifdef TNOS_68K
@@ -93,15 +98,16 @@ char *path;
 int full;
 {
 FILE *fp;
+char *path1;
 char *path2;
 
 	if((fp = tmpfile()) != NULLFILE){
-		if (!path)
-			path = Command->curdirs->dir;
+		path1 = strdup((!path) ? Command->curdirs->dir : path);
 		if (full == 1)
-			fprintf(fp, "Directory of %s at %s\n\n", path, Hostname);
-		path2 = strdup(make_dir_path(2,path,Command->curdirs->dir));
+			fprintf(fp, "Directory of %s at %s\n\n", path1, Hostname);
+		path2 = strdup(make_dir_path(2,path1,Command->curdirs->dir));
 		getdir(path2,full,fp);
+		free (path1);
 		free (path2);
 		rewind(fp);
 	}
@@ -112,7 +118,7 @@ char *path2;
 static int
 nextname(command, name, sbuf)
 int command;
-char *name;
+const char *name;
 struct ffblk *sbuf;
 {
 	int found;
@@ -137,7 +143,7 @@ struct ffblk *sbuf;
 /* wildcard filename lookup */
 int
 filedir(name,times,ret_str)
-char *name;
+const char *name;
 int times;
 char *ret_str;
 {
@@ -164,7 +170,7 @@ int rval;
 */
 int
 getdir(path,full,file)
-char *path;
+char const *path;
 int full;
 FILE *file;
 {
@@ -424,9 +430,9 @@ char *dest;
 	*dest = '\0';
 }
 /* fix up the filename so that it contains the proper wildcard set */
-static char *
+static char const *
 wildcardize(path)
-char *path;
+char const *path;
 {
 #ifndef TNOS_68K
 #define THISSIZE 64
@@ -572,7 +578,6 @@ char which;
 #endif
 		  cbuf);
 		fputs(line_buf,file);
-log(-1, "dir: %s", line_buf);
 	} else {
 		if (!full)	{
 			fputs(cbuf,file);
@@ -586,7 +591,7 @@ log(-1, "dir: %s", line_buf);
 /* Provide additional information only on DIR */
 static void
 print_free_space(path, file, n)
-char *path;
+const char *path;
 FILE *file;
 int n;
 {
@@ -716,16 +721,19 @@ char *s;
 char *
 make_dir_path (count,arg,curdir)
 int count;
-char *arg, *curdir;
+char *arg;
+const char *curdir;
 {
 #ifdef UNIX
 	char path[1024], *q;
 #else
 	char path[128], *q;
 #endif
+	char *tmpdir, *retval;
 
 	undosify(arg);
-	undosify(curdir);
+	tmpdir = strdup(curdir);
+	undosify(tmpdir);
 	if (count>=2) {
 	   q=arg;
 	   q+=strlen(arg)-1;
@@ -741,12 +749,15 @@ char *arg, *curdir;
 	} else {
 	   strcpy(path,ALLFILES);
 	}
-	return (make_fname(curdir,path));
+	retval = make_fname(tmpdir,path);
+	free (tmpdir);
+	return (retval);
 }        
 
 char*
-make_fname(curdir,fname)
-char *curdir, *fname;
+make_fname(curdir,fname0)
+const char *curdir;
+const char *fname0;
 {
 char *p;
 #ifdef UNIX
@@ -754,8 +765,10 @@ static char new_name[1024];
 #else
 static char new_name[128];
 #endif
+char *fname;
 
 	strcpy(new_name,curdir);
+	fname = strdup(fname0);
 	if (fname)
 		undosify(fname);
 	if (fname && *fname)	{
@@ -889,7 +902,7 @@ char fullpath[1024];
 #endif
 }
 
-char *
+const char *
 init_dirs(dirs)
 struct cur_dirs *dirs;
 {

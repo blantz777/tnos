@@ -68,6 +68,14 @@ struct env {
 
 #endif
 
+#ifdef USE_SETSTACK
+/*
+ * This needs to be extern because it is referenced by setstack()
+ */
+void *newstackptr;
+void setstack(void);
+#endif
+
 #ifdef UNIX
 /*
  * There are several different ways to implement jmp_buf's.  We use macros to
@@ -103,6 +111,19 @@ static unsigned short oldNull;
 static int chkintstk __ARGS((void));
 #endif
 int stkutil __ARGS((struct proc *pp));
+
+
+extern int Stkchk;
+
+int
+dostackcheck(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+    return setbool(&Stkchk,"Stack checking code",argc,argv);
+}
+
 
 void
 kinit()
@@ -156,16 +177,23 @@ void *p;
 	tprintf("\n");
 
 #ifdef UNIX
-	tprintf("PID      SP       stksize  maxstk   event    fl  in  \
-out  name\n");
+#ifdef USE_SETSTACK
+	tprintf("PID      stksize  maxstk   event    fl  in  out  name\n");
+#else
+	tprintf("PID      SP       stksize  maxstk   event    fl  in  out  name\n");
+#endif
 
 	for (pp = Susptab; pp != NULLPROC; pp = pp->next)
 	{
-		if (tprintf("%8.8lx %8.8lx %8.8lx %8.8lx %8.8lx %c%c%c %3d \
-%3d  %s\n",
-			    FP_SEG(pp), FP_SEG(_SP(pp)), (int32) pp->stksize,
-			    (int32) stkutil(pp), FP_SEG(pp->event),
-			    pp->i_state ? 'I' : ' ',
+#ifdef USE_SETSTACK
+		if (tprintf("%8.8lx %8.8lx %8.8lx %8.8lx %c%c%c %3d %3d  %s\n",
+			    FP_SEG(pp), 
+#else
+		if (tprintf("%8.8lx %8.8lx %8.8lx %8.8lx %8.8lx %c%c%c %3d %3d  %s\n",
+			    FP_SEG(pp), FP_SEG(_SP(pp)),
+#endif
+			    (int32) pp->stksize, (int32) stkutil(pp),
+			    FP_SEG(pp->event), pp->i_state ? 'I' : ' ',
 			    (pp->state & WAITING) ? 'W' : ' ',
 			    (pp->state & SUSPEND) ? 'S' : ' ',
 			    pp->input, pp->output, pp->name) == EOF)
@@ -175,9 +203,13 @@ out  name\n");
 	{
 		for (pp = Waittab[i]; pp != NULLPROC; pp = pp->next)
 		{
-			if (tprintf("%8.8lx %8.8lx %8.8lx %8.8lx %8.8lx \
-%c%c%c %3d %3d  %s\n",
+#ifdef USE_SETSTACK
+			if (tprintf("%8.8lx %8.8lx %8.8lx %8.8lx %c%c%c %3d %3d  %s\n",
+				    FP_SEG(pp),
+#else
+ 			if (tprintf("%8.8lx %8.8lx %8.8lx %8.8lx %8.8lx %c%c%c %3d %3d  %s\n",
 				    FP_SEG(pp), FP_SEG(_SP(pp)),
+#endif
 				    (int32) pp->stksize, (int32) stkutil(pp),
 				    FP_SEG(pp->event),
 				    pp->i_state ? 'I' : ' ',
@@ -189,9 +221,13 @@ out  name\n");
 	}
 	for (pp = Rdytab; pp != NULLPROC; pp = pp->next)
 	{
-		if (tprintf("%8.8lx %8.8lx %8.8lx %8.8lx %8.8lx \
-%c%c%c %3d %3d  %s\n",
+#ifdef USE_SETSTACK
+		if (tprintf("%8.8lx %8.8lx %8.8lx %8.8lx %c%c%c %3d %3d  %s\n",
+			    FP_SEG(pp), (int32) pp->stksize,
+#else
+		if (tprintf("%8.8lx %8.8lx %8.8lx %8.8lx %8.8lx %c%c%c %3d %3d  %s\n",
 			    FP_SEG(pp), FP_SEG(_SP(pp)), (int32) pp->stksize,
+#endif
 			    (int32) stkutil(pp), FP_SEG(pp->event),
 			    pp->i_state ? 'I' : ' ',
 			    (pp->state & WAITING) ? 'W' : ' ',
@@ -201,9 +237,13 @@ out  name\n");
 	}
 	if( Curproc != NULLPROC)
 	{
-		if (tprintf("%8.8lx %8.8lx %8.8lx %8.8lx %8.8lx \
-%c%c%c %3d %3d  %s\n",
+#ifdef USE_SETSTACK
+		if (tprintf("%8.8lx %8.8lx %8.8lx %8.8lx %c%c%c %3d %3d  %s\n",
+			    FP_SEG(Curproc),
+#else
+		if (tprintf("%8.8lx %8.8lx %8.8lx %8.8lx %8.8lx %c%c%c %3d %3d  %s\n",
 			    FP_SEG(Curproc), FP_SEG(_SP(Curproc)),
+#endif
 			    (int32) Curproc->stksize, (int32) stkutil(Curproc),
 			    FP_SEG(Curproc->event),
 			    Curproc->i_state ? 'I' : ' ',
@@ -365,7 +405,15 @@ __chkstk_internal(spp)
 
 	sp = &spp;		/* close enough for government work */
 	sbase = Curproc->stack;
-	if(sbase == NULL)
+#if 1
+#ifdef linux
+        if (sbase == (int16 *) 0xC0000000LU)
+#else
+        if (sbase == (int16 *) 0x80000000)
+#endif
+#else
+ 	if(sbase == (int16 *)0)
+#endif
 		return;	/* Main task -- too hard to check */
 	stop = sbase + Curproc->stksize;
 	if(sp < sbase || sp >= stop){
@@ -432,10 +480,43 @@ void *parg1;		/* Generic pointer arg #1 */
 void *parg2;		/* Generic pointer arg #2 */
 void (*pc)__ARGS((int,void*,void*));           /* Initial execution address */
 {
+#ifndef USE_SETSTACK
 	register int16 *stktop; /* KF8NH was "int", this breaks 32-bit code */
+#endif
 #ifndef UNIX
 	register struct env *ep;
 #endif
+
+
+#ifdef USE_SETSTACK
+	/*
+	 * setstack() is a routine borrowed from WAMPES.  It's actually
+	 * an assembly language routine inside setsp.c.  TNOS needs to
+	 * return the proc pointer, so I have to play a little game here.
+	 * I do a setjmp() call, establishing this piece of code as the
+	 * process context.  Note that we won't really be on the new
+	 * process stack when setjmp() returns the first time.  The
+	 * actual switchover doesn't happen until the process gets scheduled
+	 * and the setjmp() returns for the second time.
+	 */
+	if (setjmp(pp->env))	{
+		newstackptr = Curproc->stack + Curproc->stksize;
+		setstack();
+		/* We are now running on the new process stack.  We can call
+		 * the function and everything will be hunky-dory. */
+		(Curproc->func)(Curproc->iarg, Curproc->parg1, Curproc->parg2);
+
+		/* Clean up, just in case the function returns. */
+		killself();
+	} else {
+		/* Still running in the old context.  Stuff the function
+		 * pointer away so we can call the function later. */
+		pp->func = pc;
+		/* Run with interrupts on */
+		pp->i_state = 1;
+		return;
+	}
+#else
 
 	/* Set up stack to make it appear as if the user's function was called
 	 * by killself() with the specified arguments. When the user returns,
@@ -445,6 +526,7 @@ void (*pc)__ARGS((int,void*,void*));           /* Initial execution address */
 	 * does just before it calls a function.
 	 */
 	stktop = (int16 *)(pp->stack + pp->stksize); /* KF8NH as above */
+
 #ifdef UNIX
 #ifdef __GNUC__
 #define THEMASK 0xFFFF0000LU
@@ -521,6 +603,7 @@ void (*pc)__ARGS((int,void*,void*));           /* Initial execution address */
 #endif
 	/* Task initially runs with interrupts on */
 	pp->i_state = 1;
+#endif
 }
 unsigned
 #ifdef PROTOTYPES

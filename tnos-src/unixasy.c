@@ -16,7 +16,19 @@
 #include <string.h>
 #include <termios.h>
 #include <sys/time.h>
+#include <sys/param.h>
 #include <errno.h>
+
+#include "config.h"
+
+#ifdef UNIX_SOCKETS
+/* the next line is to prevent calling in "socket.h" */
+#define	_SOCKET_H
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <netdb.h>
+#endif
 
 #include "global.h"
 #include "mbuf.h"
@@ -30,6 +42,8 @@
 #include "commands.h"
 #include "cmdparse.h"
 
+#undef CRTSCTS
+#define CRTSCTS      020000000000U          /* flow control */
 extern int chmod __ARGS((const char *, unsigned));
 
 static int find_speed __ARGS((long speed));
@@ -170,8 +184,54 @@ asy_init(dev,ifp,arg1,arg2,bufsize,trigchar,monitor,speed,force,triglevel)
 
     ap = &Asy[dev];
 
+#ifdef UNIX_SOCKETS
+    if (atoi(arg2))     {
+      struct sockaddr_in addr;
+      struct hostent *hp;
+      u_long hostaddr;
+
+      if ((fd = socket(AF_INET, SOCK_STREAM, 0)) < 0)
+          goto Fail;
+
+#if 1
+      hostaddr = inet_addr(arg1);
+      if (hostaddr != -1)	{
+	  addr.sin_addr.s_addr = hostaddr;
+#else
+      if (isaddr(arg1))	{
+	  *((int32 *)&addr.sin_addr) = aton(arg1);
+#endif
+          addr.sin_family = AF_INET;
+      } else       {
+          if ((hp = gethostbyname(arg1)) != NULL)    {
+              addr.sin_family = hp->h_addrtype;
+#if defined(h_addr)
+              memcpy((caddr_t)&addr.sin_addr, hp->h_addr_list[0], (unsigned) hp->h_length);
+#else
+              memcpy((caddr_t)&addr.sin_addr, hp->h_addr, (unsigned) hp->h_length);
+#endif
+          } else {
+              herror(arg1);
+              goto Fail;
+          }
+      }
+
+      addr.sin_port = htons(atoi(arg2));
+
+      if (connect(fd, (struct sockaddr *) &addr, sizeof(addr)) < 0)
+          goto Fail;
+
+      ap->uulock[0] = '\0';
+      ap->fd = fd;
+
+    } else {
+#endif
     /* UUCP locking with ASCII pid */
+#ifdef BSD
+    strcpy(ap->uulock, "/var/spool/lock/LCK..");
+#else
     strcpy(ap->uulock, "/usr/spool/uucp/LCK..");
+#endif
     strcat(ap->uulock, arg1);
     for (;;)
     {
@@ -212,10 +272,16 @@ asy_init(dev,ifp,arg1,arg2,bufsize,trigchar,monitor,speed,force,triglevel)
 	tprintf("Can't open port: %s\n", strerror(errno));
 	goto Fail;
     }
+#ifdef UNIX_SOCKETS
+  }
+#endif
     ap->flags = 0;
     ap->iface = ifp;
     sp = find_speed(speed);
     ap->speed = speed_table[sp].speed;
+#ifdef UNIX_SOCKETS
+    if (!atoi(arg2))     {     /* it's not efficient to do this twice...bfd */
+#endif
     memset((char *) &termios, 0, sizeof(termios));
     termios.c_iflag = IGNBRK|IGNPAR;
     termios.c_cflag = CS8|CREAD|CLOCAL|speed_table[sp].flags;
@@ -245,6 +311,9 @@ asy_init(dev,ifp,arg1,arg2,bufsize,trigchar,monitor,speed,force,triglevel)
     }
     close(fd);
 
+#ifdef UNIX_SOCKETS
+   }
+#endif
     /* new asy parameters, defaulted for now */
     ap->rxq = 1;		/* disable queueing */
     ap->txq = 1;
@@ -375,8 +444,10 @@ asy_speed(dev, bps)
 	return -1;
     if (cfsetospeed(&termios, speed_table[sp].flags))
 	return -1;
+#if 1         /* This is obsolete stuff! */
     termios.c_cflag &= ~CBAUD;
     termios.c_cflag |= speed_table[sp].flags;
+#endif
     if (tcsetattr(asyp->fd, TCSANOW, &termios))
 	return -1;
     asyp->speed = speed_table[sp].speed;
@@ -485,7 +556,6 @@ asy_input(dev, arg1, arg2)
     void *arg1, *arg2;
 {
     struct timeval tv;
-    extern int errno;
     struct asy *ap;
     fd_set fds;
     char *buf;

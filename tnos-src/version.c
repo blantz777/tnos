@@ -7,7 +7,7 @@
 #include "cmdparse.h"
 #include "commands.h"
 
-#define VERSION "1.12"
+/* #define VERSION "1.13b2" */
 
 #ifdef UNIX
 char Version[] = "KO4KS-TNOS/Linux v"VERSION;
@@ -62,7 +62,10 @@ void *p;
 #endif
 {
 #if defined(VERSION_ON_FILE) && !defined(VERSION_FILE_BUILD)
-	DisplayFile (VersionFile,Curproc->output);
+	if (argc > 1 && tolower (argv[1][0]) == 's')	/* short version */
+		tprintf ("TNOS %s\n", Version);
+	else
+		DisplayFile (VersionFile,Curproc->output);
 #else
 int k;
 

@@ -26,7 +26,7 @@ void *p2;
 	struct mailservers *np = v1;
 	struct sockaddr_in fsocket;
 	char buf[TLINELEN];
-	char *cp;
+	char const *cp;
 	FILE *wfp = NULLFILE;
 	time_t t;
 	int s = -1;

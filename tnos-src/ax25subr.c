@@ -130,8 +130,9 @@ struct iface *iface;
 	axp->state = LAPB_DISCONNECTED;
 	axp->maxframe = Maxframe;
 	axp->window = Axwindow;
-    axp->iface = iface;
-    axp->paclen = iface->paclen;
+	axp->iface = iface;
+	if (iface)
+		axp->paclen = iface->paclen;
 	axp->proto = Axversion;	/* Default, can be changed by other end */
 	axp->pthresh = Pthresh;
 	axp->n2 = N2;
@@ -166,7 +167,7 @@ struct iface *iface;
 int
 setcall(out,call)
 char *out;
-char *call;
+const char *call;
 {
 	int csize;
 	unsigned ssid;
@@ -185,7 +186,7 @@ char *call;
 	if(dp == NULLCHAR)
 		csize = strlen(call);
 	else
-		csize = dp - call;
+		csize = (const char *)dp - call;
 	if(csize > ALEN)
 		return -1;
 	/* Now find and convert ssid, if any */
@@ -213,7 +214,7 @@ char *call;
 }
 int
 addreq(a,b)
-register char *a,*b;
+register const char *a,*b;
 {
 	if(memcmp(a,b,ALEN) != 0 || ((a[ALEN] ^ b[ALEN]) & SSID) != 0)
 		return 0;

@@ -56,7 +56,7 @@ static struct cmds DFAR PppTrycmds[] = {
 	NULLCHAR,
 };
 
-static char *PPPStatus[] = {
+static const char *PPPStatus[] = {
 	"Physical Line Dead",
 	"Establishment Phase",
 	"Authentication Phase",
@@ -64,7 +64,7 @@ static char *PPPStatus[] = {
 	"Termination Phase"
 };
 
-static char *NCPStatus[] = {
+static const char *NCPStatus[] = {
 	"Closed",
 	"Listening -- waiting for remote host to attempt open",
 	"Starting configuration exchange",

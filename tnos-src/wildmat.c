@@ -51,12 +51,12 @@ were, I'd use the code I mentioned above.
 #include "global.h"
 
 
-static int Star __ARGS((char *s,char *p,char **argv,int single));
-static int haveDot __ARGS((register char *c,register int len));
+static int Star __ARGS((const char *s,char *p,char **argv,int single));
+static int haveDot __ARGS((register const char *c,register int len));
 
 static int
 haveDot(s,len)
-register char *s;
+register const char *s;
 register int len;
 {
 	while (len-- > 0)
@@ -67,12 +67,12 @@ register int len;
 
 static int
 Star(s,p,argv,single)
-register char *s;
+register const char *s;
 register char *p;
 register char **argv;
 int single;
 {
-	char *cp = s;
+	char const *cp = s;
 	while (wildmat(cp, p, argv) == FALSE)
 		if(*++cp == '\0')
 			return -1;
@@ -83,7 +83,7 @@ int single;
 
 int
 wildmat(s,p,argv)
-register char *s;
+register const char *s;
 register char *p;
 register char **argv;
 {

@@ -20,6 +20,12 @@
 #include "timer.h"
 #include <time.h>
 #include "cmdparse.h"
+#ifdef UNIX
+#include <sys/param.h>
+#ifdef BSD
+#include <sys/time.h>
+#endif
+#endif
 
 #define IPPORT_TIME 37
 #ifdef __GNUC__
@@ -61,10 +67,13 @@ char *argv[];
 void *p;
 {
 	struct sockaddr_in sock;
-    int s,i_state;
+	int s,i_state;
 	struct mbuf *bp;
 	struct timer *t;
 	time_t rtime, raw_time;
+#ifdef BSD
+	struct timeval tv;
+#endif
 
 	if((sock.sin_addr.s_addr = resolve(argv[1])) == 0){
 		log(-1,"RDATE:Host %s unknown\n",argv[1]);
@@ -100,20 +109,27 @@ void *p;
 	stop_timer(t);
 	free(t);
 	/* Get time info sent by server */
-	recv_mbuf(s,&bp,0,NULLCHAR,(int *)0);
-	rtime = (time_t)pull32(&bp);
-	/* Convert 1900 start date to 1970 start date */
-	rtime -= DIFFTIME;
-	raw_time=rtime;
-	rtime += (rdate_offset*3600L);
-	/* Set the system time */
-    i_state = dirps();
-    stime(&rtime);
-    restore(i_state);
-    log(s,"RDATE:Clock set to %s from %s\n",ctime(&rtime),argv[1]);
-	printf("\nTime received from %s - %s",argv[1],ctime(&raw_time));
-	printf("System time set to %s\n",ctime(&rtime));
-	free_q(&bp);
+	if (recv_mbuf(s,&bp,0,NULLCHAR,(int *)0) > 0)	{
+		rtime = (time_t)pull32(&bp);
+		/* Convert 1900 start date to 1970 start date */
+		rtime -= DIFFTIME;
+		raw_time=rtime;
+		rtime += (rdate_offset*3600L);
+		/* Set the system time */
+		i_state = dirps();
+#ifdef BSD
+		tv.tv_sec = rtime;
+		tv.tv_usec = 0;
+		settimeofday(&tv, NULL);
+#else
+		stime(&rtime);
+#endif
+		restore(i_state);
+		log(s,"RDATE:Clock set to %s from %s\n",ctime(&rtime),argv[1]);
+		printf("\nTime received from %s - %s",argv[1],ctime(&raw_time));
+		printf("System time set to %s\n",ctime(&rtime));
+		free_q(&bp);
+	}
 	close_s(s);
 	return 0;
 } /* dordate */

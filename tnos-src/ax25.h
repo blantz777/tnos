@@ -42,6 +42,8 @@
 /* Our AX.25 address */
 extern char Mycall[AXALEN];
 extern char AXuser[AXALEN];
+extern char NOCALL[AXALEN];
+
 
 /* List of AX.25 multicast addresses, e.g., "QST   -0" in shifted ASCII */
 extern char Ax25multi[][AXALEN];
@@ -213,12 +215,12 @@ struct no_js {
 /* In ax25.c: */
 struct ax_route *ax_add __ARGS((char *,int,char digis[][AXALEN],int,struct iface *));
 int ax_drop __ARGS((char *,struct iface *));
-struct ax_route *ax_lookup __ARGS((char *,struct iface *));
+struct ax_route *ax_lookup __ARGS((const char *,struct iface *));
 void axip_input __ARGS((struct iface *iface,struct ip *ip,struct mbuf *bp,int rxbroadcast));
 void ax_recv __ARGS((struct iface *,struct mbuf *));
 int ax_send __ARGS((struct mbuf *bp,struct iface *iface,int32 gateway,int prec,
 	int del,int tput,int rel));
-int ax_output __ARGS((struct iface *iface,char *dest,char *source,int16 pid,
+int ax_output __ARGS((struct iface *iface,const char *dest,char *source,int16 pid,
 	struct mbuf *data));
 int sendframe __ARGS((struct ax25_cb *axp,int cmdrsp,int ctl,struct mbuf *data));
 void axnl3 __ARGS((struct iface *iface,struct ax25_cb *axp,char *src,
@@ -236,11 +238,11 @@ int ntohax25 __ARGS((struct ax25 *hdr,struct mbuf **bpp));
 void getlqentry __ARGS((struct lqentry *ep,struct mbuf **bpp));
 void getlqhdr __ARGS((struct lqhdr *hp,struct mbuf **bpp));
 void logsrc __ARGS((struct iface *iface,char *addr));
-void logdest __ARGS((struct iface *iface,char *addr));
+void logdest __ARGS((struct iface *iface,const char *addr));
 char *putlqentry __ARGS((char *cp,char *addr,int32 count));
 char *putlqhdr __ARGS((char *cp,int16 version,int32 ip_addr));
 struct lq *al_lookup __ARGS((struct iface *ifp,char *addr,int sort));
-struct ld *ad_lookup __ARGS((struct iface *ifp,char *addr,int sort));
+struct ld *ad_lookup __ARGS((struct iface *ifp,const char *addr,int sort));
 
 /* In ax25user.c: */
 int ax25val __ARGS((struct ax25_cb *axp));
@@ -257,12 +259,12 @@ int reset_ax25 __ARGS((struct ax25_cb *axp));
 int send_ax25 __ARGS((struct ax25_cb *axp,struct mbuf *bp,int pid));
 
 /* In ax25subr.c: */
-int addreq __ARGS((char *a,char *b));
+int addreq __ARGS((const char *a,const char *b));
 struct ax25_cb *cr_ax25 __ARGS((char *local,char *remote,struct iface *iface));
 void del_ax25 __ARGS((struct ax25_cb *axp));
 struct ax25_cb *find_ax25 __ARGS((char *local,char *remote,struct iface *iface));
 char *pax25 __ARGS((char *e,char *addr));
-int setcall __ARGS((char *out,char *call));
+int setcall __ARGS((char *out,const char *call));
 
 /* In socket.c: */
 void beac_input __ARGS((struct iface *iface,char *src,struct mbuf *bp));

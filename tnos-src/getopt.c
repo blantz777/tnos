@@ -44,7 +44,7 @@
 #endif
 #define EOF	(-1)
 #ifndef MSDOS
-extern int write __ARGS((int,void*,unsigned));
+extern int write __ARGS((int,const void*,unsigned));
 #endif
 #define ERR(s, c)	if(opterr){\
 	char errbuf[2];\
@@ -61,7 +61,8 @@ char	*optarg;
 int
 getopt(argc, argv, opts)
 int	argc;
-char	**argv, *opts;
+char	**argv;
+const char *opts;
 {
 	static int sp = 1;
 	register int c;

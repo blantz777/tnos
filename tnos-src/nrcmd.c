@@ -30,8 +30,14 @@
 int Nr_hidden = 1;
 unsigned Nr_sorttype = 1;
 char Nr4user[AXALEN];
+extern unsigned Nr_sorttype;
+extern int Nr_derate;
+extern int Nr_promisc;
+extern unsigned Nr_timertype;
+extern unsigned Nr_autofloor;
 
-char *Nr4states[] = {
+
+const char *Nr4states[] = {
 	"Disconnected",
 	"Conn Pending",
 	"Connected",
@@ -39,7 +45,7 @@ char *Nr4states[] = {
 	"Listening"
 } ;
 
-char *Nr4reasons[] = {
+const char *Nr4reasons[] = {
 	"Normal",
 	"By Peer",
 	"Timeout",
@@ -183,7 +189,6 @@ void *p;
 int
 doroutedump()
 {
-	extern unsigned Nr_sorttype;
 	register struct nrroute_tab *rp ;
 	register int i,j,k, column ;
 	char buf[17] ;
@@ -247,8 +252,6 @@ int argc ;
 char *argv[] ;
 void *p ;
 {
-	extern unsigned Nr_sorttype;
-
 	if(argc < 2) {
 		tprintf("Netrom Sort by %s\n", Nr_sorttype ? "Alias" : "Call" ) ;
 		return 0 ;
@@ -276,7 +279,6 @@ void *p ;
 static void
 doallinfo()
 {
-      extern unsigned Nr_sorttype;
       register struct nrroute_tab *rp ;
       register struct nr_bind *bp ;
       register struct nrnbr_tab *np ;
@@ -415,7 +417,7 @@ void *p;
     int i,printheader=1;
     struct nrnbr_tab *np;
     struct nrroute_tab *rp;
-    struct nr_bind *bind;
+    struct nr_bind *thebind;
     int16 rhash;
     int justused;
     char tmp[AXBUF];
@@ -456,9 +458,9 @@ void *p;
 		if((cp = strchr(alias,' ')) != NULLCHAR)
 		    *cp = '\0';
 		/*find the quality for this neighbour*/
-		bind = find_best(rp->routes,1);
-		quality = bind->quality;
-		obsocnt = bind->obsocnt;
+		thebind = find_best(rp->routes,1);
+		quality = thebind->quality;
+		obsocnt = thebind->obsocnt;
 	    } else {
 		strcpy(alias,"##TEMP");
 	    }
@@ -1075,8 +1077,6 @@ int argc ;
 char *argv[] ;
 void *p;
 {
-	extern int Nr_derate;
-
 	return setbool(&Nr_derate,"Derate flag",argc,argv);
 }
 
@@ -1087,8 +1087,6 @@ int argc ;
 char *argv[] ;
 void *p;
 {
-	extern int Nr_promisc;
-
 	return setbool(&Nr_promisc,"Promiscuous flag",argc,argv);
 }
 
@@ -1434,8 +1432,6 @@ int argc ;
 char *argv[] ;
 void *p ;
 {
-	extern unsigned Nr_timertype;
-
 	if(argc < 2) {
 		tprintf("Netrom timer type is %s\n", Nr_timertype ? "linear" : "exponential" ) ;
 		return 0 ;
@@ -1465,7 +1461,6 @@ char *argv[] ;
 void *p ;
 {
 	unsigned val ;
-	extern unsigned Nr_autofloor;
 
 	if(argc < 2) {
 		tprintf("%u\n", Nr_autofloor) ;

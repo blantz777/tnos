@@ -1,11 +1,29 @@
 #
-# Makefile for Tampa Network Operating System (TNOS) release 1.10
+# Makefile for Tampa Network Operating System (TNOS)
 #
+
+VERSION = 1
+RELEASE = 1
+LEVEL = 3
+
+# This defines whether this is a beta-test version or not. Make it blank
+# for release level compiles
+BETA = -DBETA
+
+# This is either 'a' for alpha, 'b' for beta, 'pl' for a interim patch
+# level, or blank for release level compiles
+SUBTYPE = b
+
+# This should be blank for release level compiles
+SUBLEVEL = 3
+
+VERS = $(BETA) -DVERSION=\"$(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)\"
+
 
 # Executable command names
 CC = gcc
 RM = rm -f
-AR = ar rcs
+AR = ar rcv
 MKDIR = mkdir
 
 #
@@ -17,14 +35,18 @@ MKDIR = mkdir
 # -DNO_STRNCASECMP	No strncasecmp() (may not be tied to NO_STRCASECMP)
 # -DIS_LITTLE_ENDIAN	Intel byte ordering, vs. Motorola
 # -DNCURSES_182_BUG	Work around ncurses 1.8.2 bug (doesn't fully work)
+# -DUSE_SETSTACK	Use the WAMPES setstack() tasking method
 #
 # SCO needs NO_STRTOUL, NO_GETTOD, NO_STRCASECMP, NO_STRNCASECMP, IS_LITTLE_ENDIAN
-# Linux needs LITTLE_ENDIAN
+# Linux needs IS_LITTLE_ENDIAN
 # Be aware that the non-IS_LITTLE_ENDIAN code has not yet been tested; and there
 # are *no* definitions for thread switching on such systems.
 #
-PATCHES = -DIS_LITTLE_ENDIAN -DNCURSES_182_BUG
+PATCHES = -DIS_LITTLE_ENDIAN -DNCURSES_182_BUG # -DUSE_SETSTACK
 #PATCHES = -DIS_LITTLE_ENDIAN
+
+# Comment this out if you aren't using USE_SETSTACK
+SETSTACK= # setsp.o
 
 #
 # Your curses library.  Linux wants ncurses; System V wants curses; BSD wants
@@ -51,10 +73,17 @@ LCURSES = -lncurses
 # TNOS/Linux is much cleaner in this area, but there are some portability
 # warnings still (-Wtraditional) and some non-globally-prototyped functions.
 #
-WARNINGS = -W -Wimplicit -Wreturn-type -Wunused -Wswitch -Wpointer-arith \
-	   -Wcast-qual -Wcast-align -Waggregate-return -Wparentheses \
-	   -Wuninitialized -Wformat -Wtraditional -Wconversion \
-	   -Wstrict-prototypes -Wmissing-prototypes
+WARNINGS = -W -Wall -Wpointer-arith -Wcast-qual -Wcast-align \
+	   -Waggregate-return -Wuninitialized -Wtraditional -Wconversion \
+	   -Wstrict-prototypes -Wmissing-prototypes -Wnested-externs \
+	   -Wcomment -Wenum-clash -Winline -Wid-clash-31 \
+	   -Wwrite-strings $(TOUGHWARNINGS)
+
+
+TOUGHWARNINGS = -Wshadow
+#	   -Wredundant-decls \
+#	   -Werror
+
 
 # This is for use in testing.  Don't worry about it unless you want to be
 # able to build custom versions.
@@ -66,15 +95,17 @@ NOSDIR = /nos
 # I strongly advise leaving the debugging information in, because this is NOT
 # production-quality code.  -g1 instead of -g3 will make nos smaller, however,
 # and leaving off -g entirely will make it a LOT smaller.
-DEBUG = # -g3
-DBGLIB = # -lg
+DEBUG =  -g3
+DBGLIB = -lg # -lefence
 
-CFLAGS = -DUNIX -O2 $(DEBUG) $(PATCHES) $(WARNINGS) $(ICURSES)
+CFLAGS = -DUNIX -O2 $(DEBUG) $(PATCHES) $(WARNINGS) $(ICURSES) $(VERS)
 CDEPFLAGS = -DUNIX $(PATCHES) $(ICURSES)
 
-all:    ctlcheck buildctl deldep basics # u2j
+all:    hardware.h ctlcheck buildctl deldep basics # u2j
 
-doeverything: initial clean dep all install
+doeverything: initial most
+
+most: realclean dep all install
 
 basics: mkvers $(NOS)
 
@@ -82,15 +113,18 @@ mkvers: mkvers.c version.c config.h
 	$(CC) $(CFLAGS) mkvers.c -o mkvers
 
 buildctl: buildctl.o
+	$(CC) $(CFLAGS) buildctl.c -o buildctl $(DBGLIB)
 
 ctlcheck: ctlcheck.o
+	$(CC) $(CFLAGS) ctlcheck.c -o ctlcheck $(DBGLIB)
 
 deldep: deldep.o
+	$(CC) $(CFLAGS) deldep.c -o deldep $(DBGLIB)
 
 hardware.h: unix.h
 	cp unix.h hardware.h
 
-REQUIRED= main.o config.o version.o session.o tnos.o
+REQUIRED= main.o config.o version.o session.o tnos.o $(SETSTACK)
 
 
 LIBS=	clients.a servers.a bootp.a internet.a ax25.a netrom.a \
@@ -145,12 +179,16 @@ UNIX=	unix.o unixasy.o dirutil.o lcsum.o curses.o glob.o \
 	sessmgr.o dumbcons.o rawcons.o
 
 $(NOS): $(REQUIRED) $(LIBS)
-	$(CC) -c $(CFLAGS) version.c
+	-ranlib $(LIBS)
 	$(CC) $(CFLAGS) -o $(NOS) $(REQUIRED) $(LIBS) $(LCURSES) $(DBGLIB)
-	mkvers $(NOSDIR)
+	-./mkvers $(NOSDIR)
+	-@echo $(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL) >current-development
 
 clean:
-	$(RM) *.[oa] hardware.h .depend
+	$(RM) *.[oa]
+
+realclean: clean
+	$(RM) hardware.h .depend
 
 clients.a: $(CLIENTS)
 	$(RM) clients.a
@@ -200,15 +238,15 @@ unix.a: $(UNIX)
 	$(RM) unix.a
 	$(AR) unix.a $(UNIX)
 
-
-ctlcheck: ctlcheck.c
-	$(CC) ctlcheck.c -o ctlcheck
+setsp.o: setsp.c
+	$(CC) -E $< >setsp.s; cc -c setsp.s
+ 
 
 depend dep: hardware.h
 	$(CC) -MM $(CDEPFLAGS) *.c >.depend
 
 initial:
-	$(MKDIR) --mode=777 $(NOSDIR)
+	-$(MKDIR) --mode=777 $(NOSDIR)
 	$(MKDIR) --mode=777 $(NOSDIR)/spool
 	$(MKDIR) --mode=777 $(NOSDIR)/public
 	$(MKDIR) --mode=777 $(NOSDIR)/finger
@@ -218,11 +256,22 @@ initial:
 	$(MKDIR) --mode=777 $(NOSDIR)/spool/info
 	$(MKDIR) --mode=777 $(NOSDIR)/spool/news
 	$(MKDIR) --mode=777 $(NOSDIR)/spool/signatur
+	$(MKDIR) --mode=777 $(NOSDIR)/spool/cmds
 	
 install:
 	cp -f $(NOS) $(NOSDIR)
 	cp -f ctlcheck $(NOSDIR)
 	cp -f buildctl $(NOSDIR)
+
+
+touch:
+	-@touch *.o
+	-@touch *.a
+	-@touch ctlcheck buildctl deldep mkvers
+
+
+vertest:
+	@echo VERSION = $(VERS)
 
 
 dummy:

@@ -2,7 +2,7 @@
 #define	_DAEMON_H
 
 struct daemon {
-	char *name;
+	const char *name;
 	unsigned stksize;
 	void (*fp) __ARGS((int,void *,void *));
 };

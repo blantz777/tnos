@@ -41,11 +41,11 @@
 #include "hardware.h"	/***/
 #include "usock.h"
 #include "commands.h"
+#define _TIPMAIL_H
 #include "mailbox.h"
 #include "mailcli.h"
 #include "ax25mail.h"
 #include "nr4mail.h"
-#include "tipmail.h"
 #include "bootp.h"
 #include "daemon.h"
 #include "slhc.h"
@@ -54,6 +54,12 @@
 #include "gps.h"
 #include "rip.h"
 
+#ifdef TIPMAIL
+int tipstart __ARGS((int argc,char *argv[],void *p));
+int tip0 __ARGS((int argc,char *argv[],void *p));
+#endif
+int telnet0 __ARGS((int argc,char *argv[],void *p));
+int telnet1 __ARGS((int argc,char *argv[],void *p));
 extern int doaxui(int argc, char *argv[],void *p);
 extern int dogone __ARGS((int argc,char *argv[],void *p));
 extern int dohere __ARGS((int argc,char *argv[],void *p));
@@ -401,7 +407,7 @@ struct cmds DFAR Cmds[] = {
   "cdrom", docdrom, 0, 0, NULLCHAR,
 #endif
 #endif
-#ifdef MAILBOX
+#if defined(MAILBOX) && defined(GATECMDS)
 	"chat",		dombchat,	0, 2, "chat <bbsuser>",
 #endif
 #if defined(ALLCMD) && defined(TNOS_68K)
@@ -447,10 +453,11 @@ struct cmds DFAR Cmds[] = {
 #ifdef ALLCMD
     "dump",     domdump,    0, 0, NULLCHAR,
 #endif
+	"echo",		doecho,		0, 0, NULLCHAR,
 #ifdef	EAGLE
 	"eaglestat",	doegstat,	0, 0, NULLCHAR,
 #endif
-	"echo",		doecho,		0, 0, NULLCHAR,
+	"echomode",	doechomode,	0, 0, NULLCHAR,
 	"eol",		doeol,		0, 0, NULLCHAR,
     "errors",   doerror,    0, 0, NULLCHAR,
 #if	(!defined(MSDOS) || defined(ESCAPE))
@@ -565,6 +572,7 @@ struct cmds DFAR Cmds[] = {
 	"nrstat",	donrstat,	0, 0, NULLCHAR,
 #endif
 	"param",	doparam,	0, 2, "param <interface>",
+	"pause",	dopause,	0, 0, NULLCHAR,
 	"ping",		doping,		0, 2,
 	"ping <hostid> [<length> [<interval> [incflag]]]",
 #ifdef	PI
@@ -643,6 +651,7 @@ struct cmds DFAR Cmds[] = {
 #endif
 #endif
     "skick",    dokicksocket,0,2, "skick <socket#>",
+    "sleep",	dosleep,    0, 0, NULLCHAR,
     "smtp",     dosmtp,     0, 0, NULLCHAR,
 	"socket",	dosock,		0, 0, NULLCHAR,
 	"source",	dosource,	0, 2, "source <filename>",
@@ -656,6 +665,7 @@ struct cmds DFAR Cmds[] = {
 #ifdef SCREENSAVER
 	"ssaver",	dossaver,	0, 0, NULLCHAR,
 #endif
+	"stackcheck",	dostackcheck,	0, 0, NULLCHAR,
 #ifdef	SERVERS
 	"start",	dostart,	0, 2, "start <servername>",
 #endif

@@ -406,8 +406,9 @@ void *p;
 		return -1;
 	}
 	if_pca->name = strdup(argv[4]);
+	argv[4][strlen(argv[4]) - 1]++;
 	if_pcb->name = strdup(argv[4]);
-	if_pcb->name[strlen(argv[4]) - 1]++;	/* kludge */
+	argv[4][strlen(argv[4]) - 1]--;
 	if_pcb->mtu = if_pca->mtu = atoi(argv[6]);
 	if_pcb->type = if_pca->type = CL_AX25;
 	if_pca->dev = 2*dev;

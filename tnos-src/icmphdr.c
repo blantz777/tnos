@@ -15,7 +15,7 @@ struct mbuf *data;
 {
 	struct mbuf *bp;
 	register char *cp;
-	int16 checksum;
+	int16 thechecksum;
 
 	if((bp = pushdown(data,ICMPLEN)) == NULLBUF)
 		return NULLBUF;
@@ -55,9 +55,9 @@ struct mbuf *data;
 		break;
 	}
 	/* Compute checksum, and stash result */
-	checksum = cksum(NULLHEADER,bp,len_p(bp));
+	thechecksum = cksum(NULLHEADER,bp,len_p(bp));
 	cp = &bp->data[2];
-	cp = put16(cp,checksum);
+	cp = put16(cp,thechecksum);
 
 	return bp;
 }

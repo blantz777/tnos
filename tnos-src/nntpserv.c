@@ -961,8 +961,7 @@ void *p;
 	fclose(f);
 	fclose(f1);
 	usprintf(cb->s,quitcmd);
-	if (recvline(cb->s,cb->buf,LineLen) == -1)
-		goto quit;
+	recvline(cb->s,cb->buf,LineLen);
 quit:
 	if(errno == 0) {
 		/* Now write back the opening date and time */
@@ -2325,7 +2324,8 @@ void *p;
 
 		if (Post->user == NULLCHAR) {
 			tputs("User name? ");
-			recvline(sp->input,buf,LineLen);
+			if (recvline(sp->input,buf,LineLen) == -1)
+				goto done;
 			rip2(buf);
 			Post->user = strdup(buf);
 		}
@@ -2336,14 +2336,16 @@ void *p;
 		fputc('\n',f);
 
 		tputs("Newsgroup? ");
-		recvline(sp->input,buf,LineLen);
+		if (recvline(sp->input,buf,LineLen) == -1)
+			goto done;
 		rip2(buf);
 		if (check_blank(buf))
 			goto done;
         fprintf(f,"%s%s\n",Hdrs[NEWSGROUPS],buf);
 
 		tputs("Subject? ");
-		recvline(sp->input,buf,LineLen);
+		if (recvline(sp->input,buf,LineLen) == -1)
+			goto done;
         fprintf(f,"%s%s",Hdrs[SUBJECT],buf);
         fprintf(f,"%s<%d@%s>\n",Hdrs[MSGID],id,Hostname);
 		time(&currtime);
@@ -2360,11 +2362,13 @@ void *p;
 		tputs("Enter message - end with .\n");
 
 		for (;;) {
-			recvline(sp->input,buf,LineLen);
+			if (recvline(sp->input,buf,LineLen) == -1)
+				goto done;
 			if(strcmp(buf,".u\n") == 0
 			  || strcmp(buf,".r\n") == 0) {
 				tputs("Filename? ");
-				recvline(sp->input,buf,LineLen);
+				if (recvline(sp->input,buf,LineLen) == -1)
+					goto done;
 				rip2(buf);
 				if((ufp = open_file(buf,READ_TEXT,0,1)) != NULLFILE) {
 					while(fgets(buf,LineLen,ufp) != NULL)
@@ -2390,7 +2394,8 @@ void *p;
 		}
 
 loop:   tputs("\n[Send, Abort, Exit, List] ");
-		recvline(sp->input,buf,LineLen);
+		if (recvline(sp->input,buf,LineLen) == -1)
+			goto done;
 		switch(tolower(buf[0])) {
 		case 's':
 			rewind(f);
@@ -2417,7 +2422,8 @@ loop:   tputs("\n[Send, Abort, Exit, List] ");
 		}
 	    fclose(f);
 		tputs("Post another? ");
-		recvline(sp->input,buf,LineLen);
+		if (recvline(sp->input,buf,LineLen) == -1)
+			goto done;
 		if (tolower(buf[0]) == 'n')
 			goto done;
 	}

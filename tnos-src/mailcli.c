@@ -334,7 +334,7 @@ int
 mailresponse(s,buf,comment)
 int s;		/* Socket index */
 char *buf;	/* User buffer */
-char *comment;	/* comment for error message */
+const char *comment;	/* comment for error message */
 {
 	if (recvline(s,buf,RLINELEN) != -1) {
 		if ( Mailtrace >= 3 ) {

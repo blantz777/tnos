@@ -512,7 +512,7 @@ register struct mbuf **q;
 /* Copy user data into an mbuf */
 struct mbuf *
 qdata(data,cnt)
-unsigned char *data;
+const unsigned char *data;
 int16 cnt;
 {
 	register struct mbuf *bp;

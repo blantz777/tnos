@@ -33,15 +33,16 @@ int Row;
 int Morewait;
 extern int Numrows;
 #if defined(UNIX)
-extern int INStatline;
+extern int INStatline, BLOCKStatline;
 extern void statLineToggle __ARGS((void));
+extern struct session *ScreenOwner;
 #endif
 
 char Notval[] = "Not a valid control block\n";
 static char Badsess[] = "Invalid session\n";
 char TooManySessions[] = "Too many sessions\n";
 
-char *Sestypes[] = {
+const char *Sestypes[] = {
     "", /* The command session */
 	"Telnet",
 	"FTP",
@@ -109,7 +110,7 @@ void *p;
 	struct sockaddr fsocket;
 	int i,k,s;
 	int r,t;
-	char *cp;
+	char const *cp;
 	char *param[3];
 
 	sp = (struct session *)p;
@@ -283,7 +284,7 @@ extern int STATLINE;
 
 struct session *
 newsession(name,type,split)
-char *name;
+const char *name;
 int type;
 int split;
 {
@@ -396,12 +397,11 @@ struct session *sp;
 	sp->output = -1;
 	sp->proc->output = -1;
 
-#if 1
 	sp->screen->statline = 0;
 #ifdef UNIX
 	while (INStatline)
 		pwait(NULL);
-#endif
+	BLOCKStatline += 1;
 #endif
 	freescreen(sp);
 	if(Current == sp){
@@ -414,6 +414,7 @@ struct session *sp;
 #ifdef UNIX
 	/* reparent process to command session */
 	sp->proc->session = Command;
+	BLOCKStatline -= 1;
 #endif
 	if(Lastcurr == sp)
 		Lastcurr = NULLSESSION;
@@ -427,7 +428,7 @@ char *argv[];
 void *p;
 {
 struct session *sp;
-char *mode;
+char const *mode;
 char fname[128];
 
 	sp = (struct session *)p;

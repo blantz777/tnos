@@ -112,8 +112,8 @@ struct nr4cb *cb ;
  */
 
 struct nr4cb *
-match_n4circ(index, id, user, node)
-int index ;					/* index of remote circuit */
+match_n4circ(theindex, id, user, node)
+int theindex ;					/* index of remote circuit */
 int id ;					/* id of remote circuit */
 char *user ;	/* address of remote user */
 char *node ;	/* address of originating node */
@@ -124,7 +124,7 @@ char *node ;	/* address of originating node */
 	for (i = 0 ; i < NR4MAXCIRC ; i++) {
 		if ((cb = Nr4circuits[i].ccb) == NULLNR4CB)
 			continue ;		/* not an open circuit */
-		if (cb->yournum == index && cb->yourid == id
+		if (cb->yournum == theindex && cb->yourid == id
 		    && addreq(cb->remote.user,user)
 		    && addreq(cb->remote.node,node))
 			return cb ;
@@ -139,16 +139,16 @@ char *node ;	/* address of originating node */
  */
 
 struct nr4cb *
-get_n4circ(index, id)
-int index ;				/* local circuit index */
+get_n4circ(theindex, id)
+int theindex ;				/* local circuit index */
 int id ;				/* local circuit id */
 {
 	struct nr4cb *cb ;
 
-	if (index >= NR4MAXCIRC)
+	if (theindex >= NR4MAXCIRC)
 		return NULLNR4CB ;
 
-	if ((cb = Nr4circuits[index].ccb) == NULLNR4CB)
+	if ((cb = Nr4circuits[theindex].ccb) == NULLNR4CB)
 		return NULLNR4CB ;
 
 	if (cb->myid == id)

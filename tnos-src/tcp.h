@@ -228,8 +228,8 @@ extern struct mib_entry Tcp_mib[];
 #define	NUMTCPMIB	15
 
 extern struct tcb *Tcbs;
-extern char *Tcpstates[];
-extern char *Tcpreasons[];
+extern const char *Tcpstates[];
+extern const char *Tcpreasons[];
 
 extern struct rtaccess *TCPaccess;
 
@@ -291,7 +291,7 @@ int del_tcp __ARGS((struct tcb *tcb));
 int kick __ARGS((int32 addr));
 int kick_tcp __ARGS((struct tcb *tcb));
 struct tcb *open_tcp __ARGS((struct socket *lsocket,struct socket *fsocket,
-	int mode,int16 window,
+	int mode,int16 thewindow,
 	void (*r_upcall) __ARGS((struct tcb *tcb,int cnt)),
 	void (*t_upcall) __ARGS((struct tcb *tcb,int cnt)),
 	void (*s_upcall) __ARGS((struct tcb *tcb,int old,int new)),

@@ -62,7 +62,7 @@ char *out,*addr;
 int
 gether(out,cp)
 register char *out;
-register char *cp;
+register const char *cp;
 {
 	register int i;
 
@@ -99,7 +99,7 @@ int rel;
 int
 enet_output(iface,dest,source,type,data)
 struct iface *iface;	/* Pointer to interface control block */
-char *dest;		/* Destination Ethernet address */
+const char *dest;	/* Destination Ethernet address */
 char *source;		/* Source Ethernet address */
 int16 type;		/* Type field */
 struct mbuf *data;	/* Data field */

@@ -8,8 +8,6 @@
 #define GLOB_INTERNAL
 #include "dirutil.h"
 
-extern void j_free __ARGS((void *));
-
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -23,10 +21,10 @@ extern gid_t getegid __ARGS((void));
  * Second approximation of glob routine for JNOS/Linux
  */
 
-static int ff1(char *, char *, char *, struct ffblk *, int);
+static int ff1(const char *, const char *, const char *, struct ffblk *, int);
 
 static char *
-__ff_cat(char *pfx, char *sfx)
+__ff_cat(const char *pfx, const char *sfx)
 {
     static char buf[1024];
 
@@ -100,13 +98,14 @@ findnext(struct ffblk *ff)
 }
 
 static int
-ff1(char *prefix, char *dir, char *pat, struct ffblk *ff, int attr)
+ff1(const char *prefix, const char *thedir, const char *pat, struct ffblk *ff, int attr)
 {
-    char *pp, *cp, *ep, *xp, *bp;
+    char *pp, *cp, *ep, *xp;
+    char const *bp;
     struct stat sb;
     int m;
 
-    ff->ff_pfx = strdup(__ff_cat(prefix, dir));
+    ff->ff_pfx = strdup(__ff_cat(prefix, thedir));
     ff->ff_pat = 0;
     ff->ff_dir = 0;
     ff->ff_cur = 0;
@@ -197,7 +196,7 @@ ff1(char *prefix, char *dir, char *pat, struct ffblk *ff, int attr)
 }
 
 int
-findfirst(char *pat, struct ffblk *ff, int attr)
+findfirst(const char *pat, struct ffblk *ff, int attr)
 {
     return ff1((*pat == '/'? "/": ""), "", (*pat == '/'? pat + 1: pat),
 		 ff, attr);

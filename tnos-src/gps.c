@@ -40,7 +40,7 @@ static char *TimeStr;
 void GPSrawsend __ARGS((unsigned char *str, int len));
 char *GPSgetstr __ARGS((void));
 int GPSstart __ARGS((int argc,char *argv[],void *p));
-static int dostr __ARGS((int argc,char *argv[],char *label, char *description, char **str));
+static int dostr __ARGS((int argc,char *argv[],const char *label, const char *description, char **str));
 
 extern struct asy Asy[ASY_MAX];
 
@@ -241,7 +241,8 @@ static int
 dostr(argc,argv,label,description,str)
 int argc;
 char *argv[];
-char *label, *description, **str;
+const char *label, *description;
+char **str;
 {
 	if(argc > 2) {
 	        tprintf ("Usage: gps %s \"<gps command string>\"\n", label);

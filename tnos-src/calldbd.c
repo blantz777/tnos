@@ -50,7 +50,8 @@ int err;
 
 	sockmode(s,SOCK_ASCII);
 	sockowner(s,Curproc);
-	recvline(s,user,80);
+	if (recvline(s,user,80) == -1)
+		return;
 	rip(user);
 	log(s,"Callbook lookup: %s",user);
 	if(strlen(user) == 0)

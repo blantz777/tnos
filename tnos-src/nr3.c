@@ -56,6 +56,7 @@ unsigned Nr_autofloor = 10;
 int Nr_derate = 1;			/* Allow automatic derating of routes */
 int Nr_promisc = 0;			/* behave promisuously with nr bcasts or not? */
 struct iface *Nr_iface;
+static const char temproute[] = "##temp";
 
 extern char Nralias[ALEN+1];
 
@@ -211,7 +212,7 @@ struct ax25_cb *iaxp;			/* incoming ax25 control block */
 		/* the neighbor from which this packet was received */
 		/* Note that this doesn't work with digipeated neighbors. */
 		
-        (void) nr_routeadd("##temp",n3hdr.source,iaxp->iface,0,iaxp->remote,0,1);
+        (void) nr_routeadd(temproute,n3hdr.source,iaxp->iface,0,iaxp->remote,0,1);
 	}
 
     /* Add some statictics gathering - WG7J */
@@ -351,7 +352,8 @@ struct iface *ifp;
 	hbp->cnt = NR3NODEHL;	
 	
 	*hbp->data = NR3NODESIG;
-    memcpy(hbp->data+1,Nralias,ALEN);
+
+	memcpy(hbp->data+1,Nralias,ALEN);
 
 	/* Some people don't want to advertise any routes; they
 	 * just want to be a terminal node.  In that case we just
@@ -377,7 +379,6 @@ struct iface *ifp;
 	/* them to the header */
 	for(i = 0; i < NRNUMCHAINS; i++){
 		for(rp = Nrroute_tab[i]; rp != NULLNRRTAB; rp = rp->next){
-/*			pwait(NULL);	*/
 			/* look for best, non-obsolescent route */
 			if((bp = find_best(rp->routes,0)) == NULLNRBIND)
 				continue;	/* no non-obsolescent routes found */
@@ -406,7 +407,6 @@ struct iface *ifp;
 				free_p(savehdr);
 				return;
 			}
-/*			pwait(NULL);		*/
 			/* we now have a partially filled packet */
 			didsend = 0;	
 			append(&hbp,dbp);	/* append to header and others */
@@ -421,7 +421,6 @@ struct iface *ifp;
 				numdest = 0;
                 (*ifp->output)(ifp, Ax25multi[NODESCALL], Nr_iface->hwaddr,
 				 PID_NETROM,hbp);	/* send it */
-/*				pwait(NULL);	*/
 				/* new header */
 				hbp = copy_p(savehdr,NR3NODEHL);
 			}
@@ -438,7 +437,6 @@ struct iface *ifp;
 			free_p(hbp);
 	}
 
-/*	pwait(NULL);		*/
 	free_p(savehdr);
 }
 
@@ -818,7 +816,7 @@ unsigned obso;
 /* Add a route to the net/rom routing table */
 int
 nr_routeadd(alias,dest,ifp,quality,neighbor,permanent,record)
-char *alias;		/* net/rom node alias, blank-padded and */
+const char *alias;		/* net/rom node alias, blank-padded and */
 			/* null-terminated */
 char *dest;		/* destination node callsign */
 struct iface *ifp;
@@ -843,7 +841,7 @@ unsigned record;	/* 1 if route is a "record route" */
 		if(rp->next != NULLNRRTAB)
 			rp->next->prev = rp;
 		Nrroute_tab[rhash] = rp;	/* link at head of hash chain */
-	} else if(permanent || !strncmp(rp->alias,"##temp",6)) {
+	} else if(permanent || !strncmp(rp->alias,temproute,6)) {
 		strncpy(rp->alias,alias,6);	/* update the alias */
 	}
 

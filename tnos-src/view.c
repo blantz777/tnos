@@ -25,6 +25,9 @@ void view __ARGS((int s, void *p1, void*p2));
 extern char NoRead[];
 extern int Viewfeatures;
 extern char readmeFile[];
+#ifdef UNIX
+extern int Numrows, Numcols;
+#endif
 
 int
 doview(argc,argv,p)
@@ -47,7 +50,7 @@ FILE *fp;
 		return 1;
 	}
 #if 1
-	newproc("view",512,view,0,(void *)fp,(argv[1] == readmeFile) ? (void *) "Reviewing the new features file" : (void *) strdup(argv[1]),(argv[1] == readmeFile) ? 0 : 2);
+	newproc("view",512,view,0,(void *)fp,(argv[1] == readmeFile) ? (void *) strdup("Reviewing the new features file") : (void *) strdup(argv[1]),(argv[1] == readmeFile) ? 0 : 2);
 #else
 	newproc("view",512,view,0,(void *)fp,(void *)argv[1],0);
 #endif
@@ -64,9 +67,6 @@ int s;		/* If non-zero, poll interval for a changing file */
 void *p1;	/* Open file pointer to read from */
 void *p2;	/* If non-null, name to give to session. We free it */
 {
-#ifdef UNIX
-	extern int Numrows, Numcols;
-#endif
 	struct session *sp;
 	FILE *fp;
 	char *name;

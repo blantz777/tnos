@@ -48,6 +48,8 @@ static int tstat2 __ARGS((void));
 #ifdef TCPACCESS
 struct rtaccess *TCPaccess = NULLACCESS; /* access list */
 #endif
+extern int tcptimertype;
+
 
 /* TCP subcommand table */
 static struct cmds DFAR Tcpcmds[] = {
@@ -279,7 +281,7 @@ void *p;
 }
 
 /* Dump TCP stats and summary of all TCBs
-/*     &TCB Rcv-Q Snd-Q  Local socket           Remote socket          State
+ *     &TCB Rcv-Q Snd-Q  Local socket           Remote socket          State
  *     1234     0     0  xxx.xxx.xxx.xxx:xxxxx  xxx.xxx.xxx.xxx:xxxxx  Established
  * Dump display for TNOS_68K and UNIX
  *     &TCB     Rcv-Q Snd-Q  Local socket           Remote socket          State
@@ -304,7 +306,7 @@ register struct tcb *tcb;
 		FP_SEG(tcb),tcb->rcvcnt,tcb->sndcnt);
 		tprintf("%-23s",pinet(&tcb->conn.local));
 		tprintf("%-23s",pinet(&tcb->conn.remote));
-		tprintf("%-s",Tcpstates[tcb->state]);
+		tprintf("%-s",Tcpstates[(int)tcb->state]);
 		if(tcb->state == TCP_LISTEN && tcb->flags.clone)
 			tprintf(" (S)");
 		if(tprintf("\n") == EOF)
@@ -351,7 +353,7 @@ struct tcb *tcb;
 
 	tprintf("Local: %s",pinet(&tcb->conn.local));
 	tprintf(" Remote: %s",pinet(&tcb->conn.remote));
-	tprintf(" State: %s\n",Tcpstates[tcb->state]);
+	tprintf(" State: %s\n",Tcpstates[(int)tcb->state]);
 	tprintf("      Init seq    Unack     Next Resent CWind Thrsh  Wind  MSS Queue      Total\n");
 	tprintf("Send:");
 	tprintf("%9lx",tcb->iss);
@@ -499,7 +501,7 @@ void *p;
 		strcpy(temp,pinet(&tcb->conn.remote));
 		strcat(temp,strstr(pinet(&tcb->conn.local),":"));
 		strcat(temp,"/");
-		strcat(temp,Tcpstates[tcb->state]);
+		strcat(temp,Tcpstates[(int)tcb->state]);
 		temp[37]=0;
 		k=sprintf(&buf[j],"%-37s",temp);
 		sprintf(temp,"%8lx",ptol(tcb));
@@ -573,8 +575,6 @@ int argc ;
 char *argv[] ;
 void *p ;
 {
-	extern int tcptimertype;
-
 	if (argc < 2) {
 		tprintf("Tcp timer type is %s\n", tcptimertype ? "linear" : "exponential" ) ;
 		return 0 ;
@@ -607,7 +607,7 @@ void *p;
 	unsigned bits;
 	char *bitp;
 	int16 lport,hport,state;
-	char *cp; /* for printing the table */
+	char const *cp; /* for printing the table */
 	struct rtaccess *tpacc;
 	struct rtaccess *head;
 	struct rtaccess *prev;
@@ -724,9 +724,6 @@ int16 permit;
 {
 	struct rtaccess *tpacc; /*temporary*/
 	struct rtaccess *holder; /*for the new record*/
-
-log(-1, "tcpaccess: host: %08x, bits: %ud, low: %ud, high: %ud, state: %ud",
-target, bits, low, high, permit);
 
 	holder = (struct rtaccess *)callocw(1,sizeof(struct rtaccess));
 	holder->nxtiface = NULLACCESS;

@@ -35,7 +35,7 @@ char *argv[];
 void *p;
 {
 struct sockaddr_in sock;
-char *cp;
+const char *cp;
 int s,i;
 struct mbuf *bp;
 struct session *sp;

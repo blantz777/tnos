@@ -36,7 +36,7 @@ int doaxdest __ARGS((int argc,char *argv[],void *p));
 int doconnect __ARGS((int argc,char *argv[],void *p));
 
 /* In bmutil.c: */
-int issysarea __ARGS((char *name));
+int issysarea __ARGS((const char *name));
 int isarea __ARGS((char *name));
 
 /* In bootp.c: */
@@ -56,7 +56,7 @@ int docallbook __ARGS((int argc,char *argv[],void *p));
 
 /* In convers.c */
 int doconvers __ARGS((int argc, char **argv, void *p));
-int DisplayFile __ARGS((char *fname,int socket));
+int DisplayFile __ARGS((const char *fname,int thesocket));
 #ifdef CONVERS
 int conv1 __ARGS((int argc, char **argv, void *p));
 int conv0 __ARGS((int argc, char **argv, void *p));
@@ -103,7 +103,7 @@ int fin0 __ARGS((int argc,char *argv[],void *p));
 int fwdstart __ARGS((int argc,char *argv[],void *p));
 int fwd0 __ARGS((int argc,char *argv[],void *p));
 void netPrompt __ARGS((void));
-int AREAlookup __ARGS((char *area,int index));
+int AREAlookup __ARGS((char *area,int theindex));
 
 /* In ftpcli.c: */
 int doftp __ARGS((int argc,char *argv[],void *p));
@@ -127,7 +127,7 @@ int dohapnstat __ARGS((int argc,char *argv[],void *p));
 int hapn_attach __ARGS((int argc,char *argv[],void *p));
 
 /* In help.c: */
-void dohelper __ARGS((char *title,register struct cmds *cmdp, char *stopstr, char *filename, char *search));
+void dohelper __ARGS((const char *title,register struct cmds *cmdp,const char *stopstr,const char *filename,const char *search));
 
 /* In hop.c: */
 int dohop __ARGS((int argc,char *argv[],void *p));
@@ -155,6 +155,7 @@ int kiss_attach __ARGS((int argc,char **argv,void *p));
 
 /* In ksubr.c: */
 int ps __ARGS((int argc,char *argv[],void *p));
+int dostackcheck __ARGS((int argc,char *argv[],void *p));
 
 /* In lapb.c */
 int dorose __ARGS((int argc,char *argv[],void *p));
@@ -168,8 +169,8 @@ int dolzw __ARGS((int argc,char *argv[],void *p));
 /* In mailbox.c: */
 int dombox __ARGS((int argc,char *argv[],void *p));
 int doinetcallserver __ARGS((int argc,char *argv[],void *p));
-void setMaintainence __ARGS((void));
-void clearMaintainence __ARGS((void));
+void setMaintenance __ARGS((void));
+void clearMaintenance __ARGS((void));
 
 /* In mailfor.c */
 int dombrline __ARGS((int argc,char *argv[],void *p));
@@ -208,21 +209,24 @@ int dowriteall __ARGS((int, char **, void *));
 int doprompt __ARGS((int, char **, void *));
 int dohistory __ARGS((int, char **, void *));
 int dorepeat __ARGS((int, char **, void *));
-void mail_error __ARGS((char *fmt, ...));
+void mail_error __ARGS((const char *fmt, ...));
 int dosystime __ARGS((int argc,char *argv[],void *p));
 int dogone __ARGS((int argc,char *argv[],void *p));
 int dohere __ARGS((int argc,char *argv[],void *p));
+int dosleep __ARGS((int argc,char *argv[],void *p));
+int dopause __ARGS((int argc,char *argv[],void *p));
+int doecho __ARGS((int argc,char *argv[],void *p));
 
 /* in mboxcmd.c */
 int douptime __ARGS((int, char **, void *));
 int dombchat __ARGS((int, char **, void *));
 
 /* In mbfilter.c */
-int mbfilter __ARGS((FILE *fp,char *from,char *to));
+int mbfilter __ARGS((FILE *fp,const char *from,const char *to));
 
 /* In merge.c */
-FILE *fopennew __ARGS((char *fname, char *mode));
-int merge __ARGS((char *fname));
+FILE *fopennew __ARGS((const char *fname, const char *mode));
+int merge __ARGS((const char *fname));
 
 /* In misc.c: */
 int readhex __ARGS((char *out,char *in,int size));
@@ -276,10 +280,10 @@ int pop3stop    __ARGS((int argc,char *argv[],void *p));
 int dorarp __ARGS((int argc,char *argv[],void *p));
 
 /* In reqsvr.c: */
-int rdaemon __ARGS((FILE *data,char *replyto, char *from, char *to, char *msg, char msgtype, int mode));
-int rmail __ARGS((FILE *fp,char *from));
+int rdaemon __ARGS((FILE *data,const char *replyto, const char *from, const char *to, const char *msg, const char msgtype, int mode));
+int rmail __ARGS((FILE *fp,const char *from));
 #ifdef REQSVR
-int reqsvr __ARGS((FILE *fp,char *from));
+int reqsvr __ARGS((FILE *fp,const char *from));
 #endif
 
 /* In ripcmd.c: */
@@ -322,7 +326,7 @@ int dosccstat __ARGS((int argc,char *argv[],void *p));
 
 /* In search.c: */
 int searchfileFP __ARGS((register char *searchfor,register FILE *fp,register char *buf,int entrysize, int *passes, int searchlen));
-int searchfile __ARGS((register char *searchfor,char *fname,register char *buf,int entrysize, int *passes, int searchlen));
+int searchfile __ARGS((register char *searchfor,const char *fname,register char *buf,int entrysize, int *passes, int searchlen));
 
 /* In session.c: */
 int dosession __ARGS((int argc,char *argv[],void *p));
@@ -335,8 +339,8 @@ int doupload __ARGS((int argc,char *argv[],void *p));
 
 /* In smisc.c: */
 int deleteserver __ARGS((int *mysocket));
-int installserver __ARGS((int argc,char *argv[],int *mysocket,char *listener,
-	int defport, char *procname,
+int installserver __ARGS((int argc,char *argv[],int *mysocket,const char *listener,
+	int defport, const char *procname,
 	void (*proc) __ARGS((int,void *,void *)),
 	unsigned int size, void *parm));
 int dis1 __ARGS((int argc,char *argv[],void *p));
@@ -381,7 +385,7 @@ int doswatch __ARGS((int argc,char *argv[],void *p));
 int dotcp __ARGS((int argc,char *argv[],void *p));
 
 /* In telnet.c: */
-int doecho __ARGS((int argc,char *argv[],void *p));
+int doechomode __ARGS((int argc,char *argv[],void *p));
 int doeol __ARGS((int argc,char *argv[],void *p));
 int dotelnet __ARGS((int argc,char *argv[],void *p));
 int dottylink __ARGS((int argc,char *argv[],void *p));

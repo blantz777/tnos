@@ -31,7 +31,7 @@ struct ffblk
 #define FA_DIREC	4	/* directory */
 #define FA_RDONLY	8	/* read-only file */
 
-extern int findfirst __ARGS((char *pat, struct ffblk *ff, int attr));
+extern int findfirst __ARGS((const char *pat, struct ffblk *ff, int attr));
 extern int findnext __ARGS((struct ffblk *ff));
 extern void findlast __ARGS((struct ffblk *ff));
 
@@ -42,24 +42,24 @@ struct cur_dirs {
            int drv;
            char * curdir[27];
 #endif
-           char * dir;                
+           char const * dir;                
 } ;
 
 /* In dirutil.c */
 FILE *dir __ARGS((char *path,int full));
-int filedir __ARGS((char *name,int times,char *ret_str));
-int getdir __ARGS((char *path,int full,FILE *file));
+int filedir __ARGS((const char *name,int times,char *ret_str));
+int getdir __ARGS((char const *path,int full,FILE *file));
 void undosify __ARGS((char *s));
-char * make_dir_path __ARGS((int count,char *arg,char* curdir));
-char * make_fname __ARGS((char * curdir, char * fname));
-char * init_dirs __ARGS((struct cur_dirs * dirs));
+char * make_dir_path __ARGS((int count,char *arg,const char* curdir));
+char * make_fname __ARGS((const char * curdir, const char * fname));
+const char * init_dirs __ARGS((struct cur_dirs * dirs));
 void free_dirs __ARGS((struct cur_dirs * dirs));
 int dir_ok __ARGS((char * path,struct cur_dirs * dirs));
 int dircmd __ARGS((int argc,char *argv[],void *p));
 
 
 /* In pathname.c: */
-char *pathname __ARGS((char *cd,char *path));
+char *pathname __ARGS((const char *cd,const char *path));
 
 /* In pc.c: */
 char *Tmpnam __ARGS((char *name));

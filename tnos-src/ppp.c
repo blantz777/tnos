@@ -53,9 +53,9 @@
 /* Routines local to this file */
 static struct mbuf *htonppp __ARGS((struct ppp_hdr *ppp, struct mbuf *data));
 
-static void ppp_log __ARGS((struct ppp_s *ppp_p, char *comment));
-static void ppp_error __ARGS((struct ppp_s *ppp_p, struct mbuf *bp, char *comment));
-static void ppp_skipped __ARGS((struct ppp_s *ppp_p, struct mbuf *bp, char *comment));
+static void ppp_log __ARGS((struct ppp_s *ppp_p, const char *comment));
+static void ppp_error __ARGS((struct ppp_s *ppp_p, struct mbuf *bp, const char *comment));
+static void ppp_skipped __ARGS((struct ppp_s *ppp_p, struct mbuf *bp, const char *comment));
 
 static int ppp_raw __ARGS((struct iface *ifp, struct mbuf *data));
 
@@ -140,7 +140,7 @@ struct mbuf *data;
 static void
 ppp_log( ppp_p, comment )
 struct ppp_s *ppp_p;
-char *comment;
+const char *comment;
 {
 	if (ppp_p->trace)
 		trace_log(ppp_p->iface,"%s PPP %s",
@@ -154,7 +154,7 @@ static void
 ppp_error(ppp_p, bp, comment)
 struct ppp_s *ppp_p;
 struct mbuf *bp;
-char *comment;
+const char *comment;
 {
 	free_p(bp);
 	ppp_log( ppp_p, comment );
@@ -166,7 +166,7 @@ static void
 ppp_skipped(ppp_p, bp, comment)
 struct ppp_s *ppp_p;
 struct mbuf *bp;
-char *comment;
+const char *comment;
 {
 	struct ipcp_s *ipcp_p;
 
@@ -233,7 +233,7 @@ int rel;
 int
 ppp_output(ifp,dest,source,protocol,data)
 struct iface *ifp;	/* Pointer to interface control block */
-char *dest;		/* Dest addr (ignored; PPP is point-to-point) */
+const char *dest;	/* Dest addr (ignored; PPP is point-to-point) */
 char *source;		/* Source addr (ignored; PPP is point-to-point) */
 int16 protocol;		/* PPP Protocol Type field */
 struct mbuf *data;	/* Actual data to be sent */

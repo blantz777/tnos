@@ -1059,6 +1059,7 @@ char *argv[];
 	int dev;
 	char i_state;
 	int n;
+	char *cp;
 
 	refiq(); /* replenish interrupt buffer pool (in mbuf.c) */
 	set_acc_delay();
@@ -1133,13 +1134,15 @@ char *argv[];
 		return -1;
 	}
 	/* Append "a" to interface associated with A channel */
-	if_pca->name = malloc((unsigned)strlen(argv[5])+2);
-	strcpy(if_pca->name,argv[5]);
-	strcat(if_pca->name,"a");
+	cp = malloc((unsigned)strlen(argv[5])+2);
+	strcpy(cp,argv[5]);
+	strcat(cp,"a");
+	if_pca->name = cp;
 	/* Append "b" to interface associated with B channel */
-	if_pcb->name = malloc((unsigned)strlen(argv[5])+2);
-	strcpy(if_pcb->name,argv[5]);
-	strcat(if_pcb->name,"b");
+	cp = malloc((unsigned)strlen(argv[5])+2);
+	strcpy(cp,argv[5]);
+	strcat(cp,"b");
+	if_pcb->name = cp;
 
 	if_pcb->mtu = if_pca->mtu = atoi(argv[7]);
 	if_pcb->type = if_pca->type = CL_AX25;

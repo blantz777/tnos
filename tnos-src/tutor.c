@@ -21,6 +21,7 @@
 #include "usock.h"
 #include "pktdrvr.h"
 #include "commands.h"
+#include "color.h"
 #endif
 
 
@@ -32,7 +33,7 @@ struct world	{
 	char inescape;
 	char ipconnect;
 	char *subdir;
-	char *call;
+	char const *call;
 	long starttime;
 	int  ischild;
 #ifndef STANDALONE
@@ -62,13 +63,10 @@ extern int Stutor, Sinfo, Snews, Tutorlogins[];
 extern char Tcall[AXALEN], Icall[AXALEN], Ncall[AXALEN];
 #endif
 
-extern int colorchange __ARGS((register char *input, register char *last));
-extern int colorprintf __ARGS((char *escapeflag, char usecolor, unsigned char *str));
-extern void colorfile __ARGS((char *filenm, char *last));
 extern int sockblock __ARGS((int s, int value));
 
-static void mycolorchange __ARGS((struct world *here,char *input, char *last));
-static void mytprintf __ARGS((struct world *here,unsigned char *str));
+static void mycolorchange __ARGS((struct world *here,const char *input, char *last));
+static void mytprintf __ARGS((struct world *here,const unsigned char *str));
 char *skipwhite __ARGS((char *cp));
 char *skipnonwhite __ARGS((char *cp));
 #ifdef TUTOR
@@ -85,16 +83,16 @@ static char *getnext __ARGS((char *cp, char **put,struct world *here));
 static void process __ARGS((struct world *here));
 static void buildmenu __ARGS((struct world *here));
 #ifndef STANDALONE
-void tutorserv __ARGS((char *call,struct mbx *m,int mode, int color, int ip));
+void tutorserv __ARGS((const char *call,struct mbx *m,int mode, int color, int ip));
 #else
-void tutorserv __ARGS((char *call,int mode, int color, int ip));
+void tutorserv __ARGS((const char *call,int mode, int color, int ip));
 #endif
-int scriptcmd __ARGS((struct world *inherited,FILE *fp,char *name));
+int scriptcmd __ARGS((struct world *inherited,FILE *fp,const char *name));
 int doscript __ARGS((int argc,char *argv[],void *p));
 #ifndef STANDALONE
 int dombscript __ARGS((int argc,char *argv[],void *p));
-int proxy __ARGS((FILE *fp,char *from));
-void mbscripthook __ARGS((struct mbx *m,char *hookfile));
+int proxy __ARGS((FILE *fp,const char *from));
+void mbscripthook __ARGS((struct mbx *m,const char *hookfile));
 #endif
 #endif /* TUTOR */
 
@@ -102,7 +100,8 @@ void mbscripthook __ARGS((struct mbx *m,char *hookfile));
 static void
 mycolorchange (here, input, last)
 struct world *here;
-char *input, *last;
+const char *input;
+char *last;
 {
 	if (here->color)
 		colorchange (input, last);
@@ -112,7 +111,7 @@ char *input, *last;
 static void
 mytprintf (here, str)
 struct world *here;
-unsigned char *str;
+const unsigned char *str;
 {
 	if (here->background && !here->whichsocket)
 		return;
@@ -462,11 +461,11 @@ time_t tm;
 		cp[10] = cp[19] = 0;
 		switch (c)	{
 			case 'l':	/* elapsed time of script */
-					*put = malloc (20);
+					*put = (char *) malloc (20);
 					sprintf (*put, "%-ld", (tm - here->starttime));
 					break;
 			case 'p':	/* current data file position */
-					*put = malloc (20);
+					*put = (char *) malloc (20);
 					if (here->out)
 						sprintf (*put, "%-ld", ftell(here->out));
 					else
@@ -511,7 +510,7 @@ time_t tm;
 						*put = strdup ("");
 					break;
 			case 'i':	if (retval[1] >= '0' &&  retval[1] <= '9')	{
-						*put = malloc (20);
+						*put = (char *) malloc (20);
 						sprintf (*put, "%-ld", here->indexes[*(++retval) - '0']);
 						break;
 					}
@@ -709,7 +708,7 @@ another:		case 'y':	/* on yes, goto label */
 						l = strlen (here->variables[j]) - i;
 					l++;	/* allow room for zero byte */
 					free (here->variables[k]);
-					here->variables[k] = malloc ((unsigned)l);
+					here->variables[k] = (char *) malloc ((unsigned)l);
 					strncpy (here->variables[k], &here->variables[j][i], (unsigned)l);
 					here->variables[k][l - 1] = 0;
 					break;
@@ -731,7 +730,7 @@ another:		case 'y':	/* on yes, goto label */
 							cp = skipwhite(++cp);
 							if (*cp)	{
 								l = *cp - '0';
-								cp = malloc (strlen(here->variables[k]) + 
+								cp = (char *) malloc (strlen(here->variables[k]) + 
 									strlen(here->variables[l]) + 1);
 								strcpy (cp, here->variables[k]);
 								strcat (cp, here->variables[l]);
@@ -993,8 +992,8 @@ another:		case 'y':	/* on yes, goto label */
 }
 
 
-static char *tutorialName[] = {"Learning Center", "Information Center", "News Center"};
-static char banner[] = "For %s, connect to '%s' using the same path...\n";
+static const char *tutorialName[] = {"Learning Center", "Information Center", "News Center"};
+static const char banner[] = "For %s, connect to '%s' using the same path...\n";
 
 static void
 buildmenu (here)
@@ -1052,7 +1051,7 @@ struct ffblk ff;
 void
 #ifndef STANDALONE
 tutorserv (call, m, mode, color, ip)
-char *call;
+const char *call;
 struct mbx *m;
 int mode, color, ip;
 #else
@@ -1155,7 +1154,7 @@ char tmp[AXBUF];
 			selection[k++] = '/';
 			selection[k] = 0;
 			k += (here.subdir) ? strlen(here.subdir) : 0;
-			cp = malloc ((unsigned)++k);
+			cp = (char *) malloc ((unsigned)++k);
 			*cp = 0;
 			if (here.subdir)
 				strcpy (cp, here.subdir);
@@ -1207,14 +1206,14 @@ extern char NoRead[];
 static short scriptmode = 0;
 static struct mbx *MbxCalling = NULLMBX;
 static short numCalling = 0;
-static char **argsCalling;
+static char const **argsCalling;
 static short proxyServer = 0;
 
 int
 scriptcmd(inherited,fp,name)
 struct world *inherited;	/* non-zero, inherited world */
 FILE *fp;
-char *name;
+const char *name;
 {
 struct session *sp = NULLSESSION;
 int usesession = 0, k;
@@ -1382,7 +1381,7 @@ char *args[2], buffer[128];
 		numCalling = argc - 2;
 		if (numCalling > 10)
 			numCalling = 10;
-		argsCalling = &argv[2];
+		argsCalling = (char const **) &argv[2];
 		MbxCalling = m;
 		doscript (1, args, (void *)-1);
 	} else	{
@@ -1396,7 +1395,7 @@ char *args[2], buffer[128];
 void
 mbscripthook(m, hookfile)
 struct mbx *m;
-char *hookfile;
+const char *hookfile;
 {
 char *args[2], buffer[128];
 char *args2[2];
@@ -1406,7 +1405,7 @@ char *args2[2];
 		args[1] = buffer;
 		numCalling = 1;
 		args2[0] = m->line;
-		argsCalling = &args2[0];
+		argsCalling = (char const **)&args2[0];
 		MbxCalling = m;
 		doscript (1, args, (void *)-1);
 	}
@@ -1416,12 +1415,12 @@ char *args2[2];
 int
 proxy (fp, from)
 FILE *fp;
-char *from;
+const char *from;
 {
 char buf[512], subject[256], realfrom[128], *cp;
 long startat;
 FILE *out;
-char *args[2];
+char const *args[2];
 int oldin, oldout;
 
 	parseheader (fp, realfrom, subject, NULLCHAR, NULLCHAR, buf, &startat);

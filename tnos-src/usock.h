@@ -121,7 +121,7 @@ struct usock {
 #define	NULLUSOCK	((struct usock *)0)
 
 extern char Badsocket[];
-extern char *Socktypes[];
+extern const char *Socktypes[];
 extern struct usock *Usock;
 extern int Nusock;
 

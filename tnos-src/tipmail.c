@@ -59,7 +59,8 @@ void *n1,*n2;
 {
 	struct tipcb *tip;
 	struct mbuf *bp;
-	char *buf[2], line[MBXLINE];
+	char const *buf[2];
+	char line[MBXLINE];
 	int c, ret, pos = 0;
 
 	tip = (struct tipcb *) n1;
@@ -148,7 +149,7 @@ void *p;
 #ifndef UNIX
 	struct fifo *fp; 
 #endif
-	char *buf[2];
+	char const *buf[2];
 	int dev, c, i, off, cnt, cmd, s[2], type = TIP;
 
 	if((ifp = if_lookup(argv[1])) == NULLIF){
@@ -334,7 +335,7 @@ void *p;
 int
 tip0(argc,argv,p)
 int argc;
-char *argv[];
+char const *argv[];
 void *p;
 {
 	register struct iface *ifp;
@@ -369,11 +370,11 @@ void *t;
 {
 	struct tipcb *tip;
 #ifndef TNOS_68K
-	static char *msg1 = "Line idle - One minute to disconnect...\007\r\n";
-	static char *msg2 = "Disconnecting...\007\r\n";
+	static const char *msg1 = "Line idle - One minute to disconnect...\007\r\n";
+	static const char *msg2 = "Disconnecting...\007\r\n";
 #else
-	static char *msg1 = "Line idle - One minute to disconnect...\007\r\l";
-	static char *msg2 = "Disconnecting...\007\r\l";
+	static const char *msg1 = "Line idle - One minute to disconnect...\007\r\l";
+	static const char *msg2 = "Disconnecting...\007\r\l";
 #endif
 	tip = (struct tipcb *) t;
 
@@ -405,7 +406,7 @@ void
 suspendTipMail(m)
 struct mbx *m;
 {
-char *args[2];
+char const *args[2];
 
 	if (m->tip->modem)		{	/* if modem connect, we can resume */
 		/* save the interface in the suspended array, for asytimer() */

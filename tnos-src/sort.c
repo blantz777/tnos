@@ -40,9 +40,9 @@ struct entries {
 	size_t nextindex;
 };
 
-void sortit (char *fname,int entrysize, int searchsize, int strsize,time_t age);
+void sortit (const char *fname,int entrysize, int searchsize, int strsize,time_t age);
 
-extern char *skipwhite (char *cp);
+extern char *skipwhite (char const *cp);
 #if !defined(MSDOS) || !defined(USEXMS)
 struct entries *e;
 #else
@@ -67,7 +67,7 @@ struct entries far *temp2;
 
 static void search __ARGS((void));
 static void insert __ARGS((void));
-static void makesortname __ARGS((char *buf, char *origname));
+static void makesortname __ARGS((char *buf, const char *origname));
 
 
 static void
@@ -153,7 +153,8 @@ insert ()
 
 static void
 makesortname (buf, origname)
-char *buf, *origname;
+char *buf;
+const char *origname;
 {
 char *cp;
 
@@ -167,7 +168,7 @@ char *cp;
 
 void
 sortit (fname, entrysize, searchsize, strsize, date)
-char *fname;
+const char *fname;
 int entrysize, searchsize, strsize;
 time_t date;
 {

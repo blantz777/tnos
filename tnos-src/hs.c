@@ -288,6 +288,7 @@ void *p;
 	register struct iface *if_hsa,*if_hsb;
 	struct hdlc *hp;
 	int dev;
+	char *cp;
 
 	if(Nhs >= NHS){
 		tprintf("Too many hs controllers\n");
@@ -316,12 +317,14 @@ void *p;
 	if_hsb = (struct iface *)callocw(1,sizeof(struct iface));
 
 	if_hsa->addr = if_hsb->addr = Ip_addr;
-	if_hsa->name = mallocw(strlen(argv[4])+2);
-	strcpy(if_hsa->name,argv[4]);
-	strcat(if_hsa->name,"a");
-	if_hsb->name = mallocw(strlen(argv[4])+2);
-	strcpy(if_hsb->name,argv[4]);
-	strcat(if_hsb->name,"b");
+	cp = mallocw(strlen(argv[4])+2);
+	strcpy(cp,argv[4]);
+	strcat(cp,"a");
+	if_hsa->name = cp;
+	cp = mallocw(strlen(argv[4])+2);
+	strcpy(cp,argv[4]);
+	strcat(cp,"b");
+	if_hsb->name = cp;
 	if_hsb->mtu = if_hsa->mtu = atoi(argv[6]);
 	if_hsb->type = if_hsa->type = CL_AX25;
 	if_hsa->dev = 2*dev;

@@ -53,6 +53,10 @@ struct proc {
 #ifdef UNIX
 	struct session *session; /* for session manager - sigh */
 #endif
+/* #ifdef USE_SETSTACK */
+				/* Scratch pointer for process function */
+	void (*func)__ARGS((int, void*, void*));
+/* #endif */
 };
 #define NULLPROC (struct proc *)0
 extern struct proc *Waittab[];	/* Head of wait list */
@@ -68,11 +72,11 @@ int j_psignal __ARGS((volatile void *event,int n));
 
 /* In  kernel.c: */
 void alert __ARGS((struct proc *pp,int val));
-void chname __ARGS((struct proc *pp,char *newname));
+void chname __ARGS((struct proc *pp,const char *newname));
 void killproc __ARGS((struct proc *pp));
 void killself __ARGS((void));
-struct proc *mainproc __ARGS((char *name));
-struct proc *newproc __ARGS((char *name,unsigned int stksize,
+struct proc *mainproc __ARGS((const char *name));
+struct proc *newproc __ARGS((const char *name,unsigned int stksize,
 	void (*pc) __ARGS((int,void *,void *)),
 	int iarg,void *parg1,void *parg2,int freeargs));
 #ifndef UNIX

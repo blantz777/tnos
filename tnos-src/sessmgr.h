@@ -59,7 +59,7 @@
 
 struct sessmgr_sw
 {
-    char *name;
+    const char *name;
     int flags;
 #define SM_SPLIT	0x01	/* can handle split sessions */
 #define SM_STDIO	0x02	/* multiplexed on stdin/stdout */
@@ -70,7 +70,7 @@ struct sessmgr_sw
     int (*init) __ARGS((const struct sessmgr_sw *));
     char *(*options) __ARGS((const struct sessmgr_sw *, char *));
     void *(*create) __ARGS((const struct sessmgr_sw *, struct session *));
-    char *(*sessopt) __ARGS((const struct sessmgr_sw *, void *, char *));
+    char *(*sessopt) __ARGS((const struct sessmgr_sw *, void *, const char *));
     int (*swtch) __ARGS((const struct sessmgr_sw *, void *, void *));
     void (*putch) __ARGS((const struct sessmgr_sw *, void *, int));
     void (*clreol) __ARGS((const struct sessmgr_sw *, void *));

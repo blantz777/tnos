@@ -20,7 +20,7 @@ register int low = 0, high;
 long size;
 register int start;
 register int result, found = 0;
-int index = 0;
+int theindex = 0;
 char *cp, origchar = 0;
 
 	if (passes)
@@ -32,10 +32,10 @@ char *cp, origchar = 0;
 		return (-1);
 	size /= entrysize;
 	high = size - 1;
-	index = start = size / 2;
+	theindex = start = size / 2;
 	for ( ; ; )	{
 		pwait (NULL);
-		fseek (fp, (long) ((long)index * (long)entrysize), 0);
+		fseek (fp, (long) ((long)theindex * (long)entrysize), 0);
 		fread (buf, 1, (unsigned)entrysize, fp);
 		if (feof(fp))
 			continue;
@@ -57,26 +57,26 @@ char *cp, origchar = 0;
 		if (start != 1)
 			start /= 2;
 		if (result < 0)	{
-			high = index - 1;
-			index -= start;
+			high = theindex - 1;
+			theindex -= start;
 		} else	{
-			low = index + 1;
-			index += start;
+			low = theindex + 1;
+			theindex += start;
 		}
-		if (index < low || index > high)
+		if (theindex < low || theindex > high)
 			break;
 	}
 	if (found)	{		/* refresh it */
-		fseek (fp, (long) ((long)index * (long)entrysize), 0);
+		fseek (fp, (long) ((long)theindex * (long)entrysize), 0);
 		fread (buf, 1, (unsigned) entrysize, fp);
 	}
-	return ((found) ? index : -1);
+	return ((found) ? theindex : -1);
 }
 
 
 int searchfile (searchfor, fname, buf, entrysize, passes, searchlen)
 register char *searchfor;
-char *fname;
+const char *fname;
 register char *buf;
 int entrysize, *passes, searchlen;
 {

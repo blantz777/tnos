@@ -107,24 +107,34 @@
 #define sendto j_sendto
 
 #define EABORT ECONNRESET
+#ifdef linux
 #define EALARM ETIME
+#else
+#define EALARM ETIMEDOUT
+#endif
 
 #else
 
+#undef EMFILE
 #define	EMFILE	1
+#undef EBADF
 #define	EBADF	2
+#undef EINVAL
 #define	EINVAL	3
 #define	ESOCKTNOSUPPORT	4
 #define	EAFNOSUPPORT	5
 #define	EOPNOTSUPP	6
+#undef EFAULT
 #define	EFAULT		7
 #define	ENOTCONN	8
 #define	ECONNREFUSED	9
 #define EAFNOSUPP	10
 #define	EISCONN		11
 #define	EWOULDBLOCK	12
+#undef EINTR
 #define	EINTR		13
 #define	EADDRINUSE	14
+#undef ENOMEM
 #define	ENOMEM		15
 #define EMSGSIZE	16
 #define	EALARM		17
@@ -157,7 +167,7 @@ int socketpair __ARGS((int af,int type,int protocol,int sv[]));
 
 /* In sockuser.c: */
 void flushsocks __ARGS((void));
-int keywait __ARGS((char *prompt,int flush));
+int keywait __ARGS((const char *prompt,int flush));
 int recv __ARGS((int s,char *buf,int len,int flags));
 int recvchar __ARGS((int s));
 int recvfrom __ARGS((int s,char *buf,int len,int flags,char *from,int *fromlen));
@@ -166,43 +176,43 @@ int recvline __ARGS((int s,unsigned char *buf,unsigned len));
 int rrecvchar __ARGS((int s));
 int send __ARGS((int s,char *buf,int len,int flags));
 int sendto __ARGS((int s,char *buf,int len,int flags,char *to,int tolen));
-int seteol __ARGS((int s,char *seq));
+int seteol __ARGS((int s,const char *seq));
 int sockmode __ARGS((int s,int mode));
 void tflush __ARGS((void));
-int tprintf __ARGS((char *fmt,...));
+int tprintf __ARGS((const char *fmt,...));
 int tputc __ARGS((unsigned char c));
 #ifdef UNIX
 #define tputs j_tputs
 #else
-int tputs __ARGS((unsigned char *s));
+int tputs __ARGS((const unsigned char *s));
 #endif
 #ifdef UNIX
-int traceprintf __ARGS((FILE *fp, char *fmt, ...))
+int traceprintf __ARGS((FILE *fp, const char *fmt, ...))
 #ifdef __GNUC__
     __attribute__ ((format (printf, 2, 3)))
 #endif
     ;
-int tcmdprintf __ARGS((char *fmt, ...))
+int tcmdprintf __ARGS((const char *fmt, ...))
 #ifdef __GNUC__
     __attribute__ ((format (printf, 1, 2)))
 #endif
     ;
-int tfprintf __ARGS((FILE *fp, char *fmt, ...))
+int tfprintf __ARGS((FILE *fp, const char *fmt, ...))
 #ifdef __GNUC__
     __attribute__ ((format (printf, 2, 3)))
 #endif
     ;
 #endif
 int usflush __ARGS((int s));
-int usprintf __ARGS((int s,char *fmt,...));
-int usputc __ARGS((int s,unsigned char c));
-int usputs __ARGS((int s,unsigned char *x));
-int usvprintf __ARGS((int s,char *fmt, va_list args));
+int usprintf __ARGS((int s,const char *fmt,...));
+int usputc __ARGS((int s,const unsigned char c));
+int usputs __ARGS((int s,const unsigned char *x));
+int usvprintf __ARGS((int s,const char *fmt, va_list args));
 
 /* In file sockutil.c: */
 char *psocket __ARGS((void *p));
-char *sockerr __ARGS((int s));
-char *sockstate __ARGS((int s));
+const char *sockerr __ARGS((int s));
+const char *sockstate __ARGS((int s));
 
 /* In mailbox.c: */
 extern char Nosock[];

@@ -23,7 +23,7 @@ extern struct tipcb *Tiplist;
 #define NULLTIP (struct tipcb *)0
 
 int tipstart __ARGS((int argc,char *argv[],void *p));
-int tip0 __ARGS((int argc,char *argv[],void *p));
+int tip0 __ARGS((int argc,char const *argv[],void *p));
 int telnet0 __ARGS((int argc,char *argv[],void *p));
 int telnet1 __ARGS((int argc,char *argv[],void *p));
 

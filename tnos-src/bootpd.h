@@ -33,12 +33,12 @@ struct host {
 
 #define NULLHOST (struct host *) 0
 
-extern char *ArpNames[];
+extern const char *ArpNames[];
 extern char bp_ascii[];
 
 int readtab __ARGS((void));
 void readtab_shut __ARGS((void));
-void bp_log __ARGS((char *fmt,...));
+void bp_log __ARGS((const char *fmt,...));
 void da_status __ARGS((struct iface *iface));
 int da_assign __ARGS((struct iface *iface,char *hwaddr,int32 *ipaddr));
 int da_init __ARGS((void));

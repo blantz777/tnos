@@ -74,10 +74,14 @@ void *p;
 		return 1;
 	}
 	fsocket.sin_family = AF_INET;
-	if(argc < 3)
+#if 0
+	if(argc < 2)
+#endif
 		fsocket.sin_port = IPPORT_TELNET;
+#if 0
 	else
-		fsocket.sin_port = atoip(argv[2]);
+		fsocket.sin_port = atoip(argv[1]);
+#endif
 
 	fsocket.sin_addr.s_addr = 0x7f000001L; /* 127.0.0.1 the loopback interface */
 #ifdef notagain
@@ -227,10 +231,10 @@ struct session *sp;
 char *fsocket;
 int len;
 {
-	unsigned int index;
+	unsigned int theindex;
 	struct telnet tn;
 
-	index = sp - Sessions;
+	theindex = sp - Sessions;
 	memset((char *)&tn,0,sizeof(tn));
 	tn.eolmode = Tn_cr_mode;
 	tn.session = sp;	/* Upward pointer */
@@ -247,14 +251,14 @@ int len;
 	tprintf("Trying %s...\n",psocket((struct sockaddr *)fsocket));
 	if(connect(sp->s,fsocket,len) == -1){
   		tprintf("%s session %u failed: %s errno %d\n",
-		 Sestypes[sp->type], index, sockerr(sp->s),errno);
+		 Sestypes[sp->type], theindex, sockerr(sp->s),errno);
 
 		keywait(NULLCHAR,1);
 		freesession(sp);
 		return 1;
 	}
 	tprintf("%s session ",Sestypes[sp->type]);
-	tprintf("%u connected to %s\n",index,sp->name);
+	tprintf("%u connected to %s\n",theindex,sp->name);
 	tnrecv(&tn);
 	return 0;
 }
@@ -264,9 +268,9 @@ void
 tnrecv(tn)
 struct telnet *tn;
 {
-int c,s,index;
+int c,s,theindex;
 struct session *sp;
-char *cp;
+char const *cp;
 #if !defined(TNOS_68K) && !defined(UNIX)
 struct text_info tr;
 unsigned char attr;
@@ -279,7 +283,7 @@ struct usock *up;
 	sp = tn->session;
 	s = sp->s;
 
-	index = sp - Sessions;
+	theindex = sp - Sessions;
 
 	/* Fork off the transmit process */
 	sp->proc1 = newproc("tel_out",1024,tel_output,0,tn,NULL,0);
@@ -367,7 +371,7 @@ struct usock *up;
 	 */
 	sockmode(sp->output,SOCK_ASCII); /* Restore newline translation */
 	cp = sockerr(s);
-	tprintf("%s session %u", Sestypes[sp->type],index);
+	tprintf("%s session %u", Sestypes[sp->type],theindex);
 	tprintf(" closed: %s\n", cp != NULLCHAR ? cp : "EOF");
 	killproc(sp->proc1);
 	sp->proc1 = NULLPROC;
@@ -417,7 +421,7 @@ struct telnet *tn;
 }
 
 int
-doecho(argc,argv,p)
+doechomode(argc,argv,p)
 int argc;
 char *argv[];
 void *p;

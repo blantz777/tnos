@@ -8,8 +8,8 @@
 #include "files.h"
 
 #ifdef TRANSLATE
-extern char *skipwhite __ARGS((char *cp));
-extern char *skipnonwhite __ARGS((char *cp));
+extern char *skipwhite __ARGS((char const *cp));
+extern char *skipnonwhite __ARGS((char const *cp));
 char *translate __ARGS((register char *searchfor, int *didwe));
 
 

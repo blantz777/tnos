@@ -63,6 +63,7 @@ char Hashtab[256];
 int Tick;
 int Keyboard;
 int32 Clock;
+extern struct timer *Timers;
 
 static int __istate = 1;
 static struct timeval Starttime;
@@ -271,7 +272,7 @@ callocw(cnt, size)
 }
 
 void
-j_free(void *p)
+j_free(const void *p)
 {
     if (p)	{
 #ifdef LMCHECK
@@ -282,7 +283,7 @@ j_free(void *p)
 		return;
 	    }
 #endif
-	    free(p);
+	    free((void *)p);
     }
 }
 
@@ -562,7 +563,6 @@ ouch(int sig)
 static void
 ding(int i)
 {
-    extern struct timer *Timers;
     static struct timeval tv;
     struct timeval *tvp;
     static fd_set fds;
@@ -682,7 +682,7 @@ doshell(int argc, char **argv, void *p)
     struct sigaction sa, old_int, old_quit;
     int ac, pid;
     int pi[2];
-    char *av[4];
+    char const *av[4];
 
     /*
      * Under *ix, one would expect ! or shell to work like in other *ix

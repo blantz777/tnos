@@ -16,10 +16,10 @@ extern char statversion[];
 extern int BbsUsers, FtpUsers, Tutored;
 extern int main_exit;			/* from main program (flag) */
 
-void log(int s,char *fmt, ...);
-int tprintf (char *fmt, ...);
+void log(int s,const char *fmt, ...);
+int tprintf (const char *fmt, ...);
 int socklen (int s,int rtx);
-int setbool (int *var,char *label,int argc,char *argv[]);
+int setbool (int *var,char const *label,int argc,char *argv[]);
 int CountConfUsers (void);
 void rip (char *);
 void screensaver (void);
@@ -38,11 +38,11 @@ int ssenabled (void);
 void setscreens (int back, int fore, int clr);
 int getcolor (char *str);
 int docolor (int argc, char *argv[], void *p);
-void statlog (char *buf);
+void statlog (const char *buf);
 void displayStatLine (int offset, int phase);
 void statLineToggle (void);
 int dostatline (int argc, char *argv[], void *p);
-int DisplayFile (char *fname,int socket);
+int DisplayFile (const char *fname,int socket);
 void _strtime (char *str);
 void screendaemon (int i,void *v1,void *v2);
 
@@ -62,7 +62,7 @@ int INStatline = 0;
 int StatlineBeep = 1;
 
 
-int DisplayFile (char *fname,int socket)
+int DisplayFile (const char *fname,int socket)
 {
 FILE *fp;
 int size = 0;
@@ -141,7 +141,7 @@ struct session *sp;
 }
 
 void
-statlog (char *buf)
+statlog (const char *buf)
 {
 	NextCmd = 0;
 	free (NextCmdMsg);
@@ -202,6 +202,8 @@ char mybuf[100];
 	if (main_exit || BLOCKStatline)
 		return;
 	if (ScreenOwner && !ScreenOwner->screen->statline && offset != 1)
+		return;
+	if (ScreenOwner != Current)
 		return;
 #ifdef SCREENSAVER
 	if (ssenabled ())

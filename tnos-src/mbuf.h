@@ -46,7 +46,7 @@ void enqueue __ARGS((struct mbuf **q,struct mbuf *bp));
 void free_q __ARGS((struct mbuf **q));
 int16 len_q __ARGS((struct mbuf *bp));
 
-struct mbuf *qdata __ARGS((unsigned char *data,int16 cnt));
+struct mbuf *qdata __ARGS((const unsigned char *data,int16 cnt));
 int16 dqdata __ARGS((struct mbuf *bp,unsigned char *buf,unsigned cnt));
 
 void append __ARGS((struct mbuf **bph,struct mbuf *bp));

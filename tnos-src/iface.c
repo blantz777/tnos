@@ -44,6 +44,11 @@ static int ifpaclen __ARGS((int argc,char *argv[],void *p));
 /* Interface list header */
 struct iface *Ifaces = &Loopback;
 
+#ifdef AXIP
+extern int32 axipaddr[NAX25];	/* table of IP addresses of AX.25 interfaces */
+#endif
+
+
 /* Loopback pseudo-interface */
 struct iface DFAR Loopback = {
 #ifdef ENCAP
@@ -80,7 +85,7 @@ struct iface DFAR Loopback = {
 	0,		/* port		*/
 	&Iftypes[0],	/* iftype	*/
 	NULLFP((struct mbuf*,struct iface*,int32,int,int,int,int)),/* (*send)      */
-	NULLFP((struct iface*,char*,char*,int16,struct mbuf*)),/* (*output)    */
+	NULLFP((struct iface*,const char*,char*,int16,struct mbuf*)),/* (*output)    */
 	NULLFP((struct iface*,struct mbuf*)),         /* (*raw)       */
 	NULLVFP((struct iface*)),        /* (*show)      */
 	NULLFP((struct iface*,struct mbuf*)),         /* (*discard)   */
@@ -126,7 +131,7 @@ struct iface DFAR Encap = {
 	0,		/* port		*/
 	&Iftypes[0],	/* iftype	*/
 	ip_encap,	/* (*send)	*/
-	NULLFP((struct iface*,char*,char*,int16,struct mbuf*)),/* (*output)    */
+	NULLFP((struct iface*,const char*,char*,int16,struct mbuf*)),/* (*output)    */
 	NULLFP((struct iface*,struct mbuf*)),         /* (*raw)       */
 	NULLVFP((struct iface*)),        /* (*show)      */
 	NULLFP((struct iface*,struct mbuf*)),         /* (*discard)   */
@@ -321,7 +326,7 @@ void *p;
 int
 setencap(ifp,mode)
 struct iface *ifp;
-char *mode;
+const char *mode;
 {
 	struct iftype *ift;
 
@@ -477,7 +482,10 @@ register struct iface *ifp;
             if(ifp->ipcall != NULLCHAR)
                 tprintf("   IP call %s", (*ifp->iftype->format)(tmp,ifp->ipcall));
             if(ifp->rmtaddr != NULLCHAR)
-                tprintf("   Remote call %s", (*ifp->iftype->format)(tmp,ifp->rmtaddr));
+                tprintf("\n           Remote call %s",(*ifp->iftype->format)(tmp,ifp->rmtaddr));
+#ifdef AXIP
+		tprintf("   Remote IP addr %s", inet_ntoa(axipaddr[ifp->dev]));
+#endif
             tputc('\n');
         }
 	}
@@ -619,7 +627,7 @@ register struct iface *ifp;
  */
 struct iface *
 if_lookup(name)
-char *name;
+const char *name;
 {
 	register struct iface *ifp;
 
@@ -668,7 +676,7 @@ int32 mask;
 char *
 if_name(ifp,comment)
 struct iface *ifp;
-char *comment;
+const char *comment;
 {
 	char *result = mallocw( strlen(ifp->name) + strlen(comment) + 1 );
 	strcpy( result, ifp->name );

@@ -131,7 +131,7 @@ struct ax25_cb {
 };
 #define	NULLAX25	((struct ax25_cb *)0)
 extern struct ax25_cb Ax25default,*Ax25_cb;
-extern char *Ax25states[],*Axreasons[];
+extern const char *Ax25states[],*Axreasons[];
 extern int32 Axirtt,T3init,T4init,Blimit;
 extern int16 N2,Maxframe,Paclen,Pthresh,Axwindow,Axversion;
 

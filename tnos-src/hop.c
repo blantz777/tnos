@@ -166,7 +166,6 @@ void *p;
 	int tracedone = 0;
 	int ilookup = 1;		/* Control of inverse domain lookup */
 	int c;
-	extern int optind;
 	char *hostname;
 #ifdef g1emmx
 	char *sname;			/* Used in resolve_a() call */
@@ -314,8 +313,8 @@ void *p;
 				    "(hopcheck) ICMP from %s (%ldms) %s %s",
 				    inet_ntoa(icsource),
 				    cticks,
-				    Icmptypes[ictype],
-				    ((ictype == ICMP_TIME_EXCEED)?Exceed[iccode]:Unreach[iccode]));
+				    Icmptypes[(int)ictype],
+				    ((ictype == ICMP_TIME_EXCEED)?Exceed[(int)iccode]:Unreach[(int)iccode]));
 #endif
 
 			/* Check type of reply */
@@ -374,10 +373,10 @@ done:	close_s(s);
 	} else if ((icsource == rsocket.address)
 		    &&(iccode == ICMP_PORT_UNREACH)) {
 		tprintf("normal (%s %s)\n",
-			Icmptypes[ictype],Unreach[iccode]);
+			Icmptypes[(int)ictype],Unreach[(int)iccode]);
 	} else {
 		tprintf("!! %s %s\n",
-			Icmptypes[ictype],Unreach[iccode]);
+			Icmptypes[(int)ictype],Unreach[(int)iccode]);
 	}
 #ifdef HOPTRACE
 	if (Hoptrace)

@@ -54,7 +54,7 @@ static void s_ntcall __ARGS((struct nr4cb *cb,int16 cnt));
 
 static int16 Lport = 1024;
 
-char *Socktypes[] = {
+const char *Socktypes[] = {
 	"Not Used",
 	"TCP",
 	"UDP",

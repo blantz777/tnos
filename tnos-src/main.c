@@ -69,6 +69,7 @@
 #include "xspawn.h"
 #endif
 
+extern const char hitEnter[];
 extern struct cmds DFAR Cmds[],DFAR Startcmds[],DFAR Stopcmds[],Attab[];
 extern int SYSback, SYSfore;
 extern char vgaDesired;
@@ -139,9 +140,10 @@ extern int Initroot;
 extern int TNOS_68KAlarm;
 extern short UseCurses;
 #endif
+extern int BLOCKStatline, INStatline;
 
 #ifdef UNIX
-static char **origargv;
+static char const **origargv;
 #endif
 
 
@@ -158,8 +160,8 @@ extern void VMSinit (), VMSterm();
 #endif
 extern void displayStatLine __ARGS((int offset));
 extern void statLineToggle __ARGS((void));
-extern void statlog __ARGS((char *buf));
-extern void assign_filenames __ARGS((char *, int));
+extern void statlog __ARGS((const char *buf));
+extern void assign_filenames __ARGS((const char *, int));
 static void logcmd __ARGS((char *));
 static void freehistory __ARGS((void));
 #ifdef UMB
@@ -178,7 +180,7 @@ char cpuid[]={
 
 void netPrompt ()
 {
-char *str;
+char const *str;
 	switch (PromptType)	{
 		case 3:		str = Customprompt;
 				break;
@@ -200,10 +202,10 @@ main(int argc, char **argv)
 #else
 main(argc,argv)
 int argc;
-char *argv[];
+char **argv;
 #endif
 {
-	char *inbuf,*intmp;
+	char *inbuff,*intmp;
 	FILE *fp;
 	struct daemon *tp;
 	struct mbuf *bp;
@@ -212,9 +214,9 @@ char *argv[];
 	int did_init;
 #ifdef UNIX
 	int no_itimer;
-	char *trace_sm = 0;
-	char *def_sm = 0;
-	static int oops;
+	const char *trace_sm = 0;
+	const char *def_sm = 0;
+	static int oops = 0;
 #else
     struct text_info ti;
 #endif
@@ -227,12 +229,12 @@ char *argv[];
     if (oops++)
     {
 	iostop();
-	fprintf(stderr, "NOS PANIC: NOS main re-entered.\n");
+	fprintf(stderr, "NOS PANICe: NOS main re-entered.\n");
 	fflush(stderr);
 	fflush(stdout);
 	kill(getpid(), 11);
     }
-    origargv = argv;
+    origargv = (const char **)argv;
 #endif
 #ifdef XSPAWN
         /* These vectors WILL be intercepted by NOS in COMMAND.ASM
@@ -413,6 +415,10 @@ char *argv[];
 #endif
 	}
 #endif
+#ifdef AX25
+	memcpy(Mycall,NOCALL,AXALEN);
+ 	memcpy(AXuser,NOCALL,AXALEN);
+#endif
 	sockinit();
 	Cmdpp = mainproc("cmdintrp");
 
@@ -496,10 +502,10 @@ char *argv[];
             tprintf(NoRead,Startup,sys_errlist[errno]);
 	}
 	if(fp != NULLFILE){
-		inbuf = mallocw(BUFSIZ);
+		inbuff = mallocw(BUFSIZ);
 		intmp = mallocw(BUFSIZ);
-		while(fgets(inbuf,BUFSIZ,fp) != NULLCHAR){
-			strcpy(intmp,inbuf);
+		while(fgets(inbuff,BUFSIZ,fp) != NULLCHAR){
+			strcpy(intmp,inbuff);
 			if(Verbose == 1){
 				tprintf("%s",intmp);
 				tflush();
@@ -517,13 +523,13 @@ char *argv[];
 				}
 				
 			}
-			if(cmdparse(Cmds,inbuf,NULL) != 0)	{
+			if(cmdparse(Cmds,inbuff,NULL) != 0)	{
 				tprintf("input line: %s",intmp);
 				rflush();
 			}
 		}
 		fclose(fp);
-		free(inbuf);
+		free(inbuff);
 		free(intmp);
 	}
 
@@ -609,9 +615,17 @@ int got = 0;
 					} else {
 						/* Toggle back to previous session */
 /*						swapscreen(Trace,Lastcurr); */
+#ifdef UNIX
+						BLOCKStatline = 1;
+						while (INStatline)
+							pwait(NULL);
+#endif
 						Current = Lastcurr;
 						Lastcurr = Trace;
 						swapscreen(Lastcurr,Current);
+#ifdef UNIX
+						BLOCKStatline = 0;
+#endif
 					}
 				}
 				break;
@@ -773,7 +787,7 @@ int argc;
 char *argv[];
 void *p;
 {
-char *str;
+char const *str;
 
 	if(argc == 1) {
 		switch (PromptType)	{
@@ -831,7 +845,8 @@ char fname[128];
 			strcat (fname, "/*.*");
 			tputs ("All files in directory will be deleted!\nAre you sure (Y/N)? ");
 			usflush(Curproc->output);
-			recvline (Curproc->input, filenm, 13);
+			if (recvline (Curproc->input, filenm, 13) == -1)
+				break;
 			if (toupper (*filenm) != 'Y')
 				continue;
 			cp = (char *) 1;
@@ -946,31 +961,31 @@ int resetme;
     int i;
     time_t StopTime;
     FILE *fp;
-    char *inbuf,*intmp;
+    char *inbuff,*intmp;
 
     if (NextCmd)
     	NextCmd = 1;
-/*    inbuf = NextCmdMsg;
+/*    inbuff = NextCmdMsg;
       NextCmdMsg = NULLCHAR;
-      free (inbuf);		*/
+      free (inbuff);		*/
 
     /* Execute sequence of commands taken from file "~/onexit.nos" */
     /* From iw0cnb */
     if((fp = fopen(Onexit,READ_TEXT)) != NULLFILE){
-		inbuf = mallocw(BUFSIZ);
+		inbuff = mallocw(BUFSIZ);
 		intmp = mallocw(BUFSIZ);
-		while(fgets(inbuf,BUFSIZ,fp) != NULLCHAR){
-			strcpy(intmp,inbuf);
+		while(fgets(inbuff,BUFSIZ,fp) != NULLCHAR){
+			strcpy(intmp,inbuff);
             if(Verbose){
 				tprintf("%s",intmp);
 				rflush();
             }
-            if(cmdparse(Cmds,inbuf,NULL) != 0){
+            if(cmdparse(Cmds,inbuff,NULL) != 0){
 				tprintf("input line: %s",intmp);
 			}
 		}
 		fclose(fp);
-		free(inbuf);
+		free(inbuff);
 		free(intmp);
 	}
 	StopTime = time(&StopTime);
@@ -1484,7 +1499,7 @@ void *p;
 {
 	register int handle, i;
 	register unsigned line = 0, rdsize = 2000;
-	long length;
+	off_t length;
 	char *buffer, fname[128];
 	register int numlines = 18;
 
@@ -1574,7 +1589,7 @@ void *p;
 
 /* Mail a system message to the sysop - WG7J */
 void
-mail_error(char *fmt, ...)
+mail_error(const char *fmt, ...)
 {
     FILE *txt;
     va_list ap;
@@ -1612,7 +1627,7 @@ mail_error(char *fmt, ...)
  */
 #if	defined(ANSIPROTO)
 void
-log(int s,char *fmt, ...)
+log(int s,const char *fmt, ...)
 {
 va_list ap;
 char *cp;
@@ -1655,7 +1670,7 @@ char buf[256];
 void
 log(s,fmt,arg1,arg2,arg3,arg4,arg5)
 int s;
-char *fmt;
+const char *fmt;
 int arg1,arg2,arg3,arg4,arg5;
 {
 char *cp;
@@ -1695,7 +1710,7 @@ char *argv[];
 void *p;
 {
 int linenum = 0;
-char *inbuf,*intmp;
+char *inbuff,*intmp;
 FILE *fp;
 char fname[128];
 
@@ -1706,20 +1721,20 @@ char fname[128];
 		return 1;
 	}
 
-	inbuf = malloc(BUFSIZ);
+	inbuff = malloc(BUFSIZ);
 	intmp = malloc(BUFSIZ);
-	while(fgets(inbuf,BUFSIZ,fp) != NULLCHAR){
-		strcpy(intmp,inbuf);
+	while(fgets(inbuff,BUFSIZ,fp) != NULLCHAR){
+		strcpy(intmp,inbuff);
 		linenum++;
 		if(Verbose)
 			tprintf("%s",intmp);
-		if(cmdparse(Cmds,inbuf,NULL) != 0){
+		if(cmdparse(Cmds,inbuff,NULL) != 0){
 			tprintf("*** file \"%s\", line %d: %s\n",
 				argv[1],linenum,intmp);
 		}
 	}
 	fclose(fp);
-	free(inbuf);
+	free(inbuff);
 	free(intmp);
 	return 0;
 }
@@ -2431,4 +2446,61 @@ void *p;
 #endif
 	return 0;
 }
+
+
+int
+dosleep(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+int32 len = 0;
+
+	if (argc > 1)
+		len = atol(argv[1]);
+	len = (!len) ? 1000 : (len * 1000);
+	mspause(len);
+	return 0;
+}
+
+int
+dopause(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+struct mbuf *bp;
+
+	if (argc == 2)	/* if a param given, use as a minimum delay */
+		dosleep(argc, argv, p);
+
+	tputs (hitEnter);
+	tflush ();
+	recv_mbuf(Curproc->input,&bp,0,NULLCHAR,0);
+	return 0;
+}
+
+
+int
+doecho(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+int k;
+
+	for (k = 1; k < argc; k++)	{
+		if (!strncmp(argv[k], "$(", 2) && argv[k][strlen(argv[k]) - 1] == ')')	{	/* command substitution */
+			argv[k][strlen(argv[k]) - 1] = 0;
+			cmdparse(Cmds,&argv[k][2],NULL);
+		} else	{
+			tputs (argv[k]);
+			tputc (' ');
+		}
+	}
+	tputc ('\n');
+	tflush ();
+	return 0;
+}
+
 

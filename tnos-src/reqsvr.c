@@ -18,11 +18,11 @@
 #include "smtp.h"
 #include "commands.h"
 
-extern int mailuser __ARGS((FILE *data,char *from,char *to,char *origto));
+extern int mailuser __ARGS((FILE *data,const char *from,const char *to,const char *origto));
 extern int groupcommand __ARGS((char *action,char *group,char *user,int local, FILE **out, FILE *in));
 extern char DAEMONSTR[], Version[];
-extern char *skipwhite __ARGS((char *));
-extern char *skipnonwhite __ARGS((char *));
+extern char *skipwhite __ARGS((char const *));
+extern char *skipnonwhite __ARGS((char const *));
 extern char *Mbfwdinfo;
 extern char shortversion[], SysMessage[];
 #ifdef RMAIL
@@ -41,7 +41,9 @@ static char DAEMONSTR[] = "%sREQSVR@%s (Mail Delivery Subsystem)\n";
 int
 rdaemon(data, replyto, from, to, msg, msgtype, mode)
 FILE *data;		/* pointer to rewound data file */
-char *replyto, *from, *to, *msg, msgtype;
+const char *replyto;
+const char *from, *to;
+const char *msg, msgtype;
 int mode;
 {
 time_t t;
@@ -230,7 +232,7 @@ char *thisto;
 int
 rmail (fp, from)
 FILE *fp;
-char *from;
+const char *from;
 {
 char buf[512], subject[256], realfrom[128], *to = NULLCHAR;
 long startat;
@@ -268,9 +270,9 @@ long startat;
 int
 reqsvr (fp, from)
 FILE *fp;
-char *from;
+const char *from;
 {
-char buf[128];
+char buf[128], smallbuf[2];
 char name[128], path[128], realfrom[128];
 char subject[LINELEN], *file, cmd, *cp = path, action = 'I', *ptr, *ptr2;
 int anony = 1, mode = RETR_CMD, found = 0, first = 0;
@@ -422,9 +424,11 @@ denied:					sprintf (buf, "Denied %s", subject);
 					case 'f':	/* inform */
 						if (cmd == 'c' || cmd == 's')	/* subscribe functions */
 							action = 'S';
-						if(attr & FA_DIREC)	/* whole dir */
-							cp = "/";
-						else	{
+						if(attr & FA_DIREC)	{ /* whole dir */
+							smallbuf[0] = '/';
+							smallbuf[1] = 0;
+							cp = smallbuf;
+						} else	{
 							cp = strrchr (file, '/');
 							*cp++ = 0;
 						}

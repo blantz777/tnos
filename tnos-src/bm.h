@@ -37,7 +37,7 @@ extern unsigned Maxlet;		/* max messages */
 #if 0
 extern char *fgets();
 #endif
-extern char *Hdrs[];
+extern const char *Hdrs[];
 extern int MbHolding;
 
 void getlastread __ARGS((struct mbx *m));
@@ -54,7 +54,7 @@ int closenotes __ARGS((struct mbx *m));
 long isnewprivmail __ARGS((struct mbx *m));
 int htype __ARGS((char *s));
 char *getaddress __ARGS((char *string,int cont));
-extern int tkeywait __ARGS((char *prompt,int flush,int linemode));
+extern int tkeywait __ARGS((const char *prompt,int flush,int linemode));
 extern int mykeywait __ARGS((char *prompt,struct mbx *m));
 
 #endif  /* _BM_H */

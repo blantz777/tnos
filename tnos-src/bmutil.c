@@ -39,6 +39,7 @@
 #include "cmdparse.h"
 #include "bm.h"
 #include "mailutil.h"
+#include "color.h"
 
 #ifndef UNIX
 #define		SETVBUF
@@ -65,14 +66,14 @@
 #endif
 
 extern int mbx_data __ARGS((struct mbx *m,struct list *cclist,char *extra, int returnreceipt));
-extern int colorprintf __ARGS((char *escapeflag, char usecolor, unsigned char *str));
 extern int dombroute __ARGS((int argc,char *argv[],void *p));
-extern void statusCtl __ARGS((char *who, char *extension,struct let *info,int entry, int readit));
-extern void updateCtl __ARGS((char *who,struct let *info));
+extern void statusCtl __ARGS((const char *who, const char *extension,struct let *info,int entry, int readit));
+extern void updateCtl __ARGS((const char *who,struct let *info));
 extern int makeBBSbid __ARGS((char *bid, char *line, int ours));
 extern char DFAR *cb_lookname __ARGS((char *));
-extern char *skipwhite __ARGS((char *ptr));
-extern char *skipnonwhite __ARGS((char *ptr));
+extern char *skipwhite __ARGS((char const *ptr));
+extern char *skipnonwhite __ARGS((char const *ptr));
+#ifdef MAILCMDS
 char Badmsg[] = "Invalid Message number %d\n";
 char Nomail[] = "No messages\n";
 static char NoMsgs[] = "No message numbers given\n";
@@ -80,26 +81,33 @@ static char anymore[] = "More(N=no)? ";
 static int readnotes __ARGS((struct mbx *m, int already));
 static long isnewmail __ARGS((struct mbx *m));
 static int initnotes __ARGS((struct mbx *m));
+static void noteheader __ARGS((struct mbx *m,int usebid));
+static void close_notes __ARGS((int a,void *b,void *c));
+static void mfclose __ARGS((struct mbx *m));
+#endif
+
 int lockit __ARGS((struct mbx *m));
 long fsize __ARGS((char *name));
-static void mfclose __ARGS((struct mbx *m));
 extern char *nntp_name_expansion __ARGS((char *name));
 FILE *subdir_open __ARGS((char *name,char *mode));
 void dodeleting __ARGS((struct mbx *m,int msg));
-static void close_notes __ARGS((int a,void *b,void *c));
-static int is_area __ARGS((char *name,char *listfile));
+static int is_area __ARGS((const char *name,const char *listfile));
 int isarea __ARGS((char *name));
-int issysarea __ARGS((char *name));
+int issysarea __ARGS((const char *name));
 void leadingCaps __ARGS((char *str,int others));
 char *mblookname __ARGS((struct mbx *m,char *str));
 void notifynewmail __ARGS((struct mbx *m));
 void backEmUp __ARGS((int len));
 
-FILE *subdir_fopen __ARGS((char *name, char *mode));
+const char hitEnter[] = "Hit enter to continue";
+
+
+FILE *subdir_fopen __ARGS((char *name, const char *mode));
 
 FILE *
 subdir_fopen (name, mode)
-char *name, *mode;
+char *name;
+const char *mode;
 {
 FILE *fp;
 char *cp;
@@ -129,14 +137,17 @@ char *cp;
 
 
 #ifdef MAILBOX
+#ifdef MAILCMDS
 
 static int
 initnotes(m)
 struct mbx *m;
 {
-register struct	let *cmsg;
 char buf[256];
+#ifdef USERLOG
+register struct	let *cmsg;
 int i;
+#endif
 int wasit = 0;
 
 	if (m->mfile != NULLFILE)	{
@@ -226,6 +237,33 @@ struct let *new;
 	return 0;
 }
 
+/* Display the header to a listing */
+static void
+noteheader (m, usebid)
+struct mbx *m;
+int usebid;
+{
+char	*area, *cp;
+
+	area = strdup(m->area);
+	while((cp = strchr(area,'/')) != NULLCHAR)
+		*cp = '.';
+	bbscolorcls (m);
+	tprintf("\nMail area: ");
+	bbscolorchange (m, "09");
+	tprintf (area);
+	bbscolorchange (m, "0B");
+	tprintf ("  %d ", m->nmsgs);
+	bbscolorchange (m, "0F");
+	tprintf ("message%s -  ",m->nmsgs == 1 ? " " : "s ");
+	bbscolorchange (m, "0B");
+	tprintf ("%d ", m->newmsgs);
+	bbscolorchange (m, "0F");
+	tprintf ("new\n\nStat  #        TO         FROM %s SUBJECT\n", (usebid) ? "MESSAGE ID   " : " DATE    SIZE");
+	free(area);
+}
+
+
 /* list headers of a notesfile a message */
 /* Rearranged display - WG7J */
 int
@@ -242,11 +280,15 @@ char smtp_subject[SLINELEN], tstring[LINELEN], type;
 char smtp_to[SLINELEN], smtp_bid[30];
 int start, stop;
 long	size;
+#if 0
 char	*area;
+#endif
 int c,usemore=0,lin;
 #ifdef USERLOG
 long msgid;
 #endif
+int usebid = 0;
+int headerseen = 0;
 
 	m = (struct mbx *) p;
 
@@ -258,9 +300,17 @@ long msgid;
 	}
 
 	if (m->mfile == NULLFILE) {
-		tputs(Nomail);
+		if (!(m->privs & ALL_AREAS))
+			tputs(Nomail);
 		return 0;
 	}
+	if(m->stype == 'B')	{
+		usebid = 1;
+		m->stype = ' ';
+	}
+	if(m->stype == '$')
+		usebid = 1;
+
 	if((m->stype == 'S' || m->stype == '$' || m->stype == '>' || m->stype == '<') && argc == 1) {
 		tputs("Search criterium needed!\n");
 		return 0;
@@ -269,22 +319,9 @@ long msgid;
 	if((lin=m->morerows) != 0)
 		usemore = 1;    /* Display More prompt */
 
-	area = strdup(m->area);
-	while((cp = strchr(area,'/')) != NULLCHAR)
-		*cp = '.';
-	bbscolorcls (m);
-	tprintf("Mail area: ");
-	bbscolorchange (m, "09");
-	tprintf (area);
-	bbscolorchange (m, "0B");
-	tprintf ("  %d ", m->nmsgs);
-	bbscolorchange (m, "0F");
-	tprintf ("message%s -  ",m->nmsgs == 1 ? " " : "s ");
-	bbscolorchange (m, "0B");
-	tprintf ("%d ", m->newmsgs);
-	bbscolorchange (m, "0F");
-	tprintf ("new\n\nStat  #        TO         FROM  DATE    SIZE SUBJECT\n");
-	free(area);
+#if 0
+	noteheader(m, usebid);
+#endif
 
 	stop = m->nmsgs;
 	if(m->stype == 'L') {		/* LL (List Latest) command */
@@ -314,10 +351,12 @@ long msgid;
 	if(stop > m->nmsgs)
 		stop = m->nmsgs;
 	if(start < 1 || start > stop) 	{
-		if((m->stype == ' ') || (m->stype == 'M'))
-			tputs("No new mail.\n");
-		else
-			tputs("Invalid range.\n");
+		if (!(m->privs & ALL_AREAS))	{
+			if((m->stype == ' ') || (m->stype == 'M'))
+				tputs("No new mail.\n");
+			else
+				tputs("Invalid range.\n");
+		}
 		return 0;
 	}
 	for (cmsg = &m->mbox[start]; start <= stop; start++, cmsg++) {
@@ -339,7 +378,9 @@ long msgid;
  * These are thes line added by our smtp server.
  * following the 'AA' is the number that we want ! - WG7J
  */
+#if 0
 		if(start == stop) {
+#endif
 			/*The 'From ' line*/
 			fgets(tstring,sizeof(tstring),m->mfile);
 			size -= strlen(tstring);
@@ -361,7 +402,9 @@ long msgid;
 					m->newlastread = msgid;
 			}
 #endif
+#if 0
 		}
+#endif
 #endif
 
 		while (size > 0 && fgets(tstring,sizeof(tstring),m->mfile) != NULLCHAR) {
@@ -433,6 +476,8 @@ long msgid;
 				lin--;
 				if ((cmsg->status & BM_DELETE) && !(m->privs & SYSOP_CMD))
 					strcpy (smtp_subject, "[DELETED]");
+				if (!(headerseen++ % 50))
+					noteheader(m, usebid);
 				bbscolorchange (m, "07");
 				tprintf("%c%c%c%c%3d ",
 					(start == m->current ? '>' : ' '),
@@ -446,8 +491,25 @@ long msgid;
 				bbscolorchange (m, "0C");
 				tprintf("%8.8s ",smtp_from);
 				bbscolorchange (m, "07");
-				tprintf("%-7.7s ",smtp_date);
-				tprintf("%5ld ",cmsg->size);
+				if (usebid)	{
+					char *tmpbid, *bidptr = smtp_bid;
+					if (*bidptr == '<')
+						bidptr++;
+					if ((tmpbid = strchr(bidptr, '@')) != NULLCHAR)	{
+						if (strstr(tmpbid, ".bbs"))
+							*tmpbid++ = 0;
+						else	{
+							*tmpbid = '_';
+							tmpbid = strchr(tmpbid, '.');
+							*tmpbid = 0;
+						}
+					}
+					strupr(bidptr);
+					tprintf("%-13.13s ",bidptr);
+				} else	{
+					tprintf("%-7.7s ",smtp_date);
+					tprintf("%5ld ",cmsg->size);
+				}
 				bbscolorchange (m, "0E");
 				tprintf("%.34s\n", smtp_subject);
 		}
@@ -648,7 +710,7 @@ void *p;
     }
 
     /* See if x - y format was used and use a for i = x to y loop */
-    if(myargv[2][0] == '-') {
+    if(argc > 2 && myargv[2][0] == '-') {
         start = atoi(myargv[1]);
         end   = atoi(myargv[3]);
         if(start < 0 || start > m->nmsgs || end < 0 || end > m->nmsgs ) {
@@ -896,12 +958,12 @@ struct clparms *cl;
 	m->mboxsize = 0;
 	return 0;
 }
-
+#endif /* MAILCMDS */
 
 /* Returns 1 if name is in the given area file, 0 otherwise */
 static int
 is_area(name, listfile)
-char *name, *listfile;
+const char *name, *listfile;
 {
 char buf[LINELEN], *cp;
 FILE *fp;
@@ -935,11 +997,13 @@ char *name;
 /* Returns 1 if name is a public message Area, 0 otherwise */
 int
 issysarea(name)
-char *name;
+const char *name;
 {
 	return (is_area (name, AreaSlist));
 }
 
+
+#ifdef MAILCMDS
 int
 lockit(m)
 struct mbx *m;
@@ -969,8 +1033,9 @@ int argc;
 char *argv[];
 void *p;
 {
-	struct mbx *m;
-	char buf[10], *newargv[2];
+struct mbx *m;
+char buf[10], *newargv[2], buf2[6];
+
 	m = (struct mbx *) p;
 	if (m->mfile == NULLFILE)
 		return 0;
@@ -985,10 +1050,12 @@ void *p;
 		}
 	}
 	sprintf(buf,"%d",m->current);
-	newargv[0] = "read";
+	strcpy (buf2, "read");
+	newargv[0] = buf2;
 	newargv[1] = buf;
 	return doreadmsg(2,newargv,p);
 }
+#endif
 
 
 
@@ -1036,6 +1103,8 @@ char *str;
 
 
 
+#ifdef MAILCMDS
+
 extern int MbRead;
 
 /* display message on the crt given msg number */
@@ -1075,7 +1144,8 @@ void *p;
     	return (dombroute (argc, argv, p));
 #endif
     if ((m->mfile == NULLFILE) || (m->nmsgs == 0)) {
-		tprintf(Nomail);
+		if (!(m->privs & ALL_AREAS))
+			tprintf(Nomail);
 		return 0;
 	}
     if((lin=m->morerows) != 0)
@@ -1113,8 +1183,9 @@ void *p;
     for(i = 1; i < argc; ++i) {
         msg = atoi(myargv[i]);
 		if( msg < 1 || msg > m->nmsgs) {
-			tprintf(Badmsg,msg);
-            goto iamdone;
+			if (!(m->privs & ALL_AREAS))
+				tprintf(Badmsg,msg);
+			goto iamdone;
 		}
         MbRead++;
 		fseek(m->mfile,m->mbox[msg].start,0);
@@ -1323,7 +1394,7 @@ void *p;
 		mm->tomsgid = mm->date = mm->origbbs = mm->tofrom = NULLCHAR;
 		mm->origto = returnreceipt;
 		mm->subject = subj;
-		mm->realname = "()";
+		mm->realname = strdup("()");
 		rip (subj);	/* strip off <CR> */
 		subj[0] = subj[1] = 'R';
 		subj[2] = ':';
@@ -1344,6 +1415,7 @@ void *p;
 			del_list(cclist);
 			smtptick(NULL);		/* wake up SMTP to send mail */
 			}
+		free(mm->realname);
 		free (mm);
 		free(returnreceipt);
 		}
@@ -1670,6 +1742,7 @@ struct mbx *m;
 }
 
 #endif
+#endif
 
 /* This function returns the length of a file. The proper thing would be
  * to use stat(), but it fails when using DesqView together with Turbo-C
@@ -1691,6 +1764,7 @@ FILE *fp;
 	return cnt;
 }
 
+#ifdef MAILCMDS
 /* close the temporary mail file */
 static void
 mfclose(m)
@@ -1704,6 +1778,7 @@ struct mbx *m;
 	m->stdoutbuf = NULLCHAR;
 #endif
 }
+#endif
 
 
 /* erase a previous prompt via backspaces */
@@ -1726,7 +1801,7 @@ int i;
 /* Print prompt and read one character, telnet version */
 int
 tkeywait(prompt,flush,linemode)
-char *prompt;	/* Optional prompt */
+const char *prompt;	/* Optional prompt */
 int flush;	/* Flush queued input? */
 int linemode;	/* Negotiate line mode? */
 {
@@ -1735,7 +1810,7 @@ int linemode;	/* Negotiate line mode? */
 	if(flush && socklen(Curproc->input,0) != 0)
 		recv_mbuf(Curproc->input,NULL,0,NULLCHAR,0); /* flush */
 	if(prompt == NULLCHAR)
-		prompt = "Hit enter to continue"; 
+		prompt = hitEnter; 
 	tprintf("%s",prompt);
 	/* hack - handle Unix telnet clients correctly */
 	if (linemode)

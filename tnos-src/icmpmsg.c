@@ -5,7 +5,7 @@
 #include "global.h"
 
 /* ICMP message types */
-char *Icmptypes[] = {
+const char *Icmptypes[] = {
 	"Echo Reply",
 	NULLCHAR,
 	NULLCHAR,
@@ -26,7 +26,7 @@ char *Icmptypes[] = {
 };
 
 /* ICMP unreachable messages */
-char DFAR *Unreach[] = {
+const char DFAR *Unreach[] = {
 	"Network",
 	"Host",
 	"Protocol",
@@ -43,13 +43,13 @@ char DFAR *Unreach[] = {
 	"Administratively Prohibited"
 };
 /* ICMP Time exceeded messages */
-char *Exceed[] = {
+const char *Exceed[] = {
 	"Time-to-live",
 	"Fragment reassembly"
 };
 
 /* ICMP redirect messages */
-char *Redirect[] = {
+const char *Redirect[] = {
 	"Network",
 	"Host",
 	"TOS & Network",

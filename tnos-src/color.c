@@ -1,5 +1,7 @@
 #include <stdio.h>
 #include <ctype.h>
+#include "global.h"
+#include "color.h"
 
 #ifndef DEMO
 #undef DEMO
@@ -38,7 +40,7 @@ register struct usock *up;
 }
 #endif
 
-int colorprintf __ARGS((char *escapeflag,char usecolor,unsigned char *str));
+int colorprintf __ARGS((char *escapeflag,char usecolor,const unsigned char *str));
 static int getcolor __ARGS((unsigned char color));
 static int getone __ARGS((FILE *fp));
 static void getkeyword __ARGS((unsigned char *input,FILE *fp));
@@ -46,13 +48,13 @@ void colorcls __ARGS((void));
 static int cmdmatch __ARGS((unsigned char *input));
 static int blinking __ARGS((unsigned char c));
 static int bold __ARGS((unsigned char c));
-int colorchange __ARGS((register char *input, register char *last));
+int colorchange __ARGS((register const char *input, register char *last));
 void colorfile __ARGS((char *filenm,char *last));
 
 int
 colorprintf (escapeflag, usecolor, str)
 char *escapeflag, usecolor;
-unsigned char *str;
+const unsigned char *str;
 {
 unsigned char c;
 int foundone = 0;
@@ -181,7 +183,8 @@ unsigned char c;
 
 int
 colorchange (input, last)
-register char *input, *last;
+register const char *input;
+register char *last;
 {
 int retval = 0, putone = 0, temp, putall = 0;
 

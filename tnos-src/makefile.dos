@@ -1,6 +1,24 @@
 #
-# Makefile for Tampa Network Operating System (TNOS) release 1.10
+# Makefile for Tampa Network Operating System (TNOS)
 #
+
+VERSION = 1
+RELEASE = 1
+LEVEL = 3
+
+# This defines whether this is a beta-test version or not. Make it blank
+# for release level compiles
+BETA = # -DBETA
+
+# This is either 'a' for alpha, 'b' for beta, 'pl' for a interim patch
+# level, or blank for release level compiles
+SUBTYPE = # b
+
+# This should be blank for release level compiles
+SUBLEVEL = # 2
+
+VERS = $(BETA) -DVERSION="$(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)"
+
 
 # Executable command names
 # Borland C compiler
@@ -29,26 +47,33 @@ MKDIR=md
 # extra define for turbo C 2.0 and turbo C++
 TMPNAM=tmpnam
 
+#
+# These flags are the same for all the different compiler sets
+#
+COMMONCFLAGS = -a -d -f- -Ff=127 -w-par -w-aus -w-use -O1 -DMSDOS $(VERS)
+COMMONAFLAGS=-mx -t -DMEMMOD=LARGE
+
+
 # Specific compiler flags - uncomment only ONE set
 #
 # for Borland C++ 3.x
 #for 8086 class
-#CFLAGS= -a -d -f- -Ff=127 -w-ias -w-par -w-aus -w-use -O1 -Z -DMSDOS
-#AFLAGS=-mx -t -DMEMMOD=LARGE
+#CFLAGS= -w-ias -Z $(COMMONCFLAGS)
+#AFLAGS=$(COMMONAFLAGS)
 
 #for 186 and up
-#CFLAGS= -1 -a -d -f- -Ff=127 -w-par -w-aus -w-use -I. -O1 -Z -DMSDOS -DCPU286
-#AFLAGS= -j.186 -mx -t -DMEMMOD=LARGE
+#CFLAGS= -1 -I. -Z -DCPU286 $(COMMONCFLAGS)
+#AFLAGS= -j.186 $(COMMONAFLAGS)
 
 #for 286 and up
-CFLAGS= -2 -a -d -f- -Ff=127 -w-par -w-aus -w-use -O1 -DMSDOS
-AFLAGS= -j.286 -mx -t -DMEMMOD=LARGE
+CFLAGS= -2 $(COMMONCFLAGS)
+AFLAGS= -j.286 $(COMMONAFLAGS)
 
 #for 386/486, BORLAND C++ 3.1
 # Use -Ff=x only if needed to avoid DGROUP link error and then
 # make X only as small as needed - true for all above compile versions
-#CFLAGS= -a -d -f- -Ff=127 -DMSDOS -I. -DCPU386 -3 -O1 -Z -w-par -w-aus -w-use
-#AFLAGS=-mx -t -j.386 -DMEMMOD=LARGE
+#CFLAGS=  -I. -DCPU386 -3 -Z $(COMMONCFLAGS)
+#AFLAGS=-j.386 $(COMMONAFLAGS)
 
 
 MODEL=-ml
@@ -65,16 +90,18 @@ NOSDIR=c:\nos
 Tdebug=
 
 
-all:    ctlcheck.exe buildctl.exe deldep.exe basics
+all:    hardware.h ctlcheck.exe buildctl.exe deldep.exe basics
 	mkvers $(NOSDIR)
 	$(PACK) $(NOS).exe
 
-doeverything: clean dep all install
+doeverything: initial most
+
+most: realclean dep all install
 
 basics: mkvers.exe $(NOS).exe
 
 mkvers.exe: mkvers.c version.c config.h
-	$(CC) mkvers.c
+	$(CC) $(VERS) mkvers.c
 
 ctlcheck.exe: ctlcheck.c
 
@@ -186,7 +213,7 @@ makelist.exe:	makelist.obj getopt.obj
 	$(CC) $(MODEL) makelist.obj getopt.obj
 
 tnos.exe: $(REQUIRED) $(LIBS)
-    $(CC) -c $(MODEL) $(CFLAGS) version.c
+    $(CC) -c $(MODEL) $(CFLAGS) $(VERS) version.c
     $(CC) $(MODEL) -ls -M -f- $(Tdebug) -e$(NOS) $(REQUIRED) *.lib
 
 link: main.obj
@@ -199,6 +226,9 @@ xref.out: main.obj config.obj version.obj session.obj tnos.obj clients.lib serve
 clean:
 	$(RM) *.obj
 	$(RM) *.lib
+
+
+realclean: clean
 	$(RM) hardware.h
 	$(RM) depend
 	touch depend
@@ -264,7 +294,7 @@ xspawn.lib: $(XSPAWN) xspawn.tl
 depend dep: hardware.h mkdep.exe
 	mkdep *.c *.cpp >depend
 
-install:
+initial:
 	$(MKDIR) $(NOSDIR)
 	$(MKDIR) $(NOSDIR)\spool
 	$(MKDIR) $(NOSDIR)\public
@@ -278,10 +308,20 @@ install:
 	$(MKDIR) $(NOSDIR)\spool\news
 	$(MKDIR) $(NOSDIR)\spool\signatur
 	$(MKDIR) $(NOSDIR)\spool\cmds
+
+install:
 	copy $(NOS).exe $(NOSDIR)
 	copy ctlcheck.exe $(NOSDIR)
 	copy buildctl.exe $(NOSDIR)
 
+
+touch:
+	@touch *.o
+	@touch *.a
+	@touch ctlcheck.exe buildctl.exe deldep.exe mkvers.exe mkdep.exe
+
+vertest:
+	@echo VERSION = $(VERS)
 
 
 zip:    nul

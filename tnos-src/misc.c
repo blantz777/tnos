@@ -9,11 +9,12 @@
 #include "commands.h"
 
 int htob __ARGS((char c));
+const char *tcp_port_name __ARGS((int portnum));
 
 char Whitespace[] = " \t\r\n";
 
 struct port_table {
-  char *name;
+  const char *name;
   int port;
 };
 
@@ -75,7 +76,7 @@ size_t n;
     return p;
 }
 
-char *
+const char *
 tcp_port_name (int portnum)
 {
 struct port_table *port = tcp_port_table;
@@ -90,9 +91,9 @@ static char buf[11];
 }
 
 /* Select from an array of strings, or return ascii number if out of range */
-char *
+const char *
 smsg(msgs,nmsgs,n)
-char *msgs[];
+const char *msgs[];
 unsigned nmsgs,n;
 {
 	static char buf[16];
@@ -106,7 +107,7 @@ unsigned nmsgs,n;
 /* Convert hex-ascii to integer */
 int
 htoi(s)
-char *s;
+const char *s;
 {
 	int i = 0;
 	char c;

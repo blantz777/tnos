@@ -10,7 +10,7 @@
 
 int Net_error;
 
-extern char *tcp_port_name (int portnum);
+extern const char *tcp_port_name (int portnum);
 
 
 /* Convert Internet address in ascii dotted-decimal format (44.0.0.1) to
@@ -18,7 +18,7 @@ extern char *tcp_port_name (int portnum);
  */
 int32
 aton(s)
-register char *s;
+register const char *s;
 {
 	int32 n;
 
@@ -114,7 +114,7 @@ struct socket *s;
 	char port[11];
 
 #if 1
-	char *ptr;
+	const char *ptr;
 
 	ptr = tcp_port_name (s->port);
 	if (!strcmp (ptr, "0") && s->port)

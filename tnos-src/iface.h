@@ -29,14 +29,14 @@ struct iface;			/* forward declaration for gcc */
 #endif
 
 struct iftype {
-	char *name;		/* Name of encapsulation technique */
+	const char *name;	/* Name of encapsulation technique */
     int (*send) __ARGS((struct mbuf *,struct iface *,int32,int,int,int,int));
 				/* Routine to send an IP datagram */
-	int (*output) __ARGS((struct iface *,char *,char *,int16,struct mbuf *));
+	int (*output) __ARGS((struct iface *,const char *,char *,int16,struct mbuf *));
 				/* Routine to send link packet */
 	char *(*format) __ARGS((char *,char *));
 				/* Function that formats addresses */
-	int (*scan) __ARGS((char *,char *));
+	int (*scan) __ARGS((char *,const char *));
 				/* Reverse of format */
 	int type;		/* Type field for network process */
 	int hwalen;		/* Length of hardware address, if any */
@@ -48,7 +48,7 @@ extern struct iftype Iftypes[];
 /* Interface control structure */
 struct iface {
 	struct iface *next;	/* Linked list pointer */
-	char *name;		/* Ascii string with interface name */
+	const char *name;	/* Ascii string with interface name */
     char *descr;    /* Description of interface */
 
 	int32 addr;		/* IP address */
@@ -116,7 +116,7 @@ struct iface {
 			/* Encapsulate an IP datagram */
 	int (*send) __ARGS((struct mbuf *,struct iface *,int32,int,int,int,int));
 			/* Encapsulate any link packet */
-	int (*output) __ARGS((struct iface *,char *,char *,int16,struct mbuf *));
+	int (*output) __ARGS((struct iface *,const char *,char *,int16,struct mbuf *));
 			/* Send raw packet */
 	int (*raw)		__ARGS((struct iface *,struct mbuf *));
 			/* Display status */
@@ -147,11 +147,11 @@ extern char Noipaddr[];
 extern struct mbuf *Hopper;
 
 /* In iface.c: */
-struct iface *if_lookup __ARGS((char *name));
+struct iface *if_lookup __ARGS((const char *name));
 struct iface *ismyaddr __ARGS((int32 addr));
 int if_detach __ARGS((struct iface *ifp));
-int setencap __ARGS((struct iface *ifp,char *mode));
-char *if_name __ARGS((struct iface *ifp,char *comment));
+int setencap __ARGS((struct iface *ifp,const char *mode));
+char *if_name __ARGS((struct iface *ifp,const char *comment));
 int bitbucket __ARGS((struct iface *ifp,struct mbuf *bp));
 int dosetflag __ARGS((int argc,char *argv[],void *p,int flagtoset, int AX25only));
 

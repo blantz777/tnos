@@ -11,199 +11,207 @@
 
 #if defined(MSDOS) || defined(TNOS_68K)
 #ifdef MSDOS
-char System[] = "MSDOS";
+const char System[] = "MSDOS";
 #else
-char System[] = "OSK";
+const char System[] = "OSK";
 #endif
-char *Startup	= "/autoexec.nos";		/* Initialization file */
-char *Userfile	= "/ftpusers";			/* Authorized FTP users and passwords */
-char *Hostfile	= "/net.rc";			/* hosts and passwords */
-char *Maillog	= "/spool/mail.log";		/* mail log */
-char *Mailspool	= "/spool/mail";		/* Incoming mail */
-char *Mailqdir	= "/spool/mqueue";		/* Outgoing mail spool */
-char *Mailqueue	= "/spool/mqueue/*.wrk";	/* Outgoing mail work files */
-char *Routeqdir	= "/spool/rqueue";		/* queue for router */
-char *Alias	= "/alias";			/* the alias file */
-char *Group	= "/groups";			/* the group file */
-char *Dfile	= "/domain.txt";		/* Domain cache */
-char *Fdir	= "/finger";			/* Finger info directory */
-char *Fdbase	= "/finger/dbase.dat";		/* Finger database */
-char *Quotes	= "/spool/quotes";		/* List of quotes of the day */
+const char *Startup	= "/autoexec.nos";		/* Initialization file */
+const char *Userfile	= "/ftpusers";			/* Authorized FTP users and passwords */
+const char *Hostfile	= "/net.rc";			/* hosts and passwords */
+const char *Maillog	= "/spool/mail.log";		/* mail log */
+const char *Mailspool	= "/spool/mail";		/* Incoming mail */
+const char *Mailqdir	= "/spool/mqueue";		/* Outgoing mail spool */
+const char *Mailqueue	= "/spool/mqueue/*.wrk";	/* Outgoing mail work files */
+const char *Routeqdir	= "/spool/rqueue";		/* queue for router */
+const char *Alias	= "/alias";			/* the alias file */
+const char *Group	= "/groups";			/* the group file */
+const char *Dfile	= "/domain.txt";		/* Domain cache */
+const char *Fdir	= "/finger";			/* Finger info directory */
+const char *Fdbase	= "/finger/dbase.dat";		/* Finger database */
+const char *Quotes	= "/spool/quotes";		/* List of quotes of the day */
 #ifdef TUTOR
-char *Tutor     = "/spool/tutor";		/* Tutorial Server directory */
-char *Info      = "/spool/info";		/* Information Center directory */
-char *News      = "/spool/news";		/* News Center directory */
-char *UserCmds	= "/spool/cmds";		/* BBS CMD directory */
-char *UCmdsHelp	= "/spool/help/usercmds.hlp";	/* BBS CMD help file */
+const char *Tutor     = "/spool/tutor";		/* Tutorial Server directory */
+const char *Info      = "/spool/info";		/* Information Center directory */
+const char *News      = "/spool/news";		/* News Center directory */
+const char *UserCmds	= "/spool/cmds";		/* BBS CMD directory */
+const char *UCmdsHelp	= "/spool/help/usercmds.hlp";	/* BBS CMD help file */
 #endif
-char *Spool	= "/spool";			/* Spool directory */
-char *Arealist	= "/spool/areas";		/* List of message areas */
-char *AreaSlist	= "/spool/areas.sys";		/* List of message areas for sysops */
-char *AreaData  = "/spool/help/areas.hlp";	/* Descriptions of message areas */
-char *Rewritefile = "/spool/rewrite";       /* Address rewrite file */
+const char *Spool	= "/spool";			/* Spool directory */
+const char *Arealist	= "/spool/areas";		/* List of message areas */
+const char *AreaSlist	= "/spool/areas.sys";		/* List of message areas for sysops */
+const char *AreaData  = "/spool/help/areas.hlp";	/* Descriptions of message areas */
+const char *Rewritefile = "/spool/rewrite";       /* Address rewrite file */
 #ifdef MAILBOX
-char *Signature = "/spool/signatur";        /* Mail signature file directory */
-char *Historyfile = "/spool/history";       /* Message ID history file */
-char *Helpdir   = "/spool/help";        /* Mailbox help file directory */
+const char *Signature = "/spool/signatur";        /* Mail signature file directory */
+const char *Historyfile = "/spool/history";       /* Message ID history file */
+const char *Helpdir   = "/spool/help";        /* Mailbox help file directory */
 #ifdef USERLOG
-char *UDefaults = "/spool/users.dat";       /* User preference file */
-char *UDefbak = "/spool/users.bak";
+const char *UDefaults = "/spool/users.dat";       /* User preference file */
+const char *UDefbak = "/spool/users.bak";
 #endif
 #endif /* MAILBOX */
 #if (defined(POP) || defined(POP2CLIENT) || defined(POP2SERVER) || defined(POP3CLIENT) || defined(POP3SERVER))
-char *Popusers  = "/popusers";          /* POP user and password file */
+const char *Popusers  = "/popusers";          /* POP user and password file */
 #endif
 #if (defined(NNTP) || defined(NNTPS))
-char *Newsdir   = "/spool/nnews";        /* News messages and NNTP data */
+const char *Newsdir   = "/spool/nnews";        /* News messages and NNTP data */
 #endif
 #ifdef MBFWD
-char *Forwardfile = "/spool/forward.bbs";   /* Mail forwarding file */
+const char *Forwardfile = "/spool/forward.bbs";   /* Mail forwarding file */
 #endif
 #ifdef NETROM
-char *Netromfile = "/netrom.sav";       /* Netrom node save file */
+const char *Netromfile = "/netrom.sav";       /* Netrom node save file */
 #endif
-char *Onexit = "/onexit.nos";           /* Commands to be executed on exiting */
+const char *Onexit = "/onexit.nos";           /* Commands to be executed on exiting */
 #ifdef EXPIRY
-char *Expirefile = "/spool/expire.dat"; /* Message expiration control file */
+const char *Expirefile = "/spool/expire.dat"; /* Message expiration control file */
 #endif
-char *FTPHelp = "/spool/help/ftp.hlp";		/* FTP Help file */
-char *Ftpmotd = "/spool/ftpmotd";		/* FTP message of the day */
-char *EditorHelp = "/spool/help/editor.hlp";	/* Mini-Editor Help file */
-char *MOTDfile = "/spool/motd";			/* Mailbox MOTD file */
-char *MOTDsysfile = "/spool/motd.sys";		/* Mailbox MOTD file for SYSOPs */
-char *NEWUSERfile = "/spool/newuser";		/* New Mbox User file */
-char *WhitePagesBBS = "/spool/wpagebbs";	/* White Pages bbs log file */
-char *WhitePages = "/spool/wpages";		/* White Pages user log file */
+const char *FTPHelp = "/spool/help/ftp.hlp";		/* FTP Help file */
+const char *Ftpmotd = "/spool/ftpmotd";		/* FTP message of the day */
+const char *EditorHelp = "/spool/help/editor.hlp";	/* Mini-Editor Help file */
+const char *MOTDfile = "/spool/motd";			/* Mailbox MOTD file */
+const char *MOTDsysfile = "/spool/motd.sys";		/* Mailbox MOTD file for SYSOPs */
+const char *NEWUSERfile = "/spool/newuser";		/* New Mbox User file */
+const char *WhitePagesBBS = "/spool/wpagebbs";	/* White Pages bbs log file */
+const char *WhitePages = "/spool/wpages";		/* White Pages user log file */
 #ifdef  CONVERS
-char *ConfInfo	= "/spool/confinfo";		/* Conferenge bridge user info */
-char *ConfHlp = "/spool/help/confmode.hlp";
-char *NetControlHlp = "/spool/help/netcntrl.hlp";
+const char *ConfInfo	= "/spool/confinfo";		/* Conferenge bridge user info */
+const char *ConfHlp = "/spool/help/confmode.hlp";
+const char *NetControlHlp = "/spool/help/netcntrl.hlp";
 #endif
 #ifdef	NNTPS
-char *Active	= "/spool/nnews/active";		/* */
-char *Pointer	= "/spool/nnews/pointer";	/* */
-char *NInfo	= "/spool/nnews/info";		/* */
-char *Nhelp	= "/spool/nnews/help";		/* */
-char *History	= "/spool/nnews/history";	/* */
-char *Forward	= "/spool/nnews/forward";	/* */
-char *Poll	= "/spool/nnews/poll";		/* */
+const char *Active	= "/spool/nnews/active";		/* */
+const char *Pointer	= "/spool/nnews/pointer";	/* */
+const char *NInfo	= "/spool/nnews/info";		/* */
+const char *Nhelp	= "/spool/nnews/help";		/* */
+const char *History	= "/spool/nnews/history";	/* */
+const char *Forward	= "/spool/nnews/forward";	/* */
+const char *Poll	= "/spool/nnews/poll";		/* */
 #endif
-char *MBOXHelp	= "/spool/help/mbox.hlp";	/* MBOX Help file */
-char *CommandHelp = "/spool/help/command.hlp";	/* Command Session Help file */
-char *VersionFile = "/spool/help/version.hlp";  /* Command Session version file */
+const char *MBOXHelp	= "/spool/help/mbox.hlp";	/* MBOX Help file */
+const char *CommandHelp = "/spool/help/command.hlp";	/* Command Session Help file */
+const char *VersionFile = "/spool/help/version.hlp";  /* Command Session version file */
 #ifndef TNOS_68K
-char Eol[]	= "\r\n";
+const char Eol[]	= "\r\n";
 #else
-char Eol[]	= "\n";
+const char Eol[]	= "\n";
 #endif
 #ifdef GPS
-char *GPSfile = "/GPSfile";	/* All heard GPS position data */
+const char *GPSfile = "/GPSfile";	/* All heard GPS position data */
 #endif
-char *ANSIArea = "/spool/menus/areas.bbs";	/* ANSI areas file */
-char *ANSILogin = "/spool/menus/login.bbs";	/* ANSI login file */
-char *SMILEYFile = "/spool/help/smileys.txt";	/* conf smiley file */
-char *ConfNews = "/spool/help/confnews.txt";	/* conference bridge news file */
+const char *ANSIArea = "/spool/menus/areas.bbs";	/* ANSI areas file */
+const char *ANSILogin = "/spool/menus/login.bbs";	/* ANSI login file */
+const char *SMILEYFile = "/spool/help/smileys.txt";	/* conf smiley file */
+const char *ConfNews = "/spool/help/confnews.txt";	/* conference bridge news file */
 #ifdef DELEGATE
-char *DelegateFile = "/spool/mail/delegate";	/* delegation data file */
+const char *DelegateFile = "/spool/mail/delegate";	/* delegation data file */
 #endif
 #ifdef MAILFILTER
-char *FilterFile = "/spool/mbfilter.dat";	/* Mail filter data file */
+const char *FilterFile = "/spool/mbfilter.dat";	/* Mail filter data file */
 #endif
 #ifdef ASKHOME
-char *AskhomeFile = "/spool/askhome.dat";	/* Askhome prompt */
+const char *AskhomeFile = "/spool/askhome.dat";	/* Askhome prompt */
 #endif
-char *PublicDir = "/public";			/* Public directory */
+#ifdef HOLDMODS
+const char *UserHoldFile = "/spool/userhold.dat";	/* file w/user name to hold mail from */
+const char *WordHoldFile = "/spool/wordhold.dat";	/* file w/words to hold mail if found in */
+#endif
+const char *PublicDir = "/public";			/* Public directory */
 #define	SEPARATOR	"/"
 #define ROOTDIR "/"
 #endif
 
 #ifdef	UNIX
-char System[] = "UNIX";
-char *Startup	= "./autoexec.nos";		/* Initialization file */
-char *Config	= "./config.nos";		/* Device configuration list */
-char *Hostfile	= "./net.rc";			/* hosts and passwords */
-char *Userfile	= "./ftpusers";
-char *Mailspool	= "./spool/mail";
-char *Maillog	= "./spool/mail.log";		/* mail log */
-char *Mailqdir	= "./spool/mqueue";
-char *Mailqueue	= "./spool/mqueue/*.wrk";
-char *Routeqdir	= "./spool/rqueue";		/* queue for router */
-char *Alias	= "./alias";			/* the alias file */
-char *Group	= "./group";			/* the group file */
-char *Dfile	= "./domain.txt";		/* Domain cache */
-char *Fdir	= "./finger";			/* Finger info directory */
-char *Fdbase 	= "./finger/dbase.dat";		/* Finger database */
-char *Quotes	= "./spool/quotes";		/* List of quotes of the day */
+const char System[] = "UNIX";
+const char *Startup	= "./autoexec.nos";		/* Initialization file */
+const char *Config	= "./config.nos";		/* Device configuration list */
+const char *Hostfile	= "./net.rc";			/* hosts and passwords */
+const char *Userfile	= "./ftpusers";
+const char *Mailspool	= "./spool/mail";
+const char *Maillog	= "./spool/mail.log";		/* mail log */
+const char *Mailqdir	= "./spool/mqueue";
+const char *Mailqueue	= "./spool/mqueue/*.wrk";
+const char *Routeqdir	= "./spool/rqueue";		/* queue for router */
+const char *Alias	= "./alias";			/* the alias file */
+const char *Group	= "./group";			/* the group file */
+const char *Dfile	= "./domain.txt";		/* Domain cache */
+const char *Fdir	= "./finger";			/* Finger info directory */
+const char *Fdbase 	= "./finger/dbase.dat";		/* Finger database */
+const char *Quotes	= "./spool/quotes";		/* List of quotes of the day */
 #ifdef TUTOR
-char *Tutor     = "./spool/tutor";		/* Tutorial Server directory */
-char *Info      = "./spool/info";		/* Information Center directory */
-char *News      = "./spool/news";		/* News Center directory */
-char *UserCmds	= "./spool/cmds";		/* BBS CMD directory */
-char *UCmdsHelp	= "./spool/help/usercmds.hlp";	/* BBS CMD help file */
+const char *Tutor     = "./spool/tutor";		/* Tutorial Server directory */
+const char *Info      = "./spool/info";		/* Information Center directory */
+const char *News      = "./spool/news";		/* News Center directory */
+const char *UserCmds	= "./spool/cmds";		/* BBS CMD directory */
+const char *UCmdsHelp	= "./spool/help/usercmds.hlp";	/* BBS CMD help file */
 #endif
-char *Spool	= "./spool";			/* Spool directory */
-char *Arealist	= "./spool/areas";		/* List of message areas */
-char *AreaSlist	= "./spool/areas.sys";		/* List of message areas for sysops */
-char *AreaData  = "./spool/help/areas.hlp";	/* Descriptions of message areas */
-char *Helpdir	= "./spool/help";		/* Mailbox help file directory */
-char *Rewritefile = "./spool/rewrite";		/* Address rewrite file */
-char *Signature	= "./spool/signatur";		/* Mail signature file directory */
-char *Popusers	= "./popusers";			/* POP user and password file */
-char *Newsdir	= "./spool/nnews";		/* News messages and NNTP data */
-char *Forwardfile = "./spool/forward.bbs";	/* Mail forwarding file */
-char *Historyfile = "./spool/history";		/* Message ID history file */
-char *Netromfile = "./netrom.sav";		/* Netrom node save file */
-char *UDefaults = "./spool/users.dat";		/* User preference file */
-char *UDefbak = "./spool/users.bak";
-char *Onexit = "./onexit.nos";           	/* Commands to be executed on exiting */
-char *Expirefile = "./spool/expire.dat";	/* Message expiration control file */
-char *EditorHelp = "./spool/help/editor.hlp";		/* Mini-Editor Help file */
-char *FTPHelp = "./spool/help/ftp.hlp";		/* FTP Help file */
-char *Ftpmotd = "./spool/ftpmotd";		/* FTP message of the day */
-char *MOTDfile = "./spool/motd";		/* Mailbox MOTD file */
-char *MOTDsysfile = "./spool/motd.sys";		/* Mailbox MOTD file for SYSOPs */
-char *NEWUSERfile = "./spool/newuser";		/* New Mbox User file */
-char *WhitePagesBBS = "./spool/wpagebbs";	/* White Pages BBS log file */
-char *WhitePages = "./spool/wpages";		/* White Pages user log file */
+const char *Spool	= "./spool";			/* Spool directory */
+const char *Arealist	= "./spool/areas";		/* List of message areas */
+const char *AreaSlist	= "./spool/areas.sys";		/* List of message areas for sysops */
+const char *AreaData  = "./spool/help/areas.hlp";	/* Descriptions of message areas */
+const char *Helpdir	= "./spool/help";		/* Mailbox help file directory */
+const char *Rewritefile = "./spool/rewrite";		/* Address rewrite file */
+const char *Signature	= "./spool/signatur";		/* Mail signature file directory */
+const char *Popusers	= "./popusers";			/* POP user and password file */
+const char *Newsdir	= "./spool/nnews";		/* News messages and NNTP data */
+const char *Forwardfile = "./spool/forward.bbs";	/* Mail forwarding file */
+const char *Historyfile = "./spool/history";		/* Message ID history file */
+const char *Netromfile = "./netrom.sav";		/* Netrom node save file */
+const char *UDefaults = "./spool/users.dat";		/* User preference file */
+const char *UDefbak = "./spool/users.bak";
+const char *Onexit = "./onexit.nos";           	/* Commands to be executed on exiting */
+const char *Expirefile = "./spool/expire.dat";	/* Message expiration control file */
+const char *EditorHelp = "./spool/help/editor.hlp";		/* Mini-Editor Help file */
+const char *FTPHelp = "./spool/help/ftp.hlp";		/* FTP Help file */
+const char *Ftpmotd = "./spool/ftpmotd";		/* FTP message of the day */
+const char *MOTDfile = "./spool/motd";		/* Mailbox MOTD file */
+const char *MOTDsysfile = "./spool/motd.sys";		/* Mailbox MOTD file for SYSOPs */
+const char *NEWUSERfile = "./spool/newuser";		/* New Mbox User file */
+const char *WhitePagesBBS = "./spool/wpagebbs";	/* White Pages BBS log file */
+const char *WhitePages = "./spool/wpages";		/* White Pages user log file */
 #ifdef  CONVERS
-char *ConfInfo	= "./spool/confinfo";		/* Conferenge bridge config */
-char *ConfHlp = "./spool/help/confmode.hlp";
-char *NetControlHlp = "./spool/help/netcntrl.hlp";
+const char *ConfInfo	= "./spool/confinfo";		/* Conferenge bridge config */
+const char *ConfHlp = "./spool/help/confmode.hlp";
+const char *NetControlHlp = "./spool/help/netcntrl.hlp";
 #endif
 #ifdef	NNTPS
-char *Active	= "./spool/nnews/active";		/* */
-char *Pointer	= "./spool/nnews/pointer";	/* */
-char *NInfo	= "./spool/nnews/info";		/* */
-char *Nhelp	= "./spool/nnews/help";		/* */
-char *History	= "./spool/nnews/history";	/* */
-char *Forward	= "./spool/nnews/forward";	/* */
-char *Poll	= "./spool/nnews/poll";		/* */
+const char *Active	= "./spool/nnews/active";		/* */
+const char *Pointer	= "./spool/nnews/pointer";	/* */
+const char *NInfo	= "./spool/nnews/info";		/* */
+const char *Nhelp	= "./spool/nnews/help";		/* */
+const char *History	= "./spool/nnews/history";	/* */
+const char *Forward	= "./spool/nnews/forward";	/* */
+const char *Poll	= "./spool/nnews/poll";		/* */
 #endif
-char *MBOXHelp	= "./spool/help/mbox.hlp";	/* MBOX Help file */
-char *CommandHelp = "./spool/help/command.hlp";	/* Command Session Help file */
-char *VersionFile = "./spool/help/version.hlp";  /* Command Session version file */
-char Eol[]	= "\n";
+const char *MBOXHelp	= "./spool/help/mbox.hlp";	/* MBOX Help file */
+const char *CommandHelp = "./spool/help/command.hlp";	/* Command Session Help file */
+const char *VersionFile = "./spool/help/version.hlp";  /* Command Session version file */
+const char Eol[]	= "\n";
 #ifdef GPS
-char *GPSfile = "/GPSfile";	/* All heard GPS position data */
+const char *GPSfile = "/GPSfile";	/* All heard GPS position data */
 #endif
-char *ANSIArea = "./spool/menus/areas.bbs";	/* ANSI areas file */
-char *ANSILogin = "./spool/menus/login.bbs";	/* ANSI login file */
-char *SMILEYFile = "./spool/help/smileys.txt";	/* conf smiley file */
-char *ConfNews = "./spool/help/confnews.txt";	/* conference bridge news file */
+const char *ANSIArea = "./spool/menus/areas.bbs";	/* ANSI areas file */
+const char *ANSILogin = "./spool/menus/login.bbs";	/* ANSI login file */
+const char *SMILEYFile = "./spool/help/smileys.txt";	/* conf smiley file */
+const char *ConfNews = "./spool/help/confnews.txt";	/* conference bridge news file */
 #ifdef DELEGATE
-char *DelegateFile = "./spool/mail/delegate";	/* delegation data file */
+const char *DelegateFile = "./spool/mail/delegate";	/* delegation data file */
 #endif
 #ifdef MAILFILTER
-char *FilterFile = "./spool/mbfilter.dat";	/* Mail filter data file */
+const char *FilterFile = "./spool/mbfilter.dat";	/* Mail filter data file */
 #endif
 #ifdef ASKHOME
-char *AskhomeFile = "./spool/askhome.dat";	/* Askhome prompt */
+const char *AskhomeFile = "./spool/askhome.dat";	/* Askhome prompt */
 #endif
-char *PublicDir = "./public";			/* Public directory */
+#ifdef HOLDMODS
+const char *UserHoldFile = "./spool/userhold.dat";	/* file w/user name to hold mail from */
+const char *WordHoldFile = "./spool/wordhold.dat";	/* file w/words to hold mail if found in */
+#endif
+const char *PublicDir = "./public";			/* Public directory */
 #define	SEPARATOR	"/"
 #define ROOTDIR "."
-char *Command_sessmgr = "";
-char *Trace_sessmgr = "";
+const char *Command_sessmgr = "";
+const char *Trace_sessmgr = "";
 #endif
 
 #ifdef	AMIGA
@@ -334,17 +342,17 @@ char Eol[]	= "\r";
 #define	SEPARATOR	":"
 #endif
 
-static char *rootdir = ROOTDIR;
+static const char *rootdir = ROOTDIR;
 static int Assigned;
 int Initroot;
 extern char *firstMsg;
 extern char Whitespace[];
 
-extern char *skipwhite __ARGS((char *));
+extern char *skipwhite __ARGS((char const *));
 extern int readhex __ARGS((char *out, char *in,int size));
 void usercvt __ARGS((void));
 void setname __ARGS((char *name, char *file));
-void assign_filenames __ARGS((char *config,int verbose));
+void assign_filenames __ARGS((const char *config,int verbose));
 void undosify __ARGS((char *s));
 char *getsecurity __ARGS((char *name, int32 *perms));
 
@@ -386,7 +394,9 @@ char *root;
 	UCmdsHelp = rootdircat(UCmdsHelp);
 #endif
 	Spool = rootdircat(Spool);
+#ifdef MAILCMDS
 	Arealist = rootdircat(Arealist);
+#endif
 	AreaSlist = rootdircat(AreaSlist);
 	AreaData = rootdircat(AreaData);
 	Rewritefile = rootdircat(Rewritefile);
@@ -456,6 +466,10 @@ char *root;
 #ifdef ASKHOME
 	AskhomeFile = rootdircat(AskhomeFile);
 #endif
+#ifdef HOLDMODS
+	UserHoldFile = rootdircat(UserHoldFile);
+	WordHoldFile = rootdircat(WordHoldFile);
+#endif
 	PublicDir = rootdircat(PublicDir);
 	
     Initroot = 1;
@@ -464,14 +478,14 @@ char *root;
 /* Concatenate root, separator and arg strings into a malloc'ed output
  * buffer, then remove repeated occurrences of the separator char
  */
-char *
+const char *
 rootdircat(filename)
-char *filename;
+const char *filename;
 {
-	char *out = filename;
+	char *out;
 
 	if(strlen(rootdir) > 0){
-		char *separator = SEPARATOR;
+		const char *separator = SEPARATOR;
 		out = mallocw(strlen(rootdir)
 			+ strlen(separator)
 			+ strlen(filename) +1);
@@ -489,8 +503,9 @@ char *filename;
 			}
 			*p1 = '\0';
 		}
+		filename = out;
 	}
-	return out;
+	return filename;
 }
 
 /* Read through FTPUSERS looking for user record
@@ -499,7 +514,7 @@ char *filename;
  */
 char *
 userlookup(username,password,directory,permission,ip_address)
-char *username;
+const char *username;
 char **password;
 char **directory;
 long   *permission;
@@ -635,7 +650,7 @@ int32 *ip_address;
  */
 long
 userlogin(name,pass,path,len,pwdignore)
-char *name;
+const char *name;
 char *pass;
 char **path;
 int len;			/* Length of buffer pointed at by *path */
@@ -711,7 +726,7 @@ int *pwdignore;
 
 /* MD5 hash plaintext passwords in a file */
 static void
-usercvtfile(char *file)
+usercvtfile(const char *file, int recursing)
 {
 	FILE *fp,*fptmp;
 	char *buf, *cp;
@@ -724,7 +739,7 @@ usercvtfile(char *file)
 	if((fp = fopen(file,READ_TEXT)) == NULLFILE)
 		return;		/* file doesn't exist */
 
-	tprintf ("Encoding passwords in %s\n", file);
+	tprintf ("%sEncoding passwords in %s\n", (recursing) ? "" : "\n", file);
 	buf = mallocw(BUFSIZ);
 	while(fgets(buf,BUFSIZ,fp) != NULLCHAR){
 		rip(buf);
@@ -734,7 +749,7 @@ usercvtfile(char *file)
 
 		if (!strnicmp (buf, "#include", 8))	{
 			cp = skipwhite(&buf[8]);
-			usercvtfile (cp);
+			usercvtfile (cp, 1);
 			continue;
 		}
 		if(*buf == '#')
@@ -816,11 +831,12 @@ usercvtfile(char *file)
 void
 usercvt()
 {
-	usercvtfile (Userfile);
+	usercvtfile (Userfile, 0);
 }
 
 
-static char * DFAR Files[] = {
+
+static const char * DFAR Files[] = {
 	"Startup", "Userfile", "Hostfile", "Maillog", "Mailspool", "Mailqdir",
 	"Mailqueue", "Routeqdir", "Alias", "Group", "Dfile", "Fdir", "Fdbase",
 	"Quotes", "Tutor", "Info", "News", "Spool", "Arealist", "AreaSlist",
@@ -833,14 +849,15 @@ static char * DFAR Files[] = {
 	"MBOXHelp", "CommandHelp", "GPSfile", "ANSIArea", "ANSILogin",
 	"SMILEYFile", "ConfNews", "VersionFile", "Command", "Trace",
 	"DelegateFile", "UserCmds", "UCmdsHelp", "FilterFile",
-	"PublicDir", "AskhomeFile", "AreaData", NULLCHAR
+	"PublicDir", "AskhomeFile", "AreaData", "UserHoldFile",
+	"WordHoldFile", NULLCHAR
 };
 
 
 void setname(name, file)
 char *name, *file;
 {
-char **this = NULLCHARP;
+const char **this = (const char **)0;
 int k;
 
 	for (k = 0; Files[k] != NULLCHAR; k++)	{
@@ -949,20 +966,22 @@ int k;
 		case 65:	this = &AskhomeFile;	break;
 #endif
 		case 66:	this = &AreaData;	break;
+#ifdef HOLDMODS
+		case 67:	this = &UserHoldFile;	break;
+		case 68:	this = &WordHoldFile;	break;
+#endif
 	}
-	if (this != NULLCHARP)	{
+	if (this != (const char **)0)	{
 		if(Initroot)
 			free (*this);
 		*this = strdup(file);
 	}
 }
 
-extern char *skipwhite __ARGS((char *));
-
 
 void
 assign_filenames(config, verbose)
-char *config;
+const char *config;
 int verbose;
 {
     FILE *fp;
@@ -971,10 +990,11 @@ int verbose;
 #define BUFLEN 128
     char buf[BUFLEN+1];
 
-    undosify(config);
-    if((fp = fopen(config,"r")) == NULL) {
+    strcpy(buf, config);
+    undosify(buf);
+    if((fp = fopen(buf,"r")) == NULL) {
 	if (verbose)	{
-	        sprintf(buf, "Cannot open '%s'\n",config);
+	        sprintf(buf, "Cannot open '%s'\n",buf);
         	firstMsg = strdup (buf);
         }
         return;

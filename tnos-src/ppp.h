@@ -55,7 +55,7 @@ struct ppp_hdr {
 /* In ppp.c: */
 int ppp_send __ARGS((struct mbuf *data,struct iface *iface,int32 gateway,
 	int prec,int del,int tput,int rel));
-int ppp_output __ARGS((struct iface *iface, char dest[], char source[],
+int ppp_output __ARGS((struct iface *iface, const char dest[], char source[],
 	int16 type, struct mbuf *data));
 
 int ppp_init __ARGS((struct iface *iface));

@@ -45,6 +45,8 @@ extern int ArpExpire;
 static void arp_output __ARGS((struct iface *iface,int16 hardware,int32 target,char *hw_addr));
 static void arp_timeout __ARGS((void *p));  /* sm6rpz */
 
+extern char ArpDupcall[AXALEN];
+
 /* Hash table headers */
 struct arp_tab *Arp_tab[HASHMOD];
 struct arp_stat Arp_stat;
@@ -168,7 +170,11 @@ struct mbuf *bp;
 			if(arp.hardware == ARP_AX25)
 				arp.thwaddr[uchar(arp.hwalen)-1] |= E;
 
-			memcpy(arp.shwaddr,iface->hwaddr,(size_t)at->hwalen);
+			if (iface->type == CL_AX25)
+				memcpy(arp.shwaddr,iface->ipcall,(size_t)at->hwalen);
+			else
+				memcpy(arp.shwaddr,iface->hwaddr,(size_t)at->hwalen);
+
 			arp.tprotaddr = arp.sprotaddr;
 			arp.sprotaddr = iface->addr;
 			arp.opcode = ARP_REPLY;
@@ -341,7 +347,7 @@ char *hw_addr;
 	struct arp_type *at;
 
 	at = &Arp_type[hardware];
-	if(iface->output == NULLFP((struct iface*,char*,char*,int16,struct mbuf*)))
+	if(iface->output == NULLFP((struct iface*,const char*,char*,int16,struct mbuf*)))
 		return;
 	
 	arp.hardware = hardware;
@@ -360,6 +366,12 @@ char *hw_addr;
 	arp.tprotaddr = target;
 	if((bp = htonarp(&arp)) == NULLBUF)
 		return;
+	if ((iface->type == CL_AX25) && *ArpDupcall)	{
+		struct mbuf *bpc;
+		bpc = copy_p(bp,ARPLEN + 2 * uchar(arp.hwalen));
+		(*iface->output)(iface,ArpDupcall,iface->ipcall,at->arptype,bp);
+		bp = bpc;
+	}
 	if(hw_addr == NULLCHAR)	{
 		if (iface->type == CL_AX25)
 			(*iface->output)(iface,at->bdcst,iface->ipcall,at->arptype,bp);

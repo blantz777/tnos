@@ -17,7 +17,11 @@
 #include <setjmp.h>
 #ifdef UNIX
 #include <sys/types.h>
+#include <sys/param.h>
 #include <errno.h>
+#if defined(BSD) && BSD >= 199306
+#define USE_QUAD_OFF_T
+#endif
 #endif
 #ifdef	AMIGA
 #include <stat.h>
@@ -47,6 +51,12 @@
 #include "commands.h"
 #include "session.h"
 #include "files.h"
+
+#ifdef HOPPER
+#include "ip.h"
+int UseHopper = 1;      /* G8FSL SMTP hopper default ON */
+static int dohopper __ARGS((int argc,char *argv[],void *p));  /* g8fsl */
+#endif
 
 struct timer Smtpcli_t;
 static int32 Gateway;
@@ -100,7 +110,7 @@ static struct smtpcli *lookup __ARGS((int32 destaddr));
 static struct smtpcli *newcb __ARGS((void));
 static int next_job __ARGS((struct smtpcli *cb));
 static void retmail __ARGS((struct smtpcli *cb));
-static void sendcmd __ARGS((struct smtpcli *cb,char *fmt,...));
+static void sendcmd __ARGS((struct smtpcli *cb,const char *fmt,...));
 static int smtpsendfile __ARGS((struct smtpcli *cb));
 static int setsmtpmode __ARGS((int argc,char *argv[],void *p));
 static struct smtp_job *setupjob __ARGS((struct smtpcli *cb,char *id,char *from));
@@ -120,6 +130,9 @@ static struct cmds DFAR Smtpcmds[] = {
 	"gateway",	dogateway,	0,	0,	NULLCHAR,
 #ifdef MBFWD
 	"headers",	doheaders,	0,	0,	NULLCHAR,
+#endif
+#ifdef HOPPER
+	"hopper",	dohopper,	0,	0,	NULLCHAR,   /* g8fsl */
 #endif
 	"kick",		smtpkick,	0,	0,	NULLCHAR,
 	"kill",		dosmtpkill,	0,	2,	"kill <jobnumber>",
@@ -279,6 +292,17 @@ void *p;
 	return 0;
 }
 
+#ifdef HOPPER
+static int
+dohopper(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+	return setbool(&UseHopper,"G8FSL mail hopper",argc,argv);
+}
+#endif
+
 #ifdef SMTPTRACE
 static int
 dosmtptrace(argc,argv,p)
@@ -338,9 +362,17 @@ void *p;
 		fgets(from,sizeof(from),fp);
 		rip(from);
 #ifdef	TABS
+#ifdef USE_QUAD_OFF_T
+		tprintf("%c %7s %7qd %02d/%02d %02d:%02d %-20s %s\n\t",
+#else
 		tprintf("%c %7s %7ld %02d/%02d %02d:%02d %-20s %s\n\t",
+#endif
+#else
+#ifdef USE_QUAD_OFF_T
+		tprintf("%c %7s %7qd %02d/%02d %02d:%02d %-20s %s\n        ",
 #else
 		tprintf("%c %7s %7ld %02d/%02d %02d:%02d %-20s %s\n        ",
+#endif
 #endif
 			status, line, stbuf.st_size,
 			tminfo->tm_mon+1,
@@ -609,7 +641,7 @@ void *p;
 	register struct smtpcli *cb;
 	register struct list *tp;
 	struct sockaddr_in fsocket;
-	char *cp;
+	char const *cp;
 	int rcode;
 	int rcpts;
 	int goodrcpt;
@@ -618,8 +650,6 @@ void *p;
 	int init = 1;
 #ifdef	LZW
 	int lzwmode, lzwbits;
-	extern int16 Lzwbits;
-	extern int Lzwmode;
 #endif
 
 	cb = (struct smtpcli *)cb1;
@@ -640,7 +670,11 @@ void *p;
     if(connect(cb->s,(char *)&fsocket,SOCKSIZE) != 0){
         alarm(0L);
         close_s(cb->s);     /* to make sure it's closed */
-        if(Smtpt4 && Gateway && (fsocket.sin_addr.s_addr != Gateway) ) {
+        if(Smtpt4 && Gateway && (fsocket.sin_addr.s_addr != Gateway) 
+#ifdef HOPPER
+           && (Gateway != Ip_addr)       /* g8fsl via g0mhd */
+#endif
+	   ) {
             /* Try it via the gateway */
             fsocket.sin_addr.s_addr = Gateway;
             cb->s = socket(AF_INET,SOCK_STREAM,0);
@@ -681,18 +715,18 @@ void *p;
 		goto quit;
 
 	if(Smtpclzw) {
-		char cp[LINELEN];
+		char cpp[LINELEN];
 		sendcmd(cb,"XLZW %d %d\n",Lzwbits,Lzwmode);
 		usflush(cb->s);
-		if(recvline(cb->s,cp,sizeof(cp)) == -1)
+		if(recvline(cb->s,cpp,sizeof(cp)) == -1)
 			goto quit;
-		rip(cp);
+		rip(cpp);
 #ifdef	SMTPTRACE
 		if(Smtptrace)
-			printf(smtp_recv,cp);/* Display to user */
+			printf(smtp_recv,cpp);/* Display to user */
 #endif
 		rcode = lzwmode = lzwbits = 0;
-		sscanf(cp,"%d %d %d",&rcode,&lzwbits,&lzwmode);
+		sscanf(cpp,"%d %d %d",&rcode,&lzwbits,&lzwmode);
         if((rcode >= 200) && (rcode < 300)) {
 			smtpbatch = 1;
 			if(lzwmode != Lzwmode || lzwbits != Lzwbits) {
@@ -814,6 +848,20 @@ void *p;
 			(void) unlink(cb->wname);	/* unlink workfile */
 			log(cb->s,"SMTP sent job %s To: %s From: %s",
 			 cb->jobq->jobname,cb->jobq->to->val,cb->jobq->from);
+		}
+		if (cb->jobq->next != NULLJOB)	{
+			/*
+			 * Reset the remote sendmail's state.
+			 * This is just to deal with certain stupidities in early
+			 * versions of sendmail 8.6.  We don't check the value of
+			 * rcode because we don't really care what it is and some
+			 * supposedly SMTP compliant mailers don't recognize RSET.
+			 */
+			sendcmd(cb,"RSET\n");
+			/* Wait for response */
+			rcode = getresp(cb,200);
+			if(rcode == -1)
+				goto quit;
 		}
 	} while(next_job(cb));
 quit:
@@ -1030,11 +1078,25 @@ mailroute(dest)
 char *dest;
 {
 int32 destaddr = 0L;
-
+#ifdef HOPPER
+struct route *rp;
+#endif
+ 
 #ifdef SMTPTRACE
 	if (Smtptrace > 6)
 		printf("MX lookup for = %s\n",dest);
 #endif
+
+#ifdef HOPPER
+    if (*dest == '\0'){
+#ifdef SMTPTRACE
+        if (Smtptrace > 6)
+            printf("Local mail\n");
+#endif
+        return Ip_addr;
+    }
+#endif
+
 	/* look up address or use the gateway */
 	if(UseMX){
 		destaddr = resolve_mx(dest);
@@ -1048,6 +1110,24 @@ int32 destaddr = 0L;
 		if((destaddr = resolve(dest)) == 0L)
 			if (Gateway != 0) 
 				destaddr = Gateway; /* Use the gateway  */
+
+#ifdef SMTPTRACE
+	if (Smtptrace > 6)
+		printf("Address resolver returned = %s\n",inet_ntoa(destaddr));
+#endif
+
+#ifdef HOPPER
+	if (UseHopper && (destaddr != Ip_addr)) {
+		if ((rp=rt_lookup(destaddr)) != NULLROUTE)
+			if (rp->gateway != 0L)
+				destaddr=rp->gateway;
+#ifdef SMTPTRACE
+		if (Smtptrace > 6)
+			printf("Hopper returned = %s\n",inet_ntoa(destaddr));
+#endif
+	}
+#endif
+
 #ifdef SMTPTRACE
 	if (Smtptrace > 6)
 		printf("Mailroute returned = %s\n",inet_ntoa(destaddr));
@@ -1101,7 +1181,7 @@ register struct smtpcli *cb;
 /* do a printf() on the socket with optional local tracing */
 #ifdef	ANSIPROTO
 static void
-sendcmd(struct smtpcli *cb,char *fmt, ...)
+sendcmd(struct smtpcli *cb,const char *fmt, ...)
 {
 	va_list args;
 
@@ -1120,7 +1200,7 @@ sendcmd(struct smtpcli *cb,char *fmt, ...)
 static void
 sendcmd(cb,fmt,arg1,arg2,arg3,arg4)
 struct smtpcli *cb;
-char *fmt;
+const char *fmt;
 int arg1,arg2,arg3,arg4;
 {
 #ifdef	SMTPTRACE

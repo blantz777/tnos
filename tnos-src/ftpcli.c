@@ -38,11 +38,12 @@
 
 #define	DIRBUF	256
 
-extern char *FTPHelp;           /* FTP Help file */
+extern const char *FTPHelp;           /* FTP Help file */
+extern char *skipwhite (char const *cp);
 
 #ifdef ALLSESSIONS
 static int compsub __ARGS((struct ftpcli *ftp,char *localname,char *remotename));
-static int txlate __ARGS((int argc,char *argv[],void *p,char *substr,int parm));
+static int txlate __ARGS((int argc,char *argv[],void *p,const char *substr,int parm));
 static int doascii __ARGS((int argc,char *argv[],void *p));
 static int dobatch __ARGS((int argc,char *argv[],void *p));
 static int dobinary __ARGS((int argc,char *argv[],void *p));
@@ -78,13 +79,13 @@ static int doresume __ARGS((int argc,char *argv[],void *p));
 static int dorput __ARGS((int argc,char *argv[],void *p));
 static int dotype __ARGS((int argc,char *argv[],void *p));
 static int doftpview __ARGS((int argc,char *argv[],void *p));
-static int ftpgetline __ARGS((struct session *sp,char *prompt,char *buf,int n));
+static int ftpgetline __ARGS((struct session *sp,const char *prompt,char *buf,int n));
 static int getresp __ARGS((struct ftpcli *ftp,int mincode));
 static int doupdate __ARGS((int argc,char *argv[],void *p));
-static long getsub __ARGS((struct ftpcli *ftp,char *command,char *remotename,
+static long getsub __ARGS((struct ftpcli *ftp,const char *command,const char *remotename,
 	char *localname));
 static long putsub __ARGS((struct ftpcli *ftp,char *remotename,char *localname,int putr));
-static void sendport __ARGS((int s,struct sockaddr_in *socket));
+static void sendport __ARGS((int s,struct sockaddr_in *thesocket));
 static char *ftpcli_login __ARGS((struct ftpcli *ftp,char *host)); 
 
 static char Notsess[] = "Not an FTP session!\n";
@@ -162,7 +163,8 @@ void *p;
 	struct ftpcli ftp;
 	struct sockaddr_in fsocket;
 	int resp,vsave;
-	char *buf,*bufsav,*cp,*un;
+	char *buf,*bufsav,*un;
+	char const *cp;
 	char prmt[40];
 #ifdef notyet
 	char l[17];
@@ -171,7 +173,6 @@ void *p;
 #ifdef __GNUC__
 	static
 #endif
-	char *ftpcli_login __ARGS((struct ftpcli *, char *));
 	FILE *fp1 = NULLFILE;
 	struct  cur_dirs dirs;
 
@@ -247,8 +248,10 @@ void *p;
 						if(argc > 2)	{
 							if(fgets(buf,LINELEN,fp1) == NULLCHAR)
 								goto quit;
-						} else
-							ftpgetline(sp,prmt,buf,LINELEN);
+						} else if (ftpgetline(sp,prmt,buf,LINELEN) == -1)	{
+							resp = -1;
+							continue;
+						}
 						/* Send the command only if the user response
 						 * was non-null
 						 */
@@ -277,7 +280,10 @@ void *p;
 								goto quit;
 						} else	{
 							sp->ttystate.echo = 0;
-							ftpgetline(sp,"Password: ",buf,LINELEN);
+							if (ftpgetline(sp,"Password: ",buf,LINELEN) == -1)	{
+								resp = -1;
+								continue;
+							}
 							tprintf("\n");
 							/* Turn echo back on */
 							sp->ttystate.echo = 1;
@@ -289,7 +295,7 @@ void *p;
 							usprintf(control,"PASS %s",buf);
 							resp = getresp(&ftp,200);
 						} else {
-							tprintf("Password must be provided.\nLoggin failed.\n");
+							tprintf("Password must be provided.\nLogin failed.\n");
 							resp = 200;	/* dummy */
 						}
 					} else {
@@ -316,7 +322,10 @@ void *p;
 #ifdef notyet
 			case 399:	/* Encrypted password login */
 					if(ftp.password == NULLCHAR)	{
-						ftpgetline(sp,"Key ? --> ",buf,LINELEN);
+						if (ftpgetline(sp,"Key ? --> ",buf,LINELEN) == -1)	{
+							resp = -1;
+							continue;
+						}
 						/* Send the command only if the user response
 						 * was non-null
 						 */
@@ -357,8 +366,10 @@ void *p;
 					if(argc > 2)	{
 						if(fgets(buf,LINELEN,fp1) == NULLCHAR)
 							goto quit;
-					} else
-						ftpgetline(sp,"ftp> ",buf,LINELEN);
+					} else if (ftpgetline(sp,"ftp> ",buf,LINELEN) == -1)	{
+						resp = -1;
+						continue;
+					}
 
 					/* Copy because cmdparse modifies the original */
 					bufsav = strdup(buf);
@@ -562,7 +573,7 @@ txlate (argc,argv,p,substr, parm)
 int argc;
 char *argv[];
 void *p;
-char *substr;
+const char *substr;
 int parm;
 {
 register struct ftpcli *ftp;
@@ -640,9 +651,11 @@ int argc;
 char *argv[];
 void *p;
 {
-	char *args[2];
+char *args[2];
+char buf[2];
 
-	args[1] = "I";
+	strcpy (buf, "I");
+	args[1] = buf;
 	return dotype(2,args,p);
 }
 static int
@@ -651,9 +664,11 @@ int argc;
 char *argv[];
 void *p;
 {
-	char *args[2];
+char *args[2];
+char buf[2];
 
-	args[1] = "A";
+	strcpy (buf, "A");
+	args[1] = buf;
 	return dotype(2,args,p);
 }
 
@@ -1104,7 +1119,8 @@ struct ftpcli *ftp;
 char *localname;
 char *remotename;
 {
-	char *mode = NULLCHAR,*cp;
+	char const *mode = NULLCHAR;
+	char *cp;
 	FILE *fp;
 	int control;
 	int resp,i;
@@ -1186,12 +1202,13 @@ failure:;
 static long
 getsub(ftp,command,remotename,localname)
 register struct ftpcli *ftp;
-char *command,*remotename,*localname;
+const char *command, *remotename;
+char *localname;
 {
 	unsigned long total;
 	FILE *fp;
 	int cnt,resp,i,control,savmode;
-	char *mode;
+	char const *mode;
 	struct sockaddr_in lsocket;
 	struct sockaddr_in lcsocket;
 	int32 startclk,rate;
@@ -1483,7 +1500,7 @@ register struct ftpcli *ftp;
 char *remotename,*localname;
 int putr;       /* Flag: 0 if standard put, 1 if put with resume, if 2 append */
 {
-	char *mode;
+	char const *mode;
 	int i,resp,control;
 	unsigned long total;
 	FILE *fp;
@@ -1597,7 +1614,10 @@ int putr;       /* Flag: 0 if standard put, 1 if put with resume, if 2 append */
 
 	if(putr == 1){          /* Wait for file offset and checksum */
 		line=mallocw(40);
-		recvline(control,line,40);
+		if (recvline(control,line,40) == -1)	{
+			free(line);
+			goto failure;
+		}
 		starting=atol(line);
 		check = (unsigned long)atol(strchr(line,' '));
 		free(line);
@@ -1699,18 +1719,18 @@ void *p;
 }
 /* send PORT message */
 static void
-sendport(s,socket)
+sendport(s,thesocket)
 int s;
-struct sockaddr_in *socket;
+struct sockaddr_in *thesocket;
 {
 	/* Send PORT a,a,a,a,p,p message */
 	usprintf(s,"PORT %u,%u,%u,%u,%u,%u\n",
-		hibyte(hiword(socket->sin_addr.s_addr)),
-		lobyte(hiword(socket->sin_addr.s_addr)),
-		hibyte(loword(socket->sin_addr.s_addr)),
-		lobyte(loword(socket->sin_addr.s_addr)),
-		hibyte(socket->sin_port),
-		lobyte(socket->sin_port));
+		hibyte(hiword(thesocket->sin_addr.s_addr)),
+		lobyte(hiword(thesocket->sin_addr.s_addr)),
+		hibyte(loword(thesocket->sin_addr.s_addr)),
+		lobyte(loword(thesocket->sin_addr.s_addr)),
+		hibyte(thesocket->sin_port),
+		lobyte(thesocket->sin_port));
 }
 
 /* Wait for, read and display response from FTP server. Return the result code.
@@ -1745,7 +1765,7 @@ int mincode;	/* Keep reading until at least this code comes back */
 static int
 ftpgetline(sp,prompt,buf,n)
 struct session *sp;
-char *prompt;
+const char *prompt;
 char *buf;
 int n;
 {
@@ -1768,7 +1788,6 @@ char *host; {
 	char buf[80],*cp = NULLCHAR,*cp1;
 	FILE *fp;
 
-	extern char *Hostfile;	/* List of user names and permissions */
 
 	if((fp = fopen(Hostfile,"r")) == NULLFILE){
 		return NULLCHAR;
@@ -1791,14 +1810,14 @@ char *host; {
 	}
 	fclose(fp);
 	/* Look for space after user field in file */
-	if((cp1 = strchr(cp,' ')) == NULLCHAR)
+	cp = skipwhite(cp);
+	if((cp1 = strpbrk(cp," \t")) == NULLCHAR)
 		/* if not there then we'll prompt */
 		ftp->password = NULLCHAR;
 	else
 		*cp1++ = '\0';		/* Now points to password */
-		if(strcmp(cp,"*") == 0)
-			cp1 = "anonymous";
-		ftp->password = strdup(cp1);
+	cp1 = skipwhite(cp1);
+	ftp->password = (strcmp(cp, "*")) ? strdup(cp1) : strdup("anonymous");
 	return strdup(cp);
 }
 

@@ -48,7 +48,7 @@ static void popserv __ARGS((int s,void *unused,void *p));
 static int poplogin __ARGS((char *pass,char *username));
 void rrip __ARGS((register char *s));
 void do_cleanup __ARGS((struct pop_scb *scb));
-void state_error __ARGS((struct pop_scb *scb,char *msg));
+void state_error __ARGS((struct pop_scb *scb,const char *msg));
 void close_folder __ARGS((struct pop_scb *scb));
 void open_folder __ARGS((struct pop_scb  *scb));
 void read_message __ARGS((struct pop_scb  *scb));
@@ -58,6 +58,10 @@ void deletemsg __ARGS((struct pop_scb *scb,int msg_no));
 void print_message_length __ARGS((struct pop_scb *scb));
 int isdeleted __ARGS((struct pop_scb *scb,int msg_no));
 int newmail __ARGS((struct pop_scb *scb));
+#ifdef POP_FOLDERS
+	void select_folder __ARGS((struct pop_scb *));
+#endif
+
 
 /* I don't know why this isn't static, it isn't called anywhere else {was} */
 void pop_sm __ARGS((struct pop_scb *scb));
@@ -210,18 +214,6 @@ pop_sm(scb)
 struct pop_scb *scb;
 {
 	char password[40];
-	void state_error __ARGS((struct pop_scb *,char *));
-	void open_folder __ARGS((struct pop_scb *));
-	void do_cleanup __ARGS((struct pop_scb *));
-	void read_message __ARGS((struct pop_scb *));
-	void retrieve_message __ARGS((struct pop_scb *));
-	void deletemsg __ARGS((struct pop_scb *,int));
-	void get_message __ARGS((struct pop_scb *,int));
-	void print_message_length __ARGS((struct pop_scb *));
-	void close_folder __ARGS((struct pop_scb *));
-#ifdef POP_FOLDERS
-	void select_folder __ARGS((struct pop_scb *));
-#endif
 
 	if (scb == NULLSCB)	/* be certain it is good -- wa6smn */
 		return;
@@ -327,8 +319,6 @@ void
 do_cleanup(scb)
 struct pop_scb *scb;
 {
-	void close_folder __ARGS((struct pop_scb *));
-
 	close_folder(scb);
 	(void) usprintf(scb->socket,signoff_msg);
 	scb->state = DONE;
@@ -337,7 +327,7 @@ struct pop_scb *scb;
 void
 state_error(scb,msg)
 struct pop_scb *scb;
-char *msg;
+const char *msg;
 {
 	(void) usprintf(scb->socket,error_rsp,msg);
 	scb->state = DONE;
@@ -368,8 +358,6 @@ struct pop_scb *scb;
 	FILE *fd;
 	int deleted = FALSE;
 	int msg_no = 0;
-	int newmail __ARGS((struct pop_scb *));
-	int isdeleted __ARGS((struct pop_scb *,int));
 
 	if (scb->wf == NULL)
 		return;
@@ -506,9 +494,6 @@ void
 read_message(scb)
 struct pop_scb	*scb;
 {
-	void get_message __ARGS((struct pop_scb *,int));
-	void print_message_length __ARGS((struct pop_scb *));
-
 	if (scb == NULLSCB)	/* check for null -- wa6smn */
 		return;
 	if (scb->buf[sizeof(read_cmd) - 1] == ' ')
@@ -527,7 +512,6 @@ struct pop_scb	*scb;
 {
 	char line[BUF_LEN];
 	long cnt;
-	void rrip __ARGS((char *));
 
 	if (scb == NULLSCB)	/* check for null -- wa6smn */
 		return;
@@ -554,7 +538,6 @@ struct pop_scb	*scb;
 int msg_no;
 {
 	char line[BUF_LEN];
-	void rrip __ARGS((char *));
 
 	if (scb == NULLSCB)	/* check for null -- wa6smn */
 		return;

@@ -14,7 +14,7 @@
 #ifdef SCREENSAVER
 extern unsigned char SCREENwidth, SCREENlength;
 int32 LastIO, ScreenSaver;
-static int line, state, delayit, statline;
+static int ss_line, state, delayit, statline;
 
 int dossaver __ARGS((int argc,char *argv[],void *p));
 extern void statLineToggle __ARGS((void));
@@ -22,13 +22,18 @@ void setscreens __ARGS((int back, int fore, int clr));
 
 #if defined(TNOS_68K) || defined(UNIX)
 #undef tputs
-#include <curses.h>
+#include <ncurses.h>
 static WINDOW *saved;
 extern short UseCurses;
 #ifdef TNOS_68K
 extern chtype MY_NORMAL;
 #endif
 #endif
+
+#ifdef UNIX
+extern int16 intrace;
+#endif
+
 
 #define DELAYVAL 2
 
@@ -58,19 +63,19 @@ screensaver ()
 #else
 			_setcursortype (_NOCURSOR);
 #endif
-			line = delayit = 0;
+			ss_line = delayit = 0;
 		}
 		if (!delayit++)	{
 #if !defined(TNOS_68K) || !defined(UNIX)
 			setscreens (0, 7, 1);
-			gotoxy (12, ++line);
-			line %= SCREENlength;
+			gotoxy (12, ++ss_line);
+			ss_line %= SCREENlength;
 			printf (" TNOS Screen Saver Active... Press any key to continue ");
 			fflush (stdout);
 #else
 			werase (saved);
-			wmove (saved, line++, 12);
-			line %= SCREENlength;
+			wmove (saved, ss_line++, 12);
+			ss_line %= SCREENlength;
 			waddstr (saved, " TNOS Screen Saver Active... Press any key to continue ");
 			wrefresh (saved);
 #endif
@@ -105,7 +110,6 @@ void
 sskick()
 {
 #ifdef UNIX
-extern int16 intrace;
 
 	if (!intrace && ScreenSaver)	{
 #else

@@ -21,7 +21,7 @@
 
 #ifdef PPP
 
-char *fsmStates[] = {
+const char *fsmStates[] = {
 	"Closed",
 	"Listen",
 	"Req Sent",
@@ -31,7 +31,7 @@ char *fsmStates[] = {
 	"TermSent"
 };
 
-char *fsmCodes[] = {
+const char *fsmCodes[] = {
 	NULLCHAR,
 	"Config Req",
 	"Config Ack",
@@ -144,7 +144,7 @@ struct mbuf *bp;
 void
 fsm_log(fsm_p, comment)
 struct fsm_s *fsm_p;
-char *comment;
+const char *comment;
 {
 	if (PPPtrace > 1)
 		trace_log(PPPiface,"%s PPP/%s %-8s; %s",

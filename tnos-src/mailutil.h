@@ -28,16 +28,16 @@
 #define XMAILGROUP	20
 #define UNKNOWN		21
 
-extern char *Hdrs[];
+extern const char *Hdrs[];
 
 int recvmail __ARGS((int s, char *buf, unsigned len, FILE *fp, int trace));
 int copymail __ARGS((char *buf, unsigned len, FILE *fp));
 
-int mlock __ARGS((char *dir,char *id));
-int rmlock __ARGS((char *dir,char *id));
+int mlock __ARGS((const char *thedir,char *id));
+int rmlock __ARGS((const char *thedir,char *id));
 char *getname __ARGS((char *cp));
 char *getaddress __ARGS((char *string,int cont));
 int htype __ARGS((char *s));
-char *rewrite_address __ARGS((char *addr));
+char *rewrite_address __ARGS((const char *addr));
 
 #endif  /* _MAILUTIL_H */

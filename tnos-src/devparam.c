@@ -5,7 +5,7 @@
 
 struct param {
 	int number;
-	char *name;
+	const char *name;
 };
 static struct param DFAR Parms[] = {
 	PARAM_DATA,	"Data",
@@ -56,7 +56,7 @@ char *s;
 	return -1;
 }
 
-char *
+const char *
 parmname(n)
 int n;
 {

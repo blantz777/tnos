@@ -19,7 +19,7 @@
 int axheard_filter_flag = AXHEARD_PASS;
 
 static struct lq *al_create __ARGS((struct iface *ifp,char *addr));
-static struct ld *ad_create __ARGS((struct iface *ifp,char *addr));
+static struct ld *ad_create __ARGS((struct iface *ifp,const char *addr));
 struct lq *Lq;
 struct ld *Ld;
 
@@ -151,7 +151,7 @@ char *addr;
 void
 logdest(ifp,addr)
 struct iface *ifp;
-char *addr;
+const char *addr;
 {
 	register struct ld *lp;
 
@@ -240,7 +240,7 @@ char *addr;
 struct ld *
 ad_lookup(ifp,addr,sort)
 struct iface *ifp;
-char *addr;
+const char *addr;
 int sort;
 {
 	register struct ld *lp;
@@ -268,7 +268,7 @@ struct mempool ld_pool = {NULLPOOLBLK, NULLPOOLBLK, 0, sizeof(struct ld), 50};
 static struct ld *
 ad_create(ifp,addr)
 struct iface *ifp;
-char *addr;
+const char *addr;
 {
     static int numdb;
     register struct ld *lp;

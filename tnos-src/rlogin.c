@@ -193,7 +193,7 @@ void *p;
 		/* Send whatever's typed on the terminal */
 		while(recv_mbuf(sp->input,&bp,0,NULLCHAR,0) > 0){
 			if(send_mbuf(sp->s,bp,0,NULLCHAR,0) == -1)
-			break;
+				break;
 		}
 	}
 	/* Make sure our parent doesn't try to kill us after we exit */

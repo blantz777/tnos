@@ -20,6 +20,7 @@ void *p;
 {
 struct sockaddr_in sock;
 char *cp;
+char const *cp2;
 int s,i;
 struct mbuf *bp;
 struct session *sp;
@@ -61,8 +62,8 @@ int thesocket;
 		}
 		sockmode(s,SOCK_ASCII);
 		if(connect(s,(char *)&sock,sizeof(sock)) == -1){
-			cp = sockerr(s);
-			tprintf(" -- Connect failed: %s\n",cp != NULLCHAR ? cp : "");
+			cp2 = sockerr(s);
+			tprintf(" -- Connect failed: %s\n",cp != NULLCHAR ? cp2 : "");
 			close_s(s);
 			sp->s = -1;
 			continue;

@@ -1,6 +1,7 @@
 /* Reverse Address Resolution Protocol (ARP) functions. Sits between IP and
  * Level 2, mapping Level 2 addresses to IP.
  */
+#include <errno.h>
 #include "global.h"
 #include "mbuf.h"
 #include "proc.h"
@@ -57,7 +58,7 @@ void *p;
 	struct iface *ifp;
 	char hwaddr[MAXHWALEN], qhwaddr[MAXHWALEN];
 	int16 hardware, t;
-	static char *errmsg = "Illegal hardware address\n";
+	static const char *errmsg = "Illegal hardware address\n";
 	if((ifp = if_lookup(argv[1])) == NULLIF){
 	 tprintf(Badinterface,argv[1]);
 	     return -1;
@@ -197,7 +198,7 @@ char *target;
 	struct arp_type *at;
 
 	at = &Arp_type[hardware];
-	if(iface->output == NULLFP((struct iface*,char*,char*,int16,struct mbuf*)))
+	if(iface->output == NULLFP((struct iface*,const char*,char*,int16,struct mbuf*)))
 		return;
 	
 	rarp.hardware = hardware;

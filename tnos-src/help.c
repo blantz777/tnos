@@ -13,12 +13,12 @@
 extern struct cmds DFAR Mbcmds[];
 extern struct cmds DFAR Cmds[];
 
-static int ours __ARGS((char *buf, char *search));
+static int ours __ARGS((const char *buf, const char *search));
 
 
 static int
 ours (buf, search)
-char *buf, *search;
+const char *buf, *search;
 {
 char buf2[82], search2[82];
 
@@ -37,7 +37,7 @@ char buf2[82], search2[82];
 
 void
 dohelper(title,cmdp,stopstr,filename,search)
-char *title, *stopstr, *search, *filename;
+const char *title, *stopstr, *search, *filename;
 register struct cmds *cmdp;
 {
 int i;

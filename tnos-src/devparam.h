@@ -31,7 +31,7 @@
 
 /* In devparam.c: */
 int devparam __ARGS((char *s));
-char *parmname __ARGS((int n));
+const char *parmname __ARGS((int n));
 
 #endif	/* _DEVPARAM_H */
 

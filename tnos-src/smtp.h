@@ -30,6 +30,7 @@ struct smtpsv {
 	int s;			/* the socket for this connection */
 	char *system;		/* Name of remote system */
 	char *from;		/* sender address */
+	char *sender;		/* actual original sender */
 	struct list *to;	/* Linked list of recipients */
 	char *bid;		/* BID if any */
 	int dupbid;		/* indicates a duplicate bid */
@@ -72,31 +73,31 @@ struct smtpcli {
 #define NULLJOB		(struct smtp_job *)0
 
 extern int Smtpmode;
-extern char *Mailspool;
-extern char *Maillog;
-extern char *Mailqdir;		/* Outgoing spool directory */
-extern char *Routeqdir;	/* spool directory for a router program */
-extern char *Mailqueue;	/* Prototype of work file */
-extern char *Maillock;		/* Mail system lock */
-extern char *Alias;		/* File of local aliases */
-extern char *Group;		/* File of local groups */
+extern const char *Mailspool;
+extern const char *Maillog;
+extern const char *Mailqdir;		/* Outgoing spool directory */
+extern const char *Routeqdir;	/* spool directory for a router program */
+extern const char *Mailqueue;	/* Prototype of work file */
+extern const char *Maillock;		/* Mail system lock */
+extern const char *Alias;		/* File of local aliases */
+extern const char *Group;		/* File of local groups */
 
 /* In smtpserv.c: */
 char *ptime __ARGS((long *t));
 long get_msgid __ARGS((int));
 char *getname __ARGS((char *cp));
-int validate_address __ARGS((char *s));
-int queuejob __ARGS((FILE *dfile,char *host,struct list *to,char *from));
-struct list *addlist __ARGS((struct list **head,char *val,int type,char *orig));
-int mdaemon __ARGS((FILE *data,char *to,struct list *lp,int bounce));
+int validate_address __ARGS((const char *s));
+int queuejob __ARGS((FILE *dfile,char *host,struct list *to,const char *from));
+struct list *addlist __ARGS((struct list **head,const char *val,int type,const char *orig));
+int mdaemon __ARGS((FILE *data,const char *to,struct list *lp,int bounce));
 
 /* In smtpcli.c: */
 void smtptick __ARGS((void *t));
-int mlock __ARGS((char *dir,char *id));
-int rmlock __ARGS((char *dir,char *id));
+int mlock __ARGS((const char *thedir,char *id));
+int rmlock __ARGS((const char *thedir,char *id));
 void del_list __ARGS((struct list *lp));
 int32 mailroute __ARGS((char *dest));
-extern char *Months[];
+extern const char *Months[];
 
 #endif	/* _SMTP_H */
 

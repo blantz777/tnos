@@ -109,9 +109,10 @@ extern char Myalias[AXALEN];
 extern char Nralias[ALEN+1];
 char AXRosecall[AXALEN];
 int AXSmartRoute = 0;
+extern int lapbtimertype;
 
 
-char *Ax25states[] = {
+const char *Ax25states[] = {
 	"",
 	"Disconnected",
 	"Listening",
@@ -124,7 +125,7 @@ char *Ax25states[] = {
 /* Ascii explanations for the disconnect reasons listed in lapb.h under
  * "reason" in ax25_cb
  */
-char *Axreasons[] = {
+const char *Axreasons[] = {
 	"Normal",
 	"DM received",
 	"Timeout"
@@ -363,8 +364,8 @@ dobroadtick()
 */
 
 #ifdef AXBCSTR
-static void ax_bc(axif, axbctext)
-char *axbctext;
+static void ax_bc(axif, theaxbctext)
+char *theaxbctext;
 #else
 static void ax_bc(axif)
 #endif
@@ -374,12 +375,12 @@ struct iface *axif;
 	int i;
 	
 	/* prepare the header */
-	i = strlen(axbctext);
+	i = strlen(theaxbctext);
 	if((hbp = alloc_mbuf(i)) == NULLBUF)
 		return;
 		
 	hbp->cnt = i;	
-	memcpy(hbp->data,axbctext,(size_t)i);
+	memcpy(hbp->data,theaxbctext,(size_t)i);
 
     (*axif->output)(axif, Ax25multi[IDCALL], axif->hwaddr,
 		PID_NO_L3, hbp);	/* send it */
@@ -532,7 +533,7 @@ void *p;
 		return 1;
 	}
 
-	tprintf("Callsign loging by source %sabled, ", (axheard_filter_flag & AXHEARD_NOSRC) ? "dis" : "en");
+	tprintf("Callsign logging by source %sabled, ", (axheard_filter_flag & AXHEARD_NOSRC) ? "dis" : "en");
 	tprintf("by destination %sabled\n", (axheard_filter_flag & AXHEARD_NODST) ? "dis" : "en");
 	return 0;
 }
@@ -929,7 +930,7 @@ void *p;
 	}
 	if (ifp == NULLIF)	{
 		tprintf("Iface %s not defined\n",argv[1]);
-#ifdef MAILBOX
+#if defined(MAILBOX) && defined(GATECMDS)
 		dombports (0, NULL, NULL);
 #endif
 		return 1;
@@ -1094,7 +1095,6 @@ int argc ;
 char *argv[] ;
 void *p ;
 {
-	extern int lapbtimertype;
 
 	if (argc < 2) {
 		tprintf("AX25 timer type is ");

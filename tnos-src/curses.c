@@ -6,14 +6,15 @@
  * No copyright, copyleft, copysideways, copytwisted, ....
  */
 
-#include <curses.h>
+#include <ncurses.h>
 #include <term.h>
 #include <errno.h>
+#include <sys/param.h>
 #undef FALSE
 #undef TRUE
 
 /* This nonsense WILL go away... */
-#ifdef linux
+#if defined(linux) || defined(BSD)
 #define _tmarg _regtop
 #define _bmarg _regbottom
 #define wbkgdset(w,attr) ((w)->_bkgd = (attr))
@@ -42,6 +43,9 @@ extern struct sessmgr_sw curses_sessmgr; /* forward declaration */
 static int Suspense, initted;
 static TERMINAL *my_term;
 static void *curscreen;
+extern int Numrows, Numcols;
+extern int Keyboard;
+
 
 #if 0
 /* colors - this is a mess */
@@ -231,8 +235,6 @@ else fprintf(stderr, " is pair %d\n", cp);
 static int
 curses_init(const struct sessmgr_sw *sm)
 {
-    extern int Numrows, Numcols;
-
     if (!isatty(0))
 	return 0;
     if (initted)
@@ -322,8 +324,6 @@ curses_suspend(const struct sessmgr_sw *sm)
 static void
 curses_resume(const struct sessmgr_sw *sm)
 {
-    extern int Numrows, Numcols;
-
     if (!--Suspense)
     {
 #ifdef RAW_SESSMGR
@@ -347,11 +347,12 @@ curses_resume(const struct sessmgr_sw *sm)
  */
 
 static char *
-curses_opts(const struct sessmgr_sw *sm, void *sp, char *opts)
+curses_opts(const struct sessmgr_sw *sm, void *sp, const char *opts)
 {
     struct curses_data *cp;
     static char buf[1024];
-    char *xp, *ep;
+    char const *ep;
+    char const *xp;
     size_t l;
 
     cp = (struct curses_data *) sp;
@@ -548,10 +549,10 @@ curses_putch(const struct sessmgr_sw *sm, void *dp, int c)
     case '7':
     case '8':
     case '9':
-	sp->parm[sp->nparm] = sp->parm[sp->nparm] * 10 + c - '0';
+	sp->parm[(int)sp->nparm] = sp->parm[(int)sp->nparm] * 10 + c - '0';
 	break;
     case ';':
-	sp->parm[sp->nparm++] = 0;
+	sp->parm[(int)(sp->nparm++)] = 0;
 	break;
     case '?':
 	/* just ignore it for now */
@@ -928,7 +929,6 @@ curses_cursor(const struct sessmgr_sw *sm, void *dp, int c)
 static int
 kbchar(int ir)
 {
-    extern int Keyboard;
     unsigned char ch;
     int i;
 
@@ -962,7 +962,7 @@ curses_kbread(const struct sessmgr_sw *sm, void *dp)
     static int ungets[10];
     struct keytrie *t;
     static int unget;
-    int ungetc[10];
+    int theungetc[10];
     int c, i, u;
 
     i = 0;
@@ -971,7 +971,7 @@ curses_kbread(const struct sessmgr_sw *sm, void *dp)
 	c = ungets[i++];
     else
 	c = kbchar(0);
-    ungetc[u++] = c;
+    theungetc[u++] = c;
     t = keys;
     while (t[c].kt_type == KT_TRIE || t[c].kt_type == KT_TVAL)
     {
@@ -982,7 +982,7 @@ curses_kbread(const struct sessmgr_sw *sm, void *dp)
 	    c = kbchar(1);
 	if (c == -1)
 	    break;
-	ungetc[u++] = c;
+	theungetc[u++] = c;
     }
     if (t[c].kt_type == KT_VAL)
     {
@@ -995,12 +995,12 @@ curses_kbread(const struct sessmgr_sw *sm, void *dp)
 	c = t[c].kt_tval;
     }
     while (i < unget)
-	ungetc[u++] = ungets[i++];
+	theungetc[u++] = ungets[i++];
     if (u)
     {
-	c = ungetc[0];
+	c = theungetc[0];
 	for (i = u; i; i--)
-	    ungets[i - 1] = ungetc[i];
+	    ungets[i - 1] = theungetc[i];
 	unget = u - 1;
     }
     return c;

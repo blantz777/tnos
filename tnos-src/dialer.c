@@ -20,6 +20,7 @@
  */
 #include <stdio.h>
 #include <ctype.h>
+#include <errno.h>
 #include "global.h"
 #include "config.h"
 #include "mbuf.h"
@@ -54,7 +55,7 @@ static char Skip[MAXDEPTH];
 static char SkipOverride;
 static char OverrideDepth;
 
-static int redial __ARGS((struct iface *ifp,char *file));
+static int redial __ARGS((struct iface *ifp,const char *file));
 
 static int dodial_nothing	__ARGS((int argc,char *argv[],void *p));
 static int dodial_begin		__ARGS((int argc,char *argv[],void *p));
@@ -114,7 +115,7 @@ void *p;
 	int32 target = 0L;
 	int pings = 0;
 	int countdown;
-	char *filename;
+	char const *filename;
 	char *ifn;
 	int result;
 	int s;
@@ -239,9 +240,9 @@ void *p;
 static int
 redial( ifp, file )
 struct iface *ifp;
-char *file;
+const char *file;
 {
-	char *inbuf, *intmp;
+	char *inbuff, *intmp;
 	FILE *fp;
 	int (*rawsave) __ARGS((struct iface *,struct mbuf *));
 	struct session *sp;
@@ -288,13 +289,13 @@ tprintf("rlsd: 0x%02x, dtr: 0x%02x\n",
 	Skip[0] = 0;
 	SkipOverride = -1;
 
-	inbuf = mallocw(BUFSIZ);
+	inbuff = mallocw(BUFSIZ);
 	intmp = mallocw(BUFSIZ);
-	while ( fgets( inbuf, BUFSIZ, fp ) != NULLCHAR ) {
-		strcpy(intmp,inbuf);
+	while ( fgets( inbuff, BUFSIZ, fp ) != NULLCHAR ) {
+		strcpy(intmp,inbuff);
 		rip( intmp );
 		log( -1, "%s dialer: %s", ifp->name, intmp );
-		if( (result = cmdparse(dial_cmds,inbuf,ifp)) != 0 ){
+		if( (result = cmdparse(dial_cmds,inbuff,ifp)) != 0 ){
 			if (Failmode)
 			    Failed = 1;
 			else {
@@ -307,13 +308,13 @@ tprintf("rlsd: 0x%02x, dtr: 0x%02x\n",
 		if (Depth == -1)
 		    break;
 		if (SkipOverride != -1)   {
-		    Skip[OverrideDepth] = SkipOverride;
+		    Skip[(int)OverrideDepth] = SkipOverride;
 		    SkipOverride = -1;
 		}
 	}
 	if (Depth > 0)
 	    tprintf("Warning: %d unmatched `begin's in command file\n", Depth);
-	free(inbuf);
+	free(inbuff);
 	free(intmp);
 	fclose(fp);
 
@@ -345,7 +346,7 @@ void *p;
 	struct iface *ifp = p;
 	int param;
 
-	if (Skip[Depth])
+	if (Skip[(int)Depth])
 	    return 0;
 
 	tprintf("control %s %ld\n", argv[1], atol(argv[2]));
@@ -369,7 +370,7 @@ void *p;
 	struct iface *ifp = p;
 	struct mbuf *bp;
 
-	if (Skip[Depth])
+	if (Skip[(int)Depth])
 	    return 0;
 
 	tprintf("send <%s>\n", argv[1]);
@@ -406,7 +407,7 @@ void *p;
 {
 	struct iface *ifp = p;
 
-	if (Skip[Depth])
+	if (Skip[(int)Depth])
 	    return 0;
 
 	if ( argc < 2 ) {
@@ -427,7 +428,7 @@ void *p;
 	struct iface *ifp = p;
 	int param;
 
-	if (Skip[Depth])
+	if (Skip[(int)Depth])
 	    return 0;
 
 	if ( ifp->iostatus == NULL )
@@ -450,7 +451,7 @@ void *p;
 	struct iface *ifp = p;
 	register int c = -1;
 
-	if (Skip[Depth])
+	if (Skip[(int)Depth])
 	    return 0;
 
 	alarm( atol( argv[1] ) );
@@ -515,7 +516,7 @@ dodial_failmode(argc, argv, p)
     char **argv;
     void *p;
 {
-    if (Skip[Depth])
+    if (Skip[(int)Depth])
 	return 0;
     tprintf("failmode %s\n", argv[1]);
     return setbool(&Failmode, "Continue on dial command failure", argc, argv);
@@ -527,14 +528,14 @@ dodial_iffail(argc, argv, p)
     char **argv;
     void *p;
 {
-    if (!Skip[Depth])
+    if (!Skip[(int)Depth])
     {
 	if (SkipOverride == -1)
 	{
-	    SkipOverride = Skip[Depth];
+	    SkipOverride = Skip[(int)Depth];
 	    OverrideDepth = Depth;
 	}
-	Skip[Depth] = !Failed;
+	Skip[(int)Depth] = !Failed;
     }
     return cmdparse(dial_cmds, argv[1], p);
 }
@@ -545,14 +546,14 @@ dodial_ifok(argc, argv, p)
     char **argv;
     void *p;
 {
-    if (!Skip[Depth])
+    if (!Skip[(int)Depth])
     {
 	if (SkipOverride == -1)
 	{
-	    SkipOverride = Skip[Depth];
+	    SkipOverride = Skip[(int)Depth];
 	    OverrideDepth = Depth;
 	}
-	Skip[Depth] = Failed;
+	Skip[(int)Depth] = Failed;
     }
     return cmdparse(dial_cmds, argv[1], p);
 }
@@ -569,9 +570,9 @@ dodial_begin(argc, argv, p)
 	tprintf("Blocks nested too deep\n");
 	return -1;
     }
-    if (!Skip[Depth])
+    if (!Skip[(int)Depth])
 	tprintf("begin\n");
-    Skip[Depth + 1] = Skip[Depth];
+    Skip[Depth + 1] = Skip[(int)Depth];
     Depth++;
     return 0;
 }
@@ -582,7 +583,7 @@ dodial_end(argc, argv, p)
     char **argv;
     void *p;
 {
-    if (!Skip[Depth])
+    if (!Skip[(int)Depth])
 	tprintf("end\n");
     if (Depth-- == 0)
     {
@@ -598,7 +599,7 @@ dodial_exit(argc, argv, p)
     char **argv;
     void *p;
 {
-    if (Skip[Depth])
+    if (Skip[(int)Depth])
 	return 0;
     if (argc > 1)
 	tprintf("exit %d\n", atoi(argv[1]));

@@ -49,7 +49,7 @@
 #endif
 
 #ifdef linux
-extern int unlink __ARGS((char *));
+extern int unlink __ARGS((const char *));
 #endif
 
 #ifdef UNIX
@@ -59,12 +59,12 @@ extern int unlink __ARGS((char *));
 int ExpireActive = 0;
 char *ExpireArea = NULLCHAR;
 time_t ExpireLast = 0;
-extern char *skipwhite __ARGS((char *ptr));
+extern char *skipwhite __ARGS((char const *ptr));
 extern char *nntp_name_expansion __ARGS((char *name));
-extern void statusCtl __ARGS((char *who, char *extension,struct let *info,int entry, int readit));
-extern void updateCtl __ARGS((char *who,struct let *info));
-extern void sortit __ARGS((char *fname,int entrysize, int searchsize, int strsize,time_t age));
-void exp_function __ARGS((char *funcname, char *filename, char *fname,int theage,struct timer *thetimer,int strsize, int sortsize));
+extern void statusCtl __ARGS((const char *who, const char *extension,struct let *info,int entry, int readit));
+extern void updateCtl __ARGS((const char *who,struct let *info));
+extern void sortit __ARGS((const char *fname,int entrysize, int searchsize, int strsize,time_t age));
+void exp_function __ARGS((const char *funcname, const char *filename, const char *fname,int theage,struct timer *thetimer,int strsize, int sortsize));
 int dooldbids __ARGS((int argc,char **argv,void *p));
 int dooldwpages __ARGS((int argc,char *argv[],void *p));
 void Oldbidtick __ARGS((void *p));
@@ -81,6 +81,7 @@ static void Oldwpagesprocess __ARGS((int a,void *v1, void *v2));
 static char OpenErr[] = "expire: err %d opening %s";
 static char RenErr[] = "expire: err %d renaming %s to %s";
 static char WriteErr[] = "expire: err %d writing %s";
+extern int expired;
 
 
 #ifndef __BORLANDC__
@@ -193,7 +194,7 @@ void *v1, *v2;
 #ifdef DELEGATE
     purge_delegate();
 #endif
-    setMaintainence();
+    setMaintenance();
     if ((ctl = fopen(Expirefile, "r")) == NULLFILE)	{
         ExpireActive = 0;
         return;
@@ -219,7 +220,7 @@ void *v1, *v2;
         ExpireArea = NULLCHAR;
     }
     fclose(ctl);
-    clearMaintainence();
+    clearMaintenance();
     ExpireActive = 0;
 }
 
@@ -230,7 +231,7 @@ int age;
 {
     char file[128], bckfile[128], bckctl[128], *cp;
     char buf[128];
-    int keep,copy,expired;
+    int keep,copy;
     FILE *old;
     FILE *new;
     long pos;
@@ -408,12 +409,12 @@ int age;
 
 void
 exp_function(funcname, filename, fname, theage, thetimer, strsize, sortsize)
-char *funcname, *filename, *fname;
+const char *funcname, *fname;
+const char *filename;
 int theage;
 struct timer *thetimer;
 int strsize, sortsize;
 {
-extern int expired;
 time_t age;
 int didit;
 
@@ -470,7 +471,7 @@ void *v1, *v2;
 #if 0
     exp_function ("Oldbid", Historyfile, "history", Oldbid_age, &Oldbidtimer, 13, 12);
 #else
-int i,expired = 0;
+int i,hasexpired = 0;
 char *cp;
 FILE *old, *new;
 time_t now;
@@ -518,7 +519,7 @@ char buf[LEN];
                 if(now - bidtime < age)
                     fprintf(new,"%s %ld\n",buf,bidtime);
                 else
-                    expired++;
+                    hasexpired++;
             }
         } else {
             /* This is an old one without time stamp,
@@ -541,8 +542,8 @@ char buf[LEN];
     else log(-1, WriteErr, errno, newfile);
 
 
-    if(expired)
-        log(-1,"Oldbid: %d expired", expired);
+    if(hasexpired)
+        log(-1,"Oldbid: %d expired", hasexpired);
     start_timer(&Oldbidtimer);
     return;
 #endif
@@ -569,10 +570,10 @@ Oldwpagesprocess(a,v1,v2)
 int a;
 void *v1, *v2;
 {
-    setMaintainence();
+    setMaintenance();
     exp_function ("Oldwpages", WhitePagesBBS, "wpagebbs", Oldwpages_age, &Oldwpagestimer, 32, 6);
     RenewWPages();
-    clearMaintainence();
+    clearMaintenance();
 }
 
 
@@ -585,7 +586,7 @@ void *p;
 }
 #endif /* WPAGES */
 
-static char *names[] = {"White Pages", "Bulletin ID"};
+static const char *names[] = {"White Pages", "Bulletin ID"};
 
 static int
 dotimer(argc,argv,p)
@@ -600,8 +601,8 @@ void (*thefunc) __ARGS((void *));	/* Function to call at expiration */
 	thetimer = (p) ? &Oldbidtimer : &Oldwpagestimer;
 	thefunc = (p) ? Oldbidtick : Oldwpagestick;
 #else
-        thetimer = (p) ? &Oldbidtimer;
-        thefunc = (p) ? Oldbidtick;
+        thetimer = &Oldbidtimer;
+        thefunc =  Oldbidtick;
 #endif 
 	if(argc < 2){
 		tprintf("%s timer: %lu/%lu minutes\n", names[(int)p],
@@ -629,7 +630,7 @@ void (*thefunc) __ARGS((void *));	/* Function to call at expiration */
 #ifdef WPAGES
 	thefunc = (p) ? Oldbidtick : Oldwpagestick;
 #else
-        thefunc = (p) ? Oldbidtick;
+        thefunc = Oldbidtick;
 #endif
 	(*thefunc) (NULL);
 	return 0;
@@ -647,7 +648,7 @@ int *theage;
 #ifdef WPAGES
 	theage = (p) ? &Oldbid_age : &Oldwpages_age;
 #else
-        theage = (p) ? &Oldbid_age;
+        theage = &Oldbid_age;
 #endif
 	if(argc < 2)
 		tprintf("%s age: %d days\n", names[(int)p], *theage);

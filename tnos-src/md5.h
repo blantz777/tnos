@@ -49,7 +49,7 @@ typedef struct {
 } MD5_CTX;
 
 void MD5Init __ARGS((MD5_CTX *mdContext));
-void MD5Update __ARGS((MD5_CTX *mdContext,unsigned char *inBuf,unsigned int inLen));
+void MD5Update __ARGS((MD5_CTX *mdContext,const unsigned char *inBuf,unsigned int inLen));
 void MD5Final __ARGS((MD5_CTX *mdContext));
 
 /*

@@ -56,10 +56,13 @@ extern int unlink __ARGS((const char *));
 #undef  DEBUG               /* for certain trace messages */
 #undef  DEBUG_PAIN                      /* for painful debugging */
 
+extern int32 Tcp_irtt;
 extern int main_exit;                   /* from main program (flag) */
 extern int Mprunning;                   /* from main program (flag) */
 int DTranslate;                 /* do IP address to domain name translation */
 int DVerbose;                   /* Use all of resolved name or first element */
+int DTransing;			/* flag that says we are translating        */
+int DLTranslate;		/* translate using LOCAL domain.txt ONLY    */
 
 
 static struct rr *Dcache;       /* Cache of resource records */
@@ -89,7 +92,7 @@ static int Dsubnet_translate;   /* Translate subnet and broadcast addresses */
 static char *Dsuffix;           /* Default suffix for names without periods */
 static int Dsuffixl;            /* size of Dsuffix (less computing to do */
 static int Dtrace;
-static char *Dtypes[] = {
+static const char *Dtypes[] = {
 	"",
 	"A",
 	"NS",
@@ -112,7 +115,7 @@ static char *Dtypes[] = {
 
 /* Following array used by domain query for type field */
 
-static char * DFAR Dtypes1[] = {
+static const char * DFAR Dtypes1[] = {
 
  "A",          "1",       /* Host address */
  "NS",         "2",       /* Name server */
@@ -139,9 +142,9 @@ static char * DFAR Dtypes1[] = {
 #define NDTYPES1    40
 
 #ifndef TNOS_68K
-static char delim[] = " \t\r\n";
+static const char delim[] = " \t\r\n";
 #else
-static char delim[] = " \t\r\l";
+static const char delim[] = " \t\r\l";
 #endif
 
 #ifdef DSERVER
@@ -171,6 +174,7 @@ static int dodnsmaxw __ARGS((int argc,char *argv[],void *p));
 static int dodnsretry __ARGS((int argc,char *argv[],void *p));
 static int dodnstrace __ARGS((int argc,char *argv[],void *p));
 static int dodomlook __ARGS((int argc,char *argv[],void *p));
+static int dolocaltrans __ARGS((int argc,char *argv[],void *p));
 
 static int check_ttl __ARGS((struct rr *rrlp));
 static int compare_rr __ARGS((struct rr *search_rrp,struct rr *target_rrp));
@@ -195,7 +199,7 @@ static int dns_makequery __ARGS((int16 op,struct rr *rrp,
 	char *buffer,int16 buflen));
 static void dns_query __ARGS((struct rr *rrlp));
 
-static int isaddr __ARGS((char *s));
+static int isaddr __ARGS((const char *s));
 static struct rr *resolver __ARGS((struct rr *rrlp));
 
 static void free_dhdr __ARGS((struct dhdr *));
@@ -219,6 +223,7 @@ static struct cmds DFAR Dcmds[] = {
 #endif
 	"dropserver",	dodnsdrop,		0, 2, "domain dropserver <hostid>",
 	"list",		dodnslist,		0, 0, NULLCHAR,
+	"localtrans",	dolocaltrans,		0, 0, NULLCHAR,
 #ifdef ALLCMD
 	"look",		dodomlook,		512, 2, "domain look \"<search text>\"",
 #endif
@@ -299,6 +304,16 @@ void *p;
 		}
 	return 0;
 }
+
+static int
+dolocaltrans(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+	return setbool( &DLTranslate, "Tranlslate IP address only using LOCAL domain.txt", argc,argv );
+}
+
 
 static int
 dotranslate(argc,argv,p)
@@ -497,7 +512,6 @@ add_nameserver(address,timeout)
 int32 address;
 int timeout;
 {
-    extern int32 Tcp_irtt;
 	struct dserver *dp;
 
 	dp = (struct dserver *)callocw(1,sizeof(struct dserver));
@@ -1010,10 +1024,10 @@ struct rr *lastrrp;
 #else
 #define _S_const const
 #endif
-	char *line,*lp,*strtok __ARGS((char *,_S_const char *));
-    char *getline __ARGS((FILE *));
+	char *line,*lp;
 	struct rr *rrp;
-	char *name,*ttl,*class,*type,*data;
+	char *ttl,*class,*type,*data;
+	char const *name;
 	int i;
 
 #ifdef __GNUC__
@@ -1083,10 +1097,20 @@ struct rr *lastrrp;
 				name = "ampr.org.";
 	}
 
+#if 1
+	/* make the rrp->suffix the Dsuffix, if it is defined */
+	if (Dsuffix != NULLCHAR && rrp->suffix == NULLCHAR)
+		rrp->suffix = strdup(Dsuffix);
+#endif
+
 	i=strlen(name);
 	if(name[i-1] != '.'){
 		/* Tack on the current domain suffix if defined */
+#if 0
 		if(rrp->suffix != NULLCHAR && Dsuffix != NULLCHAR) {
+#else
+		if(rrp->suffix != NULLCHAR) {
+#endif
 			rrp->name = mallocw(i+strlen(rrp->suffix)+2);
 			sprintf(rrp->name,"%s.%s",name,rrp->suffix);
 		} else {
@@ -1749,8 +1773,8 @@ struct rr *rrlp;
  * return FALSE otherwise (i.e., if string is a domain name)
  */
 static int
-isaddr(s)
-register char *s;
+const isaddr(s)
+register const char *s;
 {
 	char c;
 
@@ -1777,9 +1801,11 @@ register struct rr *rrlp;
 		result_rrlp = dfile_search(rrlp);
 	}
 	if(result_rrlp == NULLRR || check_ttl(result_rrlp) != 0){
-		dcache_add(result_rrlp);        /* save any expired RRs */
-		dns_query(rrlp);
-		result_rrlp = dcache_search(rrlp);
+		if(!DTransing || !DLTranslate) {
+			dcache_add(result_rrlp);        /* save any expired RRs */
+			dns_query(rrlp);
+			result_rrlp = dcache_search(rrlp);
+		}
 	}
 	dcache_add(copy_rr_list(result_rrlp));
 	return result_rrlp;
@@ -1828,7 +1854,7 @@ int32 ip_address;
 
 struct rr *
 resolve_rr(dname,dtype,recurse)
-char *dname;
+const char *dname;
 int16 dtype;
 int recurse;
 {
@@ -1892,6 +1918,7 @@ int shorten;                    /* return only first part of name (flag)*/
  *         command.
  */
 
+    DTransing = 1;
     if(((ip_address & 0x0ff) && ((ip_address & 0x0ff) ^ 0x0ff)) || Dsubnet_translate ) {
         for(rrlp = save_rrlp = inverse_a(ip_address);
             rrlp != NULLRR && result == NULLCHAR;
@@ -1933,6 +1960,7 @@ int shorten;                    /* return only first part of name (flag)*/
         }
         /* end of mod */
     }
+    DTransing = 0;
     return result;
 }
 
@@ -1941,7 +1969,7 @@ int shorten;                    /* return only first part of name (flag)*/
  */
 int32
 resolve(name)
-char *name;
+const char *name;
 {
 	register struct rr *rrlp;
 	int32 ip_address = 0;
@@ -1983,7 +2011,7 @@ char *name;
  */
 int32
 resolve_mx(name)
-char *name;
+const char *name;
 {
 	register struct rr *rrp, *arrp;
 	char *sname, *tmp, *cp;
@@ -2033,7 +2061,7 @@ char *name;
  */
 struct rr *
 resolve_mailb(name)
-char *name;             /* local username, without trailing dot */
+const char *name;             /* local username, without trailing dot */
 {
 	register struct rr *result_rrlp;
 	struct rr *rrlp;
@@ -2078,7 +2106,7 @@ char *name;             /* local username, without trailing dot */
  */
 char *
 domainsuffix(dname)
-char *dname;
+const char *dname;
 {
 	char *sname, *tname, *pp;
 	int l;

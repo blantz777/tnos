@@ -48,14 +48,14 @@ static int isanonymous __ARGS((char *name));
 static void ftpserv __ARGS((int s,void *unused,void *p));
 static int pport __ARGS((struct sockaddr_in *sock,char *arg));
 static void ftplogin __ARGS((struct ftpserv *ftp,char *pass));
-static int sendit __ARGS((struct ftpserv *ftp,char *command,char *file));
-static int recvit __ARGS((struct ftpserv *ftp,char *command,char *file));
+static int sendit __ARGS((struct ftpserv *ftp,const char *command,char *file));
+static int recvit __ARGS((struct ftpserv *ftp,const char *command,char *file));
 static void sendmsgfile __ARGS((int s,int num,char *buf,int size,FILE *fp));
 int doftptdisc __ARGS((int argc, char *argv[], void *p));
-extern char *addroot __ARGS((char *root, char *name));
+extern char *addroot __ARGS((const char *root, const char *name));
 extern int dir_ok __ARGS((char * newpath,struct cur_dirs * dirs));
 extern char * defpath __ARGS((struct cur_dirs *curdirs, char *path));
-extern char *skipwhite __ARGS((char *ptr));
+extern char *skipwhite __ARGS((char const *ptr));
 
 #ifdef __cplusplus
 extern "C" {
@@ -72,7 +72,7 @@ extern unsigned long filelength __ARGS((int));
 #endif
 
 /* Command table */
-static char *commands[] = {
+static const char *commands[] = {
 	"user",
 	"acct",
 	"pass",
@@ -279,14 +279,15 @@ void *unused;
 void *p;
 {
 	struct ftpserv ftp;
-	char **cmdp,buf[512],*arg,*cp,*file,*mode = NULLCHAR;
+	char const **cmdp, *cp, *mode = NULLCHAR;
+	char buf[512],*arg,*file, *cp2;
 #ifdef notdef
 	struct stat cwdstat;
 	char *cp1;
 #endif
 	long t;
 	int cnt,i;
-	struct sockaddr_in socket;
+	struct sockaddr_in thesocket;
 	struct  cur_dirs dirs;
 	char *rnfrom = NULLCHAR;
 	FILE *fpm;
@@ -299,9 +300,9 @@ void *p;
 	ftp.control = s;
 	/* Set default data port */
 	i = SOCKSIZE;
-	getpeername(s,(char *)&socket,&i);
-	socket.sin_port = IPPORT_FTPD;
-	ASSIGN(ftp.port,socket);
+	getpeername(s,(char *)&thesocket,&i);
+	thesocket.sin_port = IPPORT_FTPD;
+	ASSIGN(ftp.port,thesocket);
 
 #ifdef FTPTDISC
     /* Set the timeout timer - WG7J */
@@ -345,8 +346,8 @@ loop:
 	}	
 	rip(buf);
 	/* Translate first word to lower case */
-	for(cp = buf;*cp != ' ' && *cp != '\0';cp++)
-		*cp = tolower(*cp);
+	for(cp2 = buf;*cp2 != ' ' && *cp2 != '\0';cp2++)
+		*cp2 = tolower(*cp2);
 	/* Find command in table; if not present, return syntax error */
 	for(cmdp = commands;*cmdp != NULLCHAR;cmdp++)
 		if(strnicmp(*cmdp,buf,strlen(*cmdp)) == 0)
@@ -836,9 +837,9 @@ char *pass;
 	FILE *out;
 		sprintf(buf,"%s/ftp.log",Spool);
 		if((out = fopen(buf,APPEND_TEXT)) != NULLFILE)	{
-			time_t t;
-			time(&t);
-			fprintf (out, "FTP from %s (%s) on %s", ftp->username, pass, ptime(&t));
+			time_t tt;
+			time(&tt);
+			fprintf (out, "FTP from %s (%s) on %s", ftp->username, pass, ptime(&tt));
 			fclose (out);
 		}
 	}
@@ -994,7 +995,7 @@ char *file;
 static int
 sendit(ftp,command,file)
 struct ftpserv *ftp;
-char *command;
+const char *command;
 char *file;
 {
 	long total, starting;
@@ -1024,7 +1025,10 @@ char *file;
 	    total = -1;
 #endif
 		cp = mallocw(40);
-		recvline(ftp->control,cp,40);
+		if (recvline(ftp->control,cp,40) == -1)	{
+			free(cp);
+			goto send_err;
+		}
 		starting = atol(cp);
 		/* If checksum field is not present go on anyway, for compatibility
 		 * with previous scheme. If present check it and barf if wrong.
@@ -1085,7 +1089,7 @@ send_err:       fclose(ftp->fp);
 static int
 recvit(ftp,command,file)
 struct ftpserv *ftp;
-char *command;
+const char *command;
 char *file;
 {
 	struct sockaddr_in dport;

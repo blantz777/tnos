@@ -11,7 +11,7 @@
 #include "trace.h"
 
 /* TCP segment header flags */
-static char *Tcpflags[] = {
+static const char *Tcpflags[] = {
 	"FIN",	/* 0x01 */
 	"SYN",	/* 0x02 */
 	"RST",	/* 0x04 */

@@ -43,7 +43,7 @@ extern int strcasecmp __ARGS((char *s1, char *s2));
 extern void init_sys __ARGS((int));
 extern void deinit_sys __ARGS((void));
 extern void giveup __ARGS((void));
-extern void j_free __ARGS((void *));
+extern void j_free __ARGS((const void *));
 extern int doshell __ARGS((int, char **, void *));
 
 /* from unixxasy.c */
@@ -57,7 +57,7 @@ extern void iosuspend __ARGS((void));
 extern void ioresume __ARGS((void));
 extern void swapscreen __ARGS((struct session *old, struct session *new));
 extern void putch __ARGS((int c));
-extern void cputs __ARGS((char *));
+extern void cputs __ARGS((const char *));
 extern void clreol __ARGS((void));
 extern void rflush __ARGS((void));
 extern void j_newscreen __ARGS((struct session *));
@@ -71,8 +71,8 @@ extern void highvideo __ARGS((void));
 extern void normvideo __ARGS((void));
 extern void _setcursortype __ARGS((int));
 extern int kbread __ARGS((void));
-extern struct sessmgr_sw *sm_lookup __ARGS((char *, char **));
-extern struct session *sm_newsession __ARGS((char *, char *, int, int));
+extern struct sessmgr_sw *sm_lookup __ARGS((const char *, const char **));
+extern struct session *sm_newsession __ARGS((const char *, const char *, int, int));
 extern int sm_blocked __ARGS((struct session *));
 extern int sm_usestdio __ARGS((void));
 
@@ -92,16 +92,16 @@ extern int getpid __ARGS((void));
 extern int unlink __ARGS((const char *));
 #endif
 extern int fork __ARGS((void));
-extern int execvp __ARGS((char *, char **));
-extern int lseek __ARGS((int, long, int));
+extern int execvp __ARGS((const char *, const char **));
+extern off_t lseek __ARGS((int, off_t, int));
 extern int read __ARGS((int, void *, unsigned));
 extern int close __ARGS((int));
 extern int access __ARGS((const char *, int));
-extern int write __ARGS((int, void *, unsigned));
+extern int write __ARGS((int, const void *, unsigned));
 extern char *getcwd __ARGS((char *, int));
 extern void *sbrk __ARGS((unsigned long));
 extern int pipe __ARGS((int *));
-extern int execv __ARGS((char *, char **));
+extern int execv __ARGS((const char *, const char **));
 extern int rmdir __ARGS((const char *));
 
 #ifdef __cplusplus

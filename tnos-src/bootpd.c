@@ -51,7 +51,7 @@ int32 bp_DefaultDomainNS[BP_MAXDNS] =  {0};
 
 struct bootpd_stat Bootpd_stat;
 
-char *ArpNames[] = {
+const char *ArpNames[] = {
 	"Netrom",
 	"Ethernet",
 	"AX25",
@@ -198,8 +198,8 @@ struct iface *iface;
 		 * client doesn't know his IP address, 
 		 * search by hardware address.
 		 */
-		at = &Arp_type[rq->htype];
-		bp_log ("     Resolved by %s addr %s\n", ArpNames[rq->htype], 
+		at = &Arp_type[(int)rq->htype];
+		bp_log ("     Resolved by %s addr %s\n", ArpNames[(int)rq->htype], 
 			(*at->format)(bp_ascii, rq->chaddr));
 
 		for(hp = &hosts[0], n = 0 ; n < Nhosts ; n++,hp++)

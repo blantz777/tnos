@@ -103,8 +103,10 @@ struct mbx {
 #define EXCLUDED_CMD 0x00000080	/* This user is banned from the BBS */
 #endif
 /* 256 and 512 are used in PPP*/
-/* but 256 is used internally in the BBS to indicate a sysop-requested chat */
+/* but 256 is used internally in the BBS to indicate a sysop-requested chat
+   and 512 is used internally in the BBS to indicate a '!' command in progress */
 #define SYS_CHAT     0x00000100 /* Sysop generated chat session */
+#define ALL_AREAS    0x00000200 /* BBS '!' command in progress */
 #define NO_SENDCMD   0x00000400	/*Disallow send command*/
 #define NO_READCMD   0x00000800	/*Disallow read command*/
 #define NO_3PARTY    0x00001000	/*Disallow third-party mail*/
@@ -120,7 +122,7 @@ struct mbx {
 #define WAS_ANONY    0x40000000	/* User was anonymous 'univperm' */
     char *path;     /* Directory path */
     char *startmsg;     /* Message to be sent at connect through any
-				/* of the gateways */
+				of the gateways */
     int current;        /* the current message number */
 	int nmsgs;		/* number of messages in this mail box */
 	int newmsgs;		/* number of new messages in mail box */
@@ -224,7 +226,7 @@ extern struct customcmd *Mbcustom;
 /* In converse.c */
 void mbox_converse __ARGS((int fd,char *name,int channel,struct mbx *mbox));
 extern int ShowConfLinks __ARGS((int s,int full));
-extern int ShowConfUsers __ARGS((int s));
+extern int ShowConfUsers __ARGS((int s, char *athost));
 
 /* In mailbox.c */
 extern struct mbx *Mbox[NUMMBX] ;
@@ -240,15 +242,15 @@ int gw_connect __ARGS((struct mbx *m,int s,struct sockaddr *fsocket,int len));
 
 void mbx_incom __ARGS((int s,void *t,void *p));
 int domboxdisplay __ARGS((int argc,char *argv[],void *p));
-struct mbx *newmbx __ARGS((void));
+struct mbx *newmbx __ARGS((int fwding));
 void exitbbs __ARGS((struct mbx *m));
 int domboxbye __ARGS((int argc,char *argv[],void *p));
 int mbx_parse __ARGS((struct mbx *m));
 void changearea __ARGS((struct mbx *m,char *area,int setit));
-char *rewrite_address __ARGS((char *addr));
+char *rewrite_address __ARGS((const char *addr));
 void listusers __ARGS((int s));
 void bbscolorcls __ARGS((struct mbx *m));
-void bbscolorchange __ARGS((struct mbx *m,unsigned char *str));
+void bbscolorchange __ARGS((struct mbx *m,const unsigned char *str));
 void putprompt __ARGS((struct mbx *m));
 int doxmodem __ARGS((char mode,char *filename,void *p));
 int dombtelnet __ARGS((int argc,char *argv[],void *p));
@@ -274,7 +276,7 @@ extern unsigned Tiptimeout;
 
 #ifdef TUTOR
 /* In tutor.c */
-void mbscripthook __ARGS((struct mbx *m,char *hookfile));
+void mbscripthook __ARGS((struct mbx *m,const char *hookfile));
 #endif
 
 #endif	/* _MAILBOX_H */

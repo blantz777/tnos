@@ -1,6 +1,7 @@
 #include "global.h"
 #include "config.h"
 #include "cmdparse.h"
+#include "netuser.h"
 
 #ifdef TIPMAIL
 int32 Mbtipperms = 0;		/* disabled */
@@ -10,7 +11,7 @@ int32 MbAmprPerms = 0;		/* disabled */
 int32 MbNonAmprPerms = 0;	/* disabled */
 int MBSecure = 0;
 int AMPRonly = 0;
-
+int32 NonSecureAmpr;
 
 extern void usercvt __ARGS((void));
 int dosecurity __ARGS((int argc,char *argv[],void *p));
@@ -18,6 +19,7 @@ int dosecurity __ARGS((int argc,char *argv[],void *p));
 static int doftpgid __ARGS((int argc,char *argv[],void *p));
 static int doftpuid __ARGS((int argc,char *argv[],void *p));
 #endif
+static int dononsecureampr __ARGS((int argc,char *argv[],void *p));
 static int dononamprsecurity __ARGS((int argc,char *argv[],void *p));
 static int doamprsecurity __ARGS((int argc,char *argv[],void *p));
 static int doax25security __ARGS((int argc,char *argv[],void *p));
@@ -26,7 +28,7 @@ static int doampronly __ARGS((int argc,char *argv[],void *p));
 static int dombsecure __ARGS((int argc,char *argv[],void *p));
 int doencode __ARGS((int argc,char *argv[],void *p));
 static int dolevel __ARGS((int argc,char *argv[],void *p));
-static void displaylevel __ARGS((int index));
+static void displaylevel __ARGS((int theindex));
 char *getsecurity __ARGS((char *name, int32 *perms));
 
 
@@ -43,6 +45,7 @@ static struct cmds DFAR SECtab[] = {
 	"level",	dolevel,	0, 0, NULLCHAR,
 	"mbsecure",	dombsecure,	0, 0, NULLCHAR,
 	"nonamprperms",	dononamprsecurity,	0, 0, NULLCHAR,
+	"nonsecureampr",dononsecureampr,0, 0, NULLCHAR,
 #if defined(TIPMAIL) && defined (ALLSERV)
 	"tipperms",	dotipsecurity,	0, 0, NULLCHAR,
 #endif
@@ -61,9 +64,9 @@ struct securitylevel seclevel[MAXLEVELS];
 
 
 static void
-displaylevel (int index)
+displaylevel (int theindex)
 {
-	tprintf ("%-20.20s %-32.32s 0x%08lx\n", seclevel[index].name, seclevel[index].path, seclevel[index].perms);
+	tprintf ("%-20.20s %-32.32s 0x%08lx\n", seclevel[theindex].name, seclevel[theindex].path, seclevel[theindex].perms);
 }
 
 
@@ -119,6 +122,24 @@ int k;
 	seclevel[k].perms = (!strnicmp (argv[3], "0x", 2)) ? htol(argv[3]) : atol(argv[3]);
 /*	displaylevel(k);	*/
 	return 0;	
+}
+
+static int
+dononsecureampr(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+int32 n;
+
+	if(argc < 2)
+		tprintf("%s\n",inet_ntoa(NonSecureAmpr));
+	else if((n = resolve(argv[1])) == 0)	{
+		tprintf(Badhost,argv[1]);
+		return 1;
+	} else
+		NonSecureAmpr = n;
+	return 0;
 }
 
 int

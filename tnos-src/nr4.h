@@ -222,9 +222,9 @@ extern unsigned short Nr4window ;	/* The advertised window size, in frames */
 extern long Nr4irtt ;			/* The initial round trip time */
 extern unsigned short Nr4retries ;	/* The number of times to retry */
 extern long Nr4acktime ;		/* How long to wait until ACK'ing */
-extern char *Nr4states[] ;		/* NET/ROM state names */
-extern char *Nr4reasons[] ;		/* Disconnect reason names */
-extern unsigned short Nr4qlimit ;		/* max receive queue length before CHOKE */
+extern const char *Nr4states[] ;	/* NET/ROM state names */
+extern const char *Nr4reasons[] ;	/* Disconnect reason names */
+extern unsigned short Nr4qlimit ;	/* max receive queue length before CHOKE */
 extern long Nr4choketime ;		/* CHOKEd state timeout */
 extern char Nr4user[AXALEN];	/* User callsign in outgoing connects */
 

@@ -38,11 +38,11 @@ extern struct session *Trace;
 
 #ifdef MONITOR
 int Trace_compact_header = 0;
-static char *kissname __ARGS((struct iface *ifp,struct mbuf *bp,unsigned type));
+static const char *kissname __ARGS((struct iface *ifp,struct mbuf *bp,unsigned type));
 
 #include "slip.h"
 
-static char *
+static const char *
 #ifdef PROTOTYPES
 kissname(struct iface *ifp, struct mbuf *bp, unsigned type)
 #else
@@ -292,7 +292,7 @@ int16 addr;
 char *buf;
 int16 len;
 {
-	char line[80];
+	char line[100];
 	register char *aptr,*cptr;
 	register char c;
 
@@ -515,7 +515,7 @@ shuttrace()
  */
 #if	defined(ANSIPROTO)
 void
-trace_log(struct iface *ifp,char *fmt, ...)
+trace_log(struct iface *ifp,const char *fmt, ...)
 {
 	va_list ap;
 	char *cp;
@@ -540,7 +540,7 @@ trace_log(struct iface *ifp,char *fmt, ...)
 void
 trace_log(ifp,fmt,arg1,arg2,arg3,arg4,arg5)
 struct iface *ifp;
-char *fmt;
+const char *fmt;
 int arg1,arg2,arg3,arg4,arg5;
 {
 	char *cp;

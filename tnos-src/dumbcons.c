@@ -16,14 +16,16 @@
 
 #ifdef SM_DUMB
 
+extern int Keyboard;
+extern int Numrows, Numcols;
+
+
 static struct termios old_tty, new_tty;
 static int Suspense, ttyed;
 
 static int
 dumb_init(const struct sessmgr_sw *sm)
 {
-    extern int Numrows, Numcols;
-
     if ((ttyed = (tcgetattr(0, &old_tty) != -1)))
     {
 	new_tty = old_tty;
@@ -59,8 +61,6 @@ dumb_suspend(const struct sessmgr_sw *sm)
 static void
 dumb_resume(const struct sessmgr_sw *sm)
 {
-    extern int Numrows, Numcols;
-
     if (!--Suspense)
     {
 	if (ttyed)
@@ -173,7 +173,6 @@ dumb_cursor(const struct sessmgr_sw *sm, void *dp, int c)
 static int
 dumb_kbread(const struct sessmgr_sw *sm, void *dp)
 {
-    extern int Keyboard;
     unsigned char ch;
     int i;
 
@@ -203,7 +202,7 @@ struct sessmgr_sw dumb_sessmgr =
     dumb_init,
     (char *(*)__FARGS((const struct sessmgr_sw *, char *))) 0,
     dumb_create,
-    (char *(*)__FARGS((const struct sessmgr_sw *, void *, char *))) 0,
+    (char *(*)__FARGS((const struct sessmgr_sw *, void *, const char *))) 0,
     dumb_swap,
     dumb_putch,
     dumb_clreol,

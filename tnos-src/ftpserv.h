@@ -15,7 +15,7 @@
 #define CTLZ	26		/* EOF for CP/M systems */
 #endif
 
-extern char *Userfile;	/* List of user names and permissions */
+extern const char *Userfile;	/* List of user names and permissions */
 
 struct ftpserv {
 	int control;		/* Control socket */

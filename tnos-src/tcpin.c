@@ -854,7 +854,7 @@ int16 *length;
 {
 	long dupcnt,excess;
 	int16 len;		/* Segment length including flags */
-	char accept = 0;
+	char acceptit = 0;
 
 	len = *length;
 	if(seg->flags.syn)
@@ -873,15 +873,15 @@ int16 *length;
 	} else {
 		/* Some part of the segment must be in the window */
 		if(in_window(tcb,seg->seq)){
-			accept++;	/* Beginning is */
+			acceptit++;	/* Beginning is */
 		} else if(len != 0){
 			if(in_window(tcb,(int32)(seg->seq+len-1)) || /* End is */
 			 seq_within(tcb->rcv.nxt,seg->seq,(int32)(seg->seq+len-1))){ /* Straddles */
-				accept++;
+				acceptit++;
 			}
 		}
 	}
-	if(!accept){
+	if(!acceptit){
 		tcb->rerecv += len;	/* Assume all of it was a duplicate */
 		free_p(*bpp);
 		return -1;

@@ -95,6 +95,18 @@ static struct pop_scb *create_scb __ARGS((void));
 static void delete_scb __ARGS((struct pop_scb *scb));
 static void popserv __ARGS((int s,void *unused,void *p));
 static int poplogin __ARGS((char *pass,char *username));
+void state_error __ARGS((struct pop_scb *,const char *));
+void open_folder __ARGS((struct pop_scb *));
+void do_cleanup __ARGS((struct pop_scb *));
+void read_message __ARGS((struct pop_scb *));
+void retrieve_message __ARGS((struct pop_scb *));
+void deletemsg __ARGS((struct pop_scb *,int));
+void get_message __ARGS((struct pop_scb *,int));
+void print_message_length __ARGS((struct pop_scb *));
+void close_folder __ARGS((struct pop_scb *));
+#ifdef POP_FOLDERS
+void select_folder __ARGS((struct pop_scb *));
+#endif
 
 static void pop_sm __ARGS((struct pop_scb *scb));
 
@@ -267,18 +279,6 @@ pop_sm(scb)
 struct pop_scb *scb;
 {
         char password[30];
-        void state_error __ARGS((struct pop_scb *,char *));
-        void open_folder __ARGS((struct pop_scb *));
-        void do_cleanup __ARGS((struct pop_scb *));
-        void read_message __ARGS((struct pop_scb *));
-        void retrieve_message __ARGS((struct pop_scb *));
-        void deletemsg __ARGS((struct pop_scb *,int));
-        void get_message __ARGS((struct pop_scb *,int));
-        void print_message_length __ARGS((struct pop_scb *));
-        void close_folder __ARGS((struct pop_scb *));
-#ifdef POP_FOLDERS
-        void select_folder __ARGS((struct pop_scb *));
-#endif
 
         if (scb == NULLSCB)     /* be certain it is good -- wa6smn */
                 return;
@@ -416,11 +416,11 @@ struct pop_scb *scb;
 
 static void
 #ifdef PROTOTYPES
-state_error(struct pop_scb *scb,char *msg)
+state_error(struct pop_scb *scb,const char *msg)
 #else
 state_error(scb,msg)
 struct pop_scb *scb;
-char *msg;
+const char *msg;
 #endif
 {
         if(Mailtrace >= 2)

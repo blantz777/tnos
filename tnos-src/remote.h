@@ -3,7 +3,7 @@
 
 /* Remote reset/restart server definitions */
 
-extern char *Rempass;
+extern char const *Rempass;
 
 /* Commands */
 #define	SYS_RESET	1

@@ -227,6 +227,7 @@ char *argv[];
 	unsigned int chan,brgrate;
 	int pclk = 0,hwtype = 0,hwparam = 0;
 	int xdev;
+	char *cp;
 
 	/* first handle the special "init" mode, to initialize global stuff */
 
@@ -296,8 +297,9 @@ char *argv[];
 	}
 	/* create interface structure and fill in details */
 	ifp = (struct iface *) callocw(1,sizeof(struct iface));
-	ifp->name = mallocw(strlen(argv[3]) + 1);
-	strcpy(ifp->name,argv[3]);
+	cp = mallocw(strlen(argv[3]) + 1);
+	strcpy(cp,argv[3]);
+	ifp->name = cp;
 
 	ifp->mtu = atoi(argv[4]);
 	ifp->dev = chan;

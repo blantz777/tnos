@@ -10,6 +10,7 @@
  *
  * Mods by PA0GRI
  */
+#include <errno.h>
 #include "global.h"
 #include "mbuf.h"
 #include "proc.h"
@@ -368,7 +369,7 @@ struct mbuf *data;
 {
 	struct mbuf *reply_bp;
 	int result;
-	char *message;
+	char const *message;
 	int mess_length;
 	char *username = NULLCHAR;
 	int userlen;

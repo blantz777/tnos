@@ -101,8 +101,12 @@ struct months {
 #endif    /* #ifdef ICALL */
   
 char  *Callserver = NULLCHAR;
+
+int docallserver(int argc,char *argv[],void *p);
+
 static int
 docallserver_hostname(int argc,char *argv[],void *p);
+
   
 #ifdef CALLSERVER
 static int
@@ -434,7 +438,7 @@ int s;
 readrec(db)
 struct database_activity *db;
 {
-    unsigned long filepointer;
+    off_t filepointer;
     int n;
     int st;
   

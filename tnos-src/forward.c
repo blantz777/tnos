@@ -54,6 +54,8 @@ int FWDlzw = 1;
 #else
 int FWDlzw = 0;
 #endif
+static char FWDCall[AXALEN];
+
 
 static void mark_forwarded __ARGS((FILE *fp,long ind));
 static char *findident __ARGS((char *str, int n, char *result));
@@ -73,11 +75,13 @@ static char *grabtext __ARGS((char *from,char *to,int marker));
 void forwardingSummary __ARGS((void));
 extern char *nntp_name_expansion __ARGS((char *name));
 extern void msgiddelete __ARGS((register char *string));
-extern void statusCtl __ARGS((char *who, char *extension,struct let *info,int entry, int readit));
+extern void statusCtl __ARGS((const char *who, const char *extension,struct let *info,int entry, int readit));
 #ifdef LZW
 static int dolzw __ARGS((int argc,char *argv[],void *p));
 void togglelzw __ARGS((int soc, int mode));
 #endif
+static int forwardreset __ARGS((int argc,char *argv[],void *p));
+static int domycall __ARGS((int argc,char *argv[],void *p));
 static int domode __ARGS((int argc,char *argv[],void *p));
 static int dopersonal __ARGS((int argc,char *argv[],void *p));
 static int dobulletins __ARGS((int argc,char *argv[],void *p));
@@ -87,11 +91,11 @@ static int dosummary __ARGS((int argc,char *argv[],void *p));
 static int dostatus __ARGS((int argc,char *argv[],void *p));
 static int doctlz __ARGS((int argc,char *argv[],void *p));
 int doforward __ARGS((int argc,char *argv[],void *p));
-static int checkone __ARGS((char *line, char *str, char *sub));
+static int checkone __ARGS((char *line, const char *str, const char *sub));
 int adaptaddress __ARGS((char *line));
 static int fwdthisarea __ARGS((struct mbx *m,FILE *fwd,char *area, char *newto));
-static void fwdcleanup __ARGS((int index,struct mbx *m,char *string));
-int AREAlookup __ARGS((char *area,int index));
+static void fwdcleanup __ARGS((int theindex,struct mbx *m,const char *string));
+int AREAlookup __ARGS((char *area,int theindex));
 #ifdef FBBFWD
 static int dofbbstyle __ARGS((int argc,char *argv[],void *p));
 #endif
@@ -194,6 +198,27 @@ void *p;
 	return setbool(&FWDinreverse,"Incoming Reverse Forwarding Enabled",argc,argv);
 }
 
+/* Display or change our AX.25 address for forwarding */
+static int
+domycall(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+char tmp[AXBUF];
+
+	if(argc < 2){
+		tprintf("%s\n",pax25(tmp,FWDCall));
+		return 0;
+	}
+	if(setcall(FWDCall,argv[1]) == -1)	{
+		if (!*argv[1])
+			*FWDCall = 0;
+		return -1;
+	}
+	return 0;
+}
+
 static int
 dosummary(argc,argv,p)
 int argc;
@@ -251,7 +276,9 @@ static struct cmds DFAR FWDcmds[] = {
 	"lzw",		dolzw,		0,	0,	NULLCHAR,
 #endif
 	"mode",		domode,		0,	0,	NULLCHAR,
+	"mycall",	domycall,	0,	0,	NULLCHAR,
 	"personal",	dopersonal,	0,	0,	NULLCHAR,
+	"reset",	forwardreset,	0,	0,	NULLCHAR,
 	"reverse",	doreverse,	0,	0,	NULLCHAR,
 	"status",	dostatus,	0,	0,	NULLCHAR,
 	"summary",	dosummary,	0,	0,	NULLCHAR,
@@ -312,7 +339,8 @@ extern char shortversion[];
 
 static int
 checkone (line,str,sub)
-char *line, *str, *sub;
+char *line;
+const char *str, *sub;
 {
 char *cp;
 
@@ -533,7 +561,6 @@ char *
 mbxtime(line)
 char *line;
 {
-    extern char *Months[];
     static char buf[13];
     char *cp;
     int year,month,day,hour,minute,maxdays;
@@ -734,6 +761,15 @@ int *bul;       /* True if message is in public message area */
 			cp2 = strchr (bid, '.');
 			if (cp2)
 				*cp2 = 0;
+	    } else if (!strnicmp (cp, "Chameleon", 9))	{
+		char *cp2;
+		/* Chameleon generates Message IDs in the form of:
+		   <Chameleon.950402113148.ringate@ppp1.lantz.com> */
+			cp = strchr (cp, '.');
+			cp2 = strchr (++cp, '.');
+			if (cp2)
+				*cp2 = 0; /* now is 950402113148 */
+			strcpy (&bid[1], cp);
 	    } else	{
 			strcpy(&bid[1],cp);
 			cp = strchr(bid,'@');
@@ -996,7 +1032,7 @@ char *area, *newto;
 {
 int  bulletin;
 long bid, pos = 0;
-int index, changed = 0, i;
+int theindex, changed = 0, i;
 int err = 0;
 char *cp;
 struct	let *cmsg;
@@ -1021,17 +1057,17 @@ char line[80];
 					changearea(m,area, (int) 1);
 					changed = 1;
 				}
-				index = 0;
+				theindex = 0;
 				for (cmsg = &m->mbox[1],i = 1; i <= m->nmsgs; i++, cmsg++)
-					if (bid == cmsg->bid)	{
-						index = i;
+					if ((bid == cmsg->bid) && !(cmsg->status & BM_DELETE))	{
+						theindex = i;
 						break;
 					}
-				if (index && !(cmsg->status & (BM_ONHOLD | BM_DELETE)))	{
-					if(sendmsgtobbs(m, index, newto, bulletin) == -1)
+				if (theindex && !(cmsg->status & (BM_ONHOLD | BM_DELETE)))	{
+					if(sendmsgtobbs(m, theindex, newto, bulletin) == -1)
 						err = 1;	/* abort */
 				}
-				if (!index || (!err && !(cmsg->status & BM_ONHOLD)))
+				if (!theindex || (!err && !(cmsg->status & BM_ONHOLD)))
 					mark_forwarded(fwd, pos);
 			}
 		}
@@ -1337,6 +1373,19 @@ void *v;
 }
 
 
+static int
+forwardreset(argc, argv, p)
+int argc;
+char *argv[];
+void *p;
+{
+int k;
+	for (k = 0; k < NUMFWDBBS; k++)
+		MyFwds[k].processed = 0;
+	return 0;
+}
+
+
 /* called when the forward timer expires or explicitly by dombkick() */
 static void
 fwdproc(nerf,v1,v2)
@@ -1352,7 +1401,7 @@ time_t t;
 
 	if(Mtrace)
 	        printf("mailbox: forward started\n");
-	if((m = newmbx()) == NULLMBX){
+	if((m = newmbx(1)) == NULLMBX){
 		if(Mtrace)
 			printf("forward: unable to start new maibox\n");
 		return;
@@ -1433,10 +1482,8 @@ time_t t;
 		free(cc);
 	}
 	m->state = MBX_FORWARD;
-	if(lastSessionSkipped == 0)	{
-		for (k = 0; k < NUMFWDBBS; k++)
-			MyFwds[k].processed = 0;
-	}
+	if(lastSessionSkipped == 0)
+		forwardreset(0, NULLCHARP, 0);
 	exitbbs(m);
 }
 
@@ -1472,16 +1519,16 @@ static struct cmds cfwdcmds[] = {
 };
 
 static void
-fwdcleanup (index, m, string)
-int index;
+fwdcleanup (theindex, m, string)
+int theindex;
 struct mbx *m;
-char *string;
+const char *string;
 {
 	if(Mtrace && string)
 		printf(string, m->name);
 	exitbbs(m);
-	if (index != NOSUBCHANNEL)
-		subchannelusage[index]--;
+	if (theindex != NOSUBCHANNEL)
+		subchannelusage[theindex]--;
 	if (lastSessionSkipped)
 		fwdtick (NULL);
 }
@@ -1502,7 +1549,7 @@ char Continue[MBXLINE];
 time_t t;
 
 	cc = (char *) v1;
-	if((m = newmbx()) == NULLMBX) {
+	if((m = newmbx(1)) == NULLMBX) {
 		free(cc);
 		free((char *)v2);
 		if (a != NOSUBCHANNEL)
@@ -1754,11 +1801,15 @@ void *p;
 		if(argc < 3)
 			return -1;
 		sp.ax->sax_family = AF_AX25;
+		if((m->user = socket(AF_AX25,SOCK_STREAM,0)) == -1)
+			return -1;
+		if(*FWDCall)	{
+			memcpy(sp.ax->ax25_addr, FWDCall, AXALEN);
+		        bind(m->user,(char *)sp.ax,sizeof(struct sockaddr_ax));
+		}
 		strncpy(sp.ax->iface,argv[1],ILEN); /* the interface name */
 		setcall(sp.ax->ax25_addr,argv[2]); /* the remote callsign */
 		/* no digipeaters for now, use the "ax25 route add" command */
-		if((m->user = socket(AF_AX25,SOCK_STREAM,0)) == -1)
-			return -1;
 		len = sizeof(*sp.ax);
         m->family = AF_AX25; /*So the user list will be correct! - WG7J */
 		break;
@@ -1851,9 +1902,9 @@ int totbul = 0, totper = 0, bul, per;
 
 
 int
-AREAlookup (area, index)
+AREAlookup (area, theindex)
 char *area;
-int index;
+int theindex;
 {
 FILE *fp;
 int start = 1;
@@ -1896,7 +1947,7 @@ int retval = 0;
                 *cp = '\0';
             if(strlen(line) > FWDBBSLEN)
                 continue;   /*What kind of bbs-call is this ?*/
-            if (!stricmp (MyFwds[index].name, line))
+            if (!stricmp (MyFwds[theindex].name, line))
             	checking = 1;
         }
     }

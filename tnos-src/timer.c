@@ -2,6 +2,7 @@
  * Copyright 1991 Phil Karn, KA9Q
  */
 #include <stdio.h>
+#include <errno.h>
 #include "global.h"
 #include "timer.h"
 #include "proc.h"

@@ -111,8 +111,8 @@ static void last_message __ARGS((struct pop_scb *));
 static void rset_message __ARGS((struct pop_scb *));
 static void top_message __ARGS((struct pop_scb *));
 static void close_folder __ARGS((struct pop_scb *));
-static void state_error __ARGS((struct pop_scb *,char *));
-static void fatal_error __ARGS((struct pop_scb *,char *));
+static void state_error __ARGS((struct pop_scb *,const char *));
+static void fatal_error __ARGS((struct pop_scb *,const char *));
 static void do_cleanup __ARGS((struct pop_scb *));
 static int newmail __ARGS((struct pop_scb *));
 static struct pop_msg *goto_msg __ARGS((struct pop_scb *,int ));
@@ -378,8 +378,6 @@ do_cleanup(scb)
 struct pop_scb *scb;
 #endif
 {
-        void close_folder __ARGS((struct pop_scb *));
-
         close_folder(scb);
         (void) usprintf(scb->socket,signoff_msg);
         scb->state = DONE;
@@ -387,11 +385,11 @@ struct pop_scb *scb;
 
 static void
 #ifdef PROTOTYPES
-state_error(struct pop_scb *scb,char *msg)
+state_error(struct pop_scb *scb,const char *msg)
 #else
 state_error(scb,msg)
 struct pop_scb *scb;
-char *msg;
+const char *msg;
 #endif
 {
         (void) usprintf(scb->socket,error_rsp,msg);
@@ -400,11 +398,11 @@ char *msg;
 
 static void
 #ifdef PROTOTYPES
-fatal_error(struct pop_scb *scb,char *msg)
+fatal_error(struct pop_scb *scb,const char *msg)
 #else
 fatal_error(scb,msg)
 struct pop_scb *scb;
-char *msg;
+const char *msg;
 #endif
 {
         (void) usprintf(scb->socket,error_rsp,msg);
@@ -425,8 +423,6 @@ struct pop_scb *scb;
         int deleted = FALSE;
         int msg_no = 0;
         struct pop_msg *msg;
-        void state_error __ARGS((struct pop_scb *,char *));
-        void fatal_error __ARGS((struct pop_scb *,char *));
 	char *cp;
 	int firstIDline = 0, nextisBID = 0;
 	int lines = 0;
@@ -555,7 +551,6 @@ struct pop_scb *scb;
         char line[TLINELEN];
         long pos;
         FILE *fd;
-	FILE *tmpfile __ARGS((void));
         struct stat folder_stat;
         struct pop_msg *msg;
 
@@ -713,7 +708,6 @@ struct pop_scb *scb;
         long cnt;
         int msg_no, oldf;
         struct pop_msg *msg;
-        struct pop_msg *goto_msg __ARGS((struct pop_scb *,int ));
 
         if (scb == NULLSCB) /* check for null -- wa6smn */
                 return;
@@ -807,7 +801,6 @@ struct pop_scb *scb;
         int msg_no=0,lines=0, oldf;
         long total=0;
 
-        struct pop_msg *goto_msg __ARGS((struct pop_scb *,int ));
 
         if (scb == NULLSCB) /* check for null -- wa6smn */
                 return;
@@ -922,7 +915,6 @@ struct pop_scb *scb;
 {
         struct pop_msg *msg;
         int msg_no;
-        struct pop_msg *goto_msg __ARGS((struct pop_scb *,int ));
 
         if (scb == NULLSCB) /* check for null -- wa6smn */
                 return;

@@ -74,7 +74,7 @@ struct fsm_s;		/* forward declaration */
 
 /* Protocol Constants needed by State Machine */
 struct fsm_constant_s {
-	char *name;			/* Name of protocol */
+	const char *name;		/* Name of protocol */
 	int16 protocol;			/* Protocol number */
 	int16 recognize;		/* Config codes to use (bits) */
 
@@ -197,8 +197,8 @@ struct ppp_s {
 #define NULLPPP	(struct ppp_s *)0
 
 
-extern char *fsmStates[];
-extern char *fsmCodes[];
+extern const char *fsmStates[];
+extern const char *fsmCodes[];
 
 struct mbuf *htoncnf __ARGS((struct config_hdr *cnf, struct mbuf *data));
 int ntohcnf __ARGS((struct config_hdr *cnf, struct mbuf **bpp));
@@ -209,7 +209,7 @@ int fsm_no_check	__ARGS((struct fsm_s *fsm_p,
 				struct config_hdr *hdr,
 				struct mbuf *bp));
 
-void fsm_log	__ARGS((struct fsm_s *fsm_p, char *comment));
+void fsm_log	__ARGS((struct fsm_s *fsm_p, const char *comment));
 void fsm_timer	__ARGS((struct fsm_s *fsm_p));
 
 int fsm_send	__ARGS((struct fsm_s *fsm_p, byte_t code,

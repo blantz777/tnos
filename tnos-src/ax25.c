@@ -26,7 +26,7 @@
 #include "commands.h"
 #include <ctype.h>
 
-static int axsend __ARGS((struct iface *iface,char *dest,char *source,
+static int axsend __ARGS((struct iface *iface,const char *dest,char *source,
 	int cmdrsp,int ctl,struct mbuf *data));
 #ifdef AXIP
 static int axip_stop __ARGS((struct iface *iface));
@@ -36,6 +36,9 @@ static int axip_raw __ARGS((struct iface *iface,struct mbuf *bp));
 extern int ax25_check_corruption __ARGS((struct ax25 *header));
 #endif /* AUTOROUTE */
 extern int AXSmartRoute;
+#ifdef AXUI
+void axui_input __ARGS((struct iface *iface,struct ax25_cb *axp,char *src,char *dest,struct mbuf *bp,int mcast));
+#endif
 
 /* List of AX.25 multicast addresses in network format (shifted ascii).
  * Only the first entry is used for transmissions, but any incoming
@@ -78,7 +81,7 @@ char Ncall[AXALEN];
 
 struct ax_route *Ax_routes; /* Routing table header */
 #ifdef AXIP
-static int32 axipaddr[NAX25];	/* table of IP addresses of AX.25 interfaces */
+int32 axipaddr[NAX25];	/* table of IP addresses of AX.25 interfaces */
 #ifdef PPP
 extern int16 DFAR fcstab[];      /* table used when calculating FCS */
 #else
@@ -211,7 +214,7 @@ int rel;
 int
 ax_output(iface,dest,source,pid,data)
 struct iface *iface;	/* Interface to use; overrides routing table */
-char *dest;		/* Destination AX.25 address (7 bytes, shifted) */
+const char *dest;	/* Destination AX.25 address (7 bytes, shifted) */
 char *source;		/* Source AX.25 address (7 bytes, shifted) */
 int16 pid;		/* Protocol ID */
 struct mbuf *data;	/* Data field (follows PID) */
@@ -231,7 +234,7 @@ struct mbuf *data;	/* Data field (follows PID) */
 static int
 axsend(iface,dest,source,cmdrsp,ctl,data)
 struct iface *iface;	/* Interface to use; overrides routing table */
-char *dest;		/* Destination AX.25 address (7 bytes, shifted) */
+const char *dest;	/* Destination AX.25 address (7 bytes, shifted) */
 char *source;		/* Source AX.25 address (7 bytes, shifted) */
 int cmdrsp;		/* Command/response indication */
 int ctl;		/* Control field */
@@ -240,7 +243,7 @@ struct mbuf *data;	/* Data field (includes PID) */
 	struct mbuf *cbp;
 	struct ax25 addr;
 	struct ax_route *axr;
-	char *idest;
+	char const *idest;
 	int rval;
 
 	/* If the source addr is unspecified, use the interface address */
@@ -710,7 +713,7 @@ struct mbuf *data;
 
 struct ax_route *
 ax_lookup(target,ifp)
-char *target;
+const char *target;
 struct iface *ifp;
 {
 	register struct ax_route *axr;

@@ -19,8 +19,8 @@
 #ifdef MAILFILTER
 
 extern char *reqsvr_filter_subject;
-extern char *skipwhite __ARGS((char *str));
-extern char *skipnonwhite __ARGS((char *ptr));
+extern char *skipwhite __ARGS((char const *str));
+extern char *skipnonwhite __ARGS((char const *ptr));
 static char *makeone __ARGS((char *buf));
 
 
@@ -47,8 +47,8 @@ char *temp;
 int
 mbfilter(fp,from, to)
 FILE *fp;
-char *from;
-char *to;
+const char *from;
+const char *to;
 {
 char subject[256], realfrom[128], realto[238], bid[128];
 long startat;

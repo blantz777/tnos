@@ -20,6 +20,7 @@ extern int Attended;
 static char Tnbanner[] = "Welcome to TTY-Link at %s - The system is %s.\n";
 extern char SysopBusy[];
 extern int Numrows,Numcols;
+extern char *Motd;
 
 int
 ttylstart(argc,argv,p)
@@ -82,12 +83,11 @@ int s;
 void *t;
 void *p;
 {
-int type,index;
+int type,theindex;
 struct session *sp;
 char addr[MAXSOCKSIZE];
 int len = MAXSOCKSIZE;
 struct telnet tn;
-extern char *Motd;
 time_t nowtime;
 
 	type = * (int *)t;
@@ -101,7 +101,7 @@ time_t nowtime;
 		close_s(s);
 		return;
 	}
-	index = sp - Sessions;
+	theindex = sp - Sessions;
 
 	/* Initialize a Telnet protocol descriptor */
 	memset((char *)&tn,0,sizeof(tn));
@@ -114,7 +114,7 @@ time_t nowtime;
 
 	getpeername(s,addr,&len);
 	tprintf("\007Incoming %s session %u from %s on %s",
-	 Sestypes[type],index,psocket(addr),ctime(&nowtime));
+	 Sestypes[type],theindex,psocket(addr),ctime(&nowtime));
 
 	usprintf(s, Tnbanner, Hostname, Attended ? "attended" : "unattended");
 	if(Motd != NULLCHAR)

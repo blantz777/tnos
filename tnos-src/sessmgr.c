@@ -11,6 +11,7 @@
  * assigned slots in the session manager definition, but are not yet supported.
  */
 
+#include <signal.h>
 #include "global.h"
 #include "hardware.h"
 #include "proc.h"
@@ -142,10 +143,10 @@ extern int STATLINE;
  */
 
 static void
-sm_newscreen(char *sc, struct session *sp)
+sm_newscreen(const char *sc, struct session *sp)
 {
     struct sessmgr_sw *sm;
-    char *cp;
+    const char *cp;
 
     if (!(sm = sm_lookup(sc, &cp)))
     {
@@ -245,7 +246,7 @@ dosmstatus(int argc, char **argv, void *p)
 int
 dosmdefault(int argc, char **argv, void *p)
 {
-    char *cp;
+    char const *cp;
 
     if (argc < 2)
     {
@@ -324,8 +325,9 @@ dosmoptions(int argc, char **argv, void *p)
 	else
 	    cp = (*sp->sessmgr->sessopt)(sp->sessmgr, sp->sesmdat, (char *) 0);
 	if (!cp)
-	    cp = "(none)";
-	tprintf("%s\n", cp);
+		tprintf("(none)\n");
+	else
+		tprintf("%s\n", cp);
 	return 0;
     }
     if (sp->sessmgr->sessopt)
@@ -338,10 +340,10 @@ dosmoptions(int argc, char **argv, void *p)
  */
 
 struct sessmgr_sw *
-sm_lookup(char *smname, char **optp)
+sm_lookup(const char *smname, const char **optp)
 {
     static char buf[1024];
-    char *cp;
+    char const *cp;
     int i;
 
     if (!smname)
@@ -556,9 +558,8 @@ sm_usestdio(void)
  */
 
 struct session *
-sm_newsession(char *sc, char *name, int type, int split)
+sm_newsession(const char *sc, const char *name, int type, int split)
 {
-    extern int Numrows;
     struct session *sp;
     int i;
 
@@ -684,7 +685,7 @@ ioresume(void)
 void
 j_newscreen(struct session *sp)
 {
-    char *sc;
+    char const *sc;
 
     if (Current && Current->screen && Current->type == COMMAND)
     {
@@ -722,7 +723,7 @@ swapscreen(struct session *old, struct session *new)
     if (old == new)
 	return;
 #if 1
-    BLOCKStatline = 1;
+    BLOCKStatline += 1;
 #endif
 #if 1
     while (INStatline)
@@ -768,7 +769,7 @@ swapscreen(struct session *old, struct session *new)
     }
     ScreenOwner = new;
 #if 1
-    BLOCKStatline = 0;
+    BLOCKStatline -= 1;
 #endif
     if (new)
     {
@@ -840,7 +841,7 @@ sputch(struct session *s, int c)
 }
 
 static void
-scputs(struct session *s, char *str)
+scputs(struct session *s, const char *str)
 {
     register struct screen *sp;
 
@@ -976,7 +977,7 @@ putch(int c)
 }
 
 void
-cputs(char *s)
+cputs(const char *s)
 {
     struct session *sp;
 

@@ -4,6 +4,7 @@
  * (C) 1994, Johan. K. Reinalda, WG7J
  */
 #include <ctype.h>
+#include <errno.h>
 #include "global.h"
 #ifdef LOOKSESSION
 #include "session.h"
@@ -14,8 +15,8 @@
 #include "commands.h"
   
 static void look_input __ARGS((int unused,void *p1,void *p2));
-extern char *skipnonwhite __ARGS((char *ptr));
-extern char *skipwhite __ARGS((char *ptr));
+extern char *skipnonwhite __ARGS((char const *ptr));
+extern char *skipwhite __ARGS((char const *ptr));
 extern int sockblock __ARGS((int s,int value));
   
 struct look {
@@ -28,7 +29,7 @@ int dolook(int argc, char *argv[],void *p) {
 struct look lk;
 struct usock *up;
 int chat;
-char *cp;
+char const *cp;
 char name[20];
 char buf[MBXLINE];
 int i;

@@ -20,7 +20,7 @@
 #include "hardware.h"
 #include "mailbox.h"
 
-char *Rempass = "";	/* Remote access password */
+char const *Rempass = "";	/* Remote access password */
 extern char *Quotes, *MMotd;
 
 static int chkrpass __ARGS((struct mbuf *bp));
@@ -29,11 +29,10 @@ static void echoserv __ARGS((int s,void *unused,void *p));
 static void quoteserv __ARGS((int s,void *unused,void *p));
 static void timeserv __ARGS((int s,void *unused,void *p));
 static void daytimeserv __ARGS((int s,void *unused,void *p));
-static void handleserver __ARGS((int s,char *name,int type));
+static void handleserver __ARGS((int s,const char *name,int type));
 int doquote __ARGS((int argc,char *argv[],void *p));
 
 char *getquote __ARGS((void));
-static void handleserver __ARGS((int s,char *name,int type));
 int doquote __ARGS((int argc,char *argv[],void *p));
 static void tutorserver __ARGS((int s,void *mode,void *p));
 int rlogin1 __ARGS((int argc,char *argv[],void *p));
@@ -69,7 +68,7 @@ installserver(argc,argv,mysocket,listener,defport,procname,proc,size,parm)
 int argc;
 char *argv[];
 int *mysocket, defport;
-char *listener, *procname;
+const char *listener, *procname;
 void (*proc) __ARGS((int,void *,void *));
 unsigned int size;
 void *parm;
@@ -134,7 +133,7 @@ int Snews = -1;
 static void
 handleserver(s,name,type)
 int s, type;
-char *name;
+const char *name;
 {
 struct mbuf *bp;
 time_t currtime;
@@ -531,8 +530,8 @@ void *p;
 
 
 #ifdef TUTOR
-extern void tutorserv __ARGS((char *, struct mbx *, int, int, int));
-static char *tut[] = {"tutor", "info", "news"};
+extern void tutorserv __ARGS((const char *, struct mbx *, int, int, int));
+static const char *tut[] = {"tutor", "info", "news"};
 
 static void
 tutorserver(s,mode,p)

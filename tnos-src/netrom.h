@@ -180,7 +180,7 @@ void nr_nodercv __ARGS((struct iface *iface,char *source,struct mbuf *bp));
 int nr_nfadd __ARGS((char *, struct iface *, unsigned));
 int nr_nfdrop __ARGS((char *, struct iface *));
 void nr_route __ARGS((struct mbuf *bp,struct ax25_cb *iaxp));
-int nr_routeadd __ARGS((char *, char *, struct iface *,
+int nr_routeadd __ARGS((const char *, char *, struct iface *,
 	unsigned, char *, unsigned, unsigned));
 int nr_routedrop __ARGS((char *, char *, struct iface *));
 int nr_send __ARGS((struct mbuf *bp,struct iface *iface,int32 gateway,int prec,
