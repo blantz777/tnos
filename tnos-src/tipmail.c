@@ -21,6 +21,7 @@
 #include "iface.h"
 #ifdef UNIX
 #include "unixasy.h"
+#include <errno.h>
 #else
 #include "i8250.h"
 #endif

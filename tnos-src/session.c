@@ -4,6 +4,9 @@
  * Mods by PA0GRI
  */
 #include <stdio.h>
+#ifdef UNIX
+#include <errno.h>
+#endif
 #include "global.h"
 #include "config.h"
 #include "mbuf.h"
@@ -29,6 +32,10 @@ extern unsigned char SCREENlength;
 int Row;
 int Morewait;
 extern int Numrows;
+#if defined(UNIX)
+extern int INStatline;
+extern void statLineToggle __ARGS((void));
+#endif
 
 char Notval[] = "Not a valid control block\n";
 static char Badsess[] = "Invalid session\n";
@@ -52,12 +59,17 @@ char *Sestypes[] = {
 	"Cache",
 	"Rlogin",
 #ifdef UNIX
-	"Trace"
+	"Trace",
 #else
-	""  /* The trace session */
+	"",  /* The trace session */
 #endif
 	"View",
-	"Script"
+	"Script",
+	"Repeat",
+	"Resolve",
+	"DNSquery",
+	"Look",
+	"AXUI"
 };
 
 /* Convert a character string containing a decimal session index number
@@ -267,6 +279,8 @@ void *p;
 	return 0;
 }
 
+extern int STATLINE;
+
 struct session *
 newsession(name,type,split)
 char *name;
@@ -330,6 +344,13 @@ int split;
 	newscreen(sp);
 	swapscreen(Current,sp);
 	Current = sp;
+#ifdef UNIX
+    sp->screen->statline = STATLINE;
+    if(STATLINE)	{
+	statLineToggle();
+	statLineToggle();
+	}
+#endif
 	return sp;
 }
 void
@@ -375,6 +396,13 @@ struct session *sp;
 	sp->output = -1;
 	sp->proc->output = -1;
 
+#if 1
+	sp->screen->statline = 0;
+#ifdef UNIX
+	while (INStatline)
+		pwait(NULL);
+#endif
+#endif
 	freescreen(sp);
 	if(Current == sp){
 		Current = Command;

@@ -113,7 +113,10 @@ struct usock {
 	int flush;		/* Character to trigger flush, if any */
 	struct lzw *zout;	/* Pointer to compression structure */
 	struct lzw *zin;
+	struct proc *look;	/* Sysop is tracing us ! */
 	time_t created;		/* Time this socket was opened */
+	char *insertbuf;	/* Insert as a keypress buffer */
+	char *insertptr;	/* Pointer within insert buffer */
 };
 #define	NULLUSOCK	((struct usock *)0)
 

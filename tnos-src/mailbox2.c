@@ -42,6 +42,7 @@
 #ifdef  UNIX
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <errno.h>
 #endif
 #ifdef MSDOS
 #include <dir.h>
@@ -98,6 +99,7 @@ extern void forwardingSummary __ARGS((void));
 extern int dombusers __ARGS((int argc,char *argv[],void *p));
 extern struct list *expandalias __ARGS((struct list **head,char *user,char *orig));
 extern char *Mbhaddress;
+extern int doencode __ARGS((int argc,char *argv[],void *p));
 
 
 #ifdef MAILBOX
@@ -111,6 +113,7 @@ static int quickstat __ARGS((register struct mbx *m,char *area));
 int dombgetall __ARGS((struct mbx *m));
 static int expertstat __ARGS((struct mbx *m));
 static int uuencode __ARGS((FILE *infile,int s,char *infilename));
+int dombencode __ARGS((int argc,char *argv[],void *p));
 int dodownload __ARGS((int argc,char *argv[],void *p));
 int dombfdesc __ARGS((int argc,char *argv[],void *p));
 int dombupload __ARGS((int argc,char *argv[],void *p));
@@ -643,6 +646,10 @@ struct sockaddr_in fsocket;
         if((nonampr && !(m->privs & TELNET_CMD)) || (!nonampr && !(m->privs & AMPR_CMD))){
             tputs(Noperm);
             mail_error("%s: Telnet denied: %s\n",m->name,cmd_line(argc,argv,m->stype));
+#ifdef TUTOR
+	    strcpy (m->line, "denied telnet");
+	    mbscripthook (m, "denied.sys");
+#endif
             /* Free m->starmsg if set ! - WG7J */
             /* Shouldn't happen here, but just in case */
             if(m->startmsg != NULLCHAR) {
@@ -730,6 +737,15 @@ struct session *sp;
 
         if(!Mbconverse) {
             tputs("Conference server not enabled\n");
+            return 0;
+        }
+        if(m->privs & NO_CONVERS) {
+            tputs(Noperm);
+	    mail_error("%s: converse denied\n",m->name);
+#ifdef TUTOR
+	    strcpy (m->line, "denied converse");
+	    mbscripthook (m, "denied.sys");
+#endif
             return 0;
         }
 	if(argc != 1)
@@ -848,6 +864,8 @@ int nextisBID;
 long msgid;
 #endif
 struct let lt;
+char *tmpbuf;
+int msg, maxmsg;
 
     m = (struct mbx *)p;
 
@@ -871,11 +889,22 @@ struct let lt;
         /* Scan all message # to move */
         num=0;
         for(i=1;i<argc-1;i++) {
-            if( (movebuf[num]=atoi(argv[i])) != 0 )
-                if(movebuf[num] <= m->nmsgs)
-                    num++;
-            else
-                tprintf(Badmsg,argv[i]);
+		tmpbuf = strchr(argv[i],'-');
+		msg = atoi(argv[i]);
+		if (tmpbuf == NULLCHAR)
+			maxmsg = msg;
+		else
+			maxmsg = atoi(++tmpbuf);
+		if (!msg || maxmsg < msg) {
+			tprintf(Badmsg,argv[i]);
+			continue;
+		}
+		for (; msg <= maxmsg; msg++) {
+			if(msg > m->nmsgs)
+				tprintf(Badmsg,msg);
+			else
+				movebuf[num++] = msg;
+		}
         }
         to = argv[argc-1];
     }
@@ -1256,7 +1285,7 @@ int k, loopindex;
 		if (AREAlookup (newaddr, k))	{
 			if (!(loopindex++ % 3))
 				tputs ("\n   ");
-			(void) tprintf("%-25.25s",MyFwds[k]);
+			(void) tprintf("%-25.25s",MyFwds[k].name);
 		}
 	tputc ('\n');
 	free (newaddr);
@@ -1356,6 +1385,8 @@ register int retval = 0;
 	m->lastread = 0;
 	strcpy (oldarea, m->area);
 	strcpy (m->area, area);
+	strlwr (m->area);
+	nntp_name_expansion (m->area);
 	/* only read last read message-id if current area is a public area
 	 * and not 'help' or area starts with 'sys'
 	 * read in all cases if a SYSOP
@@ -1367,8 +1398,7 @@ register int retval = 0;
 	lastone = m->lastread;
 	m->lastread = last;
 	m->newlastread = newlast;
-	strcpy (m->area, oldarea);
-	sprintf (buf, "%s/control/%s.ctl", Mailspool, area);
+	sprintf (buf, "%s/control/%s.ctl", Mailspool, m->area);
 	if ((fp = fopen (buf, READ_BINARY)) != NULLFILE)	{
 		struct let lt;
 		long size;
@@ -1379,6 +1409,7 @@ register int retval = 0;
 		if (lt.bid > lastone)
 			retval = 1;
 	}
+	strcpy (m->area, oldarea);
 	pwait (NULL);
 #endif
 	return retval;
@@ -1952,6 +1983,8 @@ register char *string;
 {
 char buf[LINELEN];
 register char *cp;
+register FILE *fp;
+int retval = 0;
 
      if(string == NULLCHAR)
 	  return 0;
@@ -1964,9 +1997,28 @@ register char *cp;
 	strnicmp(cp+1,Hostname,strlen(cp+1)) == 0)
 	  return 1;
 
+#if 0
      if (searchfile (string, Historyfile, buf, WPAGEENTRYSIZE, 0, 0) != -1)
      	return 1;
-     return 0;
+#else
+	if((fp = fopen(Historyfile,UPDATE_TEXT)) == NULLFILE)
+		return 0;
+	
+	while (!feof(fp))	{
+		pwait (NULL);
+		fgets (buf, LINELEN, fp);
+		if (feof(fp))
+			continue;
+		if (*buf == '$')
+			continue;
+		if (!strnicmp (string, buf, strlen(string)))	{
+			retval = 1;
+			break;
+		}
+	}
+#endif
+	fclose(fp);
+	return retval;
 }
      
 
@@ -1980,11 +2032,16 @@ register char *string;
 {
 register FILE *fp;
 char buf[LINELEN];
+#if 0
 int index;
+#else
+long index;
+#endif
 
 	if(string == NULLCHAR)
 		return;
 
+#if 0
 	index = searchfile (string, Historyfile, buf, WPAGEENTRYSIZE, 0, 0);
 	if (index == -1)
 		return;
@@ -1993,6 +2050,25 @@ int index;
 		return;
 	fseek (fp, (long) ((long) index * (long) 30), 0);
 	fputc ('$', fp);
+#else
+	if((fp = fopen(Historyfile,UPDATE_TEXT)) == NULLFILE)
+		return;
+	
+	while (!feof(fp))	{
+		pwait (NULL);
+		index = ftell(fp);
+		fgets (buf, LINELEN, fp);
+		if (feof(fp))
+			continue;
+		if (*buf == '$')
+			continue;
+		if (!strnicmp (string, buf, 13))	{
+			fseek (fp, index, SEEK_SET);
+			fputc ('$', fp);
+			break;	
+		}
+	}
+#endif
 	fclose(fp);
 	pwait (NULL);
 }
@@ -2241,6 +2317,24 @@ struct mbx *m;
 		bbsbump (argv[1], ((argc > 2) && !strnicmp ("now", argv[2], 3)) ? 1 : 0);
 	return 0;
 }
+
+
+int
+dombencode(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+struct mbx *m;
+
+	m = (struct mbx *)p;
+	if(!(m->privs & SYSOP_CMD))
+		tputs ("Sorry, command is only available to the SYSOP!\n");
+	else
+		doencode(0, (char **)0, (void *)0);
+	return 0;
+}
+
 
 /* uuencode a file -- translated from C++; both versions copyright 1990
    by David R. Evans, G4AMJ/NQ0I

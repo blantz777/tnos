@@ -24,7 +24,7 @@
 static void ascii_dump __ARGS((FILE *fp,struct mbuf **bpp));
 static void ctohex __ARGS((char *buf,int16 c));
 static void fmtline __ARGS((FILE *fp,int16 addr,char *buf,int16 len));
-static void hex_dump __ARGS((FILE *fp,struct mbuf **bpp));
+static void hex_dump __ARGS((FILE *fp,struct mbuf **bpp, int iftype));
 static void showtrace __ARGS((struct iface *ifp));
 static void plain_dump __ARGS((FILE *fp,register struct mbuf **bpp));
 extern struct session *Current;
@@ -207,7 +207,7 @@ struct mbuf *bp;
 		free_p(tbp);
 		dup_p(&tbp,bp,0,len_p(bp));
 		if(tbp != NULLBUF)
-			hex_dump(ifp->trfp,&tbp);
+			hex_dump(ifp->trfp,&tbp, ifp->type);
 		else
 			fprintf(ifp->trfp,nospace);
 	}
@@ -228,7 +228,7 @@ struct mbuf *bp;
 		((direction & IF_TRACE_OUT) ? "send" : "recv"),ifp->name);
 	dup_p(&tbp,bp,0,len_p(bp));
 	if(tbp != NULLBUF)
-		hex_dump(ifp->trfp,&tbp);
+		hex_dump(ifp->trfp,&tbp, ifp->type);
 	else
 		fprintf(ifp->trfp,nospace);
 	fprintf(ifp->trfp,"*******\n");
@@ -238,9 +238,10 @@ struct mbuf *bp;
 
 /* Dump an mbuf in hex */
 static void
-hex_dump(fp,bpp)
+hex_dump(fp,bpp,iftype)
 FILE *fp;
 register struct mbuf **bpp;
+int iftype;
 {
 	int16 n;
 	int16 address;
@@ -250,9 +251,8 @@ register struct mbuf **bpp;
 		return;
 
 	address = 0;
-#if 0
-	pullup(bpp, buf, 1);	/* remove first zero byte */
-#endif
+	if (iftype == CL_AX25)
+		pullup(bpp, buf, 1);	/* remove first zero byte */
 	while((n = pullup(bpp,buf,sizeof(buf))) != 0){
 		fmtline(fp,address,buf,n);
 		address += n;

@@ -3,6 +3,8 @@
 #ifdef MSDOS
 #include <dir.h>
 #include <dos.h>
+#else
+#include <errno.h>
 #endif
 #include <string.h>
 #include <time.h>
@@ -158,7 +160,14 @@ char *origbuf = buf;
 int c, cnt = 0, opt, cl;
 
 	usflush(Curproc->output);
-	while((c = recvchar(s)) != EOF){
+
+	for ( ; ; )	{
+		c = recvchar(s);
+		if (c == EOF){
+			if (errno == EWOULDBLOCK)
+				continue;
+			break;
+		}
 		pwait(NULL);
 		if(c == IAC){		/* Telnet command escape */
 			if((c = recvchar(s)) == EOF)
@@ -403,7 +412,9 @@ int ndigis, i, len;
 
 	sockmode(here->user,SOCK_ASCII);
 #if 1
+#if 0
 	sockblock(here->socket[0], SOCK_NOTXBLOCK);
+#endif
 	if(connect(here->user,sp.p,SOCKSIZE) == -1) {
 #else
 	if(connect(here->user,sp.p,len) == -1) {
@@ -782,7 +793,6 @@ another:		case 'y':	/* on yes, goto label */
 					/* get filename and open it */
 					if (cp)		{	/* if filename given */
 						FILE *out2;
-						*cp++ = 0;
 						out2 = NULLFILE;
 						if (stricmp (cp, "null"))
 							out2 = fopen (cp, READ_TEXT);
@@ -1018,7 +1028,7 @@ struct ffblk ff;
 	if (findfirst(buf, &ff, 0) == 0) 	{
 		do	{
 			pwait(NULL);    /* Let others run */
-			*(strchr(ff.ff_name,'.')) = '\0';
+			*(strrchr(ff.ff_name,'.')) = '\0';
 			sprintf (buf2, "%s/%s%s.tut", (here->mode == 1) ? Info : (here->mode) ? News : Tutor, (here->subdir) ? here->subdir : "", ff.ff_name);
 			if ((fp = fopen (buf2,READ_TEXT)) != NULLFILE)	{
 				do	{

@@ -8,6 +8,9 @@
 #ifdef  __STDC__
 #include <stdarg.h>
 #endif
+#ifdef UNIX
+#include <errno.h>
+#endif
 #include "global.h"
 #include "config.h"
 #include "mbuf.h"
@@ -32,6 +35,7 @@
  * The socket's 'noblock' parameter is now only effective for sending
  * data; ie if set, only sending data will not block. - WG7J
  */
+#define useblock 1
 
 
 static void autobind __ARGS((int s,int af));
@@ -73,7 +77,7 @@ int Nusock = DEFNSOCK;		/* Number of socket entries */
 int Axi_sock = -1;	/* Socket number listening for AX25 connections */
 
 #ifdef notdef
-static int Axui_sock = -1;  /* Socket number listening for AX25 UI frames */
+int Axui_sock = -1;  /* Socket number listening for AX25 UI frames */
 static struct mbuf *Bcq;	/* Queue of incoming UI frames */
 
 /* Function that handles incoming UI frames from lapb.c */
@@ -148,13 +152,16 @@ int protocol;	/* Used for raw IP sockets */
 	up->refcnt = 1;
 	s = up - Usock + SOCKBASE;
 	errno = 0;
-	up->noblock = 0;
+	up->look = NULLPROC;
+	up->noblock = SOCK_BLOCK;
 	up->rdysock = -1;
 	up->cb.p = NULLCHAR;
 	up->peername = up->name = NULLCHAR;
 	up->namelen = up->peernamelen = 0;
 	up->owner = Curproc;
 	up->obuf = NULLBUF;
+	up->insertbuf = NULLCHAR;
+	up->insertptr = NULLCHAR;
 	memset(up->errcodes,0,sizeof(up->errcodes));
 	memset(up->eol,0,sizeof(up->eol));
 	up->flush = '\n';	/* default is line buffered */
@@ -458,14 +465,13 @@ int peernamelen;	/* Length of peer name */
 		/* Wait for the connection to complete */
 		while((cb.tcb = up->cb.tcb) != NULLTCB && cb.tcb->state != TCP_ESTABLISHED){
 #ifdef useblock
-            if(up->noblock){
+			if(up->noblock){
 				errno = EWOULDBLOCK;
 				return -1;
-            } else
+			} else
 #endif
-                if((errno = pwait(up)) != 0){
+			if((errno = pwait(up)) != 0)
 				return -1;
-			}
 		}
 		if(cb.tcb == NULLTCB){
 			/* Probably got refused */
@@ -679,7 +685,7 @@ int *fromlen;		/* Length of peer address */
 		while(up->cb.local != NULLLOC && up->cb.local->q == NULLBUF
 		      && up->cb.local->peer != NULLUSOCK){
 #ifdef useblock
-            if(up->noblock){
+            if(up->noblock & SOCK_NORXBLOCK){
 				errno = EWOULDBLOCK;
 				return -1;
             } else
@@ -713,7 +719,7 @@ int *fromlen;		/* Length of peer address */
 		 && cb.tcb->r_upcall != trdiscard
                  && (cnt = recv_tcp(cb.tcb,&bp,(int16)0)) == -1){
 #ifdef useblock
-            if(up->noblock){
+            if(up->noblock & SOCK_NORXBLOCK){
 				errno = EWOULDBLOCK;
 				return -1;
             } else
@@ -736,7 +742,7 @@ int *fromlen;		/* Length of peer address */
 		while((cb.udp = up->cb.udp) != NULLUDP
 		&& (cnt = recv_udp(cb.udp,&fsocket,&bp)) == -1){
 #ifdef useblock
-            if(up->noblock){
+            if(up->noblock & SOCK_NORXBLOCK){
 				errno = EWOULDBLOCK;
 				return -1;
             } else
@@ -762,7 +768,7 @@ int *fromlen;		/* Length of peer address */
 		while((cb.rip = up->cb.rip) != NULLRIP
 		 && cb.rip->rcvq == NULLBUF){
 #ifdef useblock
-            if(up->noblock){
+            if(up->noblock & SOCK_NORXBLOCK){
 				errno = EWOULDBLOCK;
 				return -1;
             } else
@@ -793,7 +799,7 @@ int *fromlen;		/* Length of peer address */
 		while((cb.ax25 = up->cb.ax25) != NULLAX25
 		 && (bp = recv_ax25(cb.ax25,(int16)0)) == NULLBUF){
 #ifdef useblock
-            if(up->noblock){
+            if(up->noblock & SOCK_NORXBLOCK){
 				errno = EWOULDBLOCK;
 				return -1;
             } else
@@ -813,7 +819,7 @@ int *fromlen;		/* Length of peer address */
 	case TYPE_AX25UI:
 		while(s == Axui_sock && Bcq == NULLBUF){
 #ifdef useblock
-            if(up->noblock){
+            if(up->noblock & SOCK_NORXBLOCK){
 				errno = EWOULDBLOCK;
 				return -1;
             } else
@@ -844,7 +850,7 @@ int *fromlen;		/* Length of peer address */
 		while((cb.rnr = up->cb.rnr) != NULLRNR
 		 && cb.rnr->rcvq == NULLBUF){
 #ifdef useblock
-            if(up->noblock){
+            if(up->noblock & SOCK_NORXBLOCK){
 				errno = EWOULDBLOCK;
 				return -1;
             } else
@@ -875,7 +881,7 @@ int *fromlen;		/* Length of peer address */
 		while((cb.nr4 = up->cb.nr4) != NULLNR4CB
 		 && (bp = recv_nr4(cb.nr4,(int16)0)) == NULLBUF){
 #ifdef useblock
-            if(up->noblock){
+            if(up->noblock & SOCK_NORXBLOCK){
 				errno = EWOULDBLOCK;
 				return -1;
             } else
@@ -979,7 +985,7 @@ int tolen;		/* Length of destination */
 		while(up->cb.local->peer != NULLUSOCK &&
 		      len_q(up->cb.local->peer->cb.local->q) >=
 		      up->cb.local->peer->cb.local->hiwat){
-            if(up->noblock){
+            if(up->noblock & SOCK_NOTXBLOCK){
 				errno = EWOULDBLOCK;
 				return -1;
             } else if((errno = pwait(up->cb.local->peer)) != 0){
@@ -1003,7 +1009,7 @@ int tolen;		/* Length of destination */
 		while(up->cb.local->peer != NULLUSOCK &&
 		      len_p(up->cb.local->peer->cb.local->q) >=
 		      up->cb.local->peer->cb.local->hiwat){
-            if(up->noblock){
+            if(up->noblock & SOCK_NOTXBLOCK){
 				errno = EWOULDBLOCK;
 				return -1;
             } else if((errno = pwait(up->cb.local->peer)) != 0){
@@ -1026,7 +1032,7 @@ int tolen;		/* Length of destination */
 		while((cb.tcb = up->cb.tcb) != NULLTCB &&
 		 cb.tcb->sndcnt > cb.tcb->window){
 			/* Send queue is full */
-            if(up->noblock){
+            if(up->noblock & SOCK_NOTXBLOCK){
 				errno = EWOULDBLOCK;
 				return -1;
 			} else if((errno = pwait(up)) != 0){
@@ -1078,7 +1084,7 @@ int tolen;		/* Length of destination */
 
 		while((cb.ax25 = up->cb.ax25) != NULLAX25 &&
 		 len_q(cb.ax25->txq) * cb.ax25->paclen > cb.ax25->window){
-            if(up->noblock){
+            if(up->noblock & SOCK_NOTXBLOCK){
 				errno = EWOULDBLOCK;
 				return -1;
 			} else if((errno = pwait(up)) != 0){
@@ -1148,7 +1154,7 @@ int tolen;		/* Length of destination */
 
 		while((cb.nr4 = up->cb.nr4) != NULLNR4CB &&
 		 cb.nr4->nbuffered >= cb.nr4->window){
-            if(up->noblock){
+            if(up->noblock & SOCK_NOTXBLOCK){
 				errno = EWOULDBLOCK;
 				return -1;
             } else if((errno = pwait(up)) != 0){
@@ -1582,6 +1588,10 @@ int s;		/* Socket index */
 	up->name = up->peername = NULLCHAR;
 	up->type = NOTUSED;
 	psignal(up,0);	/* Wake up anybody doing an accept() or recv() */
+#ifdef LOOKSESSION
+	if(up->look)    /* Alert the process looking at us */
+		alert(up->look,ENOTCONN);
+#endif
 	return 0;
 }
 /* Increment reference count for specified socket */

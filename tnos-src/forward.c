@@ -9,6 +9,9 @@
 #include <string.h>
 #include <ctype.h>
 #include <time.h>
+#ifdef UNIX
+#include <errno.h>
+#endif
 #include "global.h"
 #include "config.h"
 #include "bm.h"
@@ -31,6 +34,7 @@
 
 #define NOSUBCHANNEL (NUMMBX + 10)
 extern int MbForwarded;
+extern char *mbxRCall;
 extern char MboxId[], MboxIdFwd[];
 #ifdef FBBFWD
 extern char MboxIdFBB[], MboxIdFwdFBB[];
@@ -392,7 +396,10 @@ char c;
                 strcpy(tb,cp+1); /* point to the date of receipt */
             }
             /*ALWAYS send the R: line */
-            pax25(buf,Mycall);
+	    if (mbxRCall)
+		strcpy (buf, mbxRCall);
+	    else
+	        pax25(buf,Mycall);
             if((cp = strchr(buf,'-')) != NULLCHAR)
                 *cp = '\0'; /* remove SSID */
             /*If mbox header is off, don't send the R: line*/
@@ -1339,7 +1346,7 @@ void *v1, *v2;	/* unused */
 char *cc, *cp;
 struct mbx *m;
 unsigned i;
-int poll, skip = 0;
+int poll, skip = 0, k;
 char name[256];
 time_t t;
 
@@ -1400,6 +1407,19 @@ time_t t;
 					lastSessionSkipped = 1;
 					continue;
 				}
+
+				/* This section keeps a dead BBS from blocking other in a subchannel */
+				for (k = 0; k < NUMFWDBBS; k++)	{
+					if (!stricmp(MyFwds[k].name, m->name))
+						break;
+				}
+				if (k != NUMFWDBBS)	{
+					if (MyFwds[k].processed)
+						continue;
+					else
+						MyFwds[k].processed = 1;
+				}
+
 				if(Mtrace)
 					printf("forward: to %s\n",m->name);
 				if (i != NOSUBCHANNEL)
@@ -1413,6 +1433,10 @@ time_t t;
 		free(cc);
 	}
 	m->state = MBX_FORWARD;
+	if(lastSessionSkipped == 0)	{
+		for (k = 0; k < NUMFWDBBS; k++)
+			MyFwds[k].processed = 0;
+	}
 	exitbbs(m);
 }
 
@@ -1518,6 +1542,23 @@ time_t t;
     while((cp=fgets(m->line,MBXLINE,m->tfile)) != NULLCHAR) {
     	if (*m->line == '#' || *m->line == '=' || *m->line == '\n')
     		continue;
+#if 1
+	if (*m->line == '[')	{	/* a new BBS's SID */
+		mbx_parse(m);		/* interpret it */
+		/* now automatically send OUR SID */
+#ifdef MBFWD
+#ifdef FBBFWD
+		if(Mfbb)
+			tputs(FWDlzw ? MboxIdFwdFBB : MboxIdFBB);
+		else
+#endif // fbbfwd
+		tputs(FWDlzw ? MboxIdFwd : MboxId);
+#else
+		tputs(MboxId);
+#endif
+		continue;
+	}
+#endif
         /* Expanded to do timeouts, and return string recognition - WG7J */
         if(*m->line == '.') {           /* send this line */
             tputs(m->line + 1);
@@ -1781,7 +1822,7 @@ char buf[100], *cp;
 int totbul = 0, totper = 0, bul, per;
 
 	for (k = 0; k < Numfwds; k++)		{
-		sprintf(buf,"%s/%s.fwd",Mailspool,MyFwds[k]);
+		sprintf(buf,"%s/%s.fwd",Mailspool,MyFwds[k].name);
 		strlwr(buf);
 		per = bul = 0;
 		if((fp = fopen(buf,READ_TEXT)) != NULLFILE)	{
@@ -1798,7 +1839,7 @@ int totbul = 0, totper = 0, bul, per;
 				}
 			fclose(fp);
 		}
-		tprintf ("Queued for forwarding to %-10.10s:   Bulletins/Personal (%5d/%-5d)\n", MyFwds[k], bul, per);
+		tprintf ("Queued for forwarding to %-10.10s:   Bulletins/Personal (%5d/%-5d)\n", MyFwds[k].name, bul, per);
 		totbul += bul;
 		totper += per;
 	}
@@ -1855,7 +1896,7 @@ int retval = 0;
                 *cp = '\0';
             if(strlen(line) > FWDBBSLEN)
                 continue;   /*What kind of bbs-call is this ?*/
-            if (!stricmp (MyFwds[index], line))
+            if (!stricmp (MyFwds[index].name, line))
             	checking = 1;
         }
     }

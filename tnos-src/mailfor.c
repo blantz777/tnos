@@ -321,7 +321,7 @@ char fakestr[8];
 
 int BBSlookup __ARGS((char *bbs));
 
-char MyFwds[NUMFWDBBS][FWDBBSLEN+1];
+struct bbs MyFwds[NUMFWDBBS];
 int Numfwds = 0;
 
 #ifdef RLINE
@@ -400,7 +400,7 @@ void *p;
     if((argc == 1) && Rfwdcheck && Numfwds) { /*list the bbses we check*/
         tputs("Checking for:");
         for(i=0;i<Numfwds;i++)
-            tprintf(" %s",MyFwds[i]);
+            tprintf(" %s",MyFwds[i].name);
         tputc('\n');
     } else {
         if(Rfwdcheck)
@@ -471,7 +471,7 @@ ReadFwdBbs() {
                 *cp = '\0';
             if(strlen(line) > FWDBBSLEN)
                 continue;   /*What kind of bbs-call is this ?*/
-            strcpy(MyFwds[Numfwds++],strupr(line));
+            strcpy(MyFwds[Numfwds++].name,strupr(line));
         }
     }
     fclose(fp);
@@ -488,7 +488,7 @@ char *bbs;
 int retval;
 
     for (retval = 0; retval < Numfwds; retval++)
-    	if (!stricmp (MyFwds[retval], bbs))
+    	if (!stricmp (MyFwds[retval].name, bbs))
     		break;
     if (retval == Numfwds)
     	return -1;

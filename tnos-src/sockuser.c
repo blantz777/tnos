@@ -8,6 +8,9 @@
 #ifdef	ANSIPROTO
 #include <stdarg.h>
 #endif
+#ifdef UNIX
+#include <errno.h>
+#endif
 #include "mbuf.h"
 #include "proc.h"
 #include "socket.h"
@@ -106,6 +109,36 @@ int tolen;	/* Length of destination */
 
 	bp = qdata(buf,(int16)len);
 	return send_mbuf(s,bp,flags,to,tolen);
+}
+/* Receive a newline-terminated line from a non-blocking input socket,
+ * returning # chars read. The end-of-line sequence is recognized and
+ * translated into a single '\n'.
+ */
+int
+nb_recvline(s,buf,len)
+int s;		/* Socket index */
+unsigned char *buf;	/* User buffer */
+unsigned len;	/* Length of buffer */
+{
+	int c;
+	int cnt = 0;
+
+	while(len-- > 1){
+		while((c = recvchar(s)) == EOF){
+			if (errno != EWOULDBLOCK)	{
+				cnt = -1;
+				break;
+			}
+		}
+		if(buf != (unsigned char *)0)
+			*buf++ = c;
+		cnt++;
+		if(uchar(c) == '\n')
+			break;
+	}
+	if(buf != (unsigned char *)0)
+		*buf = '\0';
+	return cnt;
 }
 /* Receive a newline-terminated line from a socket, returning # chars read.
  * The end-of-line sequence is recognized and translated into a single '\n'.
@@ -407,6 +440,10 @@ unsigned char c;
 		if(usflush(s) == -1)
 			return -1;
 
+#ifdef LOOKSESSION
+	if(up->look)    /* Some one is looking at us ! */
+		usputc(up->look->output,c);
+#endif
 	return (int)uchar(c);
 }
 /* Put a character to standard output socket */
@@ -431,11 +468,17 @@ unsigned char *buf;
 	int eol_len;
 	int16 flushpt;
 	int ascii;
+#ifdef LOOKSESSION
+	char *oldbuf;
+#endif
 
 	if((up = itop(s)) == NULLUSOCK){
 		errno = EBADF;
 		return EOF;
 	}
+#ifdef LOOKSESSION
+	oldbuf = buf;
+#endif
 #ifdef	LZW
 	if(up->zout != NULLLZW){
 		while(*buf != '\0')
@@ -519,6 +562,10 @@ unsigned char *buf;
 	if(doflush && usflush(s) == -1)
 		return EOF;
 
+#ifdef LOOKSESSION
+	if(up->look)        /* someone is looking at us ! */
+		usputs(up->look->output,oldbuf);
+#endif
 	return 0;
 }
 
@@ -550,9 +597,7 @@ rrecvchar(s)
 int s;			/* Socket index */
 {
 	register struct usock *up;
-#ifdef	LZW
 	register int c;
-#endif
 
 	if((up = itop(s)) == NULLUSOCK)
 		return EOF;
@@ -560,6 +605,16 @@ int s;			/* Socket index */
 	if(up->zin != NULLLZW)
 		if((c = lzwdecode(up)) != -1)
 			return c;
+#endif
+#if 1
+	if (up->insertbuf)	{
+		c = *up->insertptr++;
+		if (!*up->insertptr)	{
+			free (up->insertbuf);
+			up->insertbuf = NULLCHAR;
+		}
+		return c;
+	}
 #endif
 	/* Replenish if necessary */
 	if(up->ibuf == NULLBUF && recv_mbuf(s,&up->ibuf,0,NULLCHAR,0) <= 0)
@@ -583,14 +638,21 @@ int s;			/* Socket index */
 {
 	int c;
 	register struct usock *up;
+	int inserted;
 
 	if((up = itop(s)) == NULLUSOCK)
 		return EOF;
 
+	inserted = (up->insertbuf) ? 1 : 0;
 	c = rrecvchar(s);
 
-	if(c != up->eol[0] || !(up->flag & SOCK_ASCII))
+	if(c != up->eol[0] || !(up->flag & SOCK_ASCII))		{
+#ifdef LOOKSESSION
+		if(up->look && !inserted)
+			usputc(up->look->output,c);
+#endif
 		return c;
+	}
 
 	/* This is the first char of a eol sequence. If the eol sequence is
 	 * more than one char long, eat the next character in the input stream.
@@ -598,6 +660,14 @@ int s;			/* Socket index */
 	if(up->eol[1] != '\0'){
 		(void)rrecvchar(s);
 	}
+#ifdef LOOKSESSION
+	if(up->look && !inserted) {
+		usputc(up->look->output,'\n');
+		/* In the case 'looking' is done from bbs connection,
+		 * flush it here... */
+		usflush(up->look->output);
+	}
+#endif
 	return '\n';
 }
 /* Flush output on a socket stream */
@@ -620,6 +690,10 @@ int s;
 		up->obuf = NULLBUF;
 		return send_mbuf(s,bp,0,NULLCHAR,0);
 	}
+#ifdef LOOKSESSION
+	if(up->look)    /* Some one is looking at us, flush them as well */
+		usflush(up->look->output);
+#endif
 	return 0;
 }
 /* Flush output socket */

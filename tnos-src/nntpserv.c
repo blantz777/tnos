@@ -24,6 +24,7 @@
 #endif
 #ifdef UNIX
 #include <sys/types.h>
+#include <errno.h>
 #endif
 #include <sys/stat.h>
 #ifdef MSDOS

@@ -35,6 +35,7 @@ static int axip_raw __ARGS((struct iface *iface,struct mbuf *bp));
 #ifdef AUTOROUTE
 extern int ax25_check_corruption __ARGS((struct ax25 *header));
 #endif /* AUTOROUTE */
+extern int AXSmartRoute;
 
 /* List of AX.25 multicast addresses in network format (shifted ascii).
  * Only the first entry is used for transmissions, but any incoming
@@ -59,6 +60,7 @@ char Ax25multi[][AXALEN] = {
 };
 char NOCALL[] =	{'N'<<1, 'O'<<1, 'C'<<1, 'A'<<1, 'L'<<1, 'L'<<1, '0'<<1};
 char Mycall[AXALEN];
+char AXuser[AXALEN];
 char MyBBS[AXALEN];
 char Myalias[AXALEN];    /* the NETROM alias in 'call' form */
 #ifdef NETROM
@@ -80,7 +82,7 @@ static int32 axipaddr[NAX25];	/* table of IP addresses of AX.25 interfaces */
 #ifdef PPP
 extern int16 DFAR fcstab[];      /* table used when calculating FCS */
 #else
-int16 fcstab[256] = {
+int16 DFAR fcstab[256] = {
     0x0000, 0x1189, 0x2312, 0x329b, 0x4624, 0x57ad, 0x6536, 0x74bf,
     0x8c48, 0x9dc1, 0xaf5a, 0xbed3, 0xca6c, 0xdbe5, 0xe97e, 0xf8f7,
     0x1081, 0x0108, 0x3393, 0x221a, 0x56a5, 0x472c, 0x75b7, 0x643e,
@@ -372,6 +374,7 @@ struct mbuf *bp;
 	struct ax25_cb *axp;
 	struct ax_route *axr;
 	struct iface *cross;
+	int nomark = 0;
 	char (*mpp)[AXALEN];
 	int mcast;
     char *isrc,*idest;  /* "immediate" source and destination */
@@ -528,6 +531,29 @@ struct mbuf *bp;
 	        if (To_us & KNOWN_LINK)
 			axp->jumpstarted = To_us;
         }
+
+	if (AXSmartRoute && !To_us && !mcast && !cross)	{
+		nomark = 1;
+		for(cross = Ifaces; cross != NULLIF; cross = cross->next){
+			if (iface == cross)	/* skip same interface */
+				continue;
+			if (cross->type == CL_AX25)	{
+				/* this one checks to see if it is an axip dstaddr */
+				if (cross->rmtaddr && (addreq(hdr.dest, cross->rmtaddr) || addreq(idest, cross->rmtaddr)))
+					break;
+
+				/* this one handles a neighbor in dest if no digis or all digis done */
+				if ((!hdr.ndigis || (hdr.nextdigi == hdr.ndigis)) && ((ax_lookup(hdr.dest, cross) != NULLAXR) || ad_lookup(cross, hdr.dest, 1)))
+					break;
+
+				/* this one handles a neighbor in the digi list as the next digi */
+				if (ax_lookup(idest, cross) != NULLAXR || al_lookup(cross, idest, 1))
+					break;
+			}
+		}
+		nomark = (int) cross;	/* if not found here, then == 0 */
+	}
+
     if(!To_us && !mcast && !cross){
         /* Not a broadcast, and not addressed to us. Inhibit
 		 * transmitter to avoid colliding with addressed station's
@@ -555,12 +581,14 @@ struct mbuf *bp;
 		free_p(bp);
 		return;
 	}
-	if(hdr.nextdigi < hdr.ndigis)	{	/* Packet requests digipeating. See if we can repeat it. */
+	if(nomark || hdr.nextdigi < hdr.ndigis)	{	/* Packet requests digipeating. See if we can repeat it. */
 	        if((iface->flags & AX25_DIGI) && !mcast)	{
 			/* Yes, kick it back out. htonax25 will set the
 			 * repeated bit.
 			 */
-			hdr.nextdigi++;
+			if (!nomark)
+				hdr.nextdigi++;
+
 			if(cross)   /* Crossband digipeat */
 				iface = cross;
 			if(iface->flags & AX25_DIGI) {
@@ -783,8 +811,12 @@ struct mbuf *bp;
 int mcast;
 {
 	if(axp == NULLAX25){
-        free_p(bp);
-        /* beac_input(iface,src,bp); */
+#ifdef AXUI
+		axui_input (iface, axp, src,dest,bp,mcast);
+#else
+        	/* beac_input(iface,src,bp); */
+	        free_p(bp);
+#endif
 	} else {
 		append(&axp->rxq,bp);
 		if(axp->r_upcall != NULLVFP((struct ax25_cb*,int)))
@@ -801,6 +833,8 @@ int mcast;
  * argv[4] == optional AX.25 callsign for this interface, must be specified
  *	      and be different from any other interface callsign if crossband
  *   	      digipeating is going to work properly
+ * argv[5] == optional AX.25 callsign for the remote end of this interface
+ *            used only by the smart routing, at this time
  */
 int
 axip_attach(argc,argv,p)
@@ -848,6 +882,10 @@ void *p;
 	  (*ifp->iftype->scan)(ifp->hwaddr,argv[4]);
 	  ifp->ipcall = mallocw((unsigned)ifp->iftype->hwalen);
 	  (*ifp->iftype->scan)(ifp->ipcall,argv[4]);
+     }
+     if(argc > 5)	{
+     	  ifp->rmtaddr = mallocw((unsigned)ifp->iftype->hwalen);
+  	  (*ifp->iftype->scan)(ifp->rmtaddr,argv[5]);
      }
      ifp->raw = axip_raw;
      ifp->stop = axip_stop;

@@ -27,6 +27,8 @@
 #ifdef MSDOS
 #include <dir.h>
 #include <dos.h>
+#else
+#include <errno.h>
 #endif
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -76,6 +78,10 @@ static int doage __ARGS((int argc,char **argv,void *p));
 #ifdef WPAGES
 static void Oldwpagesprocess __ARGS((int a,void *v1, void *v2));
 #endif
+static char OpenErr[] = "expire: err %d opening %s";
+static char RenErr[] = "expire: err %d renaming %s to %s";
+static char WriteErr[] = "expire: err %d writing %s";
+
 
 #ifndef __BORLANDC__
 
@@ -187,6 +193,7 @@ void *v1, *v2;
 #ifdef DELEGATE
     purge_delegate();
 #endif
+    setMaintainence();
     if ((ctl = fopen(Expirefile, "r")) == NULLFILE)	{
         ExpireActive = 0;
         return;
@@ -212,6 +219,7 @@ void *v1, *v2;
         ExpireArea = NULLCHAR;
     }
     fclose(ctl);
+    clearMaintainence();
     ExpireActive = 0;
 }
 
@@ -319,10 +327,33 @@ int age;
                             break;
                     if(t.tm_mon == 12)
                         break; /* invalid */
+#if 1
+                    /* modified to accept either
+                     * "14 Apr 92 08:14:32" string or
+                     * "14 Apr 1992 08:14:32" string
+                     * WA3DSP 11/94 - modified by KO4KS
+                     */
+
+                    while(*cp != ' ')
+                        ++cp;
+                    ++cp;
+                    t.tm_year = atoi(cp);
+                    if (t.tm_year > 99)
+                        t.tm_year %= 100;
+
+                    while(*cp != ' ')
+                        ++cp;
+                    ++cp;
+                    t.tm_hour = atoi(cp);
+                    t.tm_min = atoi(cp+3);
+                    t.tm_sec = atoi(cp+6);
+
+#else
                     t.tm_year = atoi(cp+4);
                     t.tm_hour = atoi(cp+7);
                     t.tm_min = atoi(cp+10);
                     t.tm_sec = atoi(cp+13);
+#endif
                     /*
                     printf("%d %d %d, %d %d %d\n",
                     t.tm_mday,t.tm_mon,t.tm_year,t.tm_hour,t.tm_min,t.tm_sec);
@@ -436,7 +467,85 @@ Oldbidprocess(a,v1,v2)
 int a;
 void *v1, *v2;
 {
+#if 0
     exp_function ("Oldbid", Historyfile, "history", Oldbid_age, &Oldbidtimer, 13, 12);
+#else
+int i,expired = 0;
+char *cp;
+FILE *old, *new;
+time_t now;
+time_t age;
+time_t bidtime;
+#define LEN 80
+char newfile[LEN];
+char buf[LEN];
+
+
+    stop_timer(&Oldbidtimer);
+    log(-1,"Oldbid: processing");
+    age = (time_t)(Oldbid_age*86400L);
+    pwait (NULL);
+
+
+    sprintf(newfile,"%s.new",Historyfile);
+    unlink(newfile);
+    if((old = fopen(Historyfile,READ_TEXT)) == NULLFILE) {
+        log(-1, OpenErr, errno, Historyfile);
+        return;
+    }
+    if((new = fopen(newfile,WRITE_TEXT)) == NULLFILE) {
+        fclose(old);
+        log(-1, OpenErr, errno, newfile);
+        return;
+    }
+
+    now = time(&now);
+
+    while(fgets(buf,LEN,old) != NULL) {
+	pwait(NULL);
+        rip(buf);
+	if (*buf == '$')
+		continue; /* skip deleted bid */
+        if((cp=strchr(buf,' ')) != NULLCHAR) {
+            /*found one with timestamp*/
+            *cp = '\0';
+            cp++;   /* now points to timestamp */
+            if((bidtime = atol(cp)) == 0L)
+                /*something wrong, re-stamp */
+                fprintf(new,"%s %ld\n",buf,now);
+            else {
+                /* Has this one expired yet ? */
+                if(now - bidtime < age)
+                    fprintf(new,"%s %ld\n",buf,bidtime);
+                else
+                    expired++;
+            }
+        } else {
+            /* This is an old one without time stamp,
+             * add to the new file with current time as timestamp
+             */
+            fprintf(new,"%s %ld\n",buf,now);
+        }
+	pwait(NULL);
+    }
+
+    i=ferror(new);
+    fclose(old);
+    fclose(new);
+  
+    if(!i) {
+        unlink(Historyfile);
+        if(rename(newfile,Historyfile) == -1)
+            log(-1, RenErr, errno, newfile, Historyfile);
+    }
+    else log(-1, WriteErr, errno, newfile);
+
+
+    if(expired)
+        log(-1,"Oldbid: %d expired", expired);
+    start_timer(&Oldbidtimer);
+    return;
+#endif
 }
 
 void
@@ -460,8 +569,10 @@ Oldwpagesprocess(a,v1,v2)
 int a;
 void *v1, *v2;
 {
+    setMaintainence();
     exp_function ("Oldwpages", WhitePagesBBS, "wpagebbs", Oldwpages_age, &Oldwpagestimer, 32, 6);
     RenewWPages();
+    clearMaintainence();
 }
 
 

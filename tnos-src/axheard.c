@@ -19,7 +19,6 @@
 int axheard_filter_flag = AXHEARD_PASS;
 
 static struct lq *al_create __ARGS((struct iface *ifp,char *addr));
-static struct ld *ad_lookup __ARGS((struct iface *ifp,char *addr,int sort));
 static struct ld *ad_create __ARGS((struct iface *ifp,char *addr));
 struct lq *Lq;
 struct ld *Ld;
@@ -238,7 +237,7 @@ char *addr;
 }
 
 /* Look up an entry in the destination database */
-static struct ld *
+struct ld *
 ad_lookup(ifp,addr,sort)
 struct iface *ifp;
 char *addr;

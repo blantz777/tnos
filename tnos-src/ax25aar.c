@@ -23,6 +23,7 @@ int Ax25_autoroute = 0; /*auto-routing on by default*/
 #ifdef RSPF
 extern int RspfActive;
 #endif
+extern int ArpExpire;
 
 int
 #ifdef PROTOTYPES
@@ -100,13 +101,13 @@ struct mbuf *bp;
 			if(rt->iface != iface)
 				return;
 
-/* If no route currently exists, add one with a high metric, ttl = ARPLIFE, mark it as private */
+/* If no route currently exists, add one with a high metric, ttl = ARPLIFE/ArpExpire, mark it as private */
 /* If we know a better route, or we have a manual route entered, go home. */
 	if(	rt == NULLROUTE ||
 		rt == &R_default ||
         ((rt->timer.duration != 0) && (rt->metric >= (RIP_INFINITY - 1))))
 			rt_add(ipstuff.source, (unsigned int)32, (int32)0, iface, RIP_INFINITY - 1,
-				/* minimum of 2 sec life */ (ARPLIFE-60 > 1) ? ARPLIFE-60 : 2, 1);
+				/* minimum of 2 sec life */ (ArpExpire-60 > 1) ? ArpExpire-60 : 2, 1);
 
 /* If route is via a gateway, do not add an ARP entry. */
 	if( rt->gateway == (int32)0){

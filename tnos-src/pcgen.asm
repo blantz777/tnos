@@ -782,6 +782,7 @@ longmul proc    far
 @@deloop:
 	dec     si
 	dec     si                      ; work from right to left
+	xor	dx,dx			; clear in case we skip the next mult
 	mov     ax,word ptr [si]        ; fetch current multiplicand
 	or      ax,ax                   ; skip multiply if zero
 	jz      @@nomult
@@ -791,7 +792,6 @@ longmul proc    far
 	mov     word ptr [si],ax        ; save low order word of product
 	mov     bx,0                    ; clear previous carry, leaving CF alone
 	adc     bx,dx                   ; save new carry
-	xor     dx,dx                   ; clear in case we skip the next mult
 	loop    @@deloop
 
 	mov     ax,bx                   ; return final carry

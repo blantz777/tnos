@@ -123,7 +123,11 @@ register char **argv;
 				if((cnt = Star(s, p, argv+1, single)) == -1)
 					return FALSE;
 			}
+#ifdef TEST
+			*argv = malloc((unsigned)cnt+1);
+#else
 			*argv = mallocw((unsigned)cnt+1);
+#endif
 			strncpy(*argv,s,(size_t)cnt);
 			*(*argv + cnt) = '\0';
 			return TRUE;

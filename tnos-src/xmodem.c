@@ -13,6 +13,8 @@
 #include <stdio.h>
 #ifdef MSDOS
 #include <io.h>
+#else
+#include <errno.h>
 #endif
 #include <sys/types.h>
 #include <sys/stat.h>

@@ -12,4 +12,5 @@
 +dialer.obj &
 +callcli.obj &
 +rlogin.obj &
-+rdate.obj
++rdate.obj &
++look.obj

@@ -17,7 +17,7 @@ struct port_table {
   int port;
 };
 
-static struct port_table tcp_port_table[] = {
+static struct port_table DFAR tcp_port_table[] = {
   { "*",        0 },
   { "convers",  IPPORT_CONVERS },
   { "daytime",	IPPORT_DAYTIME },

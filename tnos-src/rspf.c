@@ -7,6 +7,9 @@
  * Mods by PA0GRI
  */
 #include "global.h"
+#ifdef UNIX
+#include <errno.h>
+#endif
 #include "config.h"
 #include "mbuf.h"
 #include "proc.h"

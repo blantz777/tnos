@@ -1,4 +1,7 @@
 #include <stdio.h>
+#ifdef UNIX
+#include <errno.h>
+#endif
 #include "global.h"
 #include "mbuf.h"
 #include "socket.h"

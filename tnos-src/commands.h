@@ -159,12 +159,17 @@ int ps __ARGS((int argc,char *argv[],void *p));
 /* In lapb.c */
 int dorose __ARGS((int argc,char *argv[],void *p));
 
+/* In look.c */
+int dolook __ARGS((int argc,char *argv[],void *p));
+
 /* In lzw.c */
 int dolzw __ARGS((int argc,char *argv[],void *p));
 
 /* In mailbox.c: */
 int dombox __ARGS((int argc,char *argv[],void *p));
 int doinetcallserver __ARGS((int argc,char *argv[],void *p));
+void setMaintainence __ARGS((void));
+void clearMaintainence __ARGS((void));
 
 /* In mailfor.c */
 int dombrline __ARGS((int argc,char *argv[],void *p));
@@ -194,6 +199,7 @@ int dofmotd __ARGS((int argc,char *argv[],void *p));
 int dothirdparty __ARGS((int argc,char *argv[],void *p));
 int dotail __ARGS((int argc,char *argv[],void *p));
 int dolock __ARGS((int argc,char *argv[],void *p));
+int dounlock __ARGS((int argc,char *argv[],void *p));
 int morecmd __ARGS((int argc,char *argv[],void *p));
 int docopy __ARGS((int, char **, void *));
 int doerror __ARGS((int, char **, void *));
@@ -204,6 +210,12 @@ int dohistory __ARGS((int, char **, void *));
 int dorepeat __ARGS((int, char **, void *));
 void mail_error __ARGS((char *fmt, ...));
 int dosystime __ARGS((int argc,char *argv[],void *p));
+int dogone __ARGS((int argc,char *argv[],void *p));
+int dohere __ARGS((int argc,char *argv[],void *p));
+
+/* in mboxcmd.c */
+int douptime __ARGS((int, char **, void *));
+int dombchat __ARGS((int, char **, void *));
 
 /* In mbfilter.c */
 int mbfilter __ARGS((FILE *fp,char *from,char *to));

@@ -11,7 +11,6 @@
 #define NUMFWDBBS 32 /* Check for 32 bbs's max (arbitrary !) */
 
 /* In mailfor.c */
-extern char MyFwds[][FWDBBSLEN+1];
 extern int Numfwds;
 extern int Checklock;
 extern int Rreturn;

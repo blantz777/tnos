@@ -48,6 +48,8 @@
 #ifdef MSDOS
 #include <dir.h>
 #include <dos.h>
+#else
+#include <errno.h>
 #endif
 #include "global.h"
 #include "config.h"
@@ -100,12 +102,15 @@ extern char Myalias[];
 extern char stars[];
 extern int32 mbxMaxTimer;
 #ifdef TIPMAIL
-extern long Mbtipperms;
+extern int32 Mbtipperms;
 #endif
-extern long Mbax25perms;
+extern int32 Mbax25perms;
+extern int32 MbAmprPerms;
+extern int32 MbNonAmprPerms;
 #ifdef WPAGES
 extern int MbWpages;
 #endif
+extern int MOTDalways;
 extern int Mbconverse;
 extern int MbLogging;
 #ifdef MBFWD
@@ -113,6 +118,12 @@ extern int Mbfullsvc;
 extern int FWDlzw;
 extern int Smtpheaders;
 #endif
+extern int mbxMaxUsers;
+extern char *BIDsuffix;
+extern int MBXMaint;
+extern int MBXMaintMode;
+extern char *MBXMaintStr;
+extern int MbHoldall;
 
 struct mbx *Mbox[NUMMBX];
 int BbsUsers = 0;
@@ -143,7 +154,7 @@ static char DFAR RLoginbanner[] = "\nRemote Login at %s - %s\n\n";
 char DFAR Howtoend[] = "End with /EX or ^Z in first column (^A aborts):\n";
 static char DFAR CcLine[] = "Cc: ";
 static char DFAR Mbwelcome[] = "\nWelcome %s, ";
-static char DFAR Mbbanner[] = "to the %s TCP/IP Mailbox (%s)\n";
+static char DFAR Mbbanner[] = "to the %s TCP/IP BBS (%s)\n";
 static char DFAR Mbwarning[] = "Third Party mail is not permitted.\n";
 char DFAR CurUsers[] = "There are currently %d users on the BBS\n";
 char DFAR Only[] = "You are the only user currently on the BBS\n";
@@ -197,6 +208,7 @@ extern int dombstatus __ARGS((int argc,char *argv[],void *p));
 static int dombcallbook __ARGS((int argc,char *argv[],void *p));
 #endif
 void quickscan __ARGS((struct mbx *m, int olduser));
+extern int sockblock __ARGS((int s,int value));
 extern void netPrompt __ARGS((void));
 extern int CountConfUsers __ARGS((void));
 extern char *getquote __ARGS((void));
@@ -213,7 +225,7 @@ extern char *nntp_name_expansion __ARGS((char *name));
 #ifdef WPAGES
 void wpageAdd __ARGS((char *entry, int bbs, int updateit));
 #endif
-extern char *host_or_wpage_exp __ARGS((char *to,int hier,int exphome));
+extern char *host_or_wpage_exp __ARGS((char *to,int hier,int exphome, int *dns));
 extern FILE *subdir_fopen __ARGS((char *name, char *mode));
 
 extern int Usenrid;
@@ -320,12 +332,14 @@ newmbx()
 int i;
 struct mbx *m;
 
+	if (BbsUsers >= mbxMaxUsers)
+		return NULLMBX;
 	for(i = 0; i < NUMMBX; i++){
 		if(Mbox[i] == NULLMBX){
 			m = Mbox[i] = (struct mbx *)callocw(1,sizeof(struct mbx));
 			m->mbnum = i;
-            BbsUsers++;
-            return m;
+			BbsUsers++;
+			return m;
 		}
 	}
 	/* If we get here, there are no free mailbox sessions */
@@ -354,8 +368,8 @@ struct usock *up;
 	sp.p = tmp;
 	sp.sa->sa_family = AF_LOCAL;	/* default to AF_LOCAL */
 	getpeername(m->user,tmp,&len);
-    m->family = sp.sa->sa_family;
-    m->path = mallocw(MBXLINE);
+	m->family = sp.sa->sa_family;
+	m->path = mallocw(MBXLINE);
 	/* This is one of the two parts of the mbox code that depends on the
 	 * underlying protocol. We have to figure out the name of the
 	 * calling station. This is only practical when AX.25 or NET/ROM is
@@ -364,88 +378,89 @@ struct usock *up;
 	switch(sp.sa->sa_family){
 #ifdef	AX25
 	case AF_AX25:
-	/* If this is not to the convers call, and this port is
-	 * set for NO_AX25, then disconnect ! - WG7J
-	 */
-	if((m->type != CONF_LINK) && ((up = itop(m->user)) != NULLUSOCK) ) {
-	    if((flags=up->cb.ax25->iface->flags) & NO_AX25)
-		return -1;
-	}
-	ax_25 = 1;
-	/* note fallthrough */
+		/* If this is not to the convers call, and this port is
+		 * set for NO_AX25, then disconnect ! - WG7J
+		 */
+		if((m->type != CONF_LINK) && ((up = itop(m->user)) != NULLUSOCK) ) {
+			if((flags=up->cb.ax25->iface->flags) & NO_AX25)
+				return -1;
+		}
+		ax_25 = 1;
+		/* note fallthrough */
 	case AF_NETROM:
 		/* NETROM and AX25 socket address structures are "compatible" */
-        /*Save user call, in case she/he wants to use gateway function*/
-        memcpy(m->call,sp.ax->ax25_addr,AXALEN);
-        m->call[ALEN] &= 0xfc;/*Make sure E-bit isn't set !*/
-        pax25(m->name,sp.ax->ax25_addr);
-        cp = strchr(m->name,'-');
+	        /*Save user call, in case she/he wants to use gateway function*/
+        	memcpy(m->call,sp.ax->ax25_addr,AXALEN);
+	        m->call[ALEN] &= 0xfc;/*Make sure E-bit isn't set !*/
+        	pax25(m->name,sp.ax->ax25_addr);
+	        cp = strchr(m->name,'-');
 		if(cp != NULLCHAR)			/* get rid of SSID */
 			*cp = '\0';
 		/* SMTP wants the name to be in lower case */
 		strlwr (m->name);
 		anony = 1;
 		/* Try to find the privileges of this user from the userfile */
-        if((m->privs = userlogin(m->name,m->line,&m->path,MBXLINE,&anony)) == -1){
+        	if((m->privs = userlogin(m->name,m->line,&m->path,MBXLINE,&anony)) == -1){
 			m->privs = 0;
 			free(m->path);
 			m->path = NULLCHAR;
 		}
-        if(m->privs & EXCLUDED_CMD)
+	        if(m->privs & EXCLUDED_CMD)
 			return -1;
-	if(ax_25)
-	    if(((flags & USERS_ONLY) && (m->privs & IS_BBS)) ||
-	       ((flags & BBS_ONLY) && !(m->privs & IS_BBS)) ||
-	       ((flags & SYSOP_ONLY) && !(m->privs & SYSOP_CMD)))
-		return -1;
-		if (m->privs & WAS_ANONY)
+		if(ax_25)
+			if(((flags & USERS_ONLY) && (m->privs & IS_BBS)) ||
+			   ((flags & BBS_ONLY) && !(m->privs & IS_BBS)) ||
+			   ((flags & SYSOP_ONLY) && !(m->privs & SYSOP_CMD)))
+				return -1;
+		if ((m->privs & WAS_ANONY) && Mbax25perms)
 			m->privs = (Mbax25perms | WAS_ANONY);
 		return 0;
 #endif
 	case AF_LOCAL:
 	case AF_INET:
 		m->state = MBX_LOGIN;
-	if (m->type == RLOGIN_LINK)
-	        tprintf(RLoginbanner,Hostname,Version);
-	else	{
-	        tprintf(Loginbanner,Version,Hostname);
-	        if(Mtmsg != NULLCHAR)
-        	    tputs(Mtmsg);
-        }
-		for(;;){
-            /* Maximum of 3 tries - WG7J */
-            if(count++ == 3)
-                return -1;
-            oldmode = sockmode(m->user,SOCK_ASCII);
-            tputs("login: ");
-	    usflush(m->user);
-            if(mbxrecvline(m) == -1)
+		if (m->type == RLOGIN_LINK)
+		        tprintf(RLoginbanner,Hostname,Version);
+		else	{
+		        tprintf(Loginbanner,Version,Hostname);
+	        	if(Mtmsg != NULLCHAR)
+				tputs(Mtmsg);
+		}
+		for(;;)	{
+			/* Maximum of 3 tries - WG7J */
+			if(count++ == 3)
 				return -1;
-            if(*m->line == 4) /* Control-d */
-                return -1;
-            if(*m->line == '\0')
+			oldmode = sockmode(m->user,SOCK_ASCII);
+			m->privs = 0;		/* for 'chat' check in mbxrecvline */
+			tputs("login: ");
+			usflush(m->user);
+			if(mbxrecvline(m) == -1)
+				return -1;
+			if(*m->line == 4) /* Control-d */
+				return -1;
+			if(*m->line == '\0')
 				continue;
 
-            /* add a little test to avoid 'Mailfile busy' syndrome - WG7J */
-	    /* changed "if"s to "while"s - ko4ks */
-            while((cp=strchr(m->line,'.')) != NULLCHAR)
-                *cp = '_';
-            while((cp=strchr(m->line,'/')) != NULLCHAR)
-                *cp = '_';
-            while((cp=strchr(m->line,'\\')) != NULLCHAR)
-                *cp = '_';
-            if((tfp=fopen(m->line,"w")) == NULL)  /* Invalid name */
-                continue;
-            fclose(tfp);
-            unlink(m->line);
-            if(strlen(m->line) < sizeof(m->name))
-                strcpy(m->name,m->line);
-            else    /* Too long! */
-                continue;
+			/* add a little test to avoid 'Mailfile busy' syndrome - WG7J */
+			/* changed "if"s to "while"s - ko4ks */
+			while((cp=strchr(m->line,'.')) != NULLCHAR)
+				*cp = '_';
+			while((cp=strchr(m->line,'/')) != NULLCHAR)
+				*cp = '_';
+			while((cp=strchr(m->line,'\\')) != NULLCHAR)
+				*cp = '_';
+			if((tfp=fopen(m->line,"w")) == NULL)  /* Invalid name */
+				continue;
+			fclose(tfp);
+			unlink(m->line);
+			if(strlen(m->line) < sizeof(m->name))
+				strcpy(m->name,m->line);
+			else    /* Too long! */
+				continue;
 			tprintf("Password: %c%c%c",IAC,WILL,TN_ECHO);
 			usflush(m->user);
-            sockmode(m->user,SOCK_BINARY);
-            if(mbxrecvline(m) == -1)
+			sockmode(m->user,SOCK_BINARY);
+			if(mbxrecvline(m) == -1)
 				return -1;
 			tprintf("%c%c%c",IAC,WONT,TN_ECHO);
 			sockmode(m->user,oldmode);
@@ -457,51 +472,66 @@ struct usock *up;
 			 */
 			if(socklen(m->user,0))/* discard any remaining input */
 				recv_mbuf(m->user,NULL,0,NULLCHAR,0);
-            if((m->privs = userlogin(m->name,m->line,&m->path,MBXLINE,&anony))
-			 != -1){
+			if((m->privs = userlogin(m->name,m->line,&m->path,MBXLINE,&anony)) != -1)	{
 				if(anony)
-                    log(m->user,"MBOX login: %s Password: %s",m->name,m->line);
+					log(m->user,"MBOX login: %s Password: %s",m->name,m->line);
 				else
 					log(m->user,"MBOX login: %s",m->name);
 				if(m->privs & EXCLUDED_CMD)
 					return -1;
 #ifdef TIPMAIL
-		if (anony && m->type == TIP)
-			m->privs = Mbtipperms;
+				if (m->type == TIP)	{
+					if (anony && Mbtipperms)
+						m->privs = Mbtipperms;
+				} else
 #endif
+				if (anony)	{
+					struct sockaddr fsocket;
+					int i;
+					char *cptr;
+
+						i = SOCKSIZE;
+						getpeername(m->user,(char *)&fsocket,&i);
+						cptr = psocket(&fsocket);
+						if (!*cptr || !strnicmp (cptr, "44.", 3) || !strnicmp (cptr, "127.0.0.1", 9))	{
+							if (MbAmprPerms)
+								m->privs = MbAmprPerms;
+						} else if (MbNonAmprPerms)
+								m->privs = MbNonAmprPerms;
+				}
 #ifdef AX25
-                /*try to set the name as the user-call.
-                 *this is a very crude test! Be careful...
-                 *Login must have at least 1 digit (0-9) in it,
-                 *and it must be possible to convert it to a call.
-                 *if this doesn't work, disallow the gateway command,
-                 *no matter if this was allowed by priviledges or not.
-                 *Be careful, some one with login name '4us' and
-                 *permission set to allow gateway/netrom, will
-                 *go out as '4us-15' or '4us-0' !!!!!
-                 *11/15/91 WG7J/PA3DIS
-                 */
-                for(cp=m->name;*cp != '\0';cp++)
-                    if(isdigit((int)*cp))
-                        break;
-                if(*cp != '\0')
-                    founddigit = 1;
-                if( (setcall(m->call,m->name) == -1) || (!founddigit) ) {
-                    m->privs &= ~AX25_CMD;
-                    m->privs &= ~NETROM_CMD;
-                }
+		                /*try to set the name as the user-call.
+                		 *this is a very crude test! Be careful...
+		                 *Login must have at least 1 digit (0-9) in it,
+                		 *and it must be possible to convert it to a call.
+		                 *if this doesn't work, disallow the gateway command,
+                		 *no matter if this was allowed by priviledges or not.
+		                 *Be careful, some one with login name '4us' and
+                		 *permission set to allow gateway/netrom, will
+		                 *go out as '4us-15' or '4us-0' !!!!!
+                		 *11/15/91 WG7J/PA3DIS
+		                 */
+				for(cp=m->name;*cp != '\0';cp++)
+					if(isdigit((int)*cp))
+						break;
+				if(*cp != '\0')
+					founddigit = 1;
+				if( (setcall(m->call,m->name) == -1) || (!founddigit) ) {
+					m->privs &= ~AX25_CMD;
+					m->privs &= ~NETROM_CMD;
+				}
 #else
-                m->privs &= ~AX25_CMD;
-                m->privs &= ~NETROM_CMD;
+				m->privs &= ~AX25_CMD;
+				m->privs &= ~NETROM_CMD;
 
 #endif /* AX25 */
-                /* Set the morerows to MAXLIN for telnet logins - WG7J */
-                m->morerows = MAXLIN - 1;
-                return 0;
+				/* Set the morerows to MAXLIN for telnet logins - WG7J */
+				m->morerows = MAXLIN - 1;
+				return 0;
 			}
-            tputs("Login incorrect\n");
-            log(m->user,"MBOX login FAILED - login: %s Password: %s",m->name,m->line);
-	    mail_error("MBOX Login failed: %s, pw %s",m->name,m->line);
+			tputs("Login incorrect\n");
+			log(m->user,"MBOX login FAILED - login: %s Password: %s",m->name,m->line);
+			mail_error("MBOX Login failed: %s, pw %s",m->name,m->line);
 			*m->name = '\0';	/* wipe any garbage */
 		}
 	}
@@ -649,16 +679,26 @@ time_t newuser;
 	/* We'll do our own flushing right before we read input */
 	setflush(s,-1);
 
-	if((m = newmbx()) == NULLMBX)	{
-	        tputs("Too many mailbox sessions\n");
-		return;
+	if (!((int)t & (TUTOR_LINK + INFO_LINK + NEWS_LINK + RLOGIN_LINK + CONF_LINK + TTY_LINK)))
+		if (MBXMaintMode && MBXMaint)	{
+			if (MBXMaintStr)	{
+				usprintf (s,"\n%s\n",MBXMaintStr);
+				usflush(s);
+			}
+			return;
 		}
+	if((m = newmbx()) == NULLMBX)	{
+	        usputs(s, "Too many mailbox sessions\n");
+		usflush(s);
+		return;
+	}
 
 	m->user = s;
 	m->escape = 20;		/* default escape character is Ctrl-T */
 	m->type = (int) t;
 	m->linemode = 0;
 	m->colorset[0] = 0;
+	m->ps = Curproc;
 #ifdef TIPMAIL        
 #ifdef XMODEM
 	if (m->type==TIP) {
@@ -674,6 +714,13 @@ time_t newuser;
 	 recv_mbuf(s,NULL,0,NULLCHAR,0);
 #endif
     
+#ifdef MBXTDISC
+	/*Start inactivity timer - WG7J */
+	set_timer(&m->tdisc,Mbtdiscinit * 1000L);
+	m->tdisc.func = (void(*)__FARGS((void*)))mboxredundant;
+	m->tdisc.arg = m;
+	start_timer(&m->tdisc);
+#endif
 	/* get the name of the remote station */
 	if(mbx_getname(m) == -1)	{
 		exitbbs(m);
@@ -703,6 +750,9 @@ time_t newuser;
 				char name[20];
 				strcpy (name, m->name);
 			        Mbox[m->mbnum] = NULLMBX;
+#ifdef MBXTDISC
+				stop_timer(&m->tdisc);
+#endif
         			free((char *)m);
 			        BbsUsers--;
 				mbox_converse (fd, name, (int) -1, NULLMBX);
@@ -739,6 +789,9 @@ time_t newuser;
 			char name[20];
 			strcpy (name, m->name);
 		        Mbox[m->mbnum] = NULLMBX;
+#ifdef MBXTDISC
+			stop_timer(&m->tdisc);
+#endif
         		free((char *)m);
 		        BbsUsers--;
 /*			setflush(s,'\n');  */     /* automatic flushing each line */
@@ -765,13 +818,9 @@ time_t newuser;
 	}
 
 	BBSlogins++;
-#ifdef MBXTDISC
-	/*Start inactivity timer - WG7J */
-	set_timer(&m->tdisc,Mbtdiscinit * 1000L);
-	m->tdisc.func = (void(*)__FARGS((void*)))mboxredundant;
-	m->tdisc.arg = m;
-	start_timer(&m->tdisc);
-#endif
+
+	/* tdisc timer initialization WAS here */
+
 	if(m->privs & IS_BBS)
 /*		m->sid = MBX_SID; */ /*force bbs status*/
 		m->sid = MBX_EXPERT;	/* make BBS 'SID' itself, else it's sysop enters as EXPERT */
@@ -811,11 +860,13 @@ time_t newuser;
 			askhome (m, 1);
 		if (m->realname == NULLCHAR)
 			askrealname (m, 1);
-		if(!(m->sid & MBX_RDMOTD))	{
+		if(MOTDalways || !(m->sid & MBX_RDMOTD))	{
 			DisplayFile (MOTDfile, s);
-			m->sid |= MBX_RDMOTD;
-			m->update = 1;
+			if (!(m->sid & MBX_RDMOTD))	{
+				m->sid |= MBX_RDMOTD;
+				m->update = 1;
 			}
+		}
 		if (m->privs & SYSOP_CMD)
 			DisplayFile (MOTDsysfile, s);
 	        tprintf(Mbwelcome,m->name);
@@ -908,6 +959,11 @@ time_t newuser;
 	while(mbxrecvline(m) != -1)	{
 		if (m->privs & EXCLUDED_CMD)
 			break;
+		if (m->privs & SYS_CHAT)	{
+			dochat(0, (char **)0, m);
+			m->privs &= ~SYS_CHAT;
+			goto sane;
+		}
 		if(m->special)	/* no-color BBS first prompt, also */
 			bbscolorchange (m, "0F");
         	if((rval = mbx_parse(m)) == -2)
@@ -920,10 +976,19 @@ time_t newuser;
 			break;
 		if(rval == 1)
 			tputs("Bad syntax.\n");
+		if (m->privs & SYS_CHAT)	{
+			dochat(0, (char **)0, m);
+			m->privs &= ~SYS_CHAT;
+		}
+sane:
         	notifynewmail (m);
 		/* Do not check mailfile if we're bbs, saves a tmpfile- WG7J*/
-		if(!(m->sid & MBX_SID))
+		if(!(m->sid & MBX_SID))	{
+			int current;
+			current = m->current;
 			scanmail(m);
+			m->current = current;
+		}
 		if (mbxMaxTimer && (m->logontime + mbxMaxTimer) < time((time_t *)0))	{
 			if (!(m->sid & MBX_SID))	{
 				tprintf ("Maximum allowed time per session exceeded!\007\n\n");
@@ -1019,6 +1084,7 @@ int dombexpand __ARGS((int argc,char *argv[],void *p));
 int dombslip __ARGS((int argc,char *argv[],void *p));
 int dombjheard __ARGS((int argc,char *argv[],void *p));
 int dombiproute __ARGS((int argc,char *argv[],void *p));
+int dombencode __ARGS((int argc,char *argv[],void *p));
 static int dosecurity __ARGS((int argc,char *argv[],void *p));
 #ifdef MBFWD
 extern int dombroute __ARGS((int argc,char *argv[],void *p));
@@ -1070,6 +1136,8 @@ struct cmds DFAR Mbcmds[] = {
 	"DEl",		dozap,		0, 2, "DEL filename",
 	"DIr",          dowhat,         0, 0, NULLCHAR,
 	"Escape",	dombescape,	0, 0, NULLCHAR,
+/* next entry out of order DELIBERATELY, to make "E" escape, not encode! */
+	"ENcode",	dombencode,	0, 0, NULLCHAR,
 	"EXit",		domboxbye,	0, 0, NULLCHAR,
 	"EXPand",	dombexpand,	0, 2, "EXPand aliasname",
 	"Finger",	dombfinger,	0, 0, NULLCHAR,
@@ -1244,6 +1312,29 @@ struct customcmd *cus;
 	return cmdparse(Mbcmds,m->line,(void *)m);
 }
 
+int mbx_recvchar (struct mbx *m, int s);
+
+int
+mbx_recvchar (struct mbx *m, int s)
+{
+int block;
+int c;
+
+	block = sockblock(s, SOCK_NORXBLOCK);
+	while ((c = recvchar (s)) == EOF)	{
+		if (errno != EWOULDBLOCK)
+			break;
+		if (m->privs & SYS_CHAT)	{
+			c = '\n';
+			break;
+		}
+		mspause(100);
+	}
+	(void) sockblock(s, block);
+	return c;
+}
+
+
 /* This works like recvline(), but telnet options are answered and the
  * terminating newline character is not put into the buffer. If the
  * incoming character equals the value of escape, any queued input is
@@ -1262,16 +1353,16 @@ char *buf = m->line;
 		return 0;
 	usflush(Curproc->output);
 #ifdef MBXTDISC
-    start_timer(&m->tdisc);
+	start_timer(&m->tdisc);
 #endif
 	pwait(NULL);
-	while((c = recvchar(s)) != EOF){
+	while((c = mbx_recvchar(m, s)) != EOF){
 		pwait(NULL);
 		if((m->type & (TELNET_LINK|RLOGIN_LINK)) && !m->inmessage && c == IAC){		/* Telnet command escape */
 			if((c = recvchar(s)) == EOF)
 				break;
 			if(c >= 250 && c < 255 && (opt = recvchar(s)) != EOF){
-				switch(c){
+			   switch(c){
 				case SB:
 					opt=recvchar(s); /* Get the real option */
 					if(opt==EOF) break;
@@ -1308,15 +1399,15 @@ char *buf = m->line;
 					break;
 				case DONT:
 					tprintf("%c%c%c",IAC,WONT,opt);
-				}
-/* to be fixed 			usflush(Curproc->output);*/
-				pwait(NULL);
-				continue;
+			   }
+/* to be fixed 		   usflush(Curproc->output);*/
+			   pwait(NULL);
+			   continue;
 			}
 			if(c != IAC && (c = recvchar(s)) == EOF)
 				break;
 		}
-		/* ordinary character */
+	/* ordinary character */
 #ifndef TNOS_68K
 		if(c == '\r' || c == '\n')
 #else
@@ -1329,30 +1420,30 @@ char *buf = m->line;
 			cnt = -2;
 			break;
 		}
-        /* Handle <del> chars - from wa7tas */
-        if(!m->inmessage && c == 8) {
-            if(cnt > 0) {
-                *--buf = 0;
-                cnt--;
-            }
-        } else {
-		*buf++ = c;
-		++cnt;
+        	/* Handle <del> chars - from wa7tas */
+	        if(!m->inmessage && c == 8) {
+	            if(cnt > 0) {
+	                *--buf = 0;
+        	        cnt--;
+	            }
+        	} else {
+			*buf++ = c;
+			++cnt;
 		}
 	        if(cnt == (MBXLINE - 1))	{
         		cnt = -2;
 			break;
 		}
-	pwait(NULL);
+		pwait(NULL);
 	}
 	if(c == EOF && cnt == 0)
 		return -1;
 	*buf = '\0';
 #ifdef MBXTDISC
-    /* Restart the timeout-timer - WG7J*/
-    start_timer(&m->tdisc);
+	/* Restart the timeout-timer - WG7J*/
+	start_timer(&m->tdisc);
 #endif
-    return cnt;
+	return cnt;
 }
 
 /* New forwarding option, simply ignore all data - WG7J */
@@ -1400,7 +1491,7 @@ char *cptr;
 	bbscolorchange (m, "0C");
 	tprintf (m->name);
 	bbscolorchange (m, "09");
-	tprintf (", for calling the %s TNOS Tcp/Ip Mailbox.\n",	Hostname);
+	tprintf (", for calling the %s TNOS TCP/IP BBS.\n",	Hostname);
         time((time_t *)&elapsedtime);
         cptr = ctime((time_t *) &elapsedtime);
         rip (cptr);
@@ -1574,6 +1665,7 @@ int recvsize;
 int userlevelending = 0;
 register int i;
 long messagesize;
+int dnsfound = 0, isampr = 0;
 
 #ifdef RLINE
 struct tm t;
@@ -1588,7 +1680,6 @@ int check_r = 0, check_r2 = 0;
 int found_r = 0, wrotedata = 0;
 int loops = 0;
 char Me[15];
-
 
 	origdate[0] = '\0';
 	origbbs[0] = '\0';
@@ -1646,7 +1737,21 @@ char Me[15];
 	pwait (NULL);		/* just to be nice to others */
 /*	if (!(m->sid & MBX_SID))	*/	/* if BBS, no need! */
 	if ((m->stype != 'B') && (m->stype != 'T') && (m->stype != 'R'))
-		m->to = host_or_wpage_exp (m->to, 1, 0);
+		m->to = host_or_wpage_exp (m->to, 1, 0, &dnsfound);
+
+	/* this section checks permission limits on mail messages */
+	if (dnsfound)
+		isampr = (int) strstr(m->to, ".ampr.org");
+	if((!dnsfound && (m->privs & NO_PBBSMAIL)) ||
+	   (dnsfound && isampr && (m->privs & NO_AMPRMAIL)) ||
+	   (dnsfound && !isampr && (m->privs & NO_INETMAIL)))	{
+		if(m->sid & MBX_SID)
+			tputs("NO - ");
+		tprintf("Permission denied\n");
+		mail_error("%s: no mail permission - %s\n",m->name,m->to);
+		return 0;
+	}
+
 
 
 #ifdef RLINE
@@ -1762,7 +1867,7 @@ char Me[15];
 					while(*cp == ' ' || *cp == '\t')
 						cp++;
 					if(strlen(cp))	{
-						cp = host_or_wpage_exp (strdup (cp), 0, 0);
+						cp = host_or_wpage_exp (strdup (cp), 0, 0, &dnsfound);
 						addlist(&cclist,cp,0,cp);
 						free (cp);
 					}
@@ -1773,7 +1878,7 @@ char Me[15];
 				while(*cp == ' ' || *cp == '\t')
 					cp++;
 				if(strlen(cp))	{
-					cp = host_or_wpage_exp (strdup (cp), 0, 0);
+					cp = host_or_wpage_exp (strdup (cp), 0, 0, &dnsfound);
 					addlist(&cclist,cp,0,cp);
 					free (cp);
 				}
@@ -1903,7 +2008,7 @@ char Me[15];
 #ifdef RLINE
 	if(Rfwdcheck) {		/* checking sender here JUST IN CASE R: line is bad or missing */
 		for(i=0;i<Numfwds;i++) {
-			if(!stricmp(MyFwds[i],m->name)) {
+			if(!stricmp(MyFwds[i].name,m->name)) {
 				/*Found it !*/
 				strcpy(fwdbbs[myfwds++],m->name);
 				break;
@@ -1987,7 +2092,7 @@ char Me[15];
 							tprintf ("%s\n", stars);
 							break;
 					case 'c':	if(strlen(cp))	{
-								cp = host_or_wpage_exp (strdup (cp), 0, 0);
+								cp = host_or_wpage_exp (strdup (cp), 0, 0, &dnsfound);
 								addlist(&cclist,cp,0,cp);
 								tprintf ("%sAdded call: %s\n", stars, cp);
 								free (cp);
@@ -2049,7 +2154,7 @@ char Me[15];
 							/*cross-check with MyFwds list*/
 			                                if(Rfwdcheck) {
 								for(i=0;i<Numfwds;i++) {
-									if(!stricmp(MyFwds[i],cp)) {
+									if(!stricmp(MyFwds[i].name,cp)) {
 										/*Found one !*/
 										strcpy(fwdbbs[myfwds++],cp);
 										break;
@@ -2250,8 +2355,8 @@ char Me[15];
 			MbRecvd++;
 		else	{
 			MbSent++;
-			if (MbHolding && m->stype == 'B')
-				tputs("Bulletins are held till reviewed by the SYSOP\n");
+			if ((MbHolding && m->stype == 'B') || MbHoldall)
+				tprintf("%ss are held till reviewed by the SYSOP\n", (m->stype == 'B') ? "Bulletin" : "Message");
 		}
 #ifdef notdef
 		/* BID is now saved in the smtp server ! - WG7J */
@@ -2269,7 +2374,7 @@ char Me[15];
 			smtptick(NULL);		/* wake SMTP to send that mail */
 	} else		{
 		char buf[50], *cp;
-		sprintf (buf, "%s", Hostname);
+		sprintf (buf, "%s", (BIDsuffix) ? BIDsuffix : Hostname);
 		if((cp = strchr(buf,'.')) != NULLCHAR)
 			*cp = '\0';
 		strupr(buf);
@@ -2595,7 +2700,9 @@ struct ffblk ff;
 						else
 							tprintf(MessageData, total,
 								total == 1 ? " " : "s", new);
+#if 0
 						usflush(Curproc->output);
+#endif
 						xtotal += total;
 						xnew += new;
 						}
@@ -2618,7 +2725,9 @@ struct ffblk ff;
 								bbscolorchange (m, "07");
 								tprintf(MessageData, total,
 									total == 1 ? " " : "s", new);
+#if 0
 								usflush(Curproc->output);
+#endif
 								xtotal += total;
 								xnew += new;
 								}
@@ -2660,6 +2769,8 @@ struct ffblk ff;
 	if((m->privs & SYSOP_CMD) || stricmp(m->name,argv[1]) == 0){
 		/*Private mail-areas*/
 		changearea(m,argv[1], (int) 1);
+		if (stricmp(m->name, m->area) && !(m->privs&IS_BBS) && !(m->sid & MBX_EXPERT))
+			dohelper(NULLCHAR, (struct cmds *)0,NULLCHAR,AreaData,m->area);
 		if(m->nmsgs && !(m->privs&IS_BBS)){
 			if(!stricmp(m->name,m->area))
 		                tputs("You have ");
@@ -2682,6 +2793,8 @@ struct ffblk ff;
 	if(isarea(argv[1])) {
 		/*Public mail areas*/
 		changearea(m,argv[1], (int) 1);
+		if (!(m->privs&IS_BBS) && !(m->sid & MBX_EXPERT))
+			dohelper(NULLCHAR, (struct cmds *)0,NULLCHAR,AreaData,m->area);
 		area = strdup(m->area);
 		while((cp = strchr(area,'/')) != NULLCHAR)
 			*cp = '.';
@@ -3018,12 +3131,15 @@ void *p;
 {
 struct gwalarm *gwa = (struct gwalarm *)p;
 char oldbl;
+#if 0
 struct usock *up;
+#endif
 
 	/* Flush sockets s1 and s2, but first make sure that the socket
 	 * is set to non-blocking mode, to prevent the flush from blocking
 	 * if the high water mark has been reached.
 	 */
+#if 0
 	if((up = itop(gwa->s1)) != NULLUSOCK) {
 		oldbl = up->noblock;
 		up->noblock = 1;
@@ -3036,6 +3152,14 @@ struct usock *up;
 		usflush(gwa->s2);
 		up->noblock = oldbl;
 	}
+#else
+	oldbl = sockblock(gwa->s1, SOCK_NOTXBLOCK);
+	usflush(gwa->s1);
+	(void) sockblock(gwa->s1, oldbl);
+	oldbl = sockblock(gwa->s2, SOCK_NOTXBLOCK);
+	usflush(gwa->s2);
+	(void) sockblock(gwa->s2, oldbl);
+#endif
 	start_timer(&gwa->t);
 }
 
@@ -3334,7 +3458,7 @@ char stype, *cp = NULLCHAR;
 		fprintf(m->tfile,"<%s@%s.bbs>\n", m->tomsgid, m->name);
 	else	{
 		lastsentid = get_msgid(1);
-		fprintf(m->tfile,"<%ld@%s>\n",lastsentid, Hostname);
+		fprintf(m->tfile,"<%ld@%s>\n",lastsentid, (BIDsuffix) ? BIDsuffix : Hostname);
 	}
 
     /* From : , could use 'real bbs address', if origbbs is set */
@@ -3418,7 +3542,7 @@ char stype, *cp = NULLCHAR;
 		if(m->tomsgid)
 			fprintf(m->tfile,"%s\n", m->tomsgid);
 		else	{
-			strcpy (buf, Hostname);
+			strcpy (buf, (BIDsuffix) ? BIDsuffix : Hostname);
 			if((cp = strchr(buf,'.')) != NULLCHAR)
 				*cp = '\0';
 			fprintf(m->tfile,"%ld_%s\n",lastsentid, buf);
@@ -3552,6 +3676,10 @@ int didrose = 0;
         if(m->privs & NO_CONVERS) {
             tputs(Noperm);
 	    mail_error("%s: converse denied\n",m->name);
+#ifdef TUTOR
+	    strcpy (m->line, "denied converse");
+	    mbscripthook (m, "denied.sys");
+#endif
             return 0;
         }
 #ifdef GWTRACE
@@ -3583,7 +3711,11 @@ int didrose = 0;
 	if((m->family != AF_AX25) && (m->privs & WAS_ANONY)) {
 #endif
             tputs(Noperm);
-        mail_error("%s: gateway denied (secure mode): %s\n",m->name,cmd_line(argc,argv,m->stype));
+	    mail_error("%s: gateway denied (secure mode): %s\n",m->name,cmd_line(argc,argv,m->stype));
+#ifdef TUTOR
+	    strcpy (m->line, "denied secure");
+	    mbscripthook (m, "denied.sys");
+#endif
             return 0;
         }
 
@@ -3597,6 +3729,10 @@ int didrose = 0;
         if(!(m->privs & NETROM_CMD)) {
             tputs(Noperm);
 	    mail_error("%s: NETROM gate to %s denied\n",m->name,argv[1]);
+#ifdef TUTOR
+	    strcpy (m->line, "denied netrom");
+	    mbscripthook (m, "denied.sys");
+#endif
             return 0;
         }
 
@@ -3647,6 +3783,10 @@ int didrose = 0;
         if(!(m->privs & AX25_CMD)) {
             tputs(Noperm);
 	    mail_error("%s: AX.25 gate to %s on %s denied\n",m->name,argv[2],argv[1]);
+#ifdef TUTOR
+	    strcpy (m->line, "denied ax25");
+	    mbscripthook (m, "denied.sys");
+#endif
             return 0;
         }
 
@@ -3744,6 +3884,9 @@ struct perms {
 #ifdef TIPMAIL
 	{"SLIP access via TIPMAIL",	0x00100000,		0},
 #endif
+	{"Sending PBBS mail",		0x00200000,		0},
+	{"Sending Ampr mail",		0x00800000,		0},
+	{"Sending Non-ampr mail",	0x00400000,		0},
 	NULLCHAR
 };
 

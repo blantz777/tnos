@@ -40,6 +40,7 @@
 #include "pktdrvr.h"
 
 extern int Maxarpq;
+extern int ArpExpire;
 
 static void arp_output __ARGS((struct iface *iface,int16 hardware,int32 target,char *hw_addr));
 static void arp_timeout __ARGS((void *p));  /* sm6rpz */
@@ -279,7 +280,7 @@ struct iface *iface;
 	} else {
 		/* Response has come in, update entry and run through queue */
 		ap->state = ARP_VALID;
-		set_timer(&ap->timer,ARPLIFE*1000L);
+		set_timer(&ap->timer,ArpExpire*1000L);
 		memcpy(ap->hw_addr,hw_addr,(size_t)at->hwalen);
 		ap->pub = pub;
 		while((bp = dequeue(&ap->pending)) != NULLBUF)
@@ -388,11 +389,11 @@ void *p;
     if(ap == NULLARP)
 	return;
     stop_timer(&ap->timer);
-    /* Check to see if the timer is set to ARPLIFE or pendtime. Set_timer()
+    /* Check to see if the timer is set to ARPLIFE/ArpExpire or pendtime. Set_timer()
      * adds at least one tick so we must do a little more flexible check.
      */
     if( (ap->iface->flags & ARP_KEEPALIVE) &&
-	(dur_timer(&ap->timer) >= ARPLIFE * 1000L)) {
+	(dur_timer(&ap->timer) >= /* ARPLIFE */ ArpExpire * 1000L)) {
 	at = &Arp_type[ap->hardware];
 	set_timer(&ap->timer,at->pendtime * 1000L);
 	/* timer functions should NEVER call blocked allocs ! - WG7J */

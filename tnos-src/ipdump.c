@@ -29,7 +29,7 @@ int check;
 	fprintf(fp,"IP:");
 	/* Sneak peek at IP header and find length */
 	ip_len = ((*bpp)->data[0] & 0xf) << 2;
-	if(ip_len < IPLEN){
+	if(ip_len != IPLEN){
 		fprintf(fp," bad header\n");
 		return;
 	}
@@ -40,6 +40,11 @@ int check;
 
 	ntohip(&ip,bpp);	/* Can't fail, we've already checked ihl */
 
+	/* check IP length */
+	if (ip.length < ip_len)	{
+		fprintf(fp," bad header\n");
+		return;
+	}
 	/* Trim data segment if necessary. */
 	length = ip.length - ip_len;	/* Length of data portion */
 	trim_mbuf(bpp,length);	
@@ -81,7 +86,7 @@ int check;
 		break;
 	case ENCAP_PTCL:
 	case IP_PTCL:
-		fprintf(fp," prot IP\n");
+		fprintf(fp," prot IP(%d)\n", uchar(ip.protocol));
 		ip_dump(fp,bpp,check);
 		break;
 #ifdef AX25

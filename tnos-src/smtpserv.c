@@ -47,7 +47,8 @@ char *Months[12] = { "Jan","Feb","Mar","Apr","May","Jun",
 
 
 
-char *host_or_wpage_exp __ARGS((char *to,int hier,int exphome));
+char *host_or_wpage_exp __ARGS((char *to,int hier,int exphome, int *dns));
+extern int isaPBBShost __ARGS((char *str));
 extern char *wpage_exp __ARGS((char *to,int hier,int exphome));
 extern FILE *fopennew __ARGS((char *fname, char *mode));
 extern void wpageAdd __ARGS((char *entry, int bbs, int updateit));
@@ -142,6 +143,7 @@ char DAEMONSTR[] = "%sMAILER-DAEMON@%s (Mail Delivery Subsystem)\n";
 
 static int Ssmtp = -1; /* prototype socket for service */
 int MbHolding = 0;
+int MbHoldall = 0;
 extern char *Historyfile;
 #ifdef WPAGES
 extern int MbWpages;
@@ -149,6 +151,9 @@ extern int MbWpages;
 #ifdef MBFWD
 extern int Smtpbidcheck;
 #endif
+extern char *BIDsuffix;
+extern int ExpireActive;
+extern char *ExpireArea;
 
 #ifdef	MSDOS
 /* Valid characters in a DOS filename matrix */
@@ -490,7 +495,11 @@ char *cp3;
 #ifdef MBFWD
 		                /* If there is a BID set, save it in the history file - WG7J */
                 		if(mp->bid != NULLCHAR)
+#if 0
 		                    if((fp = fopennew(Historyfile,APPEND_TEXT)) != NULL) {
+#else
+		                    if((fp = fopen(Historyfile,APPEND_TEXT)) != NULL) {
+#endif
                 		        /* Timestamp added to allow automatic expiry
 		                         * of bid file - WG7J
 		                         */
@@ -819,7 +828,10 @@ int skipped = 0;
 			pwait (NULL);
 			sprintf(mailbox,"%s/%s",Mailspool,realarea);
 			nntp_name_expansion (mailbox);
-			strcat(mailbox,".txt");
+			if (ExpireActive && !stricmp(realarea, ExpireArea))
+				strcat(mailbox, ".bak");
+			else
+				strcat(mailbox,".txt");
 #ifndef	AMIGA
 			if((fp = subdir_fopen(mailbox,APPEND_TEXT)) != NULLFILE){
 #else
@@ -878,7 +890,7 @@ int skipped = 0;
 							fprintf (fp, "%s<%ld@%s>",Hdrs[MSGID],msgid,Hostname);
 #else
 							nerf = get_msgid(1);
-							fprintf (fp, "%s<%ld@%s>",Hdrs[MSGID],nerf,Hostname);
+							fprintf (fp, "%s<%ld@%s>",Hdrs[MSGID],nerf,(BIDsuffix) ? BIDsuffix : Hostname);
 #endif
 						} else	{
 							cp = &buf[strlen(Hdrs[MSGID])];
@@ -973,7 +985,7 @@ int skipped = 0;
 #else
 			lt.size = (endedat - startedat);
 #endif
-			lt.status = ((isarea (realarea) && MbHolding && !wasForwarded) || Holdit) ? BM_ONHOLD : 0;
+			lt.status = ((isarea (realarea) && MbHolding && !wasForwarded) || Holdit || MbHoldall) ? BM_ONHOLD : 0;
 			lt.start = startedat;
 			lt.bid = msgid;
 			updateCtl (realarea, &lt);
@@ -983,7 +995,7 @@ int skipped = 0;
 			if (msgid)
 				for (k = 0; k < Numfwds; k++)
 					if ((!forwardto[k]) && AREAlookup (realarea, k))	{
-						updateFwd (MyFwds[k], realarea, lt.bid);
+						updateFwd (MyFwds[k].name, realarea, lt.bid);
 						pwait (NULL);
 					}
 #endif
@@ -1294,9 +1306,9 @@ char *host;
 
 	/* this routine returns 1 if it looks like an IP hostname,
 	   otherwise it returns 0 which means it is probably an AX25 BBS name */
-	if (strstr (str, ".org") && strstr (str, ".com") &&
-	    strstr (str, ".gov") && strstr (str, ".mil") &&
-	    strstr (str, ".net") && strstr (str, ".edu"))
+	if (strstr (str, ".org") || strstr (str, ".com") ||
+	    strstr (str, ".gov") || strstr (str, ".mil") ||
+	    strstr (str, ".net") || strstr (str, ".edu"))
 	    	return 1;
 	if ((host = strchr (str, '@')) != 0)	{
 		host++;
@@ -1307,13 +1319,17 @@ char *host;
 }
 
 char *
-host_or_wpage_exp (to, hier, exphome)
+host_or_wpage_exp (to, hier, exphome, dns)
 char *to;
 int hier;
 int exphome;	/* append and expand home bbs name ? */
+int *dns;	/* return if this is a DNS address */
 {
-	if (isanIPhost (to))
-		return (to);
+	*dns = 1;
+	if (!isaPBBShost (to))
+		if (isanIPhost (to))
+			return (to);
+	*dns = 0;
 	return (wpage_exp (to, hier, exphome));
 }
 
@@ -1606,7 +1622,7 @@ int bounce;		/* True for failed mail, otherwise return receipt */
 		return -1;
 	time(&t);
 	fprintf(tfile,"%s%s",Hdrs[DATE],ptime(&t));
-	fprintf(tfile,"%s<%ld@%s>\n",Hdrs[MSGID],get_msgid(1),Hostname);
+	fprintf(tfile,"%s<%ld@%s>\n",Hdrs[MSGID],get_msgid(1),(BIDsuffix) ? BIDsuffix : Hostname);
 	fprintf(tfile,DAEMONSTR,Hdrs[FROM],Hostname);
 	fprintf(tfile,"%s%s\n",Hdrs[TO],newto != NULLCHAR ? newto : to);
 	fprintf(tfile,"%s%s\n\n",Hdrs[SUBJECT],

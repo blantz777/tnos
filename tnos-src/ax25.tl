@@ -8,4 +8,5 @@
 +ax25subr.obj &
 +ax25hdr.obj &
 +ax25mail.obj &
-+ax25aar.obj
++ax25aar.obj &
++axui.obj

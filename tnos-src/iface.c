@@ -45,7 +45,7 @@ static int ifpaclen __ARGS((int argc,char *argv[],void *p));
 struct iface *Ifaces = &Loopback;
 
 /* Loopback pseudo-interface */
-struct iface Loopback = {
+struct iface DFAR Loopback = {
 #ifdef ENCAP
     &Encap,     /* Link to next entry */
 #else
@@ -73,6 +73,7 @@ struct iface Loopback = {
 	NULLFP((struct iface*)),         /* (*stop)      */
 	NULLCHAR,	/* hwaddr	*/
 	NULLCHAR,	/* ipcall	*/
+	NULLCHAR,	/* rmtaddr	*/
 	NULL,		/* extension	*/
 	CL_NONE,	/* type		*/
 	0,		/* xdev		*/
@@ -94,7 +95,7 @@ struct iface Loopback = {
 
 #ifdef ENCAP
 /* Encapsulation pseudo-interface */
-struct iface Encap = {
+struct iface DFAR Encap = {
 	NULLIF,
 	"encap",	/* name		*/
     NULLCHAR,   /* description */
@@ -118,6 +119,7 @@ struct iface Encap = {
 	NULLFP((struct iface*)),         /* (*stop)      */
 	NULLCHAR,	/* hwaddr	*/
 	NULLCHAR,	/* ipcall	*/
+	NULLCHAR,	/* rmtaddr	*/
 	NULL,		/* extension	*/
 	CL_NONE,	/* type		*/
 	0,		/* xdev		*/
@@ -474,6 +476,8 @@ register struct iface *ifp;
                 tprintf("   Paclen %d",(int)ifp->paclen);
             if(ifp->ipcall != NULLCHAR)
                 tprintf("   IP call %s", (*ifp->iftype->format)(tmp,ifp->ipcall));
+            if(ifp->rmtaddr != NULLCHAR)
+                tprintf("   Remote call %s", (*ifp->iftype->format)(tmp,ifp->rmtaddr));
             tputc('\n');
         }
 	}

@@ -134,8 +134,8 @@ struct session *sp;
 	sp->bsavex = wherex();
 	sp->bsavey = wherey();
 #ifdef UNIX
-/*	window(1,1 + sp->screen->statline,Numcols,Numrows-2);	*/
-	window(1,1,Numcols,Numrows-2);
+	window(1,1 + sp->screen->statline,Numcols,Numrows-2);
+/*	window(1,1,Numcols,Numrows-2);  */
 #else
 	window(1,1 + sp->screen->statline,SCREENwidth,SCREENlength - 2);
 #endif

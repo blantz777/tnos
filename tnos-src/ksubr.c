@@ -452,7 +452,7 @@ void (*pc)__ARGS((int,void*,void*));           /* Initial execution address */
 #define THEMASK 0xFFFF0000
 #endif
 
-#ifdef LITTLE_ENDIAN
+#ifdef IS_LITTLE_ENDIAN
 	*--stktop = (((unsigned long) parg2 & THEMASK) >> 16) & 0x0000FFFF;
 	*--stktop = ((unsigned long) parg2 & 0x0000FFFF);
 	*--stktop = (((unsigned long) parg1 & THEMASK) >> 16) & 0x0000FFFF;

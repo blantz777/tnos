@@ -19,6 +19,7 @@
 #ifdef UNIX
 #include <fcntl.h>
 #include <sys/stat.h>
+#include <errno.h>
 #endif
 #include "global.h"
 #include "config.h"
@@ -101,6 +102,7 @@ char FromSysop[] = "*** Msg from SYSOP: %s\n";
 char SysMessage[] = "System message";
 char *Hostname = NULLCHAR;
 char *Motd = NULLCHAR;			/* Message Of The Day */
+extern MAttended;
 int Attended = TRUE;            /* default to attended mode */
 int ThirdParty = TRUE;			/* Allows 3rd party mail by default */
 int main_exit = FALSE;			/* from main program (flag) */
@@ -120,6 +122,7 @@ struct session *Trace = NULLSESSION;
 #endif
 
 static char PromptType;
+static char *Customprompt;
 
 static char *DumpAddr = NULL;		/* Memory dump pointer */
 static FILE *Logfp;
@@ -177,6 +180,8 @@ void netPrompt ()
 {
 char *str;
 	switch (PromptType)	{
+		case 3:		str = Customprompt;
+				break;
 		case 2:		str = Command->curdirs->dir;
 				break;
 		case 1:		if (Hostname)	{
@@ -704,14 +709,16 @@ int argc;
 char *argv[];
 void *p;
 {
-
+#if 0
 	extern char Noperm[];
 
 	/*allow only keyboard users to access the lock command*/
+	/* Why! If they have sysop permissions, let them - KO4KS */
 	if(Curproc->input != Command->input) {
 		tputs(Noperm);
 		return 0;
 	}
+#endif
 	if(argc == 1) {
 		if(Kbpasswd == NULLCHAR)
 			tputs("Set password first\n");
@@ -740,6 +747,23 @@ void *p;
 	return 0;
 }
 
+/*Unlock the keyboard remotely*/
+int
+dounlock(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+	if(argc == 1)
+		tputs("Usage: unlock \"<unlock password>\"\n to unlock the keyboard\n");
+	else	if (!stricmp (Kbpasswd, argv[1]))	{
+			Kblocked = 0;
+			tputs("Keyboard unlocked\n");
+			Command->ttystate.echo = 1; /* Turn input echoing off! */
+	}
+        return 0;
+}
+
 #endif
 
 /* Choose the prompt type */
@@ -753,23 +777,35 @@ char *str;
 
 	if(argc == 1) {
 		switch (PromptType)	{
+			case 3:		str = "Custom";
+					break;
 			case 2:		str = "Dirname";
 					break;
 			case 1:		str = "Hostname";
 					break;
 			default:	str = "Normal";
 		}
-		tprintf ("Prompt: %s\n", str);
+		tprintf ("Prompt: %s %c %s\n", str, (PromptType == 3) ? '-' : ' ', (PromptType == 3) ? Customprompt : "");
 	        return 0;
 	}
-        if(*argv[1] == 'h')	/* use the hostname */
-        	PromptType = 1;
-        else if (*argv[1] == 'd')	/* use the dirname */
-        	PromptType = 2;
-        else if (*argv[1] == 'n')	/* use the normal prompt */
-        	PromptType = 0;
-        else
-		tputs("Usage: prompt [hostname | dirname | normal]\n");
+	switch (*argv[1])	{
+		case 'n':	PromptType = 0;		/* use the normal prompt */
+				break;
+		case 'h':	PromptType = 1;		/* use the hostname */
+				break;
+ 		case 'd':	PromptType = 2;		/* use the dirname */
+				break;
+		case 'c':	PromptType = 3;		/* set a custom prompt */
+				break;
+		default:	tputs("Usage: prompt [hostname | dirname | normal | custom 'promptstr']\n");
+				return 0;
+	}
+	if (Customprompt != NULLCHAR)	{
+		free (Customprompt);
+		Customprompt = NULLCHAR;
+	}
+	if (PromptType == 3)
+		Customprompt = strdup (argv[2]);
 	return 0;
 }
 
@@ -1796,6 +1832,8 @@ register int16 c;
 }
 #endif
 
+extern void conversWrite __ARGS((char *str, char *user));
+
 int
 dowrite(argc,argv,p)
 int argc;
@@ -1805,6 +1843,9 @@ void *p;
     int i,s;
     struct mbx *m;
 
+#ifdef CONVERS
+    conversWrite (argv[2], argv[1]);
+#endif
     if((s = atoi(argv[1])) == 0) { /* must be a name */
 #ifdef MAILBOX
         /* check the mailbox users */
@@ -1820,7 +1861,8 @@ void *p;
 #else
 	return 0;
 #endif
-    }
+    } else
+	return 0;
     usprintf(s,FromSysop,argv[2]);
     usflush(s);
 
@@ -2362,4 +2404,31 @@ void *p;
     return 0;
 }
 
+
+int
+dogone(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+	Attended = FALSE;
+#ifdef MAILBOX
+	MAttended = FALSE;
+#endif
+	return 0;
+}
+
+
+int
+dohere(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+	Attended = TRUE;
+#ifdef MAILBOX
+	MAttended = TRUE;
+#endif
+	return 0;
+}
 

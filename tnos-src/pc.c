@@ -808,7 +808,7 @@ pctick()
 	/* Update the time-since-boot */
 	t = bioscnt();
 
-	if(t < oldt)
+	if (oldt - t > 0x180000L)	/* look for a large change */
 		days++;	/* bioscnt has rolled past midnight */
 	oldt = t;
 	Clock = (days * 0x1800b0) + t - Starttime;

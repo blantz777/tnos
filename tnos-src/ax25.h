@@ -41,6 +41,7 @@
 
 /* Our AX.25 address */
 extern char Mycall[AXALEN];
+extern char AXuser[AXALEN];
 
 /* List of AX.25 multicast addresses, e.g., "QST   -0" in shifted ASCII */
 extern char Ax25multi[][AXALEN];
@@ -239,6 +240,7 @@ void logdest __ARGS((struct iface *iface,char *addr));
 char *putlqentry __ARGS((char *cp,char *addr,int32 count));
 char *putlqhdr __ARGS((char *cp,int16 version,int32 ip_addr));
 struct lq *al_lookup __ARGS((struct iface *ifp,char *addr,int sort));
+struct ld *ad_lookup __ARGS((struct iface *ifp,char *addr,int sort));
 
 /* In ax25user.c: */
 int ax25val __ARGS((struct ax25_cb *axp));

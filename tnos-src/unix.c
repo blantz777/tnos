@@ -8,7 +8,7 @@
  */
 
 #ifdef linux
-#undef LITTLE_ENDIAN
+#undef IS_LITTLE_ENDIAN
 #endif
 #include <stdio.h>
 #include <ctype.h>
@@ -273,15 +273,17 @@ callocw(cnt, size)
 void
 j_free(void *p)
 {
+    if (p)	{
 #ifdef LMCHECK
-    if (!mwunhash(p))
-    {
-	printf("\r\7WARNING: free()ing unknown pointer %lx\r\n",
-	       (unsigned long) p);
-	return;
-    }
+	    if (!mwunhash(p))
+	    {
+		printf("\r\7WARNING: free()ing unknown pointer %lx\r\n",
+		       (unsigned long) p);
+		return;
+	    }
 #endif
-    free(p);
+	    free(p);
+    }
 }
 
 #if 0

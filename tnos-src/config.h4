@@ -14,13 +14,13 @@
 #define USERLOG		1	/* Include last-message-read tracking for users */
 #define ASKHOME		1	/* ask new user for home BBS? */
 #define WPAGES		1	/* White Pages support */
-#define FBBFWD		1	/* FBB Forwarding code (no compression) */
+#undef  FBBFWD		1	/* FBB Forwarding code (no compression) */
 #define MAILCMDS 	1
 #define MBXTDISC	1	/* Include mailbox timeout-disconnect */
 #define EXPIRY		1	/* Include message and bid expiry */
 #undef  TIPMAIL		1	/* Include TIP mailbox server */
 #undef  XMODEM		1	/* xmodem file xfer for tipmail  */
-#define DELEGATE	1	/* Include mail forwarding "delegation" server */
+#undef  DELEGATE	1	/* Include mail forwarding "delegation" server */
 #undef  CALLBOOK	1	/* Simple (older) callbook server over Internet */
 #undef  CALLCLI		1	/* An improved, generic IP callbook client */
 
@@ -39,7 +39,7 @@
 
 /* Options related to assorted servers */
 #define SERVERS		1	/* Include TCP servers */
-#define DSERVER	1	/* Include Domain Name Server */
+#undef  DSERVER		1	/* Include Domain Name Server */
 #define TUTOR		1	/* Tutorial Server */
 #define RDATE		1	/* Include the Time Protocol */
 
@@ -69,7 +69,8 @@
 #undef  ENCAP		1	/* Include IP encapsulation code */
 #define AUTOROUTE	1	/* Include AX.25 IP auto-route code(causes problems when VC mode is used for ip) */
 #undef  HOPCHECK	1	/* IP path tracing command */
-#define TCPGATE		1	/* TCP gateway server */
+#undef  TCPGATE		1	/* TCP gateway server */
+#define LOOKSESSION	1	/* Include sysop look code */
 
 
 /* MSDOS Specific options - do not use with Linux! */
@@ -110,6 +111,7 @@
 #define LOCK		1	/* Include keyboard locking */
 #define TTYCALL		1	/* Include AX.25 ttylink call */
 #define AXBCSTR		1	/* Include "ax bc <if> <str>" */
+#define AXUI		1	/* Include AX UI client */
 #define SHELL		1	/* Include shell command */
 #define ALLSESSIONS	1	/* Include all session types */
 	/*if undefined, deletes outgoing telnet,ftp,ax25,netrom sessions */
@@ -145,7 +147,7 @@
 #undef  HS		1	/* High speed (56kbps) modem driver */
 #undef  HAPN		1	/* Hamilton Area Packet Network driver code */
 #undef  EAGLE		1	/* Eagle card driver */
-#undef  PACKET		1	/* FTP Software's Packet Driver interface */
+#define PACKET		1	/* FTP Software's Packet Driver interface */
 #undef  PC100		1	/* PAC-COM PC-100 driver code */
 #undef  APPLETALK	1	/* Appletalk interface (Macintosh) */
 #undef  DRSI		1	/* DRSI PCPA slow-speed driver */

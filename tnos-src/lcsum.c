@@ -8,7 +8,7 @@
  */
 
 #if	(defined(MPU8086) || defined(MPU8080) || defined(vax))
-#define	LITTLE_ENDIAN	/* Low order bytes are first in memory */
+#define	IS_LITTLE_ENDIAN	/* Low order bytes are first in memory */
 #endif			/* Almost all other machines are big-endian */
 #include "global.h"
 #include "ip.h"
@@ -24,7 +24,7 @@ register int16 len;
 	while(len-- != 0)
 		sum += *wp++;
 	result = eac(sum);
-#ifdef	LITTLE_ENDIAN
+#ifdef	IS_LITTLE_ENDIAN
 	/* Swap the result because of the (char *) to (int *) type punning */
 	result = (result << 8) | (result >> 8);
 #endif

@@ -40,6 +40,7 @@ extern char *UCmdsHelp;		/* BBS CMD help file */
 extern char *Spool;		/* Spool directory */
 extern char *Arealist;		/* List of message areas */
 extern char *AreaSlist;		/* List of message areas for sysops */
+extern char *AreaData;		/* Descriptions of message areas */
 extern char *Helpdir;		/* Mailbox help file directory */
 extern char *Rewritefile;	/* Address rewrite file */
 extern char *Signature;		/* Mail signature file directory */
@@ -74,6 +75,7 @@ extern char *MBOXHelp;		/* MBOX Help file */
 extern char *CommandHelp;	/* Command Session Help file */
 extern char *VersionFile;
 extern char *PublicDir;		/* public directory */
+extern char *AskhomeFile;	/* Askhome prompt */
 
 #ifdef UNIX
 /* Session manager defaults */

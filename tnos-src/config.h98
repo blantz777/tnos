@@ -70,6 +70,7 @@
 #undef  AUTOROUTE	1	/* Include AX.25 IP auto-route code(causes problems when VC mode is used for ip) */
 #undef  HOPCHECK	1	/* IP path tracing command */
 #undef  TCPGATE		1	/* TCP gateway server */
+#define LOOKSESSION	1	/* Include sysop look code */
 
 
 /* MSDOS Specific options - do not use with Linux! */
@@ -110,6 +111,7 @@
 #undef  LOCK		1	/* Include keyboard locking */
 #undef  TTYCALL		1	/* Include AX.25 ttylink call */
 #undef  AXBCSTR		1	/* Include "ax bc <if> <str>" */
+#define AXUI		1	/* Include AX UI client */
 #undef  SHELL		1	/* Include shell command */
 #define ALLSESSIONS	1	/* Include all session types */
 	/*if undefined, deletes outgoing telnet,ftp,ax25,netrom sessions */

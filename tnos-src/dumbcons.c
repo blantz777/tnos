@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <sys/types.h>
 #include <termios.h>
+#include <errno.h>
 #include "config.h"
 #include "hardware.h"
 #include "proc.h"

@@ -17,6 +17,7 @@
 #include <setjmp.h>
 #ifdef UNIX
 #include <sys/types.h>
+#include <errno.h>
 #endif
 #ifdef	AMIGA
 #include <stat.h>

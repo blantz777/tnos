@@ -47,6 +47,7 @@ screensaver ()
 			if (statline)
 				statLineToggle ();
 			state = 1;
+/* next line is a problem for linux version */
 			swapscreen (Current, NULLSESSION);
 #if defined(TNOS_68K) || defined(UNIX)
 			saved = newwin (24, 80, 0, 0);

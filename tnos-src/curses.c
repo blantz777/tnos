@@ -8,6 +8,7 @@
 
 #include <curses.h>
 #include <term.h>
+#include <errno.h>
 #undef FALSE
 #undef TRUE
 
@@ -35,6 +36,7 @@
 extern int isatty __ARGS((int));
 #endif
 
+extern void sskick __ARGS((void));
 extern struct sessmgr_sw curses_sessmgr; /* forward declaration */
 
 static int Suspense, initted;

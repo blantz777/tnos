@@ -3,9 +3,11 @@
 #include "cmdparse.h"
 
 #ifdef TIPMAIL
-int32 Mbtipperms = 0x109401;	/* no_slip, ftp_read, no_sendcmd, no_3party, no_convers */
+int32 Mbtipperms = 0;		/* disabled */
 #endif
-int32 Mbax25perms = 0x109401;	/* no_slip, ftp_read, no_sendcmd, no_3party, no_convers */
+int32 Mbax25perms = 0;		/* disabled */
+int32 MbAmprPerms = 0;		/* disabled */
+int32 MbNonAmprPerms = 0;	/* disabled */
 int MBSecure = 0;
 int AMPRonly = 0;
 
@@ -16,11 +18,13 @@ int dosecurity __ARGS((int argc,char *argv[],void *p));
 static int doftpgid __ARGS((int argc,char *argv[],void *p));
 static int doftpuid __ARGS((int argc,char *argv[],void *p));
 #endif
+static int dononamprsecurity __ARGS((int argc,char *argv[],void *p));
+static int doamprsecurity __ARGS((int argc,char *argv[],void *p));
 static int doax25security __ARGS((int argc,char *argv[],void *p));
 static int dotipsecurity __ARGS((int argc,char *argv[],void *p));
 static int doampronly __ARGS((int argc,char *argv[],void *p));
 static int dombsecure __ARGS((int argc,char *argv[],void *p));
-static int dousercvt __ARGS((int argc,char *argv[],void *p));
+int doencode __ARGS((int argc,char *argv[],void *p));
 static int dolevel __ARGS((int argc,char *argv[],void *p));
 static void displaylevel __ARGS((int index));
 char *getsecurity __ARGS((char *name, int32 *perms));
@@ -29,14 +33,16 @@ char *getsecurity __ARGS((char *name, int32 *perms));
 /* security subcommand table */
 static struct cmds DFAR SECtab[] = {
 	"ampronly",	doampronly,	0, 0, NULLCHAR,
+	"amprperms",	doamprsecurity,	0, 0, NULLCHAR,
 	"ax25perms",	doax25security,	0, 0, NULLCHAR,
-	"encode",	dousercvt,	0, 0, NULLCHAR,
+	"encode",	doencode,	0, 0, NULLCHAR,
 #if 0
 	"ftpgid",	doftpgid,	0, 0, NULLCHAR,
 	"ftpuid",	doftpuid,	0, 0, NULLCHAR,
 #endif
 	"level",	dolevel,	0, 0, NULLCHAR,
 	"mbsecure",	dombsecure,	0, 0, NULLCHAR,
+	"nonamprperms",	dononamprsecurity,	0, 0, NULLCHAR,
 #if defined(TIPMAIL) && defined (ALLSERV)
 	"tipperms",	dotipsecurity,	0, 0, NULLCHAR,
 #endif
@@ -115,8 +121,8 @@ int k;
 	return 0;	
 }
 
-static int
-dousercvt(argc,argv,p)
+int
+doencode(argc,argv,p)
 int argc;
 char *argv[];
 void *p;
@@ -163,6 +169,24 @@ char *argv[];
 void *p;
 {
 	return setlong(&Mbax25perms,"AX25 security permission (for anonymous)",argc,argv);
+}
+
+static int
+doamprsecurity(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+	return setlong(&MbAmprPerms,"AMPR telnet security permission (for anonymous)",argc,argv);
+}
+
+static int
+dononamprsecurity(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+	return setlong(&MbNonAmprPerms,"Non-AMPR telnet security permission (for anonymous)",argc,argv);
 }
 
 #if 0

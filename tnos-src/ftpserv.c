@@ -13,6 +13,7 @@
 #ifdef UNIX
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <errno.h>
 #endif
 #include "global.h"
 #include "config.h"
@@ -41,7 +42,6 @@ extern int setuid __ARGS((uid_t __uid));
 int ftpsecuritycheck __ARGS((char *filename, int perms, int mode));
 #define R_OK 4
 #define W_OK 2
-#include <errno.h>
 #endif
 
 static int isanonymous __ARGS((char *name));

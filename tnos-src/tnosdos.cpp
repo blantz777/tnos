@@ -22,6 +22,7 @@ extern int BbsUsers, FtpUsers, Tutored;
 extern int main_exit;			/* from main program (flag) */
 int myVMSsortinited = 0;
 vmsmgr *VMSsort;
+int StatlineBeep = 1;
 
 extern "C" 	{
 int pwait (volatile void *event);
@@ -416,7 +417,7 @@ static short lastbeep = 0;
 				}
 			r = socklen(sp->output,1);
 			textattr ( (r) ? attr | 0x80 : attr);
-			if (r && !beepit)
+			if (r && !beepit && sp != ScreenOwner)
 				beepit = 1;
 			if (tochk == sp)
 				highvideo ();
@@ -447,7 +448,7 @@ static short lastbeep = 0;
 				free (NextCmdMsg);
 				NextCmdMsg = 0;
 			}
-		if (!lastbeep && beepit)
+		if (!lastbeep && beepit && StatlineBeep)
 			cprintf ("\007");
 		lastbeep = beepit;
 // 		window (1,2,SCREENwidth,SCREENlength);
@@ -476,6 +477,7 @@ int retval, itwas;
 	}
     itwas = STATLINE; 
     retval = setbool(&STATLINE,"Status line",argc,argv);
+    StatlineBeep =  ((argc > 2) && (tolower(argv[2][0]) == 'q')) ? 0 : 1;
     if (STATLINE && !itwas)	{
  	Command->screen->statline = STATLINE;
 	displayStatLine (-1, 1);

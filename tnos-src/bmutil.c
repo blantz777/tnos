@@ -21,6 +21,8 @@
 #include <time.h>
 #ifdef MSDOS
 #include <io.h>
+#else
+#include <errno.h>
 #endif
 #include "global.h"
 #include "config.h"
@@ -195,9 +197,6 @@ struct let *new;
 		setvbuf(fp, m->stdoutbuf, _IOFBF, MYBUF);
 #endif
 		size = filelength (fileno(fp));
-/*		fseek (fp, 0L, 2);
-		size = ftell (fp);
-		fseek (fp, 0L, 0);	*/
 		new = (struct let *) malloc (size + sizeof(struct let));
 		fread (&new[1], (unsigned)size, 1, fp);
 		fclose(fp);
@@ -1092,8 +1091,8 @@ void *p;
             return 0;
         }
         /* scan all messsages to find unread ones */
-        maxmsg = min(m->nmsgs,NARG-1);
-        for(i=1;i<=maxmsg;i++){
+        maxmsg = min(m->nmsgs,m->current + NARG-1);
+        for(i=m->current;i<=maxmsg;i++){
             cmsg = &m->mbox[i];
             if(!(cmsg->status & BM_READ)) { /*found an unread msg!*/
                 tmpbuf = mallocw(18); /*allocate space for the new argument*/

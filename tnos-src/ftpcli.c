@@ -14,6 +14,7 @@
 #ifdef UNIX
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <errno.h>
 #endif
 #include "global.h"
 #include "config.h"

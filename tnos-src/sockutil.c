@@ -2,6 +2,9 @@
  * Copyright 1991 Phil Karn, KA9Q
  */
 #include "global.h"
+#ifdef UNIX
+#include <errno.h>
+#endif
 #include "mbuf.h"
 #include "netuser.h"
 #include "socket.h"

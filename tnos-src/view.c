@@ -3,6 +3,8 @@
 #include <stdio.h>
 #ifdef MSDOS
 #include <conio.h>
+#else
+#include <errno.h>
 #endif
 #include "global.h"
 #include "session.h"

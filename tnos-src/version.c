@@ -7,7 +7,7 @@
 #include "cmdparse.h"
 #include "commands.h"
 
-#define VERSION "1.11"
+#define VERSION "1.12"
 
 #ifdef UNIX
 char Version[] = "KO4KS-TNOS/Linux v"VERSION;
@@ -158,7 +158,7 @@ int k;
 
 	tputs("  QUOTE  TIME  DAYTIME\n");
 
-#if (defined(SAMCALLB) || defined(CALLCLI) || defined(CONVERS) || defined(NNTP) || defined(NNTPS) || defined(POP2CLIENT) || defined(POP3CLIENT) || defined(RLOGINCLI) || defined(RDATE))
+#if (defined(SAMCALLB) || defined(CALLCLI) || defined(CONVERS) || defined(NNTP) || defined(NNTPS) || defined(POP2CLIENT) || defined(POP3CLIENT) || defined(RLOGINCLI) || defined(RDATE)) || defined(LOOKSESSION)
 	tputs("            ");
 
 #if defined(CALLCLI) || defined(SAMCALLB)
@@ -185,8 +185,14 @@ int k;
 	tputs("  RLOGIN");
 #endif /* RLOGINCLI */
 
+#ifdef LOOKSESSION
+    	tputs("  LOOK");
+#endif
+#ifdef AXUI
+	tputs("  AXUI");
+#endif
 	tputs("\n");
-#endif /* CALLCLI || CONVERS || NNTP || NNTPS || POP2CLIENT || POP3CLIENT || RLOGINCLI || RDATE */
+#endif /* LOOKSESSION || CALLCLI || CONVERS || NNTP || NNTPS || POP2CLIENT || POP3CLIENT || RLOGINCLI || RDATE */
 
 
 #ifdef LZW

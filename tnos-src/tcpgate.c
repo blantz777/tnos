@@ -108,8 +108,23 @@ struct sockaddr *addr = 0;
 int rmtsock;
 struct proc *rxproc;
 struct sockaddr_in lsocket;
+#if 0
+register struct usock *up;
+int datalen;
+#endif
 
-	log(s, "open TCPGATE server on port %s", dp->port);
+	sockowner(s,Curproc);	/* We own it now */
+	/* Secede from the parent's sockets, and use the network socket that
+	 * was passed to us for both input and output. The reference
+	 * count on this socket will still be 1; this allows the domboxbye()
+	 * command to work by closing that socket with a single call.
+	 * If we return, the socket will be closed automatically.
+	 */
+	close_s(Curproc->output);
+	close_s(Curproc->input);
+	Curproc->output = Curproc->input = s;
+
+	log(s, "open TCPGATE server on port %d", dp->port);
 	lsocket.sin_family = AF_INET;
 	lsocket.sin_addr.s_addr = INADDR_ANY;
 	lsocket.sin_port = dp->port;
@@ -124,14 +139,25 @@ struct sockaddr_in lsocket;
 
 	/* Process input on the connection */
 	while(1)	{
-		if(socklen(s,0))	{
+/*		if((datalen = socklen(s,0)) > 0)	{	*/
 			recv_mbuf(s,&bp,0,NULLCHAR,0);
 			if(send_mbuf(rmtsock,bp,0,NULLCHAR,0) == -1)
 				break;
-		}
+/*		} else if(datalen < 0)
+			break;			*/
+/*		if((up = itop(s)) == NULLUSOCK)
+			break;
+		if(up->cb.p == NULLCHAR)
+			break;
+		if (up->cb.local->peer->cb.local->peer == NULLUSOCK)
+			break;
+		if (up->cb.tcb->user == -1)
+			break;
+		if (up->cb.local->flags == LOC_SHUTDOWN)
+			break;
 		if (rxproc == NULLPROC)
 			break;
-		mspause (200);
+		mspause (200);	*/
 	}
 	killproc(rxproc);
 	close_s(s);
@@ -156,7 +182,7 @@ struct proc **rxproc;
 
 	while(recv_mbuf(sock2,&bp,0,NULLCHAR,0) > 0){
 		if(send_mbuf(s1,bp,0,NULLCHAR,0) == -1)
-		break;
+			break;
 	}
 	*rxproc = NULLPROC;
 }

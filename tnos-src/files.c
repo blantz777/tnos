@@ -39,6 +39,7 @@ char *UCmdsHelp	= "/spool/help/usercmds.hlp";	/* BBS CMD help file */
 char *Spool	= "/spool";			/* Spool directory */
 char *Arealist	= "/spool/areas";		/* List of message areas */
 char *AreaSlist	= "/spool/areas.sys";		/* List of message areas for sysops */
+char *AreaData  = "/spool/help/areas.hlp";	/* Descriptions of message areas */
 char *Rewritefile = "/spool/rewrite";       /* Address rewrite file */
 #ifdef MAILBOX
 char *Signature = "/spool/signatur";        /* Mail signature file directory */
@@ -108,6 +109,9 @@ char *DelegateFile = "/spool/mail/delegate";	/* delegation data file */
 #ifdef MAILFILTER
 char *FilterFile = "/spool/mbfilter.dat";	/* Mail filter data file */
 #endif
+#ifdef ASKHOME
+char *AskhomeFile = "/spool/askhome.dat";	/* Askhome prompt */
+#endif
 char *PublicDir = "/public";			/* Public directory */
 #define	SEPARATOR	"/"
 #define ROOTDIR "/"
@@ -140,6 +144,7 @@ char *UCmdsHelp	= "./spool/help/usercmds.hlp";	/* BBS CMD help file */
 char *Spool	= "./spool";			/* Spool directory */
 char *Arealist	= "./spool/areas";		/* List of message areas */
 char *AreaSlist	= "./spool/areas.sys";		/* List of message areas for sysops */
+char *AreaData  = "./spool/help/areas.hlp";	/* Descriptions of message areas */
 char *Helpdir	= "./spool/help";		/* Mailbox help file directory */
 char *Rewritefile = "./spool/rewrite";		/* Address rewrite file */
 char *Signature	= "./spool/signatur";		/* Mail signature file directory */
@@ -190,6 +195,9 @@ char *DelegateFile = "./spool/mail/delegate";	/* delegation data file */
 #endif
 #ifdef MAILFILTER
 char *FilterFile = "./spool/mbfilter.dat";	/* Mail filter data file */
+#endif
+#ifdef ASKHOME
+char *AskhomeFile = "./spool/askhome.dat";	/* Askhome prompt */
 #endif
 char *PublicDir = "./public";			/* Public directory */
 #define	SEPARATOR	"/"
@@ -380,6 +388,7 @@ char *root;
 	Spool = rootdircat(Spool);
 	Arealist = rootdircat(Arealist);
 	AreaSlist = rootdircat(AreaSlist);
+	AreaData = rootdircat(AreaData);
 	Rewritefile = rootdircat(Rewritefile);
 #ifdef MAILBOX
     Signature = rootdircat(Signature);
@@ -443,6 +452,9 @@ char *root;
 #endif
 #ifdef MAILFILTER
 	FilterFile = rootdircat(FilterFile);
+#endif
+#ifdef ASKHOME
+	AskhomeFile = rootdircat(AskhomeFile);
 #endif
 	PublicDir = rootdircat(PublicDir);
 	
@@ -821,7 +833,7 @@ static char * DFAR Files[] = {
 	"MBOXHelp", "CommandHelp", "GPSfile", "ANSIArea", "ANSILogin",
 	"SMILEYFile", "ConfNews", "VersionFile", "Command", "Trace",
 	"DelegateFile", "UserCmds", "UCmdsHelp", "FilterFile",
-	"PublicDir", NULLCHAR
+	"PublicDir", "AskhomeFile", "AreaData", NULLCHAR
 };
 
 
@@ -933,6 +945,10 @@ int k;
 		case 63:	this = &FilterFile;	break;
 #endif
 		case 64:	this = &PublicDir;	break;
+#ifdef ASKHOME
+		case 65:	this = &AskhomeFile;	break;
+#endif
+		case 66:	this = &AreaData;	break;
 	}
 	if (this != NULLCHARP)	{
 		if(Initroot)

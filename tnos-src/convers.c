@@ -380,6 +380,7 @@ static int gatekeeper __ARGS((struct convection *cp,int channel));
 static void process_commands __ARGS((struct convection *cp,struct mbx *m));
 void conv_incom __ARGS((int s,void *t,void *p));
 void conversWriteall __ARGS((char *str));
+void conversWrite __ARGS((char *str, char *user));
 static void convcolorchange __ARGS((struct convection *p,unsigned char *str));
 static void cmdsummary_command __ARGS((struct convection *cp));
 #ifdef UNIX
@@ -387,8 +388,9 @@ long sendfile __ARGS((FILE *fp,int s,int mode,int hash));
 int DisplayFile __ARGS((char *fname,int socket));
 #endif
 int sockblock __ARGS((int s, int value));
+#if 0
 static void conv_usflush __ARGS((int s));
-
+#endif
 
 #undef CNAMELEN
 #define CNAMELEN 16
@@ -1593,8 +1595,8 @@ int ShowConfLinks(int s, int full) {
         if(pc->type == CT_HOST)
             num += usprintf(s,
                 (full) ?
-                "%-16s Connected    %s            %7d %7d\n" :
-                "%-16s Connected    %s\n",
+                "%-16s Connected      %s            %7d %7d\n" :
+                "%-16s Connected      %s\n",
                 pc->name,
                 timestring(pc->time),
                 pc->received,
@@ -3482,6 +3484,7 @@ int found = 0;
 }
 
 
+#if 0
 static void
 conv_usflush (s)
 int s;
@@ -3497,6 +3500,7 @@ register struct usock *up;
 		return;
 	usflush (s);
 }
+#endif
 
 
 struct cmdtable {
@@ -3578,20 +3582,28 @@ struct cmdtable *cmdp;
 		cp->xmitted += usprintf(cp->fd, "\n%s\n", confMOTD);
 	for (;;) 	{
 loop:
-		if (m)	{
-			usflush (cp->fd);    /* might not be neccesary */
 #ifdef MBXTDISC
-			/* Restart the inactivity timer - WG7J */
+		if (m)	/* Restart the inactivity timer - WG7J */
 			start_timer(&m->tdisc);
 #endif
-		}
+#if 0
 		conv_usflush(cp->fd);
+#else
+		usflush (cp->fd);    /* might not be neccesary */
+#endif
+#if 1
+		setflush(cp->fd,'\n');       /* automatic flushing each line */
+#endif
 		pwait(NULL);
 		if (cp->type == CT_CLOSED)
 			break;
 		memset (cp->ibuf, 0, LINELEN);
-		if((size = recvline (cp->fd, cp->ibuf, LINELEN-1)) <= 0)
+		if((size = nb_recvline (cp->fd, cp->ibuf, LINELEN-1)) <= 0)
 			break;
+#if 1
+		usflush (cp->fd);    /* might not be neccesary */
+		setflush(cp->fd,-1);	/* let command output queue */
+#endif
 		cp->received += size;
 		clear_locks ();
 		cp->locked = 1;
@@ -3706,7 +3718,9 @@ struct convection *cp;
 	strcpy(cp->host,Chostname);
 	cp->type = CT_USER;
         cp->flags &= ~CLOSE_SOCK;     /* do not close socket on exit */
+#if 0
 	setflush(fd,'\n');       /* automatic flushing each line */
+#endif
 	cp->xmitted += usprintf(fd, "%s%s %s", conferencestr, Chostname, gethelpstr);
 	announce_new_user (cp);
 	set_personal(cp);
@@ -3724,6 +3738,17 @@ struct convection *p;
 
 	for (p = convections; p; p = p->next)
 	        if (p->type == CT_USER)
+			usprintf(p->fd,"%s SYSOP: %s\n",amessage, str);
+}
+
+
+void conversWrite (str, user)
+char *str, *user;
+{
+struct convection *p;
+
+	for (p = convections; p; p = p->next)
+	        if ((p->type == CT_USER) && !stricmp(p->name, user))
 			usprintf(p->fd,"%s SYSOP: %s\n",amessage, str);
 }
 

@@ -500,7 +500,7 @@ complete:					if (out != NULLFILE)	{
 							fclose (out);
 							out = NULLFILE;
 						}
-						if (!strnicmp (subject, "uploadblind", 11) || !stricmp (subject, "ub"))
+						if (!strnicmp (subject, "uploadblind", 11) || !strnicmp (subject, "ub", 2))
 							goto done;
 						goto okay;
 					case 'd':	/* download */

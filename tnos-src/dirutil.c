@@ -29,6 +29,8 @@
 #include <stdlib.h>
 #ifndef UNIX
 #include <io.h>
+#else
+#include <errno.h>
 #endif
 
 #include <stdlib.h>

@@ -93,7 +93,7 @@ struct mbuf **bpp;
 	ip->dest = get32(&ipbuf[16]);
 
 	ihl = (ipbuf[0] & 0xf) << 2;
-	if(ihl < IPLEN){
+	if(ihl != IPLEN){
 		/* Bogus packet; header is too short */
 		ip->optlen = 0;
 		return -1;

@@ -1,7 +1,9 @@
 #include <sys/types.h>
 
 #include <ctype.h>
+#ifdef UNIX
 #include <netdb.h>
+#endif
 #include "socket.h"
 #include "sockaddr.h"
 #include <stdlib.h>

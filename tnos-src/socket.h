@@ -80,7 +80,7 @@
 /* Socket noblock values, set with sockblock() */
 #define SOCK_BLOCK      0
 #define SOCK_NOTXBLOCK  1
-#define SOCK_NORXBLOCK  2   /* currently not implemented - WG7J */
+#define SOCK_NORXBLOCK  2
 
 
 #ifdef UNIX
@@ -161,6 +161,7 @@ int keywait __ARGS((char *prompt,int flush));
 int recv __ARGS((int s,char *buf,int len,int flags));
 int recvchar __ARGS((int s));
 int recvfrom __ARGS((int s,char *buf,int len,int flags,char *from,int *fromlen));
+int nb_recvline __ARGS((int s,unsigned char *buf,unsigned len));
 int recvline __ARGS((int s,unsigned char *buf,unsigned len));
 int rrecvchar __ARGS((int s));
 int send __ARGS((int s,char *buf,int len,int flags));

@@ -30,6 +30,10 @@ static int dosmoptions __ARGS((int, char **, void *));
 
 void sm_status __ARGS((int pos, char *str));
 extern void displayStatLine (int offset, int phase);
+extern unsigned char SCREENlength, SCREENwidth;
+extern int Numrows, Numcols;
+extern int BLOCKStatline, INStatline;
+
 
 /*
  * The session manager switch:  an array of pointers to session managers.
@@ -169,7 +173,11 @@ sm_newscreen(char *sc, struct session *sp)
     if (sm->sessopt && cp)
 	(*sm->sessopt)(sm, sp->screen->sesmdat, cp);
     sp->screen->flags = 0;
+#if 0
     sp->screen->statline = STATLINE;
+#else
+    sp->screen->statline = 0;
+#endif
     if (sp->split)
 	sp->screen->flags |= SMS_SPLIT;
     if (!(sm->flags & SM_SPLIT))
@@ -607,6 +615,7 @@ sm_newsession(char *sc, char *name, int type, int split)
     sp->row = Numrows;
     sp->morewait = 0;
     sp->split = split;
+    sp->tsavex = sp->tsavey = 1;
     sm_newscreen(sc, sp);
     swapscreen(Current, sp);
     Current = sp;
@@ -712,6 +721,13 @@ swapscreen(struct session *old, struct session *new)
 {
     if (old == new)
 	return;
+#if 1
+    BLOCKStatline = 1;
+#endif
+#if 1
+    while (INStatline)
+	pwait(NULL);
+#endif
     /*
      * If they're in different session managers, swap each to/from NULL.
      * Otherwise, swap them in the common session manager.
@@ -751,10 +767,15 @@ swapscreen(struct session *old, struct session *new)
 	}
     }
     ScreenOwner = new;
+#if 1
+    BLOCKStatline = 0;
+#endif
     if (new)
     {
 	new->screen->flags |= SMS_ACTIVE;
+#if 1
 	displayStatLine (0, 1);
+#endif
 	j_psignal(new->screen, 0);
     }
 }
@@ -936,7 +957,11 @@ getcursess(void)
 #endif
 	pwait(Current->screen);
     }
+#if 1
+    return Current;
+#else
     return Curproc->session;
+#endif
 }
 
 void

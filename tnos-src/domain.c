@@ -24,6 +24,9 @@
 #include <time.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+#ifdef UNIX
+#include <errno.h>
+#endif
 #include "global.h"
 #include "mbuf.h"
 #include "netuser.h"

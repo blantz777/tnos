@@ -31,7 +31,7 @@
 
 /* Address size definitions */
 #define	IPALEN	4		/* Length in bytes of an IP address */
-#define	MAXHWALEN	255	/* Maximum length of a hardware address */
+#define	MAXHWALEN	16	/* Maximum length of a hardware address (was 255) */
 
 /* ARP opcodes */
 #define	ARP_REQUEST	1

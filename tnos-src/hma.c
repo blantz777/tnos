@@ -1,6 +1,5 @@
 #ifdef MSDOS
 #include <dos.h>
-#include <errno.h>
 #include <alloc.h>
 
 #define USEHMA 1

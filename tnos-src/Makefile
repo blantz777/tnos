@@ -15,16 +15,16 @@ MKDIR = mkdir
 # -DNO_GETTOD		System uses ftime() instead of gettimeofday()
 # -DNO_STRCASECMP	We must supply strcasecmp()
 # -DNO_STRNCASECMP	No strncasecmp() (may not be tied to NO_STRCASECMP)
-# -DLITTLE_ENDIAN	Intel byte ordering, vs. Motorola
+# -DIS_LITTLE_ENDIAN	Intel byte ordering, vs. Motorola
 # -DNCURSES_182_BUG	Work around ncurses 1.8.2 bug (doesn't fully work)
 #
-# SCO needs NO_STRTOUL, NO_GETTOD, NO_STRCASECMP, NO_STRNCASECMP, LITTLE_ENDIAN
+# SCO needs NO_STRTOUL, NO_GETTOD, NO_STRCASECMP, NO_STRNCASECMP, IS_LITTLE_ENDIAN
 # Linux needs LITTLE_ENDIAN
-# Be aware that the non-LITTLE_ENDIAN code has not yet been tested; and there
+# Be aware that the non-IS_LITTLE_ENDIAN code has not yet been tested; and there
 # are *no* definitions for thread switching on such systems.
 #
-PATCHES = -DLITTLE_ENDIAN -DNCURSES_182_BUG
-#PATCHES = -DLITTLE_ENDIAN
+PATCHES = -DIS_LITTLE_ENDIAN -DNCURSES_182_BUG
+#PATCHES = -DIS_LITTLE_ENDIAN
 
 #
 # Your curses library.  Linux wants ncurses; System V wants curses; BSD wants
@@ -98,12 +98,12 @@ LIBS=	clients.a servers.a bootp.a internet.a ax25.a netrom.a \
 
 CLIENTS= telnet.o ftpcli.o finger.o smtpcli.o hop.o \
         tip.o nntpcli.o popcli.o dialer.o rlogin.o callcli.o \
-        mailcli.o pop2cli.o pop3cli.o rdate.o
+        mailcli.o pop2cli.o pop3cli.o rdate.o look.o
 
 SERVERS= ttylink.o ftpserv.o smisc.o smtpserv.o convers.o \
         nntpserv.o fingerd.o mboxcmd.o mailbox.o mailbox2.o mailfor.o \
         bmutil.o popserv.o forward.o tipmail.o mailutil.o \
-        expire.o calldbd.o buckbook.o pop2serv.o pop3serv.o timed.o \
+        expire.o calldbd.o buckbook.o pop2serv.o pop3serv.o \
 	tutor.o reqsvr.o sam.o samlib.o delegate.o security.o mbfilter.o
 
 BOOTP=	bootp.o bootpd.o bootpcmd.o bootpdip.o
@@ -117,7 +117,7 @@ INTERNET= tcpcmd.o tcpuser.o tcptimer.o tcpout.o tcpin.o \
 	netuser.o rspf.o rspfcmd.o rspfhdr.o bldsaddr.o
 
 AX25=   ax25cmd.o ax25user.o ax25.o axheard.o ax25aar.o \
-	lapbtime.o lapb.o kiss.o ax25subr.o ax25hdr.o ax25mail.o
+	lapbtime.o lapb.o kiss.o ax25subr.o ax25hdr.o ax25mail.o axui.o
 
 NETROM=	nrcmd.o nr4user.o nr4timer.o nr4.o nr4subr.o nr4hdr.o \
 	nr3.o nrs.o nrhdr.o nr4mail.o

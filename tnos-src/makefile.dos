@@ -117,7 +117,7 @@ LIBS=	clients.lib servers.lib bootp.lib internet.lib ax25.lib netrom.lib \
 
 CLIENTS= telnet.obj ftpcli.obj finger.obj smtpcli.obj hop.obj \
         tip.obj nntpcli.obj popcli.obj dialer.obj rlogin.obj callcli.obj \
-        mailcli.obj pop2cli.obj pop3cli.obj rdate.obj
+        mailcli.obj pop2cli.obj pop3cli.obj rdate.obj look.obj
 
 SERVERS= ttylink.obj ftpserv.obj smisc.obj smtpserv.obj convers.obj \
         nntpserv.obj fingerd.obj mboxcmd.obj mailbox.obj mailbox2.obj \
@@ -137,7 +137,8 @@ INTERNET= tcpcmd.obj tcpuser.obj tcptimer.obj tcpout.obj tcpin.obj \
 	netuser.obj rspf.obj rspfcmd.obj rspfhdr.obj bldsaddr.obj
 
 AX25=   ax25cmd.obj ax25user.obj ax25.obj axheard.obj ax25aar.obj \
-	lapbtime.obj lapb.obj kiss.obj ax25subr.obj ax25hdr.obj ax25mail.obj
+	lapbtime.obj lapb.obj kiss.obj ax25subr.obj ax25hdr.obj ax25mail.obj \
+	axui.obj
 
 NETROM=	nrcmd.obj nr4user.obj nr4timer.obj nr4.obj nr4subr.obj nr4hdr.obj \
 	nr3.obj nrs.obj nrhdr.obj nr4mail.obj

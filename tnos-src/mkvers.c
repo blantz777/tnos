@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <errno.h>
 #define VERSION_ON_FILE 1
 #define VERSION_FILE_BUILD 1
 #include "version.c"

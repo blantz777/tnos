@@ -20,6 +20,7 @@ extern int close __ARGS((int)); /* this should be in fcntl.h... */
 extern int unlink __ARGS((char *)); /* can't include unistd.h, collisions */
 #endif
 
+extern char *skipwhite __ARGS((char *str));
 extern FILE *subdir_fopen __ARGS((char *name, char *mode));
 extern char *nntp_name_expansion __ARGS((char *name));
 
@@ -363,7 +364,6 @@ register FILE *fp;
 
 	if ((fp = fopen(Rewritefile,READ_TEXT)) == NULLFILE)
 		return NULLCHAR;
-
 	memset((char *)argv,0,10*sizeof(char *));
 	while(fgets(buf,sizeof(buf),fp) != NULLCHAR) {
 		pwait (NULL);
@@ -372,14 +372,17 @@ register FILE *fp;
 		if((cp = strpbrk(buf," \t")) == NULLCHAR) /* get the first word */
 			continue;
 		*cp = '\0';
+#if 0
 		if((cp2 = strchr(buf,'\t')) != NULLCHAR){
 			*cp = ' ';
 			cp = cp2;
 			*cp = '\0';
 		}
+#endif
 		if(!wildmat(addr,buf,argv))
 			continue;		/* no match */
 		rip(++cp);
+		cp = skipwhite (cp);
 		cp2 = retstr = (char *) callocw(1,PLINELEN);
 		while(*cp != '\0' && *cp != ' ' && *cp != '\t')
 			if(*cp == '$') {

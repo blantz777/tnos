@@ -15,6 +15,8 @@
 #include "tipmail.h"
 #endif
 #include <time.h>
+#include "mailfor.h"
+
 
 /* a mailbox entry */
 struct let {
@@ -101,6 +103,8 @@ struct mbx {
 #define EXCLUDED_CMD 0x00000080	/* This user is banned from the BBS */
 #endif
 /* 256 and 512 are used in PPP*/
+/* but 256 is used internally in the BBS to indicate a sysop-requested chat */
+#define SYS_CHAT     0x00000100 /* Sysop generated chat session */
 #define NO_SENDCMD   0x00000400	/*Disallow send command*/
 #define NO_READCMD   0x00000800	/*Disallow read command*/
 #define NO_3PARTY    0x00001000	/*Disallow third-party mail*/
@@ -110,6 +114,9 @@ struct mbx {
 #define NO_ESCAPE    0x00010000	/* Default is no escape */
 #define AMPR_CMD     0x00020000	/* Ampr Telnet gateway operation allowed */
 #define NO_SLIP      0x00100000	/* This user can't exit tipmail to do IP */
+#define NO_PBBSMAIL  0x00200000 /* Disallow PBBS mail addresses */
+#define NO_INETMAIL  0x00400000 /* Disallow non-ampr mail addresses */
+#define NO_AMPRMAIL  0x00800000 /* Disallow ampr mail addresses */
 #define WAS_ANONY    0x40000000	/* User was anonymous 'univperm' */
     char *path;     /* Directory path */
     char *startmsg;     /* Message to be sent at connect through any
@@ -144,6 +151,7 @@ struct mbx {
 	char inmessage;		/* are we in a message read/write? */
 	char *realname;		/* user's real name */
 	int linemode;
+	struct proc *ps;	/* process pointer for this mbox user */
 } ;
 #define 	NULLMBX		(struct mbx *)0
 
@@ -188,6 +196,15 @@ struct fwd {
 };
 
 #endif
+
+
+/* A Forwarding BBS */
+struct bbs	{
+	char name[FWDBBSLEN];
+	char processed;
+};
+
+extern struct bbs MyFwds[NUMFWDBBS];
 
 
 /* BBS custom commands */

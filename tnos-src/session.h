@@ -63,6 +63,8 @@ struct session {
 #define REPEAT  19
 #define RESOLVE 20
 #define DNSQUERY 21
+#define LOOK    22
+#define AXUITNC 23
 
 	char *name;	/* Name of remote host */
 	union {

@@ -47,7 +47,7 @@ int width = 0, count;
 FILE *fp;
 
 	saved = cmdp;
-	for ( ; cmdp->name != NULL; cmdp++)
+	for ( ; cmdp && cmdp->name != NULL; cmdp++)
 		width = (strlen(cmdp->name) > width) ? strlen(cmdp->name) : width;
 	width += 1;
 	count = (79 / width);
@@ -75,7 +75,7 @@ FILE *fp;
 		return;
 	}
 	if ((fp = fopen (filename, READ_TEXT)) != NULLFILE)	{
-		if (search != NULLCHAR)
+		if ((search != NULLCHAR) && cmdp)
 			tputs ("Usage:\n");
 		count = 0;
 		do	{

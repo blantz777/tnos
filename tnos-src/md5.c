@@ -146,7 +146,7 @@ unsigned int inLen;
   mdContext->i[0] += ((UINT4)inLen << 3);
   mdContext->i[1] += ((UINT4)inLen >> 29);
 
-#ifdef	LITTLE_ENDIAN
+#ifdef	IS_LITTLE_ENDIAN
   /* Speedup for little-endian machines suggested in MD5 report --P Karn */
 	if(mdi == 0 && ((int)inBuf & 3) == 0){
 		while(inLen >= 64){
@@ -155,7 +155,7 @@ unsigned int inLen;
 			inBuf += 64;
 		}		
 	}
-#endif	/* LITTLE_ENDIAN */
+#endif	/* IS_LITTLE_ENDIAN */
   while (inLen--) {
     /* add new character to buffer, increment mdi */
     mdContext->in[mdi++] = *inBuf++;

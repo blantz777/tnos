@@ -3,7 +3,7 @@
 
 /* This is the TNOS configuration as distributed by KO4KS */
 
-#undef BETA		0	/* beta-test version */
+#undef  BETA		1	/* beta-test version */
 
 
 /* BBS Specific options */
@@ -39,7 +39,7 @@
 
 /* Options related to assorted servers */
 #define SERVERS		1	/* Include TCP servers */
-#define DSERVER	1	/* Include Domain Name Server */
+#define DSERVER		1	/* Include Domain Name Server */
 #define TUTOR		1	/* Tutorial Server */
 #define RDATE		1	/* Include the Time Protocol */
 
@@ -70,6 +70,7 @@
 #define AUTOROUTE	1	/* Include AX.25 IP auto-route code(causes problems when VC mode is used for ip) */
 #define HOPCHECK	1	/* IP path tracing command */
 #define TCPGATE		1	/* TCP gateway server */
+#define LOOKSESSION	1	/* Include sysop look code */
 
 
 /* MSDOS Specific options - do not use with Linux! */
@@ -110,6 +111,7 @@
 #define LOCK		1	/* Include keyboard locking */
 #define TTYCALL		1	/* Include AX.25 ttylink call */
 #define AXBCSTR		1	/* Include "ax bc <if> <str>" */
+#define AXUI		1	/* Include AX UI client */
 #define SHELL		1	/* Include shell command */
 #define ALLSESSIONS	1	/* Include all session types */
 	/*if undefined, deletes outgoing telnet,ftp,ax25,netrom sessions */
@@ -227,7 +229,7 @@
 #endif
 
 #ifdef UNIX
-# undef SCREENSAVER
+/* # undef SCREENSAVER */
 # undef DOS_GETFILEATTR
 # ifndef SM_CURSES
 #  ifndef SM_DUMB

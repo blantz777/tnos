@@ -37,6 +37,8 @@
 #include "bm.h"
 #include "smtp.h"
 #include "dirutil.h"
+#include "hardware.h"
+
 
 #ifdef POP3SERVER
 

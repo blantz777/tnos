@@ -57,6 +57,7 @@ static int dobctext __ARGS((int argc,char *argv[],void *p));
 static int doaxhport __ARGS((int argc,char *argv[],void *p));
 static int doaxhsize __ARGS((int argc,char *argv[],void *p));
 static int doblimit __ARGS((int argc,char *argv[],void *p));
+static int doaxuser __ARGS((int argc,char *argv[],void *p));
 static int dodigipeat __ARGS((int argc,char *argv[],void *p));
 static int domaxframe __ARGS((int argc,char *argv[],void *p));
 static int domycall __ARGS((int argc,char *argv[],void *p));
@@ -67,6 +68,7 @@ static int dot3 __ARGS((int argc,char *argv[],void *p));
 static int doaxtype __ARGS((int argc,char *argv[],void *p));
 static int dot4 __ARGS((int argc,char *argv[],void *p));
 static int doaxversion __ARGS((int argc,char *argv[],void *p));
+static int dosmartroute __ARGS((int argc,char *argv[],void *p));
 #ifdef TUTOR
 static int dotutorcall __ARGS((int argc,char *argv[],void *p));
 static int doinfocall __ARGS((int argc,char *argv[],void *p));
@@ -106,6 +108,8 @@ extern char Ncall[AXALEN];
 extern char Myalias[AXALEN];
 extern char Nralias[ALEN+1];
 char AXRosecall[AXALEN];
+int AXSmartRoute = 0;
+
 
 char *Ax25states[] = {
 	"",
@@ -157,6 +161,7 @@ static struct cmds DFAR Axcmds[] = {
 	"retry",	don2,		0, 0, NULLCHAR,
 	"rosecall",	dorosecall,	0, 0, NULLCHAR,
 	"route",	doaxroute,	0, 0, NULLCHAR,
+	"smartroute",	dosmartroute,	0, 0, NULLCHAR,
 	"status",	doaxstat,	0, 0, NULLCHAR,
 	"t3",		dot3,		0, 0, NULLCHAR,
 	"t4",		dot4,		0, 0, NULLCHAR,
@@ -167,6 +172,7 @@ static struct cmds DFAR Axcmds[] = {
 #ifdef TTYCALL
 	"ttycall",	dottycall,	0, 0, NULLCHAR,
 #endif
+	"user",		doaxuser,	0, 0, NULLCHAR,
 	"version",	doaxversion,	0, 0, NULLCHAR,
 	"window",	doaxwindow,	0, 0, NULLCHAR,
 	NULLCHAR,
@@ -181,6 +187,16 @@ void *p;
 	return subcmd(Axcmds,argc,argv,p);
 }
 
+
+
+int
+dosmartroute(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+    return setbool(&AXSmartRoute,"AX25 Smart Routing",argc,argv);
+}
 
 
 #ifdef MAILBOX
@@ -699,6 +715,8 @@ void *p;
 #ifdef MAILBOX
     setmbnrid();
 #endif
+    if (!AXuser[0])
+	setcall(AXuser,argv[1]);
     return 0;
 }
 
@@ -718,6 +736,23 @@ void *p;
 		return 0;
 	}
 	if(setcall(Ttycall,argv[1]) == -1)
+		return -1;
+    return 0;
+}
+
+static int
+doaxuser(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+    char tmp[AXBUF];
+
+	if(argc < 2){
+		tprintf("%s\n",pax25(tmp,AXuser));
+		return 0;
+	}
+	if(setcall(AXuser,argv[1]) == -1)
 		return -1;
     return 0;
 }
@@ -939,6 +974,8 @@ void *p;
 		return 1;
 	}
 	fsocket.sax_family = AF_AX25;
+	memcpy(fsocket.ax25_addr, AXuser, AXALEN);
+        bind(sp->s,(char *)&fsocket,sizeof(struct sockaddr_ax));
 	setcall(fsocket.ax25_addr,argv[2]);
 	strncpy(fsocket.iface,argv[1],ILEN);
 	return tel_connect(sp, (char *)&fsocket, sizeof(struct sockaddr_ax));

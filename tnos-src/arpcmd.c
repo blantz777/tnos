@@ -38,31 +38,20 @@ static int doarpdrop __ARGS((int argc,char *argv[],void *p));
 static int doarpflush __ARGS((int argc,char *argv[],void *p));
 static int doarppoll __ARGS((int argc,char *argv[],void *p));
 static int doarpeaves __ARGS((int argc,char *argv[],void *p));
+static int doarpexpire __ARGS((int argc,char *argv[],void *p));
 static int doarpqueue __ARGS((int argc,char *argv[],void *p));
 static void dumparp __ARGS((void));
 
 static struct cmds DFAR Arpcmds[] = {
-	"add", doarpadd, 0, 4,
-	"arp add <hostid> ether|ax25|netrom|arcnet|mac <hardware addr> <iface>",
-
-	"drop", doarpdrop, 0, 3,
-	"arp drop <hostid> ether|ax25|netrom|arcnet|mac <iface>",
-
-    "eaves", doarpeaves, 0, 0, NULLCHAR,
-
-	"flush", doarpflush, 0, 0,
-	NULLCHAR,
-
-    "maxq", doarpqueue, 0, 0, NULLCHAR,
-
-    "poll", doarppoll, 0, 0, NULLCHAR,
-
-    "publish", doarpadd, 0, 4,
-	"arp publish <hostid> ether|ax25|netrom|arcnet|mac <hardware addr> <iface>",
-
-    "sort",    doarpsort, 0, 0,
-    NULLCHAR,
-
+	"add",		doarpadd,	0, 4,	"arp add <hostid> ether|ax25|netrom|arcnet|mac <hardware addr> <iface>",
+	"drop",		doarpdrop,	0, 3,	"arp drop <hostid> ether|ax25|netrom|arcnet|mac <iface>",
+	"eaves",	doarpeaves,	0, 0,	NULLCHAR,
+	"expire",	doarpexpire,	0, 0,	NULLCHAR,
+	"flush",	doarpflush,	0, 0,	NULLCHAR,
+	"maxq",		doarpqueue,	0, 0,	NULLCHAR,
+	"poll",		doarppoll,	0, 0,	NULLCHAR,
+	"publish",	doarpadd,	0, 4,	"arp publish <hostid> ether|ax25|netrom|arcnet|mac <hardware addr> <iface>",
+	"sort",		doarpsort,	0, 0,    NULLCHAR,
 	NULLCHAR,
 };
 
@@ -202,6 +191,18 @@ char *argv[] ;
 void *p;
 {
     return setint(&Maxarpq,"Max queue",argc,argv);
+}
+
+
+int ArpExpire = ARPLIFE;
+
+static int
+doarpexpire(argc,argv,p)
+int argc ;
+char *argv[] ;
+void *p;
+{
+    return setint(&ArpExpire,"Expire time for arp entries (in sec.)",argc,argv);
 }
 
 

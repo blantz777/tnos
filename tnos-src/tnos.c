@@ -22,6 +22,7 @@ int socklen (int s,int rtx);
 int setbool (int *var,char *label,int argc,char *argv[]);
 int CountConfUsers (void);
 void rip (char *);
+void screensaver (void);
 
 extern unsigned Nsessions;		/* Maximum number of sessions */
 extern struct session *Sessions;	/* Session descriptors themselves */
@@ -53,6 +54,13 @@ static char setem[] = "\033[%-2d;%-2dm";
 #endif
 static int backs[8] = {0, 4, 2, 0, 1, 5, 3, 7};
 static int fores[8] = {0, 4, 2, 0, 1, 5, 3, 7};
+
+int BLOCKStatline = 0;
+#if 1
+int INStatline = 0;
+#endif
+int StatlineBeep = 1;
+
 
 int DisplayFile (char *fname,int socket)
 {
@@ -178,6 +186,8 @@ void *v2;
 	}
 }
 
+
+
 void displayStatLine (int offset, int phase)
 {
 struct session *sp, *tochk;
@@ -189,25 +199,32 @@ static short lastbeep = 0;
 int origx, origy, k;
 char mybuf[100];
 
-	if (main_exit)
+	if (main_exit || BLOCKStatline)
 		return;
-	if (!ScreenOwner->screen->statline && offset != 1)
+	if (ScreenOwner && !ScreenOwner->screen->statline && offset != 1)
 		return;
 #ifdef SCREENSAVER
 	if (ssenabled ())
 		return;
 #endif
+#if 1
+	INStatline = 1;
+#endif
 	origx = wherex();
 	origy = wherey();
 	if (ScreenOwner == Command)
 		iscmd = 1;
-	window (1,1,SCREENwidth,/*(iscmd) ?*/ 3/* : 2 */);
+	window (1,1,SCREENwidth,(iscmd) ? 3 : 2);
 	tochk = Current;
 	if ((Current == Trace) || (Current == Command))
 		tochk = Lastcurr;
 	highvideo();
+#if 0
 	if (offset)
 		clrscr ();
+#else
+	clreol();
+#endif
 	if (offset != 1)		{
 		sprintf (mybuf, statversion, Nsessions);
 		cputs (mybuf);
@@ -220,9 +237,9 @@ char mybuf[100];
 				continue;
 				}
 			r = socklen(sp->output,1);
-			if (r && !beepit)
+			if (r && !beepit && sp != ScreenOwner)
 				beepit = 1;
-			sprintf (mybuf, "%2d ", sp->index);
+			sprintf (mybuf, "%2d%c", sp->index, (r) ? '*' : ' ');
 			cputs (mybuf);
 /*			normvideo ();	*/
 			}
@@ -240,6 +257,7 @@ char mybuf[100];
 		cputs (" ");
 		if (iscmd)	{
 /*			gotoxy (2, 1);	*/
+			clreol();
 #ifdef CONVERS
 			sprintf (mybuf, " BBS=%2d CONF=%2d FTP=%2d TUT=%2d  ", BbsUsers, CountConfUsers(), FtpUsers, Tutored);
 #else
@@ -255,27 +273,25 @@ char mybuf[100];
 				free (NextCmdMsg);
 				NextCmdMsg = 0;
 			}
-		if (!lastbeep && beepit)
+		if (!lastbeep && beepit && StatlineBeep)
 			cputs ("\007");
 		lastbeep = beepit;
-#if 0
- 		window (1,2,SCREENwidth,SCREENlength);
- 		window (1,2 + iscmd,SCREENwidth,SCREENlength - (ScreenOwner->split * 2) - iscmd - 1);
-#else
  		window (1,(int)(2 + iscmd),SCREENwidth,SCREENlength - (ScreenOwner->split * 2));
-#endif
 		gotoxy (origx, (int)(origy + offset + (offset * iscmd)));
 		}
 	else	{
-#if 0
-		window(1,1,SCREENwidth,SCREENlength);
-#else
+		if (iscmd)	{
+			cputs("\n");
+			clreol();
+		}
 		window(1,1,SCREENwidth,SCREENlength - (ScreenOwner->split * 2));
-#endif
 		gotoxy (origx, (int)(origy + 1 + iscmd));
 	}
 	normvideo();
 	rflush();
+#if 1
+	INStatline = 0;
+#endif
 }
 
 /* Set status line on/off */
@@ -286,6 +302,7 @@ int retval, itwas;
 
     itwas = STATLINE; 
     retval = setbool(&STATLINE,"Status line",argc,argv);
+    StatlineBeep =  ((argc > 2) && (tolower(argv[2][0]) == 'q')) ? 0 : 1;
     if (STATLINE && !itwas)	{
  	Command->screen->statline = STATLINE;
 	displayStatLine (-1, 1);

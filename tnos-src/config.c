@@ -54,6 +54,9 @@
 #include "gps.h"
 #include "rip.h"
 
+extern int doaxui(int argc, char *argv[],void *p);
+extern int dogone __ARGS((int argc,char *argv[],void *p));
+extern int dohere __ARGS((int argc,char *argv[],void *p));
 void dump __ARGS((struct iface *iface,int direction,unsigned type,struct mbuf *bp));
 void raw_dump __ARGS((struct iface *iface,int direction,struct mbuf *bp));
 static int dostart __ARGS((int argc,char *argv[],void *p));
@@ -357,6 +360,9 @@ struct cmds DFAR Cmds[] = {
     "autoroute",doax25autoroute, 0, 0, NULLCHAR,
 #endif /* AUTOROUTE */
     "ax25",     doax25,     0, 0, NULLCHAR,
+#ifdef AXUI
+    "axui",	doaxui,	    1024, 2, "axui <interface> [callsign]",
+#endif
 #endif /* AX25 */
 #ifdef	MAILBOX
     "bbs",      dobbs,      2048, 0, NULLCHAR,
@@ -394,6 +400,9 @@ struct cmds DFAR Cmds[] = {
 #ifdef CALLSERVER
   "cdrom", docdrom, 0, 0, NULLCHAR,
 #endif
+#endif
+#ifdef MAILBOX
+	"chat",		dombchat,	0, 2, "chat <bbsuser>",
 #endif
 #if defined(ALLCMD) && defined(TNOS_68K)
     "chd",       docd,       0, 0, NULLCHAR,
@@ -471,6 +480,7 @@ struct cmds DFAR Cmds[] = {
     "ftptdisc", doftptdisc, 0, 0, NULLCHAR,
 #endif
     "ftpmaxclients", doftpmaxclients, 0, 0, NULLCHAR,
+	"gone",		dogone,		0, 0, NULLCHAR,
 #ifdef GPS
 	"gps",		dogps,		0, 0, NULLCHAR,
 #endif
@@ -478,6 +488,7 @@ struct cmds DFAR Cmds[] = {
 	"hapnstat",	dohapnstat,	0, 0, NULLCHAR,
 #endif
 	"help",		dohelp,		0, 0, NULLCHAR,
+	"here",		dohere,		0, 0, NULLCHAR,
 	"history",	dohistory,	0, 0, NULLCHAR,
 #ifdef	HOPCHECK
 	"hop",		dohop,		0, 0, NULLCHAR,
@@ -500,6 +511,9 @@ struct cmds DFAR Cmds[] = {
     "lock",     dolock,     0, 0, NULLCHAR,
 #endif
     "log",      dolog,      0, 0, NULLCHAR,
+#ifdef LOOKSESSION
+    "look",     dolook,     1024, 2, "look <user|sock#>",
+#endif
 #ifndef AMIGA
 #ifdef ALLCMD
     "ls",      dodir,      0, 0, NULLCHAR,
@@ -678,9 +692,13 @@ struct cmds DFAR Cmds[] = {
     "tutor",    dotutor,    512, 0, NULLCHAR,
 #endif
 	"udp",		doudp,		0, 0, NULLCHAR,
+#ifdef LOCK
+    "unlock",     dounlock,     0, 0, NULLCHAR,
+#endif
 #ifdef ALLCMD
     "upload",   doupload,   0, 0, NULLCHAR,
 #endif
+    "uptime",	douptime,   0, 0, NULLCHAR,
 /* This one is out of alpabetical order to allow abbreviation to "v" */
     "view",		doview,		0, 2, "view <filename>",
 #ifdef ALLCMD
@@ -819,7 +837,7 @@ struct cmds Attab[] = {
 #endif
 #ifdef AXIP
 	"axip",axip_attach, 0, 4,
-	"attach axip <name> <mtu> <remote-hostid> [callsign]",
+	"attach axip <name> <mtu> <remote-hostid> [callsign] [rmtcall]",
 #endif
 	NULLCHAR,
 };

@@ -104,6 +104,7 @@ struct iface {
 	int (*stop) __ARGS((struct iface *));
 	char *hwaddr;		/* Device hardware address, if any */
 	char *ipcall;		/* Device IP call sign, if any */
+	char *rmtaddr;		/* AXIP remote address, if any */
 
 	/* Encapsulation dependant */
 	void *edv;		/* Pointer to protocol extension block, if any */
