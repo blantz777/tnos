@@ -9,10 +9,12 @@
 #include "enet.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: enet.c,v 1.9 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: enet.c,v 1.10 1997/05/24 22:13:02 root Exp root $";
 #endif
 
 unsigned char Ether_bdcst[] = { 0xff, 0xff, 0xff, 0xff, 0xff, 0xff };
+
+static struct mbuf *htonether(struct ether *ether,struct mbuf *data);
 
 
 

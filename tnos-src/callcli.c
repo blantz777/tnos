@@ -7,7 +7,7 @@
 #include "netuser.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: callcli.c,v 1.12 1997/01/19 21:49:00 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: callcli.c,v 1.13 1997/06/28 16:46:13 root Exp root $";
 #endif
 
 extern char *Callserver;
@@ -53,7 +53,7 @@ struct session *sp;
 			tprintf ("Callserver %s unknown\n", cp);
 			continue;
 		}
-		tprintf ("trying %s", psocket ((struct sockaddr *) &sock));	/*lint !e740 */
+		tprintf ("trying %s", psocket ((struct sockaddr *) &sock));
 		if ((sp->s = s = socket (AF_INET, SOCK_STREAM, 0)) == -1) {
 			tputs ("Can't create socket\n");
 			break;

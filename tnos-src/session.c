@@ -9,13 +9,12 @@
 #include "proc.h"
 #include "ftpcli.h"
 #include "icmp.h"
-#include "rlogin.h"
 #ifndef UNIX
 #include "main.h"
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: session.c,v 1.20 1997/01/19 21:13:05 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: session.c,v 1.21 1997/05/24 12:44:44 root Exp root $";
 #endif
 
 struct session *Sessions;
@@ -31,7 +30,7 @@ extern int Numrows;
 
 extern int INStatline, BLOCKStatline;
 #if defined(UNIX)
-extern void statLineToggle (void);
+extern void statLineToggle (int clearmarquee);
 #endif
 static void upload (int unused,void *sp1,void *p);
 
@@ -334,8 +333,8 @@ int i;
 #ifdef UNIX
 	sp->screen->statline = uchar (STATLINE);
 	if (STATLINE) {
-		statLineToggle ();
-		statLineToggle ();
+		statLineToggle (0);
+		statLineToggle (0);
 	}
 #endif
 	return sp;

@@ -12,7 +12,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ax25subr.c,v 1.12 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ax25subr.c,v 1.13 1997/05/24 13:04:53 root Exp root $";
 #endif
 
 struct ax25_cb *Ax25_cb;
@@ -289,7 +289,7 @@ char extension;
 		}
 	else
 #endif
-		extension = '-';
+		extension = '-';	/*lint !e539 */
 
 	if ((*addr & SSID) != 0)
 		sprintf (cp, "%c%d", extension, (*addr >> 1) & 0xf);	/*lint !e702 * ssid */

@@ -34,7 +34,7 @@
 #define	DEL	0x7f
 
 #ifndef MSDOS
-static char rcsid[] OPTIONAL = "$Id: osk.c,v 1.11 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: osk.c,v 1.14 1997/06/01 22:10:46 root Exp root $";
 #endif
 
 static int kbchar (void);
@@ -56,9 +56,6 @@ extern struct session *Trace;
 extern int SYSback, SYSfore;
 extern TERMINAL *curses_in;
 
-int Watchdog = 0;			/* Watch Dog off by default */
-int WDTick = 300*(1000 / MSPTICK);	/* 5 minutes watchdog timer */
-int WDCurr = 300*(1000 / MSPTICK);	/* Initial count down timer */
 short UseCurses = 0;
 int FIX1, FIX2;
 
@@ -200,15 +197,6 @@ void *p;
 	return ret;
 }
 #endif /*ALLCMD*/
-
-/* if watch-dog mode is set - make NOS reboot the system if it stalls */
-dowatchdog(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
-{
-	return setbool(&Watchdog,"TNOS Watch Dog",argc,argv);
-}
 
 /* Keyboard interrupt handler */
 void
@@ -582,9 +570,6 @@ char str[100];
 void
 ctick()
 {
-	if(Watchdog)
-		if(WDCurr-- == 0)
-			sysreset();	
 	Tick++;
 	ksignal(&Tick,1);
 }
@@ -604,14 +589,6 @@ void *p;
 {
 	return ((long) p);
 }
-
-void *
-ltop(l)
-long l;
-{
-	return (l);
-}
-
 
 void
 sysreset()
@@ -688,7 +665,7 @@ struct session *old,*new;
 			touchwin (new->screen->splitwin);
 		if (new->screen->statwin)
 			touchwin (new->screen->statwin);
-		displayStatLine (0, 1);
+		displayStatLine (0, 1, 0);
 		rflush ();
 	}
 	alert(Display,1);	/* Wake him up */
@@ -1132,20 +1109,6 @@ static char sendaLF = 0;
 	}
 }
 
-int
-FP_SEG (i)
-int i;
-{
-	return i;
-}
-
-int
-FP_OFF (i)
-int i;
-{
-	return i;
-}
-
 void *
 mallocw(nb)
 unsigned nb;
@@ -1171,14 +1134,6 @@ unsigned size;	/* Size of each element */
 	memset(cp,0,i);
 	return cp;
 }
-
-/* Return available memory on our heap plus available system memory */
-unsigned long
-availmem()
-{
-	return (coreleft());
-}
-
 
 char *
 stpcpy (dest, src)
@@ -1231,9 +1186,9 @@ void *v2;
 		return;
 	for(;;){
 		kpause(500L);	/* Run displayStatLine every 1/2 second */
-		displayStatLine (0, 1);
+		displayStatLine (0, 1, 0);
 		kpause(500L);	/* and run the rest every second */
-		displayStatLine (0, 0);
+		displayStatLine (0, 0, 0);
 #ifdef SCREENSAVER
 		screensaver ();
 #endif

@@ -6,7 +6,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: stats_f.c,v 1.10 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: stats_f.c,v 1.11 1997/06/28 16:46:13 root Exp root $";
 #endif
 
 static int STATdaily_fwd (int argc,char *argv[],void *p);
@@ -386,7 +386,7 @@ FILE *fp;
 			if (strnicmp (buffer, "Name:", 5))
 				break;
 			fd = create_entry (&buffer[6]);
-			lp = (long *)&fd->messages;	/*lint !e545 !e740 */
+			lp = (long *)&fd->messages;	/*lint !e545 */
 			while (!feof(fp))	{
 				kwait (NULL);
 				(void) fgets (buffer, 79, fp);

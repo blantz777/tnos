@@ -22,21 +22,23 @@
 #include "smtp.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pc.c,v 1.21 1997/01/19 21:13:05 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: pc.c,v 1.24 1997/06/01 22:10:46 root Exp root $";
 #endif
 
 #define FP_OFF( fp )( (unsigned )( fp ))
-unsigned Nfiles = 128;
+static unsigned Nfiles = 128;
 
 
-extern void displayStatLine (int offset, int phase);
+extern void displayStatLine (int offset, int phase, int onlymarquee);
 extern void setscreens (int back, int fore, int clr);
-void fcloseall (void);
-int _go32_dpmi_unchain_protected_mode_interrupt_vector (uint irq, _go32_dpmi_seginfo * info);
-void eoi (void);
+static int _go32_dpmi_unchain_protected_mode_interrupt_vector (uint irq, _go32_dpmi_seginfo * info);
+static void eoi (void);
 void DOSinit (void);
 void DOSterm (void);
 static void irq0 (void);
+static int16 clockbits (void);
+static void ctick (void);
+static long bioscnt (void);
 
 extern struct proc *Display;
 extern char vgaDesired;
@@ -51,8 +53,8 @@ typedef struct screenstorage {
 	char *scrptr;
 } screenstorage;
 
-screenstorage DOSscreens[MAXSCR];
-size_t scrsize;
+static screenstorage DOSscreens[MAXSCR];
+static size_t scrsize;
 
 
 static int saved_break;
@@ -65,11 +67,7 @@ struct int_tab {
 	int chain;		/* Is interrupt chained to old handler? */
 } Int_tab [16];
 
-int Watchdog = 0;		/* Watch Dog off by default */
-int WDTick = 300 * (1000 / MSPTICK);	/* 5 minutes watchdog timer */
-int WDCurr = 300 * (1000 / MSPTICK);	/* Initial count down timer */
 
-static const char wdogstr[] = "NOS Watch Dog";
 static const char fkeysyntax1[] =
 	"key   num    key    num    key    num    key    num   key    num\n"
 	"f1     59    sf1     84    cf1     94    af1    104   pgup    73\n"
@@ -96,10 +94,8 @@ static const char fkeynf[] = "fkey number not found\n";
 static const char fkeynoval[] = "fkey %d has no assigned value.\n";
 static const char noprompt[] = "\b\b\b\b\b\b\b\b        \b\b\b\b\b\b\b\b";
 static const char somemore[] = "--More--";
-static const char isatstr[] = "AT/386 mode";
 
-FILE *Rawterm;
-int Isat;
+static FILE *Rawterm;
 static char Ttbuf[BUFSIZ];
 
 
@@ -177,7 +173,6 @@ void (**fp) (void);
 	for (fp = Shutdown; *fp != NULL; fp++)
 		(**fp) ();
 
-	fcloseall ();
 	/* Restore previous timer and keyboard interrupts */
 	(void) freevect (0);
 	(void) freevect (1);
@@ -225,15 +220,6 @@ int ret;
 
 
 
-/* if watch-dog mode is set - make NOS reboot the system if it stalls */
-int
-dowatchdog (int argc, char *argv[], void *p)
-{
-	return setbool (&Watchdog, wdogstr, argc, argv);
-}
-
-
-
 static int
 kbchar (void)
 {
@@ -262,7 +248,7 @@ struct funcstr {
 	char *fvalue;
 };
 
-struct funcstr fkeys[] =
+static struct funcstr fkeys[] =
 {
 	15, 0, NULLCHAR,	/* tab + shift */
 	59, 1, NULLCHAR,	/* F1 */
@@ -331,8 +317,8 @@ struct funcstr fkeys[] =
 	0, 0, NULLCHAR
 };
 
-char Leftover = 0;
-char *Nextkey;
+static char Leftover = 0;
+static char *Nextkey = NULLCHAR;
 
 #endif /*ALLCMD*/
 
@@ -611,14 +597,9 @@ getmask (unsigned irq)
 /* Called from assembler stub linked to BIOS interrupt 1C, called on each
  * hardware clock tick. Signal a clock tick to the timer process.
  */
-void
+static void
 ctick (void)
 {
-#if 0
-	if (Watchdog)
-		if (WDCurr-- == 0)
-			sysreset ();
-#endif
 	Tick++;
 	Clock++;		/* Keep system time */
 	ksignal ((void *) &Tick, 1);
@@ -680,7 +661,7 @@ uint8 x;
 
 
 
-void stowit (size_t index, int save, unsigned char attr);
+static void stowit (size_t index, int save, unsigned char attr);
 extern unsigned char SCREENwidth, SCREENlength;
 extern int STATLINE;
 extern struct session *ScreenOwner;	/* Session currently displayed */
@@ -779,7 +760,7 @@ unsigned char attr;
 		}
 	}
 	ScreenOwner = new;
-	displayStatLine (0, 1);
+	displayStatLine (0, 1, 0);
 	alert (Display, 1);	/* Wake him up */
 }
 
@@ -893,36 +874,11 @@ uint64 x;
 
 
 
-int
-doisat (int argc, char *argv[], void *p)
-{
-	return setbool (&Isat, isatstr, argc, argv);
-}
-
-
-
-/* Return time in raw clock counts, approx 838 ns */
-int32
-usclock (void)
-{
-int32 hi;
-uint lo;
-
-	do {
-		hi = rdclock ();
-		lo = clockbits ();
-	} while (hi != rdclock ());
-
-	return (hi << 16) - (int32) lo;		/*lint !e703 */
-}
-
-
-
 /* Directly read BIOS count of time ticks. This is used instead of
  * calling biostime(0,0L). The latter calls BIOS INT 1A, AH=0,
  * which resets the midnight overflow flag, losing days on the clock.
  */
-long
+static long
 bioscnt (void)
 {
 long rval;
@@ -987,7 +943,7 @@ END_OF_FUNCTION(istate)
 void
 _cleanup (void)
 {
-	fcloseall ();
+
 }
 
 
@@ -1003,7 +959,7 @@ _cleanup (void)
  *
  * The PC's clock design is soooo brain damaged...
  */
-int16
+static int16
 clockbits (void)
 {
 int i_state;
@@ -1160,7 +1116,7 @@ int i;
  * before returning. This is because the 8259 inputs are edge triggered, and
  * new interrupts arriving during an interrupt service routine might be missed.
  */
-void
+static void
 eoi (void)
 {
 	/* read in-service register from secondary 8259 */
@@ -1196,20 +1152,8 @@ ptol (void *p)
 long x;
 
 	x = (long) FP_OFF (p);
-	x |= (long) FP_SEG (p) << 16;	/*lint !e703 */
+	x |= (long) ((uint32) p << 16);	/*lint !e703 */
 	return x;
-}
-
-
-
-void *
-ltop (long l)
-{
-register unsigned seg, offset;
-
-	seg = l >> 16;		/*lint !e704 */
-	offset = (unsigned) l;
-	return MK_FP (seg, offset);
 }
 
 
@@ -1253,14 +1197,8 @@ time_t now;
 
 
 
-void
-fcloseall (void)
-{
-}
-
-
-
-void stowit (size_t theindex, int save, unsigned char attr)
+static void
+stowit (size_t theindex, int save, unsigned char attr)
 {
 char *nerf;
 register int k, l, split;
@@ -1331,7 +1269,7 @@ int k;
 #undef free
 
 /* Written to extend gopint.c in djgpp library */
-int
+static int
 _go32_dpmi_unchain_protected_mode_interrupt_vector (uint irq, _go32_dpmi_seginfo * info)
 {
 __dpmi_paddr v;

@@ -29,7 +29,7 @@
 #include "x.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: convers.c,v 1.30 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: convers.c,v 1.31 1997/05/24 12:51:49 root Exp root $";
 #endif
 
 extern char stars[];
@@ -988,7 +988,7 @@ int port;
 		strncpy (Chostname, Hostname, CNAMELEN);
 	port = (argc > 1) ? atoi (argv[1]) : IPPORT_CONVERS;
 	(void) installserver (argc, argv, &Sconv, "Conference listener", port,
-		conversd, conv_incom, 1024, NULL);
+		INADDR_ANY, conversd, conv_incom, 1024, NULL);
 #ifdef LINK
 	if (Linker) {
 		killproc (Linker);
@@ -2153,7 +2153,11 @@ char dummy[8];
 
 	cp->name[0] = dummy[0] = '\0';
 	sscanf (cp->ibuf, "%*s %16s %6s", cp->name, dummy);
-	newchannel = atoi (dummy);
+	if (dummy[0])
+		newchannel = atoi (dummy);
+	else
+		newchannel = CChannel;
+	
 	if (!*cp->name)
 		return;
 	strncpy (cp->nickname, cp->name, NAMELEN);
@@ -2352,7 +2356,7 @@ int nonick = 0, err = 0;
 		nonick = 1;
 		strcpy (cp->nickname, cp->name);
 	} else {
-		char new[16];
+		char new[NAMELEN];
 
 		new[0] = '\0';
 		sscanf (cp->ibuf, string15, new);
@@ -2375,7 +2379,7 @@ int nonick = 0, err = 0;
 static void
 password_command (struct convection *cp)
 {
-char new[16];
+char new[NAMELEN];
 
 	convcolorchange (cp, SYSCOLORS);
 	if (tolower (cp->ibuf[2]) == 'o') {
@@ -2601,7 +2605,7 @@ char buffer[80], buf[(NAMELEN * 2) + 2];
 int next_channel, channel = 0, quick = 0, realname = 0, here = 0;
 struct convection *p;
 struct group *gp;
-char whois[16];
+char whois[NAMELEN];
 char *athost = NULLCHAR;
 #ifdef MAILBOX
 int i;
@@ -2760,7 +2764,7 @@ char buffer[LINELEN + (NAMELEN * 2) + 7];
 static void
 realname_command (struct convection *cp)
 {
-char name[16];
+char name[NAMELEN];
 
 	name[0] = '\0';
 	sscanf (cp->ibuf, string15, name);
@@ -3050,7 +3054,7 @@ struct destination *d;
 static void
 h_invi_command (struct convection *cp)
 {
-char fromname[10], toname[10], msg[LINELEN];
+char fromname[NAMELEN + 1], toname[NAMELEN + 1], msg[LINELEN];
 int channel;
 
 	sscanf (cp->ibuf, "%*s %16s %16s %d %255s", fromname, toname, &channel, msg);
@@ -3744,7 +3748,7 @@ register struct group *gp, *g;
 static void
 gpassword_command (struct convection *cp, char *cptr)
 {
-char new[16];
+char new[NAMELEN];
 register struct group *gp;
 
 	convcolorchange (cp, SYSCOLORS);
@@ -3853,7 +3857,7 @@ extern int SAMoutbytes;
 static void
 call_command (struct convection *cp)
 {
-char buff[16];
+char buff[NAMELEN];
 int k;
 
 	buff[0] = 0;
@@ -4209,7 +4213,7 @@ int found = 0;
 void 
 sysinfo_command (struct convection *cp)
 {
-char host[17];
+char host[NAMELEN + 1];
 
 	host[0] = '\0';
 	sscanf (cp->ibuf, "%*s %16s", host);
@@ -4228,7 +4232,7 @@ char host[17];
 void 
 h_sysi_command (struct convection *cp)
 {
-char user[17], host[17];
+char user[NAMELEN + 1], host[NAMELEN + 1];
 char buffer[256];
 
 	user[0] = host[0] = '\0';
@@ -4738,9 +4742,6 @@ struct extendedcmds *eadd;
 }
 
 
-#endif /* CONVERS */
-
-
 static long seed = 1L;
 
 #define CONV_RAND_MAX 0x7fffffff
@@ -4767,3 +4768,7 @@ conv_random (int num, int base)
 {
 	return (((long) conv_rand () % num) + base);
 }
+
+
+#endif /* CONVERS */
+

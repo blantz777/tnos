@@ -18,7 +18,7 @@
 #include "pktdrvr.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ax25.c,v 1.23 1997/01/18 16:13:20 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ax25.c,v 1.24 1997/05/24 12:34:05 root Exp root $";
 #endif
 
 static int axsend (struct iface * iface, const char *dest, char *source,
@@ -324,8 +324,11 @@ struct mbuf *bp;		/* AX.25 frame with FCS */
 int rxbroadcast OPTIONAL;	/* Accepted for now */
 {
 int i;
-struct mbuf *tbp, *bbp;
+struct mbuf *tbp;
 int16 len, f, fcs = 0xffff;
+#ifdef RXECHO
+struct mbuf *bbp;
+#endif
 
 	/* Since the AX.25 frame arrived on an interface that does
 	   not necessarily support AX.25, we have to find a suitable

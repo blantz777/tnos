@@ -30,19 +30,7 @@ int asy_speed (int dev,long bps);
 int asy_send (int dev,struct mbuf *bp);
 
 int asy_stop (struct iface *ifp);
-#ifndef UNIX
-int get_rlsd_asy (int dev, int new_rlsd);
-#endif
 int get_asy (int dev);
-
-#ifndef UNIX
-/* In asyvec.asm: */
-void asy0vec (void);
-void asy1vec (void);
-void asy2vec (void);
-void asy3vec (void);
-void asy4vec (void);
-#endif
 
 #ifdef TIPMAIL
 struct suspended {

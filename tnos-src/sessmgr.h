@@ -82,6 +82,10 @@ struct sessmgr_sw
     void (*gotoxy) (const struct sessmgr_sw *, void *, int, int);
     void (*high) (const struct sessmgr_sw *, void *);
     void (*norm) (const struct sessmgr_sw *, void *);
+    void (*bground) (const struct sessmgr_sw *, void *, int);
+    void (*fground) (const struct sessmgr_sw *, void *, int);
+    void (*txtattr) (const struct sessmgr_sw *, void *, int);
+    void (*refresh) (const struct sessmgr_sw *, void *);
     void (*cursor) (const struct sessmgr_sw *, void *, int);
     int (*kbread) (const struct sessmgr_sw *, void *);
     void (*destroy) (const struct sessmgr_sw *, void *);

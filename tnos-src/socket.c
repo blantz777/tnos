@@ -16,7 +16,7 @@
 #include "lzw.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: socket.c,v 1.21 1997/02/01 16:56:31 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: socket.c,v 1.22 1997/06/01 22:10:46 root Exp root $";
 #endif
 
 /* In connect(), accept() and recv_mbuf()
@@ -2147,7 +2147,7 @@ register struct usock *up;
 	if ((up = itop (s)) == NULLUSOCK)
 		return 0;
 
-	if (!FP_SEG (up->cb.p))
+	if (!up->cb.p)
 		return 0;
 
 	if (up->cb.tcb == NULLTCB || up->cb.tcb->r_upcall == trdiscard)

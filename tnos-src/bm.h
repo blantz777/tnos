@@ -52,7 +52,7 @@ int dodelmsg (int argc,char *argv[],void *p);
 int doreadmsg (int argc,char *argv[],void *p);
 int doreadnext (int argc,char *argv[],void *p);
 int mbx_reply (int argc,char *argv[],struct mbx *m,struct list **cclist,char **rhdr);
-int closenotes (struct mbx *m);
+int closenotes (struct mbx *m, int exiting);
 long isnewprivmail (struct mbx *m, const char *ext);
 extern int tkeywait (const char *prompt,int flush,int linemode);
 extern int mykeywait (char *prompt,struct mbx *m);

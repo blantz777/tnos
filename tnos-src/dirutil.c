@@ -44,7 +44,7 @@
 #include "smtp.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: dirutil.c,v 1.29 1997/02/01 16:56:31 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: dirutil.c,v 1.30 1997/05/24 22:13:02 root Exp root $";
 #endif
 
 
@@ -63,6 +63,7 @@ struct dirsort {
 
 #define	NULLSORT (struct dirsort *)0
 
+static int nextname (int command, const char *name, struct ffblk * sbuf);
 static int dircmd (int argc,char *argv[],void *p);
 static char const *wildcardize (char const *path);
 static void commas (char *dest);
@@ -120,7 +121,7 @@ char *path2;
 
 
 /* find the first or next file and lowercase it. */
-int
+static int
 nextname (int command, const char *name, struct ffblk *sbuf)
 {
 int found;

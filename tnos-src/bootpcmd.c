@@ -24,7 +24,7 @@
 #include "udp.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: bootpcmd.c,v 1.17 1997/01/19 21:13:05 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: bootpcmd.c,v 1.18 1997/06/28 16:46:13 root Exp root $";
 #endif
 
 #define BP_DEFAULT_TAB "bootptab"
@@ -600,7 +600,7 @@ va_list ap;
 		va_start (ap, fmt);	/*lint !e718 !e746 */
 		(void) vprintf (fmt, ap);
 		va_end (ap);
-		(void) fflush (stdout);	/*lint !e740 */
+		(void) fflush (stdout);
 	}
 	if (LogInFile) {
 		if ((fp = fopen (bootplog, "a+")) == NULL) {

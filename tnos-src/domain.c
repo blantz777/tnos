@@ -34,7 +34,7 @@
 #include "session.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: domain.c,v 1.29 1997/02/08 15:57:59 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: domain.c,v 1.32 1997/06/28 16:46:13 root Exp root $";
 #endif
 
 #ifdef UNIX
@@ -1264,7 +1264,7 @@ int trace = 0;
 	if (fp == NULLFILE || rrp == NULLRR)
 		return;
 
-	if (fp == stdout)		/*lint !e740 */
+	if (fp == stdout)
 		trace = 1;
 
 	if (rrp->name == NULLCHAR && rrp->comment != NULLCHAR) {
@@ -1353,7 +1353,7 @@ int trace = 0;
 			break;
 		case TYPE_SOA:
 			if (trace)
-				tcmdprintf ("\t%s\t%s\t%lu\t%lu\t%lu\t%lu\t%lu\n",
+				tcmdprintf ("\t%s\t%s\n\t%lu\t%lu\t%lu\t%lu\t%lu\n",
 					rrp->rdata.soa.mname, rrp->rdata.soa.rname,
 					rrp->rdata.soa.serial, rrp->rdata.soa.refresh,
 					rrp->rdata.soa.retry, rrp->rdata.soa.expire,
@@ -1455,7 +1455,7 @@ struct rr *result_rrlp;
 		kwait (&Dfile_reading);
 	Dfile_reading++;
 
-	result_rrlp = dfile_search_file (rrlp, Dfile);
+	result_rrlp = dfile_search_file (rrlp, DomainFile);
 
 	if (--Dfile_reading <= 0) {
 		Dfile_reading = 0;
@@ -1484,7 +1484,7 @@ struct stat old_stat, new_stat;
 	close_s (Curproc->output);
 	Curproc->output = -1;
 
-	newname = strdup (Dfile);
+	newname = strdup (DomainFile);
 	strcpy (&newname[strlen (newname) - 3], "tmp");
 
 	while (Dfile_wait_absolute != 0L && !main_exit) {
@@ -1541,10 +1541,10 @@ struct stat old_stat, new_stat;
 		*rrpp = NULLRR;
 
 		/* open up the old file, concurrently with everyone else */
-		if ((old_fp = fopen (Dfile, READ_TEXT)) == NULLFILE) {
+		if ((old_fp = fopen (DomainFile, READ_TEXT)) == NULLFILE) {
 			/* great! no old file, so we're ready to go. */
 			fclose (new_fp);
-			(void) rename (newname, Dfile);
+			(void) rename (newname, DomainFile);
 			free_rr (rrlp);
 			break;
 		}
@@ -1587,8 +1587,8 @@ struct stat old_stat, new_stat;
 		while (Dfile_reading > 0)
 			kwait (&Dfile_writing);
 
-		unlink (Dfile);
-		(void) rename (newname, Dfile);
+		unlink (DomainFile);
+		(void) rename (newname, DomainFile);
 
 		Dfile_writing = 0;
 		ksignal (&Dfile_reading, 0);
@@ -1618,13 +1618,13 @@ struct rr *rrp;
 		tcmdprintf ("%s type %s class %u\n", rrp->name, Dtypes[rrp->type], rrp->class);
 	tcmdprintf ("%u answers:\n", dhp->ancount);
 	for (rrp = dhp->answers; rrp != NULLRR; rrp = rrp->next)
-		put_rr (stdout, rrp);			/*lint !e740 */
+		put_rr (stdout, rrp);
 	tcmdprintf ("%u authority:\n", dhp->nscount);
 	for (rrp = dhp->authority; rrp != NULLRR; rrp = rrp->next)
-		put_rr (stdout, rrp);			/*lint !e740 */
+		put_rr (stdout, rrp);
 	tcmdprintf ("%u additional:\n", dhp->arcount);
 	for (rrp = dhp->additional; rrp != NULLRR; rrp = rrp->next)
-		put_rr (stdout, rrp);			/*lint !e740 */
+		put_rr (stdout, rrp);
 #ifndef UNIX
 	(void) fflush (stdout);
 #endif
@@ -2512,7 +2512,7 @@ int foo;
 
 		(void) ntohdomain (dhdr, &bp);
 		if (Dtrace) {
-			tcmdprintf ("DNS: %u bytes from %s\n", foo, psocket ((struct sockaddr *) &from));	/*lint !e740 */
+			tcmdprintf ("DNS: %u bytes from %s\n", foo, psocket ((struct sockaddr *) &from));
 			dumpdomain (dhdr, 0);
 		}
 		if (dns_process_count >= dns_maxcli) {	/* G8FSL */
@@ -2817,7 +2817,7 @@ char **margv;
 
 	margv = (char **) callocw (3, sizeof (char *));
 
-	margv[1] = strdup (Dfile);
+	margv[1] = strdup (DomainFile);
 	margv[2] = strdup (argv[1]);
 	(void) domore (3, margv, p);
 	free (margv[1]);

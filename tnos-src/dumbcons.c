@@ -12,7 +12,7 @@
 #include "sessmgr.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: dumbcons.c,v 1.18 1996/12/23 22:44:37 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: dumbcons.c,v 1.20 1997/06/28 16:46:13 root Exp root $";
 #endif
 
 
@@ -52,7 +52,7 @@ dumb_suspend(const struct sessmgr_sw *sm OPTIONAL)
 {
     if (!Suspense++)
     {
-	(void) fflush(stdout);		/*lint !e740 */
+	(void) fflush(stdout);
 	if (ttyed)
 	    (void) tcsetattr(0, TCSADRAIN, &old_tty);
     }
@@ -91,7 +91,7 @@ dumb_swap(const struct sessmgr_sw *sm OPTIONAL, void *old, void *new)
 static void
 dumb_putch(const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL, int c)
 {
-    putchar(c);		/*lint !e740 !e415 !e534 */
+    putchar(c);		/*lint !e415 !e534 */
 }
 
 static void
@@ -108,7 +108,7 @@ static void
 dumb_flush(const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL)
 {
     if (!Suspense)
-	(void) fflush(stdout);		/*lint !e740 */
+	(void) fflush(stdout);
 }
 
 static void *
@@ -158,6 +158,26 @@ dumb_high(const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL)
 
 static void
 dumb_norm(const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL)
+{
+}
+
+static void
+dumb_bground(const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL, int c OPTIONAL)
+{
+}
+
+static void
+dumb_fground(const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL, int c OPTIONAL)
+{
+}
+
+static void
+dumb_txtattr(const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL, int c OPTIONAL)
+{
+}
+
+static void
+dumb_refresh (const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL)
 {
 }
 
@@ -214,6 +234,10 @@ struct sessmgr_sw dumb_sessmgr =
     dumb_gotoxy,
     dumb_high,
     dumb_norm,
+    dumb_bground,
+    dumb_fground,
+    dumb_txtattr,
+    dumb_refresh,
     dumb_cursor,
     dumb_kbread,
     dumb_destroy,

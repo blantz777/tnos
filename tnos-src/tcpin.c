@@ -7,7 +7,6 @@
  * Copyright 1992 Gerard J van der Grinten, PA0GRI
  */
 #include "global.h"
-#include "commands.h"
 #include "timer.h"
 #include "mbuf.h"
 #include "netuser.h"
@@ -16,7 +15,7 @@
 #include "icmp.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: tcpin.c,v 1.17 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: tcpin.c,v 1.18 1997/05/24 13:01:20 root Exp root $";
 #endif
 
 static void update (struct tcb * tcb, struct tcp * seg, int16 length);

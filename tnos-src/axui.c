@@ -13,7 +13,7 @@
 #include "pktdrvr.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: axui.c,v 1.15 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: axui.c,v 1.16 1997/06/13 13:15:31 root Exp root $";
 #endif
 
 int Axui_sock = -1;		/* Socket number listening for AX25 UI frames */
@@ -81,7 +81,7 @@ int first = 1;
 		memcpy (tmpcall, Ax25multi[IDCALL], AXALEN);
 
 	if (argc > 3)		/* digis present? */
-		if (connect_filt (argc, argv, tmpcall, axif) == 0)
+		if (connect_filt (argc, argv, tmpcall, axif, AX_AUTO) == 0)
 			return 1;
 
 	(void) pax25 (name, AXuser);
@@ -168,7 +168,7 @@ restart:
 	}
 done:
 	if (argc > 3)
-		(void) ax_drop (tmpcall, axif, AX_SETUP);	/* remove digi route added by connect_filt */
+		(void) ax_drop (tmpcall, axif, AX_AUTO);	/* remove digi route added by connect_filt */
 	Axui_sock = -1;
 	tprintf (sessionclosed, Sestypes[sp->type], sp->index);
 	(void) keywait (NULLCHAR, 1);

@@ -49,8 +49,6 @@
 #  include <sys/types.h>
    /*lint -restore */
 # endif
-#else
-  extern unsigned Nfiles;
 #endif
 
 
@@ -183,8 +181,14 @@ typedef unsigned char uint8;	/*  8-bit unsigned integer */
 #define	ESC	0x1b
 #define	DEL	0x7f
 
+#define TNOS_MUTEX_LOCKED	911
+#define TNOS_MUTEX_UNLOCKED	7373
 
 #ifdef UNIX
+ void textattr (int color);
+ void textbackground (int color);
+ void textcolor (int color);
+ void textrefresh (void);
 # ifdef BSD_RANDOM
 #  define SRANDOM(n) srandom(n)
 #  define RANDOM(n) ((int) (random() * (n)))
@@ -247,13 +251,6 @@ int tputs (const char *s);
 #define	lonibble(x)	((x) & 0xf)
 
 
-/* Unix doesn't need x86 cruft */
-#ifndef MSDOS
-# define MK_FP(seg,off) ((void *) (seg))
-#endif
-#define FP_SEG(p) ((unsigned long) (p))
-
-
 /* Various low-level and miscellaneous functions */
 int kpause (int32 ms);
 void *callocw (unsigned nelem,unsigned size);
@@ -289,7 +286,6 @@ int tprintf (const char *fmt,...)
 
 #ifdef UNIX
   /* not sure how NOS will work with the GNU one... */
-# define ltop(l) ((void *) (l))
 # define ptol(p) ((long)(p))
   /* can't do this above, GNU libc defines malloc to gnu_malloc in stdlib.h */
 # undef malloc
@@ -297,8 +293,6 @@ int tprintf (const char *fmt,...)
 # define malloc mallocw
   /*lint -restore */
 #else
-  unsigned long availmem (void);
-  void *ltop (long);
   long ptol (void *);
 #endif
 
@@ -310,11 +304,6 @@ int tprintf (const char *fmt,...)
 
 #ifndef max
 # define max(x,y)	((x)>(y)?(x):(y))	/* Greater of two args */
-#endif
-
-#ifdef	MSDOS
-# define MK_FP(seg,ofs)	((void *) \
-			(((unsigned long)(seg) << 16) | (unsigned)(ofs)))
 #endif
 
 

@@ -40,7 +40,7 @@
 #include "delegate.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: expire.c,v 1.23 1997/01/19 21:13:05 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: expire.c,v 1.24 1997/05/24 12:42:59 root Exp root $";
 #endif
 
 int ExpireActive = 0;
@@ -98,9 +98,9 @@ struct tm *t;
 
 /* Default expiry values: */
 #define DEFAULT_AGE 21		/* 21 days from arrival date */
-#define HALFYEAR 182		/* used for expiring personal areas */
 #define MSPHOUR (1000L*60L*60L)
 static struct timer Expiretimer;
+extern int PruneAge;
 
 static void Expireprocess (int a, void *v1, void *v2);
 void Expiretick (void *);
@@ -193,7 +193,7 @@ expire (char *filename, int age)
 {
 char file[128], bckfile[128], bckctl[128], *cp;
 char buf[128];
-int keep, copy;
+int keep, copy, kept = 0;
 FILE *old;
 FILE *new;
 long pos;
@@ -202,9 +202,10 @@ time_t then;
 struct tm t;
 struct let lt;
 int entrynum = 1;
+int ctlfound = 0;
 
 	if (age == -1)
-		age = HALFYEAR;
+		age = PruneAge;
 	/* first replace all '.' and '\' with '/' */
 	for (cp = filename; *cp != '\0'; cp++)
 		if ((*cp == '.') || (*cp == '\\'))
@@ -218,10 +219,9 @@ int entrynum = 1;
 	sprintf (file, "%s/control/%s.ctl", Mailspool, filename);
 	sprintf (bckctl, "%s/control/%s.exp", Mailspool, filename);
 	unlink (bckctl);
-	if (rename (file, bckctl) == -1) {
-		rmlock (Mailspool, filename);
-		return;
-	}
+	if (rename (file, bckctl) != -1)
+		ctlfound = 1;
+
 	/* now append the 'home dir' in front of name */
 	strcpy (file, Mailspool);
 	strcat (file, "/");
@@ -242,6 +242,13 @@ int entrynum = 1;
 	/* open the backup file and the new txt file */
 	if ((old = fopen (bckfile, READ_TEXT)) == NULLFILE) {
 		rmlock (Mailspool, filename);
+		return;
+	}
+	if (!ctlfound && filelength(fileno(old)) == 0)	{
+		fclose (old);
+		unlink (bckfile);
+		rmlock (Mailspool, filename);
+		log (-1, "Expire: removing empty file for area %s", filename);
 		return;
 	}
 	if ((new = fopen (file, WRITE_TEXT)) == NULLFILE) {
@@ -341,6 +348,7 @@ int entrynum = 1;
 					(void) fgets (buf, sizeof (buf), old);
 					fputs (buf, new);
 					copy = 1;
+					kept++;
 				}
 			} else
 				expired++;
@@ -353,14 +361,21 @@ int entrynum = 1;
 		kwait (NULL);
 		pos = ftell (old);
 	}
-	fclose (new);
 	fclose (old);
+	fclose (new);
 	kwait (NULL);
 	unlink (bckfile);
 	unlink (bckctl);
 	rmlock (Mailspool, filename);
 	if (expired)
 		log (-1, "Expired: %d in %s", expired, filename);
+
+
+	if (!kept)	{
+		log (-1, "Expire: removing empty file for area %s", filename);
+		sprintf (file, "%s/%s.txt", Mailspool, filename);
+		unlink (file);
+	}
 }
 
 

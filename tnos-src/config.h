@@ -6,7 +6,7 @@
  */
 
 /*
- * TNOS configuration for release 2.21
+ * TNOS configuration for release 2.22
  */
 #define ISUNIX		1	/* Compiling on a Unix-based machine */
 
@@ -21,6 +21,7 @@
 #define TERMSERVER	1	/* Include Term Server */
 #define HTTP		1	/* Include HTTP Server */
 #define HTTPPBBS	1	/* Include HTTP PBBS Server */
+#define HTTPCGI		1	/* Include HTTP CGI Support */
 #define STRICT_HTTPCALL	1	/* Enforce valid calls for HTTP PBBS access */
 #define CRONTAB		1	/* Include Cron Server */
 #define TCPGATE		1	/* Include TCP gateway server */
@@ -34,6 +35,8 @@
 #define RLOGINSERV	1	/* Include Rlogin server */
 #define BOOTPSERVER	1	/* Include BOOTP server */
 #define BOOTPCLIENT	1	/* Include BOOTP client */
+#define MESSAGESERVER	1	/* Include the generic MESSAGE server */
+#define TSCRIPTSERVER	1	/* Include the generic TSCRIPT message server */
 
 /*
  * Do you wish these assorted Servers?
@@ -67,7 +70,6 @@
 #define MBXTDISC	1	/* Include BBS timeout-disconnect support */
 #define EXPIRY		1	/* Include message and bid expiry support */
 #define REJECT		1	/* Include message rejection support */
-#undef  AX25PASSWORD		/* Ask AX.25 users for their passwords */
 #define EDITHEADERS	1	/* Allow the sysop to edit message headers */
 #define TIPMAIL		1	/* Include TIP mailbox server */
 #define XMODEM		1	/* Xmodem file transfer support */
@@ -102,7 +104,7 @@
 /*
  * AX.25 Options
  */
-#define AXNEGOTIATION	1	/* Include AX25 Negotiation Extensions */
+#undef  AXNEGOTIATION		/* Include AX25 Negotiation Extensions */
 #define TTYCALL		1	/* Include AX.25 ttylink call support */
 #define AXBCSTR		1	/* Include "ax bc <if> <str>" support */
 #define AXUI		1	/* Include AX UI client */
@@ -165,6 +167,7 @@
 /*
  * Assorted Software options
  */
+#define SCREENSAVER	1	/* Include local screen saver support */
 #define BROWSER		1	/* Include HTTP Browser client */
 #define FORTH		1	/* Include FORTH interpreter */
 #define SCRIPTING	1	/* Include Command Session scripting commands */

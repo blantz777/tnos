@@ -14,7 +14,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: version.c,v 1.23 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: version.c,v 1.24 1997/05/24 22:13:29 root Exp root $";
 #endif
 
 #ifdef MAKEELF
@@ -543,15 +543,6 @@ int k;
 
 #endif
 
-#if 0
-#if defined(VERSION_ON_FILE) && !defined(VERSION_FILE_BUILD)
-	tprintf("\n%d sockets, %d sessions",Nusock,Nsessions);
-#ifndef TNOS_68K
-	tprintf (", %d interrupt buffers of %d bytes",Nibufs,Ibufsize);
-#endif
-	tputs("\n");
-#endif
-#endif
 	return 0;
 }
 #endif /*ALLCMD*/

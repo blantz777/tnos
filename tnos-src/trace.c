@@ -20,7 +20,7 @@
 #include "usock.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: trace.c,v 1.20 1996/12/23 22:44:37 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: trace.c,v 1.21 1997/06/28 16:46:13 root Exp root $";
 #endif
 
 /* this variable and the patch to traceprintf assumes that no kwaits
@@ -422,9 +422,9 @@ struct tracecmd *tp;
 	if (ifp->trsock != -1)
 		close_s (ifp->trsock);
 	ifp->trsock = -1;
-	if (ifp->trfp != NULLFILE && ifp->trfp != stdout)	/*lint !e740 */
+	if (ifp->trfp != NULLFILE && ifp->trfp != stdout)
 		fclose (ifp->trfp);
-	ifp->trfp = stdout;		/*lint !e740 */
+	ifp->trfp = stdout;
 	if (ifp->trfile != NULLCHAR)
 		free (ifp->trfile);
 	ifp->trfile = NULLCHAR;
@@ -437,7 +437,7 @@ struct tracecmd *tp;
 			(void) usesock (ifp->trsock);
 		} else if ((ifp->trfp = fopen (argv[3], APPEND_TEXT)) == NULLFILE) {
 			tprintf ("Can't write to %s\n", argv[3]);
-			ifp->trfp = stdout;		/*lint !e740 */
+			ifp->trfp = stdout;
 		} else {
 			ifp->trfile = strdup (argv[3]);
 		}
@@ -503,7 +503,7 @@ struct iface *ifp;
 	for (ifp = Ifaces; ifp != NULLIF; ifp = ifp->next) {
 		if (ifp->trsock != -1)
 			close_s (ifp->trsock);
-		if (ifp->trfp != NULLFILE && ifp->trfp != stdout)	/*lint !e740 */
+		if (ifp->trfp != NULLFILE && ifp->trfp != stdout)
 			fclose (ifp->trfp);
 		if (ifp->trfile != NULLCHAR)
 			free (ifp->trfile);
@@ -544,7 +544,7 @@ time_t t;
 #if defined(SCREENSAVER) && defined(UNIX)
 	intrace = 1;
 #endif
-	if (ifp->trfp == stdout)		/*lint !e740 */
+	if (ifp->trfp == stdout)
 		(void) usvprintf (tracesock, fmt, ap);
 	else
 		(void) vfprintf (ifp->trfp, fmt, ap);

@@ -17,7 +17,7 @@
 #include "usock.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: forward.c,v 1.41 1997/02/08 15:57:59 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: forward.c,v 1.44 1997/06/13 13:24:10 root Exp root $";
 #endif
 
 #ifdef MBFWD
@@ -32,6 +32,10 @@ extern int MXfwd;
 
 #ifdef FBBFWD
 extern int Mfbb;
+#endif
+
+#ifdef LOCK
+extern int Kblocked;
 #endif
 
 extern int BBSdump;
@@ -93,6 +97,9 @@ static int fwdthisarea (struct mbx * m, FILE * fwd, char *area, char *newto);
 static void fwdcleanup (struct mbx * m, const char *string);
 static int fwd_clockset (struct mbx * m);
 extern int indexFwdBbs (char *name);
+extern int makeBBSbid (char *bid, int bidlen, char *line);
+extern void bid_add (char *bid, time_t now, int tofile, char *to);
+extern int msgidcheck (char *string);
 
 
 #ifdef CATALOG
@@ -122,6 +129,8 @@ extern int indexFwdBbs (char *name);
 #define forwardingmailto __STR(19)
 #define forwardfailed	__STR(20)
 #define badax25iface	__STR(21)
+#define nosidfound	__STR(22)
+#define nosidfound2	__STR(23)
 
 #else /* CATALOG */
 static const char forwardingtimer[] = "Forwarding timer: %lu/%lu\n";
@@ -146,6 +155,8 @@ static const char unexpectedresponse[] = "PBBS mail - unexpected response: %s\n 
 static const char forwardingmailto[] = "PBBS %sforwarding mail to: %s ";
 static const char forwardfailed[] = "PBBS forward failed: %s errno %d";
 static const char badax25iface[] = "Invalid forwarding interface '%s' for %s";
+static const char nosidfound[] = "No SID received from remote system %s - aborting";
+static const char nosidfound2[] = "'No SID' indicates a probably problem with your forwarding script";
 #endif /* CATALOG */
 
 
@@ -653,6 +664,7 @@ int *bul;			/* True if message is in public message area */
 {
 int bulletin = *bul;
 int foundbid = 0;
+int foundmid = 0;
 char to[LINELEN], atbbs[LINELEN], from[LINELEN], buf[LINELEN], *cp;
 #ifdef FBBFWD
 char bid2[LINELEN];
@@ -697,22 +709,25 @@ char tmp[40];
 					}
 				}
 				if (*atbbs != '\0')	/* either '%' or '@' found */
-					/* cut "atbbs" at the first '@' character */
-					for (cp = atbbs; *cp != '\0'; ++cp)
-						if (*cp == '@') {
-							*cp = '\0';
-							break;
-						}
+					/* cut "atbbs" at the first '@' or '.' character */
+					if ((cp = strpbrk (atbbs, "@.")) != NULLCHAR)
+						*cp = 0;
+
 				/* "to" or "atbbs" should not be more than 6 characters (ALEN).
 				 * If "to" is too long, it might simply be because the area name
 				 * is longer than 6 characters, but it might also be because
 				 * the address on the To: line is in an obscure format that we
 				 * failed to parse (eg '!' character notation.)
 				 */
-				if (strlen (to) > ALEN) {
+				if (strlen (to) > ALEN || (*atbbs && (strlen(atbbs) > ALEN))) {
+#if 0
 					/* Play safe and set "to" and "atbbs" to the area name */
 					strcpy (to, m->area);
 					strcpy (atbbs, m->area);
+#else
+					/* if "to" or "atbbs" are > 6 character, they are IMPROPER. Delete them */
+					return -2;
+#endif
 				}
 				/* why would we want to add an atbbs if the message doesn't have one originally ?!?! */
 #if 0
@@ -732,70 +747,15 @@ char tmp[40];
 				}
 				break;
 			case MSGID:
-				trimrightCR (buf);
-				/* The following code distinguishes between two different types
-				 * of Message-IDs: <abcde@callsign.bbs> and <abcde@host.domain>.
-				 * The first type is converted to $abcde and the second to
-				 * $abcde_host.domain. This preserves compability with BBSes.
-				 */
-				if ((cp = getname (buf)) == NULLCHAR)
-					break;
-				bid[0] = '$';
-				if (!strnicmp (cp, "Pine", 4)) {
-					char *cp2;
-
-					/* Pine generates Message IDs in the form of:
-					   <Pine.3.89.9412150102.XXXXX-0100000@lantz.com> */
-					cp2 = strrchr (cp, '-');
-					if (cp2)
-						*cp2 = 0;	/* now is Pine.3.89.9412150102.XXXXX */
-					cp2 = strrchr (cp, '.');
-					if (cp2)	{
-						strcpy (&bid[1], ++cp2);
-						strcat (bid, "_");
-						strcat (bid, Hostname);
-						cp2 = strchr (bid, '.');
-						if (cp2)
-							*cp2 = 0;
-					}
-				} else if (!strnicmp (cp, "Chameleon", 9)) {
-					char *cp2;
-
-					/* Chameleon generates Message IDs in the form of:
-					   <Chameleon.950402113148.ringate@ppp1.lantz.com> */
-					cp = strchr (cp, '.');
-					if (cp)	{
-						cp2 = strchr (++cp, '.');
-						if (cp2)
-							*cp2 = 0;	/* now is 950402113148 */
-						strcpy (&bid[1], cp);
-					}
-				} else {
-					strncpy (&bid[1], cp, LINELEN - 2);
-					cp = strrchr (bid, '@');
-					/* A trailing ".bbs" indicates that the Message-ID was generated
-					 * from a BBS style message, and not a RFC-822 message.
-				         */
-					if (cp != NULLCHAR) {
-						if (stricmp (&bid[strlen (bid) - 4], ".bbs") == 0) {
-							*cp = '\0';	/*retain the bid given by user*/
-							foundbid = 1;	/* Indicate we found a 'real' bid - WG7J */
-						} else if (stricmp (&cp[1], "hamradio") == 0) {
-							*cp = '\0';	/* retain the uknos bid given by user */
-							foundbid = 1;	/* Indicate we found a 'real' bid */
-						} else {
-							/*This is a message with no bid, MSGID is <msg#@hostname>
-							 *make this BID style '$msg#_host'
-							 *ie. replace @ with _ and
-							 *cut off after first part of hostname	- WG7J
-							 */
-							*cp = '_';
-							if ((cp = strchr (cp, '.')) != NULLCHAR)
-								*cp = '\0';
-						}
-					}
+				if (!foundmid)	{
+					foundmid = 1;
+					trimrightCR (buf);
+					bid[0] = '$';
+					foundbid = makeBBSbid (&bid[1], LINELEN - 1, buf);
+					/* if a bulletin and not in the history file, add it */
+					if (*bul && !msgidcheck (&bid[1]))
+						bid_add (&bid[1], time ((time_t *)0), 1, m->area);
 				}
-				bid[13] = '\0';	/* BIDs should be no longer than 13 bytes */
 				break;
 			case SUBJECT:
 				trimrightCR (buf);
@@ -855,7 +815,7 @@ char tmp[40];
 		return -2;
 
 #ifdef STRICT_CALL
-	if (PBBSstrict && !iscall (from))
+	if (PBBSstrict && strcasecmp(from, "WP") && !iscall (from))
 		return -2;
 #endif
 
@@ -1773,6 +1733,7 @@ static struct cmds cfwdcmds[] =
 #ifdef BBSEXPORT
 	{ "export",	openconn,	0, 0, NULLCHAR },
 #endif
+	{ "fbbtelnet",	openconn,	0, 0, NULLCHAR },
 	{ "incoming",	openconn,	0, 0, NULLCHAR },
 #ifdef NETROM
 	{ "netrom",	openconn,	0, 0, NULLCHAR },
@@ -1798,7 +1759,7 @@ char *thisname;
 	/* This section marks the last fwd session time */
 	k = indexFwdBbs (thisname);
 	if (k != NUMFWDBBS) {
-		if (m->sid & MBX_SENTSID)	{
+		if (m->sid & MBX_SENTSID || m->fwdbbs->alwaysupdate)	{
 			MyFwds[k].laston = time (NULL);
 			smtptick(NULL);		/* kick the smtp server, just in case */
 		}
@@ -1846,13 +1807,16 @@ startfwd (int a, void *v1 OPTIONAL, void *v2)
 {
 struct mbx *m;
 int32 timeout;
-int rval;
+int rval, retval;
 time_t t;
 int poll;
 struct fscript *s;
 int connectnum = 1;
 int err;
 char export[7];
+#ifdef LOCK
+int lockedstate;
+#endif
 
 	poll = a / 256;
 	a %= 256;
@@ -1887,8 +1851,16 @@ char export[7];
 		if (Mtrace)
 			tcmdprintf ("fwd: Attempting connect #%d to %s: '%s'\n", connectnum, m->name, (poll == 2) ? export : m->fwdbbs->conn);
 
+#ifdef LOCK
+		lockedstate = Kblocked;
+		Kblocked = 0;
+#endif
 		/* open the connection, m->user will be the new socket */
-		if (cmdparse (cfwdcmds, (poll == 2) ? export : m->fwdbbs->conn, (void *) m) != -1)
+		retval = cmdparse (cfwdcmds, (poll == 2) ? export : m->fwdbbs->conn, (void *) m);
+#ifdef LOCK
+		Kblocked = lockedstate;
+#endif
+		if (retval != -1)
 			break;
 
 		if (connectnum++ == m->fwdbbs->maxtries) {
@@ -2025,6 +1997,7 @@ go_on:
 			continue;
 		}
 	}
+
 	/* Now sync the two ends as telnet password messes them up */
 	if (socklen (m->user, 0))	/* discard any remaining input */
 		(void) recv_mbuf (m->user, NULL, 0, NULLCHAR, 0);
@@ -2067,7 +2040,21 @@ adjust:
 			if (ISPROMPT (m->line))
 				break;
 		}
+	} else	{
+		/* if we get here and have NOT received a SID, we have a
+		   screwed up forwarding script, or the remote has a SERIOUS
+		   breach of the forwarding protocol. Since we do NOT know the
+		   capabilities of the remote machine, we abort! */
+		log (m->user, nosidfound, fwd_bbsname(m));
+		log (m->user, nosidfound2);
+		tcmdprintf (nosidfound, fwd_bbsname(m));
+		tcmdprintf ("\n");
+		tcmdprintf (nosidfound2);
+		tcmdprintf ("\n");
+		fwdcleanup (m, NULLCHAR);
+		return;
 	}
+		
 	/* start the actual forwarding */
 #ifdef FBBFWD
 	if (Mfbb && (m->sid & MBX_FBBFWD)) {
@@ -2155,6 +2142,8 @@ char namebuf[512];
 #endif
 		return -1;
 	switch (*argv[0]) {
+		case 'f':
+			m->fwdbbs->limittype = FWDTYPE_FBBNON;		/*lint !e616 */
 		case 't':
 			sp.in->sin_family = AF_INET;
 			{
@@ -2202,7 +2191,7 @@ char namebuf[512];
 					didrose = 1;
 					argv[3] = strdup (pax25 (tmp, AXRosecall));
 				}
-				i = connect_filt (argc, argv, sp.ax->ax25_addr, if_lookup (argv[1]));
+				i = connect_filt (argc, argv, sp.ax->ax25_addr, if_lookup (argv[1]), AX_SETUP);
 				if (didrose)
 					free (argv[3]);
 				if (i == 0)
@@ -2263,6 +2252,10 @@ char namebuf[512];
 		default:
 			return -1;
 	}
+	if (*argv[0] == 'f')
+#if 1
+		(void) seteol (m->user, "\r");
+#endif
 	(void) sockmode (m->user, SOCK_ASCII);
 	if (connect (m->user, sp.p, len) == -1) {
 		log (m->user, forwardfailed, sockerr (m->user), errno);

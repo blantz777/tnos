@@ -17,19 +17,21 @@
 
 
 #if !defined(_lint)
-static char hashrcsid[] OPTIONAL = "$Id: hasher.c,v 1.8 1996/12/23 20:37:36 root Exp root $";
+static char hashrcsid[] OPTIONAL = "$Id: hasher.c,v 1.10 1997/06/28 16:46:13 root Exp root $";
 #endif
 
-char* basename(char*);
+char *savedbasename;
 
-char *
-basename (char *name)
+void my_basename(char*);
+
+void
+my_basename (char *name)
 {
 char *retval;
 
 	if (!(retval = strrchr (name, '/')))
 		retval = name;
-	return (retval);
+	savedbasename = ++retval;
 }
 
 
@@ -43,15 +45,16 @@ MD5_CTX md;
 char buf[BUFSIZ];
 int len, k;
 
-
+	my_basename (argv[0]);
 	if (argc < 2)	{
-		fprintf (stdout, "%s: Usage\n\t%s filename [filename]...\n",basename(argv[0]), basename(argv[0]));
+		fprintf (stdout, "%s: Usage\n\t%s filename [filename]...\n",savedbasename, savedbasename);
 		exit (1);
 	}
+
 	for (k = 1; k < argc; k++)	{
 		fp = fopen (argv[k], "rb");
 		if (!fp)	{
-			fprintf (stdout, "%s: Can't open file '%s'\n",basename(argv[0]), argv[k]);
+			fprintf (stdout, "%s: Can't open file '%s'\n", savedbasename, argv[k]);
 			continue;
 		}
 
@@ -61,7 +64,7 @@ int len, k;
 			MD5Update(&md,(unsigned char *)buf,len);
 		fclose (fp);
 		MD5Final(&md);
-		printf ("%s:\t%-16s\t", basename(argv[0]), argv[k]);
+		printf ("%-16s\t", argv[k]);
 		for(len=0;len<16;len++)	/* Write hashed password */
 			printf("%02x",md.digest[len] & 0xff);
 		putchar ('\n');

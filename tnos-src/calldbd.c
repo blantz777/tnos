@@ -9,7 +9,7 @@
 #include "mailbox.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: calldbd.c,v 1.15 1997/01/19 21:49:00 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: calldbd.c,v 1.16 1997/05/24 13:06:12 root Exp root $";
 #endif
 
 #if defined(CALLBOOK) || defined(CALLSERVER) || defined(SAMCALLB) || defined(QRZCALLB)
@@ -36,7 +36,7 @@ char *argv[];
 void *p OPTIONAL;
 {
 	return (installserver (argc, argv, &Scallbook, "Callbook listener", IPPORT_CALLDB,
-			       "calldbd", calldbd, 1024, NULL));
+		INADDR_ANY, "calldbd", calldbd, 1024, NULL));
 }
 
 

@@ -19,7 +19,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: nrcmd.c,v 1.17 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: nrcmd.c,v 1.19 1997/06/28 16:46:13 root Exp root $";
 #endif
 
 /*lint -esym(534,pax25) */
@@ -1097,7 +1097,7 @@ donrreset (int argc OPTIONAL, char *argv[], void *p OPTIONAL)
 {
 struct nr4cb *cb;
 
-	cb = MK_FP (htoi (argv[1]), 8);
+	cb = (struct nr4cb *) htoi (argv[1]);
 	if (!nr4valcb (cb)) {
 		tputs (Notval);
 		return 1;
@@ -1114,7 +1114,7 @@ donrkick (int argc OPTIONAL, char *argv[], void *p OPTIONAL)
 {
 struct nr4cb *cb;
 
-	cb = MK_FP (htoi (argv[1]), 8);
+	cb = (struct nr4cb *) htoi (argv[1]);
 	if (kick_nr4 (cb) == -1) {
 		tputs (Notval);
 		return 1;
@@ -1223,14 +1223,14 @@ char luser[AXBUF], ruser[AXBUF], node[AXBUF];
 #else
 			if (tprintf ("%4.4x   %3d %5d %5d %9s  %9s %-9s %s\n",
 #endif
-				FP_SEG (cb), cb->nbuffered, len_q (cb->txq),
+				(uint32) cb, cb->nbuffered, len_q (cb->txq),
 				     len_p (cb->rxq), luser, ruser, node,
 				     Nr4states[cb->state]) == EOF)
 				break;
 		}
 		return 0;
 	}
-	cb = MK_FP (htoi (argv[1]), 8);
+	cb = (struct nr4cb *) htoi (argv[1]);
 	if (!nr4valcb (cb)) {
 		tputs (Notval);
 		return 1;

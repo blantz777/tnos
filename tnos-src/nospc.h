@@ -26,8 +26,6 @@
 #include <dos.h>
 #endif
 
-#define	NSW	10	/* Number of stopwatch "memories" */
-
 /* Extended keyboard codes for function keys */
 #define	F1	59	/* Function key 1 */
 #define	F2	60
@@ -83,10 +81,7 @@ struct screen {
 };
 #define	NULLSCREEN	(struct screen *)0
 
-extern struct stopwatch Sw[];
-extern int16 Intstk[];				/* Interrupt stack defined in pcgen.asm */
 extern void (*Shutdown[])(void);	/* List of functions to call at shutdown */
-extern char Mtasker;				/* Type of multitasker, if any */
 
 #if !defined(_ERRNO_H) && !defined(__dj_include_errno_h_)
 extern int errno;
@@ -110,15 +105,9 @@ extern char *getcwd (char *, int);
 /* In 8250.c: */
 void asytimer (void);
 
-/* In scc.c: */
-void scctimer (void);
-void sccstop (void);
-
 /* In pc.c: */
 int freevect(uint irq);
 int setvect(uint irq, int chain, void (*func)(int),int arg);
-void ctick (void);
-void  (*getirq (unsigned int) ) (void);
 void freescreen (struct session *sp);
 int getmask (unsigned irq);
 void ioinit (int hinit);
@@ -132,35 +121,12 @@ int maskoff (unsigned irq);
 int maskon (unsigned irq);
 void newscreen (struct session *sp);
 void pctick (void);
-int setirq (unsigned irq,void (*handler(void)));
 void sysreset (void);
-void systick (void);
-long bioscnt (void);
 
 /* In pcgen.asm: */
-void btick (void);
-void chktasker (void);
-void chtimer (void (*(void)));
-unsigned long divrem (int32 dividend,int16 divisor);
-int16 getss (void);
 void giveup (void);
 int kbraw (void);
-int16 longdiv (int16 divisor,int n,int16 *dividend);
-int16 longmul (int16 multiplier,int n,int16 *multiplicand);
-void nullvec (void);
 void uchtimer (void);
-int16 clockbits (void);
-
-/* In stopwatch.asm: */
-void swstart (void);
-int16 stopval (void);
-
-/* In sw.c: */
-void swstop (int n);
-
-/* In command.asm: */
-int start_back (void);
-int stop_back (void);
 
 
 #define LOCK_FUNCTION(x) { void x##_end(void); (void) _go32_dpmi_lock_code(x, (long)x##_end - (long) x);}

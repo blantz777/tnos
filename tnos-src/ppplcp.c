@@ -23,7 +23,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ppplcp.c,v 1.12 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ppplcp.c,v 1.13 1997/05/24 12:47:53 root Exp root $";
 #endif
 
 /* These defaults are defined in the PPP RFCs, and must not be changed */
@@ -34,9 +34,11 @@ static struct lcp_value_s lcp_default =
 	LCP_MRU_DEFAULT,
 	(uint32) LCP_ACCM_DEFAULT,
 	0,			/* no authentication */
-	0,			/* no encryption */
 	0L,			/* no magic number */
+#if 0
+	0,			/* no encryption */
 	0L,			/* no reporting period */
+#endif
 };
 
 

@@ -1,11 +1,10 @@
-/*lint -e740 */
 #include <errno.h>
 #define VERSION_FILE_BUILD 1
 int doversion (int argc, char *argv[], void *p);
 #include "version.c"
 
 #if !defined(_lint)
-static char _rcsid[] OPTIONAL = "$Id: mkvers.c,v 1.21 1996/12/23 20:37:36 root Exp root $";
+static char _rcsid[] OPTIONAL = "$Id: mkvers.c,v 1.22 1997/05/24 12:38:20 root Exp root $";
 #endif
 
 void

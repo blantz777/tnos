@@ -21,7 +21,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: mailfor.c,v 1.27 1997/01/19 21:13:05 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: mailfor.c,v 1.29 1997/05/24 22:13:02 root Exp root $";
 #endif
 
 #ifdef MAILFOR
@@ -35,12 +35,14 @@ static char ax_mftext[MAXMFLEN + 1] = "Mail for:";
 static int mflen = DEFMFLEN;		/*Initial lenght of mail-for string*/
 
 #ifdef HOLDMONITOR
+#ifdef SOUNDS
 char *HOLDsound;
+#endif
 int HOLDmode, HOLDindicator;
 #endif
 
 #ifdef ALERTMONITOR
-#ifndef MSDOS
+#ifdef SOUNDS
 static char *ALERTsound;
 #endif
 static int ALERTmode;
@@ -665,7 +667,9 @@ struct fwdbbs *f;
 			MyFwds[Numfwds].laston = (time_t) 0;
 			strcpy (MyFwds[Numfwds++].name, strupr (f->name));
 		}
+#ifdef MBFWD
 		fwdfree (&f);
+#endif
 	}
 
 	return;

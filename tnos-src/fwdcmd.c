@@ -6,7 +6,7 @@
 #include "cmdparse.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: fwdcmd.c,v 1.17 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: fwdcmd.c,v 1.18 1997/05/31 14:43:42 root Exp root $";
 #endif
 
 int UtcOffset = 0;
@@ -985,7 +985,7 @@ long size = 0L;
 			size += cmsg->size;
 			messages++;
 		}
-	(void) closenotes (m);
+	(void) closenotes (m, 1);
 	free (m);
 	if (size)	{
 		size += 1023;

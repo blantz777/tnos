@@ -25,6 +25,7 @@
  * Bug fix that prevented split horizon routing to work fixed.
  * 2/19/94 release V1.0
  *
+ * G8BPQ's RIP98 added - G4HIP, 29/3/97
  */
 
 #include "global.h"
@@ -37,10 +38,10 @@
 #include "rip.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: rip.c,v 1.19 1997/01/19 21:13:05 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: rip.c,v 1.22 1997/06/28 16:46:13 root Exp root $";
 #endif
 
-struct rip_stat Rip_stat;
+struct rip_stat Rip_stat = {{{0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}}, 0, 0, 0, 0, 0, 0};
 int16 Rip_trace;
 FILE *Rip_trace_file = NULLFILE;
 char *Rip_trace_fname = NULLCHAR;
@@ -48,6 +49,7 @@ int Rip_merge;
 int32 Rip_ttl = RIP_TTL;
 int16 Rip_ver_refuse = 0;
 int Rip_default_refuse = FALSE;
+int rip98allow = 1;
 struct rip_list *Rip_list;
 struct udp_cb *Rip_cb;
 struct rip_auth *Rip_auth;
@@ -61,6 +63,7 @@ static void proc_rip (struct iface * iface, uint32 gateway,
 static char *putheader (unsigned char *cp, char command, char version, int16 domain);
 static char *putentry (char *cp, int16 fam, int16 tag, uint32 target,
 	uint32 targmask, uint32 router, int32 metric);
+static char *put98entry (register char *cptr, uint32 target, int16 bits, int metric);
 static void send_routes (uint32 dest, int16 port, int trig,
 	int flags, unsigned char version, struct rip_list * rdata);
 
@@ -102,11 +105,17 @@ struct rip_list *rdata;		/* Used for RIP-2 packets */
 char *cp;
 int i, bits, numroutes, maxroutes;
 int16 pktsize;
+int riplen = RIP_ENTRY;   
 struct mbuf *bp;
 struct route *rp;
 struct socket lsock, fsock;
 struct iface *iface;
 
+	if (version == RIP_VERSION_98) { /* Fiddling to make RIP98 like latest official +1 */
+		version = RIP_VERSION_X;
+		riplen = RIP98_ENTRY;
+	}
+   
 	if ((rp = rt_lookup (dest)) == NULLROUTE) {
 		rip_trace (1, "No route to [%s] exists, cannot send", inet_ntoa (dest));
 		return;		/* No route exists, can't do it */
@@ -116,7 +125,7 @@ struct iface *iface;
 	/* Compute maximum packet size and number of routes we can send */
 	pktsize = ip_mtu (dest) - IPLEN;
 	pktsize = min (pktsize, RIP_PKTSIZE);
-	maxroutes = (pktsize - RIP_HEADER) / RIP_ENTRY;
+	maxroutes = (pktsize - RIP_HEADER) / riplen;
 
 	lsock.address = INADDR_ANY;
 	lsock.port = RIP_PORT;
@@ -130,40 +139,70 @@ struct iface *iface;
 
 	/* See if we know information about what to send out */
 
-	if ((version >= RIP_VERSION_2) && (rdata != NULLRL)) {
+	if ((version >= RIP_VERSION_2) && (rdata != NULLRL) && (version != RIP_VERSION_X)) {
 		cp = putheader (bp->data, RIPCMD_RESPONSE, (char) version, rdata->domain);
 		/* See if we need to put an authentication header on */
 		if (flags & RIP_AUTHENTICATE) {
 			cp = putauth (cp, RIP_AUTH_SIMPLE, rdata->rip_auth_code);
 			numroutes++;
 		}
-	} else
-		cp = putheader (bp->data, RIPCMD_RESPONSE, (char) version, 0);
+	} else	{
+		if (version != RIP_VERSION_X)
+			cp = putheader (bp->data, RIPCMD_RESPONSE, (char) version, 0);
+		else
+			cp = putheader (bp->data, RIPCMD_RESPONSE, RIP_VERSION_98, 0);
+	}
 
 	/* Emit route to ourselves, if requested */
 	if (flags & RIP_US) {
-		if (version == RIP_VERSION_1)
-			cp = putentry (cp, RIP_AF_INET, 0, iface->addr, 0, 0, 1);
-		else
-			cp = putentry (cp, RIP_AF_INET, 0, iface->addr, 0xFFFFFFFFUL, 0, 1);
-		numroutes++;
+		switch (version) {
+			case RIP_VERSION_1:
+				cp = putentry (cp, RIP_AF_INET, 0, iface->addr, 0, 0, 1);
+				break;
+
+			case RIP_VERSION_X:
+				cp = put98entry (cp, iface->addr, 32, 1);
+				break;
+			default:
+				cp = putentry (cp, RIP_AF_INET, 0, iface->addr, 0xFFFFFFFFUL, 0, 1);
+				break;
+		}
+		numroutes ++;
 	}
 	/* Emit default route, if appropriate */
 
 	if (R_default.iface != NULLIF && !(R_default.flags & RTPRIVATE)
 	    && (!trig || (R_default.flags & RTTRIG))) {
 		if (!(flags & RIP_SPLIT) || iface != R_default.iface) {
-			if (version == RIP_VERSION_1)
-				cp = putentry (cp, RIP_AF_INET, 0, 0, 0, 0, R_default.metric);
-			else
-				cp = putentry (cp, RIP_AF_INET, R_default.route_tag, 0, 0, 0, R_default.metric);
+			switch (version) {
+				case RIP_VERSION_1:
+					cp = putentry (cp, RIP_AF_INET, 0, 0, 0, 0, R_default.metric);
+					break;
+		      
+				case RIP_VERSION_X:
+					cp = put98entry (cp, 0, 0, R_default.metric);
+					break;
+		      
+				default:
+					cp = putentry (cp, RIP_AF_INET, R_default.route_tag, 0, 0, 0, R_default.metric);
+					break;
+			}
 			numroutes++;
 		} else if (trig && (flags & RIP_POISON)) {
 			/* Poisoned reverse */
-			if (version == RIP_VERSION_1)
-				cp = putentry (cp, RIP_AF_INET, 0, 0, 0, 0, RIP_METRIC_UNREACHABLE);
-			else
-				cp = putentry (cp, RIP_AF_INET, R_default.route_tag, 0, 0, 0, RIP_METRIC_UNREACHABLE);
+			switch (version) {
+				case RIP_VERSION_1:
+					cp = putentry (cp, RIP_AF_INET, 0, 0, 0, 0, RIP_METRIC_UNREACHABLE);
+					break;
+
+				case RIP_VERSION_X:
+					cp = put98entry (cp, 0, 0, RIP_METRIC_UNREACHABLE);
+					break;
+		      
+				default:
+					cp = putentry (cp, RIP_AF_INET, R_default.route_tag, 0, 0, 0, RIP_METRIC_UNREACHABLE);
+					break;
+			}
 			numroutes++;
 		}
 	}
@@ -172,17 +211,20 @@ struct iface *iface;
 			for (rp = Routes[bits][i]; rp != NULLROUTE; rp = rp->next) {
 				if ((rp->flags & RTPRIVATE) || (trig && !(rp->flags & RTTRIG)))
 					continue;
+			        /* With RIP 98, don't send a host entries where we have it marked as GW */
+				if ((version == RIP_VERSION_X) && (rp->gateway == dest))
+					continue;
 
 				if (numroutes >= maxroutes) {
 					/* Packet full, flush and make another */
-					bp->cnt = (int16) (RIP_HEADER + numroutes * RIP_ENTRY);
+					bp->cnt = (int16) (RIP_HEADER + numroutes * riplen);
 					(void) send_udp (&lsock, &fsock, 0, 0, bp, bp->cnt, 0, 0);
 					Rip_stat.vdata[(int) version].output++;
 					if ((bp = alloc_mbuf (pktsize)) == NULLBUF)
 						return;
 					numroutes = 0;
 
-					if (version >= RIP_VERSION_2 && rdata != NULLRL) {
+					if ((version >= RIP_VERSION_2) && (rdata != NULLRL) && (version != RIP_VERSION_X)) {
 						cp = putheader (bp->data, RIPCMD_RESPONSE, (char) version,
 							rdata->domain);
 						/* See if we need to put an authentication header on */
@@ -190,31 +232,53 @@ struct iface *iface;
 							cp = putauth (cp, RIP_AUTH_SIMPLE, rdata->rip_auth_code);
 							numroutes++;
 						}
-					} else
-						cp = putheader (bp->data, RIPCMD_RESPONSE, (char) version, 0);
+					} else	{
+						if (version != RIP_VERSION_X)
+							cp = putheader (bp->data, RIPCMD_RESPONSE, (char) version, 0);
+						else
+							cp = putheader (bp->data, RIPCMD_RESPONSE, RIP_VERSION_98, 0);
+					}
 				}
 				if (!(flags & RIP_SPLIT) || iface != rp->iface) {
-					if (version == RIP_VERSION_1)
-						cp = putentry (cp, RIP_AF_INET, 0, rp->target, 0, 0, rp->metric);
-					else
-						cp = putentry (cp, RIP_AF_INET, rp->route_tag, rp->target,
-							       (0xFFFFFFFFUL << (32 - rp->bits)), rdata ? rdata->proxy_route : 0,
-							       rp->metric);
+					switch (version) {
+						case RIP_VERSION_1:
+							cp = putentry (cp, RIP_AF_INET, 0, rp->target, 0, 0, rp->metric);
+							break;
+
+						case RIP_VERSION_X:
+							cp = put98entry (cp, rp->target, (int16) rp->bits, rp->metric);
+							break;
+				      
+						default:
+							cp = putentry (cp, RIP_AF_INET, rp->route_tag, rp->target,
+								(0xFFFFFFFFUL << (32 - rp->bits)), rdata ? rdata->proxy_route : 0,
+								rp->metric);
+							break;
+					}
 					numroutes++;
 				} else if (trig && (flags & RIP_POISON)) {
-					if (version == RIP_VERSION_1)
-						cp = putentry (cp, RIP_AF_INET, 0, rp->target, 0, 0, RIP_METRIC_UNREACHABLE);
-					else
-						cp = putentry (cp, RIP_AF_INET, rp->route_tag, rp->target,
-							       (0xFFFFFFFFUL << (32 - rp->bits)), rdata ? rdata->proxy_route : 0,
-						    RIP_METRIC_UNREACHABLE);
+					switch (version) { 
+						case RIP_VERSION_1:
+							cp = putentry (cp, RIP_AF_INET, 0, rp->target, 0, 0, RIP_METRIC_UNREACHABLE);
+							break;
+				      
+						case RIP_VERSION_X:
+							cp = put98entry (cp, rp->target, (int16) rp->bits, RIP_METRIC_UNREACHABLE);
+							break;
+				      
+						default:
+							cp = putentry (cp, RIP_AF_INET, rp->route_tag, rp->target,
+								(0xFFFFFFFFUL << (32 - rp->bits)), rdata ? rdata->proxy_route : 0,
+								RIP_METRIC_UNREACHABLE);
+							break;
+					}
 					numroutes++;
 				}
 			}
 		}
 	}
 	if (numroutes != 0) {
-		bp->cnt = (int16) (RIP_HEADER + numroutes * RIP_ENTRY);
+		bp->cnt = (int16) (RIP_HEADER + numroutes * riplen);
 		(void) send_udp (&lsock, &fsock, 0, 0, bp, bp->cnt, 0, 0);
 		Rip_stat.vdata[(int) version].output++;
 	} else
@@ -487,6 +551,7 @@ struct socket lsock;
 static void
 rip_rx (struct iface *iface, struct udp_cb *sock, int16 cnt OPTIONAL)
 {
+int riplen = RIP_ENTRY;
 struct mbuf *bp;
 struct socket fsock;
 struct rip_refuse *rfl;
@@ -494,7 +559,7 @@ struct rip_route entry;
 struct rip_head header;
 struct route *rp;
 struct rip_list *rl;
-
+   
 	/* receive the RIP packet */
 	(void) recv_udp (sock, &fsock, &bp);
 
@@ -513,17 +578,34 @@ struct rip_list *rl;
 
 	pullheader (&header, &bp);
 
+	/* This is a fiddle to make RIP98 look like latest rip +1 */
+	if (header.rip_vers == RIP_VERSION_98) {
+		header.rip_vers = RIP_VERSION_X;
+		riplen = RIP98_ENTRY;
+	}
+
 	/* increment the rcvd cnt */
 	Rip_stat.vdata[header.rip_vers].rcvd++;
 
 	/* Check to see if we'll accept this version on this interface */
 
 	if (header.rip_vers <= Rip_ver_refuse) {
-		rip_trace (3, "RIP version %d refused from [%s]", header.rip_vers, inet_ntoa (fsock.address));
+		if (header.rip_vers != RIP_VERSION_X)
+			rip_trace (3, "RIP version %d refused from [%s]", header.rip_vers, inet_ntoa (fsock.address));
+		else
+			rip_trace (3, "RIP version %d refused from [%s]", RIP_VERSION_98, inet_ntoa (fsock.address));
 		Rip_stat.refusals++;
 		free_p (bp);
 		return;
 	}
+
+	if ((header.rip_vers == RIP_VERSION_X) && rip98allow == 0) {
+		rip_trace (1, "RIP-98 frame received - rip98rx off");
+		Rip_stat.refusals++;
+		free_p(bp);
+		return;
+	}
+	        
 	/* Check the version of the frame */
 	switch (header.rip_vers) {
 		case RIP_VERSION_2:
@@ -545,33 +627,54 @@ struct rip_list *rl;
 				return;
 			}
 			break;
+	   
+		case RIP_VERSION_X:
+	                
+			if (header.rip_cmd != RIPCMD_RESPONSE) {
+				rip_trace (1, "RIP-98 invalid header received from [%s]\n", inet_ntoa (fsock.address));
+				Rip_stat.vdata[RIP_VERSION_X].unknown++;
+				free_p (bp);
+				return;
+			}
+			break;
 		default:
 			break;
 	}
-
-	rip_trace (2, "RIP Packet version %d processing", header.rip_vers);
-
+        if (header.rip_vers != RIP_VERSION_X)
+		rip_trace (2, "RIP Packet version %d processing", header.rip_vers);
+	else
+		rip_trace (2, "RIP Packet version %d processing", RIP_VERSION_98);
+   
 	switch (header.rip_cmd) {
 		case RIPCMD_RESPONSE:
 			rip_trace (2, "RIPCMD_RESPONSE from [%s] domain %d", inet_ntoa (fsock.address),
 				   header.rip_domain);
 
 			Rip_stat.vdata[header.rip_vers].response++;
-			pullentry (&entry, &bp);
+			if (header.rip_vers != RIP_VERSION_X)
+				pullentry (&entry, &bp);
+			else
+				pull98entry (&entry, &bp);
 
 			if (header.rip_vers >= RIP_VERSION_2) {
-				/* We still have the authentication entry from above */
+				if (header.rip_vers != RIP_VERSION_X) {
+					/* We still have the authentication entry from above */
 
-				if (!check_authentication (Rip_auth, &bp, &header, fsock.address,
-					iface->name, (struct rip_authenticate *) &entry)) {	/*lint !e740 */
-					free_p (bp);
-					return;
+					if (!check_authentication (Rip_auth, &bp, &header, fsock.address,
+						iface->name, (struct rip_authenticate *) &entry)) {
+						free_p (bp);
+						return;				   
+					}
 				}
 			}
 			proc_rip (iface, fsock.address, &entry, header.rip_vers);
 
-			while (len_p (bp) >= RIP_ENTRY) {
-				pullentry (&entry, &bp);
+			while (len_p (bp) >= riplen) {
+				if (header.rip_vers != RIP_VERSION_X)
+					pullentry (&entry, &bp);
+				else
+					pull98entry (&entry, &bp);
+
 				proc_rip (iface, fsock.address, &entry, header.rip_vers);
 			}
 
@@ -727,6 +830,7 @@ int trigger = 0;
 		Rip_stat.addr_family++;
 		return;
 	}
+
 	/* RIP-1 says all unused fields must be zero */
 	if (version == RIP_VERSION_1) {
 		if (ep->rip_tag != 0 || ep->rip_dest_mask != 0 || ep->rip_router != 0) {
@@ -743,7 +847,6 @@ int trigger = 0;
 			bits = (unsigned int) nbits (ep->rip_dest);
 		} else
 			bits = (unsigned int) mask2width (ep->rip_dest_mask);
-
 		target = ep->rip_dest;
 		/* Check for "proxy" rip */
 		if (ep->rip_router) {
@@ -777,7 +880,7 @@ int trigger = 0;
 			   bits);
 		return;
 	}
-	if (rp == NULLROUTE) {
+        if (rp == NULLROUTE) {
 		if (ep->rip_metric < RIP_METRIC_UNREACHABLE) {
 			/* New route; add it and trigger an update */
 			add++;
@@ -820,7 +923,6 @@ int trigger = 0;
 	}
 	if (drop) {
 		/* Switching to a better gateway; delete old entry */
-
 		rip_trace (2, "Route drop [%s]/%u", inet_ntoa (target), bits);
 		(void) rt_drop (target, bits);
 	}
@@ -969,6 +1071,21 @@ unsigned char *cp = (unsigned char *) cptr;
 
 
 
+/* Write a single entry into a rip98 packet */
+
+static char *
+put98entry (register char *cptr, uint32 target, int16 bits, int metric)
+{
+unsigned char *cp = (unsigned char *) cptr;
+
+	cp = put32 (cp, target);
+	*cp++ = uchar (bits);
+	*cp++ = uchar (metric);
+	return (char *) cp;
+}
+
+
+
 /* Check the authentication of RIP-II packets */
 int
 check_authentication (struct rip_auth *auth, struct mbuf **bpp OPTIONAL, struct rip_head *header,
@@ -1109,5 +1226,29 @@ pullentry (register struct rip_route *ep, struct mbuf **bpp)
 	ep->rip_router = pull32 (bpp);
 	ep->rip_metric = (long) pull32 (bpp);
 }
+
+
+
+/* Pulls a RIP98 Entry and converts to "more standard" RIP */
+void
+pull98entry (register struct rip_route *ep, struct mbuf **bpp)
+{
+unsigned int mask_bits;
+int metric_bits;   
+
+	ep->rip_family = RIP_AF_INET;
+	ep->rip_tag = 0;
+	ep->rip_dest = pull32 (bpp);
+	mask_bits = (unsigned int) pullchar (bpp);
+	metric_bits = pullchar (bpp);
+	ep->rip_dest_mask = (0xffffffffLU << (32-mask_bits));
+	ep->rip_metric = metric_bits;
+	ep->rip_router = 0;
+
+#if 0		/* Used in debugging, but left for anyone who has need ! */
+	rip_trace (9, "Rip98: Destination [%s] : mask %d : metric %d", inet_ntoa( ep->rip_dest), mask_bits, metric_bits);
+#endif
+}
+
 
 #endif /* RIP */

@@ -9,7 +9,7 @@
 #include "files.h"
 
 #if !defined(_lint)
-static char _rcsid[] OPTIONAL = "$Id: reject.c,v 1.9 1996/12/23 22:44:37 root Exp root $";
+static char _rcsid[] OPTIONAL = "$Id: reject.c,v 1.10 1997/05/24 12:54:25 root Exp root $";
 #endif
 
 #ifdef TEST
@@ -91,6 +91,8 @@ int xfwd = 0;
 			cp = strtok (NULLCHAR," \t");
 			if (cp && *cp == '@')	{
 				cmd[3] = strtok (NULLCHAR," \t");
+				if (cmd[3] == NULLCHAR)
+					cmd[3] = cp + 1;
 				cp = strtok (NULLCHAR," \t");
 			}
 			if (cp && *cp == '<')	{

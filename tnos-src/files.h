@@ -26,11 +26,11 @@ extern const char *AreaData;		/* Descriptions of message areas */
 extern const char *AreaSlist;		/* List of message areas for sysops */
 extern const char *CommandHelp;		/* Command Session Help file */
 extern const char *ConfNews;		/* conference bridge news file */
-extern const char *Dfile;		/* Domain cache */
+extern const char *DomainFile;		/* Domain cache */
 extern const char *EditorHelp;		/* Mini-Editor Help file */
 extern const char *ETCdir;		/* the ETC directory */
 extern const char *Fdbase;		/* Finger database file */
-extern const char *Fdir;		/* Finger info directory */
+extern const char *FingerDir;		/* Finger info directory */
 extern const char *FTPHelp;		/* FTP Help file */
 extern const char *Ftpmotd;		/* FTP message of the day */
 extern const char *Group;		/* the group file */
@@ -142,19 +142,19 @@ extern const char *Netromfile;		/* Netrom node save file */
 #endif
 
 #if (defined(NNTP) || defined(NNTPS))
-extern const char *Newsdir;		/* News messages and NNTP data */
-extern const char *Naccess;
+extern const char *NNTPdir;		/* News messages and NNTP data */
+extern const char *NNTPaccess;
 #endif
 
 #ifdef NNTPS
-extern const char *Active;
-extern const char *Forward;
-extern const char *History;
+extern const char *NNTPactive;
+extern const char *NNTPforward;
+extern const char *NNTPhistory;
 extern const char *NEWS2Mail;
-extern const char *Nhelp;
-extern const char *NInfo;
-extern const char *Pointer;
-extern const char *Poll;
+extern const char *NNTPhelp;
+extern const char *NNTPinfo;
+extern const char *NNTPpointer;
+extern const char *NNTPpoll;
 #endif
 
 #if (defined(POP) || defined(POP2CLIENT) || defined(POP2SERVER) || defined(POP3CLIENT) || defined(POP3SERVER))
@@ -206,6 +206,7 @@ void rootdircat (char const **filename);
 char *userlookup (const char *username,char **password,char **directory,
 			long *permission,uint32 *ip_address);
 int permcheck (char *path,long perms,int op,char *file);
+void list_filenames (int create);
 
 #endif	/* _FILES_H */
 

@@ -151,19 +151,19 @@ if {$MAILBOX == "y"}	{
 
   if {$MAILFOR == "y"} {
     comment "Options for the Mailfor feature...."
-    setlabel "" "mb mailfor exclude" $MYCALL
-    setlabel "" "mb mailfor timer" 1200
+    setlabel "" "pbbs mailfor exclude" $MYCALL
+    setlabel "" "pbbs mailfor timer" 1200
     if {$HOLDMONITOR == "y"} {
-      setlabel "" "mb mailfor hold mode" on
+      setlabel "" "pbbs mailfor hold mode" on
       if {[info exists SOUNDS] && $SOUNDS == "y"} {
-        setlabel "" "mb mailfor hold sound" chat
+        setlabel "" "pbbs mailfor hold sound" chat
       }
     }
     if {$ALERTMONITOR == "y"} {
-      setlabel "" "mb mailfor alert mode" on
-      setlabel "" "mb mailfor alert mbox" $MYCALL
+      setlabel "" "pbbs mailfor alert mode" on
+      setlabel "" "pbbs mailfor alert mbox" $MYCALL
       if {[info exists SOUNDS] && $SOUNDS == "y"} {
-        setlabel "" "mb mailfor alert sound" chat
+        setlabel "" "pbbs mailfor alert sound" chat
       }
     }
   }
@@ -229,7 +229,7 @@ if {$ASY == "y"} {
     }
   } else {
     labellocal "What serial port is your TNC on" "ttyS0 - ttyS3" "ttyS0"
-    set BAUD "$ans"
+    set PORT "$ans"
     set IRQ "-"
   }
   if {$PORT == "none"} {

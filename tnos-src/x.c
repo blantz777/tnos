@@ -8,7 +8,7 @@
 #include "stats.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: x.c,v 1.14 1997/01/19 21:13:05 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: x.c,v 1.15 1997/05/24 13:11:54 root Exp root $";
 #endif
 
 #ifdef XSERVER
@@ -55,21 +55,17 @@ static struct cmds Xtab[] = {
 };
 
 
+
 int
-doxwindows(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+doxwindows (int argc, char *argv[], void *p)
 {
 	return subcmd(Xtab,argc,argv,p);
 }
 
 
+
 static int
-doxhosts(argc,argv,p)
-int argc;
-char *argv[];
-void *p OPTIONAL;
+doxhosts (int argc, char *argv[], void *p OPTIONAL)
 {
 struct xhost *x;
 int i;
@@ -93,10 +89,7 @@ int i;
 
 
 static int
-doxconnected(argc,argv,p)
-int argc OPTIONAL;
-char *argv[] OPTIONAL;
-void *p OPTIONAL;
+doxconnected (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 {
 struct xcontrol *x;
 
@@ -109,20 +102,15 @@ struct xcontrol *x;
 
 
 int
-xserver0(argc,argv,p)
-int argc OPTIONAL;
-char *argv[] OPTIONAL;
-void *p OPTIONAL;
+xserver0 (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 {
 	return (deleteserver (&Sx));
 }
 
 
+
 int
-xserver1(argc, argv, p)
-int argc;
-char *argv[];
-void *p OPTIONAL;
+xserver1 (int argc, char *argv[], void *p OPTIONAL)
 {
 int port = IPPORT_X;
 
@@ -131,16 +119,14 @@ int port = IPPORT_X;
 		tprintf ("Starting Xserver on port %d\n", port);
 	}
 	return (installserver (argc, argv, &Sx, xlistener, port,
-		xserver, xserv, 512, NULL));
+		INADDR_ANY, xserver, xserv, 512, NULL));
 
 }
 
 
+
 static void
-xserv(s,ds,p)
-int s;
-void *ds OPTIONAL;
-void *p OPTIONAL;
+xserv (int s, void *ds OPTIONAL, void *p OPTIONAL)
 {
 struct mbuf *bp;
 int datalen;
@@ -222,9 +208,9 @@ struct xcontrol x;
 }
 
 
+
 void
-xnotify(which)
-int which;
+xnotify (int which)
 {
 struct xcontrol *x;
 
@@ -268,9 +254,9 @@ struct xcontrol *x;
 }
 
 
+
 static char *
-xhostchk (s)
-int s;
+xhostchk (int s)
 {
 struct sockaddr fsocket;
 int i, trans;
@@ -291,9 +277,9 @@ char *cptr, *cptr2;
 }
 
 
+
 static int
-xhostlookup(name)
-char *name;
+xhostlookup (char *name)
 {
 struct xhost *x;
 

@@ -12,6 +12,7 @@
  *
  * 2/19/94 release V1.0
  *
+ * rip98 support added, 29/3/97
  */
 
 #include "global.h"
@@ -25,7 +26,7 @@
 #include "rip.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ripcmd.c,v 1.14 1997/01/19 21:13:05 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ripcmd.c,v 1.15 1997/05/31 14:38:02 root Exp root $";
 #endif
 
 static int doripproxy (int argc, char *argv[], void *p);
@@ -42,6 +43,7 @@ static int doripkick (int argc,char *argv[],void *p);
 static int doripreq (int argc,char *argv[],void *p);
 static int doriptrace (int argc,char *argv[],void *p);
 static int doripttl (int argc,char *argv[],void *p);
+static int dorip98rx (int argc,char *argv[],void *p);
 
 static struct cmds Ripcmds[] =
 {
@@ -57,6 +59,7 @@ static struct cmds Ripcmds[] =
 	{ "merge",	doripmerge,	0, 0, NULLCHAR },
 	{ "refuse",	doaddrefuse, 	0, 2, "rip refuse <gateway>" },
 	{ "request",	doripreq,	0, 2, NULLCHAR },
+	{ "rip98rx",	dorip98rx,	0, 0, NULLCHAR },
 	{ "status",	doripstat,	0, 0, NULLCHAR },
 	{ "trace",	doriptrace,	0, 0, NULLCHAR },
 	{ "ttl",	doripttl,	0, 0, NULLCHAR },
@@ -81,6 +84,15 @@ int
 dorip (int argc, char *argv[], void *p)
 {
 	return subcmd (Ripcmds, argc, argv, p);
+}
+
+
+
+/* Facility to chuck away RIP98 frames when rip server is active */
+static int
+dorip98rx (int argc, char *argv[], void *p OPTIONAL)
+{
+	return setbool (&rip98allow, "Rip 98 reception", argc, argv);
 }
 
 
@@ -278,10 +290,16 @@ struct rip_auth *ra;
 int cnt;
 
 	for (cnt = 1; cnt < RIP_VERSIONS; cnt++) {
-		tprintf ("RIP V%d: sent %lu rcvd %lu reqst %lu resp %lu unk %lu\n",
-			cnt, Rip_stat.vdata[cnt].output, Rip_stat.vdata[cnt].rcvd,
-			Rip_stat.vdata[cnt].request, Rip_stat.vdata[cnt].response,
-			Rip_stat.vdata[cnt].unknown);
+		if (cnt != RIP_VERSION_X)
+			tprintf ("RIP V%d:  sent %lu rcvd %lu reqst %lu resp %lu unk %lu\n",
+				cnt, Rip_stat.vdata[cnt].output, Rip_stat.vdata[cnt].rcvd,
+				Rip_stat.vdata[cnt].request, Rip_stat.vdata[cnt].response,
+				Rip_stat.vdata[cnt].unknown);
+		else
+			tprintf ("RIP V98: sent %lu rcvd %lu reqst %lu resp %lu unk %lu\n",
+				Rip_stat.vdata[cnt].output, Rip_stat.vdata[cnt].rcvd,
+				Rip_stat.vdata[cnt].request, Rip_stat.vdata[cnt].response,
+				Rip_stat.vdata[cnt].unknown);
 	}
 
 	tprintf ("Version Errors:            %lu   ", Rip_stat.version);

@@ -3,7 +3,7 @@
 /*
  * Definitions for tcp compression routines.
  *
- * $Header: /opt3/src/tnos/RCS/slhc.h,v 1.2 1996/09/04 01:34:13 root Exp root $
+ * $Header: /home/src/tnos/RCS/slhc.h,v 1.2 1996/09/04 01:34:13 root Exp root $
  *
  * Copyright (c) 1989 Regents of the University of California.
  * All rights reserved.

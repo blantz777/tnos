@@ -172,11 +172,13 @@ struct phdr {
 	unsigned short type;	/* Use pktdrvr "class" values */
 };
 
+#if 0
 /* Header put on front of each packet sent to an interface */
 struct qhdr {
 	char tos;
 	uint32 gateway;
 };
+#endif
    
 #if defined(DRSI) || defined(EAGLE) || defined(PC_EC) || defined(HAPN) || defined(PC100)
 extern char Noipaddr[];

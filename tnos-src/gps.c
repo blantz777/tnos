@@ -20,7 +20,7 @@
 #include "files.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: gps.c,v 1.16 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: gps.c,v 1.18 1997/06/28 16:46:13 root Exp root $";
 #endif
 
 #define GPSDIAG 1
@@ -49,16 +49,16 @@ const char *str;
 char *arg;
 {
 	tcmdprintf (str, arg);
-	(void) fflush(stdout);		/*lint !e740 */
+	(void) fflush(stdout);
 }
 #endif
 
 static unsigned char MAG[] = { 0,0,0 };
 
 static gpstype Gtypes[] = {
-	{ "Standard", 0, (unsigned char *) 0	},
-	{ "Magellan", 0, MAG			},
-	{ (char *) 0, 0, (unsigned char *) 0	}
+	{ 0, (unsigned char *) 0	},	/* Standard */
+	{ 0, MAG			},	/* Magellan */
+	{ 0, (unsigned char *) 0	}	/* null */
 };
 
 

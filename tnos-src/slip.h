@@ -34,8 +34,10 @@ struct slip {
     struct mbuf *rbp_head;  /* Head of mbuf chain being filled */
     struct mbuf *rbp_tail;  /* Pointer to mbuf currently being written */
     char *rcp;      /* Write pointer */
+#if 0
     int16 rcnt;     /* Length of mbuf chain */
     struct mbuf *tbp;   /* Transmit mbuf being sent */
+#endif
     int16 errors;       /* Receiver input errors */
     int type;       /* Protocol of input */
     int (*send) (int,struct mbuf *);    /* send mbufs to device */

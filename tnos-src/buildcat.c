@@ -2,10 +2,13 @@
 #include <time.h>
 #include <string.h>
 #include <stdlib.h>
-
+#ifdef sun
+#include <unistd.h>
+#endif
+ 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: buildcat.c,v 1.13 1997/01/19 21:13:05 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: buildcat.c,v 1.14 1997/05/24 13:04:11 root Exp root $";
 #endif
 
 #define DATFILE		"catalog.dat"

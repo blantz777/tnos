@@ -21,7 +21,7 @@
 #include "iface.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: tcpcmd.c,v 1.16 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: tcpcmd.c,v 1.19 1997/06/28 16:46:13 root Exp root $";
 #endif
 
 #ifdef  TCPACCESS
@@ -117,8 +117,8 @@ static const char timerrunning[] = "Timer running (%ld/%ld ms) ";
 static const char timerexp[] = "Timer expired ";
 static const char rttval[] = "SRTT %ld ms Mean dev %ld ms\n";
 static const char viewsyntax[] = "Use: tcp view <bytes|timers>\n";
-static const char viewhdr1[] = "                                               Send  Send       Receive Receive\nRemote Socket:Port:Local Port/State   &TCB     Bytes Retries      Bytes Retries\n";
-static const char viewhdr2[] = "Remote Socket:Port:Local Port/State   &TCB Boff State      Timer          SRTT\n";
+static const char viewhdr1[] = "                                                 Send    Send   Receive Receive\nRemote Socket:Port:Local Port/State    TCB      Bytes Retries     Bytes Retries\n";
+static const char viewhdr2[] = "Remote Socket:Port:Local Port/State    TCB   Boff State         Timer      SRTT\n";
 static const char timeris[] = "Tcp timer type is %s\n";
 static const char timertypesyntax[] = "use: tcp timertype [linear|exponential]\n";
 static const char accesshdr[] = "IP Address      Mask  Low Port High Port State\n";
@@ -235,11 +235,7 @@ void *p OPTIONAL;
 {
 register struct tcb *tcb;
 
-#ifndef TNOS_68K
-	tcb = MK_FP (htoi (argv[1]), 8);
-#else
-	tcb = htoi (argv[1]);
-#endif
+	tcb = (struct tcb *) htoi (argv[1]);
 	if (!tcpval (tcb)) {
 		tputs (Notval);
 		return 1;
@@ -290,11 +286,7 @@ void *p OPTIONAL;
 {
 register struct tcb *tcb;
 
-#ifndef TNOS_68K
-	tcb = MK_FP (htoi (argv[1]), 8);
-#else
-	tcb = htoi (argv[1]);
-#endif
+	tcb = (struct tcb *) htoi (argv[1]);
 	if (!tcpval (tcb)) {
 		tputs (Notval);
 		return 1;
@@ -313,11 +305,7 @@ void *p OPTIONAL;
 {
 register struct tcb *tcb;
 
-#ifndef TNOS_68K
-	tcb = MK_FP (htoi (argv[1]), 8);
-#else
-	tcb = htoi (argv[1]);
-#endif
+	tcb = (struct tcb *) htoi (argv[1]);
 	if (kick_tcp (tcb) == -1) {
 		tputs (Notval);
 		return 1;
@@ -466,11 +454,7 @@ register struct tcb *tcb;
 		if (toupper (argv[1][0]) == 'A')
 			(void) tstat (1);
 		else {
-#ifndef TNOS_68K
-			tcb = MK_FP (htoi (argv[1]), 8);
-#else
-			tcb = htoi (argv[1]);
-#endif
+			tcb = (struct tcb *) htoi (argv[1]);
 			if (!tcpval (tcb))
 				tputs (Notval);
 			else
@@ -496,11 +480,7 @@ register struct tcb *tcb;
 		if (toupper (argv[1][0]) == 'A')
 			(void) tstat (1);
 		else {
-#ifndef TNOS_68K
-			tcb = MK_FP (htoi (argv[1]), 8);
-#else
-			tcb = htoi (argv[1]);
-#endif
+			tcb = (struct tcb *) htoi (argv[1]);
 			if (!tcpval (tcb))
 				tputs (Notval);
 			else
@@ -527,7 +507,7 @@ register struct tcb *tcb;
 	for (tcb = Tcbs; tcb != NULLTCB; tcb = tcb->next) {
 		if (tcb->state == TCP_LISTEN && !flag)
 			continue;
-		tprintf (tstat2fmt, FP_SEG (tcb), tcb->rcvcnt, tcb->sndcnt);
+		tprintf (tstat2fmt, tcb, tcb->rcvcnt, tcb->sndcnt);
 		tprintf (str23, pinet (&tcb->conn.local));
 		tprintf (str23, pinet (&tcb->conn.remote));
 		tprintf ("%-s", Tcpstates[(int) tcb->state]);
@@ -735,15 +715,19 @@ char *buf, *cp;
 			strcat (temp, "/");
 			strcat (temp, Tcpstates[(int) tcb->state]);
 			temp[37] = 0;
-			k = SPRINTF ((&buf[j], "%-37s", temp));
+			k = SPRINTF ((&buf[j], "%-35.35s", temp));
 			sprintf (temp, "%8lx", ptol (tcb));
+#if 0
 			temp[4] = 0;
 			k += SPRINTF ((&buf[j + k], " %4s", temp));
+#else
+			k += SPRINTF ((&buf[j + k], " %8s", temp));
+#endif
 			if (vtype) {
 				rxtx_data_compute (tcb, &sent, &recvd);
-				k += SPRINTF ((&buf[j + k], "%10lu ", sent));
+				k += SPRINTF ((&buf[j + k], "%9lu ", sent));
 				k += SPRINTF ((&buf[j + k], "%7lu ", tcb->resent));
-				k += SPRINTF ((&buf[j + k], "%10lu ", recvd));
+				k += SPRINTF ((&buf[j + k], "%9lu ", recvd));
 				sprintf (&buf[j + k], "%7lu", tcb->rerecv);
 			} else {
 				k += SPRINTF ((&buf[j + k], " %4u", tcb->backoff));

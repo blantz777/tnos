@@ -7,7 +7,7 @@
 #include "proc.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ksubr.c,v 1.21 1997/01/19 21:13:05 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ksubr.c,v 1.26 1997/06/28 16:46:13 root Exp root $";
 #endif
 
 #ifdef TNOS_68K
@@ -35,7 +35,7 @@ struct env {
 
 #endif
 
-#ifdef USE_SETSTACK
+#if !defined(MSDOS) && defined(USE_SETSTACK)
 /*
  * This needs to be extern because it is referenced by setstack()
  */
@@ -66,9 +66,15 @@ void setstack(void);
 #endif
 
 #ifdef linux
+#ifdef JB_PC
+#define _PC(p) (p->env->__jmpbuf[JB_PC])
+#define _SP(p) (p->env->__jmpbuf[JB_SP])
+#define _BP(p) (p->env->__jmpbuf[JB_BP])
+#else
 #define _PC(p) (p->env->__pc)
 #define _SP(p) (p->env->__sp)
 #define _BP(p) (p->env->__bp)
+#endif
 #endif
 
 #ifdef sun
@@ -157,16 +163,16 @@ pproc (struct proc *pp)
 #ifndef USE_SETSTACK
 		"%8.8lx "
 #endif
-                "%8.8lx %8.8lx %8.8lx %c%c%c %3d %3d  %s\n", FP_SEG(pp),
+                "%8.8lx %8.8lx %8.8lx %c%c%c %3d %3d  %s\n", (uint32) pp,
 #ifndef USE_SETSTACK
 #ifdef MSDOS
                 pp->env[0].__esp,
 #else
-                FP_SEG(_SP(pp)),
+                (long) _SP(pp),
 #endif
 #endif
                 (int32) pp->stksize, (int32) stkutil(pp),
-                FP_SEG(pp->event),
+                (uint32) pp->event,
                 pp->i_state ? 'I' : ' ',
 		(pp->state & WAITING) ? 'W' : ' ',
 		(pp->state & SUSPEND) ? 'S' : ' ',
@@ -181,6 +187,8 @@ stkutil (struct proc *pp)
 unsigned i;
 register int16 *sp;
 
+	if (pp->stack == (int16 *) 0LU)
+		return (0);
 #ifdef UNIX
 #ifdef linux
 	if (pp->stack == (int16 *) 0xC0000000LU)		/*lint !e58 */
@@ -311,7 +319,7 @@ static int16 *stktop; /* KF8NH was "int", this breaks 32-bit code */
 #endif	/* IS_LITTLE_ENDIAN */
 
 #else	/* UNIX */
-	*--stktop = FP_SEG(parg2);
+	*--stktop = parg2;
 	*--stktop = FP_OFF(parg2);
 	*--stktop = FP_OFF(killself);
 #endif	/* UNIX */
@@ -328,9 +336,15 @@ static int16 *stktop; /* KF8NH was "int", this breaks 32-bit code */
 	_SP(pp) = (int)stktop;
 	_PC(pp) = (int)pc;
 #else	/* sun */
+#ifdef JB_PC
+	_SP(pp) = (int) stktop;
+	_BP(pp) = (int) stktop;
+	_PC(pp) = (int) pc;
+#else
 	_SP(pp) = stktop;
 	_BP(pp) = stktop;
 	_PC(pp) = pc;
+#endif
 #endif	/* sun */
 #else	/* UNIX */
 	ep = (struct env *)pp->env;

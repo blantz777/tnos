@@ -21,7 +21,7 @@
 #define	BM_READ		2
 
 #ifndef _lint
-static char rcsid[] OPTIONAL = "$Id: buildctl.c,v 1.15 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: buildctl.c,v 1.16 1997/05/24 13:04:34 root Exp root $";
 #endif
 
 static char const *dirname = NOSDIR;
@@ -171,7 +171,7 @@ main (int argc, char *argv[])
 int k = 1; 
 
 	if (argc == 1)	{
-		fprintf (stderr, "usage: buildctl [-ddirname] <file> [<file> ...]\n");	/*lint !e740 */
+		fprintf (stderr, "usage: buildctl [-ddirname] <file> [<file> ...]\n");
 		exit (1);
 	}
 	if (argv[1][0] == '-')	{
@@ -180,7 +180,7 @@ int k = 1;
 						dirname = &argv[1][2];
 						k = 2;
 						if (argc == 2)	{
-							fprintf (stderr, "usage: buildctl [-ddirname] <file> [<file> ...]\n");	/*lint !e740 */
+							fprintf (stderr, "usage: buildctl [-ddirname] <file> [<file> ...]\n");
 							exit (1);
 						}
 						break;

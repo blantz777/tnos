@@ -2,7 +2,6 @@
  * Copyright 1991 Phil Karn, KA9Q
  */
 #include "global.h"
-#include "commands.h"
 #include "timer.h"
 #include "proc.h"
 #include "daemon.h"
@@ -12,7 +11,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: timer.c,v 1.17 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: timer.c,v 1.18 1997/05/24 12:58:07 root Exp root $";
 #endif
 
 

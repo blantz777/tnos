@@ -16,7 +16,7 @@
 #include "session.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: sockuser.c,v 1.28 1997/01/18 16:13:20 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: sockuser.c,v 1.30 1997/06/28 16:46:13 root Exp root $";
 #endif
 
 
@@ -235,7 +235,7 @@ va_list args;
 	intrace = 1;
 #endif
 	va_start (args, fmt);
-	if (fp == stdout)	{	/*lint !e740 */
+	if (fp == stdout)	{
 		(void) usvprintf (tracesock, fmt, args);
 		(void) usflush (tracesock);
 	} else
@@ -289,7 +289,7 @@ va_list args;
 int len;
 
 	va_start (args, fmt);
-	if (fp == stdout)		/*lint !e740 */
+	if (fp == stdout)
 		len = usvprintf (Command->output, fmt, args);
 	else
 		len = vfprintf (fp, fmt, args);
@@ -820,7 +820,7 @@ struct usock *up;
 int retval = 0;
 
 	up = itop (s);
-	if (up == NULLUSOCK || !FP_SEG (up->cb.p)) {
+	if (up == NULLUSOCK || !up->cb.p) {
 		errno = ENOTCONN;
 		retval = 1;
 	}

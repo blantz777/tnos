@@ -22,7 +22,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: sort.c,v 1.17 1996/12/23 22:44:37 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: sort.c,v 1.18 1997/06/28 16:46:13 root Exp root $";
 #endif
 
 #define ENDING ((size_t) -1)
@@ -239,7 +239,7 @@ int newnum = 0;
 #ifdef DEMO
 	putchar ('\n');
 #endif
-	(void) fflush (stdout);		/*lint !e740 */
+	(void) fflush (stdout);
 	if (expired || wassorted || sortdups)		{
 		for (theindex = sorthead,k=0; k < (unsigned)count && theindex != ENDING; k++,theindex = temp->nextindex)	{
 			temp = &e[theindex];

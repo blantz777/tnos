@@ -46,7 +46,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: samlib.c,v 1.6 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: samlib.c,v 1.7 1997/06/01 22:10:46 root Exp root $";
 #endif
 
 int SamMuxid = DEFAULT_SAMMUX;
@@ -113,9 +113,9 @@ int CallSam(int cmd, void *cmdbuf, void *rspbuf)
 	((chdr_t *) cmdbuf)->country = SamCountry;
 
 	r.x.si = FP_OFF(cmdbuf);		/* ds:si is ptr to command */
-	sr.ds = FP_SEG(cmdbuf);
+	sr.ds = cmdbuf;
 	r.x.di = FP_OFF(rspbuf);		/* es:di is ptr to result buf */
-	sr.es = FP_SEG(rspbuf);
+	sr.es = rspbuf;
 	r.h.al = 1;
 	r.h.ah = SamMuxid;				/* ax = (muxid << 8) + 1 */
 	int86x(0x2f, &r, &r, &sr);		/* do the int 0x2f */

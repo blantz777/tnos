@@ -51,32 +51,37 @@ were, I'd use the code I mentioned above.
 #include "ctype.h"
 
 
+
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: wildmat.c,v 1.11 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: wildmat.c,v 1.12 1997/05/31 14:44:58 root Exp root $";
 #endif
 
-static int Star (const char *s,char *p,char **argv,int single);
-static int haveDot (register const char *c,register int len);
+static int Star (const char *s, char *p, char **argv, int single);
+static int haveDot (register const char *c, register int len);
+
+
 
 static int
-haveDot(s,len)
-register const char *s;
-register int len;
+haveDot (register const char *s, register int len)
 {
-	while (len-- > 0)
-		if (*s++ == '.')
-			return TRUE;
+	if (s != NULLCHAR)	{
+		while (len-- > 0)
+			if (*s++ == '.')
+				return TRUE;
+	}
 	return FALSE;
 }
 
+
+
 static int
-Star(s,p,argv,single)
-register const char *s;
-register char *p;
-register char **argv;
-int single;
+Star (register const char *s, register char *p, register char **argv, int single)
 {
-	char const *cp = s;
+char const *cp = s;
+
+	if (cp == NULLCHAR || !*cp)
+		return -1;
+
 	while (wildmat(cp, p, argv) == FALSE)
 		if(*++cp == '\0')
 			return -1;
@@ -85,20 +90,20 @@ int single;
 	return cp - s;
 }
 
+
+
 int
-wildmat(s,p,argv)
-register const char *s;
-register char *p;
-register char **argv;
+wildmat (register const char *s, register char *p, register char **argv)
 {
-	register int last;
-	register int matched;
-	register int reverse;
-	register int cnt;
-	int single;
+register int last;
+register int matched;
+register int reverse;
+register int cnt;
+int single;
 
 	if (!s || !p)
 		return FALSE;
+
 	for(; *p; s++,p++){
 		switch(*p){
 		case '\\':
@@ -157,28 +162,27 @@ register char **argv;
 }
 
 
+
+
 #ifdef  TEST
 #include <stdio.h>
 
 extern char *gets();
 
-main()
+void
+main (void)
 {
-	char pattern[80];
-	char text[80];
-	char *argv[80], *cp;
-	int cnt;
+char pattern[80];
+char text[80];
+char *argv[80], *cp;
+int cnt;
     
 	while (TRUE){
 		printf("Enter pattern:  ");
 		if(gets(pattern) == NULL)
 			break;
 		while (TRUE){
-#ifdef UNIX
 			memset(argv, 0, 80 * sizeof (char *));
-#else
-			bzero(argv,80*sizeof(char *));
-#endif
 			printf("Enter text:  ");
 			if(gets(text) == NULL)
 				exit(0);

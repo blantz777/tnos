@@ -6,7 +6,7 @@
 #include "socket.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: misc.c,v 1.19 1997/01/19 21:13:05 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: misc.c,v 1.21 1997/06/28 16:46:13 root Exp root $";
 #endif
 
 static int htob (char c);
@@ -380,3 +380,23 @@ register int n = 16;
 	return n;
 }
 #endif
+
+
+void
+kmutex_lock (int *key)
+{
+	while (*key == TNOS_MUTEX_LOCKED)
+		kwait (key);
+	*key = TNOS_MUTEX_LOCKED;
+}
+
+void
+kmutex_unlock (int *key)
+{
+int errnosave = errno;
+
+	*key = TNOS_MUTEX_UNLOCKED;
+	ksignal (key, 1);
+	kwait (NULL);
+	errno = errnosave;
+}

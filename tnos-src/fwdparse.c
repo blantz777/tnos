@@ -12,7 +12,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: fwdparse.c,v 1.14 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: fwdparse.c,v 1.16 1997/05/31 14:37:27 root Exp root $";
 #endif
 
 
@@ -49,35 +49,36 @@ char *strlwr(char *s);
 
 
 static const char *tokens[] = {
-	"alttime", "areas", "bulletins", "clockoffset", "clockset",
-	"connect", "elif", "else", "endif", "fbbsize", "if", "limittime",
-	"limittype", "minidle", "personals", "poll", "revincoming",
-	"script", "size", "subchannel",	"tries"
+	"alttime", "alwaysupdate", "areas", "bulletins", "clockoffset",
+	"clockset", "connect", "elif", "else", "endif", "fbbsize", "if",
+	"limittime", "limittype", "minidle", "personals", "poll",
+	"revincoming", "script", "size", "subchannel", "tries"
 };
 
 
 #define TOKEN_ALTTIME		0
-#define TOKEN_AREAS		1
-#define TOKEN_BULLETINS		2
-#define TOKEN_CLOCKOFFSET	3
-#define TOKEN_CLOCKSET		4
-#define TOKEN_CONNECT		5
-#define TOKEN_ELIF		6
-#define TOKEN_ELSE		7
-#define TOKEN_ENDIF		8
-#define TOKEN_FBBSIZE		9
-#define TOKEN_IF		10
-#define TOKEN_LIMITTIME		11
-#define TOKEN_LIMITTYPE		12
-#define TOKEN_MINIDLE		13
-#define TOKEN_PERSONALS		14
-#define TOKEN_POLL		15
-#define TOKEN_REVINCOMING	16
-#define TOKEN_SCRIPT		17
-#define TOKEN_SIZE		18
-#define TOKEN_SUBCHANNEL	19
-#define TOKEN_TRIES		20
-#define MAXTOKENS		21
+#define TOKEN_ALWAYSUPD		1
+#define TOKEN_AREAS		2
+#define TOKEN_BULLETINS		3
+#define TOKEN_CLOCKOFFSET	4
+#define TOKEN_CLOCKSET		5
+#define TOKEN_CONNECT		6
+#define TOKEN_ELIF		7
+#define TOKEN_ELSE		8
+#define TOKEN_ENDIF		9
+#define TOKEN_FBBSIZE		10
+#define TOKEN_IF		11
+#define TOKEN_LIMITTIME		12
+#define TOKEN_LIMITTYPE		13
+#define TOKEN_MINIDLE		14
+#define TOKEN_PERSONALS		15
+#define TOKEN_POLL		16
+#define TOKEN_REVINCOMING	17
+#define TOKEN_SCRIPT		18
+#define TOKEN_SIZE		19
+#define TOKEN_SUBCHANNEL	20
+#define TOKEN_TRIES		21
+#define MAXTOKENS		22
 
 
 #define IFTRUE			1
@@ -87,6 +88,7 @@ static const char *tokens[] = {
 
 
 
+#ifdef MBFWD
 /* get any groups of four digits that specify the begin and ending hours of
  * forwarding. Returns 1 if forwarding may take place.
  */
@@ -164,12 +166,10 @@ int k;
 }
 
 
+
 struct fwdbbs *
-fwdread (char *name, int try)
+fwdread (char *name OPTIONAL, int try OPTIONAL)
 {
-#ifndef MBFWD
-	return NULLFWDBBS;
-#else
 struct fwdbbs *f;
 FILE *fp, *fpsave = NULLFILE;
 char buffer[81], *cp, *tp, *next;
@@ -303,6 +303,8 @@ int cnt = 0;
 								break;
 					case TOKEN_CLOCKSET:	f->noclockset = !stricmp (next, "no");
 								break;
+					case TOKEN_ALWAYSUPD:	f->alwaysupdate = !stricmp (next, "yes");
+								break;
 					case TOKEN_CLOCKOFFSET:	f->clockoffset = (char) atoi (next);
 								break;
 					case TOKEN_SIZE:	f->maxsize = atol (next);
@@ -424,8 +426,19 @@ int cnt = 0;
 
 	fclose (fp);
 	return f;
-#endif
 }
+
+#else
+
+
+
+struct fwdbbs *
+fwdread (char *name OPTIONAL, int try OPTIONAL)
+{
+	return NULLFWDBBS;
+}
+#endif
+
 
 
 void

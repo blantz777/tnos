@@ -9,7 +9,7 @@
 /*lint -save -e717 */
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: gormcb.c,v 1.4 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: gormcb.c,v 1.5 1997/06/28 16:46:13 root Exp root $";
 #endif
 
 /* This code really can't be nested since the RMCB structure isn't copied,
@@ -123,7 +123,7 @@ static int setup_rmcb(unsigned char *wrapper, _go32_dpmi_seginfo *info,
   info->size = (unsigned long) wrapper;
 
   return __dpmi_allocate_real_mode_callback((void *)wrapper, regs,
-                                            (__dpmi_raddr *)&info->rm_offset);	/*lint !e740 */
+                                            (__dpmi_raddr *)&info->rm_offset);
 }
 
 
@@ -199,7 +199,7 @@ int _go32_dpmi_free_real_mode_callback(_go32_dpmi_seginfo *info)
       free(stack);
 
   free((char *)info->size);
-  return __dpmi_free_real_mode_callback((__dpmi_raddr *)&info->rm_offset);	/*lint !e740 */
+  return __dpmi_free_real_mode_callback((__dpmi_raddr *)&info->rm_offset);
 }
 
 

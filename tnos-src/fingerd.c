@@ -9,7 +9,7 @@
 #include "mailbox.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: fingerd.c,v 1.19 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: fingerd.c,v 1.20 1997/05/24 12:50:16 root Exp root $";
 #endif
 
 static int Sfinger = -1;    /* Prototype socket for service */
@@ -52,7 +52,7 @@ char *argv[];
 void *p OPTIONAL;
 {
 	return (installserver (argc, argv, &Sfinger, "Finger listener", IPPORT_FINGER,
-		"fingerd", fingerd, 1024, NULL));
+		INADDR_ANY, "fingerd", fingerd, 1024, NULL));
 }
 
 
@@ -292,9 +292,9 @@ struct finger_cmds *cmd;
 		if(ulen == 0){
 			char buffer[128];
 #ifdef MSDOS
-			sprintf (buffer, "%s/*.", Fdir);
+			sprintf (buffer, "%s/*.", FingerDir);
 #else
-			sprintf (buffer, "%s/*", Fdir);
+			sprintf (buffer, "%s/*", FingerDir);
 #endif
 			fp = dir(buffer,-1);
 			if(fp == NULLFILE)
@@ -312,8 +312,8 @@ struct finger_cmds *cmd;
 			(void) dombuserinfo(0,newargv,NULL);
 			Curproc->output = outsave;
 #endif
-			file = pathname(Fdir,uptr);
-			cp = pathname(Fdir,"");
+			file = pathname(FingerDir,uptr);
+			cp = pathname(FingerDir,"");
 			/* Check for attempted security violation (e.g., somebody
 			 * might be trying to finger "../ftpusers"!) */
 			if(strncmp(file,cp,strlen(cp)) != 0){

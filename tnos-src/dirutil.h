@@ -50,8 +50,6 @@ extern void findlast (struct ffblk *ff);
 # endif
 #endif
 
-extern int nextname (int command, const char *name, struct ffblk * sbuf);
-
 struct cur_dirs {
 #if !defined(TNOS_68K) && !defined(UNIX)
            int drv;

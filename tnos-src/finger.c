@@ -9,7 +9,7 @@
 #include "netuser.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: finger.c,v 1.12 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: finger.c,v 1.13 1997/06/28 16:46:13 root Exp root $";
 #endif
 
 
@@ -56,7 +56,7 @@ int thesocket;
 				continue;
 			}
 		}
-		tprintf ("trying %s", psocket ((struct sockaddr *) &sock));	/*lint !e740 */
+		tprintf ("trying %s", psocket ((struct sockaddr *) &sock));
 		if ((sp->s = s = socket (AF_INET, SOCK_STREAM, 0)) == -1) {
 			tputs (Nosock);
 			break;

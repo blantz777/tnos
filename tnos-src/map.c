@@ -206,8 +206,8 @@ static unsigned char map[] = {
 #endif
 	, 0			/* byte 6 */
 
-#ifdef AX25PASSWORD
-		| AX25PASSWORD_VAL
+#ifdef UNUSED1
+		| UNUSED1_VAL
 #endif
 
 #ifdef EDITHEADERS
@@ -399,8 +399,8 @@ static unsigned char map[] = {
 		| BOOTPSERVER_VAL
 #endif
 
-#ifdef UNUSED1
-		| UNUSED1_VAL
+#ifdef TSCRIPTSERVER
+		| TSCRIPTSERVER_VAL
 #endif
 	, 0			/* byte 12 */
 
@@ -445,8 +445,8 @@ static unsigned char map[] = {
 		| BOOTPCLIENT_VAL
 #endif
 
-#ifdef UNUSED2
-		| UNUSED2_VAL
+#ifdef MESSAGESERVER
+		| MESSAGESERVER_VAL
 #endif
 
 #ifdef SCREENSAVER
@@ -599,5 +599,5 @@ int k;
 	printf ("Features map: ");
 	for (k = 0; k < MAPLENGTH; k++)
 		printf ("%02x", map[k]);
-	(void) putchar ('\n');		/*lint !e740 !e415 */
+	(void) putchar ('\n');		/*lint !e415 */
 }

@@ -70,7 +70,6 @@ struct lzhufstruct {
    unsigned code;
    unsigned len;
    unsigned long    iFileSize;
-   unsigned long    oFileSize;
 };
 
 #define NULLLZHUFSTRUCT (struct lzhufstruct *)NULL

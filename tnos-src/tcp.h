@@ -148,7 +148,9 @@ struct tcb {
 		int32 wl1;	/* Sequence number used for last window update */
 		int32 wl2;	/* Ack number used for last window update */
 		int16 wnd;	/* Other end's offered receive window */
+#if 0
 		int16 up;	/* Send urgent pointer */
+#endif
 	} snd;
 	int32 iss;		/* Initial send sequence number */
 	int32 resent;		/* Count of bytes retransmitted */
@@ -160,14 +162,18 @@ struct tcb {
 	struct {
 		int32 nxt;	/* Incoming sequence number expected next */
 		int16 wnd;	/* Our offered receive window */
+#if 0
 		int16 up;	/* Receive urgent pointer */
+#endif
 	} rcv;
 	int32 irs;		/* Initial receive sequence number */
 	int32 rerecv;		/* Count of duplicate bytes received */
 	int16 mss;		/* Maximum segment size */
 
 	int16 window;		/* Receiver window and send queue limit */
+#if 0
 	int16 limit;		/* Send queue limit */
+#endif
 
 	void (*r_upcall) (struct tcb *tcb,int16 cnt);
 		/* Call when "significant" amount of data arrives */
@@ -218,15 +224,6 @@ struct tcp_rtt {
 #define	NULLRTT	(struct tcp_rtt *)0
 extern struct tcp_rtt Tcp_rtt[];
 
-/* TCP statistics counters */
-struct tcp_stat {
-	int16 runt;		/* Smaller than minimum size */
-	int16 checksum;		/* TCP header checksum errors */
-	int16 conout;		/* Outgoing connection attempts */
-	int16 conin;		/* Incoming connection attempts */
-	int16 resets;		/* Resets generated */
-	int16 bdcsts;		/* Bogus broadcast packets */
-};
 extern struct mib_entry Tcp_mib[];
 #define	tcpRtoAlgorithm	Tcp_mib[1].value.integer
 #define	tcpRtoMin	Tcp_mib[2].value.integer

@@ -11,7 +11,6 @@ struct xcontrol {
 	int		s;		/* socket for status info */
 	char		*host;		/* host info */
 	int		txstatusinfo;	/* do we TX status info? */
-	struct timer	update;		/* timer for update */
 	struct xcontrol *next;
 };
 

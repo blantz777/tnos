@@ -9,7 +9,7 @@
 #include "reject.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: xfwd.c,v 1.18 1996/12/23 22:44:37 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: xfwd.c,v 1.20 1997/06/13 13:25:55 root Exp root $";
 #endif
 
 extern int MbForwarded, SYSOPprotect;
@@ -104,6 +104,7 @@ char tmp[AXBUF];
 	/* Send any data in our buffer. */
 	usflush (m->user);
 
+eatprompt:
 	/* Get the SY line. */
 	if (recvline (m->user, (unsigned char *)m->line, MBXLINE) == -1 ) {
 		if (Xtrace)
@@ -119,6 +120,11 @@ char tmp[AXBUF];
 
 	/* Make sure we got a "SY " line. Anything else is an error. */
 	if (strnicmp (m->line, "SY ", 3) != 0) {
+		if (!m->fwdbbs->eatenanyprompts && !strcmp (">", m->line))	{
+			m->fwdbbs->eatenanyprompts = 1;
+			tcmdprintf ("XFWD: Eating a stray '>' (only allowed once) for %s\n", fwd_bbsname(m));
+			goto eatprompt;
+		}
 		tprintf (badSY, m->line);
 		tputs (".\n");
 		if (Xtrace)	{
@@ -128,6 +134,7 @@ char tmp[AXBUF];
 		return 0;
 	}
 
+	m->fwdbbs->eatenanyprompts = 1;
 	incnt = atoi (&m->line[3]);
 	/* Check to see if we got too many responses. */
 	/* The next check makes sure we got enough of the right responses. */
@@ -292,7 +299,7 @@ char tmp[AXBUF];
 #endif
 			}
 
-			if(msglst[i].type != 'B' && (stricmp(msglst[i].area, "sysop") || !SYSOPprotect))	{
+			if((!isarea (msglst[i].area) || msglst[i].type != 'B') && (stricmp(msglst[i].area, "sysop") || !SYSOPprotect))	{
 				m->mbox[msglst[i].number].status |= BM_DELETE;
 				statusCtl (msglst[i].area, "ctl", &m->mbox[msglst[i].number], msglst[i].number, 0);
 				m->change |= CHG_DELETE;
@@ -584,10 +591,16 @@ struct arealist	*a;
 									newto = a->forceaddr;
 
 						/* Prepare the FB line. */
+						bulletin = isarea (area);	/* reset, just in case */
 						rc = makecl(m, theindex, newto, line2, subject, thebid, &bulletin);
-						if (rc == -2)	/* delete the message */
+						if (rc == -2)	{	/* delete the message */
 							mark_forwarded (f->fwdfile, curpos, '*');
-						else if (rc != -1) {	/* If command line ok, store it. */
+							if ((!isarea (area) || m->stype != 'B') && (stricmp (area, "sysop") || !SYSOPprotect)) {
+								m->mbox[i].status |= BM_DELETE;
+								statusCtl (area, "ctl", &m->mbox[i], i, 0);
+								m->change |= CHG_DELETE;
+							}
+						} else if (rc != -1) {	/* If command line ok, store it. */
 							/* Copy SEND line for message log. */
 							free (msglst[msgcnt].sline);
 							(void) strupr (msglst[msgcnt].sline = strdup (line2));

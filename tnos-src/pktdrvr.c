@@ -16,7 +16,7 @@
 #include "devparam.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pktdrvr.c,v 1.14 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: pktdrvr.c,v 1.15 1997/05/24 22:13:02 root Exp root $";
 #endif
 
 #define	C_FLAG	1
@@ -36,7 +36,7 @@ static void pkint(_go32_dpmi_registers *reg);
 static struct pktdrvr Pktdrvr[PK_MAX];
 static int Derr;
 
-void pk_rx(int dev,void *p1,void *p2);
+static void pk_rx(int dev,void *p1,void *p2);
 
 
 /*
@@ -525,7 +525,7 @@ _go32_dpmi_registers reg;
 #endif
 
 
-void
+static void
 pk_rx(
 int dev,
 void *p1,

@@ -21,12 +21,12 @@
 #include <dpmi.h>
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: alloc.c,v 1.16 1997/01/18 16:13:20 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: alloc.c,v 1.19 1997/06/28 16:46:13 root Exp root $";
 #endif
 
 static unsigned long Memfail = 0;	/* Count of allocation failures */
 static unsigned long Allocs = 0;	/* Total allocations */
-unsigned long Frees;			/* Total frees */
+static unsigned long Frees = 0;		/* Total frees */
 static unsigned long Invalid = 0;	/* Total calls to free with garbage arg */
 static unsigned long Yellows = 0;	/* Yellow alert garbage collections */
 static unsigned long Reds = 0;		/* Red alert garbage collections */
@@ -47,10 +47,12 @@ static char AllocStr[] = "allocs %lu, frees %lu (diff %lu), alloc fails %lu, inv
 static char GarbageStr[] = "garbage collections yellow %lu, red %lu";
 static char ThreshStr[] = "threshold %lu";
 
-unsigned long Sizes[16];
+static unsigned long Sizes[16] = {0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L,
+				  0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L };
 
-int logstat (void);
+static int logstat (void);
 
+static unsigned long availmem (void);
 int domemstat (int argc,char *argv[],void *p);
 static int dofreelist (int argc,char *argv[],void *p);
 static int dothresh (int argc,char *argv[],void *p);
@@ -58,7 +60,7 @@ static int dosizes (int argc,char *argv[],void *p);
 static int domemdebug (int argc,char *argv[],void *p);
 static int dogcollect (int argc,char *argv[],void *p);
 
-struct cmds Memcmds[] = {
+static struct cmds Memcmds[] = {
 	{ "debug",	domemdebug,	0, 0, NULLCHAR },
 	{ "freelist",	dofreelist,	0, 0, NULLCHAR },
 	{ "gcollect",	dogcollect,	0, 0, NULLCHAR },
@@ -83,14 +85,14 @@ static HEADER *morecore (unsigned nu);
 
 static HEADER Base;
 static HEADER *Allocp = NULLHDR;
-unsigned long Heapsize;
+static unsigned long Heapsize = 0;
 
 #ifdef Kelvdebug
 #define MARKER		0x766c654bL /* Kelv in reverse */
 #endif
 
 
-void *_malloc (unsigned nb);
+static void *_malloc (unsigned nb);
 
 /* Allocate block of 'nb' bytes */
 void *
@@ -105,7 +107,7 @@ void * retval;
 
 
 /* Allocate block of 'nb' bytes */
-void *
+static void *
 _malloc(nb)
 unsigned nb;
 {
@@ -168,10 +170,9 @@ unsigned nb;
 			 * The Turbo C compiler and certain
 			 * library functions like strrchr() assume this.
 			 */
-			if(FP_OFF(p) == 0){
-				/* Return denormalized but equivalent pointer */
-				return (void *)MK_FP(FP_SEG(p)-1,16);
-			}
+			if(FP_OFF(p) == 0)	/* Return denormalized but equivalent pointer */
+				return (void *)(p - 1);	/*lint !e413 */
+
 			return (void *)p;
 		}
 		if (p == Allocp && ((p = morecore(nu)) == NULLHDR)){
@@ -219,7 +220,7 @@ const void *blk;
 	p = (HEADER *)blk - 1;
 	/* Audit check */
 	if(p->ptr != p){
-		ptr = (unsigned short *)&blk;	/*lint !e740 */
+		ptr = (unsigned short *)&blk;
 		tprintf(freewarn,freewarn1,blk,ptr[-1],ptr[-2],Curproc->name,'\n');
 		(void) fflush(stdout);
 		Invalid++;
@@ -234,7 +235,7 @@ const void *blk;
 		fflush(stdout);
  		Overuse++;
 		log(-1,freewarn,freewarn2,blk,ptr[-1],ptr[-2],Curproc->name,' ');
-		logstat();
+		(void) logstat();
  		return;
  	}
 #endif
@@ -330,7 +331,7 @@ unsigned size;	/* Size of each element */
 	return cp;
 }
 /* Return available memory on our heap plus available system memory */
-unsigned long
+static unsigned long
 availmem()
 {
 void *p;
@@ -353,7 +354,7 @@ void *p;
 }
 
 /* Log heap stats */
-int
+static int
 logstat()
 {
 	if(Memdebug)	{
@@ -397,7 +398,7 @@ unsigned long pagesize;
 		(vers.flags & 4) ? "" : "not ");
 	if (__dpmi_get_page_size (&pagesize) != 0)
 		pagesize = 0;
-	if (_go32_dpmi_get_free_memory_information (&info) == 0)	{	/*lint !e740 */
+	if (_go32_dpmi_get_free_memory_information (&info) == 0)	{
 		tprintf ("      avail mem %lu", info.available_memory);
 		if (info.linear_space != (unsigned long) -1)
 			tprintf (", linear mem %lu", (pagesize) ? info.linear_space * pagesize : info.linear_space);
@@ -470,7 +471,7 @@ void *envp;
 	int i = 0;
 
 	for(p = Base.ptr;p != (HEADER *)&Base;p = p->ptr){
-		tprintf("%4.4x %6lu",FP_SEG(p),p->size * ABLKSIZE);
+		tprintf("%4.4x %6lu", p, p->size * ABLKSIZE);
 		if(++i == 5){
 			i = 0;
 			if(tputc('\n') == EOF)

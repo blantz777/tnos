@@ -21,7 +21,7 @@
 #include "ctype.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: asy.c,v 1.16 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: asy.c,v 1.17 1997/06/13 13:13:17 root Exp root $";
 #endif
 
 int SLIP_MAX = _SLIP_MAX;
@@ -169,8 +169,10 @@ struct nrs *np = (struct nrs *)0;
 			return -1;
 		}
 		(void) setencap (ifp, "AX25");
+#ifdef KISS
 		ifp->ioctl = kiss_ioctl;
 		ifp->raw = kiss_raw;
+#endif
 		ifp->show = slip_status;
 		ifp->port = 0;	/* G1EMM */
 		if (ifp->hwaddr == NULLCHAR)

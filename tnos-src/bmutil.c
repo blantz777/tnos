@@ -34,7 +34,7 @@
 #include "color.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: bmutil.c,v 1.36 1997/02/01 16:56:31 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: bmutil.c,v 1.38 1997/05/31 14:42:31 root Exp root $";
 #endif
 
 #ifndef UNIX
@@ -55,7 +55,7 @@ static int is_area2 (const char *name);
 extern int mbx_data (struct mbx * m, struct list * cclist, char *extra, int returnreceipt);
 extern int dombroute (int argc, char *argv[], void *p);
 extern void updateCtl (const char *who, struct let * info);
-extern int makeBBSbid (char *bid, int bidlen, char *line, int ours);
+extern int makeBBSbid (char *bid, int bidlen, char *line);
 
 #ifdef SAMCALLB
 extern char *cb_lookname (char *);
@@ -801,6 +801,7 @@ int start, end;
 struct clparms {
 	int nostatus, nodelete;
 	long *hostsize;
+	long _hostsize;
 	char name[20];		/* Name of remote station */
 	char area[64];		/* name of current mail area */
 	FILE *mfile;		/* mail data file pointer */
@@ -945,7 +946,7 @@ long msgid;
 
 /* close the temp file while coping mail back to the mailbox */
 int
-closenotes (struct mbx *m)
+closenotes (struct mbx *m, int exiting)
 {
 int nostatus, nodelete = 0;
 struct clparms *cl;
@@ -992,7 +993,12 @@ struct clparms *cl;
 
 	cl->nodelete = nodelete;
 	cl->nostatus = nostatus;
-	cl->hostsize = &m->mysize;
+	if (!exiting)
+		cl->hostsize = &m->mysize;
+	else	{
+		cl->_hostsize = m->mysize;
+		cl->hostsize = &cl->_hostsize;
+	}
 	cl->isbbs = (m->sid & MBX_SID);
 	strcpy (cl->name, m->name);
 	strcpy (cl->area, m->area);
@@ -1381,7 +1387,7 @@ long msgid;
 						{
 							char bid[LINELEN];
 
-							(void) makeBBSbid (bid, sizeof (bid), (char *) buf, 1);
+							(void) makeBBSbid (bid, sizeof (bid), (char *) buf);
 							(void) strupr (bid);
 							tprintf ("%s%s\n", Hdrs[MSGID], bid);
 						}

@@ -55,14 +55,8 @@ extern void j_free (void *);
 extern void j_free (const void *);
 #endif
 #endif
-#ifndef _COMMANDS_H
-extern int doshell (int, char **, void *);
-#endif
 
 /* from unixxasy.c */
-#ifndef _COMMANDS_H
-extern int doasystat (int, char **, void *);
-#endif
 extern int doasyconfig (int, char **, void *);
 
 /* from sessmgr.c */
@@ -125,6 +119,7 @@ extern int write (int, const void *, unsigned);
 extern char *getcwd (char *, int);
 extern int pipe (int *);
 extern int execv (const char *, const char **);
+extern int execve (const char *, const char **, const char **);
 extern int rmdir (const char *);
 #endif
 #if 0
@@ -133,7 +128,9 @@ extern char *strdup (const char *);
 #endif
 extern char *mktemp (char *);
 struct timeval;
+#ifndef lint
 extern int select (int, fd_set *, fd_set *, fd_set *, struct timeval *);
+#endif
 
 #ifdef __cplusplus
 }

@@ -10,11 +10,6 @@
 #include "global.h"
 #endif
 
-#ifndef UNIX
-extern unsigned Ibufsize;	/* Size of interrupt buffers to allocate */
-extern int Nibufs;		/* Number of interrupt buffers to allocate */
-#endif
-
 /* Basic message buffer structure */
 struct mbuf {
 	struct mbuf *next;	/* Links mbufs belonging to single packets */
@@ -66,9 +61,6 @@ unsigned char *put16 (unsigned char *cp,int16 x);
 unsigned char *put32 (unsigned char *cp,uint32 x);
 
 #ifndef UNIX
-void iqclear (void);
-void iqstat (void);
-void refiq (void);
 void mbuf_crunch (struct mbuf **bpp);
 #endif
 

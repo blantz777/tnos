@@ -15,7 +15,9 @@
 
 struct nntpsv {
 	int		 s;
+#if 0
 	int		 ret;
+#endif
 	int		 debug;
 	int		 slave;
 	unsigned	 first;
@@ -24,7 +26,9 @@ struct nntpsv {
 	unsigned	 hold_i;
 
 	char		 buf[512];
+#if 0
 	char		 history[512];
+#endif
 	char		*newnews;
 	char		*path;
 	char		*fname;
@@ -84,14 +88,6 @@ struct g_list {
 	struct g_list	*next;
 };
 #define NULLG (struct g_list *)0
-
-
-struct search {
-	struct g_list	*not;
-	struct g_list	*all;
-	struct g_list	*group;
-};
-#define NULLSEARCH (struct search *)0
 
 
 struct Servers {

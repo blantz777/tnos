@@ -12,7 +12,7 @@
 #include "udp.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: udpcmd.c,v 1.14 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: udpcmd.c,v 1.15 1997/06/01 22:10:46 root Exp root $";
 #endif
 
 static int doudpstat (int argc,char *argv[],void *p);
@@ -45,7 +45,7 @@ int n;
 #else
 	return tprintf ("%4.4x%6u  %s\n",
 #endif
-		FP_SEG(udp), udp->rcvcnt, pinet (&udp->socket));
+		(unsigned long) udp, udp->rcvcnt, pinet (&udp->socket));
 }
 
 

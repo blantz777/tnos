@@ -33,11 +33,11 @@
 
 VERSION = 2
 RELEASE = 2
-LEVEL = 1
+LEVEL = 2
 
 # This defines whether this is a beta-test version or not. Make it blank
 # for release level compiles
-BETA = # -DBETA
+BETA = #-DBETA
 
 ifdef BETA
 # This is either 'a' for alpha, 'b' for beta, 'pl' for a interim patch
@@ -45,7 +45,7 @@ ifdef BETA
 SUBTYPE = b
 
 # This will be ignored for release level compiles
-SUBLEVEL = 4
+SUBLEVEL = 3
 endif
 
 VSTR = $(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)
@@ -321,18 +321,6 @@ NOSDIR = /nos
 NOSDIRSTR = /nos
 
 
-#
-# This defines the directory that lock files are expected. It MUST be set
-# to the correct value for your system! If you do NOT, you will get an error
-# saying that TNOS couldn't lock a device when trying to attach it.
-#
-# The following line is for Linux, though some systems may have a different
-# path. For BSD, override this in 'make.inc' as 'LOCKDIR = /var/spool/lock',
-# and for BSDI, use the value '/var/spool/uucp'.
-#
-LOCKDIR = /usr/spool/uucp
-
-
 
 #############################
 #                           #
@@ -430,7 +418,7 @@ realclean: clean
 	$(RM) $(NOS) $(NOS).bak
 
 
-depend dep: hardware.h config.h
+depend dep: hardware.h config.h catalog.h
 	echo --- Determining Dependencies
 	$(CC) -MM $(CDEPFLAGS) $(PATCHES) *.c >.depend 2>/dev/null
 
@@ -460,7 +448,7 @@ touch:
 
 tgz: 
 	-rm -f Tnos-$(VSTR)-src.tar.gz
-	echo --- Adding source files to TGZ file
+	echo --- Adding source files to TAR.GZ file
 	tar czf Tnos-$(VSTR)-src.tar.gz README *.[ch] premake* \
 		makefile.[adu]* config.[chi]* catalog.dat *.in \
 		*.tcl build-make.inc make.inc-* makeinc.dos kbraw.s
@@ -484,11 +472,11 @@ customkt:
 	
 
 patch:
-	if [ ! -f patchkit ] \
+	if [ ! -f patch.kit ] \
 	then \
-		touch patchkit \
+		touch patch.kit \
 	fi
-	-diff -C 2 -P -w -X patchkit old . >../Tnos-$(VSTR)-src-diff
+	-diff -C 2 -P -w -X patch.kit old . >../Tnos-$(VSTR)-src-diff
 
 patch.gz: patch
 	gzip ../Tnos-$(VSTR)-src-diff
@@ -580,45 +568,58 @@ releaseman:
 	echo --- Creating UNIX MAN archive
 	tar czf man.tgz man
 
-releaseall: release Version releasebase makecat releaseman releasedoc customkt tnos.exe
+releaseall: release zapVersion Version releasebase makecat releaseman releasedoc customkt tnos.exe
 
 installrelease: releaseall
 	echo --- Creating new release directory at ftp site
-	-mkdir $(FTPBASE)/release$(DVSTR)
-	rm -f $(FTPBASE)/current
-	cd $(FTPBASE); ln -s release$(DVSTR) current
+	-mkdir $(FTPBASE)/release$(VSTR)
+	cd $(FTPBASE); rm -f current; ln -s release$(VSTR) current
 	echo --- Installing source archives to ftp site
-	mv Tnos-$(VSTR)-src.tgz	$(FTPBASE)/current/unix/
+	mv Tnos-$(VSTR)-src.tar.gz $(FTPBASE)/current/unix/
 	mv Tnos-$(VSTR)-src.zip	$(FTPBASE)/current/dos/tnos$(DVSTR)s.zip
 	echo --- Installing base archives to ftp site
 	mv base.tgz $(FTPBASE)/current/unix/Tnos-$(VSTR).tar.gz
 	mv base.zip $(FTPBASE)/current/dos/tnos$(DVSTR)b.zip
 	echo --- Installing man archives to ftp site
-	mv base.tgz $(FTPBASE)/current/unix/Tnos-$(VSTR)-man.tar.gz
-	mv man.zip $(FTPBASE)/current/dos/tnos$(DVSTR)m.zip
+	mv man.tgz $(FTPBASE)/current/unix/Tnos-$(VSTR)-man.tar.gz
+	#mv man.zip $(FTPBASE)/current/dos/tnos$(DVSTR)m.zip
 	echo --- Installing doc archives to ftp site
 	mv doc.tgz $(FTPBASE)/current/unix/Tnos-$(VSTR)-doc.tar.gz
 	mv doc.zip $(FTPBASE)/current/dos/tnos$(DVSTR)d.zip
 	echo --- Installing DOS customkit archive to ftp site
 	mv customkt.zip $(FTPBASE)/current/dos/
+	echo --- Installing DOS executable to ftp site
+	cp -f msdos/tnos.exe $(FTPBASE)/current/dos/
+	chmod 444 $(FTPBASE)/current/dos/
+	echo --- Fixing permissions on ZIP and GZ files installed
+	chmod 444 $(FTPBASE)/current/dos/*.zip
+	chmod 444 $(FTPBASE)/current/unix/*.gz
 	echo --- Installing symlinks at ftp site
-	cd $(FTPBASE)/current/unix; ln -s ../../misc/cnvfwd; \
+	cd $(FTPBASE)/current/unix; \
+		rm -f faq TDP tnosfwd.txt tscript.doc cnvfwd; \
+		ln -s ../../misc/cnvfwd; \
 		ln -s ../../faq; ln -s ../../TDP; \
 		ln -s TDP/tnosfwd/tnosfwd.txt; \
 		ln -s TDP/tscript/tscript.txt tscript.doc
 	# remaining for unix: README, features.new and tn-read.me
-	cd $(FTPBASE)/current/dos; ln -s ../../misc/cnvfwd.exe; \
+	cd $(FTPBASE)/current/dos; \
+		rm -f faq TDP tnosfwd.txt tscript.doc cnvfwd.exe; \
+		ln -s ../../misc/cnvfwd.exe; \
 		ln -s ../../faq; ln -s ../../TDP; \
 		ln -s TDP/tnosfwd/tnosfwd.txt; \
 		ln -s TDP/tscript/tscript.txt tscript.doc
 	# remaining for dos: README, features.new and tn-read.me
-	echo --- Installing readme's and features.new at ftp site
+	echo "--- Installing readme's and features.new at ftp site"
 
-lint:
-	-flexelint +vm /etc/std.lnt nos linted >_lint.out1
+lintmisc:
 	-flexelint +vm /etc/std.lnt nos -e14 -e15 -e515 -e532 -e533 \
 		buildcat.c buildctl.c checkcat.c ctlcheck.c \
 		deldep.c mkvers.c cnvfwd.c >_lint.out
+
+linttnos:
+	-flexelint +vm /etc/std.lnt nos linted >_lint.out1
+
+lint: linttnos lintmisc
 
 
 #######################################
@@ -640,16 +641,6 @@ setsp.o: setsp.c
 unix.o: unix.c
 	echo --- Compiling: $<
 	$(CC) $(LTYPE) -DUNIX $(DEBUG) $(PATCHES) $(WARNINGS) $(ICURSES) $(VERS) -c unix.c -o unix.o
-
-
-#
-# unixasy.o is special cased to pass the LOCKDIR, and not have to send it to
-# all modules.
-#
-unixasy.o: unixasy.c
-	echo --- Compiling: $<
-	$(CC) -DLOCKDIR=\"$(LOCKDIR)\" $(CFLAGS) -c unixasy.c -o unixasy.o
-
 
 
 

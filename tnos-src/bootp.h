@@ -49,6 +49,7 @@ struct bootp {
 #define BOOTP_HOSTNAME		12
 #define BOOTP_END		0xff
 
+#if 0
 /*
  * "vendor" data permitted for Stanford boot clients.
  */
@@ -59,6 +60,7 @@ struct vend {
 };
 
 #define VM_STANFORD     "STAN"  /* v_magic for Stanford */
+#endif
 
 /* v_flags values */
 #define VF_PCBOOT       1       /* an IBMPC or Mac wants environment info */

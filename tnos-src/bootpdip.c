@@ -31,10 +31,9 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: bootpdip.c,v 1.14 1997/01/19 21:13:05 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: bootpdip.c,v 1.15 1997/06/28 16:46:13 root Exp root $";
 #endif
 
-/*lint -e740 */
 #define E_NOMEM 3101
 #define ERR_NOIPADDRESS	3103		/* No IP address available. */
 
@@ -1000,5 +999,4 @@ build_hex_string (char *fromstr, int  len, char *tostr)
 }
 #endif
 
-/*lint +e740 */
 #endif	/* BOOTPSERVER */

@@ -16,7 +16,7 @@
 #include "ftpserv.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: reqsvr.c,v 1.23 1996/12/23 22:44:37 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: reqsvr.c,v 1.24 1997/05/24 12:54:48 root Exp root $";
 #endif
 
 extern int mailuser (FILE *data,const char *from,const char *to,const char *origto);
@@ -28,7 +28,7 @@ extern short SecureTelnet;
 #ifdef RMAIL
 static void rmailit (FILE *fp,char *from, char *to, char *subject,long startat);
 #endif
-#if defined(REQSVR) || defined(RMAIL) || defined(DELEGATE)
+#if defined(REQSVR) || defined(RMAIL) || defined(MAILFILTER)
 static int handleError (FILE *fp,char *from, char *str);
 #endif
 #if defined(REQSVR) || defined(RMAIL) || defined(DELEGATE) || defined(MAILFILTER)
@@ -250,7 +250,11 @@ int fieldtype;
 	}
 	kwait (NULL);
 }
+#endif
 
+
+
+#if defined(REQSVR) || defined(RMAIL) || defined(MAILFILTER)
 
 static int
 handleError (fp, from, str)

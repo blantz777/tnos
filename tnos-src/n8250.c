@@ -23,7 +23,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: n8250.c,v 1.5 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: n8250.c,v 1.6 1997/05/24 22:13:02 root Exp root $";
 #endif
 
 #if 0 	/* was def TIPMAIL */
@@ -32,6 +32,7 @@ extern struct cmds Cmds[];
 #endif
 
 
+static int get_rlsd_asy (int dev, int new_rlsd);
 static void asyrxint (struct asy *asyp, unsigned base);
 static void asytxint (struct asy *asyp, unsigned base);
 static void asymsint (struct asy *asyp);
@@ -45,7 +46,7 @@ static unsigned char fifo_setup;
 static unsigned long ierints = 0;
 #endif
 
-void asyint (int dev);
+static void asyint (int dev);
 extern int arddec (volatile int *p);
 
 
@@ -368,6 +369,7 @@ uint base = ap->addr;
 
 
 
+#if 0
 /* Open an asynch port for direct I/O, temporarily suspending any
  * packet-mode operations. Returns device number for asy_write and get_asy
  */
@@ -415,11 +417,11 @@ struct iface *ifp;
 	resume (ifp->txproc);
 	return 0;
 }
-
+#endif
 
 
 /* Send a buffer on the serial transmitter and wait for completion */
-int
+static int
 asy_write (int dev, const void *buf, unsigned short cnt)
 {
 struct dma *dp;
@@ -518,7 +520,7 @@ uint8 c;
 
 
 /* Interrupt handler for 8250 asynch chip (called from asyvec.asm) */
-void
+static void
 asyint (int dev)
 {
 #ifdef DEBUGASY
@@ -742,7 +744,7 @@ END_OF_FUNCTION(asyint)
 
 
 /* Wait for a signal that the RLSD modem status has changed */
-int
+static int
 get_rlsd_asy (dev, new_rlsd)
 int dev;
 int new_rlsd;

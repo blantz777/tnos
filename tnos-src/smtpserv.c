@@ -32,7 +32,7 @@ void mail2news (FILE *fp, const char *from, const char *to, const char *area);
 #include "stats.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: smtpserv.c,v 1.37 1997/02/01 16:56:31 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: smtpserv.c,v 1.40 1997/06/13 13:20:42 root Exp root $";
 #endif
 
 const char *Days[7] = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
@@ -89,7 +89,7 @@ extern int proxy (FILE * fp, const char *from);
 extern FILE *subdir_fopen (char *name, const char *mode);
 extern char *nntp_name_expansion (char *name);
 void updateCtl (const char *who, struct let * info);
-int makeBBSbid (char *bid, int bidlen, char *line, int ours);
+int makeBBSbid (char *bid, int bidlen, char *line);
 void updateFwd (char *who, char *area, long bid, long size);
 static int isanIPhost (char *str);
 static struct list *expandgroup (struct list ** head, const char *user, const char *orig);
@@ -181,6 +181,7 @@ extern int MbWpages;
 extern int Smtpbidcheck;
 #endif
 
+extern int Sholdscanall;
 extern char *BIDsuffix;
 extern int ExpireActive;
 extern char *ExpireArea;
@@ -202,12 +203,40 @@ static int dosfnchr (int ch);
 
 
 
+static int16 calc_crc (char *buf);
+
+
+
+#define FCS_START       0xffff  /* Starting bit string for FCS calculation */
+#define FCS(fcs, c)     (((fcs) >> 8) ^ fcstab[((fcs) ^ (c)) & 0x00ff])
+extern int16 fcstab[];
+
+/* Compute CCITT CRC-16 over a buffer */
+static int16
+calc_crc (char *buf)
+{
+int16 crc;
+int16 len;
+
+	/* 16 bit CRC-CCITT stuff. Extracted from Bill Simpson's PPP */
+	crc = FCS_START;
+	len = (int16) strlen (buf);
+
+	while (len--)
+		crc = FCS(crc, *buf++);
+
+	crc ^= 0xffff;
+	return crc;
+}
+
+
+
 /* Start up SMTP receiver service */
 int
 smtp1 (int argc, char *argv[], void *p OPTIONAL)
 {
 	return (installserver (argc, argv, &Ssmtp, "SMTP listener", IPPORT_SMTP,
-	       "SMTP server", smtpserv, 2048, NULL));
+	       INADDR_ANY, "SMTP server", smtpserv, 2048, NULL));
 }
 
 
@@ -382,7 +411,7 @@ loop:
 			else if ((mp->data = tmpfile ()) == NULLFILE)
 				usprintf (mp->s, Ioerr);
 			else {
-				(void) getmsgtxt (mp, talkingtoself);
+				(void) getmsgtxt (mp, talkingtoself + Sholdscanall);
 #ifdef STATS_MSG
 				STATS_addmsg (0, 1);
 				if (talkingtoself)
@@ -460,60 +489,30 @@ quit:
 
 
 int
-makeBBSbid (char *bid, int bidlen, char *line, int ours)
+makeBBSbid (char *bid, int bidlen, char *line)
 {
-char *cp;
+char *cp, *cptr;
 int retval = 0;
+int16 crc;
 
 	*bid = 0;
-	if ((cp = getname (line)) == NULLCHAR)
+	if ((cptr = getname (line)) == NULLCHAR)
 		return retval;
-	if (!strnicmp (cp, "Pine", 4)) {
-		char *cp2, *cp3;
 
-		/* Pine generates Message IDs in the form of:
-		   <Pine.3.89.9412150102.XXXXX-0100000@lantz.com> */
-		cp3 = strrchr (cp, '-');
-		if (cp3)
-			*cp3++ = 0;	/* now is Pine.3.89.9412150102.XXXXX */
-		cp2 = strrchr (cp, '.');
-		if (cp2)
-			*cp2++ = 0;	/* points to 'XXXXX' */
-		cp3 = strrchr (cp, '.');
-		if (cp3)
-			strncpy (bid, ++cp3, 6);	/* copy '941215' */
-		else
-			bid[0] = 0;
-		strcpy (&bid[6], "_");	/* add '_' */
-		if (cp2)
-			strcat (bid, cp2);	/* add 'XXXXX' */
-	} else if (!strnicmp (cp, "Chameleon", 9)) {
-		char *cp2;
-
-		/* Chameleon generates Message IDs in the form of:
-		   <Chameleon.xxxx950402113148.ringate@ppp1.lantz.com>
-		   where 'xxxx' is some option Chameleon version info */
-		cp2 = strchr (cp, '@');
-		if (cp2)
-			*cp2 = 0;	/* now is Chameleon.xxxx950402113148.ringate */
-		cp2 = strrchr (cp, '.');
-		if (cp2)
-			*cp2 = 0;	/* now is Chameleon.xxxx950402113148 */
-		cp = strrchr (cp, '.');	/* now 950402113148 */
-		if (cp)
-			strcpy (bid, ++cp);
-	} else
-		strncpy (bid, cp, (unsigned int) bidlen);
+	strncpy (bid, cptr, (unsigned int) bidlen);
 	bid[bidlen] = '\0';
 	cp = strchr (bid, '@');
 	/* A trailing ".bbs" indicates that the Message-ID was generated
 	 * from a BBS style message, and not a RFC-822 message.
 	 */
-	if (cp != NULLCHAR && stricmp (&bid[strlen (bid) - 4], ".bbs") == 0) {
-		*cp = '\0';	/*retain the bid given by user*/
-		retval = 1;
-	} else if (cp) {
-		if (ours) {
+	if (cp != NULLCHAR)	{
+		if (stricmp (&bid[strlen (bid) - 4], ".bbs") == 0) {
+			*cp = '\0';	/*retain the bid given by user*/
+			retval = 1;
+		} else if (stricmp (&cp[1], "hamradio") == 0) {
+			*cp = '\0';	/* retain the uknos bid given by user */
+			retval = 1;	/* Indicate we found a 'real' bid */
+		} else {
 			/*This is a message with no bid, MSGID is <msg#@hostname>
 			 *make this BID style 'msg#_host'
 			 *ie. replace @ with _ and
@@ -522,6 +521,14 @@ int retval = 0;
 			*cp = '_';
 			if ((cp = strchr (cp, '.')) != NULLCHAR)
 				*cp = '\0';
+
+			if (strlen (bid) > 12)	{
+				/* need to recalc a better bid than this... */
+				crc = calc_crc (cptr);
+				sprintf (bid, "%u%s", crc, Hostname);
+				if ((cp = strchr (bid, '.')) != NULLCHAR)
+					*cp = '\0';
+			}
 			retval = 1;
 		}
 	}
@@ -659,10 +666,10 @@ int firstfrom = 0;
 			/* so we ignore any "Message ID:" in the text body,
 			   which occurs when we are inserting a message */
 			foundbid = 1;
-			if (makeBBSbid (bid, sizeof (bid), p, 0)) {
+			if (makeBBSbid (bid, sizeof (bid), p)) {
 				/* now check it */
 				if (Smtpbidcheck)
-					mp->dupbid = msgidcheck (bid);
+					mp->dupbid = (msgidcheck (bid) == 1);
 				else
 					mp->dupbid = 0;
 				mp->bid = strdup (bid);
@@ -784,13 +791,17 @@ time_t now;
 	kwait (NULL);
 	sprintf (mailbox, "%s/%s.fwd", Mailspool, who);
 	(void) strlwr (mailbox);
+#ifdef MBFWD
 	fwdlockit (who);
+#endif
 	(void) time (&now);
 	if ((fp = fopen (mailbox, APPEND_TEXT)) != NULLFILE) {
 		fprintf (fp, " %s %-ld %-ld %-ld\n", area, bid, now, size);
 		fclose (fp);
 	}
+#ifdef MBFWD
 	fwdunlockit (who);
+#endif
 }
 
 
@@ -1133,7 +1144,11 @@ char rejto[256];
 
 						if (theindex) {
 							nerf = get_msgid (1);
-							fprintf (fp, (BIDuknos) ? "%s<%ld_%s@hamradio>" : "%s<%ld@%s>", Hdrs[MSGID], nerf,
+							fprintf (fp,
+#ifdef MBFWD
+								 (BIDuknos) ? "%s<%ld_%s@hamradio>" :
+#endif
+								 "%s<%ld@%s>", Hdrs[MSGID], nerf,
 #ifdef MBFWD
 								 (BIDsuffix) ? BIDsuffix :
 #endif
@@ -2117,9 +2132,13 @@ int cnt;
 		return -1;
 	(void) time (&t);
 	fprintf (tfile, "%s%s", Hdrs[DATE], ptime (&t));
-	fprintf (tfile, (BIDuknos) ? "%s<%ld_%s@hamradio>\n" : "%s<%ld@%s>\n", Hdrs[MSGID], get_msgid (1),
+	fprintf (tfile,
 #ifdef MBFWD
-		 (BIDsuffix) ? BIDsuffix :
+		(BIDuknos) ? "%s<%ld_%s@hamradio>\n" :
+#endif
+		"%s<%ld@%s>\n", Hdrs[MSGID], get_msgid (1),
+#ifdef MBFWD
+		(BIDsuffix) ? BIDsuffix :
 #endif
 		 Hostname);
 	fprintf (tfile, DAEMONSTR, Hdrs[FROM], Hostname);

@@ -51,7 +51,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pbbscmd.c,v 1.23 1997/02/03 06:27:25 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: pbbscmd.c,v 1.25 1997/06/01 22:10:46 root Exp root $";
 #endif
 
 #ifdef MAILBOX
@@ -99,6 +99,10 @@ int MBnoReturnReceipt = 0;
 int enforceBhosts = 0;
 int MBackfilter = 0;
 
+#ifdef EXPIRY
+#define HALFYEAR 182		/* used for expiring personal areas */
+int PruneAge = HALFYEAR;
+#endif
 char Mbpasswd[MAXPWDLEN + 1] = "";
 struct no_js *Exclude = (struct no_js *) NULL;
 
@@ -116,6 +120,10 @@ int Mbfullsvc = 1;
 
 #ifdef DELEGATE
 int Mbdelegate = 1;
+#endif
+
+#ifdef AX25
+int Mbaxpasswd = 0;
 #endif
 
 extern int MbSent;
@@ -204,6 +212,7 @@ int dombmailstats (int argc, char *argv[], void *p);
 static int dombtmsg (int argc, char *argv[], void *p);
 #ifdef EXPIRY
 static int dombprune (int argc, char *argv[], void *p);
+static int dombpruneage (int argc, char *argv[], void *p);
 static void mbpruning (int a, void *v1, void *v2);
 extern void expire (char *, int);
 #endif
@@ -219,6 +228,8 @@ static int dombmaxusers (int argc, char *argv[], void *p);
 static int dombprompt (int argc, char *argv[], void *p);
 static int dombcmd (int argc, char *argv[], void *p);
 static int dombnosubjbell (int argc, char *argv[], void *p);
+static int doaxpasswd (int argc, char *argv[], void *p);
+
 
 #ifdef STRICT_CALL
 static int dombstrict (int argc, char *argv[], void *p);
@@ -321,6 +332,10 @@ static int dombreject (int argc, char *argv[], void *p);
 #define norreceipt_str	__STR(55)
 #define mbmore_str	__STR(56)
 #define ackfilter_str	__STR(57)
+#ifdef EXPIRY
+#define pruneage_str	__STR(58)
+#endif
+#define axpasswd_str	__STR(59)
 
 
 #else /* CATALOG */
@@ -386,6 +401,8 @@ static const char maildomain_str[] = "Force user@host to use DNS hostname rather
 static const char norreceipt_str[] = "Disable responses to Return Receipt requests";
 static const char mbmore_str[] = "New users get this value for 'more after' lines";
 static const char ackfilter_str[] = "Filter out all '/ack' lines in email messages";
+static const char pruneage_str[] = "Number of days to save messages when pruning";
+static const char axpasswd_str[] = "Require all non-anonyous, non-PBBS AX.25 users to provide password";
 #endif /* CATALOG */
 
 
@@ -431,6 +448,7 @@ static struct cmds Mbtab[] =
 	{ "ackfilter",	dombackfilter,	0,	0,	NULLCHAR },
 	{ "alias",	dombalias,	0,	0,	NULLCHAR },
 	{ "attend",	doattend,	0,	0,	NULLCHAR },
+	{ "ax25passwd",	doaxpasswd,	0,	0,	NULLCHAR },
 	{ "bbsdumperr",	dobbsdumperr,	0,	0,	NULLCHAR },
 #if defined(MAILCMDS) && defined(AX25)
 	{ "bbsonly",	dombbonly,	0,	0,	NULLCHAR },
@@ -495,6 +513,7 @@ static struct cmds Mbtab[] =
 	{ "prompt",	dombprompt,	0,	0,	NULLCHAR },
 #ifdef EXPIRY
 	{ "prune",	dombprune,	0,	0,	NULLCHAR },
+	{ "pruneage",	dombpruneage,	0,	0,	NULLCHAR },
 #endif
 #ifdef REJECT
 	{ "reject",	dombreject,	0,	0,	NULLCHAR },
@@ -866,6 +885,14 @@ dombfullsvc (int argc, char *argv[], void *p OPTIONAL)
 	return setbool (&Mbfullsvc, fullsvc_str, argc, argv);
 }
 #endif
+
+
+
+static int
+doaxpasswd (int argc, char *argv[], void *p OPTIONAL)
+{
+	return setbool (&Mbaxpasswd, axpasswd_str, argc, argv);
+}
 
 
 
@@ -2484,6 +2511,13 @@ dombprune (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 	if (newproc ("Pruning", 2048, mbpruning, 0, NULL, NULL, 0) == NULLPROC)
 		log (-1, "Couldn't start Pruning process");
 	return 0;
+}
+
+
+int
+dombpruneage (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
+{
+	return setint (&PruneAge, pruneage_str, argc, argv);
 }
 
 

@@ -6,7 +6,7 @@
  * not much.
  */
 
-/*lint -save -e10 -e19 -e36 -e18 -e652 */
+/*lint -save -e10 -e19 -e36 -e18 -e652 -e659 */
 #include <ncurses.h>
 #undef FALSE
 #undef TRUE
@@ -17,7 +17,7 @@
 #undef tputs
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: rawcons.c,v 1.15 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: rawcons.c,v 1.16 1997/05/24 13:08:14 root Exp root $";
 #endif
 
 #ifdef SM_RAW
@@ -291,6 +291,26 @@ raw_norm(const struct sessmgr_sw *sm, void *dp)
 }
 
 static void
+raw_bground (const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL, int c OPTIONAL)
+{
+}
+
+static void
+raw_fground (const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL, int c OPTIONAL)
+{
+}
+
+static void
+raw_txtattr (const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL, int c OPTIONAL)
+{
+}
+
+static void
+raw_refresh (const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL)
+{
+}
+
+static void
 raw_cursor(const struct sessmgr_sw *sm, void *dp, int c)
 {
     switch (c)
@@ -403,6 +423,10 @@ struct sessmgr_sw raw_sessmgr =
     raw_gotoxy,
     raw_high,
     raw_norm,
+    raw_bground,
+    raw_fground,
+    raw_txtattr,
+    raw_refresh,
     raw_cursor,
     raw_kbread,
     raw_destroy,

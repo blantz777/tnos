@@ -46,7 +46,7 @@ static int poplzw = TRUE;	/* no way yet to reset this */
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pop3serv.c,v 1.21 1997/01/19 21:13:05 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: pop3serv.c,v 1.22 1997/05/24 12:55:33 root Exp root $";
 #endif
 
 
@@ -149,7 +149,7 @@ int
 pop3start (int argc, char **argv, void *p OPTIONAL)
 {
 	return (installserver (argc, argv, &Spop, "POP3 listener", IPPORT_POP3,
-		"POP3 server", popserv, 2048, NULL));
+		INADDR_ANY, "POP3 server", popserv, 2048, NULL));
 }
 
 

@@ -31,7 +31,7 @@
 #include "devparam.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: tipmail.c,v 1.21 1997/01/19 21:13:05 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: tipmail.c,v 1.22 1997/05/24 12:58:24 root Exp root $";
 #endif
 
 #if defined(TIPMAIL) && defined(ALLSERV)
@@ -430,7 +430,7 @@ int
 telnet1 (int argc, char *argv[], void *p OPTIONAL)
 {
 	return (installserver (argc, argv, &Stelnet, "Telnet listener", IPPORT_TELNET,
-			   "pbbs", pbbs_incom, 2048, (void *) TELNET_LINK));
+		INADDR_ANY, "pbbs", pbbs_incom, 2048, (void *) TELNET_LINK));
 }
 
 /* Stop telnet server */

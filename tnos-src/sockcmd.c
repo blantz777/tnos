@@ -12,7 +12,7 @@
 #include "lzw.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: sockcmd.c,v 1.15 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: sockcmd.c,v 1.16 1997/06/01 22:10:46 root Exp root $";
 #endif
 
 /* Socket status display command */
@@ -41,8 +41,8 @@ char const *cp;
 				cp = "";
 
 			tprintf ("%3d %-8s%-8.8lx %-22s%-8.8lx %-10s\n",
-				s, Socktypes[(int)up->type], FP_SEG(up->cb.p),
-				cp, FP_SEG(up->owner), up->owner->name);
+				s, Socktypes[(int)up->type], (uint32) up->cb.p,
+				cp, (uint32) up->owner, up->owner->name);
 		}
 		return 0;
 	}
@@ -57,7 +57,7 @@ char const *cp;
 		return 0;
 	}
 	tprintf ("%s %8.8lx %s", 
-		Socktypes[(int)up->type], FP_SEG(up->cb.p),
+		Socktypes[(int)up->type], (uint32) up->cb.p,
 		(up->flag == SOCK_ASCII) ? "ascii" : "binary");
 	if (up->eol[0] != '\0')	{
 		tputs (" eol seq:");

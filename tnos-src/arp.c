@@ -36,7 +36,7 @@
 #include "pktdrvr.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: arp.c,v 1.13 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: arp.c,v 1.14 1997/05/24 12:34:33 root Exp root $";
 #endif
 
 extern int Maxarpq;
@@ -49,7 +49,7 @@ extern char ArpDupcall[AXALEN];
 
 /* Hash table headers */
 struct arp_tab *Arp_tab[HASHMOD];
-struct arp_stat Arp_stat;
+struct arp_stat Arp_stat = {0, 0, 0, 0, 0, 0, 0};
 
 
 /* Resolve an IP address to a hardware address; if not found,

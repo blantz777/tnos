@@ -2,7 +2,6 @@
 #define GPSMAXLEN 70
 
 typedef struct gpstype	{
-	const char	*name;
 	int		len;
 	unsigned char	*data;
 } gpstype;

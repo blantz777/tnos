@@ -18,8 +18,6 @@
 #define ATCMD_VAL		0x40
 #define AUTOROUTE_OFF		9
 #define AUTOROUTE_VAL		0x08
-#define AX25PASSWORD_OFF	6
-#define AX25PASSWORD_VAL	0x80
 #define AXBCSTR_OFF		10
 #define AXBCSTR_VAL		0x20
 #define AXIP_OFF		10
@@ -130,6 +128,8 @@
 #define MBFWD_VAL		0x40
 #define MBXTDISC_OFF		4
 #define MBXTDISC_VAL		0x02
+#define MESSAGESERVER_OFF	13
+#define MESSAGESERVER_VAL	0x20
 #define MONITOR_OFF		17
 #define MONITOR_VAL		0x10
 #define NETROM_OFF		10
@@ -252,6 +252,8 @@
 #define TRACE_VAL		0x01
 #define TRANSLATE_OFF		8
 #define TRANSLATE_VAL		0x20
+#define TSCRIPTSERVER_OFF	11
+#define TSCRIPTSERVER_VAL	0x01
 #define TTYCALL_OFF		10
 #define TTYCALL_VAL		0x40
 #define TUTOR_OFF		0
@@ -277,11 +279,9 @@
 #define XSERVER_OFF		0
 #define XSERVER_VAL		0x04
 
-/* The following are unused - use these next */
-#define UNUSED1_OFF		11	/* was STKTRACE */
-#define UNUSED1_VAL		0x01
-#define UNUSED2_OFF		13	/* was UMB */
-#define UNUSED2_VAL		0x20
+
+#define UNUSED_OFF		6
+#define UNUSED_VAL		0x80
 
 #define MAPLENGTH 18
 

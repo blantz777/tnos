@@ -3,7 +3,7 @@
 #define _COMMANDS_H
 
 #include "cmdparse.h"
-#ifdef MSDOS
+#if defined(MSDOS) && !defined(__dj_include_time_h_)
 #include <time.h>
 #endif
 
@@ -43,7 +43,7 @@ int isarea (const char *name);
 
 /* In bid_wp.c */
 #ifdef WPAGES
-extern int dooldwpages (int argc, char *argv[], void *p);
+int dooldwpages (int argc, char *argv[], void *p);
 #endif
 
 /* In bootp.c */
@@ -56,6 +56,7 @@ int bootpdcmd (int argc,char *argv[],void *p);
 int dobrowser (int argc,char *argv[],void *p);
 int dobrowsercheck (int argc,char *argv[],void *p);
 int dobrowseremail (int argc,char *argv[],void *p);
+char *obtain_statline_marquee (void);
 
 #ifdef CALLSERVER
 /* In buckbook.c  */
@@ -96,7 +97,7 @@ int dodir (int argc,char *argv[],void *p);
 int domkd (int argc,char *argv[],void *p);
 int dormd (int argc,char *argv[],void *p);
 #ifdef MSDOS
-extern int dodrive (int argc, char *argv[], void *p);
+int dodrive (int argc, char *argv[], void *p);
 #endif
 
 /* In domain.c */
@@ -128,7 +129,7 @@ void RenewWPages (void);
 
 /* In export.c */
 #ifdef BBSEXPORT
-extern int doexport (int argc, char *argv[], void *p);
+int doexport (int argc, char *argv[], void *p);
 #endif
 
 /* In fifo.c */
@@ -166,7 +167,7 @@ int md5hash (FILE *fp,char hash[],int ascii);
 
 /* In fwdcmd.c */
 #ifdef MBFWD
-extern int doforward (int argc, char *argv[], void *p);
+int doforward (int argc, char *argv[], void *p);
 #endif
 
 /* In getline.c */
@@ -206,7 +207,7 @@ void removetrace (void);
 
 /* In import.c */
 #ifdef BBSIMPORT
-extern int doimport (int argc, char *argv[], void *p);
+int doimport (int argc, char *argv[], void *p);
 #endif
 
 /* In ipcmd.c */
@@ -287,16 +288,24 @@ FILE *fopennew (const char *fname, const char *mode);
 FILE *fopentmp (const char *fname, const char *mode);
 int merge (const char *fname);
 
+/* In message.c */
+#ifdef MESSAGESERVER
+int message1 (int argc, char **argv, void *p);
+int message0 (int argc, char **argv, void *p);
+#endif
+
 /* In misc.c */
 int readhex (char *out,char *in,int size);
+void kmutex_lock (int *key);
+void kmutex_unlock (int *key);
 
 /* In nntpcli.c */
 int donntp (int argc,char *argv[],void *p);
 
 /* In nntpserv.c */
 #ifdef	NNTPS
-extern int nntp0 (int argc, char *argv[], void *p);
-extern int nntp1 (int argc, char *argv[], void *p);
+int nntp0 (int argc, char *argv[], void *p);
+int nntp1 (int argc, char *argv[], void *p);
 #endif
 
 /* In nrcmd.c */
@@ -315,7 +324,6 @@ int doisat (int argc,char *argv[],void *p);
 #if defined(ALLCMD) && !defined(UNIX)
 int dobmail (int argc,char *argv[],void *p);
 #endif
-int dowatchdog (int argc,char *argv[],void *p);
 #endif
 
 #ifdef PC100
@@ -336,13 +344,13 @@ int dopistat (int argc,char *argv[],void *p);
 
 #ifdef UNIX
 /* In pipe.c */
-extern int dopipe (int argc, char *argv[], void *p);
+int dopipe (int argc, char *argv[], void *p);
 #endif
 
+#ifdef POP
 /* In popcli.c */
 int dopop (int argc,char *argv[],void *p);
 
-#ifdef POP
 /* In popserv.c */
 int pop1 (int argc,char *argv[],void *p);
 int pop0 (int argc,char *argv[],void *p);
@@ -432,7 +440,7 @@ int doifndef (int argc,char *argv[],void *p);
 int searchfile (register char *searchfor,const char *fname,register char *buf,int entrysize, int *passes, int searchlen);
 
 /* In security.c */
-extern int dosecurity (int argc, char *argv[], void *p);
+int dosecurity (int argc, char *argv[], void *p);
 
 /* In session.c */
 int dosession (int argc,char *argv[],void *p);
@@ -447,7 +455,7 @@ void sesflush(void);
 /* In smisc.c */
 int deleteserver (int *mysocket);
 int installserver (int argc,char *argv[],int *mysocket,const char *listener,
-	int defport, const char *procname,
+	int defport, uint32 defaddress, const char *procname,
 	void (*proc) (int,void *,void *),
 	unsigned int size, void *parm);
 int dis1 (int argc,char *argv[],void *p);
@@ -462,11 +470,11 @@ int rem1 (int argc,char *argv[],void *p);
 int rem0 (int argc,char *argv[],void *p);
 int quote1 (int argc,char *argv[],void *p);
 int quote0 (int argc,char *argv[],void *p);
-extern int doquote (int argc, char *argv[], void *p);
+int doquote (int argc, char *argv[], void *p);
 
 #ifdef UNIX
 /* In sessmgr.c */
-extern int dosessmgr (int, char **, void *);
+int dosessmgr (int, char **, void *);
 #endif
 
 #ifdef SOUNDS
@@ -487,9 +495,9 @@ int info0 (int argc, char *argv[], void *p);
 int info1 (int argc, char *argv[], void *p);
 int news0 (int argc, char *argv[], void *p);
 int news1 (int argc, char *argv[], void *p);
-extern int dotutor (int argc, char *argv[], void *p);
-extern int doinfo (int argc, char *argv[], void *p);
-extern int donews (int argc, char *argv[], void *p);
+int dotutor (int argc, char *argv[], void *p);
+int doinfo (int argc, char *argv[], void *p);
+int donews (int argc, char *argv[], void *p);
 #endif
 
 #ifdef TRACESERVER
@@ -515,17 +523,20 @@ int doresetsocket (int argc,char *argv[],void *p);
 void screensaver (void);
 void sskick (void);
 int ssenabled (void);
-extern int dossaver (int argc, char *argv[], void *p);
+int dossaver (int argc, char *argv[], void *p);
 #endif
 
 /* In statline.c */
-extern int dostatline (int argc, char *argv[], void *p);
-extern int dostatmode (int argc, char *argv[], void *p);
-extern void screendaemon (int i, void *v1, void *v2);
+int dostatline (int argc, char *argv[], void *p);
+int dostatmode (int argc, char *argv[], void *p);
+void screendaemon (int i, void *v1, void *v2);
+void marquee_display (char *str, int *position);
+int statnews0 (int argc, char *argv[], void *p);
+int statnews1 (int argc, char *argv[], void *p);
 
 /* In stats.c */
 #ifdef STATS
-extern void statsdaemon (int i, void *v1, void *v2);
+void statsdaemon (int i, void *v1, void *v2);
 int dostats (int argc,char *argv[],void *p);
 int doSTATsave (int argc,char *argv[],void *p);
 #ifdef STATS_USE
@@ -598,6 +609,12 @@ int tip0 (int argc, char const *argv[], void *p);
 int dotrace (int argc,char *argv[],void *p);
 int dostrace (int argc,char *argv[],void *p);
 
+/* In ts_serv.c */
+#ifdef TSCRIPTSERVER
+int tscript1 (int argc, char **argv, void *p);
+int tscript0 (int argc, char **argv, void *p);
+#endif
+
 /* In ttylink.c */
 int ttylstart (int argc,char *argv[],void *p);
 int ttyl0 (int argc,char *argv[],void *p);
@@ -615,7 +632,7 @@ void trimright (char *ptr);
 void trimrightCR (char *ptr);
 
 #ifdef TUTOR
-extern int doscript (int argc, char *argv[], void *p);
+int doscript (int argc, char *argv[], void *p);
 #endif
 
 /* In udpcmd.c */
@@ -626,7 +643,8 @@ int doudp (int argc,char *argv[],void *p);
 int doshell (int argc,char *argv[],void *p);
 
 /* In unixasy.c */
-int Unixlockfile (char const *name, int dev, char const *_basename);
+int Unixlockfile (char const *name, int dev, char const *_basename, int silent);
+void findUnixLockdir (char *where);
 #endif
 
 /* In version.c */

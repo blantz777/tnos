@@ -54,6 +54,8 @@ struct browser	{
 	char	*host;			/* hostname of this URL */
 	char	*redirect;		/* redirected URL */
 	char	*auth;			/* auth header - if needed */
+	char	*marquee;		/* marquee tag string - if one found */
+	int	marquee_position;	/* position within marquee string */
 	int	status;			/* status of URL request */
 	int	consume;		/* non-supported tag - discard data within */
 	int	port;			/* port used for this URL */
@@ -81,7 +83,7 @@ struct browser	{
 	struct form
 		*form;			/* the active form information */
 };
-
+#define NULLBROWSER ((struct browser *)0)
 
 
 struct options	{

@@ -60,7 +60,7 @@
 #include "reject.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: mailbox.c,v 1.47 1997/02/03 06:27:25 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: mailbox.c,v 1.53 1997/06/28 16:46:13 root Exp root $";
 #endif
 
 #ifdef MAILBOX
@@ -80,6 +80,7 @@ extern int32 Mbax25perms;
 extern int32 MbAmprPerms;
 extern int32 MbNonAmprPerms;
 extern uint32 NonSecureAmpr;
+extern int BIDuknos;
 extern int MOTDalways;
 extern int Mbconverse;
 extern int MbLogging;
@@ -93,7 +94,6 @@ extern char *Callserver;
 extern struct timer Smtpcli_t;
 extern int MBnoSubjBell;
 extern AarrayPtr Mbcustom;
-extern int BIDuknos;
 extern char *MMotd;
 extern char *MExit;
 extern char *Mtmsg;
@@ -104,6 +104,7 @@ extern int Usenrid;
 extern int MBSecure;
 extern int Mbsendquery;
 extern int Usehold, Usescan, Usearea, Usemore;
+extern int Mbaxpasswd;
 
 #ifdef MBXTDISC
 extern int32 Mbtdiscinit;
@@ -564,9 +565,7 @@ int founddigit = 0;
 int count = 0;
 #ifdef AX25
 int32 flags = 0;
-#ifdef AX25PASSWORD
 int ax_25 = 0;
-#endif
 struct usock *up;
 #endif
 
@@ -590,9 +589,7 @@ struct usock *up;
 				if ((flags = up->cb.ax25->iface->flags) & NO_AX25)
 					return -1;
 			}
-#ifdef AX25PASSWORD
 			ax_25 = 1;
-#endif
 			/* note fallthrough */
 		case AF_NETROM:
 			/* NETROM and AX25 socket address structures are "compatible" */
@@ -627,10 +624,8 @@ struct usock *up;
 			if ((strlen (m->name) > 8) && (m->privs & WAS_ANONY))
 				return -1;
 #endif
-#ifdef AX25PASSWORD
 			/* KF5MG - non-bbses get LOGIN: PASSWORD: prompts. */
-			if (m->privs & (IS_BBS + WAS_ANONY) || !ax_25)
-#endif
+			if (m->privs & (IS_BBS + WAS_ANONY) || !ax_25 || !Mbaxpasswd)
 				return 0;	/*lint !e539 */
 #endif
 		case AF_LOCAL:
@@ -685,7 +680,7 @@ struct usock *up;
 					strcpy (m->name, m->line);
 				else	/* Too long! */
 					continue;
-#ifdef AX25PASSWORD
+
 				/* KF5MG - send a password: prompt to ax.25 users */
 				if (ax_25) {
 					anony = 0;
@@ -694,7 +689,6 @@ struct usock *up;
 					if (mbxrecvline (m) == -1)
 						return -1;
 				} else {
-#endif
 					tprintf (pwordprompt, IAC, WILL, TN_ECHO);	/*lint !e539 */
 					usflush (m->user);
 					(void) sockmode (m->user, SOCK_BINARY);
@@ -704,9 +698,8 @@ struct usock *up;
 					(void) sockmode (m->user, oldmode);
 					tputc ('\n');
 					usflush (m->user);
-#ifdef AX25PASSWORD
 				}
-#endif
+
 				/* This is needed if the password was send before the
 				 * telnet no-echo options were receied. We neeed to
 				 * flush the eold sequence from the input buffers, sigh
@@ -732,10 +725,9 @@ struct usock *up;
 					} else
 						log (m->user, loguserstr, m->name);
 #ifdef TIPMAIL
-					if (m->type == TIP) {
-						if ((m->privs & WAS_ANONY) && Mbtipperms)
-							m->privs = Mbtipperms;
-					} else
+					if (m->type == TIP && (m->privs & WAS_ANONY) && Mbtipperms)
+						m->privs = Mbtipperms;
+					else
 #endif
 					if (m->privs & WAS_ANONY) {
 						struct sockaddr fsocket;
@@ -1204,7 +1196,7 @@ char *buf[3];
 	/* Say 'hello' only if user is not a bbs - WG7J */
 	if (!(m->privs & (IS_BBS + IS_EXPERT))) {
 		bbscolorchange (m, "0F");
-		if (newuser <= 0)
+		if (newuser <= 0)	/*lint !e775 */
 			m->morerows = Usemore;
 #ifdef ASKHOME
 		if (m->home && m->home[0] == '-')
@@ -1414,7 +1406,7 @@ exitbbs (struct mbx *m)
 		if (!m->home || m->home[0] != '-')	/* should ALWAYS do this */
 			add_WPUpdate (m->name, m->home, m->realname, 'U');
 #endif
-	(void) closenotes (m);
+	(void) closenotes (m, 1);
 	free (m->to);
 	free (m->tofrom);
 	free (m->origto);
@@ -1436,7 +1428,9 @@ exitbbs (struct mbx *m)
 	if (m->stdoutbuf != NULLCHAR)
 		free (m->stdoutbuf);
 #endif
+#ifdef MBFWD
 	fwdfree (&m->fwdbbs);
+#endif
 	free ((char *) m->mbox);
 	Mbox[m->mbnum] = NULLMBX;
 	if ((m->state != MBX_FORWARD) && m->name && *m->name)
@@ -2278,6 +2272,7 @@ int myfwds = 0;
 int check_r = 0, check_r2 = 0;
 int found_r = 0, wrotedata = 0;
 int loops = 0;
+int rline_error = 0, rline_warning = 0;
 char Me[15];
 
 	origdate[0] = '\0';
@@ -2474,12 +2469,20 @@ char Me[15];
 	if ((m->privs & SYSOP_CMD) && (m->origto != NULLCHAR || m->stype == 'R') && !(m->sid & MBX_SID))
 		tprintf ("To: %s\n", m->to);
 	if (validate_address (m->to) == 0) {
-		tputs ((m->sid & MBX_SID) ? badaddr1 : badaddr2);
-		free (rhdr);
-		del_list (cclist);
-		/* We don't free any more buffers here. They are freed upon
-		 * the next call to mbx_to() or to domboxbye()	 */
-		return 0;
+		if (!m->quickfile)	{
+			tputs ((m->sid & MBX_SID) ? badaddr1 : badaddr2);
+			free (rhdr);
+			del_list (cclist);
+			/* We don't free any more buffers here. They are freed upon
+			 * the next call to mbx_to() or to domboxbye()	 */
+			return 0;
+		} else	{
+			if (!m->origto)
+				m->origto = m->to;
+			else
+				free (m->to);
+			m->to = strdup ("check");
+		}
 	}
 	kwait (NULL);		/* just to be nice to others */
 	/* Display the Cc: line (during SR command) */
@@ -2629,6 +2632,7 @@ char Me[15];
 			}
 		}
 	}
+#if 0
 #ifdef RLINE
 	if (!check_r) {
 #endif
@@ -2636,6 +2640,7 @@ char Me[15];
 #ifdef RLINE
 		wrotedata = 1;
 	}
+#endif
 #endif
 	free (rhdr);
 	m->state = MBX_DATA;
@@ -2863,6 +2868,31 @@ char Me[15];
 				if (!c)
 					continue;
 			}
+			if ((!strnicmp (m->line, "R:", 2)) && (*(m->line + 8) == '/')) {
+				/* if we found an R: line and NOT a BBS, then an error */
+				if (!(m->sid & MBX_SID))	{
+					if (!rline_error)	/* only output one log line */
+						log (m->user, "Holding message with R: lines by NON-PBBS %s (%s < %s)\n",
+							m->name, m->to, (m->tofrom) ? m->tofrom : m->name);
+					rline_error = 1;
+				}
+				
+				/* if a BBS, but NO BID given, then an error */
+				else if (m->tomsgid == NULLCHAR)	{
+					if (m->stype == 'B' || !strncmp (m->to, "sysop", 5))	{	/* bulletins always need a BID if R: lines */
+						if (!rline_error)	/* only output one log line */
+							log (m->user, "Holding message with no BID, but R: lines by %s (%s < %s)\n",
+								m->name, m->to, (m->tofrom) ? m->tofrom : m->name);
+						rline_error = 1;
+					} else	{	/* all other types will log a warning, but allow it */
+						if (!rline_warning)	/* only output one log line */
+							log (m->user, "Non-bulletin received with no BID/MID, but R: lines by %s (%s < %s)\n",
+								m->name, m->to, (m->tofrom) ? m->tofrom : m->name);
+						rline_warning = 1;
+					}
+				}
+			}
+
 #ifdef RLINE
 			if (check_r || check_r2) {
 				kwait (NULL);	/* just to be nice to others */
@@ -2879,8 +2909,12 @@ char Me[15];
 						tbuf[15] = 0;
 						if ((cp = strchr (tbuf, ' ')) != NULLCHAR)
 							*cp = 0;
-						if (stricmp (tbuf, m->tomsgid))
-							bidbad = 1;
+						if (stricmp (tbuf, m->tomsgid))	{
+							if (strlen (tbuf) >= strlen (m->tomsgid))
+								bidbad = 1;
+							else if (strnicmp (tbuf, m->tomsgid, strlen(tbuf)))
+								bidbad = 1;
+						}
 					}
 				}
 #endif
@@ -2982,6 +3016,8 @@ char Me[15];
 					if (chkBidAltered && bidbad)
 						fprintf (m->tfile, "%sBid altered\n", Hdrs[XBBSHOLD]);
 #endif
+					if (rline_error)
+						fprintf (m->tfile, "%sRline error\n", Hdrs[XBBSHOLD]);
 					if (Mbloophold && loops >= Mbloophold)
 						fprintf (m->tfile, "%sLoop\n", Hdrs[XBBSHOLD]);
 					if (Rfwdcheck && found_r && ((m->stype == 'B') || (m->tomsgid))) {
@@ -3013,6 +3049,13 @@ char Me[15];
 				}
 			} else {/* not check_r or check_r2 */
 #endif
+				if (!wrotedata)	{
+					if (rline_error)
+						fprintf (m->tfile, "%sRline error\n", Hdrs[XBBSHOLD]);
+					(void) mbx_data (m, cclist, rhdr, returnreceipt);
+					wrotedata = 1;
+				}
+				
 				fprintf (m->tfile, "%s", m->line);
 				if (recvsize != -2)
 					(void) putc ('\n', m->tfile);
@@ -3683,7 +3726,7 @@ changearea (struct mbx *m, char *area, int setit)
 #ifdef STATS_AREA
 		STATS_addarea (3, 1, area);
 #endif
-		(void) closenotes (m);
+		(void) closenotes (m, 0);
 		m->nmsgs = m->newmsgs = m->newmsgsonentry = m->current = 0;
 		strcpy (m->area, area);
 		(void) strlwr (m->area);
@@ -3691,10 +3734,10 @@ changearea (struct mbx *m, char *area, int setit)
 
 #ifdef USERLOG
 		/* only read last read message-id if this is not a bbs,
-	 * current area is a public area and not 'help'
-	 * or area starts with 'sys'
-	 * read in all cases if a SYSOP
-	 */
+		 * current area is a public area and not 'help'
+		 * or area starts with 'sys'
+		 * read in all cases if a SYSOP
+		 */
 		if (!(m->sid & MBX_SID))
 			if ((stricmp (m->area, "help") && isarea (m->area)) || !strnicmp (m->area, "sys", 3) || (m->privs & SYSOP_CMD))
 				getlastread (m);
@@ -3881,8 +3924,8 @@ struct nrroute_tab *rp;
 		tprintf ("%c%c%c\n", IAC, WONT, TN_ECHO);
 #ifdef TTYCALL
 	if (fsocket->sa_family == AF_INET &&
-	    ((struct sockaddr_in *) fsocket)->sin_port == IPPORT_TTYLINK &&	/*lint !e740 */
-	    ismyaddr (((struct sockaddr_in *) fsocket)->sin_addr.s_addr))	/*lint !e740 */
+	    ((struct sockaddr_in *) fsocket)->sin_port == IPPORT_TTYLINK &&
+	    ismyaddr (((struct sockaddr_in *) fsocket)->sin_addr.s_addr))
 		return 2;	/* magic success code to avoid BBS chaining */
 #endif
 	if (m->privs & NO_ESCAPE)
@@ -4328,7 +4371,7 @@ mbx_data (
 struct mbx *m,
 struct list *cclist,		/* list of carbon copy recipients */
 char *extra,			/* optional extra header lines */
-int returnreceipt
+int returnreceipt OPTIONAL
 ) {
 time_t t;
 struct list *ap;
@@ -4356,10 +4399,18 @@ char stype, *cp = NULLCHAR;
 	/* Bulletin ID, if any */
 	fprintf (m->tfile, Hdrs[MSGID]);
 	if (m->tomsgid)
-		fprintf (m->tfile, (BIDuknos) ? "<%s@hamradio>\n" : "<%s@%s.bbs>\n", m->tomsgid, m->name);
+		fprintf (m->tfile,
+#ifdef MBFWD
+			 (BIDuknos) ? "<%s@hamradio>\n" :
+#endif
+			 "<%s@%s.bbs>\n", m->tomsgid, m->name);
 	else {
 		lastsentid = get_msgid (1);
-		fprintf (m->tfile, (BIDuknos) ? "<%ld_%s@hamradio>\n" : "<%ld@%s>\n", lastsentid,
+		fprintf (m->tfile,
+#ifdef MBFWD
+			 (BIDuknos) ? "<%ld_%s@hamradio>\n" :
+#endif
+			 "<%ld@%s>\n", lastsentid,
 #ifdef MBFWD
 			 (BIDsuffix) ? BIDsuffix :
 #endif
@@ -4669,7 +4720,7 @@ struct session *sp;
 		memcpy (fsocket.nr_addr.node, np->call, AXALEN);
 		fsocket.nr_family = AF_NETROM;
 		m->state = MBX_GATEWAY;
-		return gw_connect (m, s, (struct sockaddr *) &fsocket, sizeof (struct sockaddr_nr));	/*lint !e740 */
+		return gw_connect (m, s, (struct sockaddr *) &fsocket, sizeof (struct sockaddr_nr));
 	}
 #endif /*NETROM*/
 
@@ -4707,7 +4758,7 @@ struct session *sp;
 		}
 		/* If digipeaters are given, put them in the routing table */
 		if (argc > 3)
-			if (connect_filt (argc, argv, target, ifp) == 0)
+			if (connect_filt (argc, argv, target, ifp, AX_SETUP) == 0)
 				return 0;
 
 		if ((s = socket (AF_AX25, SOCK_STREAM, 0)) == -1) {
@@ -4742,7 +4793,7 @@ struct session *sp;
 		(void) bind (s, (char *) &alsocket, sizeof (struct sockaddr_ax));
 
 		m->state = MBX_GATEWAY;
-		return gw_connect (m, s, (struct sockaddr *) &afsocket, sizeof (struct sockaddr_ax));	/*lint !e740 */
+		return gw_connect (m, s, (struct sockaddr *) &afsocket, sizeof (struct sockaddr_ax));
 	}
 #endif /* AX25 */
 

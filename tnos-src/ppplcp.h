@@ -27,9 +27,11 @@ struct lcp_value_s {
 	int16 mru;			/* Maximum Receive Unit */
 	uint32 accm;			/* Async Control Char Map */
 	int16 authentication;		/* Authentication protocol */
-	int16 encryption;		/* Encryption protocol */
 	uint32 magic_number;		/* Magic number value */
+#if 0
+	int16 encryption;		/* Encryption protocol */
 	int32 reporting_period;		/* Link Quality reporting period */
+#endif
 };
 
 /* Other configuration option values */

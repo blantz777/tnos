@@ -45,7 +45,6 @@ int enet_output(struct iface *iface,const char *dest,char *source,int16 type,
 void eproc(struct iface *iface,struct mbuf *bp);
 
 /* In enethdr.c: */
-struct mbuf *htonether(struct ether *ether,struct mbuf *data);
 int ntohether(struct ether *ether,struct mbuf **bpp);
 
 #endif	/* _ENET_H */

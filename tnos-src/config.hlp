@@ -35,6 +35,9 @@ set help(HTTPPBBS) \
 > ability to access the message base of your PBBS. Don't worry, the site
 > is just as secure WITH this enabled, and it is WAY COOL! Just say YES."
 
+set help(STRICT_HTTPCALL) \
+"> Requires ONLY valid callsigns as logins to the HTTP PBBS."
+
 set help(CRONTAB) \
 "> This allows you to set up certain commands that will execute on a regularly
 > scheduled basis. If you are setting up a limited use server, answer NO.
@@ -49,6 +52,11 @@ set help(SQL) \
 "> This adds code to allow you to interface with the publicly available
 > mSQL database server. This is a seldom used server and saying YES to this
 > option REQUIRES you to have mSQL installed."
+
+set help(FIFOSERVER) \
+"> This adds a server that allows accessing TNOS via a set of FIFOs,
+> one for input, and one for output. Can be used for controling TNOS from
+> a script or regular Unix application. Your choice, YES or NO."
 
 set help(TRACESERVER) \
 "> This adds a server that allows accessing the TNOS trace output from a
@@ -73,6 +81,10 @@ set help(NNTP) \
 "> This adds the client code for Network News, to allow you to access the
 > many Internet newsgroups. Your choice..."
 
+set help(NNTPFILTER) \
+"> This adds code to the NNTP server to filter out messages containing a
+> list of questionable words stored in a modifyable file. Your choice..."
+
 set help(RLOGINSERV) \
 "> This server can allow you to access the TNOS Command Session from a remote
 > TCP/IP telnet session."
@@ -80,6 +92,22 @@ set help(RLOGINSERV) \
 set help(RLOGINCLI) \
 "> This includes a client from RLOGIN'ing remote sites. It's safe to say NO."
 
+
+set help(BOOTPSERVER) \
+"> This includes the BOOTP server. It's probably safe to say NO."
+
+set help(BOOTPCLIENT) \
+"> This includes a BOOTP client. It's probably safe to say NO."
+
+set help(MESSAGESERVER) \
+"> This includes a generic server that allows a user-definable message to
+> be sent when someone connects to the specified socket port. It's safe to
+> say YES."
+
+set help(TSCRIPTSERVER) \
+"> This includes a generic server that allows a user-definable TScript script
+> to be run when someone connects to the specified socket port. It's safe to
+> say YES."
 
 set help(ALLSERV) \
 "> Say YES if you want any of the above, and NO *only* if you do NOT want them."
@@ -113,13 +141,6 @@ set help(MAILCMDS) \
 set help(USERLOG) \
 "> Unless you KNOW you do not need this, just say YES."
 
-set help(ASKHOME) \
-"> If you want new users to be queried from their home BBS, say YES."
-
-set help(WPAGES) \
-"> If you are a single-user mailbox, you can say NO here. For full service BBSs
-> should answer YES."
-
 set help(MAILFOR) \
 "> If you want to be able to beacon out the radio with info on who has
 > waiting mail, say YES."
@@ -132,6 +153,13 @@ set help(DELEGATE) \
 set help(MBFWD) \
 "> To forward to other PBBSs (or intelligent PMS mailboxes), you need this
 > option set to YES."
+
+set help(ASKHOME) \
+"> If you want new users to be queried from their home BBS, say YES."
+
+set help(WPAGES) \
+"> If you are a single-user mailbox, you can say NO here. For full service BBSs
+> should answer YES."
 
 set help(RLINE) \
 "> Unless you are adventuresome, say YES."
@@ -176,11 +204,6 @@ set help(REJECT) \
 "> This include code that uses a special etc/reject.dat file and will allow
 > you to reject messages based on from, to, bbs, size, or bid. Full service
 > BBSs will want this."
-
-set help(AX25PASSWORD) \
-"> If you wish to require AX25 users to be prompted for a password and
-> only be connected if they pass this security, you will say YES here. Most
-> users will not need this."
 
 set help(EDITHEADERS) \
 "> To be able to edit incorrect information in the header of a message, you
@@ -357,12 +380,12 @@ set help(STATS_TFC) \
 > messages received, and total number of messages forwarded."
 
 
+set help(CALLCLI) \
+"> A good, full-featured callbook server, to access a remote server via TCP/IP."
+
 set help(CALLBOOK) \
 "> Kept in case some NEED it, this server is NOT the desired Internet
 > callbook server. The next option is a better server."
-
-set help(CALLCLI) \
-"> A good, full-featured callbook server, to access a remote server via TCP/IP."
 
 set help(QRZCALLB) \
 "> If you have the QRZ CD, this supports it."
@@ -392,28 +415,30 @@ set help(ASY) \
 # MS-DOS options
 #
 
-set help(SWATCH) \
-"> Unless you are a programmer and planning on needing this, say NO."
+set help(PACKET) \
+"> Includes support for the FTP Software specification for generic device
+> drivers accessable via a standard interface. Safe to say NO, unless you
+> know you need it."
 
-set help(STKTRACE) \
-"> Not sure how compatible this is with later compilers. Safe to say NO."
+set help(ARCNET) \
+"> Old code (pre DJGPP) which *MAY* work and it *MAY* not. Not officially
+> supported at this time. Suggest you say NO."
 
-set help(XSPAWN) \
-"> If you expect to do a lot of MS-DOS commands from within TNOS, and they
-> will require moderately large amounts of memory, use this. *BUT* when using
-> XSPAWNed SHELLS, TNOS is turned OFF (removed from memory) while the SHELL is
-> being used!"
+set help(PC_EC) \
+"> Old code (pre DJGPP) which *MAY* work and it *MAY* not. Not officially
+> supported at this time. Suggest you say NO."
 
-set help(MULTITASK) \
-"> This allows TNOS is 'sorta' multitask while SHELLS are being used within
-> TNOS. Not without it's flaws, but works and the other users of TNOS don't
-> really notice any difference while the SHELL is active."
+set help(HS) \
+"> Old code (pre DJGPP) which *MAY* work and it *MAY* not. Not officially
+> supported at this time. Suggest you say NO."
 
-set help(UMB) \
-"> YES, YES, YES. That's your answer!"
+set help(HAPN) \
+"> Old code (pre DJGPP) which *MAY* work and it *MAY* not. Not officially
+> supported at this time. Suggest you say NO."
 
-set help(SCREENSAVER) \
-"> If you want a screen saver for your TNOS, this is it."
+set help(EAGLE) \
+"> Old code (pre DJGPP) which *MAY* work and it *MAY* not. Not officially
+> supported at this time. Suggest you say NO."
 
 set help(PC100) \
 "> If you want to use a PC-100 card with TNOS, say YES."
@@ -421,8 +446,16 @@ set help(PC100) \
 set help(DRSI) \
 "> If you want to use a DRSI card with TNOS, say YES."
 
+set help(SCC) \
+"> Old code (pre DJGPP) which *MAY* work and it *MAY* not. Not officially
+> supported at this time. Suggest you say NO."
+
 set help(PI) \
 "> If you want to use a PI card with TNOS, say YES."
+
+set help(SLFP) \
+"> Old code (pre DJGPP) which *MAY* work and it *MAY* not. Not officially
+> supported at this time. Suggest you say NO."
 
 #
 # Unix options
@@ -431,9 +464,6 @@ set help(PI) \
 set help(SM_DUMB) \
 "> Not preferred. Should use curses session manager, normally. Go ahead and
 > say YES, though as you may need it."
-
-set help(SM_RAW) \
-"> Not preferred. Should use curses session manager, instead. Say NO."
 
 set help(SM_CURSES) \
 "> Preferred session manager. Say YES."
@@ -454,6 +484,15 @@ set help(SETPSINFO) \
 #
 # non-OS specific options, again
 #
+
+set help(SCREENSAVER) \
+"> If you want a screen saver for your TNOS, this is it."
+
+set help(BROWSER) \
+"> This is for the TNOS WWW Browser. I suggest highly you say YES here."
+
+set help(FORTH) \
+"> A FORTH language interpreter. Not really of any use. You can say NO."
 
 set help(SCRIPTING) \
 "> Allows you to create you own commands, and much more. Suggested."

@@ -35,7 +35,7 @@
 #include "pool.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ax25cmd.c,v 1.21 1997/01/19 21:13:05 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ax25cmd.c,v 1.24 1997/06/28 16:46:13 root Exp root $";
 #endif
 
 static int doaxdest (int argc,char *argv[],void *p);
@@ -756,11 +756,7 @@ doaxreset (int argc OPTIONAL, char *argv[], void *p OPTIONAL)
 {
 struct ax25_cb *axp;
 
-#ifndef TNOS_68K
-	axp = MK_FP (htoi (argv[1]), 8);
-#else
-	axp = htoi (argv[1]);
-#endif
+	axp = (struct ax25_cb *) htoi (argv[1]);
 	if (!ax25val (axp)) {
 		tputs (Notval);
 		return 1;
@@ -782,18 +778,14 @@ char tmp2[AXBUF];
 	if (argc < 2) {
 		tputs (axstatheader);
 		for (axp = Ax25_cb; axp != NULLAX25; axp = axp->next) {
-			if (tprintf (axstatfmt, FP_SEG (axp), len_q (axp->txq), len_p (axp->rxq),
+			if (tprintf (axstatfmt, axp, len_q (axp->txq), len_p (axp->rxq),
 			   pax25 (tmp, axp->remote), pax25 (tmp2, axp->local),
 			   (axp->iface) ? axp->iface->name : "", Ax25states[axp->state]) == EOF)
 				return 0;
 		}
 		return 0;
 	}
-#ifndef TNOS_68K
-	axp = MK_FP (htoi (argv[1]), 8);
-#else
-	axp = htoi (argv[1]);
-#endif
+	axp = (struct ax25_cb *) htoi (argv[1]);
 	if (!ax25val (axp)) {
 		tputs (Notval);
 		return 1;
@@ -816,7 +808,7 @@ char target[AXALEN];
 	if (axp == NULLAX25)
 		return;
 	tputs (axcbheader);
-	tprintf (axcbfmt, FP_SEG (axp), pax25 (tmp, axp->local),
+	tprintf (axcbfmt, axp, pax25 (tmp, axp->local),
 		 pax25 (tmp2, axp->remote), (axp->iface) ? axp->iface->name : "",
 		 axp->flags.rejsent ? 'R' : ' ', axp->flags.remotebusy ? 'B' : ' ');
 	tprintf (" %4d %4d", axp->vs, axp->vr);
@@ -1062,11 +1054,7 @@ doaxkick (int argc OPTIONAL, char *argv[], void *p OPTIONAL)
 {
 struct ax25_cb *axp;
 
-#ifndef TNOS_68K
-	axp = MK_FP (htoi (argv[1]), 8);
-#else
-	axp = htoi (argv[1]);
-#endif
+	axp = (struct ax25_cb *) htoi (argv[1]);
 	if (!ax25val (axp)) {
 		tputs (Notval);
 		return 1;
@@ -1163,7 +1151,7 @@ doaxwindow (int argc, char *argv[], void *p OPTIONAL)
  * Return code: 0 => error, else number of digis in path.  -- K5JB
 */
 int
-connect_filt (int argc, char *argv[], char target[], struct iface *ifp)
+connect_filt (int argc, char *argv[], char target[], struct iface *ifp, int mode)
 {
 int i, rtn_argc, ndigis, dreg_flag = 0;
 char digis[MAXDIGIS][AXALEN];
@@ -1221,7 +1209,7 @@ get_dreg:
 			return 0;
 		}
 	}
-	if (ax_add (target, AX_SETUP, digis, rtn_argc, ifp) == NULLAXR) {
+	if (ax_add (target, mode, digis, rtn_argc, ifp) == NULLAXR) {
 		tputs (addfailed);
 		return 0;
 	}
@@ -1273,7 +1261,7 @@ char tmp[AXBUF];
 	}
 	/* If digipeaters are given, put them in the routing table */
 	if (argc > 3) {
-		if (connect_filt (argc, argv, target, ifp) == 0)
+		if (connect_filt (argc, argv, target, ifp, AX_SETUP) == 0)
 			return 1;
 	}
 	/* Allocate a session descriptor */

@@ -9,7 +9,7 @@
 #include "bldsaddr.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: bldsaddr.c,v 1.9 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: bldsaddr.c,v 1.10 1997/06/28 16:46:13 root Exp root $";
 #endif
 
 static union {
@@ -67,7 +67,7 @@ uint32 *iptr;
 	}
 
 
-	iptr = (uint32 *) & addr.si.sin_addr;	/*lint !e740 */
+	iptr = (uint32 *) & addr.si.sin_addr;
 	(void) put32 ((unsigned char *) &addr.si.sin_addr, *iptr);
 	(void) put16 ((unsigned char *) &addr.si.sin_port, (int16) addr.si.sin_port);
 	*addrlen = sizeof (struct sockaddr_in);

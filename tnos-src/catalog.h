@@ -3,9 +3,9 @@
 #define CATALOG_H
 
 /*
- * Catalog header file for TNOS 2.21
+ * Catalog header file for TNOS 2.22a7
  *
- * Built on Sat Feb  8 11:13:40 1997
+ * Built on Sat Jun 28 12:53:33 1997
  *
  * Do NOT modify this file!
  *
@@ -23,7 +23,7 @@
 #define forward_catalog 100
 	/* There are 4 available strings in forward.c - filled with padding */
 #define ftpserv_catalog 130
-	/* There are 8 available strings in ftpserv.c - filled with padding */
+	/* There are 6 available strings in ftpserv.c - filled with padding */
 #define fwdcmd_catalog 180
 	/* There are 7 available strings in fwdcmd.c - filled with padding */
 #define icmpcmd_catalog 210
@@ -39,7 +39,6 @@
 #define pbbscmd_catalog 430
 	/* There are 4 available strings in pbbscmd.c - filled with padding */
 #define pc_catalog 490
-	/* There are 2 available strings in pc.c - filled with padding */
 #define pppcmd_catalog 510
 	/* There are 5 available strings in pppcmd.c - filled with padding */
 #define tcpcmd_catalog 520

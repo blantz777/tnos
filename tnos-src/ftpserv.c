@@ -31,7 +31,7 @@ extern char *CDROM;		/* buckbook.c: defines CDROM drive letter e.g. "s:"  */
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ftpserv.c,v 1.27 1997/01/19 21:13:05 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ftpserv.c,v 1.28 1997/05/24 12:53:20 root Exp root $";
 #endif
 
 #ifdef UNIX
@@ -255,7 +255,7 @@ int
 ftpstart (int argc, char *argv[], void *p OPTIONAL)
 {
 	return (installserver (argc, argv, &Sftp, "FTP listener", IPPORT_FTP,
-		"ftpserv", ftpserv, 2048, NULL));
+		INADDR_ANY, "ftpserv", ftpserv, 2048, NULL));
 }
 
 

@@ -49,7 +49,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: config.c,v 1.39 1997/02/08 15:57:59 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: config.c,v 1.41 1997/05/24 22:13:02 root Exp root $";
 #endif
 
 #ifndef TRACE
@@ -86,13 +86,26 @@ unsigned Nsessions = NSESSIONS;
  */
 int32 Memthresh = MTHRESH;
 
-#ifndef TNOS_68K
-int Nibufs = NIBUFS;		/* Number of interrupt buffers */
-unsigned Ibufsize = IBUFSIZE;	/* Size of each interrupt buffer */
-#endif
 #endif
 
+/* these next few of lines are to keep from missing resources if
+   MBFWD is not defined. It brings certain items in from the fwding.a
+   library that would otherwise not be required in linking until after
+   the fwding.a library was parsed.
+ */
+#ifndef MBFWD
+extern int BIDuknos;
+int fake_BIDuknos = BIDuknos;
 
+#include "fwdparse.h"
+typedef (void (*NULLFUNC)(void *));
+NULLFUNC fake_fwdfree = (NULLFUNC) fwdfree;
+
+void fwdunlockit (char *name);
+NULLFUNC fake_fwdunlockit = (NULLFUNC) fwdunlockit;
+#endif
+ 
+ 
 /* Transport protocols atop IP */
 struct iplink Iplink[] =
 {
@@ -403,7 +416,7 @@ struct cmds Cmds[] =
 #endif
 	{ "eol",	doeol,		0,	0,	NULLCHAR },
 	{ "errors",	doerror,	0,	0,	NULLCHAR },
-#if !defined(MSDOS) || defined(ESCAPE)
+#ifdef ESCAPE
 	{ "escape",	doescape,	0,	0,	NULLCHAR },
 #endif
 #ifdef	PC_EC
@@ -481,9 +494,6 @@ struct cmds Cmds[] =
 	{ "info",	doinfo,		512,	0,	NULLCHAR },
 #endif
 	{ "ip",		doip,		0,	0,	NULLCHAR },
-#ifdef	MSDOS
-	{ "isat",	doisat,		0,	0,	NULLCHAR },
-#endif
 	{ "kick",	dokick,		0,	0,	NULLCHAR },
 	{ "kstat",	dokstat,	0,	0,	NULLCHAR },
 /* next one deliberately out of order to make 'lock' shortcut to 'l' */
@@ -710,9 +720,6 @@ struct cmds Cmds[] =
 	{ "version",	doversion,	0,	0,	NULLCHAR },
 #endif
 	{ "warnings",	dowarnings,	0,	0,	NULLCHAR },
-#ifndef UNIX
-	{ "watchdog",	dowatchdog,	0,	0,	NULLCHAR },
-#endif
 #ifdef SCRIPTING
 	{ "while",	dowhile,	0,	0,	NULLCHAR },
 #endif
@@ -1042,6 +1049,9 @@ axnr (struct iface *iface, struct ax25_cb *axp, char *src, char *dest OPTIONAL, 
 
 
 #ifndef RIP
+void rt_timeout (void *s);
+
+
 /* Stub for routing timeout when RIP is not configured -- just remove entry */
 void
 rt_timeout (void *s)
@@ -1089,6 +1099,9 @@ static struct cmds Startcmds[] =
 #ifdef TUTOR
         { "info",       info1,          256,    0, NULLCHAR },
 #endif
+#ifdef  MESSAGESERVER
+	{ "message",	message1,	256,	3, "start message <port> <messagestring> [<ipaddress>]" },
+#endif
 #if     defined(NETROM) && defined(MAILBOX)
         { "netrom",     nr4start,       256,    0, NULLCHAR },
 #endif
@@ -1121,6 +1134,9 @@ static struct cmds Startcmds[] =
         { "rlogin",     rlogin1,        256,    0, NULLCHAR },
 #endif
 	{ "smtp",	smtp1,		512,	0, NULLCHAR },
+#ifdef BROWSER
+	{ "statnews",	statnews1,	256,	0, NULLCHAR },
+#endif
 #ifdef TCPGATE	
 	{ "tcpgate",	tcpgate1,	256,	3, "start tcpgate <tcp port> <host:service>" },
 #endif
@@ -1138,6 +1154,9 @@ static struct cmds Startcmds[] =
 #endif /* TIPMAIL */
 #ifdef  TRACESERVER
 	{ "trace",	trace1,		256,	0, NULLCHAR },
+#endif
+#ifdef  TSCRIPTSERVER
+	{ "tscript",	tscript1,	256,	3, "start tscript <port> <scriptname> [<ipaddress>]" },
 #endif
 #ifdef ALLSERV
 	{ "ttylink",	ttylstart,	256,	0, NULLCHAR },
@@ -1186,6 +1205,9 @@ static struct cmds Stopcmds[] =
 #ifdef TUTOR
 	{ "info",	info0,		0, 0, NULLCHAR },
 #endif
+#ifdef  MESSAGESERVER
+	{ "message",	message0,	0, 2, "stop message <port> [<ipaddress>]" },
+#endif
 #if defined(NETROM) && defined(MAILBOX)
 	{ "netrom",	nr40,		0, 0, NULLCHAR },
 #endif
@@ -1218,6 +1240,9 @@ static struct cmds Stopcmds[] =
 	{ "rlogin",	rlogin0, 	0, 0, NULLCHAR },
 #endif
 	{ "smtp",	smtp0,		0, 0, NULLCHAR },
+#ifdef BROWSER
+	{ "statnews",	statnews0,	0, 0, NULLCHAR },
+#endif
 #ifdef TCPGATE
 	{ "tcpgate",	tcpgate0,	0, 2, "stop tcpgate <tcp port>" },
 #endif
@@ -1236,6 +1261,9 @@ static struct cmds Stopcmds[] =
 #endif
 #ifdef  TRACESERVER
 	{ "trace",	trace0,		0, 0, NULLCHAR },
+#endif
+#ifdef  TSCRIPTSERVER
+	{ "tscript",	tscript0,	0, 2, "stop tscript <port> [<ipaddress>]" },
 #endif
 #ifdef ALLSERV
 	{ "ttylink",	ttyl0,		0, 0, NULLCHAR },

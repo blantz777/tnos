@@ -3,26 +3,28 @@
 #include <time.h>
 #include "dirutil.h"
 #include "session.h"
+#include "commands.h"
 #include "x.h"
 #ifdef MSDOS
 #include <conio.h>
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: statline.c,v 1.2 1997/01/18 16:13:20 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: statline.c,v 1.5 1997/05/31 14:38:38 root Exp root $";
 #endif
 
 
 int STATLINE = 0;
 static int statlines = 2;
-#define STATMODE_BBS	1
-#define STATMODE_CONF	2
-#define STATMODE_FTP	4
-#define STATMODE_TUT	8
-#define STATMODE_NNTP	16
-#define STATMODE_HTTP	32
-#define STATMODE_UPTIME	64
-#define STATMODE_SHORT	128
+#define STATMODE_BBS		1
+#define STATMODE_CONF		2
+#define STATMODE_FTP		4
+#define STATMODE_TUT		8
+#define STATMODE_NNTP		16
+#define STATMODE_HTTP		32
+#define STATMODE_UPTIME		64
+#define STATMODE_SHORT		128
+#define STATMODE_MARQUEE	256
 static int statmode = STATMODE_FTP
 #ifdef MAILBOX
 	| STATMODE_BBS
@@ -33,7 +35,16 @@ static int statmode = STATMODE_FTP
 #ifdef TUTOR
 	| STATMODE_TUT
 #endif
+#ifdef BROWSER
+	| STATMODE_MARQUEE
+#endif
 	;
+
+#ifdef BROWSER
+static int newsMarqueePosition = 0;
+static char *newsMarquee = NULLCHAR;
+#endif
+
 
 char *NextCmdMsg;
 short NextCmd;
@@ -41,6 +52,8 @@ unsigned char SCREENwidth = 80, SCREENlength = 25;
 extern char statversion[];
 extern int BbsUsers, FtpUsers, Tutored, NntpUsers, HttpUsers;
 extern int main_exit;		/* from main program (flag) */
+extern uint32 Ip_addr;
+extern int Mprunning;
 
 
 #ifdef HOLDMONITOR
@@ -52,12 +65,6 @@ extern int ALERTindicator;
 #endif
 
 
-#ifdef SCREENSAVER
-void screensaver (void);
-int ssenabled (void);
-#endif
-
-
 int BLOCKStatline = 0;
 int INStatline = 0;
 static int StatlineBeep = 1;
@@ -65,20 +72,14 @@ struct session *ScreenOwner;	/* Session currently displayed */
 
 
 void statlog (const char *buf);
-void displayStatLine (int offset, int phase);
-void statLineToggle (void);
-int dostatline (int argc, char *argv[], void *p);
-int dostatmode (int argc, char *argv[], void *p);
+void displayStatLine (int offset, int phase, int onlymarquee);
+void statLineToggle (int clearmarquee);
 static void my_strtime (char *str);
 static void getuptime (char *timebf);
-void screendaemon (int i, void *v1, void *v2);
 extern int CountConfUsers (void);
 #ifndef MSDOS
 extern int socklen (int s, int rtx);
 #endif
-extern int setbool (int *var, char const *label, int argc, char *argv[]);
-extern void netPrompt (void);
-
 
 
 
@@ -87,6 +88,7 @@ statlog (const char *buf)
 {
 	NextCmd = 0;
 	free (NextCmdMsg);
+	NextCmdMsg = NULLCHAR;
 	if (Command && Command->screen->statline) {	/* Command status line is on */
 		NextCmdMsg = strdup (buf);
 		rip (NextCmdMsg);
@@ -117,11 +119,29 @@ time_t tm;
 void
 screendaemon (int i OPTIONAL, void *v1 OPTIONAL, void *v2 OPTIONAL)
 {
+int k;
+
 	for (;;) {
-		(void) kpause (500L);	/* Run displayStatLine every 1/2 second */
-		displayStatLine (0, 1);
-		(void) kpause (500L);	/* and run the rest every second */
-		displayStatLine (0, 0);
+		for (k = 0; k < 5; k++)	{
+			kpause (100L);
+			if (!k
+#ifdef BROWSER
+			    || statmode & STATMODE_MARQUEE
+#endif
+			    )
+				displayStatLine (0, 1, (k == 0) ? 0 : 1);
+		}
+
+		for (k = 0; k < 5; k++)	{
+			kpause (100L);
+			if (!k
+#ifdef BROWSER
+			    || statmode & STATMODE_MARQUEE
+#endif
+			    )
+				displayStatLine (0, 0, (k == 0) ? 0 : 1);
+		}
+
 #ifdef SCREENSAVER
 		screensaver ();
 #endif
@@ -144,7 +164,7 @@ int fill;
 
 
 void 
-displayStatLine (int offset, int phase)
+displayStatLine (int offset, int phase, int onlymarquee)
 {
 struct session *sp;
 int stop, r;
@@ -154,18 +174,23 @@ short beepit = 0;
 static short lastbeep = 0;
 int origx, origy, k;
 char mybuf[100], smallbuf[16];
-int doprompt = 0;
+int do_prompt = 0;
 #ifdef MSDOS
 struct text_info tr;
 int savedattr, attr;
 struct session *tochk;
 #endif
 
+
 	/* if offset == 1 then we are turning it off, -1 is turning it on,
 	   and 0 is leaving it the same and just updating it */
 	   
 	/* if we should ignore this update due to a blocking event, return */
 	if (main_exit)
+		return;
+
+	/* if this is at beginning of TNOS's life (and not all init'ed), exit */
+	if (Mprunning < 0)
 		return;
 
 	if (BLOCKStatline)
@@ -185,7 +210,6 @@ struct session *tochk;
 		return;
 #endif
 
-	INStatline = 1;			/* mark statline as being updated */
 #ifdef MSDOS
 	gettextinfo(&tr);
 	savedattr = tr.attribute;
@@ -200,6 +224,11 @@ struct session *tochk;
 	if (ScreenOwner == Command)
 		iscmd = 1;
 
+	if (!iscmd && onlymarquee)
+		return;
+
+	INStatline = 1;			/* mark statline as being updated */
+
 	window (1, 1, SCREENwidth, (iscmd) ? (statlines + 1) : 2);
 
 #ifdef MSDOS
@@ -209,8 +238,11 @@ struct session *tochk;
 #else
 	highvideo ();
 #endif
-	clreol ();
+	if (!onlymarquee)
+		clreol ();
 	if (offset != 1) {	/* if update required */
+		if (onlymarquee)
+			goto marqueeonly;
 		sprintf (mybuf, statversion, Nsessions);
 		cputs (mybuf);
 		stop = 10;
@@ -337,6 +369,13 @@ struct session *tochk;
 		if (!lastbeep && beepit && StatlineBeep)
 			cputs ("\007");
 		lastbeep = beepit;
+marqueeonly:
+#ifdef BROWSER
+		if (iscmd && (statmode & STATMODE_MARQUEE))	{
+			gotoxy (1, statlines);
+			marquee_display (newsMarquee, &newsMarqueePosition);
+		}
+#endif
 		window (1, 2 + ((iscmd) ? statlines - 1 : 0), SCREENwidth, SCREENlength - (ScreenOwner->split * 2));
 
 		/* the last section replaces the cursor to the proper position
@@ -347,7 +386,7 @@ struct session *tochk;
 			if (origy < statlines)	{
 				origy = statlines + 1;
 				origx = 1;
-				doprompt = 1;
+				do_prompt = 1;
 			}
 		}
 		gotoxy (origx, (int) (origy + offset));
@@ -368,7 +407,7 @@ struct session *tochk;
 	rflush ();
 #endif
 	INStatline = 0;
-	if (doprompt)
+	if (do_prompt)
 		netPrompt();
 }
 
@@ -382,13 +421,16 @@ int retval, itwas;
 	itwas = STATLINE;
 	retval = setbool (&STATLINE, "Status line", argc, argv);
 	StatlineBeep = ((argc > 2) && (tolower (argv[2][0]) == 'q')) ? 0 : 1;
+#ifdef BROWSER
+	newsMarqueePosition = 0;
+#endif
 	if (STATLINE && !itwas) {
 		Command->screen->statline = uchar (STATLINE);
-		displayStatLine (-1, 1);
+		displayStatLine (-1, 1, 0);
 	}
 	if (!STATLINE && itwas) {
 		Command->screen->statline = uchar (STATLINE);
-		displayStatLine (1, 1);
+		displayStatLine (1, 1, 0);
 	}
 	return (retval);
 }
@@ -423,6 +465,9 @@ int statwas;
 #ifdef HTTP
 		prtstat(STATMODE_HTTP, "HTTP Users");
 #endif
+#ifdef BROWSER
+		prtstat(STATMODE_MARQUEE, "News Marquee");
+#endif
 		return 0;
 	}
 	/* Set active statline items */
@@ -446,25 +491,139 @@ int statwas;
 #ifdef HTTP
 	onestat('H', STATMODE_HTTP);
 #endif
+#ifdef BROWSER
+	onestat('M', STATMODE_MARQUEE);
+#endif
 	onestat('U', STATMODE_UPTIME);
 	onestat('-', STATMODE_SHORT);
 	statwas = STATLINE;
 	if (statwas)
-		displayStatLine (1, 1);
+		displayStatLine (1, 1, 0);
 	statlines = (strchr (argv[1], '3')) ? 3 : 2;
+#ifdef BROWSER
+	if (statmode & STATMODE_MARQUEE)	{
+		statlines++;
+		newsMarqueePosition = 0;
+	}
+#endif
 	if (statwas)
-		displayStatLine (-1, 1);
+		displayStatLine (-1, 1, 0);
 	return 0;	
 }
 
 
+
 /* Status line toggle */
 void
-statLineToggle ()
+statLineToggle (int clearmarquee OPTIONAL)
 {
 	ScreenOwner->screen->statline ^= 1;
 	if (ScreenOwner == Command)
 		STATLINE = ScreenOwner->screen->statline;
-	displayStatLine ((ScreenOwner->screen->statline) ? -1 : 1, 1);
+	displayStatLine ((ScreenOwner->screen->statline) ? -1 : 1, 1, 0);
+#ifdef BROWSER
+	if (clearmarquee)
+		newsMarqueePosition = 0;
+#endif
 }
 
+
+
+void
+marquee_display (char *str, int *position)
+{
+char *buf;
+int len;
+
+#if 0
+	if (str == NULLCHAR || !*str)
+		return;
+#endif
+
+	buf = (char *) mallocw (SCREENwidth + 1);
+	if (!str || !*str || *position > (int) strlen (str))
+		*position = 0;
+	memset (buf, ' ', SCREENwidth);
+	if (*position < SCREENwidth)	{
+		if (*position)	{
+			len = SCREENwidth - *position;
+			sprintf (&buf[len], "%*.*s", *position,
+				*position, (str) ? str : "");
+		}
+	} else
+		sprintf (buf, "%*.*s", SCREENwidth, SCREENwidth,
+			&str[*position - SCREENwidth]);		/*lint !e613 */
+
+	buf[SCREENwidth] = 0;
+	(*position)++;
+
+	cputs (buf);
+	free (buf);	
+}
+
+
+#ifdef BROWSER
+
+
+static int StatnewsEnabled = 0;
+
+/* Start up statusline news service */
+int
+statnews1 (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
+{
+char *cp;
+time_t now, realnow, then;
+int blockstate, part;
+
+	if (StatnewsEnabled)	{
+		tprintf ("Statusline News Service already started: reloading URL\n");
+		ksignal (&newsMarquee, 1);
+		return 0;
+	}
+
+	StatnewsEnabled = 1;
+	log (-1, "Statusline News Service: started");
+	while (StatnewsEnabled)	{
+		cp = obtain_statline_marquee ();
+		if (cp != NULLCHAR)	{
+			blockstate = BLOCKStatline;
+			BLOCKStatline = 1;
+			while (INStatline)
+				kwait (NULL);
+			free (newsMarquee);
+			newsMarquee = cp;
+			BLOCKStatline = blockstate;
+		}
+		realnow = time ((time_t *)0);
+		now = (realnow % 3600);
+
+		/* 'now' contains seconds till minute zero - BUT....
+		   if all TNOS sites are hitting the server at the
+		   same second, this is BOUND to back up ones on slower
+		   links, so we randomize this a bit, by adding the
+		   last actet of the IP address (mod 60) to the count */
+
+		part = (int) (Ip_addr & 0x00ff);
+		now -= (part % 60);
+		then = (3600 - now);
+		kalarm ((long)then * 1000L);
+		kwait (&newsMarquee);
+		kalarm (0);
+	}
+
+	log (-1, "Statusline News Service: stopped");
+	return 0;
+}
+
+
+
+/* Stop statusline news service */
+int
+statnews0 (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
+{
+	StatnewsEnabled = 0;
+	ksignal (&newsMarquee, 1);
+	return 0;
+}
+
+#endif

@@ -12,7 +12,7 @@ extern int FWDpersonal, FWDbulletins;
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: fbbfwd.c,v 1.22 1997/01/18 16:13:20 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: fbbfwd.c,v 1.24 1997/06/13 13:21:37 root Exp root $";
 #endif
 
 extern int indexFwdBbs (char *name);
@@ -305,6 +305,7 @@ char txtfile[80];
 	/* Send any data in our buffer. */
 	usflush (m->user);
 
+eatprompt:
 	/* Get the FS line. */
 	if (recvline (m->user, (unsigned char *) m->line, MBXLINE) == -1) {
 		if (FBBtrace)
@@ -312,6 +313,8 @@ char txtfile[80];
 		return 0;
 	}
 	/* remove any line-end characters. */
+	if (m->family == AF_INET && *m->line == '\n' && m->line[1] == 0)
+		goto eatprompt;		/* hack for FBB 'telnet' */
 	rip (m->line);
 	(void) strupr (m->line);
 
@@ -320,6 +323,11 @@ char txtfile[80];
 
 	/* Make sure we got a "FS " line. Anything else is an error. */
 	if (strnicmp (m->line, "FS ", 3) != 0) {
+		if (!m->fwdbbs->eatenanyprompts && !strcmp (">", m->line))	{
+			m->fwdbbs->eatenanyprompts = 1;
+			tcmdprintf ("FBBFWD: Eating a stray '>' (only allowed once) for %s\n", fwd_bbsname(m));
+			goto eatprompt;
+		}
 		tprintf (badFS, m->line);
 		tputs (".\n");
 		if (FBBtrace) {
@@ -329,6 +337,7 @@ char txtfile[80];
 		}
 		return 0;
 	}
+	m->fwdbbs->eatenanyprompts = 1;
 	/* Check to see if we got too many responses. */
 	/* The next check makes sure we got enough of the right responses. */
 	if ((int) strlen (m->line) > (msgcnt + 3))
@@ -448,7 +457,7 @@ char txtfile[80];
 	   messages were received ok.
 	 */
 	usflush (m->user);
-	if (anysent && recvline (m->user, (unsigned char *) m->line, MBXLINE) == -1) {
+	if (recvline (m->user, (unsigned char *) m->line, MBXLINE) == -1) {
 		/* There was a problem. We did not get a response from the remote
 		   system after we sent our messages.
 		 */
@@ -480,7 +489,7 @@ char txtfile[80];
 #endif
 			}
 			if (msglst[i].accept == fbbYES || msglst[i].accept == fbbNO) {
-				if (tolower (msglst[i].type) != 'b' && (stricmp (msglst[i].area, "sysop") || !SYSOPprotect)) {
+				if ((!isarea (msglst[i].area) || msglst[i].type != 'B') && (stricmp (msglst[i].area, "sysop") || !SYSOPprotect)) {
 					m->mbox[msglst[i].number].status |= BM_DELETE;
 					statusCtl (msglst[i].area, "ctl", &m->mbox[msglst[i].number], msglst[i].number, 0);
 					m->change |= CHG_DELETE;
@@ -574,6 +583,8 @@ char tempname[80];
 		FBBok = FALSE;
 
 		/* strip any trailing NL characters. */
+		if (m->family == AF_INET && *m->line == '\n' && m->line[1] == 0)
+			continue;	/* hack for FBB 'telnet' */
 		rip (m->line);
 
 		if (FBBtrace)
@@ -878,7 +889,6 @@ int err = 0;
 int msgcnt = 0;
 int Tmsgcnt = 0;
 int theindex = 0;
-int changed = 0;
 int rc, i;
 long bid;
 long curpos;
@@ -939,11 +949,8 @@ struct arealist *a;
 			*pszBid++ = '\0';
 			if (!stricmp (area, &line[1])) {		/* is this the correct area?    */
 				bid = atol (pszBid);			/* get the message number       */
-				if (!changed) {				/* are we in the right area...  */
-					m->area[0] = 0;			/* force a reload of index      */
-					changearea (m, area, (int) 0);	/* if not... go there now...    */
-					changed = 1;			/* and update the flag....      */
-				}
+				changearea (m, area, (int) 0);	/* if not... go there now...    */
+
 				/* Set the 'found message flag' to false. */
 				theindex = 0;
 				/* for each message in the .txt file... */
@@ -963,7 +970,7 @@ struct arealist *a;
 					/* done for performance reasons.                                        */
 					/* Also, if found, block it. Then if an I/O error occurs, this message  */
 					/* will be skipped until all others have a chance to get passed         */
-					if ((cmsg->status & BM_ONHOLD) == 0)
+					if (!theindex || (cmsg->status & BM_ONHOLD) == 0)
 						mark_forwarded (f->fwdfile, curpos, (!theindex) ? '*' : '!');
 
 					/* if the 'found message flag' is set.... */
@@ -974,10 +981,16 @@ struct arealist *a;
 								if (!stricmp (area, a->name))
 									newto = a->forceaddr;
 						/* Prepare the FB line. */
+						bulletin = isarea (area);	/* reset - just in case */
 						rc = makecl (m, theindex, newto, line2, subject, thebid, &bulletin);
-						if (rc == -2)	/* delete the message */
+						if (rc == -2)	{	/* delete the message */
 							mark_forwarded (f->fwdfile, curpos, '*');
-						else if (rc != -1) {	/* If FB line ok, send it. */
+							if ((!isarea (area) || m->stype != 'B') && (stricmp (area, "sysop") || !SYSOPprotect)) {
+								m->mbox[i].status |= BM_DELETE;
+								statusCtl (area, "ctl", &m->mbox[i], i, 0);
+								m->change |= CHG_DELETE;
+							}
+						} else if (rc != -1) {	/* If FB line ok, send it. */
 							/* Copy FB line for message log. */
 							free (msglst[msgcnt].sline);
 							(void) strupr (msglst[msgcnt].sline = strdup (line2));
@@ -1192,8 +1205,11 @@ checkloop:
 		goto checkloop;
 	}
 	fclose (f->fwdfile);
-	if (!err)
+	if (!err)	{
+		if (FBBtrace)
+			tcmdprintf ("FBBFWD: Removing completed .fwd file for %s\n", fwd_bbsname (m));
 		(void) remove (name);
+	}
 	fwdunlockit (m->name);
 	kwait (NULL);
 

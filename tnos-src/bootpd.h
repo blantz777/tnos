@@ -23,12 +23,14 @@
 #define BP_MAXDNS 5
 
 
+#if 0
 struct bootpd_stat {
 	int	rcvd;
 	int	bad_size;
 	int	bad_op;
 
 };
+#endif
 
 struct host {
         char name[31];		/* host name (and suffix) */

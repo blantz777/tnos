@@ -22,7 +22,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: term.c,v 1.11 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: term.c,v 1.12 1997/05/24 13:11:12 root Exp root $";
 #endif
 
 static void termserv (int s,void *unused,void *p);
@@ -56,7 +56,7 @@ int port = IPPORT_TERM;
 		tprintf ("Starting Term Server on port %d\n", port);
 	}
 	return (installserver (argc, argv, &S_term, termlistener, port,
-		termserver, termserv, 512, NULL));
+		INADDR_ANY, termserver, termserv, 512, NULL));
 }
 
 

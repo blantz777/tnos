@@ -20,7 +20,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: qrz.c,v 1.13 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: qrz.c,v 1.14 1997/06/28 16:46:13 root Exp root $";
 #endif
 
 int cb_lookup (int s,char *,FILE *);
@@ -219,12 +219,6 @@ char         call[8];
    /* last record in the buffer).                                       */
    /*                                                                   */
    workbufsize = bytesperkey+RECLEN;
-#ifdef XMS
-   size        = (workbufsize+15)/16;  /* paragraphs */
-   fpos        = Request_UMB(size);
-   bufptr      = MK_FP((unsigned int)fpos&0xFFFF, 0);
-   if ((int)(fpos>>16) != size)  /* err, or not enough paras avail, so use malloc */
-#endif
    bufptr      = mallocw((unsigned) workbufsize);           /* Get space for buffer */
    if (bufptr == NULL) {     /* no space */
       usprintf(s,"No space for %d byte buffer.\n",workbufsize);

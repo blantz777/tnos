@@ -16,9 +16,10 @@
 #include <fcntl.h>
 #include <termios.h>
 #include <sys/time.h>
+#include <sys/stat.h>
 #include <signal.h>
 #ifdef sun
-extern int printf();
+extern int printf(const char *fmt,...);
 #endif
 
 #ifdef UNIX_SOCKETS
@@ -26,7 +27,7 @@ extern int printf();
 #define	_SOCKET_H
 #define _TCP_H
 #define _SOCKADDR_H
-/*lint -save -e508 -e631 -e532 -e27 */
+/*lint -save -e508 -e631 -e532 -e27 -e43 */
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
@@ -47,7 +48,7 @@ extern int printf();
 #include "kisspoll.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: unixasy.c,v 1.28 1997/02/01 16:56:31 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: unixasy.c,v 1.32 1997/06/28 16:46:13 root Exp root $";
 #endif
 
 #undef CRTSCTS
@@ -61,12 +62,7 @@ static char rcsid[] OPTIONAL = "$Id: unixasy.c,v 1.28 1997/02/01 16:56:31 root E
 #endif
 #endif
 
-#ifndef sun
-/*lint -save -e15 -e516 */
-extern int chmod (const char *, unsigned);
-/*lint -restore */
-#endif
-
+char const *LOCKDIR = NULLCHAR;
 extern unsigned int sleep (unsigned int seconds);
 
 static int find_speed (long speed);
@@ -188,7 +184,7 @@ int i;
 
 
 int
-Unixlockfile (char const *name, int dev, char const *basename)
+Unixlockfile (char const *name, int dev, char const *basename, int silent)
 {
 int k;
 int fd;
@@ -218,7 +214,8 @@ int (*pf) (const char *fmt,...);
 		sscanf (filename, "%d", &fd);
 #endif
 		if (kill (fd, 0) == -1 && errno == ESRCH) {
-			(void) (*pf) ("Removing stale lockfile for %s\n", basename);
+			if (!silent)
+				(void) (*pf) ("Removing stale lockfile for %s\n", basename);
 			unlink (name);
 			continue;
 		}
@@ -244,6 +241,49 @@ int (*pf) (const char *fmt,...);
 	close (fd);
 
 	return 0;
+}
+
+
+
+/*---------------------------------------------------------------------------*/
+
+static char const *lockdir_paths[] = {
+	"/usr/spool/uucp",
+	"/var/spool/lock",
+	"/var/spool/uucp",
+	"/var/lock",
+	NULLCHAR
+};
+
+
+void
+findUnixLockdir (char *where)
+{
+int k;
+struct stat sb;
+
+	if (where && !stat (where, &sb) && S_ISDIR(sb.st_mode))	{
+		LOCKDIR = strdup (where);
+		return;
+	}
+
+	for (k = 0; lockdir_paths[k] != NULLCHAR; k++)	{
+		if (stat (lockdir_paths[k], &sb))
+			continue;
+		if (S_ISDIR(sb.st_mode))	{
+			LOCKDIR = lockdir_paths[k];
+			return;
+		}
+	}
+
+	/* error! can't find lockdir! */
+	printf ("\007!! Cannot start TNOS!\nCannot locate a directory for the Lockfiles!\nThe following were searched:\n");
+	for (k = 0; lockdir_paths[k] != NULLCHAR; k++)
+		printf ("\t%s\n", lockdir_paths[k]);
+
+	(void) fflush (stdout);
+	(void) sleep (5);
+	exit (1);
 }
 
 
@@ -300,7 +340,7 @@ int pid;
 			addr.sin_family = AF_INET;
 		} else {
 			if ((hp = gethostbyname (arg1)) != NULL) {
-				addr.sin_family = (short) hp->h_addrtype;
+				addr.sin_family = (unsigned short) hp->h_addrtype;
 #if defined(h_addr)
 				memcpy ((caddr_t) & addr.sin_addr, hp->h_addr_list[0], (unsigned) hp->h_length);
 #else
@@ -318,7 +358,7 @@ int pid;
 
 		addr.sin_port = htons ((int16)atoi (arg2));
 
-		if (connect (fd, (struct sockaddr *) &addr, sizeof (addr)) < 0)	/*lint !e740 */
+		if (connect (fd, (struct sockaddr *) &addr, sizeof (addr)) < 0)
 			goto Fail;
 
 		ap->uulock[0] = '\0';
@@ -330,7 +370,7 @@ int pid;
 		(void) mkdir (LOCKDIR, 0777);
 		/* UUCP locking with ASCII pid */
 		sprintf (ap->uulock, "%s/LCK..%s", LOCKDIR, arg1);
-		if (Unixlockfile (ap->uulock, 1, arg1) == -1)
+		if (Unixlockfile (ap->uulock, 1, arg1, 0) == -1)
 			goto Fail;
 		strcpy (filename, "/dev/");
 		strcat (filename, arg1);

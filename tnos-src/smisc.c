@@ -15,7 +15,7 @@
 #include "stats.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: smisc.c,v 1.25 1997/01/19 21:13:05 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: smisc.c,v 1.27 1997/06/28 16:46:13 root Exp root $";
 #endif
 
 char const *Rempass = "";	/* Remote access password */
@@ -99,8 +99,7 @@ static int Rem = -1;
 
 
 int
-deleteserver (mysocket)
-int *mysocket;
+deleteserver (int *mysocket)
 {
 	if (*mysocket != -1) {
 		close_s (*mysocket);
@@ -114,15 +113,18 @@ int *mysocket;
 
 /* Start up a TCP server */
 int
-installserver (argc, argv, mysocket, listener, defport, procname, proc, size, parm)
-int argc;
-char *argv[];
-int *mysocket, defport;
-const char *listener, *procname;
-void (*proc) (int, void *, void *);
-unsigned int size;
-void *parm;
-{
+installserver (
+int argc,
+char *argv[],
+int *mysocket,
+const char *listener,
+int defport,
+uint32 defaddress,
+const char *procname,
+void (*proc) (int, void *, void *),
+unsigned int size,
+void *parm
+) {
 struct sockaddr_in lsocket;
 int s;
 
@@ -133,7 +135,7 @@ int s;
 	chname (Curproc, listener);
 
 	lsocket.sin_family = AF_INET;
-	lsocket.sin_addr.s_addr = INADDR_ANY;
+	lsocket.sin_addr.s_addr = defaddress;
 	if (argc < 2)
 		lsocket.sin_port = (int16) defport;
 	else
@@ -190,7 +192,9 @@ handleserver (int s, const char *name, int type)
 {
 struct mbuf *bp;
 time_t currtime;
-char buf[20];
+char buf[32];
+long adjust;
+struct tm *tmp;
 
 	(void) sockowner (s, Curproc);
 	sprintf (buf, openstr, name);
@@ -216,14 +220,21 @@ char buf[20];
 		case T_TIME:
 		case T_DAYTIME:
 			currtime = time (&currtime);
-			if (type == T_DAYTIME)	/* daytime protocol */
-				bp = qdata ((unsigned char *) ctime (&currtime), 26);
-			else {
+			tmp = localtime (&currtime);
+			if (type == T_DAYTIME)		{	/* daytime protocol */
+				(void) strftime (buf, 32, "%a %b %d, %Y %X %Z\n", tmp);
+				bp = qdata ((unsigned char *) buf, (int16) strlen(buf));
+			} else {
 				/*
 				 * Change 1970 start time to 1900 start time,
 				 * and put it in network order
 				 */
-				(void) put32 ((unsigned char *) buf, (uint32) ((uint32)time ((time_t *) 0) + DIFFTIME));
+#if defined(sun) || defined(__bsdi__) || defined(__FreeBSD__) || defined(MSDOS)
+				adjust = tmp->tm_gmtoff;
+#else
+				adjust = (timezone - (tmp->tm_isdst * 3600L)) / -1L;
+#endif
+				(void) put32 ((unsigned char *) buf, (uint32) (((uint32)currtime + DIFFTIME) + adjust));	/*lint !e737 */
 
 				/* enqueue for transmission */
 				bp = qdata ((unsigned char *) buf, sizeof (int32));
@@ -253,7 +264,7 @@ int
 dis1 (int argc, char *argv[], void *p OPTIONAL)
 {
 	return (installserver (argc, argv, &Sdisc, discardlistener, IPPORT_DISCARD,
-		discardserver, discserv, 576, NULL));
+		INADDR_ANY, discardserver, discserv, 576, NULL));
 }
 
 
@@ -287,7 +298,7 @@ int
 time1 (int argc, char *argv[], void *p OPTIONAL)
 {
 	return (installserver (argc, argv, &Stime, timelistener, IPPORT_TIME,
-		timeserver, timeserv, 512, NULL));
+		INADDR_ANY, timeserver, timeserv, 512, NULL));
 }
 
 
@@ -315,7 +326,7 @@ int
 daytime1 (int argc, char *argv[], void *p OPTIONAL)
 {
 	return (installserver (argc, argv, &Sdaytime, daytimelistener, IPPORT_DAYTIME,
-		daytimeserver, daytimeserv, 576, NULL));
+		INADDR_ANY, daytimeserver, daytimeserv, 576, NULL));
 }
 
 
@@ -342,7 +353,7 @@ int
 echo1 (int argc, char *argv[], void *p OPTIONAL)
 {
 	return (installserver (argc, argv, &Secho, echolistener, IPPORT_ECHO,
-		echoserver, echoserv, 2048, NULL));
+		INADDR_ANY, echoserver, echoserv, 2048, NULL));
 }
 
 
@@ -381,7 +392,7 @@ int
 trace1 (int argc, char *argv[], void *p OPTIONAL)
 {
 	return (installserver (argc, argv, &Strace, tracelistener, IPPORT_TRACE,
-		traceserver, traceserv, 1024, NULL));
+		INADDR_ANY, traceserver, traceserv, 1024, NULL));
 }
 
 
@@ -470,7 +481,7 @@ char temp[20];
 #ifdef	MSDOS			/* Only present on PCs running MSDOS */
 			case SYS_RESET:
 				i = chkrpass (bp);
-				log (Rem, remotereset, psocket ((struct sockaddr *) &fsock),	/*lint !e740 */
+				log (Rem, remotereset, psocket ((struct sockaddr *) &fsock),
 				     i == 0 ? passwdfail : "");
 				if (i != 0) {
 					/*Indicate a hardware reset*/
@@ -480,7 +491,7 @@ char temp[20];
 #endif
 			case SYS_EXIT:
 				i = chkrpass (bp);
-				log (Rem, remoteexit, psocket ((struct sockaddr *) &fsock), (i == 0) ? passwdfail : "");	/*lint !e740 */
+				log (Rem, remoteexit, psocket ((struct sockaddr *) &fsock), (i == 0) ? passwdfail : "");
 				if (i != 0) 	/*No reset*/
 					where_outta_here (0, "rem1");
 				break;
@@ -493,7 +504,7 @@ char temp[20];
 				/* get round strange printf bug */
 				strcpy (temp, inet_ntoa (addr));
 
-				log (Rem, remotekick, psocket ((struct sockaddr *) &fsock), temp);	/*lint !e740 */
+				log (Rem, remotekick, psocket ((struct sockaddr *) &fsock), temp);
 #ifdef NETROM
 				donodetick ();	/* g3rra's idea!..hmmm */
 #endif /* NETROM */
@@ -548,7 +559,7 @@ int
 quote1 (int argc, char *argv[], void *p OPTIONAL)
 {
 	return (installserver (argc, argv, &Squote, quotelistener, IPPORT_QUOTE,
-		quoteserver, quoteserv, 1536, NULL));
+		INADDR_ANY, quoteserver, quoteserv, 1536, NULL));
 }
 
 
@@ -637,7 +648,7 @@ int
 rlogin1 (int argc, char *argv[], void *p OPTIONAL)
 {
 	return (installserver (argc, argv, &Srlogin, RLoginlistener, IPPORT_RLOGIN,
-		     RLoginserver, pbbs_incom, 2048, (void *) RLOGIN_LINK));
+		INADDR_ANY, RLoginserver, pbbs_incom, 2048, (void *) RLOGIN_LINK));
 }
 
 
@@ -684,7 +695,7 @@ int
 tutor1 (int argc, char *argv[], void *p OPTIONAL)
 {
 	return (installserver (argc, argv, &Stutor, tutorlistener, IPPORT_TUTOR,
-			       Tutorserver, tutorserver, 2048, (void *) 0));
+		INADDR_ANY, Tutorserver, tutorserver, 2048, (void *) 0));
 }
 
 
@@ -703,7 +714,7 @@ int
 info1 (int argc, char *argv[], void *p OPTIONAL)
 {
 	return (installserver (argc, argv, &Sinfo, infolistener, IPPORT_INFO,
-		Infoserver, tutorserver, 2048, (void *) 1));
+		INADDR_ANY, Infoserver, tutorserver, 2048, (void *) 1));
 }
 
 
@@ -722,7 +733,7 @@ int
 news1 (int argc, char *argv[], void *p OPTIONAL)
 {
 	return (installserver (argc, argv, &Snews, newslistener, IPPORT_NEWS,
-		Newsserver, tutorserver, 2048, (void *) 2));
+		INADDR_ANY, Newsserver, tutorserver, 2048, (void *) 2));
 }
 
 

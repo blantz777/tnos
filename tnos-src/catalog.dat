@@ -120,6 +120,8 @@
 19 - forwardingmailto = "PBBS %sforwarding mail to: %s "
 20 - forwardfailed = "PBBS forward failed: %s errno %d"
 21 - badax25iface = "Invalid forwarding interface '%s' for %s"
+22 - nosidfound = "No SID received from remote system %s - aborting"
+23 - nosidfound2 = "'No SID' indicates a probably problem with your forwarding script"
 
 
 [ftpserv.c]
@@ -464,6 +466,8 @@
 55 - norreceipt_str = "Disable responses to Return Receipt requests"
 56 - mbmore_str = "New users get this value for 'more after' lines"
 57 - ackfilter_str = "Filter out all '/ack' lines in email messages"
+58 - pruneage_str = "Number of days to save messages when pruning"
+59 - axpasswd_str = "Require all non-anonyous, non-PBBS AX.25 users to provide password"
 
 
 [pc.c]
@@ -511,8 +515,8 @@
 16 - timerexp = "Timer expired "
 17 - rttval = "SRTT %ld ms Mean dev %ld ms\n"
 18 - viewsyntax = "Use: tcp view <bytes|timers>\n"
-19 - viewhdr1 = "                                               Send  Send       Receive Receive\nRemote Socket:Port:Local Port/State   &TCB     Bytes Retries      Bytes Retries\n"
-20 - viewhdr2 = "Remote Socket:Port:Local Port/State   &TCB Boff State      Timer          SRTT\n"
+19 - viewhdr1 = "                                                 Send    Send   Receive Receive\nRemote Socket:Port:Local Port/State    TCB      Bytes Retries     Bytes Retries\n"
+20 - viewhdr2 = "Remote Socket:Port:Local Port/State    TCB   Boff State         Timer      SRTT\n"
 21 - timeris = "Tcp timer type is %s\n"
 22 - timertypesyntax = "use: tcp timertype [linear|exponential]\n"
 23 - accesshdr = "IP Address      Mask  Low Port High Port State\n"

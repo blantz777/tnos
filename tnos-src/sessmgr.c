@@ -23,7 +23,7 @@
 #include "sessmgr.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: sessmgr.c,v 1.17 1996/12/23 22:44:37 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: sessmgr.c,v 1.19 1997/06/01 22:10:46 root Exp root $";
 #endif
 
 static int dosmstatus (int, char **, void *);
@@ -33,8 +33,8 @@ static int dosmreparent (int, char **, void *);
 static int dosmoptions (int, char **, void *);
 
 void sm_status (int pos, char *str);
-extern void displayStatLine (int offset, int phase);
-extern int Numrows, Numcols;		/*lint -esym(752,Numcols) */
+extern void displayStatLine (int offset, int phase, int onlymarquee);
+extern int Numrows;
 extern int BLOCKStatline, INStatline;
 
 
@@ -227,7 +227,7 @@ int s;
 		if (Sessions[s].proc->name && *Sessions[s].proc->name)
 			tprintf ("%-12.12s", Sessions[s].proc->name);
 		else
-			tprintf ("%8.8lx    ", FP_SEG (Sessions[s].proc));
+			tprintf ("%8.8lx    ", (uint32) Sessions[s].proc);
 		tprintf (" %-8.8s", Sessions[s].screen->sessmgr->name);
 		/* we don't support session MANAGER options just yet... */
 		if ((sp = Sessions[s].screen)->sessmgr->sessopt &&
@@ -351,17 +351,19 @@ int i;
 		else
 			smname = "";
 	}
-	i = 0;
-	/*lint -save -e661 */
-	for (cp = smname; *cp && *cp != ':'; cp++)
+
+	for (i = 0, cp = smname; i < 1024 && *cp && *cp != ':'; cp++)
 		buf[i++] = *cp;
+
+	/*lint -save -e661 */
 	if (i < 1024)
 		buf[i] = '\0';
+	/*lint -restore */
 	if (*cp)
 		cp++;
 	else
 		cp = 0;
-	/*lint -restore */
+
 	if (!i) {
 		if (optp)	/* is this wise?  sessmgr ":opt", that is */
 			*optp = cp;
@@ -753,7 +755,7 @@ swapscreen (struct session *old, struct session *new)
 	if (new) {
 		new->screen->flags |= SMS_ACTIVE;
 #if 1
-		displayStatLine (0, 1);
+		displayStatLine (0, 1, 0);
 #endif
 		ksignal (new->screen, 0);
 	}
@@ -769,7 +771,7 @@ swapscreen (struct session *old, struct session *new)
 
 static int
 LOCKSCR (register struct screen *sc, int wait)
-{				/*lint -esym(534,LOCKSCR) */
+{
 sigset_t s, t;
 
 	(void) sigfillset (&s);
@@ -848,9 +850,10 @@ int i, c, statsize;
 	if (!Sessions || !sesm_initted)
 		return;		/* timer could tick before we exist, or while suspended */
 #ifdef SCREENSAVER
-	if (!ssenabled ()) {
+	if (!ssenabled ())
 #endif
-		for (sp = Sessions, i = 0; (unsigned) i < Nsessions; sp++, i++) {	/*lint !e539 */
+	{
+		for (sp = Sessions, i = 0; (unsigned) i < Nsessions; sp++, i++) {
 			if (sp->type == FREE)
 				continue;
 			if (!sp->screen || !sp->screen->sessmgr || !sp->screen->sesmdat)
@@ -860,6 +863,11 @@ int i, c, statsize;
 			/* err, do I want to do this? */
 			if (sp->screen->sessmgr->flags & SM_SUSPEND)
 				continue;
+#ifdef SCREENSAVER
+			if (ssenabled ())
+				continue;
+#endif
+
 			if (!LOCKSCR (sp->screen, 0)) {
 				write (2, "screen not responding - still trying\r\n", 38);
 				continue;
@@ -900,9 +908,7 @@ int i, c, statsize;
 			(*sp->screen->sessmgr->flush) (sp->screen->sessmgr, sp->screen->sesmdat);
 			UNLOCKSCR (sp->screen);
 		}
-#ifdef SCREENSAVER
 	}
-#endif
 }
 
 
@@ -949,7 +955,7 @@ putch (int c)
 struct session *sp;
 
 	sp = getcursess ();
-	LOCKSCR (sp->screen, 1);
+	(void) LOCKSCR (sp->screen, 1);
 	sputch (sp, c);
 	UNLOCKSCR (sp->screen);
 }
@@ -962,7 +968,7 @@ cputs (const char *s)
 struct session *sp;
 
 	sp = getcursess ();
-	LOCKSCR (sp->screen, 1);
+	(void) LOCKSCR (sp->screen, 1);
 	scputs (sp, s);
 	UNLOCKSCR (sp->screen);
 }
@@ -975,7 +981,7 @@ clreol (void)
 struct session *sp;
 
 	sp = getcursess ();
-	LOCKSCR (sp->screen, 1);
+	(void) LOCKSCR (sp->screen, 1);
 	sclreol (sp);
 	UNLOCKSCR (sp->screen);
 }
@@ -988,7 +994,7 @@ clrscr (void)
 register struct screen *sp;
 
 	sp = getcursess ()->screen;
-	LOCKSCR (sp, 1);
+	(void) LOCKSCR (sp, 1);
 	(*sp->sessmgr->clrscr) (sp->sessmgr, sp->sesmdat);
 	UNLOCKSCR (sp);
 }
@@ -1003,7 +1009,7 @@ int i;
 
 	sp = getcursess ()->screen;
 	if (sp->sessmgr->wherex) {
-		LOCKSCR (sp, 1);
+		(void) LOCKSCR (sp, 1);
 		i = (*sp->sessmgr->wherex) (sp->sessmgr, sp->sesmdat);
 		UNLOCKSCR (sp);
 		return i;
@@ -1021,7 +1027,7 @@ int i;
 
 	sp = getcursess ()->screen;
 	if (sp->sessmgr->wherey) {
-		LOCKSCR (sp, 1);
+		(void) LOCKSCR (sp, 1);
 		i = (*sp->sessmgr->wherey) (sp->sessmgr, sp->sesmdat);
 		UNLOCKSCR (sp);
 		return i;
@@ -1038,7 +1044,7 @@ register struct screen *sp;
 
 	sp = getcursess ()->screen;
 	if (sp->sessmgr->window) {
-		LOCKSCR (sp, 1);
+		(void) LOCKSCR (sp, 1);
 		(*sp->sessmgr->window) (sp->sessmgr, sp->sesmdat, x1, y1, x2, y2);
 		UNLOCKSCR (sp);
 	}
@@ -1052,7 +1058,7 @@ gotoxy (int x, int y)
 register struct screen *sp;
 
 	sp = getcursess ()->screen;
-	LOCKSCR (sp, 1);
+	(void) LOCKSCR (sp, 1);
 	(*sp->sessmgr->gotoxy) (sp->sessmgr, sp->sesmdat, x, y);
 	UNLOCKSCR (sp);
 }
@@ -1065,7 +1071,7 @@ highvideo (void)
 register struct screen *sp;
 
 	sp = getcursess ()->screen;
-	LOCKSCR (sp, 1);
+	(void) LOCKSCR (sp, 1);
 	(*sp->sessmgr->high) (sp->sessmgr, sp->sesmdat);
 	UNLOCKSCR (sp);
 }
@@ -1078,11 +1084,58 @@ normvideo (void)
 register struct screen *sp;
 
 	sp = getcursess ()->screen;
-	LOCKSCR (sp, 1);
+	(void) LOCKSCR (sp, 1);
 	(*sp->sessmgr->norm) (sp->sessmgr, sp->sesmdat);
 	UNLOCKSCR (sp);
 }
 
+
+void
+textbackground (int color)
+{
+register struct screen *sp;
+
+	sp = getcursess ()->screen;
+	(void) LOCKSCR (sp, 1);
+	(*sp->sessmgr->bground) (sp->sessmgr, sp->sesmdat, color);
+	UNLOCKSCR (sp);
+}
+
+
+void
+textcolor (int color)
+{
+register struct screen *sp;
+
+	sp = getcursess ()->screen;
+	(void) LOCKSCR (sp, 1);
+	(*sp->sessmgr->fground) (sp->sessmgr, sp->sesmdat, color);
+	UNLOCKSCR (sp);
+}
+
+
+void
+textattr (int color)
+{
+register struct screen *sp;
+
+	sp = getcursess ()->screen;
+	(void) LOCKSCR (sp, 1);
+	(*sp->sessmgr->txtattr) (sp->sessmgr, sp->sesmdat, color);
+	UNLOCKSCR (sp);
+}
+
+
+void
+textrefresh (void)
+{
+register struct screen *sp;
+
+	sp = getcursess ()->screen;
+	(void) LOCKSCR (sp, 1);
+	(*sp->sessmgr->refresh) (sp->sessmgr, sp->sesmdat);
+	UNLOCKSCR (sp);
+}
 
 
 void
@@ -1092,7 +1145,7 @@ register struct screen *sp;
 
 	sp = getcursess ()->screen;
 	if (sp->sessmgr->cursor) {
-		LOCKSCR (sp, 1);
+		(void) LOCKSCR (sp, 1);
 		(*sp->sessmgr->cursor) (sp->sessmgr, sp->sesmdat, t);
 		UNLOCKSCR (sp);
 	}
@@ -1136,7 +1189,7 @@ struct screen *cs;
 			return;
 		if (!(cs->flags & SMS_ACTIVE))
 			return;
-		LOCKSCR (cs, 1);
+		(void) LOCKSCR (cs, 1);
 		(*cs->sessmgr->rflush) (cs->sessmgr, cs->sesmdat);
 		/* should translate \n to Eol */
 		scputs (Command, str);

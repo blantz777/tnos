@@ -120,11 +120,13 @@ struct minfo {
 	char *emailbx;
 };
 
+#if 0
 struct wks {
 	uint32 addr;
 	unsigned char protocol;
 	unsigned char bitmap[64];
 };
+#endif
 
 struct soa {
 	char *mname;
@@ -169,7 +171,9 @@ struct rr {
 		struct mx mx;		/* Used for type == MX */
 		struct hinfo hinfo;	/* Used for type == HINFO */
 		struct minfo minfo;	/* Used for type == MINFO */
+#if 0
 		struct wks wks;		/* Used for type == WKS */
+#endif
 		char *name;		/* for domain names */
 		char *data;		/* for anything else */
 	} rdata;

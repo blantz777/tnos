@@ -25,11 +25,14 @@
 #include <sys/wait.h>
 #include <signal.h>
 #include "hardware.h"
+#include "commands.h"
 #ifdef M_UNIX
 #include <time.h>
 #include <sys/select.h>
 #else
+#ifndef _SYS_TIME_H
 #include <sys/time.h>
+#endif
 #endif
 #include "timer.h"
 #include "proc.h"
@@ -41,7 +44,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: unix.c,v 1.23 1997/01/19 21:13:05 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: unix.c,v 1.25 1997/05/24 18:29:20 root Exp root $";
 #endif
 
 #ifdef M_UNIX
@@ -58,6 +61,24 @@ static char rcsid[] OPTIONAL = "$Id: unix.c,v 1.23 1997/01/19 21:13:05 root Exp 
 extern void *malloc (size_t);
 extern void free (void *);
 #endif
+
+#ifdef SETPSINFO
+int tnos_putenv (const char *envstr);
+void fix_env (void);
+#endif
+static void deinit_tick(void);
+
+/* some versions of GNU libc (at least some for Linux) have a bad bug
+   that once it happens, a call to __libc_free() never returns. These
+   two variables (along with code in ding() and j_free()) are here to
+   keep this from disabling a system indefinitely. If a call to free
+   takes longer than 60 seconds to return, then TNOS is exited.
+ */
+
+static int within_a_free_call = 0;
+static int time_in_a_free_call = 0;
+#define MAX_TIME_INA_FREE_CALL	60
+
 
 #ifdef  _lint
 void _exit (int);
@@ -85,6 +106,7 @@ static struct io *Events;
 #ifdef SHELL
 static int Shell;
 #endif
+
 
 /*****************************************************************************\
 *		  Miscellanous functions not found in Unix		      *
@@ -302,7 +324,10 @@ j_free(IFLINT(const) void *p)
 			return;
 		}
 #endif
+		time_in_a_free_call = 0;
+		within_a_free_call = 1;
 		free((void *)p);
+		within_a_free_call = 0;
 	}
 }
 
@@ -343,17 +368,17 @@ enable (void)
 }
 
 void
-restore(ps)
-int ps;
+restore(prs)
+int prs;
 {
 sigset_t s;
 
-	if (__istate != ps)	{
+	if (__istate != prs)	{
 		(void) sigemptyset (&s);
 		(void) sigaddset (&s, SIGALRM);
-		(void) sigprocmask ((ps? SIG_UNBLOCK: SIG_BLOCK), &s, (sigset_t *) 0);
+		(void) sigprocmask ((prs? SIG_UNBLOCK: SIG_BLOCK), &s, (sigset_t *) 0);
 	}
-	__istate = ps;
+	__istate = prs;
 }
 
 
@@ -579,6 +604,14 @@ static fd_set fds;
 struct io *evp;
 #endif
 
+	/* first a check for a locked up call to free() */
+	if (within_a_free_call)	{
+		if (++time_in_a_free_call > MAX_TIME_INA_FREE_CALL)	{
+			within_a_free_call = 0;
+			where_outta_here(3, "a libc free() lockup");
+		}
+	}
+	
 	/* do pending output */
 	if (!i)		{
 		tflush();
@@ -713,6 +746,158 @@ giveup()
 }
 
 
+
+#ifdef SETPSINFO
+
+static char **tnos_envp = NULLCHARP;
+static int tnos_envp_size = 0;
+
+static int
+find_env (const char *lookfor)
+{
+char **env;
+unsigned int len;
+int theindex = 0;
+
+	len = strlen (lookfor);
+	for (env = tnos_envp; env && *env; env++, theindex++)	{
+		if (!strncmp (lookfor, *env, len) && (*env)[len] == '=')
+			return theindex;
+	}
+	return -1;
+}
+
+
+static int
+_putenv (const char *envstr)
+{
+char **new_envp;
+
+	new_envp = (char **) calloc ((unsigned int)(tnos_envp_size + 2), sizeof (char *));
+	if (new_envp == NULLCHARP)
+		return -1;
+
+	memcpy (new_envp, tnos_envp, (size_t) ((unsigned int)tnos_envp_size * sizeof (char *)));
+	new_envp[tnos_envp_size++] = strdup (envstr);
+	free (tnos_envp);
+	tnos_envp = new_envp;
+	return 0;
+}
+
+
+
+int
+tnos_putenv (const char *envstr)
+{
+char *cp;
+unsigned int len;
+
+	/* sanity checking */
+	if (!envstr || !*envstr || (cp = strchr (envstr, '=')) == NULLCHAR)
+		return -1;
+
+	/* look to see if the entry already exists, if so, error */
+	len = (unsigned int) (cp - envstr);
+	cp = (char *) malloc (len + 1);
+	if (cp == NULLCHAR)
+		return -1;
+	strncpy (cp, envstr, len);
+	if (find_env (cp) != -1)
+		return -1;
+	free (cp);
+	
+	/* add new entry in the environment */
+	return _putenv (envstr);
+}
+
+
+#if 0
+
+char *
+getenv (const char *lookfor)
+{
+char **env = tnos_envp;
+unsigned int len;
+int theindex;
+
+	len = strlen (lookfor);
+	theindex = find_env (lookfor);
+	
+	if (theindex != -1)
+		return (env[theindex] + (len + 1));
+#if 0
+		return (*env + (len + 1));
+#endif
+	return NULLCHAR;
+}
+
+
+
+int
+setenv (const char *name, const char *value, int overwrite)
+{
+int theindex;
+char *buf;
+int retval = 0;
+
+	/* create the new entry */
+	buf = (char *) calloc (1, strlen(name) + strlen(value) + 2);
+	if (buf == NULLCHAR)
+		return -1;
+	sprintf (buf, "%s=%s", name, value);
+
+	/* see if thie entry already exists */
+	theindex = find_env (name);
+	if (theindex == -1)	{	/* new entry */
+		retval = _putenv (buf);
+		free (buf);
+	} else	{			/* entry exists */
+		if (overwrite)	{
+			free (tnos_envp[theindex]);
+			tnos_envp[theindex] = buf;
+		} else
+			free (buf);
+	}
+	return retval;
+}
+
+
+void
+unsetenv (const char *name)
+{
+int theindex;
+
+	while ((theindex = find_env (name)) != -1)	{
+		free (tnos_envp[theindex]);
+
+		do	{
+			tnos_envp[theindex] = tnos_envp[theindex + 1];
+		} while (tnos_envp[++theindex]);
+		tnos_envp_size--;
+	}
+}
+#else
+#if !defined (__ELF__)
+#undef __environ
+#ifndef _lint
+#define __environ       environ
+#endif
+#endif
+
+#ifndef _lint
+extern char **__environ;
+#endif
+
+
+void
+fix_env (void)
+{
+
+	__environ = tnos_envp;
+}
+#endif
+#endif
+
 #ifdef SHELL
 
 int
@@ -754,7 +939,7 @@ char const *av[4];
 				av[ac++] = argv[1];
 			}
 			av[ac] = 0;
-			(void) execv (av[0], av);
+			(void) execve (av[0], av, (const char **)tnos_envp);
 			_exit(1);
 		default:
 			close (pi[1]);

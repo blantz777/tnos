@@ -11,8 +11,12 @@
  *
  * 2/19/94 release V1.0
  *
+ *
+ * Tracing to sockets, mods April '95 by Johan. K. Reinalda, WG7J
+ *
+ * Rip98 support added, G4HIP - 29/3/97
  */
-/* Tracing to sockets, mods April '95 by Johan. K. Reinalda, WG7J */
+
 #include "global.h"
 #ifdef RIP
 #include "mbuf.h"
@@ -22,7 +26,7 @@
 
   
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ripdump.c,v 1.10 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ripdump.c,v 1.12 1997/06/28 16:46:13 root Exp root $";
 #endif
 
 void
@@ -35,6 +39,7 @@ struct rip_authenticate *ripauth;
 int i;
 int cmd, version;
 int16 len = 0;
+int entrylen = RIP_ENTRY;   
 int16 domain;
 char ipaddmask[25];
   
@@ -57,13 +62,18 @@ char ipaddmask[25];
 	traceprintf (fp, " vers %u entries %u domain %u:\n", version, len / RIP_ENTRY, domain);
   
 	i = 0;
-	while (len >= RIP_ENTRY)	{
+	if (version == RIP_VERSION_98)
+		entrylen = RIP98_ENTRY;
+	while (len >= entrylen)	{
 		/* Pull an entry off the packet */
-		pullentry (&entry, bpp);
-		len -= RIP_ENTRY;
+	        if (version != RIP_VERSION_98)
+	                pullentry (&entry, bpp);
+	        else
+	                pull98entry (&entry,bpp);
+	        len -= (int16) entrylen;
   
 		if (entry.rip_family == RIP_AF_AUTH) {
-			ripauth = (struct rip_authenticate *)&entry;	/*lint !e740 */
+			ripauth = (struct rip_authenticate *)&entry;
 			traceprintf (fp, "RIP: AUTHENTICATION Type %d  Password: %.16s\n",
 				ripauth->rip_auth_type, ripauth->rip_auth_str);
 			continue;

@@ -15,11 +15,11 @@
 #include "usock.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: telnet.c,v 1.20 1997/01/19 21:13:05 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: telnet.c,v 1.21 1997/05/24 12:59:47 root Exp root $";
 #endif
 
 #if !defined(TNOS_68K) && !defined(UNIX)
-void displayStatLine (int offset, int phase);
+void displayStatLine (int offset, int phase, int onlymarquee);
 extern unsigned char SCREENwidth, SCREENlength;
 #endif
 
@@ -319,7 +319,7 @@ struct usock *up;
 					textattr (tr.attribute);
 					sp->split = 1;
 					if (sp->screen->statline)
-						displayStatLine (0, 1);
+						displayStatLine (0, 1, 0);
 				}
 #endif
 				break;
@@ -443,11 +443,11 @@ willopt (struct telnet *tn, int opt)
 int ack;
 
 #ifdef	DEBUG
-	printf ("recv: will ");
+	tcmdprintf ("recv: will ");
 	if (uchar (opt) <= NOPTIONS)
-		printf ("%s\n", T_options[opt]);
+		tcmdprintf ("%s\n", T_options[opt]);
 	else
-		printf ("%u\n", opt);
+		tcmdprintf ("%u\n", opt);
 #endif
 
 	switch (uchar (opt)) {
@@ -488,11 +488,11 @@ void
 wontopt (struct telnet *tn, int opt)
 {
 #ifdef	DEBUG
-	printf ("recv: wont ");
+	tcmdprintf ("recv: wont ");
 	if (uchar (opt) <= NOPTIONS)
-		printf ("%s\n", T_options[uchar (opt)]);
+		tcmdprintf ("%s\n", T_options[uchar (opt)]);
 	else
-		printf ("%u\n", uchar (opt));
+		tcmdprintf ("%u\n", uchar (opt));
 #endif
 	if (uchar (opt) <= NOPTIONS) {
 		if (tn->remote[uchar (opt)] == 0)
@@ -520,11 +520,11 @@ doopt (struct telnet *tn, int opt)
 int ack;
 
 #ifdef	DEBUG
-	printf ("recv: do ");
+	tcmdprintf ("recv: do ");
 	if (uchar (opt) <= NOPTIONS)
-		printf ("%s\n", T_options[uchar (opt)]);
+		tcmdprintf ("%s\n", T_options[uchar (opt)]);
 	else
-		printf ("%u\n", uchar (opt));
+		tcmdprintf ("%u\n", uchar (opt));
 #endif
 	switch (uchar (opt)) {
 		case TN_SUPPRESS_GA:
@@ -545,11 +545,11 @@ static void
 dontopt (struct telnet *tn, int opt)
 {
 #ifdef	DEBUG
-	printf ("recv: dont ");
+	tcmdprintf ("recv: dont ");
 	if (uchar (opt) <= NOPTIONS)
-		printf ("%s\n", T_options[uchar (opt)]);
+		tcmdprintf ("%s\n", T_options[uchar (opt)]);
 	else
-		printf ("%u\n", uchar (opt));
+		tcmdprintf ("%u\n", uchar (opt));
 #endif
 	if (uchar (opt) <= NOPTIONS) {
 		if (tn->local[uchar (opt)] == 0)	/* Already clear, ignore to prevent loop */
@@ -570,22 +570,22 @@ char s[3];
 #ifdef	DEBUG
 	switch (r1) {
 		case WILL:
-			printf ("sent: will ");
+			tcmdprintf ("sent: will ");
 			break;
 		case WONT:
-			printf ("sent: wont ");
+			tcmdprintf ("sent: wont ");
 			break;
 		case DO:
-			printf ("sent: do ");
+			tcmdprintf ("sent: do ");
 			break;
 		case DONT:
-			printf ("sent: dont ");
+			tcmdprintf ("sent: dont ");
 			break;
 	}
 	if (r2 <= NOPTIONS)
-		printf ("%s\n", T_options[r2]);
+		tcmdprintf ("%s\n", T_options[r2]);
 	else
-		printf ("%u\n", r2);
+		tcmdprintf ("%u\n", r2);
 #endif
 
 	s[0] = (char) IAC;

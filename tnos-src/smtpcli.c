@@ -42,7 +42,7 @@
 #include "session.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: smtpcli.c,v 1.29 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: smtpcli.c,v 1.30 1997/06/13 13:20:18 root Exp root $";
 #endif
 
 #ifdef HOPPER
@@ -103,6 +103,10 @@ static int doclzw (int argc, char *argv[], void *p);
 static int doslzw (int argc, char *argv[], void *p);
 #endif
 
+#ifdef HOLDMODS
+static int doholdscan (int argc, char *argv[], void *p);
+#endif
+
 static int donotify (int argc, char *argv[], void *p);
 static int dousemx (int argc, char *argv[], void *p);
 static int dosmtpkill (int argc, char *argv[], void *p);
@@ -142,6 +146,9 @@ static struct cmds Smtpcmds[] =
 #ifdef MBFWD
 	{ "headers",		doheaders,	0, 0, NULLCHAR },
 #endif
+#ifdef HOLDMODS
+	{ "holdscanall",	doholdscan,	0, 0, NULLCHAR },
+#endif
 #ifdef HOPPER
 	{ "hopper",		dohopper,	0, 0, NULLCHAR },
 #endif
@@ -175,6 +182,18 @@ dosmtp (int argc, char *argv[], void *p)
 {
 	return subcmd (Smtpcmds, argc, argv, p);
 }
+
+
+
+int Sholdscanall = 0;
+
+#ifdef HOLDMODS
+static int
+doholdscan (int argc, char *argv[], void *p OPTIONAL)
+{
+	return setbool (&Sholdscanall, "Scan all messages with wordhold/userhold files", argc, argv);
+}
+#endif
 
 
 

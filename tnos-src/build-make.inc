@@ -118,16 +118,26 @@ elif [ -e /usr/contrib/bin/tclsh ] ; then
 	echo Setting TCL = /usr/contrib/bin/tclsh
 	echo TCL = /usr/contrib/bin/tclsh >>make.inc
 else
-	echo Cannot determine path for tclsh! This MAY be a problem!
+	echo Cannot determine path for tclsh! This IS a problem!!!
 fi
 
 
 # Check for ncurses directory....
-if [ ! -e /usr/include/ncurses -a ! -e /usr/local/include/ncurses.h ]
+if [ ! -e /usr/include/ncurses -a ! -e /usr/local/include/ncurses.h -a ! -e /usr/include/ncurses.h ]
 then
-	echo The ncurses files are not where they are expected! This MAY need help!
+	echo "You either do not have NCURSES installed or have a recent version"
+	echo "(it's hard to tell the difference)..."
+	echo ""
 	echo ICURSES = >>make.inc
 	echo LCURSES = >>make.inc
+	if [ ! -e /usr/include/curses.h ]
+	then
+		echo "Since a curses.h file was found, we'll assume a recent ncurses version"
+		echo "and create a symlink to satisfy TNOS..."
+		ln -s /usr/include/curses.h /usr/include/ncurses.h
+	else
+		echo Sorry, but NO version of NCURSES was found! This WILL need help!
+	fi
 else
 	echo The ncurses files were found where they were expected....
 fi
@@ -145,23 +155,6 @@ case $GCCVERSION in
 	* )
 		echo There may be a problem with GCC as the version returned was "${GCCVERSION}"
 esac
-
-
-# Check for the proper LOCKDIR...........
-if [ -d /usr/spool/uucp ]
-then
-	echo Using default LOCKDIR of /usr/spool/uucp
-elif [ -d /var/spool/lock ]
-then
-	echo Setting LOCKDIR = /var/spool/lock
-	echo LOCKDIR = /var/spool/lock >>make.inc
-elif [ -d /var/spool/uucp ]
-then
-	echo Setting LOCKDIR = /var/spool/uucp
-	echo LOCKDIR = /var/spool/uucp >>make.inc
-else
-	echo Cannot determine location of LOCKDIR! This WILL need to be found!
-fi
 
 
 # Now set the OSTYPE to the proper value

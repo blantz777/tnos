@@ -2,7 +2,7 @@
 #include "files.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: catalog.c,v 1.11 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: catalog.c,v 1.12 1997/06/28 16:46:13 root Exp root $";
 #endif
 
 #ifdef CATALOG
@@ -22,11 +22,9 @@ long seekto;
 	stringbuf[0] = 0;
 	if (!strfp)	{
 		if ((strfp = fopen (CATALOGfile, READ_BINARY)) == NULLFILE)	{
-			/*lint -save -e740 */
 			(void) fprintf (stderr, "\n\r\n\007Can't open catalog file '%s'!\n", CATALOGfile);
 			(void) fflush (stderr);
 			kpause (10000);
-			/*lint -restore */
 			where_outta_here (0, "catalog");
 		}
 	}

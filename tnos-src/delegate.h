@@ -1,4 +1,4 @@
-#if defined(DELEGATE) && !defined(_DELEGATE_H)
+#if !defined(_DELEGATE_H) && defined(DELEGATE)
 #define _DELEGATE_H
 
 #ifndef _HARDWARE_H

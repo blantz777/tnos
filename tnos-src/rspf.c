@@ -17,7 +17,7 @@
 #include "rspf.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: rspf.c,v 1.19 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: rspf.c,v 1.21 1997/05/31 14:42:01 root Exp root $";
 #endif
 
 #ifdef RSPF
@@ -26,7 +26,7 @@ static char rcsid[] OPTIONAL = "$Id: rspf.c,v 1.19 1996/12/29 02:47:22 root Exp 
 static struct lq *al_lookup (struct iface *ifp, char *addr, int sort);
 #endif /* AX25 */
 
-struct rspf_stat Rspf_stat;
+struct rspf_stat Rspf_stat = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 struct rspfreasm *Rspfreasmq = NULLRREASM;
 struct rspfiface *Rspfifaces = NULLRIFACE;
 struct rspfadj *Adjs = NULLADJ;
@@ -167,7 +167,8 @@ int cmd;
 			     riface->iface && (rp->bits < 32 || rp->metric >
 					       riface->quality))) {
 			rp = rt_add (source, 32, 0, iface, riface->quality, 0, 1);
-			set_timer (&rp->timer, MSPTICK);	/* IT9LTA: dummy value, indicates non-manual route */
+			if (rp != NULLROUTE)
+				set_timer (&rp->timer, MSPTICK);	/* IT9LTA: dummy value, indicates non-manual route */
 		}
 		if (cmd == RSPFE_ARP) {
 			if (adj != NULLADJ) {

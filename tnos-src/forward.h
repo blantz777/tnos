@@ -65,17 +65,13 @@ struct fbbpacket {
      char   *subject;
      int    size;
      FILE   *fwdfile;
-     long   fwdfilesize;
      long   fwdfileindex;
 };
 
 /* A forward entry */
 struct fwd {
     struct mbx *m;
-    char bid[15];
-    char subject[80];
     FILE *fwdfile;
-    long fwdfileindex;
 #ifdef FBBFWD
     char                *tmpBuffer;
     struct fbbpacket    *msglst;

@@ -18,20 +18,24 @@
 #include "socket.h"
 #include "session.h"
 #endif
-#ifdef HTTP
+#if defined(HTTP) || defined(BROWSER)
 #include <sys/stat.h>
 #include "files.h"
 #include "mailbox.h"
 #include "smtp.h"
 #include "browser.h"
+#include "usock.h"
 #ifdef HTTPPBBS
 #include "domain.h"
 #include "bm.h"
 #endif
+#endif
+
+#ifdef HTTP
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: http.c,v 1.28 1997/02/02 03:22:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: http.c,v 1.32 1997/06/13 13:23:22 root Exp root $";
 #endif
 
 #define DEFAULT_ERROR_MSG "[an error occurred while processing this directive]"
@@ -47,6 +51,7 @@ static char entry2[] = "%2d-%s-%02d %02d:%02d %6dK\n";
 int HttpUsers = 0;
 static int Httpmax = 10;
 static int Httpsimc = 5;
+static int HttpSessions = 0;
 static int Httptdisc = 180;
 static int HTTPreferer = 1;
 static int HTTPagent = 1;
@@ -55,6 +60,9 @@ static int HTTPusecookies = 0;
 static int HTTPmisc = 1;
 static int HTTPpost = 1;
 static int HTTPexeccmd = 0;
+#ifdef HTTPCGI
+static int HTTPexeccgi = 0;
+#endif
 #ifdef STRICT_HTTPCALL
 static int HTTPstrict = 0;
 #endif
@@ -70,6 +78,7 @@ extern uint32 NonSecureAmpr;
 static int HTTPscript = 0;
 #endif
 static FILE * HTTPsavedfp;
+static char *HTTPHostname;
 
 #ifdef MSDOS
 #define HTMLEXT	"htm"
@@ -78,8 +87,9 @@ static FILE * HTTPsavedfp;
 #endif
 
 struct reqInfo {
-#if 0
+	int		port;
 	int		index;
+#if 0
 	int		response;
 #endif
 	int		qsize;		/* not used at the present */
@@ -94,6 +104,7 @@ struct reqInfo {
 	int		sock;
 	long		privs;
 #endif
+	char		*hostname;
 	char		*url;
 	char		*method;
 	char		*version;
@@ -107,6 +118,8 @@ struct reqInfo {
 	char		*useerror;
 	char		*realm;
 	char		*cookie;
+	char		*rmtaddr;
+	char		*rmthost;
 	char		buf[PLINELEN + 16];
 #ifdef HTTPPBBS
 	char		*areaname;
@@ -129,8 +142,15 @@ static struct secureURL *securedURLS = NULLSECUREURL;
 
 
 /* function prototypes */
+#ifdef HTTPCGI
+static void setup_cgi_variables (struct reqInfo *rq, char *name);
+#endif
 static int dohttpagent (int argc,char *argv[],void *p);
 static int dohttpexeccmd (int argc,char *argv[],void *p);
+static int dohttphostname (int argc,char *argv[],void *p);
+#ifdef HTTPCGI
+static int dohttpexeccgi (int argc,char *argv[],void *p);
+#endif
 #ifdef HTTPPBBS
 static int dohttpexecbbs (int argc,char *argv[],void *p);
 static int checkareaperms (struct reqInfo *rq);
@@ -247,7 +267,7 @@ struct FileTypes {
 static struct FileTypes HTTPtypes[] = {
 	/* Other 'special' entries can be added in front of 'html',
 	 * but care must be taken to make sure that the defines for
-	 * HTTPbinary, HTTPplain, HTTPform, and HTTPhtml are correct
+	 * HTTPbinary, HTTPplain, HTTPform, HTTPhtml and HTTPhtm are correct
 	 * and that no entries with a 'NULLCHAR' ext come after 'html'
 	 * except for the one that ends the table.
 	 */
@@ -261,8 +281,9 @@ static struct FileTypes HTTPtypes[] = {
 	{ NULLCHAR,	4,	"x-www-form-urlencoded" },
 #define HTTPhtml 3
 	{ "html",	1,	"html" },
-	/* the following can be in any order */
+#define HTTPhtm 4
 	{ "htm",	1,	"html" },
+	/* the following can be in any order */
 	{ "avi",	0,	"x-msvideo" },
 	{ "qt",		0,	"quicktime" },
 	{ "mov",	0,	"quicktime" },
@@ -308,7 +329,9 @@ static struct FileTypes HTTPtypes[] = {
 struct portsused {
 	int	port;
 	int	sock;
+	uint32	address;
 	char	*dirname;
+	char	*hostname;
 };
 static struct portsused ports[MAXHTTPPORTS];
 
@@ -332,7 +355,11 @@ static struct cmds Httpcmds[] = {
 #ifdef HTTPPBBS
 	{ "execbbs",		dohttpexecbbs,	0, 0, NULLCHAR },
 #endif
+#ifdef HTTPCGI
+	{ "execcgi",		dohttpexeccgi,	0, 0, NULLCHAR },
+#endif
 	{ "execcmd",		dohttpexeccmd,	0, 0, NULLCHAR },
+	{ "hostname",		dohttphostname, 0, 0, NULLCHAR },
 	{ "maxcli",		dohttpmax,	0, 0, NULLCHAR },
 	{ "misclogging",	dohttpmisc,	0, 0, NULLCHAR },
 	{ "postlogging",	dohttppost,	0, 0, NULLCHAR },
@@ -369,9 +396,10 @@ int found = 0, k;
 	for (k = 0; k < MAXHTTPPORTS; k++)	{
 		if (ports[k].port)	{
 			found++;
-			tprintf ("HTTP Server active on port #%-4d - %s\n", ports[k].port, ports[k].dirname);
+			tprintf ("HTTP Server active on %s port #%-4d - %s\n", inet_ntoa (ports[k].address), ports[k].port, ports[k].dirname);
 		}
 	}
+	tputs ("    ");
 	if (!found)
 		tputs ("No");
 	else
@@ -379,12 +407,30 @@ int found = 0, k;
 	tprintf (" HTTP Server%s %s active\n\n", (found == 1) ? "" : "s", (found == 1) ? "is" : "are");
 
 	(void) dohttpagent (0, argv, p);
+#ifdef HTTPPBBS
+	(void) dohttpanonsend (0, argv, p);
+#endif
+	(void) dohttpcookielog (0, argv, p);
+#ifdef HTTPPBBS
+	(void) dohttpexecbbs (0, argv, p);
+#endif
+#ifdef HTTPCGI
+	(void) dohttpexeccgi (0, argv, p);
+#endif
+	(void) dohttpexeccmd (0, argv, p);
+	(void) dohttphostname (0, argv, p);
 	(void) dohttpmax (0, argv, p);
 	(void) dohttpmisc (0, argv, p);
 	(void) dohttppost (0, argv, p);
 	(void) dohttpreferer (0, argv, p);
+	(void) dohttpsecure (0, argv, p);
 	(void) dohttpsim (0, argv, p);
+#ifdef STRICT_HTTPCALL
+	(void) dohttpstrict (0, argv, p);
+#endif
 	(void) dohttptdisc (0, argv, p);
+	(void) dohttpcookies (0, argv, p);
+	tputc ('\n');
 	return 0;
 }
 
@@ -395,6 +441,16 @@ dohttpexeccmd (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setbool (&HTTPexeccmd, "Enable Server-side include 'exec cmd's", argc, argv);
 }
+
+
+
+#ifdef HTTPCGI
+static int
+dohttpexeccgi (int argc, char *argv[], void *p OPTIONAL)
+{
+	return setbool (&HTTPexeccgi, "Enable Server-side include 'exec cgi's", argc, argv);
+}
+#endif
 
 
 
@@ -441,11 +497,19 @@ static int
 dohttpsecure (int argc, char *argv[], void *p OPTIONAL)
 {
 struct secureURL *sec;
+int didheader = 0;
 
 	if (argc == 1)	{
 		/* display currently defined secured URL's */
-		for (sec = securedURLS; sec != NULLSECUREURL; sec = sec->next)
+		for (sec = securedURLS; sec != NULLSECUREURL; sec = sec->next)	{
+			if (!didheader)	{
+				didheader = 1;
+				tprintf ("\nSecured URLs:\n");
+			}
 			tprintf ("/%s (%s): %s\n", sec->url, sec->realm, sec->pwfile);
+		}
+		if (didheader)
+			tputc ('\n');
 		return 0;
 	}
 
@@ -547,23 +611,61 @@ dohttptdisc (int argc, char *argv[], void *p OPTIONAL)
 
 
 
+static int
+dohttphostname (int argc, char *argv[], void *p OPTIONAL)
+{
+	if (argc < 2)	{
+		if (HTTPHostname == NULLCHAR && Hostname)
+			HTTPHostname = strdup (Hostname);
+		if (HTTPHostname)
+			tprintf ("Default HTTP Hostname: %s\n", HTTPHostname);
+		return 0;
+	}
+	if (HTTPHostname)
+		free (HTTPHostname);
+	HTTPHostname = strdup (argv[1]);
+	return 0;
+}
+
+
+
 /* Start up http service */
 int
 httpstart (int argc, char *argv[], void *p OPTIONAL)
 {
 int port, k;
+uint32 address = INADDR_ANY;
 
-	if(argc < 2)
+	if (HTTPHostname == NULLCHAR && Hostname)
+		HTTPHostname = strdup (Hostname);
+
+	if(argc < 2 || argv[1][0] == '-')
 		port = IPPORT_HTTP;
-	else
+	else	{
+		if (argv[1][0] == '?')	{
+			/* they don't really want to start it, they want usage info */
+			tprintf ("usage: start http [<port> [<rootdir> [<hostname> [<ipaddress>]]]]\n");
+			return 0;
+		}
 		port = atoi(argv[1]);
+	}
 
-	for (k = 0; k < MAXHTTPPORTS; k++) {
-		if (ports[k].port == port)	{
-			tprintf ("Sorry, but you already have an HTTP server on port #%d!\n", port);
+	if (argc > 4 && argv[4][0] != '-')	{
+		address = resolve (argv[4]);
+		if (address == 0L)	{
+			tprintf ("IP address %s does NOT resolve! HTTP server NOT started on port %d!\n",
+				argv[4], port);
 			return 0;
 		}
 	}
+
+	for (k = 0; k < MAXHTTPPORTS; k++) {
+		if (ports[k].port == port && ports[k].address == address)	{
+			tprintf ("Sorry, but you already have an HTTP server on port #%d for that address!\n", port);
+			return 0;
+		}
+	}
+
 	for (k = 0; k < MAXHTTPPORTS; k++) {
 		if (ports[k].sock <= 0)
 			break;
@@ -573,14 +675,22 @@ int port, k;
 		return 0;
 	}
 
-	if(argc < 3)
+	if(argc < 3 || argv[2][0] == '-')
 		ports[k].dirname = strdup (HTTPdir);
 	else
 		ports[k].dirname = strdup (argv[2]);
+
+	if (argc < 4 || argv[3][0] == '-')
+		ports[k].hostname = strdup (HTTPHostname);
+	else
+		ports[k].hostname = strdup (argv[3]);
+
 	ports[k].sock = -1;
 	ports[k].port = port;
-	return (installserver (argc, argv, &ports[k].sock, "HTTP Listener", IPPORT_HTTP,
-		"HTTP Server", httpserv, 1024, (void *)k));
+	ports[k].address = address;
+
+	return (installserver (argc, argv, &ports[k].sock, "HTTP Listener", ports[k].port,
+		ports[k].address, "HTTP Server", httpserv, 1024, (void *)k));
 }
 
 
@@ -599,6 +709,8 @@ int port, k;
 			ports[k].port = 0;
 			free (ports[k].dirname);
 			ports[k].dirname = NULLCHAR;
+			free (ports[k].hostname);
+			ports[k].hostname = NULLCHAR;
 			return (deleteserver (&ports[k].sock));
 		}
 	}
@@ -748,7 +860,7 @@ FILE *fp;
 
 
 static void
-httpserv (int s, void *v1 OPTIONAL, void *p OPTIONAL)
+httpserv (int s, void *v1, void *p OPTIONAL)
 {
 char command[PLINELEN], *cp, *newcommand, *tmp, *version;
 FILE *fp = NULLFILE;
@@ -758,9 +870,14 @@ int isdir = 0;
 struct reqInfo *rq;
 char poststr[PLINELEN + 16];
 int posted_message = 0;
+struct sockaddr fsocket;
+uint32 addr;
+register struct usock *up;
 	
 	(void) sockowner (s, Curproc);
 	(void) sockmode (s, SOCK_ASCII);
+
+	chname (Curproc, "HTTP Server - Init");
 	rq = (struct reqInfo *)calloc (1, sizeof (struct reqInfo));
 	if (rq == (struct reqInfo *)0)
 		return;
@@ -768,32 +885,60 @@ int posted_message = 0;
 	rq->sizefmt = SIZEFMT_KMG;
 	rq->useerror = strdup (DEFAULT_ERROR_MSG);
 	rq->usetime = strdup (DEFAULT_TIME_FORMAT);
+	rq->index = (int) v1;
+	rq->port = ports[rq->index].port;
+	rq->hostname = ports[rq->index].hostname;
+
+	if (getpeername (s, (char *) &fsocket, &i) != -1)	{
+		rq->rmtaddr = strdup (psocket (&fsocket));
+		if ((cp = strchr (rq->rmtaddr, ':')) != NULLCHAR)
+			*cp = 0;
+	}
+	addr = aton (rq->rmtaddr);
+	port = DTranslate;
+	DTranslate = 1;
+	rq->rmthost = strdup (inet_ntoa (addr));
+	DTranslate = port;
 
 	close_s(Curproc->output);
 	close_s(Curproc->input);
 	Curproc->output = Curproc->input = s;
 	rq->sock = s;
 
+	/* see if we have too many connections */
+	if (Httpmax <= HttpUsers)	{
+		tprintf("HTTP/1.0 503 Service Unavailable\n%s %s%s\n\n<TITLE>Busy</TITLE><H1>Busy</H1>\nTry again later.\n",HTTPHdrs[0],CTypes1[HTTPtypes[HTTPhtml].type1],HTTPtypes[HTTPhtml].type2);
+		HttpUsers++;
+		goto quit;
+	}
+
 	HttpUsers++;
 #ifdef STATS_USE
 	STATS_adduse (1);
 #endif
+	sprintf (command, "HTTP Server - Waiting (%s)", rq->rmthost);
+	chname (Curproc, command);
 
-	if (Httpmax < HttpUsers)	{
-		tprintf("HTTP/1.0 503 Service Unavailable\n%s %s%s\n\n<TITLE>Busy</TITLE><H1>Busy</H1>\nTry again later.\n",HTTPHdrs[0],CTypes1[HTTPtypes[HTTPhtml].type1],HTTPtypes[HTTPhtml].type2);
-		goto quit;
+	/* only allow Httpsimc connections to be active at a time */
+	while (HttpSessions >= Httpsimc)	{
+		kalarm (5000L);
+		kwait(&HttpSessions);
+		kalarm (0L);
+		if((up = itop(s)) == NULLUSOCK || up->cb.p == NULLCHAR)
+			break;
 	}
-
-	while (HttpUsers > Httpsimc)
-		kwait(&HttpUsers);
+	HttpSessions++;
 
 	kalarm (Httptdisc * 1000L);
 	if (recvline (s, (unsigned char *) command, PLINELEN) == -1)
 		goto quit;
 	kalarm (0L);
 
+	sprintf (poststr, "HTTP Server - Processing (%s)", rq->rmthost);
+	chname (Curproc, poststr);
+
 	port = ports[(int)v1].port;
-	rq->dirname = ports[(int)v1].dirname;
+	rq->dirname = ports[rq->index].dirname;
 	
 	rip (command);
 	if (!*command)	{
@@ -1008,7 +1153,6 @@ failauthorize:			retval = 401;
 				goto failauthorize0;
 #endif
 			if (rq->privs & WAS_ANONY)	{
-				struct sockaddr fsocket;
 				int ii, trans;
 				char *cptr, *cptr2;
 
@@ -1030,6 +1174,7 @@ failauthorize:			retval = 401;
 				rq->privs |= WAS_ANONY;
 			}
 			rq->username = strdup (tmp64);
+			(void) strlwr (rq->username);
 			rq->bbspath = strdup (pathbuf);
 			free (tmp64);
 		}
@@ -1045,7 +1190,7 @@ failauthorize:			retval = 401;
 		  	if (!head)
 				usprintf (s, "<TITLE>Document moved</TITLE><H1>Document moved</H1>Please,"
 				   "\n<A HREF=\"http://%s/%s\">click here</A>\n",
-				   Hostname,rq->url);
+				   rq->hostname,rq->url);
 			goto quit0;
 		}
 
@@ -1059,7 +1204,7 @@ failauthorize:			retval = 401;
 		  	if (!head)
 				usprintf (s, "<TITLE>Document moved</TITLE><H1>Document moved</H1>Please,"
 				   "\n<A HREF=\"http://%s/%s\">click here</A>\n",
-				   Hostname, rq->url);
+				   rq->hostname, rq->url);
 			goto quit0;
 		}
 
@@ -1075,7 +1220,7 @@ failauthorize:			retval = 401;
 		  	if (!head)
 				usprintf (s, "<TITLE>Document moved</TITLE><H1>Document moved</H1>Please,"
 				   "\n<A HREF=\"http://%s/%s\">click here</A>\n",
-				   Hostname, rq->url);
+				   rq->hostname, rq->url);
 			goto quit0;
 		}
 
@@ -1272,7 +1417,7 @@ failauthorize:			retval = 401;
 				
 			}
 			if (toaddr)	{
-				sprintf (fromaddr, "%s@%s", rq->username, Hostname);
+				sprintf (fromaddr, "%s@%s", rq->username, rq->hostname);
 				retval = 202;
 				httpHeaders (HTTPhtml, "202 Accepted", rq, 0, NULLCHAR);
 				usputs (s, "<HEAD><TITLE>202 Post Accepted</TITLE></HEAD>\n<BODY><H1>202 Post Accepted</H1>\nThe TNOS server has accepted and logged your posting.</BODY>\n");
@@ -1305,7 +1450,7 @@ failauthorize:			retval = 401;
 	}
 
 	if (length == 0)
-		sprintf(rq->buf,"%s/root.%s", rq->dirname, HTMLEXT);
+		sprintf(rq->buf,"%s/index.%s", rq->dirname, HTMLEXT);
 	else
 		sprintf(rq->buf,"%s/%s", rq->dirname, newcommand);
 
@@ -1341,7 +1486,7 @@ failauthorize:			retval = 401;
 	  	if (!head)
 			tprintf ("<TITLE>Document moved</TITLE><H1>Document moved</H1>Please,"
 			   "\n<A HREF=\"http://%s/%s\">click here</A>\n",
-			   Hostname, rq->url);
+			   rq->hostname, rq->url);
 		goto quit0;
 	} else
 		fp = fopen (rq->buf, READ_BINARY);
@@ -1372,7 +1517,7 @@ failauthorize:			retval = 401;
 	  	httpHeaders (thetype, (retval == 304) ? "304 Not Modified" : "200 Document follows", rq, 1, NULLCHAR);
 	  	httpFileinfo (fp, rq, thetype, version);
 		if (!head)	{
-			if (thetype != HTTPhtml)	{	/* if not html, just send */
+			if (thetype != HTTPhtml && thetype != HTTPhtm)	{	/* if not html, just send */
 				tprintf ("\n");
 				(void) sendfile (fp, s, IMAGE_TYPE, 0);
 			} else				/* otherwise, scan for server-side includes */
@@ -1410,6 +1555,8 @@ quit:
 	free (rq->useerror);
 	free (rq->realm);
 	free (rq->cookie);
+	free (rq->rmtaddr);
+	free (rq->rmthost);
 	
 #ifdef HTTPPBBS
 	free (rq->areaname);
@@ -1419,7 +1566,9 @@ quit:
 	free (rq);
 
 	HttpUsers--;
-	ksignal (&HttpUsers, 1);
+	HttpSessions--;
+	ksignal (&HttpSessions, 1);
+	kwait (NULL);
 }
 
 
@@ -1547,11 +1696,11 @@ time_t thetime;
 	if (realm)
 		tprintf ("%s basic realm=\"%s\"\n", HTTPHdrs[HDR_AUTHENTICATE], realm);
 	tprintf ("%s 1.0\n%s TNOS/"VERSION" "OS"\n", HTTPHdrs[HDR_MIME], HTTPHdrs[HDR_SERVER]);
-	tprintf ("%s http://%s/%s\n", HTTPHdrs[HDR_LOCATION], Hostname, rq->url);
+	tprintf ("%s http://%s/%s\n", HTTPHdrs[HDR_LOCATION], rq->hostname, rq->url);
 
 	if (HTTPusecookies && (rq->cookie == NULLCHAR || !strstr (rq->cookie, "TNOS=")))
 		tprintf ("Set-Cookie: TNOS=%s; expires=%s; path=/; domain=%s\n",
-			assigncookie (rq, thetime), ht_time (thetime + SECS_IN_6MONTHS, DEFAULT_TIME_FORMAT, 1), Hostname);
+			assigncookie (rq, thetime), ht_time (thetime + SECS_IN_6MONTHS, DEFAULT_TIME_FORMAT, 1), rq->hostname);
 
 	tprintf ("%s %s%s\n", HTTPHdrs[HDR_TYPE], CTypes1[HTTPtypes[type].type1], HTTPtypes[type].type2);
 
@@ -1818,12 +1967,64 @@ send_size (int sizefmt, long size)
 
 
 
+#ifdef HTTPCGI
+static void
+setup_cgi_variables (struct reqInfo *rq, char *name)
+{
+char buf[80], *cp;
+char *scriptname;
+
+
+	if (name == NULLCHAR)
+		scriptname = strdup (rq->url);
+	else
+		scriptname = name;
+	(void) setenv ("GATEWAY_INTERFACE", "CGI/1.1", 0);
+	(void) setenv ("SERVER_NAME", rq->hostname, 0);
+	(void) setenv ("SERVER_SOFTWARE", "TNOS/"VERSION" "OS, 0);
+	(void) setenv ("SERVER_PROTOCOL", "HTTP/1.0", 0);
+	sprintf (buf, "%d", rq->port);
+	(void) setenv ("SERVER_PORT", buf, 1);
+	(void) setenv ("DOCUMENT_ROOT", rq->dirname, 1);
+	(void) setenv ("REQUEST_METHOD", rq->method, 1);
+	(void) setenv ("REMOTE_ADDR", (rq->rmtaddr) ? rq->rmtaddr : "", 1);
+	(void) setenv ("REMOTE_HOST", (rq->rmthost) ? rq->rmthost : "", 1);
+	(void) setenv ("SCRIPT_NAME", scriptname, 1);
+	(void) setenv ("HTTP_REFERER", (rq->referer) ? rq->referer : "", 1);
+	(void) setenv ("HTTP_USER_AGENT", (rq->agent) ? rq->agent : "", 1);
+
+	if ((cp = strchr (scriptname, '?')) != NULLCHAR)	{
+		*cp++ = 0;
+		(void) setenv ("QUERY_STRING", cp, 1);
+	} else
+		(void) setenv ("QUERY_STRING", "", 1);
+
+	sprintf (buf, "sysop@%s", rq->hostname);
+	(void) setenv ("SERVER_ADMIN", buf, 0);
+	
+	/* not completely to spec */
+	sprintf (buf, "%s/%s", rq->dirname, scriptname);
+	(void) setenv ("SCRIPT_FILENAME", buf, 1);
+
+	/* not supported, yet:
+		PATH_INFO, PATH_TRANSLATED, AUTH_TYPE
+		REMOTE_USER, REMOTE_IDENT, CONTENT_TYPE,
+		CONTENT_LENGTH, HTTP_FROM, HTTP_ACCEPT
+	 */
+
+	if (scriptname != name)
+		free (scriptname);
+}
+#endif
+
+
+
 static void
 sendhtml (FILE *fp, int firstfile, struct reqInfo *rq)
 {
 time_t t;
 struct stat ft;
-char *cp1, *cp2, c;
+char *cp, *cp1, *cp2, c;
 char *remainder, *cmdname, newname[256];
 FILE *tfp;
 char *bufptr;
@@ -1833,6 +2034,9 @@ struct tag *tg;
 int val;
 
 
+#ifdef HTTPCGI
+	setup_cgi_variables (rq, NULLCHAR);
+#endif
 	(void) sockmode (Curproc->output, SOCK_BINARY);
 
 	if (firstfile)	{	/* if first file (not included file), search for meta tags */
@@ -1887,7 +2091,7 @@ int val;
 					else if (!stricmp (cp1, "DATE_GMT"))
 						tputs (ht_time (t, HTTP_TIME_FORMAT, 1));
 					else if (!stricmp (cp1, "HOSTNAME"))
-						tputs ((Hostname) ? Hostname : "unknownhost");
+						tputs ((rq->hostname) ? rq->hostname : "unknownhost");
 					else if (!stricmp (cp1, "DOCUMENT_URI"))
 						tprintf ("/%s", rq->url);
 					else if (!stricmp (cp1, "VERSION"))
@@ -1982,7 +2186,9 @@ int val;
 					} else if (!stricmp (cp1,"REQ_COOKIE")) {
 						if (rq->cookie)
 							tputs (rq->cookie);
-					} else
+					} else if ((cp = getenv (cp1)) != NULLCHAR)
+						tputs (cp);
+					else
 						tputs (rq->useerror);
 				} else if (!strnicmp (cp1, "count=\"", 7) || !strnicmp (&cp1[1], "count=\"", 7))	{
 					c = (char) tolower(*cp1);
@@ -2055,6 +2261,17 @@ int val;
 					if ((cp2 = strrchr (cp1, '\"')) != NULLCHAR)
 						*cp2 = 0;
 					doPBBScmd (rq, &cp1[5]);
+				} else
+#endif
+#ifdef HTTPCGI
+				if (HTTPexeccgi && !strnicmp (cp1, "cgi=\"", 5)) {
+					if ((cp2 = strrchr (cp1, '\"')) != NULLCHAR)
+						*cp2 = 0;
+					if ((tfp = popen (&cp1[5], "r")) != NULLFILE) {
+						while ((val = fgetc (tfp)) != EOF)
+							tputc (uchar(val));
+					}
+					(void) pclose (tfp);
 				} else
 #endif
 				if (HTTPexeccmd && !strnicmp (cp1, "cmd=\"", 5)) {
@@ -2190,4 +2407,140 @@ int retval = FALSE;
 }
 
 #endif /* HTTP */
+
+#if defined(BROWSER) || defined(HTTP)
+
+struct tag *
+parse_tag (FILE *fp)
+{
+struct tag *tag;
+struct options *opt;
+int c, theindex = 0;
+char buf[128];
+int endquote;
+int lookfor;
+
+	tag = (struct tag *) callocw (1, sizeof (struct tag));
+	c = fgetc (fp);
+	if (c == '!')	{
+		/* this is an HTML comment - whether we see the '--' or not */
+		tag->name = strdup ("!--");
+
+		/* eat the two '-'s */
+		c = fgetc (fp);
+		if (c != '-')	{	/* this covers !DOCTYPE tags */
+			while (c != '>')
+				c = fgetc (fp);
+			return tag;
+		}
+		c = fgetc (fp);
+		for ( ; ; )	{
+			c = fgetc (fp);
+			while (!feof (fp) && c != '-')
+				c = fgetc (fp);
+			if (feof (fp))
+				break;
+			c = fgetc (fp);
+			if (c != '-')
+				continue;
+			c = fgetc (fp);
+			while (!feof (fp) && c != '>')
+				c = fgetc (fp);
+			break;
+		}
+		return tag;
+	}
+	if (c == '/')	{
+		tag->endtag = 1;
+		c = fgetc (fp);
+	}
+
+	while (!isspace (c) && c != '>')	{
+		buf[theindex++] = (char) c;
+		c = fgetc (fp);
+	}
+	buf[theindex] = 0;
+	(void) strlwr (buf);
+	tag->name = strdup (buf);
+	while (c != '>')	{
+		theindex = 0;
+		opt = (struct options *) callocw (1, sizeof (struct options));
+		opt->next = tag->opts;
+		tag->opts = opt;
+	
+		c = fgetc (fp);
+		while (!isspace (c) && c != '>' && c != '=')	{
+			buf[theindex++] = (char) c;
+			c = fgetc (fp);
+		}
+		buf[theindex] = 0;
+		(void) strlwr (buf);
+		opt->name = strdup(buf);
+		if (c != '=')
+			continue;
+
+		theindex = 0;
+		c = fgetc (fp);
+		lookfor = ' ';
+
+		if (c == '"')	{
+			endquote = 1;
+			lookfor = c;
+			c = fgetc (fp);
+		} else
+			endquote = 0;
+		while (c != lookfor)	{
+			if (!endquote && ((c == '>') || isspace (c)))
+				break;
+			buf[theindex++] = (char) c;
+			c = fgetc (fp);
+		}
+		buf[theindex] = 0;
+		rip (buf);		/* just in case */
+		opt->value = strdup (buf);
+	}
+	return tag;
+}
+
+
+
+void
+delete_tag (struct tag *tag)
+{
+struct options *opt, *last;
+
+	if (tag == NULLTAG)
+		return;
+
+	free (tag->name);
+	for (opt = tag->opts; opt != NULLOPTIONS; opt = last)	{
+		free (opt->name);
+		free (opt->value);
+		last = opt->next;
+		free (opt);
+	}
+}
+
+
+
+char *
+find_option (struct tag *tag, const char *str, int *found)
+{
+struct options *opt;
+
+	if (found)
+		*found = 0;
+	for (opt = tag->opts; opt != NULLOPTIONS; opt = opt->next)	{
+		if (!strcasecmp (str, opt->name))	{
+			if (found)
+				*found = 1;
+			return (opt->value) ? strdup (opt->value) : NULLCHAR;
+		}
+	}
+	return NULLCHAR;	
+}
+
+
+
+#endif
 

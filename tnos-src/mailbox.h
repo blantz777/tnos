@@ -158,7 +158,6 @@ struct mbx {
         int anyread;            /* true if any message has been read */
         FILE *mfile;            /* mail data file pointer */
         char area[64];          /* name of current mail area */
-    int isarea;         /* is the current mail area private or public ? */
     int morerows;       /* Number of lines before -more- prompt */
     int update;         /* Update the user preferences */
 /* Next two are used by userlog code - WG7J */
@@ -181,7 +180,7 @@ struct mbx {
         struct proc *ps;        /* process pointer for this mbox user */
 	FILE *quickfile;	/* used by reqsvr for Internet Callbook lookup */
 	struct fwdbbs *fwdbbs;	/* structure used for forwarding w/info on the BBS */
-#if FBBFWD
+#ifdef FBBFWD
 	struct fbbpacket *msglst; /* fbb message list structure */
 #endif
 	int subchannel;		/* allocated subchannel slot (for forwarding) */

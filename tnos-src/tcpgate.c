@@ -10,8 +10,11 @@ static void gate_output(int s1,void *s2,void *p);
 extern unsigned short getnextport (void);
 
 
+#define Gatetdisc (60*10)	/* default to 10 minutes timeout */
+
+
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: tcpgate.c,v 1.17 1997/01/19 21:13:05 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: tcpgate.c,v 1.18 1997/05/24 12:45:59 root Exp root $";
 #endif
 
 
@@ -26,10 +29,7 @@ static struct dest *dests;
 
 
 int
-tcpgate0(argc,argv,p)
-int argc OPTIONAL;
-char *argv[];
-void *p OPTIONAL;
+tcpgate0 (int argc OPTIONAL, char *argv[], void *p OPTIONAL)
 {
 struct dest *dp, *dp2;
 int port;
@@ -56,6 +56,7 @@ int port;
 	tprintf ("The tcpgate server removed from port %d\n", port);
 	return 0;
 }
+
 
 
 int tcpgate1(int argc, char *argv[], void *p OPTIONAL)
@@ -86,14 +87,13 @@ struct dest *dp;
 
 	sprintf (buf, "TCPGATE %d listener", port);
 	return (installserver (argc, argv, &dp->socket, buf, port,
-		"TCPGATE server", tcpgateserv, 512, dp));
+		INADDR_ANY, "TCPGATE server", tcpgateserv, 512, dp));
 }
 
+
+
 static void
-tcpgateserv(s,ds,p)
-int s;
-void *ds;
-void *p OPTIONAL;
+tcpgateserv (int s, void *ds, void *p OPTIONAL)
 {
 struct dest *dp = (struct dest *)ds;
 struct mbuf *bp;
@@ -164,17 +164,16 @@ int datalen;
 #ifdef STATS_USE
 	MiscUsers--;
 #endif
+	log(s, "closed TCPGATE server on port %d", dp->port);
 	close_s(s);
 	close_s(rmtsock);
 	s = -1;
 }
 
 
+
 static void
-gate_output(s1,s2,rx)
-int s1;
-void *s2;
-void *rx;
+gate_output (int s1, void *s2, void *rx)
 {
 struct mbuf *bp;
 int sock2;
@@ -183,7 +182,11 @@ struct proc **rxproc;
 	sock2 = (int)s2;
 	rxproc = (struct proc **)rx;
 
-	while(recv_mbuf(sock2,&bp,0,NULLCHAR,0) > 0){
+	for ( ; ; )	{
+		kalarm (Gatetdisc * 1000L);
+		if (recv_mbuf(sock2,&bp,0,NULLCHAR,0) == -1)
+			break;
+		kalarm (0);
 		if(send_mbuf(s1,bp,0,NULLCHAR,0) == -1)
 			break;
 	}

@@ -35,10 +35,10 @@ void eachcycle_area (time_t now);
 void init_area (time_t now);
 #endif
 
+extern int BbsUsers, FtpUsers, Tutored;
 #ifdef STATS_USE
 extern long MiscUsers;
 extern long localConfUsers;
-extern int BbsUsers, FtpUsers, Tutored;
 int doSTATclear_use (int argc,char *argv[],void *p);
 void loadstats_use (void);
 void savestats_use (void);

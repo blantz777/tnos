@@ -14,7 +14,7 @@
 
 
 MISCEXE1 = buildcat buildctl checkcat ctlcheck lscookie
-MISCEXE2 = deldep cnvfwd tnosmap
+MISCEXE2 = deldep cnvfwd tnosmap hasher
 MISCEXE  = $(MISCEXE1) $(MISCEXE2)
 CFLAGS = $(CDEPFLAGS) $(OPTIMIZE) $(DEBUG) $(PATCHES) $(WARNINGS) $(VERS)
 
@@ -63,6 +63,7 @@ deldep    : deldep.c
 cnvfwd    : cnvfwd.c
 tnosmap	  : tnosmap.c
 nos_remote: nos_remote.c
+hasher	  : hasher.c
 
 $(MISCEXE2) nos_remote:
 	echo --- Compiling: $@
@@ -120,7 +121,7 @@ INET=	arp.o arpcmd.o arphdr.o bldsaddr.o domain.o domhdr.o icmp.o \
 	tcpcmd.o tcpgate.o tcphdr.o tcpin.o tcpout.o tcpsubr.o tcptimer.o \
 	tcpuser.o udp.o udpcmd.o udphdr.o
 
-NET=	cmdparse.o devparam.o files.o ftpsubr.o getline.o \
+NET=	auth.o cmdparse.o devparam.o ftpsubr.o getline.o \
 	iface.o kernel.o ksubr.o lzw.o mbuf.o md5.o misc.o pathname.o \
 	pool.o session.o sockcmd.o sockuser.o socket.o sockutil.o timer.o \
 	ttydriv.o view.o
@@ -133,22 +134,23 @@ PC=	gopint.o gormcb.o pc.o
 PPP=	asy.o ppp.o pppcmd.o pppdump.o pppfsm.o pppipcp.o \
 	ppplcp.o ppppap.o slhc.o slhcdump.o slip.o
 
-SESMGR=	curses.o dumbcons.o rawcons.o sessmgr.o
-
 SERVER= base64.o bid_wp.o bmutil.o buckbook.o calldbd.o convers.o \
 	delegate.o expire.o fingerd.o forth.o ftpserv.o http.o mailbox.o \
-	mailbox2.o mailfor.o mailutil.o mbfilter.o nntpserv.o \
+	mailbox2.o mailfor.o mailutil.o mbfilter.o message.o nntpserv.o \
 	pbbscmd.o pop2serv.o pop3serv.o popserv.o qrz.o reject.o reqsvr.o \
-	security.o smisc.o smtpserv.o term.o tipmail.o ttylink.o tutor.o x.o
+	security.o smisc.o smtpserv.o term.o tipmail.o ts_serv.o ttylink.o \
+	tutor.o x.o
+
+SESMGR=	curses.o dumbcons.o rawcons.o sessmgr.o
 
 STATS=	stats.o stats_a.o stats_f.o stats_m.o stats_t.o stats_u.o
 
 UNIX=	lcsum.o unix.o unixasy.o
 
 VARIED= alloc.o assoc.o at.o catalog.o color.o crontab.o dirutil.o fifo.o \
-	glob.o help.o map.o merge.o pipe.o register.o script.o search.o sort.o \
-	sounds.o sql.o ssaver.o statline.o translat.o version.o warnings.o \
-	wildmat.o xmodem.o
+	files.o glob.o help.o map.o merge.o pipe.o register.o script.o \
+	search.o sort.o sounds.o sql.o ssaver.o statline.o translat.o \
+	version.o warnings.o wildmat.o xmodem.o
 
 
 

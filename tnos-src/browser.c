@@ -26,7 +26,7 @@ void kwait (void *);
 
 
 #if !defined(_lint) && !defined(TEST)
-static char rcsid[] OPTIONAL = "$Id: browser.c,v 1.8 1997/02/08 15:57:59 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: browser.c,v 1.9 1997/05/24 13:25:09 root Exp root $";
 #endif
 
 #ifdef BROWSER
@@ -34,6 +34,9 @@ struct parseparams {
 	int	title_input;
 	int	titleindex;
 	char	title[128];
+	int	marquee_input;
+	int	marqueeindex;
+	char	marquee[1024];
 	char	buf[512];
 	int	inword;
 	int	index;
@@ -68,15 +71,16 @@ struct parseparams {
 #define OP_INPUT	16
 #define OP_ISINDEX	17
 #define OP_LI		18
-#define OP_OL		19
-#define OP_P		20
-#define OP_PRE		21
-#define OP_TABLE	22
-#define OP_TD		23
-#define OP_TH		24
-#define OP_TITLE	25
-#define OP_TR		26
-#define OP_UL		27
+#define OP_MARQUEE	19
+#define OP_OL		20
+#define OP_P		21
+#define OP_PRE		22
+#define OP_TABLE	23
+#define OP_TD		24
+#define OP_TH		25
+#define OP_TITLE	26
+#define OP_TR		27
+#define OP_UL		28
 
 
 static struct opcodes	{
@@ -106,6 +110,7 @@ static struct opcodes	{
  	{ "input",	OP_INPUT },
 	{ "isindex",	OP_ISINDEX },
 	{ "li",		OP_LI },
+	{ "marquee",	OP_MARQUEE },
 	{ "menu",	OP_UL },
 	{ "ol",		OP_OL },
 	{ "p", 		OP_P },
@@ -150,6 +155,11 @@ static struct opcodes supported_inputs[] = {
 
 static char HLINE[] = "--------------------------------------------------------------------------";
 
+static const char *HEADLINENewsHost = "www.lantz.com";
+static const char *HEADLINENewsUrl = "/tnos/headline_news.html";
+
+
+static void scroll_marquee (struct browser *br);
 static int gethead (const char *url, char *location, char *modified, char *content);
 static char *rebuild_url (struct browser *br, char *cp);
 static char *get_tag_data (struct browser *br, FILE *fp, char **cur_url, struct tag **cur_tag);
@@ -164,13 +174,13 @@ static void break_line (struct browser *br, struct parseparams *p);
 static void carryover_check (struct browser *br, struct parseparams *p);
 static char *alloc_string (struct browser *br, const char *str, int centerit);
 #ifndef TEST
-static int http_connect (char *host, int port, struct sockaddr_in *fsocket);
-static void share_cookies (int s, char *host, char *component);
+static int http_connect (char const *host, int port, struct sockaddr_in *fsocket);
+static void share_cookies (int s, char const *host, char const *component);
 static void add_cookie (char *host, char *path, time_t expires, char *name, char *value);
 static int get_url (struct browser *br, const char *url, const char *post, int postmode, char *enctype, int storeit);
 static void blank_status (struct browser *br);
 static void send_blank_lines (int count);
-static int http_url_to_file (struct browser *br, char *refered, char *host, int port, char *component, char *auth, FILE *fp, const char *post, int postmode, char *enctype);
+static int http_url_to_file (struct browser *br, char *refered, char const *host, int port, char const *component, char *auth, FILE *fp, const char *post, int postmode, char *enctype, int quiet);
 static void clear_browser (struct browser *br);
 static void render_screen (struct browser *br);
 static void spawn_telnet (int port, void *host, void *p);
@@ -201,144 +211,6 @@ static char *BrowserEmail = NULLCHAR;
 #endif
 
 
-
-#endif
-#if defined(BROWSER) || defined(HTTP)
-
-struct tag *
-parse_tag (FILE *fp)
-{
-struct tag *tag;
-struct options *opt;
-int c, theindex = 0;
-char buf[128];
-int endquote;
-int lookfor;
-
-	tag = (struct tag *) callocw (1, sizeof (struct tag));
-	c = fgetc (fp);
-	if (c == '!')	{
-		/* this is an HTML comment - whether we see the '--' or not */
-		tag->name = strdup ("!--");
-
-		/* eat the two '-'s */
-		c = fgetc (fp);
-		if (c != '-')	{	/* this covers !DOCTYPE tags */
-			while (c != '>')
-				c = fgetc (fp);
-			return tag;
-		}
-		c = fgetc (fp);
-		for ( ; ; )	{
-			c = fgetc (fp);
-			while (!feof (fp) && c != '-')
-				c = fgetc (fp);
-			if (feof (fp))
-				break;
-			c = fgetc (fp);
-			if (c != '-')
-				continue;
-			c = fgetc (fp);
-			while (!feof (fp) && c != '>')
-				c = fgetc (fp);
-			break;
-		}
-		return tag;
-	}
-	if (c == '/')	{
-		tag->endtag = 1;
-		c = fgetc (fp);
-	}
-
-	while (!isspace (c) && c != '>')	{
-		buf[theindex++] = (char) c;
-		c = fgetc (fp);
-	}
-	buf[theindex] = 0;
-	(void) strlwr (buf);
-	tag->name = strdup (buf);
-	while (c != '>')	{
-		theindex = 0;
-		opt = (struct options *) callocw (1, sizeof (struct options));
-		opt->next = tag->opts;
-		tag->opts = opt;
-	
-		c = fgetc (fp);
-		while (!isspace (c) && c != '>' && c != '=')	{
-			buf[theindex++] = (char) c;
-			c = fgetc (fp);
-		}
-		buf[theindex] = 0;
-		(void) strlwr (buf);
-		opt->name = strdup(buf);
-		if (c != '=')
-			continue;
-
-		theindex = 0;
-		c = fgetc (fp);
-		lookfor = ' ';
-
-		if (c == '"')	{
-			endquote = 1;
-			lookfor = c;
-			c = fgetc (fp);
-		} else
-			endquote = 0;
-		while (c != lookfor)	{
-			if (!endquote && ((c == '>') || isspace (c)))
-				break;
-			buf[theindex++] = (char) c;
-			c = fgetc (fp);
-		}
-		buf[theindex] = 0;
-		rip (buf);		/* just in case */
-		opt->value = strdup (buf);
-	}
-	return tag;
-}
-
-
-
-void
-delete_tag (struct tag *tag)
-{
-struct options *opt, *last;
-
-	if (tag == NULLTAG)
-		return;
-
-	free (tag->name);
-	for (opt = tag->opts; opt != NULLOPTIONS; opt = last)	{
-		free (opt->name);
-		free (opt->value);
-		last = opt->next;
-		free (opt);
-	}
-}
-
-
-
-char *
-find_option (struct tag *tag, const char *str, int *found)
-{
-struct options *opt;
-
-	if (found)
-		*found = 0;
-	for (opt = tag->opts; opt != NULLOPTIONS; opt = opt->next)	{
-		if (!strcasecmp (str, opt->name))	{
-			if (found)
-				*found = 1;
-			return (opt->value) ? strdup (opt->value) : NULLCHAR;
-		}
-	}
-	return NULLCHAR;	
-}
-
-
-
-#endif
-#ifdef BROWSER
 
 static int
 opcode_lookup (struct opcodes *op, char *opcode)
@@ -468,7 +340,7 @@ redirection:
 	br->port = port;
 
 	/* connect to the remote HTTP server, placing data into the tempfile */
-	if ((retval = http_url_to_file (br, refered, host, port, component, br->auth, fp, post, postmode, enctype)) == 0)
+	if ((retval = http_url_to_file (br, refered, host, port, component, br->auth, fp, post, postmode, enctype, 0)) == 0)
 		parse_url (br, fp, 1);
 
 	fclose (fp);
@@ -635,6 +507,10 @@ struct formlink *fl, *last;
 	free (br->title);
 	br->title = NULLCHAR;
 
+	free (br->marquee);
+	br->marquee = NULLCHAR;
+	br->marquee_position = 0;
+
 	br->has_an_index = br->lines_in_url = br->current_top_line = 0;
 
 	for (k = 0; k < br->link_count; k++)	{
@@ -668,7 +544,7 @@ struct formlink *fl, *last;
 
 
 static int
-http_connect (char *host, int port, struct sockaddr_in *fsocket)
+http_connect (char const *host, int port, struct sockaddr_in *fsocket)
 {
 int s;
 
@@ -693,7 +569,7 @@ int s;
 /* connects to remote HTTP server, and saves URL data
    returns -1 if cannot retrieve URL, 0 if no error */
 static int
-http_url_to_file (struct browser *br, char *refered, char *host, int port, char *component, char *auth, FILE *fp, const char *post, int postmode, char *enctype)
+http_url_to_file (struct browser *br, char *refered, char const *host, int port, char const *component, char *auth, FILE *fp, const char *post, int postmode, char *enctype, int quiet)
 {
 struct sockaddr_in fsocket;
 int s, c;
@@ -709,20 +585,24 @@ int endofline = 0;
 	if (s == -1)
 		return s;
 
-	blank_status (br);
-	goto_stat (br, 1);
-	cputs ("Opening - http://");
-	cputs (host);
-	cputs (component);
-	cputs ("...");
+	if (!quiet)	{
+		blank_status (br);
+		goto_stat (br, 1);
+		cputs ("Opening - http://");
+		cputs (host);
+		cputs (component);
+		cputs ("...");
+	}
 
 	saved = strdup (component);
 	if ((cp = strchr (saved, '#')) != NULLCHAR)
 		*cp = 0;
 
-	goto_stat (br, 2);
-	cputs ("Sending request...");
-	rflush ();
+	if (!quiet)	{
+		goto_stat (br, 2);
+		cputs ("Sending request...");
+		rflush ();
+	}
 
 	/* send the request to the server */
 	usprintf (s, "%s %s%s%s HTTP/1.0\nHost: %s\nUser-Agent: %s\n",
@@ -759,9 +639,12 @@ int endofline = 0;
 		usputs (s, post);
 		usputc (s, '\n');
 	}
-	goto_stat (br, 2);
-	cputs ("Request sent...   ");
-	rflush ();
+
+	if (!quiet)	{
+		goto_stat (br, 2);
+		cputs ("Request sent...   ");
+		rflush ();
+	}
 
 	kwait (NULL);
 	
@@ -775,21 +658,25 @@ int endofline = 0;
 			endofline = 0;
 		fputc (c, fp);
 		incomingcount++;
-		if (!(incomingcount % 50))	{
-			goto_stat (br, 2);
-			cputs ("Read ");
-			sprintf (buf, "%d", incomingcount);
-			cputs (buf);
-			cputs (" bytes...  ");
-			rflush ();
+		if (!quiet)	{
+			if (!(incomingcount % 50))	{
+				goto_stat (br, 2);
+				cputs ("Read ");
+				sprintf (buf, "%d", incomingcount);
+				cputs (buf);
+				cputs (" bytes...  ");
+				rflush ();
+			}
 		}			
 	}
 
 	close_s (s);
 	
-	goto_stat (br, 2);
-	cputs ("Read Complete...     ");
-	rflush ();
+	if (!quiet)	{
+		goto_stat (br, 2);
+		cputs ("Read Complete...     ");
+		rflush ();
+	}
 
 	/* and reset to file for the next routine */	
 	rewind (fp);
@@ -971,7 +858,11 @@ add_char (struct parseparams *p, struct browser *br, int c)
 
 	if (c == ' ' || c == '\t' || c == '\n')	{
 		if (p->title_input)	{
-			p->title[p->titleindex++] = (char) c;
+			p->title[p->titleindex++] = ' ';
+			return;
+		}
+		if (p->marquee_input)	{
+			p->marquee[p->marqueeindex++] = ' ';
 			return;
 		}
 		if (!p->preformatted && !p->inword)
@@ -995,6 +886,10 @@ add_char (struct parseparams *p, struct browser *br, int c)
 	p->eat_semicolon = 0;
 	if (p->title_input)	{
 		p->title[p->titleindex++] = (char) c;
+		return;
+	}
+	if (p->marquee_input)	{
+		p->marquee[p->marqueeindex++] = (char) c;
 		return;
 	}
 	p->inword = 1;
@@ -1433,12 +1328,27 @@ do_a_p:						break_line (br, p);
 							br->display_lines[br->lines_in_url++] = strdup ("");
 						break;
 					case OP_TITLE:
-						if (!tag->endtag)
+						if (!tag->endtag)	{
 							p->title_input = 1;
-						else	{
+							p->titleindex = 0;
+						} else	{
 							p->title_input = 0;
 							p->title[p->titleindex] = 0;
+							free (br->title);
 							br->title = strdup (p->title);
+						}
+						break;
+					case OP_MARQUEE:
+						if (!tag->endtag)	{
+							p->marquee_input = 1;
+							p->marqueeindex = 0;
+						} else	{
+							p->marquee_input = 0;
+							for (c = 0; c < SCREENwidth; c++)
+								p->marquee[p->marqueeindex++] = ' ';
+							p->marquee[p->marqueeindex] = 0;
+							free (br->marquee);
+							br->marquee = strdup (p->marquee);
 						}
 						break;
 					case OP_TABLE:
@@ -1608,7 +1518,12 @@ do_a_p:						break_line (br, p);
 	if (savefp != NULLFILE)
 		fclose (savefp);
 #endif
-		
+
+	/* if both an ISINDEX and an MARQUEE found, ISINDEX wins the status line */
+	if (br->has_an_index && br->marquee)	{
+		free (br->marquee);
+		br->marquee = NULLCHAR;
+	}
 }
 
 
@@ -2033,7 +1948,7 @@ FILE *fp;
 
 
 static void
-share_cookies (int s, char *host, char *component)
+share_cookies (int s, char const *host, char const *component)
 {
 FILE *fp;
 char buf[512], *cp, *tmp;
@@ -2621,6 +2536,47 @@ char *bareurl, *origurl;
 
 
 
+char *
+obtain_statline_marquee (void)
+{
+struct browser *br;
+char buf[200], *cp;
+FILE *fp;
+
+	br = (struct browser *) calloc (1, sizeof (struct browser));
+	fp = tmpfile ();
+	if (fp == NULLFILE || br == NULLBROWSER)
+		return NULLCHAR;	/* shouldn't happen */
+
+	log (-1, "Updating Statusline News Service from %s", HEADLINENewsHost);
+	kalarm (120 * 1000);
+	sprintf (buf, "http://%s/headline_news_retrieval_service", Hostname);
+	if (http_url_to_file (br, buf, HEADLINENewsHost, 80, HEADLINENewsUrl, NULLCHAR, fp, NULLCHAR, 0, NULLCHAR, 1) == 0)
+		parse_url (br, fp, 1);
+	kalarm (0);
+
+	fclose (fp);
+	cp = br->marquee;
+	br->marquee = NULLCHAR;
+	clear_browser (br);
+	return (cp);
+}
+
+
+
+/* screen position is ALREADY set to the line desired */
+static void
+scroll_marquee (struct browser *br)
+{
+	if (br->marquee == NULLCHAR)
+		return;
+
+	goto_stat (br, 0);
+	marquee_display (br->marquee, &br->marquee_position);
+}
+
+
+
 int
 dobrowser (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 {
@@ -2677,7 +2633,15 @@ int godown;
 			render_screen (br);
 			renderit = 0;
 		}
-		c = tolower (rrecvchar (Curproc->input));
+		kalarm (100);
+		c = rrecvchar (Curproc->input);
+		kalarm (0);
+		if (c == -1)	{
+			scroll_marquee (br);
+			continue;
+		}
+		c = tolower (c);
+
 		switch (c)	{
 			case 'n':	/* move to next line of file */
 					if (br->current_top_line < (br->lines_in_url - 1))	{

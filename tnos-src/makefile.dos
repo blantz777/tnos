@@ -33,11 +33,11 @@
 
 VERSION = 2
 RELEASE = 2
-LEVEL = 1
+LEVEL = 2
 
 # This defines whether this is a beta-test version or not. Make it blank
 # for release level compiles
-BETA = # -DBETA
+BETA = #-DBETA
 
 ifdef BETA
 # This is either 'a' for alpha, 'b' for beta, 'pl' for a interim patch
@@ -45,7 +45,7 @@ ifdef BETA
 SUBTYPE = b
 
 # This will be ignored for release level compiles
-SUBLEVEL = 4
+SUBLEVEL = 3
 endif
 
 VSTR = $(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)
@@ -317,7 +317,7 @@ realclean: clean
 	echo "" >depend
 
 
-depend dep: hardware.h config.h
+depend dep: hardware.h config.h catalog.h
 	echo --- Determining Dependencies
 	$(DEP) $(CC) -MM $(CDEPFLAGS) $(PATCHES) *.c >depend
 

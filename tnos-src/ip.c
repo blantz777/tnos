@@ -11,9 +11,10 @@
 #include "iface.h"
 #include "pktdrvr.h"
 #include "icmp.h"
+#include "commands.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ip.c,v 1.14 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ip.c,v 1.15 1997/05/24 13:01:42 root Exp root $";
 #endif
 
 static struct mbuf *fraghandle (struct ip * ip, struct mbuf * bp);
@@ -51,6 +52,7 @@ struct mib_entry Ip_mib[20] =
 
 struct reasm *Reasmq;
 static struct raw_ip *Raw_ip = NULLRIP;
+static int raw_ip_inuse = TNOS_MUTEX_UNLOCKED;
 
 #define	INSERT	0
 #define	APPEND	1
@@ -154,6 +156,8 @@ register struct iplink *ipp;
 
 	ipInDelivers++;
 
+	kmutex_lock (&raw_ip_inuse);
+
 	for (rp = Raw_ip; rp != NULLRIP; rp = rp->next) {
 		if (rp->protocol != ip->protocol)
 			continue;
@@ -168,6 +172,8 @@ register struct iplink *ipp;
 			free_p (bp1);
 		}
 	}
+	kmutex_unlock (&raw_ip_inuse);
+	
 	/* Look it up in the transport protocol table */
 	for (ipp = Iplink; ipp->funct != NULL; ipp++) {
 		if (ipp->proto == ip->protocol)
@@ -383,10 +389,14 @@ register struct raw_ip *rp;
 
 	rp = (struct raw_ip *) callocw (1, sizeof (struct raw_ip));
 
+	kmutex_lock (&raw_ip_inuse);
+	
 	rp->protocol = protocol;
 	rp->r_upcall = r_upcall;
+
 	rp->next = Raw_ip;
 	Raw_ip = rp;
+	kmutex_unlock (&raw_ip_inuse);
 	return rp;
 }
 
@@ -406,11 +416,15 @@ register struct raw_ip *rp;
 	if (rp == NULLRIP)
 		return;		/* Doesn't exist */
 
+	kmutex_lock (&raw_ip_inuse);
+
 	/* Unlink */
 	if (rplast != NULLRIP)
 		rplast->next = rp->next;
 	else
 		Raw_ip = rp->next;
+	kmutex_unlock (&raw_ip_inuse);
+
 	/* Free resources */
 	free_q (&rp->rcvq);
 	free ((char *) rp);

@@ -15,9 +15,6 @@ LCURSES = -lncurses
 # must be same as in mkconfig.tcl
 #NOSDIR = /home/tnos/nos
 
-# lifted from the BSDI comments
-LOCKDIR = /var/spool/lock
-
 # install the stuff as tnos.dialer, setuid:
 INSTALL= install -c -g dialer -o tnos -m 2755
 

@@ -133,6 +133,7 @@ extern struct ax_route *Ax_setups;
 
 #define	AX_EOL		"\r"	/* AX.25 end-of-line convention */
 
+#if 0
 /* Link quality report packet header, internal format */
 struct lqhdr {
 	int16 version;		/* Version number of protocol */
@@ -146,6 +147,7 @@ struct lqentry {
 	int32 count;		/* Count of packets heard from that station */
 };
 #define	LQENTRY	11
+#endif
 
 /* Link quality database record format
  * Currently used only by AX.25 interfaces
@@ -255,7 +257,7 @@ void axsetupflush (void);
 void st_ax25 (struct ax25_cb *axp);
 int axheard (struct iface *ifp);
 void init_ifax25 (struct ifax25 *);
-int connect_filt (int argc,char *argv[],char target[],struct iface *ifp);
+int connect_filt (int argc,char *argv[],char target[],struct iface *ifp, int mode);
 
 /* In axhdr.c: */
 struct mbuf *htonax25 (struct ax25 *hdr,struct mbuf *data);

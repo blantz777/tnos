@@ -84,14 +84,6 @@
 #define BAD_ADDRESS	14	/* hardware address has bad length or format */
 #define CANT_RESET	15	/* couldn't reset interface (> 1 handle open) */
 
-typedef union {
-	struct {
-		uint8 lo;
-		uint8 hi;
-	} byte;
-	unsigned short word;
-} ureg;
-
 #define	CARRY_FLAG	0x1
 
 struct pktdrvr {
@@ -112,7 +104,6 @@ struct pktdrvr {
 
 
 /* In pktdrvr.c: */
-void pk_tx(int dev,void *arg1,void *unused);
 int pk_send(struct mbuf *bp,struct iface *iface,uint32 gateway,int prec,int del,int tput,int rel);
 
 #endif	/* MSDOS */

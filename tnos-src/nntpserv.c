@@ -63,7 +63,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: nntpserv.c,v 1.26 1997/01/19 21:13:05 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: nntpserv.c,v 1.27 1997/05/24 13:08:00 root Exp root $";
 #endif
 
 static FILE *open_file (const char *name, const char *mode, int s, int t);
@@ -249,9 +249,7 @@ static const char *commands[] =
 #define sendart		__STR(20)
 #define sendpost	__STR(21)
 #define nogroup		__STR(22)
-#if 0
 #define noselect	__STR(23)
-#endif
 #define nonext		__STR(24)
 #define noprev		__STR(25)
 #define noart		__STR(26)
@@ -290,9 +288,7 @@ static char postok[] = "240 Article posted ok\n";
 static char sendart[] = "335 Send article, end with .\n";
 static char sendpost[] = "340 Send article to be posted, end with .\n";
 static char nogroup[] = "411 No such newsgroup\n";
-#if 0
 static char noselect[] = "412 No newsgroup selected\n";
-#endif
 static char nonext[] = "421 No next article\n";
 static char noprev[] = "422 No previous article\n";
 static char noart[] = "430 No such article\n";
@@ -431,7 +427,7 @@ char *p, *p1, line[NNLINELEN];
 FILE *f;
 
 	if (id == NULLCHAR || (p = strchr (id, '<')) == NULLCHAR
-	    || (f = open_file (History, READ_TEXT, 0, 1)) == NULLFILE)
+	    || (f = open_file (NNTPhistory, READ_TEXT, 0, 1)) == NULLFILE)
 		return -1;
 
 	p1 = p;
@@ -521,17 +517,17 @@ int err = 0;
 	if (Filecheck)
 		return 0;
 
-	err = make_dir (Forward, 0);
-	err |= check_file (Pointer);
-	err |= check_file (History);
-	err |= check_file (Active);
-	err |= check_file (Poll);
-	err |= check_file (Naccess);
+	err = make_dir (NNTPforward, 0);
+	err |= check_file (NNTPpointer);
+	err |= check_file (NNTPhistory);
+	err |= check_file (NNTPactive);
+	err |= check_file (NNTPpoll);
+	err |= check_file (NNTPaccess);
 
 	if (err)
 		goto quit;
 
-	sprintf (line, "%s/fwd.seq", Newsdir);
+	sprintf (line, "%s/fwd.seq", NNTPdir);
 	if (access (line, 0)) {
 		if ((f = open_file (line, "w+", 0, 1)) == NULLFILE)
 			goto quit;
@@ -591,7 +587,7 @@ FILE *f;
 char line[NNLINELEN], *cp, *cp1;
 
 	if (group == NULLCHAR || mp == NULLNNTPSV
-	    || (f = open_file (Pointer, READ_TEXT, mp->s, 0)) == NULLFILE)
+	    || (f = open_file (NNTPpointer, READ_TEXT, mp->s, 0)) == NULLFILE)
 		return -1;
 
 	group++;
@@ -634,7 +630,7 @@ FILE *f;
 char line[NNLINELEN], *p, *cp1;
 
 	if (art->group == NULLCHAR
-	    || (f = open_file (Pointer, READ_TEXT, 0, 1)) == NULLFILE)
+	    || (f = open_file (NNTPpointer, READ_TEXT, 0, 1)) == NULLFILE)
 		return -1;
 
 	p = art->group;
@@ -678,7 +674,7 @@ FILE *f;
 char line[NNLINELEN], *p, *p2;
 
 	if (group == NULLCHAR || mp == NULLNNTPSV
-	    || (f = open_file (Active, READ_TEXT, mp->s, 0)) == NULLFILE)
+	    || (f = open_file (NNTPactive, READ_TEXT, mp->s, 0)) == NULLFILE)
 		return -1;
 
 	group++;
@@ -724,11 +720,11 @@ time_t currtime;
 char time_string[20];
 int got_it;
 
-	if (group == NULLCHAR || (f = open_file (Pointer, APPEND_TEXT, 0, 1)) == NULLFILE)
+	if (group == NULLCHAR || (f = open_file (NNTPpointer, APPEND_TEXT, 0, 1)) == NULLFILE)
 		return -1;
 
 	got_it = 0;
-	cp = mallocw (strlen (Newsdir) + strlen (group) + 2);	/* '/' + '\0' */
+	cp = mallocw (strlen (NNTPdir) + strlen (group) + 2);	/* '/' + '\0' */
 	cp1 = strdup (group);
 
 	for ( ; ; ) {
@@ -737,7 +733,7 @@ int got_it;
 		else
 			got_it = 1;
 
-		sprintf (cp, "%s/%s", Newsdir, cp1);
+		sprintf (cp, "%s/%s", NNTPdir, cp1);
 
 		if (make_dir (cp, 0)) {
 			fclose (f);
@@ -768,7 +764,7 @@ update_list (struct nntpsv *a)
 FILE *f, *t;
 char *p, *p1, l2[NNLINELEN];
 
-	if ((f = open_file (Active, READ_TEXT, a->s, 0)) == NULLFILE)
+	if ((f = open_file (NNTPactive, READ_TEXT, a->s, 0)) == NULLFILE)
 		return -1;
 
 	if ((t = temp_file (0, 1)) == NULLFILE) {
@@ -813,7 +809,7 @@ char *p, *p1, l2[NNLINELEN];
 	fclose (f);
 	rewind (t);
 
-	if ((f = open_file (Active, WRITE_TEXT, a->s, 0)) == NULLFILE) {
+	if ((f = open_file (NNTPactive, WRITE_TEXT, a->s, 0)) == NULLFILE) {
 		fclose (t);
 		return -1;
 	}
@@ -891,7 +887,7 @@ FILE *fwd;
 	if (mp == NULLNNTPSV)
 		return -1;
 
-	sprintf (mp->buf, "%s/fwd.seq", Newsdir);
+	sprintf (mp->buf, "%s/fwd.seq", NNTPdir);
 
 	if ((fwd = open_file (mp->buf, "r+", mp->s, 0)) == NULLFILE)
 		return -1;
@@ -903,7 +899,7 @@ FILE *fwd;
 	fprintf (fwd, "%u", mp->hold_i);
 	fclose (fwd);
 
-	sprintf (mp->buf, "%s/%u", Forward, mp->hold_i);
+	sprintf (mp->buf, "%s/%u", NNTPforward, mp->hold_i);
 
 	if ((fwd = open_file (mp->buf, WRITE_TEXT, mp->s, 0)) == NULLFILE)
 		return -2;
@@ -999,7 +995,7 @@ int theindex = 0, k;
 	if (f == NULLFILE || mp == NULLNNTPSV)
 		return -1;
 
-	while (mlock (History, NULLCHAR)) {
+	while (mlock (NNTPhistory, NULLCHAR)) {
 		kpause (1000L);
 		if (++x == 60) {
 			log (-1, "NNTP: NEWS REJECTED due to history lock");
@@ -1010,8 +1006,8 @@ int theindex = 0, k;
 
 	/* one last time check the message-id for duplicates */
 	if (check_article (mp->id) ||
-	    (history = open_file (History, APPEND_TEXT, mp->s, 0)) == NULLFILE) {
-		rmlock(History, NULLCHAR);
+	    (history = open_file (NNTPhistory, APPEND_TEXT, mp->s, 0)) == NULLFILE) {
+		rmlock(NNTPhistory, NULLCHAR);
 		return -1;
 	}
 
@@ -1084,7 +1080,7 @@ int theindex = 0, k;
 	x = 1;
 
 	if (!p)	{
-		rmlock(History, NULLCHAR);
+		rmlock(NNTPhistory, NULLCHAR);
 		return -1;
 	}
 
@@ -1158,7 +1154,7 @@ quit:
 quit1:
 #endif
 	fclose (history);
-	rmlock(History, NULLCHAR);
+	rmlock(NNTPhistory, NULLCHAR);
 
 #ifdef NNTPFILTER
 	for (k = 0; k < theindex; k++)
@@ -1212,7 +1208,7 @@ char open_time[20];
 		}
 	}
 
-	if ((pf = open_file (Poll, "r+", 0, 1)) == NULLFILE ||
+	if ((pf = open_file (NNTPpoll, "r+", 0, 1)) == NULLFILE ||
 	    (cb = (struct nntpsv *) callocw (1, sizeof (struct nntpsv))) == NULLNNTPSV) {
 		start_timer (&sp->nntpt);
 		return;
@@ -1668,7 +1664,7 @@ int all = 1;
 		}
 	}
 
-	if ((f1 = open_file (History, READ_TEXT, mp->s, 0)) == NULLFILE)
+	if ((f1 = open_file (NNTPhistory, READ_TEXT, mp->s, 0)) == NULLFILE)
 		goto quit;
 
 	for ( ; ; ) {
@@ -1801,7 +1797,7 @@ FILE *f;
 
 	usputs (mp->s, newgroups);	/* list to follow */
 
-	if ((f = open_file (Pointer, READ_TEXT, 0, 1)) != NULLFILE) {
+	if ((f = open_file (NNTPpointer, READ_TEXT, 0, 1)) != NULLFILE) {
 		for ( ; ; ) {
 			if (fgets (line, NNLINELEN, f) == NULL)
 				break;
@@ -1918,7 +1914,8 @@ check_grp (struct nntpsv *mp)
 {
 	if (mp == NULLNNTPSV || mp->path == NULLCHAR) {
 		/* can't write to mp->s if mp == 0!	*/
-		/*	usputs (mp->s, noselect);	*/
+		if (mp)
+			usputs (mp->s, noselect);
 		return -1;
 	}
 	return 0;
@@ -2037,7 +2034,7 @@ retr_by_mid (char *mid, struct nntpsv *mp)
 FILE *f;
 char *p, *p1, line[NNLINELEN];
 
-	if ((f = open_file (History, READ_TEXT, mp->s, 0)) == NULLFILE)
+	if ((f = open_file (NNTPhistory, READ_TEXT, mp->s, 0)) == NULLFILE)
 		return -1;
 
 	for ( ; ; ) {
@@ -2067,7 +2064,7 @@ char *p, *p1, line[NNLINELEN];
 		free (mp->path);
 
 	if (strcmp (p, "JUNK") == 0)
-		mp->path = strdup (Forward);
+		mp->path = strdup (NNTPforward);
 	else
 		(void) get_path (p, mp);
 
@@ -2734,7 +2731,7 @@ char *cp, *cp1, name[80], line[80];
 	if (!*name)
 		return caccess;
 
-	if ((f = open_file (Naccess, READ_TEXT, s, 0)) != NULLFILE) {
+	if ((f = open_file (NNTPaccess, READ_TEXT, s, 0)) != NULLFILE) {
 		while (fgets (line, 79, f) != NULLCHAR) {
 			if (*line == '#')
 				continue;
@@ -2926,7 +2923,7 @@ loop:
 		case HELP_CMD:
 			usprintf (mp->s, "100 %s - help follows:\n", Host);
 
-			if ((fp = open_file (Nhelp, READ_TEXT, 0, 0)) != NULLFILE) {
+			if ((fp = open_file (NNTPhelp, READ_TEXT, 0, 0)) != NULLFILE) {
 				(void) sendfile (fp, mp->s, ASCII_TYPE, 0);
 				fclose (fp);
 			} else {
@@ -2940,7 +2937,7 @@ loop:
 			break;
 
 		case XINFO_CMD:
-			if ((fp = open_file (NInfo, READ_TEXT, 0, 0)) != NULLFILE) {
+			if ((fp = open_file (NNTPinfo, READ_TEXT, 0, 0)) != NULLFILE) {
 				usprintf (mp->s, "100 %s - xinfo follows:\n", Host);
 				(void) sendfile (fp, mp->s, ASCII_TYPE, 0);
 				fclose (fp);
@@ -2951,7 +2948,7 @@ loop:
 			break;
 
 		case LIST_CMD:
-			if ((fp = open_file (Active, READ_TEXT, mp->s, 0)) != NULLFILE) {
+			if ((fp = open_file (NNTPactive, READ_TEXT, mp->s, 0)) != NULLFILE) {
 				usputs (mp->s, listgroups);
 				(void) sendfile (fp, mp->s, ASCII_TYPE, 0);
 				fclose (fp);
@@ -3350,7 +3347,7 @@ char line[256], *cp;
 int evenodd = 0;
 const char *header = "Msg#  next  mod newsgroup";
 
-	if ((fp = open_file (Active, READ_TEXT, 0, 1)) == NULLFILE)
+	if ((fp = open_file (NNTPactive, READ_TEXT, 0, 1)) == NULLFILE)
 		return -1;
 
 	tprintf ("%-39.39s%-39.39s\n", header, header);
@@ -3481,7 +3478,7 @@ FILE *f, *t;
 char line[NNLINELEN];
 int n;
 
-	if ((f = open_file (Active, READ_TEXT, 0, 1)) == NULL)
+	if ((f = open_file (NNTPactive, READ_TEXT, 0, 1)) == NULL)
 		return -1;
 
 	if  ((t = temp_file (0, 1)) == NULL) {
@@ -3510,7 +3507,7 @@ int n;
 
 	f = NULLFILE;
 	if (!make_path (argv[1])) {
-		if ((f = open_file (Active, WRITE_TEXT, 0, 1)) == NULLFILE) {
+		if ((f = open_file (NNTPactive, WRITE_TEXT, 0, 1)) == NULLFILE) {
 			fclose (t);
 			return -1;
 		}
@@ -3570,7 +3567,7 @@ struct ffblk blk;
 		if (check_system ())
 			return -1;
 
-	if ((f = open_file (Pointer, READ_TEXT, 0, 1)) == NULLFILE)
+	if ((f = open_file (NNTPpointer, READ_TEXT, 0, 1)) == NULLFILE)
 		return 0;
 
 	path = mallocw (NNLINELEN);
@@ -4366,7 +4363,7 @@ struct tm *tblock;
 	/* Second: check that the history file is not locked, if it is, */
 	/* then wait a little while before retrying.                    */
 
-	while(mlock (History, NULLCHAR)) {
+	while(mlock (NNTPhistory, NULLCHAR)) {
 		kpause (500L);
 		if (++x == 4) {
 			log (-1, "NNTP: Cannot expire due to history lock");
@@ -4389,28 +4386,28 @@ struct tm *tblock;
 
 	/* artexpt and bidexpt are now strings in the form "951131 235959" */
 	/* Open History File, and file for New History */
-	if ((fp = fopen (History, "r")) == NULLFILE || (mp = (struct nntpsv *) callocw (1, sizeof (struct nntpsv))) == NULLNNTPSV) {
+	if ((fp = fopen (NNTPhistory, "r")) == NULLFILE || (mp = (struct nntpsv *) callocw (1, sizeof (struct nntpsv))) == NULLNNTPSV) {
 		log (-1, "NNTP: Unable to expire - Duff history file or low memory");
-		rmlock (History, NULLCHAR);
+		rmlock (NNTPhistory, NULLCHAR);
 		return -1;
 	}
    
-	sprintf (nHistory, "%s.new", History);
+	sprintf (nHistory, "%s.new", NNTPhistory);
 	if ((fpn = fopen (nHistory, "w")) == NULLFILE)  {
 		fclose (fp);
 		free ((char *) mp);
 		log (-1, "NNTP: Unable to Expire - Can't open new history file"); 
-		rmlock (History, NULLCHAR);
+		rmlock (NNTPhistory, NULLCHAR);
 		return -1;
 	}
    
 	/* Open up the Active file for READ & WRITE */
-	if ((fq = fopen (Active, "r+")) == NULLFILE)  {
+	if ((fq = fopen (NNTPactive, "r+")) == NULLFILE)  {
 		fclose (fp);
 		fclose (fpn);
 		free ((char *) mp);
 		log (-1, "NNTP: Unable to Expire - Can't open Active file");
-		rmlock (History, NULLCHAR);
+		rmlock (NNTPhistory, NULLCHAR);
 		return -1;
 	}
        
@@ -4452,10 +4449,10 @@ struct tm *tblock;
 	fclose (fpn);
 	fclose (fp);
 	fclose (fq);
-	unlink (History);
-	(void) merge (History);
+	unlink (NNTPhistory);
+	(void) merge (NNTPhistory);
 	free ((char *) mp);
-	rmlock (History, NULLCHAR);
+	rmlock (NNTPhistory, NULLCHAR);
 	log (-1, "NNTP: Expiry Finished");
 	return 0;
 }
@@ -4488,7 +4485,7 @@ long int pointer;
 	if ((cp1 = strchr (number, LF)) != NULLCHAR)
 		*cp1 = '\0';
 	if (strcmp ((path+1), "JUNK") == 0)  {
-		mp->path = strdup (Forward);
+		mp->path = strdup (NNTPforward);
 		err = 1;
 	}
 	else

@@ -46,7 +46,9 @@ struct smtpsv {
 struct smtp_job {
 	struct 	smtp_job *next;	/* pointer to next mail job for this system */
 	char	jobname[9];	/* the prefix of the job file name */
+#if 0
 	long	len;		/* length of file */
+#endif
 	char	*from;		/* address of sender */
 	struct list *to;	/* Linked list of recipients */
 };
@@ -59,7 +61,9 @@ struct smtpcli {
 	char	*wname;		/* name of workfile */
 	char	*tname;		/* name of data file */
 	char	buf[LINELEN];	/* Output buffer */
+#if 0
 	char	cnt;		/* Length of input buffer */
+#endif
 	FILE	*tfile;
 	struct	smtp_job *jobq;
 	struct	list 	*errlog;	

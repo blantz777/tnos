@@ -20,7 +20,7 @@
 #include "commands.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: popserv.c,v 1.17 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: popserv.c,v 1.18 1997/05/24 12:55:33 root Exp root $";
 #endif
 
 extern char Nospace[];
@@ -71,7 +71,7 @@ char *argv[];
 void *p OPTIONAL;
 {
 	return (installserver (argc, argv, &Spop, "POP listener", IPPORT_POP,
-		"POP server", popserv, 2048, NULL));
+		INADDR_ANY, "POP server", popserv, 2048, NULL));
 }
 
 /* Shutdown POP service (existing connections are allowed to finish) */

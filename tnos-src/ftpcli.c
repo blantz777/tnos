@@ -26,7 +26,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ftpcli.c,v 1.24 1997/01/18 16:13:20 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ftpcli.c,v 1.26 1997/06/28 16:46:13 root Exp root $";
 #endif
 
 #define	DIRBUF	256
@@ -210,7 +210,7 @@ int pauseonexit = 0;
 	}
 	(void) sockmode (sp->s, SOCK_ASCII);
 	(void) setflush (sp->s, -1);	/* Flush output only when we call getresp() */
-	tprintf ("Trying %s...\n", psocket ((struct sockaddr *) &fsocket));	/*lint !e740 */
+	tprintf ("Trying %s...\n", psocket ((struct sockaddr *) &fsocket));
 	tprintf ("Local Directory - %s\n", init_dirs (&dirs));
 	if (connect (control, (char *) &fsocket, sizeof (fsocket)) == -1)
 		goto quit;
@@ -397,7 +397,7 @@ quit:	cp = sockerr (control);
 	tprintf ("FTP session %u closed: %s\n", (unsigned) (sp - Sessions),
 		 cp != NULLCHAR ? cp : "EOF");
 
-	if (ftp.fp != NULLFILE && ftp.fp != stdout)	/*lint !e740 */
+	if (ftp.fp != NULLFILE && ftp.fp != stdout)
 		fclose (ftp.fp);
 	if (ftp.data != -1)
 		close_s (ftp.data);
@@ -1334,7 +1334,7 @@ unsigned long starting;
 	if (fp != NULLFILE && ftp->type == ASCII_TYPE)
 		putc (CTLZ, fp);
 #endif
-	if (fp != NULLFILE && fp != stdout)	/*lint !e740 */
+	if (fp != NULLFILE && fp != stdout)
 		fclose (fp);
 	if (remotename == NULLCHAR)
 		remotename = "";
@@ -1362,7 +1362,7 @@ unsigned long starting;
 
 failure:
 	/* Error, quit */
-	if (fp != NULLFILE && fp != stdout)	/*lint !e740 */
+	if (fp != NULLFILE && fp != stdout)
 		fclose (fp);
 	close_s (ftp->data);
 	ftp->data = -1;

@@ -18,6 +18,10 @@
 # define PACKET		1	/* FTP Software's Packet Driver interface */
 #endif
 
+#if defined(TSCRIPTSERVER) && !defined(TUTOR)
+# define TUTOR		1
+#endif
+
 #if (defined(PC_EC) || defined(PACKET))
 # undef  ETHER
 # define ETHER		1	/* Generic Ethernet code */
@@ -112,7 +116,6 @@
 #endif
 
 #ifdef ISUNIX
-# undef  SCREENSAVER
 # undef  DOS_GETFILEATTR
 # undef  ARCNET
 # undef  PC_EC
@@ -173,6 +176,7 @@
 #ifdef MSDOS
 # undef  TCPGATE
 # undef  SETPSINFO
+# undef  USE_SETSTACK
 # ifdef __DJGPP__
 #  undef  USEXMS
 # endif
@@ -215,6 +219,12 @@
 # define HTTP 1
 #endif
 
+#if defined(HTTPPCGI)
+# undef  HTTP
+# define HTTP 1
+#endif
+
 #ifndef  RLINE
 # undef  ALTERBID
 #endif
+

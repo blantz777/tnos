@@ -12,12 +12,11 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: bid_wp.c,v 1.20 1996/12/23 22:44:37 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: bid_wp.c,v 1.21 1997/05/24 13:05:22 root Exp root $";
 #endif
 
 extern char *wpageCheck (char *string, int bbs, int updateit, char which);
 extern void sortit (const char *fname, int entrysize, int searchsize, int strsize, time_t age);
-static void exp_function (const char *funcname, const char *filename, const char *fname, int theage, struct timer * thetimer, int strsize, int sortsize);
 static void Oldbidtick (void *p);
 static void Oldbidprocess (int a, void *v1, void *v2);
 static int dotimer (int argc, char *argv[], void *p);
@@ -27,6 +26,7 @@ static int doage (int argc, char *argv[], void *p);
 int dombbid (int argc, char *argv[], void *p);
 
 #ifdef WPAGES
+static void exp_function (const char *funcname, const char *filename, const char *fname, int theage, struct timer * thetimer, int strsize, int sortsize);
 static int dotempage (int argc, char *argv[], void *p);
 static void TempWPages (void);
 extern void wpageAdd (char *entry, int bbs, int updateit, char which);
@@ -36,6 +36,7 @@ static int dowpserver (int argc, char *argv[], void *p);
 static int dowpclient (int argc, char *argv[], void *p);
 static int dowpupdate (int argc, char *argv[], void *p);
 static int dowpdest (int argc, char *argv[], void *p);
+static int dowpclicall (int argc, char *argv[], void *p);
 static void WPUpdatetick (void *p);
 static void Oldwpagestick (void *p);
 static void Oldwpagesprocess (int a, void *v1, void *v2);
@@ -59,6 +60,8 @@ static char WriteErr[] = "expire: err %d writing %s";
 
 #define MSPMINUTE (1000L*60L)
 
+extern char *BIDsuffix;
+
 
 #ifdef WPAGES
 #define WPDEST	10
@@ -66,6 +69,7 @@ static char WriteErr[] = "expire: err %d writing %s";
 #define MSPDAY  (1000L*60L*60L*24)
 
 static char *WPdestinations[WPDEST];
+static char *WPcall;
 static struct timer WPUpdatetimer;
 static int WPClient, WPServer;
 int MbWpages = 1;
@@ -141,6 +145,7 @@ static struct cmds OLDcmds[] =
 {
 	{ "age",		doage,		0, 0, NULLCHAR },
 	{ "client",		dowpclient,	0, 0, NULLCHAR },
+	{ "clientcall",		dowpclicall,	0, 0, NULLCHAR },
 	{ "destinations",	dowpdest,	0, 0, NULLCHAR },
 	{ "kick",		doexpkick,   2048, 0, NULLCHAR },
 	{ "timer",		dotimer,	0, 0, NULLCHAR },
@@ -184,7 +189,6 @@ dooldwpages (int argc, char *argv[], void *p OPTIONAL)
 {
 	return (subcmd (OLDcmds, argc, argv, (void *) 0));
 }
-#endif /* WPAGES */
 
 
 
@@ -214,6 +218,7 @@ int didit;
 	start_timer (thetimer);
 	return;
 }
+#endif /* WPAGES */
 
 
 
@@ -732,6 +737,35 @@ static int
 dowpclient (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setbool (&WPClient, "Enable WP Client - process WP updates", argc, argv);
+}
+
+
+
+static int
+dowpclicall (int argc, char *argv[], void *p OPTIONAL)
+{
+char buf[128], *cp;
+
+	strcpy (buf,
+#ifdef MBFWD	/* just in case ;-) */
+		(BIDsuffix) ? BIDsuffix :
+#endif
+		Hostname);
+	if ((cp = strchr (buf, '.')) != NULLCHAR)
+		*cp = 0;
+
+	if (argc > 2)	{
+		free (WPcall);
+		WPcall = strdup (argv[1]);
+	}
+		
+	tputs ("WP updates will be sent from");
+	if (!WPcall)
+		tprintf ("WP@%s - no clientcall set\n", buf);
+	else
+		tprintf ("%s@%s\n", WPcall, buf);
+
+	return 0;
 }
 
 

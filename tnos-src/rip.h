@@ -39,7 +39,9 @@
 #define  RIP_VERSION_0           0
 #define  RIP_VERSION_1           1
 #define  RIP_VERSION_2           2
-#define  RIP_VERSIONS            3
+#define  RIP_VERSION_X           3   /* Tied up with RIP98, always one above "official" RIP version */
+#define  RIP_VERSION_98          98
+#define  RIP_VERSIONS            4   /* +1 greater than official to cope with RIP98 */
   
 #define  RIP_METRIC_UNREACHABLE  16
 #define  RIP_INFINITY            RIP_METRIC_UNREACHABLE
@@ -50,6 +52,7 @@
 #define  RIP_PKTSIZE             512
 #define  RIP_HEADER              4
 #define  RIP_ENTRY               20
+#define  RIP98_ENTRY             6
 #define  RIP_ADDR_MC             0xe0000009  /* 224.0.0.9 */
 #define  RIP_PORT                520
 #define  RIP_HOP                 1        /* Minimum hop count when passing through */
@@ -62,7 +65,8 @@
 #define  RIP_AUTH_NONE           0
 #define  RIP_AUTH_SIMPLE         2
 #define  RIP_TTL                 240      /* Default time-to-live for an entry */
-  
+#define  RIP98_MAX_FRAME         30  
+
 /*
  * Packet types.
  */
@@ -187,6 +191,7 @@ int rip_drop (uint32 dest,int16 domain);
 int ripauthdrop (char *ifcname,int16 domain);
 int ripauthadd (char const *ifcname,int16 domain,char const *password);
 void pullentry (struct rip_route *ep,struct mbuf **bpp);
+void pull98entry (struct rip_route *ep,struct mbuf **bpp);
 void rip_shout (void *p);
   
 /* RIP Definition */
@@ -198,11 +203,12 @@ extern int Rip_merge;
 extern int32 Rip_ttl;
 extern int16 Rip_ver_refuse;
 extern int Rip_default_refuse;
+extern int rip98allow;
 extern struct rip_stat Rip_stat;
 extern struct rip_list *Rip_list;
 extern struct rip_refuse *Rip_refuse;
 extern struct rip_auth *Rip_auth;
-extern struct udp_cb *Rip_cb;
-  
+extern struct udp_cb *Rip_cb;  
+
 #endif  /* _RIP_H */
   

@@ -39,7 +39,9 @@ struct nrs {
 	struct mbuf *rbp1;	/* Pointer to mbuf currently being written */
 	char *rcp;		/* Write pointer */
 	int16 rcnt;		/* Length of mbuf chain */
+#if 0
 	struct mbuf *tbp;	/* Transmit mbuf being sent */
+#endif
 	long errors;		/* Checksum errors detected */
 	long packets ;		/* Number of packets received successfully */
 	struct iface *iface ;	/* Associated interface structure */

@@ -1,3 +1,4 @@
+#ifdef UNIX
 #ifdef _lint
 int
 dopipe (int argc, char *argv[], void *p OPTIONAL)
@@ -7,7 +8,6 @@ dopipe (int argc, char *argv[], void *p OPTIONAL)
 #else
 
 #include "global.h"
-#ifdef UNIX
 #include <signal.h>
 #include "proc.h"
 #include "hardware.h"
@@ -23,7 +23,7 @@ extern int dup (int oldfd);
 #include <sys/time.h>
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pipe.c,v 1.14 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: pipe.c,v 1.16 1997/05/24 22:13:02 root Exp root $";
 #endif
 
 #ifdef SOCK_STREAM
@@ -79,7 +79,7 @@ static struct timeval tv;
 struct timeval *tvp;
 int fd2;
 
-	if (fpin == stdin)	{		/*lint !e740 */
+	if (fpin == stdin)	{
 #if 0
 		if (Current->s == -1)
 			Current->s = Curproc->input;
@@ -102,7 +102,7 @@ int fd2;
 	tvp = &tv;
 
 	do	{
-		if (fpin == stdin)	{		/*lint !e740 */
+		if (fpin == stdin)	{
 			retval = 0;
 			line[1] = 0;
 #if 1
@@ -120,7 +120,7 @@ int fd2;
 				line[0] = (char) retval;
 		} else
 			retval = (int) fgets (line, MAXLINE, fpin);
-		if (Aborted || (fpin == stdin && retval == EOF) || (fpin != stdin && !retval)) {	/*lint !e740 */
+		if (Aborted || (fpin == stdin && retval == EOF) || (fpin != stdin && !retval)) {
 			done = 1;
 			continue;
 		}
@@ -161,7 +161,7 @@ int fd2;
 			if (!n)
 				continue;
 			line[n] = 0;
-			if (fpout == stdout)		/*lint !e740 */
+			if (fpout == stdout)
 				tputs(line);
 			else
 				fputs (line, fpout);
@@ -171,7 +171,7 @@ int fd2;
 
 	close (fd2);
 
-	if (fpin == stdin)	{		/*lint !e740 */
+	if (fpin == stdin)	{
 		(void) sockblock(Curproc->input,oldblock);
 		(void) sockblock(Curproc->output,oldblock2);
 		(void) setflush(Curproc->input,oldflush);
@@ -222,8 +222,8 @@ pid_t pid;
 		fpout = ((FILE **)p)[1];
 	} else	{
 #endif
-	fpin = stdin;			/*lint !e740 */
-	fpout = stdout;			/*lint !e740 */
+	fpin = stdin;
+	fpout = stdout;
 #if 0
 	}
 #endif
@@ -298,8 +298,8 @@ char **pargv;
 int i;
 FILE *fps[2];
 
-	fps[0] = stdin;			/*lint !e740 */
-	fps[1] = stdout;		/*lint !e740 */
+	fps[0] = stdin;
+	fps[1] = stdout;
 	if (!--argc)
 		return 0;
 	argv++;				/*lint !e608 */
@@ -337,5 +337,6 @@ FILE *fps[2];
 	return 0;
 }
 
-#endif 	/* UNIX */
 #endif  /* _lint */
+#endif 	/* UNIX */
+

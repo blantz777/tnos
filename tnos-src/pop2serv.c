@@ -28,7 +28,7 @@
 #include "stats.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pop2serv.c,v 1.16 1997/01/19 21:13:05 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: pop2serv.c,v 1.17 1997/05/24 12:55:33 root Exp root $";
 #endif
 
 
@@ -106,7 +106,7 @@ int
 pop2start (int argc, char **argv, void *p)
 {
 	return (installserver (argc, argv, &Spop, "POP2 listener", IPPORT_POP2,
-		"POP2 server", popserv, 4096, NULL));
+		INADDR_ANY, "POP2 server", popserv, 4096, NULL));
 }
 
 

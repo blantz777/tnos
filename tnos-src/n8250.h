@@ -109,8 +109,6 @@ struct fport {
 	struct asy *asy[4];		/* Pointers to regular asy entries */
 	int iv;			/* Interrupt demux port */
 };
-extern int Nfport;
-extern struct fport Fport[];
 
 #define	BAUDCLK	115200L		/* 1.8432 Mhz / 16 */
 
