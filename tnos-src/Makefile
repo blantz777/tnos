@@ -139,9 +139,10 @@ FTPHOST		= gateway
 CVS		= cvs
 CVSCOMPRESS	= 5
 CVSUSER		= anonymous
-CVSHOME		= gw.lantz.com
-CVSDIR		= /cvs
+CVSHOME		= cvs.sourceforge.net
+CVSDIR		= /cvsroot/tnos
 CVSROOT		= :pserver:${CVSUSER}@${CVSHOME}:${CVSDIR}
+CVSPROJECT	= tnos-src
 
 CO		= co
 CI		= ci
@@ -547,7 +548,7 @@ cvs-co:
 	# CVSROOT environment variable must already be set
 	# and a cvs-login target (or equivalent) must have preceeded it
 	echo --- Checking out all source files via CVS
-	(cd ..;${CVS} -z ${CVSCOMPRESS} -d ${CVSROOT} checkout tnos)
+	(cd ..;${CVS} -z ${CVSCOMPRESS} -d ${CVSROOT} checkout ${CVSPROJECT})
 	-touch config.h
 
 cvs-ci: cvs-update
