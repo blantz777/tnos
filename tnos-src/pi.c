@@ -811,7 +811,7 @@ register struct pichan *hp;
 	dma_page = dma_abs >> 16;
 
 	if(((dma_abs + hp->bufsiz -1) >> 16) != dma_page)
-		tprintf("PI: ERROR - RX DMA page boundary violation\n");
+		tputs("PI: ERROR - RX DMA page boundary violation\n");
 
 	/* Get ready for RX DMA */
 	wrtscc(hp->cardbase,cmd,R1,WT_FN_RDYFN|WT_RDY_RT|INT_ERR_Rx|EXT_INT_ENAB);
@@ -867,7 +867,7 @@ int length;
 
 	outportb(DMA_MASK, DMA_DISABLE|hp->dmachan); /* Disable DMA chan */
 	if(((dma_abs + length) >> 16) != dma_page)
-		tprintf("PI: ERROR - TX DMA page boundary violation\n");
+		tputs("PI: ERROR - TX DMA page boundary violation\n");
 	--length;	 /* Adjust length for DMA chip */
 	/* Set DMA mode register to single transfers, incrementing address,
 	 *	no auto init, reads
@@ -1074,7 +1074,7 @@ char *argv[];
 		return -1;
 	}
 	if(Mycall[0] == '\0'){
-		tprintf("PI: Set mycall first\n");
+		tputs("PI: Set mycall first\n");
 		return -1;
 	}
 	/* Note: each card must have a unique address, IRQ and DMA */
@@ -1128,7 +1128,7 @@ char *argv[];
 		if_pcb->addr = resolve(argv[11]);
 
 	if(if_pca->addr == 0 || if_pcb->addr == 0){
-		tprintf("PI: No IP address");
+		tputs("PI: No IP address");
 		free((char *)if_pca);
 		free((char *)if_pcb);
 		return -1;
@@ -1204,7 +1204,7 @@ char *argv[];
 	restore(i_state);
 	if(hp->rcvbuf == NULLBUF){
 		/* No memory, abort receiver */
-		tprintf("PI: No memory available for receive buffers\n");
+		tputs("PI: No memory available for receive buffers\n");
 		/* Restore original interrupt vector */
 		setirq(Pi[dev].vec,Pi[dev].oldvec);
 		pinbr--;
@@ -1253,7 +1253,7 @@ char *argv[];
 	restore(i_state);
 	if(hp->rcvbuf == NULLBUF){
 		/* No memory, abort receiver */
-		tprintf("PI: No memory available for receive buffers\n");
+		tputs("PI: No memory available for receive buffers\n");
 		/* Restore original interrupt vector */
 		setirq(Pi[dev].vec,Pi[dev].oldvec);
 		pinbr--;
@@ -1273,7 +1273,7 @@ char *argv[];
 		hp->txdmabuf = NULLCHAR;
 	restore(i_state);
 	if(!hp->txdmabuf)
-		tprintf("PI: No memory available for transmit buffer");
+		tputs("PI: No memory available for transmit buffer");
 
 	scc_init(hp);
 	/* master interrupt enable */
@@ -1356,9 +1356,9 @@ dopistat()
 	struct pichan *hp;
 	int i;
 
-	tprintf("PI Board Statistics:\n\n");
-	tprintf("Base Addr  Rxints  Txints  Exints  TxFrms  RxFrms  Crcerr  RxOvrs  TxUndr \n");
-	tprintf("---------  ------  ------  ------  ------  ------  ------  ------  ------ \n");
+	tputs("PI Board Statistics:\n\n");
+	tputs("Base Addr  Rxints  Txints  Exints  TxFrms  RxFrms  Crcerr  RxOvrs  TxUndr \n");
+	tputs("---------  ------  ------  ------  ------  ------  ------  ------  ------ \n");
 	for(i=0; i<pinbr*2; i++){
 		hp = &Pichan[i];
 

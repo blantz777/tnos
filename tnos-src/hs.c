@@ -291,7 +291,7 @@ void *p;
 	char *cp;
 
 	if(Nhs >= NHS){
-		tprintf("Too many hs controllers\n");
+		tputs("Too many hs controllers\n");
 		return -1;
 	}
 	if(if_lookup(argv[4]) != NULLIF){
@@ -336,7 +336,7 @@ void *p;
 
 	if(strcmp(argv[3],"ax25") == 0){
 		if(Mycall[0] == '\0'){
-			tprintf("set mycall first\n");
+			tputs("set mycall first\n");
 			free((char *)if_hsa);
 			free((char *)if_hsb);
 			return -1;
@@ -745,7 +745,7 @@ init_delay()
 		}
 	}
 	if(!success)
-		tprintf("HS: Warning: auto delay set failed\n");
+		tputs("HS: Warning: auto delay set failed\n");
 }
 /* Delay for one millisecond (once calibrated by init_delay()) */
 static void

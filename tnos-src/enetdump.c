@@ -19,23 +19,23 @@ int check;	/* Not used */
 	ntohether(&ehdr,bpp);
 	pether(s,ehdr.source);
 	pether(d,ehdr.dest);
-	fprintf(fp,"Ether: len %u %s->%s",ETHERLEN + len_p(*bpp),s,d);
+	traceprintf(fp,"Ether: len %u %s->%s",ETHERLEN + len_p(*bpp),s,d);
 
 	switch(ehdr.type){
 		case IP_TYPE:
-			fprintf(fp," type IP\n");
+			traceprintf(fp," type IP\n");
 			ip_dump(fp,bpp,1);
 			break;
 		case REVARP_TYPE:
-			fprintf(fp," type REVARP\n");
+			traceprintf(fp," type REVARP\n");
 			arp_dump(fp,bpp);
 			break;
 		case ARP_TYPE:
-			fprintf(fp," type ARP\n");
+			traceprintf(fp," type ARP\n");
 			arp_dump(fp,bpp);
 			break;
 		default:
-			fprintf(fp," type 0x%x\n",ehdr.type);
+			traceprintf(fp," type 0x%x\n",ehdr.type);
 			break;
 	}
 }

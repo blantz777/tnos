@@ -135,12 +135,12 @@ void *p;
 				setbool(&sp->flowmode,"Set flowmode on/off",argc-2,param);
 				break;
 			default:
-				tprintf("usage:session # [flow [on/off]]\n");
+				tputs("usage:session # [flow [on/off]]\n");
 			}
 		}
 		return 0;
 	}
-	tprintf(" #  S#  Type     Rcv-Q Snd-Q State        Remote socket\n");
+	tputs(" #  S#  Type     Rcv-Q Snd-Q State        Remote socket\n");
 	for(sp=Sessions; sp < &Sessions[Nsessions];sp++){
         if(sp->type == FREE || sp->type == COMMAND || \
            sp->type == TRACESESSION)
@@ -171,7 +171,7 @@ void *p;
 		if(sp->s != -1 && k == 0)
 			tprintf("(%s)",psocket(&fsocket));
 
-		tprintf("\n");
+		tputc('\n');
 		if(sp->type == FTP && (s = sp->cb.ftp->data) != -1){
 			/* Display data channel, if any */
 			i = SOCKSIZE;
@@ -188,7 +188,7 @@ void *p;
 			 (sp->name != NULLCHAR) ? sp->name : "");
 			if(k == 0)
 				tprintf(" (%s)",psocket(&fsocket));
-			if(tprintf("\n") == EOF)
+			if(tputc('\n') == EOF)
 				break;
 		}
 		if(sp->rfile != NULLCHAR)
@@ -229,7 +229,7 @@ void *p;
 		sp = sessptr(argv[1]);
 
 	if(sp == NULLSESSION){
-		tprintf(Badsess);
+		tputs(Badsess);
 		return -1;
 	}
 	shutdown(sp->s,1);
@@ -248,7 +248,7 @@ void *p;
 		sp = sessptr(argv[1]);
 
 	if(sp == NULLSESSION){
-		tprintf(Badsess);
+		tputs(Badsess);
 		return -1;
 	}
 	/* Unwedge anyone waiting for a domain resolution, etc */
@@ -271,7 +271,7 @@ void *p;
 		sp = sessptr(argv[1]);
 
 	if(sp == NULLSESSION){
-		tprintf(Badsess);
+		tputs(Badsess);
 		return -1;
 	}
 	sockkick(sp->s);
@@ -433,7 +433,7 @@ char fname[128];
 
 	sp = (struct session *)p;
 	if(sp == NULLSESSION){
-		tprintf("No current session\n");
+		tputs("No current session\n");
 		return 1;
 	}
 	if(argc > 1){
@@ -462,7 +462,7 @@ char fname[128];
 	if(sp->rfile != NULLCHAR)
 		tprintf("Recording into %s\n",sp->rfile);
 	else
-		tprintf("Recording off\n");
+		tputs("Recording off\n");
 	return 0;
 }
 /* Control file transmission */
@@ -477,14 +477,14 @@ char fname[128];
 
 	sp = (struct session *)p;
 	if(sp == NULLSESSION){
-		tprintf("No current session\n");
+		tputs("No current session\n");
 		return 1;
 	}
 	if(argc < 2){
 		if(sp->ufile != NULLCHAR)
 			tprintf("Uploading %s\n",sp->ufile);
 		else
-			tprintf("Uploading off\n");
+			tputs("Uploading off\n");
 		return 0;
 	}
 	if(strcmp(argv[1],"stop") == 0 && sp->upload != NULLFILE){

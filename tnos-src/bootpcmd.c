@@ -75,18 +75,18 @@ static void  dumphosts          __ARGS((void));
 void bootpd __ARGS((struct iface *iface, struct udp_cb *sock, int cnt));
 
 static struct cmds DFAR BootpdCmds[] = {
-	"",             bp_donothing,           0, 0, NULLCHAR,
-	"start",        bp_Start,               0, 0, NULLCHAR,
-	"stop",         bp_Stop,                0, 0, NULLCHAR,
-	"dns",          bp_DomainNS,            0, 0, NULLCHAR,
-	"dynip",        bp_DynamicRange,        0, 0, NULLCHAR,
-	"host",         bp_Host,                0, 0, NULLCHAR,
-	"rmhost",       bp_rmHost,              0, 0, NULLCHAR,
-	"homedir",      bp_Homedir,             0, 0, NULLCHAR,
-	"defaultfile",  bp_DefaultFile,         0, 0, NULLCHAR,
-	"logfile",      bp_logFile,             0, 0, NULLCHAR,
-	"logscreen",    bp_logScreen,           0, 0, NULLCHAR,
-	NULLCHAR,       NULLFP((int,char**,void*)), 0, 0, NULLCHAR
+	{ "",             bp_donothing,           0, 0, NULLCHAR },
+	{ "start",        bp_Start,               0, 0, NULLCHAR },
+	{ "stop",         bp_Stop,                0, 0, NULLCHAR },
+	{ "dns",          bp_DomainNS,            0, 0, NULLCHAR },
+	{ "dynip",        bp_DynamicRange,        0, 0, NULLCHAR },
+	{ "host",         bp_Host,                0, 0, NULLCHAR },
+	{ "rmhost",       bp_rmHost,              0, 0, NULLCHAR },
+	{ "homedir",      bp_Homedir,             0, 0, NULLCHAR },
+	{ "defaultfile",  bp_DefaultFile,         0, 0, NULLCHAR },
+	{ "logfile",      bp_logFile,             0, 0, NULLCHAR },
+	{ "logscreen",    bp_logScreen,           0, 0, NULLCHAR },
+	{ NULLCHAR,       NULLFP((int,char**,void*)), 0, 0, NULLCHAR }
 };
 
 
@@ -118,7 +118,7 @@ void *p;
 	const char *usage = "bootpd start\n";
 
 	if (argc != 1) {
-		tprintf (usage);
+		tputs (usage);
 		return (-1);
 	}
 
@@ -133,7 +133,7 @@ void *p;
 
 	if (Bootpd_cb == NULLUDP) {
 		if ((Bootpd_cb = open_udp(&lsock, bootpd)) == NULLUDP) {
-			tprintf ("bootpd: can't open_udp\n");   
+			tputs ("bootpd: can't open_udp\n");   
 			return (-1);
 		}
 	}
@@ -162,7 +162,7 @@ void *p;
 	const char *usage = "bootpd stop\n";
 
 	if (argc != 1) {
-		tprintf (usage);
+		tputs (usage);
 		return -1;
 	}
 
@@ -202,7 +202,7 @@ void *p;
 		for (i = 1; i < argc; i++) {
 
 			if (strcmp ("?", argv[i]) == 0) 
-				tprintf (usage);
+				tputs (usage);
 
 			else if (strcmp ("off", argv[i]) == 0) {
 				bp_log ("Stopping file logging at %s", ctime(&now));
@@ -235,19 +235,16 @@ void *p;
 	const char *usage = "bootpd logscreen [on | off]\n";  
 
 	if (argc == 1)
-		if (LogOnScreen)        
-			tprintf ("Bootpd logging on screen turned on.\n");
-		else 
-			tprintf ("Bootpd logging on screen turned off.\n");
+		tprintf ("Bootpd logging on screen turned o%s.\n", (LogOnScreen) ? "n" : "ff");
 
 	else if (argc == 2)  {
 		if  (strcmp ("on", argv[1]) == 0)
 			LogOnScreen = 1;
 		else if  (strcmp ("off", argv[1]) == 0)
 			LogOnScreen = 0;
-		else tprintf (usage);
+		else tputs (usage);
 	}
-	else tprintf (usage);
+	else tputs (usage);
 	return 0;
 }
 
@@ -265,16 +262,16 @@ void *p;
 	const char *usage = "bootpd dns [<IP addr of domain name server>...]\n";
 
 	if (argc == 1) {
-		tprintf ("Bootp domain name servers: ");
+		tputs ("Bootp domain name servers: ");
 		for (i=0; (i < BP_MAXDNS) && (bp_DefaultDomainNS[i] != 0); i++) 
 			tprintf (" %s", inet_ntoa (bp_DefaultDomainNS[i]));
-		tprintf ("\n");
+		tputc ('\n');
 		return (0);
 	}
 
 	if (argc > 1) {
 		if ((argc == 2) && (strcmp ("?", argv[1]) == 0)) {
-			tprintf (usage);
+			tputs (usage);
 			return 0;
 		}
 			
@@ -335,7 +332,7 @@ void *p;
 		Nhosts--;
 		return 0;
 	}
-	else tprintf (usage);
+	else tputs (usage);
 	return 0;
 }
 
@@ -350,10 +347,10 @@ dumphosts()
 	struct host *hp;
 	struct arp_type *at;
 
-	tprintf ("\n\nStatus of host table\n");
+	tputs ("\n\nStatus of host table\n");
 
 	if (Nhosts == 0) {
-		tprintf ("     No hosts in host table\n");
+		tputs ("     No hosts in host table\n");
 		return;
 	}
 	for (i = 0; i <= Nhosts-1; i++) {
@@ -443,7 +440,7 @@ void *p;
 		break;
 	
 	default:
-		tprintf (usage);
+		tputs (usage);
 		break;
 	}
 	return 0;
@@ -463,7 +460,7 @@ void *p;
 		tprintf ("Bootp home directory: '%s'\n", homedir);
 	else if (argc == 2) {
 		if (strcmp (argv[1], "?") == 0)
-			tprintf (usage);
+			tputs (usage);
 		else if (strcmp (argv[1], "default") == 0) {
 			strcpy (homedir, BP_DEFAULT_DIR);
 			bp_log ("Bootp home directory set to: '%s'\n", homedir);
@@ -473,7 +470,7 @@ void *p;
 			bp_log ("Bootp home directory set to: '%s'\n", homedir);
 		}
 	}
-	else tprintf (usage);
+	else tputs (usage);
 	return (0);
 };
 
@@ -491,7 +488,7 @@ void *p;
 		tprintf ("Bootp default boot file:  '%s'\n", defaultboot);
 	else if (argc == 2) {
 		if (strcmp (argv[1], "?") == 0)
-			tprintf (usage);
+			tputs (usage);
 		else if (strcmp (argv[1], "default") == 0)
 			strcpy (defaultboot, BP_DEFAULT_FILE);
 		else {
@@ -500,7 +497,7 @@ void *p;
 		}
 	}
 	else
-		tprintf (usage);
+		tputs (usage);
 
 	return  (0);
 };
@@ -522,7 +519,7 @@ void *p;
 		return 0;
 	}
 	if ((argc == 2) && (strcmp ("?", argv[1]) == 0)) {
-			tprintf (usage);
+			tputs (usage);
 			return 0;
 	}
 
@@ -539,7 +536,7 @@ void *p;
 	if (argc == 3) {
 		if (strcmp ("off", argv[2]) == 0) 
 			da_done_net (iface);
-		else tprintf (usage);
+		else tputs (usage);
 	}
 	else if (argc == 4) {
 		
@@ -568,7 +565,7 @@ void *p;
 
 	}
 	else {
-		tprintf (usage);
+		tputs (usage);
 		return (0);
 	}
 
@@ -665,7 +662,7 @@ bp_log(const char *fmt,...)
 	}
 	if (LogInFile) {
 		if ((fp = fopen(bootplog, "a+")) == NULL) {
-			tprintf ("Cannot open bootplog.\n");
+			tputs ("Cannot open bootplog.\n");
 			return;
 		}
 		va_start(ap,fmt);
@@ -700,7 +697,7 @@ char *argv10;
 
 	if (LogInFile) {
 		if ((fp = fopen(bootplog, "a+")) == NULL) {
-			tprintf ("Cannot open bootplog.\n");
+			tputs ("Cannot open bootplog.\n");
 			return;
 		}
 		fprintf(fp, fmt, argv1, argv2, argv3, argv4, argv5, argv6, argv7,

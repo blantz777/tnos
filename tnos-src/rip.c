@@ -341,7 +341,7 @@ int cnt;
 		if(fsock.address == rfl->target){
 			Rip_stat.refusals++;
 			if(Rip_trace > 1)
-				printf("RIP refused from %s\n",
+				tcmdprintf("RIP refused from %s\n",
 				 inet_ntoa(fsock.address));
 			free_p(bp);
 			return;
@@ -357,7 +357,7 @@ int cnt;
 	switch(cmd){
 	case RIPCMD_RESPONSE:
 		if(Rip_trace > 1)
-			printf("RIPCMD_RESPONSE from %s \n",inet_ntoa(fsock.address));
+			tcmdprintf("RIPCMD_RESPONSE from %s \n",inet_ntoa(fsock.address));
 
 		Rip_stat.response++;
 		(void)pull16(&bp);      /* remove one word of padding */
@@ -385,7 +385,7 @@ int cnt;
 		break;
 	case RIPCMD_REQUEST:
 		if(Rip_trace > 1)
-			printf("RIPCMD_REQUEST\n");
+			tcmdprintf("RIPCMD_REQUEST\n");
 
 		Rip_stat.request++;
 		/* For now, just send the whole table with split horizon
@@ -401,7 +401,7 @@ int cnt;
 		break;
 	default:
 		if(Rip_trace > 1)
-			printf("RIPCMD: Unknown Type\n");
+			tcmdprintf("RIPCMD: Unknown Type\n");
 
 		Rip_stat.unknown++;
 		break;
@@ -480,7 +480,7 @@ register struct rip_route *ep;
 	if(ep->addr_fam != RIP_IPFAM) {
 		/* Skip non-IP addresses */
 		if(Rip_trace > 1)
-			printf("RIP_rx: Not an IP RIP packet !\n");
+			tcmdprintf("RIP_rx: Not an IP RIP packet !\n");
 		Rip_stat.addr_family++;
 		return;
 	}
@@ -490,7 +490,7 @@ register struct rip_route *ep;
 	/* Don't ever add a route to myself through somebody! */
 	if(bits == 32 && ismyaddr(ep->target) != NULLIF){
 		if(Rip_trace > 1){
-			printf("route to self: %s %ld\n",
+			tcmdprintf("route to self: %s %ld\n",
 			 inet_ntoa(ep->target),ep->metric);
 		}
 		return;
@@ -515,7 +515,7 @@ register struct rip_route *ep;
 	} else if(rp->metric == RIP_INFINITY){
 		/* Route is in hold-down; ignore this guy */
 		if(Rip_trace > 0){
-			printf("ignored (hold-down): %s %lu\n",
+			tcmdprintf("ignored (hold-down): %s %lu\n",
 			 inet_ntoa(ep->target),ep->metric);
 		}
 	} else if(rp->gateway == gateway && rp->iface == iface){
@@ -529,7 +529,7 @@ register struct rip_route *ep;
 			 * the hold-down timeout.
 			 */
 			if(Rip_trace){
-				printf("metric change: %s %lu -> %lu\n",
+				tcmdprintf("metric change: %s %lu -> %lu\n",
 				 inet_ntoa(ep->target),rp->metric,ep->metric);
 			}
 			if(ep->metric == RIP_INFINITY)
@@ -543,7 +543,7 @@ register struct rip_route *ep;
 		if(ep->metric < rp->metric){
 			/* Switch to a new gateway */
 			if(Rip_trace > 0){
-				printf("metric better: %s %lu\n",
+				tcmdprintf("metric better: %s %lu\n",
 				 inet_ntoa(ep->target),ep->metric);
 			}
 			drop++;
@@ -552,7 +552,7 @@ register struct rip_route *ep;
 		} else {
 			/* Metric is no better, stay with current route */
 			if(Rip_trace > 1){
-				printf("metric not better: %s %lu\n",
+				tcmdprintf("metric not better: %s %lu\n",
 				 inet_ntoa(ep->target),ep->metric);
 			}
 		}
@@ -560,7 +560,7 @@ register struct rip_route *ep;
 	if(drop){
 		/* Switching to a better gateway; delete old entry */
 		if(Rip_trace){
-			printf("route drop [%s]/%u",
+			tcmdprintf("route drop [%s]/%u",
 			 inet_ntoa(ep->target),bits);
 			if(rp != NULLROUTE)
 				printf(" %s %s %lu",rp->iface->name,
@@ -579,9 +579,9 @@ register struct rip_route *ep;
 			}
 		}
 		if(Rip_trace > 0){
-			printf("route add [%s]/%u %s",inet_ntoa(ep->target),
+			tcmdprintf("route add [%s]/%u %s",inet_ntoa(ep->target),
 			 bits,iface->name);
-			printf(" [%s] %u\n",inet_ntoa(gateway),
+			tcmdprintf(" [%s] %u\n",inet_ntoa(gateway),
 			 (int)ep->metric);
 		}
 		rp = rt_add(ep->target,(unsigned) bits,gateway,iface,

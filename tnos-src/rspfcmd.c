@@ -24,17 +24,19 @@ static int dosuspect __ARGS((int argc,char *argv[],void *p));
 int dorspf __ARGS((int argc,char **argv,void *p));
 static struct timer rrhtimer, rspftimer;
 
+static const char norspf[] = "RSPF is not active - define interface first.\n";
+
 static struct cmds Rspfcmds[] = {
-	"interface",    dointerface,    0,      0,      NULLCHAR,
-	"message",      domessage,      0,      0,      NULLCHAR,
-	"maxping",      domaxping,      0,      0,      NULLCHAR,
-	"mode",         domode,         0,      0,      NULLCHAR,
-	"rrhtimer",     dorrhtimer,     0,      0,      NULLCHAR,
-	"routes",       doroutes,       0,      0,      NULLCHAR,
-	"status",       dostatus,       0,      0,      NULLCHAR,
-	"suspecttimer", dosuspect,      0,      0,      NULLCHAR,
-	"timer",        dotimer,        0,      0,      NULLCHAR,
-	NULLCHAR
+	{ "interface",    dointerface,    0,      0,      NULLCHAR },
+	{ "message",      domessage,      0,      0,      NULLCHAR },
+	{ "maxping",      domaxping,      0,      0,      NULLCHAR },
+	{ "mode",         domode,         0,      0,      NULLCHAR },
+	{ "rrhtimer",     dorrhtimer,     0,      0,      NULLCHAR },
+	{ "routes",       doroutes,       0,      0,      NULLCHAR },
+	{ "status",       dostatus,       0,      0,      NULLCHAR },
+	{ "suspecttimer", dosuspect,      0,      0,      NULLCHAR },
+	{ "timer",        dotimer,        0,      0,      NULLCHAR },
+	{ NULLCHAR }
 };
 
 int
@@ -60,7 +62,7 @@ char *argv[];
 void *p;
 {
 	if(Rspfifaces == NULLRIFACE){
-		tprintf("RSPF is not active - define interface first.\n");
+		tputs(norspf);
 		return 0;
 	}
 	if(argc < 2){
@@ -87,7 +89,7 @@ char *argv[];
 void *p;
 {
 	if(Rspfifaces == NULLRIFACE){
-		tprintf("RSPF is not active - define interface first.\n");
+		tputs(norspf);
 		return 0;
 	}
 	if(argc < 2){
@@ -111,7 +113,7 @@ char *argv[];
 void *p;
 {
 	if(Rspfifaces == NULLRIFACE){
-		tprintf("RSPF is not active - define interface first.\n");
+		tputs(norspf);
 		return 0;
 	}
 	if(argc < 2){
@@ -221,11 +223,11 @@ void *p;
     case 'c':
     case 'V':
     case 'C':
-	Rspfownmode = CONNECT_MODE;
+	Rspfownmode = (int) CONNECT_MODE;
 	break;
     case 'd':
     case 'D':
-	Rspfownmode = DATAGRAM_MODE;
+	Rspfownmode = (int) DATAGRAM_MODE;
 	break;
     case 'n':
     case 'N':
@@ -313,7 +315,7 @@ void *p;
     struct mbuf *bp;
     struct rspfrouter *rr;
     if(Rspfifaces == NULLRIFACE){
-	tprintf("RSPF is not active - define interface first.\n");
+	tputs(norspf);
 	return 0;
     }
     bp = makeownupdate(INADDR_ANY,0);
@@ -353,7 +355,7 @@ void *p;
 	struct mbuf *bp;
 	union rspf rspf;
 	if(Rspfifaces == NULLRIFACE){
-		tprintf("RSPF is not active - define interface first.\n");
+		tputs(norspf);
 		return 0;
 	}
 	tprintf("Bad checksum %u  Bad version %u  Not RSPF interface %u\n",

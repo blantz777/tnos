@@ -58,6 +58,10 @@ int UseHopper = 1;      /* G8FSL SMTP hopper default ON */
 static int dohopper __ARGS((int argc,char *argv[],void *p));  /* g8fsl */
 #endif
 
+#ifdef UNIX
+extern void sm_status __ARGS((int pos, char *str));
+#endif
+
 struct timer Smtpcli_t;
 static int32 Gateway;
 
@@ -113,6 +117,7 @@ static void retmail __ARGS((struct smtpcli *cb));
 static void sendcmd __ARGS((struct smtpcli *cb,const char *fmt,...));
 static int smtpsendfile __ARGS((struct smtpcli *cb));
 static int setsmtpmode __ARGS((int argc,char *argv[],void *p));
+static void check_qtime __ARGS((register struct smtpcli *cb));
 static struct smtp_job *setupjob __ARGS((struct smtpcli *cb,char *id,char *from));
 static void smtp_send __ARGS((int unused,void *cb1,void *p));
 static int smtpkick __ARGS((int argc,char *argv[],void *p));
@@ -121,36 +126,38 @@ static int dosmtpt4 __ARGS((int argc,char *argv[],void *p));
 static int dobidcheck __ARGS((int argc,char *argv[],void *p));
 static int doheaders __ARGS((int argc,char *argv[],void *p));
 #endif
+static int dodtimeout __ARGS((int argc,char *argv[],void *p));
 
 static struct cmds DFAR Smtpcmds[] = {
-	"batch",	dobatch,	0,	0,	NULLCHAR,
+	{ "batch",	dobatch,	0,	0,	NULLCHAR },
 #ifdef MBFWD
-	"bidcheck",	dobidcheck,	0,	0,	NULLCHAR,
+	{ "bidcheck",	dobidcheck,	0,	0,	NULLCHAR },
 #endif
-	"gateway",	dogateway,	0,	0,	NULLCHAR,
+	{ "dtimeout",	dodtimeout,	0,	0,	NULLCHAR },
+	{ "gateway",	dogateway,	0,	0,	NULLCHAR },
 #ifdef MBFWD
-	"headers",	doheaders,	0,	0,	NULLCHAR,
+	{ "headers",	doheaders,	0,	0,	NULLCHAR },
 #endif
 #ifdef HOPPER
-	"hopper",	dohopper,	0,	0,	NULLCHAR,   /* g8fsl */
+	{ "hopper",	dohopper,	0,	0,	NULLCHAR },
 #endif
-	"kick",		smtpkick,	0,	0,	NULLCHAR,
-	"kill",		dosmtpkill,	0,	2,	"kill <jobnumber>",
-	"list",		dosmtplist,	0,	0,	NULLCHAR,
-	"maxclients",	dosmtpmaxcli,	0,	0,	NULLCHAR,
-	"mode",		setsmtpmode,	0,	0,	NULLCHAR,
-	"quiet",	doquiet,	0,	0,	NULLCHAR,
+	{ "kick",	smtpkick,	0,	0,	NULLCHAR },
+	{ "kill",	dosmtpkill,	0,	2,	"kill <jobnumber>" },
+	{ "list",	dosmtplist,	0,	0,	NULLCHAR },
+	{ "maxclients",	dosmtpmaxcli,	0,	0,	NULLCHAR },
+	{ "mode",	setsmtpmode,	0,	0,	NULLCHAR },
+	{ "quiet",	doquiet,	0,	0,	NULLCHAR },
 #ifdef	LZW
-	"reclzw",	doslzw,		0,	0,	NULLCHAR,
-	"sendlzw",	doclzw,		0,	0,	NULLCHAR,
+	{ "reclzw",	doslzw,		0,	0,	NULLCHAR },
+	{ "sendlzw",	doclzw,		0,	0,	NULLCHAR },
 #endif
-	"timer",	dotimer,	0,	0,	NULLCHAR,
+	{ "timer",	dotimer,	0,	0,	NULLCHAR },
 #ifdef SMTPTRACE
-	"trace",	dosmtptrace,	0,	0,	NULLCHAR,
+	{ "trace",	dosmtptrace,	0,	0,	NULLCHAR },
 #endif
-	"t4",		dosmtpt4,	0,	0,	NULLCHAR,
-	"usemx",	dousemx,	0,	0,	NULLCHAR,
-	NULLCHAR,
+	{ "t4",		dosmtpt4,	0,	0,	NULLCHAR },
+	{ "usemx",	dousemx,	0,	0,	NULLCHAR },
+	{ NULLCHAR,	NULL,		0,	0,	NULLCHAR }
 };
 
 int
@@ -161,6 +168,18 @@ void *p;
 {
 	return subcmd(Smtpcmds,argc,argv,p);
 }
+
+int Sdtimer = 0;
+
+static int
+dodtimeout(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+    return setint(&Sdtimer,"Delivery timeout (hours)",argc,argv);
+}
+
 
 int Smtpt4;
 
@@ -268,7 +287,7 @@ void *p;
 			Smtpmode &= ~QUEUE;
 			break;
 		default:
-			tprintf("Usage: smtp mode [queue | route]\n");
+			tputs("Usage: smtp mode [queue | route]\n");
 			break;
 		}
 	}
@@ -336,9 +355,9 @@ void *p;
 	flowsave = Current->flowmode;
 	Current->flowmode = 1; /* Enable the more mechanism */
 #ifdef	TABS
-	tprintf("S\tJob   Size Date  Time  Host\t\tFrom\n");
+	tputs("S\tJob   Size Date  Time  Host\t\tFrom\n");
 #else
-	tprintf("S     Job    Size  Date  Time Host                 From\n");
+	tputs("S     Job    Size  Date  Time Host                 From\n");
 #endif
 	filedir(Mailqueue,0,line);
 	while(line[0] != '\0') {
@@ -384,7 +403,7 @@ void *p;
 			rip(to);
 			tprintf("%s ",to);
 		}
-		tprintf("\n");
+		tputc('\n');
 		(void) fclose(fp);
 		pwait(NULL);
 		filedir(Mailqueue,1,line);
@@ -495,7 +514,7 @@ void *p1, *p2;
 	target = (int32)p1;
 #ifdef SMTPTRACE
 	if (Smtptrace > 5)
-		printf("smtp daemon entered, target = %s\n",inet_ntoa(target));
+		tcmdprintf("smtp daemon entered, target = %s\n",inet_ntoa(target));
 #endif
 #ifndef UNIX
 	if(availmem() < Memthresh){
@@ -559,7 +578,7 @@ void *p1, *p2;
 			if (Smtpsessions >= Smtpmaxcli) {
 #ifdef SMTPTRACE
 				if (Smtptrace)
-					printf("smtp daemon: too many processes\n");
+					tcmdprintf("smtp daemon: too many processes\n");
 #endif
 				log (-1, "smtp daemon: too many processes");
 				fclose(wfile);
@@ -606,10 +625,10 @@ void *p1, *p2;
 		fclose(wfile);
 #ifdef SMTPTRACE
 		if (Smtptrace > 1) {
-			printf("queue job %s From: %s To:",prefix,from);
+			tcmdprintf("queue job %s From: %s To:",prefix,from);
 			for (ap = jp->to; ap != NULLLIST; ap = ap->next)
-				printf(" %s",ap->val);
-			printf("\n");
+				tcmdprintf(" %s",ap->val);
+			tcmdprintf("\n");
 		}
 #endif
 	}
@@ -642,6 +661,7 @@ void *p;
 	register struct list *tp;
 	struct sockaddr_in fsocket;
 	char const *cp;
+	int32 Altmx[5];
 	int rcode;
 	int rcpts;
 	int goodrcpt;
@@ -663,13 +683,38 @@ void *p;
 	setflush(cb->s,-1);	/* We'll explicitly flush before reading */
 #ifdef SMTPTRACE
 	if (Smtptrace) 
-		printf("SMTP client Trying...\n");
+		tcmdprintf("SMTP client Trying...\n");
 #endif
     /* Set a timeout for this connection */
     alarm(Smtpt4 * 1000L);
     if(connect(cb->s,(char *)&fsocket,SOCKSIZE) != 0){
         alarm(0L);
         close_s(cb->s);     /* to make sure it's closed */
+
+        /* Selcuk: Let's try other MX's before Gateway */
+        if(UseMX && fsocket.sin_addr.s_addr != Gateway
+        && fsocket.sin_addr.s_addr != Ip_addr) {
+            if(resolve_amx(cb->destname,fsocket.sin_addr.s_addr,Altmx)) {
+#ifdef SMTPTRACE
+                if (Smtptrace > 1)
+                    printf("SMTP client trying MX...\n");
+#endif
+                for(i=0;Altmx[i];i++) {
+                    fsocket.sin_addr.s_addr = Altmx[i];
+                    cb->s = socket(AF_INET,SOCK_STREAM,0);
+                    sockmode(cb->s,SOCK_ASCII);
+                    setflush(cb->s,-1);
+                    alarm(Smtpt4 * 1000L);
+                    if(connect(cb->s,(char *)&fsocket,SOCKSIZE) == 0)
+                        goto connected;
+                    else {
+                        alarm(0L);
+                        close_s(cb->s);
+                    }
+                }
+            }
+        }
+
         if(Smtpt4 && Gateway && (fsocket.sin_addr.s_addr != Gateway) 
 #ifdef HOPPER
            && (Gateway != Ip_addr)       /* g8fsl via g0mhd */
@@ -682,7 +727,7 @@ void *p;
             setflush(cb->s,-1); /* We'll explicitly flush before reading */
 #ifdef SMTPTRACE
             if (Smtptrace)
-                printf("SMTP client Trying gateway...\n");
+                tcmdprintf("SMTP client Trying gateway...\n");
 #endif
             /* Set a timeout for this connection */
             alarm(Smtpt4 * 1000L);
@@ -692,7 +737,7 @@ void *p;
                 close_s(cb->s);     /* to make sure it's closed */
 #ifdef SMTPTRACE
                 if (Smtptrace)
-                    printf("Connect failed: %s\n",cp != NULLCHAR ? cp : "");
+                    tcmdprintf("Connect failed: %s\n",cp != NULLCHAR ? cp : "");
 #endif
                 log(cb->s,"SMTP %s Connect failed: %s",psocket(&fsocket),
                     cp != NULLCHAR ? cp : "");
@@ -702,10 +747,11 @@ void *p;
             goto quit;
         }
     }
+connected:
     alarm(0L);
 #ifdef SMTPTRACE
     if (Smtptrace)
-        printf("Connected\n");
+        tcmdprintf("Connected\n");
 #endif
 	pwait (NULL);
 
@@ -718,12 +764,12 @@ void *p;
 		char cpp[LINELEN];
 		sendcmd(cb,"XLZW %d %d\n",Lzwbits,Lzwmode);
 		usflush(cb->s);
-		if(recvline(cb->s,cpp,sizeof(cp)) == -1)
+		if(recvline(cb->s,cpp,sizeof(cpp)) == -1)
 			goto quit;
 		rip(cpp);
 #ifdef	SMTPTRACE
 		if(Smtptrace)
-			printf(smtp_recv,cpp);/* Display to user */
+			tcmdprintf(smtp_recv,cpp);/* Display to user */
 #endif
 		rcode = lzwmode = lzwbits = 0;
 		sscanf(cpp,"%d %d %d",&rcode,&lzwbits,&lzwmode);
@@ -838,6 +884,8 @@ void *p;
 		if(rcode == -1)
 			goto quit;
 		pwait (NULL);
+		if((rcode >= 400) && (rcode < 500))    /* temp failure? */
+			check_qtime(cb);
 		if((rcode >= 200 && rcode < 300) || rcode >= 500){
 			/* if a good transfer or permanent failure remove job */
 
@@ -867,6 +915,7 @@ void *p;
 quit:
 	pwait (NULL);
 	sendcmd(cb,"QUIT\n");
+	check_qtime(cb);
 	if (cb->errlog != NULLLIST){
 		retmail(cb);
 		(void) unlink(cb->wname);	/* unlink workfile */
@@ -877,6 +926,36 @@ quit:
 		fclose(cb->tfile);
 	cb->lock = 0;
 	del_session(cb);
+}
+
+/* check if msg stayed too long in the mqueue */
+static void
+check_qtime(cb)
+register struct smtpcli *cb;
+{
+struct stat tstat;
+time_t now;
+char tmp[80];
+
+
+    if(cb == NULLSMTPCLI || cb->jobq == NULLJOB)
+        return;
+
+    if(Sdtimer && cb->errlog == NULLLIST) {
+        time(&now);
+        if(cb->tfile == NULLFILE)
+            if((cb->tfile = fopen(cb->tname,READ_TEXT)) == NULLFILE)
+                return;
+
+        fstat(fileno(cb->tfile),&tstat);
+        fclose(cb->tfile);
+        cb->tfile = NULLFILE;
+        if((now - tstat.st_ctime) > (Sdtimer * 3600L)) {
+            sprintf(tmp," >>> Your message could not be delivered for %d hour(s); giving up!",Sdtimer);
+            logerr(cb,tmp);
+        }
+    }
+    return;
 }
 
 /* free the message struct and data */
@@ -940,7 +1019,7 @@ struct smtpcli *cb;
 	FILE *infile;
 #ifdef SMTPTRACE
 	if (Smtptrace > 5) {
-		printf("smtp job %s returned to sender\n",cb->wname);
+		tcmdprintf("smtp job %s returned to sender\n",cb->wname);
 	}
 #endif
 	if ((infile = fopen(cb->tname,READ_TEXT)) == NULLFILE)
@@ -1016,7 +1095,7 @@ execjobs()
 
 #ifdef SMTPTRACE
 		if (Smtptrace) 
-			printf("Trying Connection to %s\n",inet_ntoa(cb->ipdest));
+			tcmdprintf("Trying Connection to %s\n",inet_ntoa(cb->ipdest));
 #endif
 
 
@@ -1064,7 +1143,7 @@ register struct smtpcli *cb;
 	sprintf(cb->wname,"%s/%s.wrk",Mailqdir,jp->jobname);
 #ifdef SMTPTRACE
 	if (Smtptrace > 5) {
-		printf("sending job %s\n",jp->jobname);
+		tcmdprintf("sending job %s\n",jp->jobname);
 	}
 #endif
 		return 1;
@@ -1084,14 +1163,14 @@ struct route *rp;
  
 #ifdef SMTPTRACE
 	if (Smtptrace > 6)
-		printf("MX lookup for = %s\n",dest);
+		tcmdprintf("MX lookup for = %s\n",dest);
 #endif
 
 #ifdef HOPPER
     if (*dest == '\0'){
 #ifdef SMTPTRACE
         if (Smtptrace > 6)
-            printf("Local mail\n");
+            tcmdprintf("Local mail\n");
 #endif
         return Ip_addr;
     }
@@ -1102,7 +1181,7 @@ struct route *rp;
 		destaddr = resolve_mx(dest);
 #ifdef SMTPTRACE
 		if (Smtptrace > 6)
-			printf("MX lookup returned = %s\n",inet_ntoa(destaddr));
+			tcmdprintf("MX lookup returned = %s\n",inet_ntoa(destaddr));
 #endif
 	}
 	pwait (NULL);
@@ -1113,7 +1192,7 @@ struct route *rp;
 
 #ifdef SMTPTRACE
 	if (Smtptrace > 6)
-		printf("Address resolver returned = %s\n",inet_ntoa(destaddr));
+		tcmdprintf("Address resolver returned = %s\n",inet_ntoa(destaddr));
 #endif
 
 #ifdef HOPPER
@@ -1123,14 +1202,14 @@ struct route *rp;
 				destaddr=rp->gateway;
 #ifdef SMTPTRACE
 		if (Smtptrace > 6)
-			printf("Hopper returned = %s\n",inet_ntoa(destaddr));
+			tcmdprintf("Hopper returned = %s\n",inet_ntoa(destaddr));
 #endif
 	}
 #endif
 
 #ifdef SMTPTRACE
 	if (Smtptrace > 6)
-		printf("Mailroute returned = %s\n",inet_ntoa(destaddr));
+		tcmdprintf("Mailroute returned = %s\n",inet_ntoa(destaddr));
 #endif
 	return destaddr;
 	
@@ -1186,13 +1265,17 @@ sendcmd(struct smtpcli *cb,const char *fmt, ...)
 	va_list args;
 
 	va_start(args,fmt);
+	vsprintf(cb->buf,fmt,args);
 #ifdef	SMTPTRACE
 	if(Smtptrace){
-		printf("smtp sent: ");
+		tcmdprintf("smtp sent: ");
+#ifdef UNIX
+		sm_status(0, cb->buf);
+#else
 		vprintf(fmt,args);
+#endif
 	}
 #endif
-	vsprintf(cb->buf,fmt,args);
 	usputs(cb->s,cb->buf);
 	va_end(args);
 }
@@ -1205,8 +1288,8 @@ int arg1,arg2,arg3,arg4;
 {
 #ifdef	SMTPTRACE
 	if(Smtptrace){
-		printf("smtp sent: ");
-		printf(fmt,arg1,arg2,arg3,arg4);
+		tcmdprintf("smtp sent: ");
+		tcmdprintf(fmt,arg1,arg2,arg3,arg4);
 	}
 #endif
 	sprintf(cb->buf,fmt,arg1,arg2,arg3,arg4);
@@ -1235,7 +1318,7 @@ int mincode;	/* Keep reading until at least this code comes back */
 		rval = atoi(line);
 #ifdef	SMTPTRACE
 		if(Smtptrace)
-			printf(smtp_recv,line);/* Display to user */
+			tcmdprintf(smtp_recv,line);/* Display to user */
 #endif
 		if(rval >= 500) {	/* Save permanent error replies */
 			char tmp[LINELEN];

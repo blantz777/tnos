@@ -1,13 +1,13 @@
 /* TCP timeout routines
  * Copyright 1991 Phil Karn, KA9Q
  */
-#include <stdio.h>
 #include "global.h"
 #include "mbuf.h"
 #include "timer.h"
 #include "netuser.h"
 #include "internet.h"
 #include "tcp.h"
+#include "iface.h"
 
 int tcptimertype;       /* default backoff to binary exponential */
 int Tcp_blimit = 31;
@@ -19,7 +19,7 @@ void *p;
 {
 	register struct tcb *tcb;
 
-	tcb = p;
+ 	tcb = (struct tcb *) p;
 	if(tcb == NULLTCB)
 		return;
 
@@ -32,7 +32,7 @@ void *p;
 		break;
 	default:		/* Retransmission timer has expired */
 		tcb->flags.retran = 1;	/* Indicate > 1  transmission */
-        if( !Tcp_retries || tcb->backoff < Tcp_retries) {
+        if( !tcb->parms->retries || tcb->backoff < tcb->parms->retries) {
 			tcb->backoff++;
 			tcb->snd.ptr = tcb->snd.una;
 			/* Reduce slowstart threshold to half current window */
@@ -47,18 +47,20 @@ void *p;
 
 /* Backoff function - the subject of much research */
 int32
-backoff(n)
-int n;
+backoff(struct tcb *tcb)
 {
-	if(tcptimertype) {	/* Linear */
-		if(n >= Tcp_blimit)		/* At backoff limit -- N1BEE */
-			n = Tcp_blimit;
+int n = tcb->backoff;
+struct iftcp *parms = tcb->parms;
+
+	if(parms->timertype) {	/* Linear */
+		if(n >= parms->blimit)		/* At backoff limit -- N1BEE */
+			n = parms->blimit;
 		else
 			++n;
 		return (int32) n;     /* Linear backoff for sensible values! */
 	} else {		/* Binary exponential */
-		if(n > min(31,Tcp_blimit))
-			n = min(31,Tcp_blimit);
+		if(n > min(31,parms->blimit))
+			n = min(31,parms->blimit);
 				/* Prevent truncation to zero */
 		return 1L << n;	/* Binary exponential back off */
 	}

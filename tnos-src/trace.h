@@ -82,9 +82,5 @@ void tcp_dump __ARGS((FILE *fp,struct mbuf **bpp,int32 source,int32 dest,int che
 /* In udpdump.c: */
 void udp_dump __ARGS((FILE *fp,struct mbuf **bpp,int32 source,int32 dest,int check));
 
-#if defined(UNIX) || defined(TNOS_68K)
-#define fprintf traceprintf
-#endif
-
 
 #endif	/* _TRACE_H */

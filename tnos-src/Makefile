@@ -2,32 +2,86 @@
 # Makefile for Tampa Network Operating System (TNOS)
 #
 
+#######################
+#  Version Variables  #
+#######################
+
 VERSION = 1
 RELEASE = 1
-LEVEL = 3
+LEVEL = 4
 
 # This defines whether this is a beta-test version or not. Make it blank
 # for release level compiles
 BETA = # -DBETA
 
+ifdef BETA
 # This is either 'a' for alpha, 'b' for beta, 'pl' for a interim patch
-# level, or blank for release level compiles
-SUBTYPE = # b
+# level, or ignored for release level compiles
+SUBTYPE = b
 
-# This should be blank for release level compiles
-SUBLEVEL = # 3
+# This will be ignored for release level compiles
+SUBLEVEL = 4
+endif
 
 VERS = $(BETA) -DVERSION=\"$(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)\"
 
 
-# Executable command names
-CC = gcc
-RM = rm -f
-AR = ar rcv
-MKDIR = mkdir
+#######################
+#  Compiler Variables #
+#######################
 
 #
-# Known patches are:
+# Define whether or not you are using GCC 2.6.x which support ELF and a.out
+# 
+USEELF = 1
+# Use this for GCC 2.5.x or for 2.6.x a.out-only compiler setup
+#USEELF =
+
+#
+# Define whether or not you wish to compile an ELF executable
+#
+# !!! Currently (libc-5.0.9) this DOESN'T produce a useable executable !!!
+# !!! Compiles and links fine, but blows away when switching sessions  !!!
+#MAKEELF = 1
+# Use this to be safe, not sorry ;-)
+MAKEELF =
+
+#
+# Linking type - uncomment ONLY one of these
+#
+# use static linking
+LTYPE = -static
+# use dynamic linking
+#LTYPE =
+
+
+#######################
+# Commands/Parameters #
+#######################
+
+# Executable command names
+ifdef USEELF
+ifndef MAKEELF
+CC = gcc -b i486-linuxaout
+else
+CC = gcc -DMAKEELF
+endif
+endif
+RM = rm -f
+AR = ar rc
+MV = mv -f
+MKDIR = mkdir
+RANLIB = ranlib
+CHMOD = chmod
+DIRMODE= 777
+
+
+#######################
+#  Supported Patches  #
+#######################
+
+#
+# Supported patches are:
 #
 # -DNO_STRTOUL		System has no strtoul()
 # -DNO_GETTOD		System uses ftime() instead of gettimeofday()
@@ -36,6 +90,7 @@ MKDIR = mkdir
 # -DIS_LITTLE_ENDIAN	Intel byte ordering, vs. Motorola
 # -DNCURSES_182_BUG	Work around ncurses 1.8.2 bug (doesn't fully work)
 # -DUSE_SETSTACK	Use the WAMPES setstack() tasking method
+# -DDUMP_CORE		Don't try to recover cleanly after a system fault
 #
 # SCO needs NO_STRTOUL, NO_GETTOD, NO_STRCASECMP, NO_STRNCASECMP, IS_LITTLE_ENDIAN
 # Linux needs IS_LITTLE_ENDIAN
@@ -47,6 +102,13 @@ PATCHES = -DIS_LITTLE_ENDIAN -DNCURSES_182_BUG # -DUSE_SETSTACK
 
 # Comment this out if you aren't using USE_SETSTACK
 SETSTACK= # setsp.o
+
+
+
+
+#######################
+#   Curses Library    #
+#######################
 
 #
 # Your curses library.  Linux wants ncurses; System V wants curses; BSD wants
@@ -62,8 +124,17 @@ SETSTACK= # setsp.o
 # -I/usr/local/include and -L/usr/local/lib here, or whatever you used to
 # install ncurses.
 #
+# While the ncurses 1.9.1 WORKS, it's performance is not as good as 1.8.5,
+# so moving to a newer ncurses is NOT recommended at this time.
+#
+# FreeBSD installs ncurses in /usr/include, so comment this out
 ICURSES = -I/usr/include/ncurses
 LCURSES = -lncurses
+
+
+#######################
+# Warnings -- friends #
+#######################
 
 #
 # Warnings --- disable for less noise, enable for more certainty :-)  gcc will
@@ -74,16 +145,26 @@ LCURSES = -lncurses
 # warnings still (-Wtraditional) and some non-globally-prototyped functions.
 #
 WARNINGS = -W -Wall -Wpointer-arith -Wcast-qual -Wcast-align \
-	   -Waggregate-return -Wuninitialized -Wtraditional -Wconversion \
+	   -Waggregate-return -Wuninitialized -Wtraditional \
 	   -Wstrict-prototypes -Wmissing-prototypes -Wnested-externs \
 	   -Wcomment -Wenum-clash -Winline -Wid-clash-31 \
-	   -Wwrite-strings $(TOUGHWARNINGS)
+	   -Wwrite-strings $(TOUGHWARNINGS) # -Wconversion
 
 
 TOUGHWARNINGS = -Wshadow
 #	   -Wredundant-decls \
 #	   -Werror
 
+
+#######################
+# Debugging Variables #
+#######################
+
+# I strongly advise leaving the debugging information in, because this is NOT
+# production-quality code.  -g1 instead of -g3 will make nos smaller, however,
+# and leaving off -g entirely will make it a LOT smaller.
+DEBUG =  # -g3
+DBGLIB = # -lg # -lefence
 
 # This is for use in testing.  Don't worry about it unless you want to be
 # able to build custom versions.
@@ -92,22 +173,24 @@ NOS = tnos
 # This defines the root directory that you want TNOS installed into.
 NOSDIR = /nos
 
-# I strongly advise leaving the debugging information in, because this is NOT
-# production-quality code.  -g1 instead of -g3 will make nos smaller, however,
-# and leaving off -g entirely will make it a LOT smaller.
-DEBUG =  # -g3
-DBGLIB = # -lg # -lefence
 
-CFLAGS = -DUNIX -O2 $(DEBUG) $(PATCHES) $(WARNINGS) $(ICURSES) $(VERS)
+
+MISCEXE = ctlcheck buildctl deldep
+CFLAGS = $(LTYPE) -DUNIX -O2 $(DEBUG) $(PATCHES) $(WARNINGS) $(ICURSES) $(VERS)
 CDEPFLAGS = -DUNIX $(PATCHES) $(ICURSES)
 
-all:    hardware.h ctlcheck buildctl deldep basics # u2j
+all:    hardware.h $(MISCEXE) basics
 
 doeverything: initial most
 
 most: realclean dep all install
 
 basics: mkvers $(NOS)
+
+Version: zapVersion all
+
+zapVersion:
+	-$(RM) mkvers version.o
 
 mkvers: mkvers.c version.c config.h
 	$(CC) $(CFLAGS) mkvers.c -o mkvers
@@ -121,6 +204,9 @@ ctlcheck: ctlcheck.o
 deldep: deldep.o
 	$(CC) $(CFLAGS) deldep.c -o deldep $(DBGLIB)
 
+cleanup: cleanup.c
+	$(CC) $(CFLAGS) -DNOSDIR=\"$(NOSDIR)\" cleanup.c -o cleanup $(DBGLIB) 
+
 hardware.h: unix.h
 	cp unix.h hardware.h
 
@@ -128,16 +214,16 @@ REQUIRED= main.o config.o version.o session.o tnos.o $(SETSTACK)
 
 
 LIBS=	clients.a servers.a bootp.a internet.a ax25.a netrom.a \
-	ppp.a net.a dump.a gps.a misc.a unix.a
+	ppp.a net.a dump.a misc.a unix.a # gps.a 
 
 CLIENTS= telnet.o ftpcli.o finger.o smtpcli.o hop.o \
         tip.o nntpcli.o popcli.o dialer.o rlogin.o callcli.o \
-        mailcli.o pop2cli.o pop3cli.o rdate.o look.o
+        mailcli.o pop2cli.o pop3cli.o rdate.o look.o import.o export.o
 
 SERVERS= ttylink.o ftpserv.o smisc.o smtpserv.o convers.o \
         nntpserv.o fingerd.o mboxcmd.o mailbox.o mailbox2.o mailfor.o \
-        bmutil.o popserv.o forward.o tipmail.o mailutil.o \
-        expire.o calldbd.o buckbook.o pop2serv.o pop3serv.o \
+        bmutil.o popserv.o forward.o tipmail.o mailutil.o fwdcmd.o \
+        expire.o calldbd.o buckbook.o pop2serv.o pop3serv.o bid_wp.o \
 	tutor.o reqsvr.o sam.o samlib.o delegate.o security.o mbfilter.o
 
 BOOTP=	bootp.o bootpd.o bootpcmd.o bootpdip.o
@@ -170,22 +256,24 @@ DUMP= 	trace.o rspfdump.o \
 	kissdump.o ax25dump.o arpdump.o nrdump.o rwhodump.o \
 	ipdump.o icmpdump.o udpdump.o tcpdump.o ripdump.o
 
-GPS=	position.o gps.o
+#GPS=	position.o gps.o
 
-MISC=	at.o xmodem.o help.o ssaver.o merge.o sort.o \
-	search.o color.o translat.o
+MISC=	at.o xmodem.o help.o merge.o sort.o \
+	search.o color.o translat.o \
+	# ssaver.o 
 
 UNIX=	unix.o unixasy.o dirutil.o lcsum.o curses.o glob.o \
 	sessmgr.o dumbcons.o rawcons.o
 
 $(NOS): $(REQUIRED) $(LIBS)
-	-ranlib $(LIBS)
+	$(RANLIB) $(LIBS)
+	-$(MV) $(NOS) $(NOS).bak
 	$(CC) $(CFLAGS) -o $(NOS) $(REQUIRED) $(LIBS) $(LCURSES) $(DBGLIB)
 	-./mkvers $(NOSDIR)
 	-@echo $(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL) >current-development
 
 clean:
-	$(RM) *.[oa]
+	$(RM) *.[oa] $(MISCEXE)
 
 realclean: clean
 	$(RM) hardware.h .depend
@@ -240,23 +328,28 @@ unix.a: $(UNIX)
 
 setsp.o: setsp.c
 	$(CC) -E $< >setsp.s; cc -c setsp.s
- 
+
+
+# unix.o is special cased, because of a bug in GCC 4.6.x that improperly
+# optimizes, causing CPU time to DEVOUR all available.
+
+unix.o: unix.c
+	$(CC) $(LTYPE) -DUNIX $(DEBUG) $(PATCHES) $(WARNINGS) $(ICURSES) $(VERS) -c unix.c -o unix.o
+
 
 depend dep: hardware.h
 	$(CC) -MM $(CDEPFLAGS) *.c >.depend
 
 initial:
-	-$(MKDIR) --mode=777 $(NOSDIR)
-	$(MKDIR) --mode=777 $(NOSDIR)/spool
-	$(MKDIR) --mode=777 $(NOSDIR)/public
-	$(MKDIR) --mode=777 $(NOSDIR)/finger
-	$(MKDIR) --mode=777 $(NOSDIR)/spool/mail
-	$(MKDIR) --mode=777 $(NOSDIR)/spool/mqueue
-	$(MKDIR) --mode=777 $(NOSDIR)/spool/help
-	$(MKDIR) --mode=777 $(NOSDIR)/spool/info
-	$(MKDIR) --mode=777 $(NOSDIR)/spool/news
-	$(MKDIR) --mode=777 $(NOSDIR)/spool/signatur
-	$(MKDIR) --mode=777 $(NOSDIR)/spool/cmds
+	test -d $(NOSDIR) || \
+	  $(MKDIR) $(NOSDIR) && \
+	  $(CHMOD) $(DIRMODE) $(NOSDIR)
+	for d in spool public finger spool/mail spool/mqueue spool/help \
+		   spool/info spool/news spool/signatur spool/cmds ; do \
+	    test -d $(NOSDIR)/$$d || \
+	  	$(MKDIR) $(NOSDIR)/$$d && \
+		$(CHMOD) $(DIRMODE) $(NOSDIR)/$$d ; \
+	done
 	
 install:
 	cp -f $(NOS) $(NOSDIR)
@@ -281,5 +374,3 @@ dummy:
 ifeq (.depend,$(wildcard .depend))
 include .depend
 endif
-
-

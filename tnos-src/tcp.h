@@ -30,6 +30,7 @@
 #include "timer.h"
 #endif
 
+
 #define	DEF_MSS	512	/* Default maximum segment size */
 #define	DEF_WND	2048	/* Default receiver window */
 #define	RTTCACHE 16	/* # of TCP round-trip-time cache entries */
@@ -92,6 +93,19 @@ struct reseq {
 	char tos;		/* Type of service */
 };
 #define	NULLRESEQ	(struct reseq *)0
+
+/* interface dependent tcp parameters */
+struct iftcp {
+	int32 irtt;
+	int32 maxwait;
+	int16 window;
+	int16 mss;
+	int blimit;
+	int retries;
+	int timertype;
+	int syndata;
+};
+extern struct iftcp def_iftcp;
 
 /* TCP connection control block */
 struct tcb {
@@ -190,6 +204,7 @@ struct tcb {
 	int user;		/* User parameter (e.g., for mapping to an
 				 * application control block
 				 */
+	struct iftcp *parms;	/* Connection/Interface specific parameters */
 };
 #define	NULLTCB	(struct tcb *)0
 /* TCP round-trip time cache */
@@ -244,6 +259,9 @@ extern int16 Tcp_window;
 extern int tcp_access __ARGS((struct rtaccess *accptr,int32 src,int16 port));
 
 void st_tcp __ARGS((struct tcb *tcb));
+void init_iftcp(struct iftcp *);
+void init_tcbparms(struct iface *,struct iftcp *);
+int doiftcp __ARGS((int argc,char *argv[],void *p));
 
 /* In tcphdr.c: */
 struct mbuf *htontcp __ARGS((struct tcp *tcph,struct mbuf *data,
@@ -282,10 +300,11 @@ void tcp_garbage __ARGS((int red));
 void tcp_output __ARGS((struct tcb *tcb));
 
 /* In tcptimer.c: */
-int32 backoff __ARGS((int n));
+int32 backoff __ARGS((struct tcb *tcb));
 void tcp_timeout __ARGS((void *p));
 
 /* In tcpuser.c: */
+void set_irtt __ARGS((struct tcb *tcb));
 int close_tcp __ARGS((struct tcb *tcb));
 int del_tcp __ARGS((struct tcb *tcb));
 int kick __ARGS((int32 addr));
@@ -302,5 +321,8 @@ void reset_tcp __ARGS((struct tcb *tcb));
 int send_tcp __ARGS((struct tcb *tcb,struct mbuf *bp));
 char *tcp_port __ARGS((int16 n));
 int tcpval __ARGS((struct tcb *tcb));
+
+/* In tcpcmd.c */
+int tcp_check __ARGS((struct rtaccess *,int32,int16 port));
 
 #endif	/* _TCP_H */

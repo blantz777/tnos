@@ -40,20 +40,20 @@ static int dotry_terminate	__ARGS((int argc, char *argv[], void *p));
 
 /* "ppp" subcommands */
 static struct cmds DFAR Pppcmds[] = {
-	"ipcp",		doppp_ipcp,	0,	0,	NULLCHAR,
-	"lcp",		doppp_lcp,	0,	0,	NULLCHAR,
-	"pap",		doppp_pap,	0,	0,	NULLCHAR,
-	"quick",	doppp_quick,	0,	0,	NULLCHAR,
-	"trace",	doppp_trace,	0,	0,	NULLCHAR,
-	NULLCHAR,
+	{ "ipcp",	doppp_ipcp,	0,	0,	NULLCHAR },
+	{ "lcp",	doppp_lcp,	0,	0,	NULLCHAR },
+	{ "pap",	doppp_pap,	0,	0,	NULLCHAR },
+	{ "quick",	doppp_quick,	0,	0,	NULLCHAR },
+	{ "trace",	doppp_trace,	0,	0,	NULLCHAR },
+	{ NULLCHAR }
 };
 
-/* "ppp <iface> <ncp> try" subcommands */
+/* { "ppp <iface> <ncp> try" subcommands */
 static struct cmds DFAR PppTrycmds[] = {
-	"configure",	dotry_req,	0,	0,	NULLCHAR,
-	"failure",	dotry_nak,	0,	0,	NULLCHAR,
-	"terminate",	dotry_terminate,	0,	0,	NULLCHAR,
-	NULLCHAR,
+	{ "configure",	dotry_req,	0,	0,	NULLCHAR },
+	{ "failure",	dotry_nak,	0,	0,	NULLCHAR },
+	{ "terminate",	dotry_terminate,0,	0,	NULLCHAR },
+	{ NULLCHAR }
 };
 
 static const char *PPPStatus[] = {
@@ -292,7 +292,7 @@ struct fsm_s *fsm_p;
 	tprintf("LCP %s\n",
 		NCPStatus[fsm_p->state]);
 
-	tprintf("\t\t MRU\t ACCM\t\t AP\t PFC  ACFC Magic\n");
+	tputs("\t\t MRU\t ACCM\t\t AP\t PFC  ACFC Magic\n");
 
 	tputs("\tLocal:\t");
 

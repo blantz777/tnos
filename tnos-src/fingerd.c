@@ -69,55 +69,55 @@ struct finger_cmds {
 	int arg;		/* numberic value to pass if non-savestate */
 } DFAR fingercmds[] = {
 #ifdef AX25
-	{"aheard",	"AX25 heard data",	doaxheard,	1,	0},
+	{ "aheard",	"AX25 heard data",	doaxheard,	1,	0},
 #endif
 #ifdef ASY
-	{"asystat",	"Async port data",	doasystat,	1,	0},
+	{ "asystat",	"Async port data",	doasystat,	1,	0},
 #endif
 #ifdef AX25
-	{"ax25",	"AX25 status",		doaxstat,	1,	0},
+	{ "ax25",	"AX25 status",		doaxstat,	1,	0},
 #endif
 #ifdef MAILBOX
-	{"bbs",		"BBS users and status",	0,		0,	0},
+	{ "bbs",	"BBS users and status",	0,		0,	0},
 #endif
 #ifdef CONVERS
-	{"conf",	"Conference users",	0,		0,	0},
+	{ "conf",	"Conference users",	0,		0,	0},
 #endif
-	{"iheard",	"IP heard data",	doipheard,	1,	0},
-	{"info",	"TNOS info",		doversion,	1,	0},
+	{ "iheard",	"IP heard data",	doipheard,	1,	0},
+	{ "info",	"TNOS info",		doversion,	1,	0},
 #ifdef CONVERS
-	{"links",	"Conference Links", (FPT)ShowConfLinks,	0,	1},
+	{ "links",	"Conference Links", (FPT)ShowConfLinks,	0,	1},
 #endif
 #if defined(MAILFOR) && defined(AX25) && defined(MAILBOX)
-	{"mailfor",	"BBS mailfor data",	dombmailfor,	1,	0},
+	{ "mailfor",	"BBS mailfor data",	dombmailfor,	1,	0},
 #endif
 #if !defined(UNIX) && !defined(TNOS_68K)
-	{"memstat",	"TNOS memory data",	domemstat,	1,	0},
+	{ "memstat",	"TNOS memory data",	domemstat,	1,	0},
 #endif
 #ifdef MAILBOX
-	{"mpast",	"BBS past users",	dombpast,	1,	0},
-	{"mstat",	"BBS mailbox stats",	dombmailstats,	1,	0},
+	{ "mpast",	"BBS past users",	dombpast,	1,	0},
+	{ "mstat",	"BBS mailbox stats",	dombmailstats,	1,	0},
 #endif
 #ifdef NETROM
-	{"netrom",	"Netrom status",	donrstatus,	1,	0},
-	{"nodes",	"Netrom nodes",		donrroute,	1,	0},
+	{ "netrom",	"Netrom status",	donrstatus,	1,	0},
+	{ "nodes",	"Netrom nodes",		donrroute,	1,	0},
 #endif
 #ifdef GATECMDS
-	{"ports",	"Available ports",	dombports,	1,	0},
+	{ "ports",	"Available ports",	dombports,	1,	0},
 #endif
 #ifdef RIP
-	{"ripstat",	"RIP status data",	doripstat,	1,	0},
+	{ "ripstat",	"RIP status data",	doripstat,	1,	0},
 #endif
-	{"socket",	"TNOS active sockets",	dosock,		1,	0},
+	{ "socket",	"TNOS active sockets",	dosock,		1,	0},
 #if defined(MAILBOX) || defined (CONVERS)
-	{"stat",	"BBS/Conference status",0,		0,	0},
+	{ "stat",	"BBS/Conference status",0,		0,	0},
 #endif
-	{"tcpview",	"TCP view of bytes",	dotcpview,	1,	0},
+	{ "tcpview",	"TCP view of bytes",	dotcpview,	1,	0},
 #ifdef MAILBOX
-	{"users",	"BBS users online",	dombstatus,	1,	0},
+	{ "users",	"BBS users online",	dombstatus,	1,	0},
 #endif
-	{"version",	"TNOS version info",	doversion,	1,	0},
-	NULLCHAR
+	{ "version",	"TNOS version info",	doversion,	1,	0},
+	{ NULLCHAR,	"",			NULL,		0,	0}
 };
 
 

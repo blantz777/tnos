@@ -42,13 +42,9 @@ static int dordateserver __ARGS((int argc,char *argv[],void *p));
 static int dordateoff __ARGS((int argc,char *argv[],void *p));
 
 static struct cmds rdatecmds[] = {
-	"server", dordateserver, 512, 2,
-	"rdate server <address>",
-
-	"offset", dordateoff, 0, 0,
-	NULLCHAR,
-
-	NULLCHAR,
+	{ "server", dordateserver, 512, 2, "rdate server <address>" },
+	{ "offset", dordateoff, 0, 0, NULLCHAR },
+	{ NULLCHAR, 0, 0, 0, NULLCHAR }
 };
 
 int

@@ -366,7 +366,7 @@ void *p;
 	int dev;
 
 	if(Npc >= NPC){
-		tprintf("Too many pc100 controllers\n");
+		tputs("Too many pc100 controllers\n");
 		return -1;
 	}
 	if(if_lookup(argv[4]) != NULLIF){
@@ -400,7 +400,7 @@ void *p;
 	if(argc > 9)
 		if_pcb->addr = resolve(argv[9]);
 	if(if_pca->addr == 0 || if_pcb->addr == 0){
-		tprintf(Noipaddr);
+		tputs(Noipaddr);
 		free((char *)if_pca);
 		free((char *)if_pcb);
 		return -1;
@@ -419,7 +419,7 @@ void *p;
 
 	if(strcmp(argv[3],"ax25") == 0){
 		if(Mycall[0] == '\0'){
-			tprintf("set mycall first\n");
+			tputs("set mycall first\n");
 			free((char *)if_pca);
 			free((char *)if_pcb);
 			return -1;

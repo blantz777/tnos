@@ -46,34 +46,34 @@ int check;		/* 0 if checksum test is to be bypassed */
 
 	ntohtcp(&seg,bpp);
 
-	fprintf(fp,"TCP: %u->%u Seq x%lx",seg.source,seg.dest,seg.seq);
+	traceprintf(fp,"TCP: %u->%u Seq x%lx",seg.source,seg.dest,seg.seq);
 	if(seg.flags.ack)
-		fprintf(fp," Ack x%lx",seg.ack);
+		traceprintf(fp," Ack x%lx",seg.ack);
 	if(seg.flags.congest)
-		fprintf(fp," %s",Tcpflags[6]);
+		traceprintf(fp," %s",Tcpflags[6]);
 	if(seg.flags.urg)
-		fprintf(fp," %s",Tcpflags[5]);
+		traceprintf(fp," %s",Tcpflags[5]);
 	if(seg.flags.ack)
-		fprintf(fp," %s",Tcpflags[4]);
+		traceprintf(fp," %s",Tcpflags[4]);
 	if(seg.flags.psh)
-		fprintf(fp," %s",Tcpflags[3]);
+		traceprintf(fp," %s",Tcpflags[3]);
 	if(seg.flags.rst)
-		fprintf(fp," %s",Tcpflags[2]);
+		traceprintf(fp," %s",Tcpflags[2]);
 	if(seg.flags.syn)
-		fprintf(fp," %s",Tcpflags[1]);
+		traceprintf(fp," %s",Tcpflags[1]);
 	if(seg.flags.fin)
-		fprintf(fp," %s",Tcpflags[0]);
+		traceprintf(fp," %s",Tcpflags[0]);
 
-	fprintf(fp," Wnd %u",seg.wnd);
+	traceprintf(fp," Wnd %u",seg.wnd);
 	if(seg.flags.urg)
-		fprintf(fp," UP x%x",seg.up);
+		traceprintf(fp," UP x%x",seg.up);
 	/* Print options, if any */
 	if(seg.mss != 0)
-		fprintf(fp," MSS %u",seg.mss);
+		traceprintf(fp," MSS %u",seg.mss);
 	if((dlen = len_p(*bpp)) != 0)
-		fprintf(fp," Data %u",dlen);
+		traceprintf(fp," Data %u",dlen);
 	if(check && csum != 0)
-		fprintf(fp," CHECKSUM ERROR (%u)",csum);
-	fprintf (fp, "\n");
+		traceprintf(fp," CHECKSUM ERROR (%u)",csum);
+	traceprintf (fp, "\n");
 }
 

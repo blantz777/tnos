@@ -853,7 +853,7 @@ char *argv[];
 	if(argc > 10)
 		if_pcb->addr = resolve(argv[10]);
 	if(if_pca->addr == 0 || if_pcb->addr == 0){
-		tprintf(Noipaddr);
+		tputs(Noipaddr);
 		free((char *)if_pca);
 		free((char *)if_pcb);
 		return -1;
@@ -1042,8 +1042,8 @@ void *p;
 		hp0 = &Drchan[i];
 		hp1 = &Drchan[i+1];
 		i = Drchan[i].base;
-		tprintf("DRSI Board Statistics - N6TTO 112790.0\n");
-		tprintf("--------------------------------------\n");
+		tputs("DRSI Board Statistics - N6TTO 112790.0\n");
+		tputs("--------------------------------------\n");
 		tprintf("Channel - %s\n", hp0->iface->name);
 		tprintf("Rxints  - %8ld  Txints  - %8ld  Exints  - %8ld\n",
 			hp0->rxints, hp0->txints, hp0->exints);

@@ -52,11 +52,11 @@ int k;
 
 	if (xms_init())	{
 #ifdef TEST
-		printf ("XMS Manager not found!\n");
+		puts ("XMS Manager not found!");
 #else
-		log (-1, "XMS Manager not found!\n");
+		log (-1, "XMS Manager not found!");
 		if (verbose)
-			tprintf ("XMS Manager not found!\n");
+			tputs ("XMS Manager not found!\n");
 #endif
 		return;
 	}

@@ -22,6 +22,7 @@
 #include "sockaddr.h"
 #endif
 
+
 /* AX.25 datagram (address) sub-layer definitions */
 
 #define	MAXDIGIS	7	/* Maximum number of digipeaters */
@@ -199,7 +200,7 @@ extern struct axlink Axlink[];
 #define	AX_SERVER	2	/* Passive, clone on opening */
 
 /* Max number of fake AX.25 interfaces for RFC-1226 encapsulation */
-#define NAX25       32
+#define NAX25       16
 
 #define	AXHEARD_PASS	0	/* Log both src and dest callsigns */
 #define	AXHEARD_NOSRC	1	/* do not log source callsign */
@@ -212,6 +213,23 @@ struct no_js {
     char call[AXALEN];
 };
 
+/* AX.25 protocol data kept per interface */
+struct ifax25 {
+	int paclen;
+	int lapbtimertype;
+	long irtt;
+	int version;
+	long t3;
+	long t4;
+	int n2;
+	int maxframe;
+	int pthresh;
+	int window;
+	long blimit;
+	long maxwait;   /* maximum backoff time */
+	char *bctext;
+};
+   
 /* In ax25.c: */
 struct ax_route *ax_add __ARGS((char *,int,char digis[][AXALEN],int,struct iface *));
 int ax_drop __ARGS((char *,struct iface *));
@@ -229,6 +247,7 @@ void axnl3 __ARGS((struct iface *iface,struct ax25_cb *axp,char *src,
 /* In ax25cmd.c: */
 void st_ax25 __ARGS((struct ax25_cb *axp));
 int axheard __ARGS((struct iface *ifp));
+void init_ifax25 __ARGS((struct ifax25 *));
 
 /* In axhdr.c: */
 struct mbuf *htonax25 __ARGS((struct ax25 *hdr,struct mbuf *data));
@@ -265,6 +284,10 @@ void del_ax25 __ARGS((struct ax25_cb *axp));
 struct ax25_cb *find_ax25 __ARGS((char *local,char *remote,struct iface *iface));
 char *pax25 __ARGS((char *e,char *addr));
 int setcall __ARGS((char *out,const char *call));
+
+/* In axui.c: */
+int doaxui __ARGS((int argc, char *argv[],void *p));
+void axui_input __ARGS((struct iface *iface,struct ax25_cb *axp,char *src,char *dest,struct mbuf *bp,int mcast));
 
 /* In socket.c: */
 void beac_input __ARGS((struct iface *iface,char *src,struct mbuf *bp));

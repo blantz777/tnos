@@ -7,6 +7,10 @@
  * Especially when LakeSW.ampr.org lets 350K of SMTP mail pile up...
  */
 
+/* DO NOT allow this file to be optimized, since there is a bug in
+   GCC 4.6.x that causes code in ding() to DEVOUR CPU time */
+
+
 #ifdef linux
 #undef IS_LITTLE_ENDIAN
 #endif
@@ -68,7 +72,9 @@ extern struct timer *Timers;
 static int __istate = 1;
 static struct timeval Starttime;
 static struct io *Events;
+#ifdef SHELL
 static int Shell;
+#endif
 
 /*****************************************************************************\
 *		  Miscellanous functions not found in Unix		      *
@@ -511,7 +517,7 @@ register_io(fd, event)
 
     if (!(evp = mallocw(sizeof *evp)))
     {
-	tprintf("register_io: no memory for event\n");
+	tputs("register_io: no memory for event\n");
 	where_outta_here(1);
     }
     evp->fd = fd;
@@ -530,7 +536,7 @@ unregister_io(fd)
 	;
     if (!evc)
     {
-	tprintf("unregister_io: unknown fd\n");
+	tputs("unregister_io: unknown fd\n");
 	return;
     }
     if (evp)
@@ -540,6 +546,7 @@ unregister_io(fd)
     j_free(evc);
 }
 
+#ifndef DUMP_CORE
 static void
 ouch(int sig)
 {
@@ -559,6 +566,7 @@ ouch(int sig)
     detach_all_asy();
     exit(1);
 }
+#endif
 
 static void
 ding(int i)
@@ -590,6 +598,7 @@ ding(int i)
 	tvp = 0;
     else
     {
+	/* This section gets improperly optimized in GCC 4.6.x */
 	tv.tv_sec = (Timers->expiration - Clock) * MSPTICK;
 	if (tv.tv_sec <= 0)
 	    tv.tv_sec = 0;
@@ -642,16 +651,20 @@ deinit_tick(void)
 void
 init_sys(int no_itimer)
 {
+#ifndef DUMP_CORE
     struct sigaction sa;
+#endif
 
     init_time();
     register_io(0, &Keyboard);
+#ifndef DUMP_CORE
     sa.sa_handler = ouch;
     sa.sa_flags = 0;
     sigaction(SIGSEGV, &sa, (struct sigaction *) 0);
 #ifdef SIGBUS
     sigaction(SIGBUS, &sa, (struct sigaction *) 0);
 #endif
+#endif /* DUMP_CORE */
     if (!no_itimer)
 	init_tick();
 }
@@ -693,20 +706,20 @@ doshell(int argc, char **argv, void *p)
      * argc < 2: ${SHELL:-/bin/sh}
      * >= 2: concatenate and /bin/sh -c it (NOT $SHELL)!
      */
-    if (!sm_usestdio())
+    if (!sm_usestdio() || (Curproc->input != Command->input))
     {
-	tprintf("Not running on TNOS console\n");
+	tputs("Not running on TNOS console\n");
 	return 1;
     }
     if (pipe(pi) == -1)
     {
-	tprintf("Can't create pipe for subprocess\n");
+	tputs("Can't create pipe for subprocess\n");
 	return 1;
     }
     switch (pid = fork())
     {
     case -1:
-	tprintf("Fork failed\n");
+	tputs("Fork failed\n");
 	return 1;
     case 0:
 	close(pi[0]);

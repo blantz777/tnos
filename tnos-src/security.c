@@ -23,7 +23,9 @@ static int dononsecureampr __ARGS((int argc,char *argv[],void *p));
 static int dononamprsecurity __ARGS((int argc,char *argv[],void *p));
 static int doamprsecurity __ARGS((int argc,char *argv[],void *p));
 static int doax25security __ARGS((int argc,char *argv[],void *p));
+#if defined(TIPMAIL) && defined (ALLSERV)
 static int dotipsecurity __ARGS((int argc,char *argv[],void *p));
+#endif
 static int doampronly __ARGS((int argc,char *argv[],void *p));
 static int dombsecure __ARGS((int argc,char *argv[],void *p));
 int doencode __ARGS((int argc,char *argv[],void *p));
@@ -34,22 +36,22 @@ char *getsecurity __ARGS((char *name, int32 *perms));
 
 /* security subcommand table */
 static struct cmds DFAR SECtab[] = {
-	"ampronly",	doampronly,	0, 0, NULLCHAR,
-	"amprperms",	doamprsecurity,	0, 0, NULLCHAR,
-	"ax25perms",	doax25security,	0, 0, NULLCHAR,
-	"encode",	doencode,	0, 0, NULLCHAR,
+	{ "ampronly",		doampronly,		0, 0, NULLCHAR },
+	{ "amprperms",		doamprsecurity,		0, 0, NULLCHAR },
+	{ "ax25perms",		doax25security,		0, 0, NULLCHAR },
+	{ "encode",		doencode,		0, 0, NULLCHAR },
 #if 0
-	"ftpgid",	doftpgid,	0, 0, NULLCHAR,
-	"ftpuid",	doftpuid,	0, 0, NULLCHAR,
+	{ "ftpgid",		doftpgid,		0, 0, NULLCHAR },
+	{ "ftpuid",		doftpuid,		0, 0, NULLCHAR },
 #endif
-	"level",	dolevel,	0, 0, NULLCHAR,
-	"mbsecure",	dombsecure,	0, 0, NULLCHAR,
-	"nonamprperms",	dononamprsecurity,	0, 0, NULLCHAR,
-	"nonsecureampr",dononsecureampr,0, 0, NULLCHAR,
+	{ "level",		dolevel,		0, 0, NULLCHAR },
+	{ "mbsecure",		dombsecure,		0, 0, NULLCHAR },
+	{ "nonamprperms",	dononamprsecurity,	0, 0, NULLCHAR },
+	{ "nonsecureampr",	dononsecureampr,	0, 0, NULLCHAR },
 #if defined(TIPMAIL) && defined (ALLSERV)
-	"tipperms",	dotipsecurity,	0, 0, NULLCHAR,
+	{ "tipperms",		dotipsecurity,		0, 0, NULLCHAR },
 #endif
-	NULLCHAR,
+	{ NULLCHAR,		NULL,			0, 0, NULLCHAR }
 };
 
 struct securitylevel {
@@ -103,7 +105,7 @@ int k;
 		return 0;
 	}
 	if (argc < 4)	{
-		tprintf ("syntax: security level levelname pathstring permissions\n");
+		tputs ("syntax: security level levelname pathstring permissions\n");
 		return 0;
 	}
 	for (k = 0; k < MAXLEVELS; k++)	{
@@ -149,7 +151,7 @@ char *argv[];
 void *p;
 {
 	usercvt();
-	tprintf("Password encoding complete!\n");
+	tputs("Password encoding complete!\n");
 	return 0;
 }
 

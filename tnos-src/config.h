@@ -21,6 +21,9 @@
 #undef  CALLBOOK	1	/* Simple (older) callbook server over Internet */
 #define CALLCLI		1	/* An improved, generic IP callbook client */
 #undef  AX25PASSWORD	1	/* Ask ax.25 users for their passwords */
+#define BBSIMPORT	1	/* Include PBBS import file support */
+#define BBSEXPORT	1	/* Include PBBS export file support */
+#define PING_SECURE	1	/* Allow ping BBS command from only those who can telnet */
 #define MAILCMDS	1	/* Include mail commands, S, R, V etc */
 #define FILECMDS	1	/* Include D,U,W,Z commands */
 #define GATECMDS	1	/* Include gateway releated commands C,E,N,NR,P,PI,T */
@@ -77,6 +80,8 @@
 #define HOPCHECK	1	/* IP path tracing command */
 #define TCPGATE		1	/* TCP gateway server */
 #define LOOKSESSION	1	/* Include sysop look code */
+#define RXECHO		1	/* Echo rx packet to another iface - WG7J */
+#define TRACESERVER	1	/* Enable trace server */
 
 
 /* MSDOS Specific options - do not use with Linux! */
@@ -97,14 +102,14 @@
 
 
 /* Reserved for future use - probably not functional or soon to be removed */
-#define POOLED		1	/* use POOLED allocations where possible */
 #define DOS_GETFILEATTR	1	/* must be completed for unix version */
 #undef  GPS		1	/* GPS position support */
 
 
 /* Assorted Software options */
+#define POOLED		1	/* use POOLED allocations where possible */
 #define VERSION_ON_FILE	1	/* Version command reads file */
-#define SCREENSAVER	1	/* Local screen saver */
+#undef  SCREENSAVER	1	/* Local screen saver */
 #define ESCAPE		1	/* Allow Unix style escape on PC */
 #define CONVERS		1	/* Conference bridge (babble-box :-) */
 	/* Use only ONE of the 2 news options below !!! */

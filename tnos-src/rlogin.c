@@ -124,7 +124,7 @@ struct session *sp;
 	sp->proc1 = newproc("rlo_out",1024,rlo_output,0,sp,NULL,0);
 
 	/* Process input on the connection */
-	while((c = recvchar(s)) != -1){
+	while((c = recvchar(s)) != EOF){
 #ifdef UNIX
 		putch((char) c);
 #else

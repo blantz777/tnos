@@ -5,9 +5,7 @@
  * Copyright 1991 Phil Karn, KA9Q
  */
  /* Mods by G1EMM */
-#include <stdio.h>
 #include "global.h"
-#include "config.h"
 #ifdef AX25
 #include "mbuf.h"
 #include "timer.h"
@@ -105,13 +103,15 @@ struct ax25_cb *conn;
 /* This takes BOTH source and destination address.
  * 11/15/91, WG7J/PA3DIS
  */
+/* Modified to take the Irtt from the interface - 11/22/93 - WG7J */
 struct ax25_cb *
 cr_ax25(local,theremote,iface)
 char *local;
 char *theremote;
 struct iface *iface;
 {
-	register struct ax25_cb *axp;
+register struct ax25_cb *axp;
+struct ifax25 *ifax;
 
     if((theremote == NULLCHAR) || (local == NULLCHAR))
 		return NULLAX25;
@@ -128,24 +128,29 @@ struct iface *iface;
     memcpy(axp->remote,theremote,AXALEN);
     axp->user = -1;
 	axp->state = LAPB_DISCONNECTED;
-	axp->maxframe = Maxframe;
-	axp->window = Axwindow;
-	axp->iface = iface;
-	if (iface)
+   
+	if(iface && (ifax=iface ->ax25) != NULL) {
+		axp->maxframe = ifax->maxframe;
+		axp->window = ifax->window;
+		axp->iface = iface;
+#if 0
 		axp->paclen = iface->paclen;
-	axp->proto = Axversion;	/* Default, can be changed by other end */
-	axp->pthresh = Pthresh;
-	axp->n2 = N2;
-	axp->srt = Axirtt;
-	set_timer(&axp->t1,2*axp->srt);
+#endif
+		axp->paclen = ifax->paclen;
+		axp->proto = ifax->version; /* Default, can be changed by other end */
+		axp->pthresh = ifax->pthresh;
+		axp->n2 = ifax->n2;
+		axp->srt = ifax->irtt;
+		set_timer(&axp->t1,2*axp->srt);
+		set_timer(&axp->t3,ifax->t3);
+		set_timer(&axp->t4,ifax->t4 * 1000L);
+	}
 	axp->t1.func = recover;
 	axp->t1.arg = axp;
 
-	set_timer(&axp->t3,T3init);
 	axp->t3.func = pollthem;
 	axp->t3.arg = axp;
 
-	set_timer(&axp->t4,T4init * 1000L);
 	axp->t4.func = redundant;
 	axp->t4.arg = axp;
 

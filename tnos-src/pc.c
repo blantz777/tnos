@@ -98,7 +98,7 @@ am_i_an_AT()
 /* Following code from Doug Crompton */
 /* define the error messages for trapping disk problems
  */
-static char *crit_err_msg[] = {
+static char * DFAR crit_err_msg[] = {
             "write protect",
             "unknown unit",
             "not ready",
@@ -616,27 +616,27 @@ void *p;
 	char str[100];
 
 	if(argc == 1) {
-	   tprintf("key   num    key    num    key    num    key    num   key    num\n");
-	   tprintf("f1     59    sf1     84    cf1     94    af1    104   pgup    73\n");
-	   tprintf("f2     60    sf2     85    cf2     95    af2    105   pgdn    81\n");
-	   tprintf("f3     61    sf3     86    cf3     96    af3    106   home    71\n");
-	   tprintf("f4     62    sf4     87    cf4     97    af4    107   end     79\n");
-	   tprintf("f5     63    sf5     88    cf5     98    af5    108   arup    72\n");
-	   tprintf("f6     64    sf6     89    cf6     99    af6    109   ardn    80\n");
-	   tprintf("f7     65    sf7     90    cf7    100    af7    110   ar l    75\n");
-	   tprintf("f8     66    sf8     91    cf8    101    af8    111   ar r    77\n");
-	   tprintf("f9     67    sf9     92    cf9    102    af9    112   ins     82\n");
-	   tprintf("f10    68    sf10    93    cf10   103    af10   113   del     83\n");
-	   tprintf("f11   133    sf11   135    cf11   137    af11   139   stab    15\n");
-	   tprintf("f12   134    sf12   136    cf12   138    af12   140   cprtsc 114\n");
-	   tprintf("cpgup 132    cpgdn  118    chome  119    cend   117\n");
-	   tprintf("usage: fkey <key number> [<value> | \"string\"]\n");
+	   tputs("key   num    key    num    key    num    key    num   key    num\n");
+	   tputs("f1     59    sf1     84    cf1     94    af1    104   pgup    73\n");
+	   tputs("f2     60    sf2     85    cf2     95    af2    105   pgdn    81\n");
+	   tputs("f3     61    sf3     86    cf3     96    af3    106   home    71\n");
+	   tputs("f4     62    sf4     87    cf4     97    af4    107   end     79\n");
+	   tputs("f5     63    sf5     88    cf5     98    af5    108   arup    72\n");
+	   tputs("f6     64    sf6     89    cf6     99    af6    109   ardn    80\n");
+	   tputs("f7     65    sf7     90    cf7    100    af7    110   ar l    75\n");
+	   tputs("f8     66    sf8     91    cf8    101    af8    111   ar r    77\n");
+	   tputs("f9     67    sf9     92    cf9    102    af9    112   ins     82\n");
+	   tputs("f10    68    sf10    93    cf10   103    af10   113   del     83\n");
+	   tputs("f11   133    sf11   135    cf11   137    af11   139   stab    15\n");
+	   tputs("f12   134    sf12   136    cf12   138    af12   140   cprtsc 114\n");
+	   tputs("cpgup 132    cpgdn  118    chome  119    cend   117\n");
+	   tputs("usage: fkey <key number> [<value> | \"string\"]\n");
 	   return 0;
 	}
 
 	c = atoi(argv[1]);
 	if(c == 0 || c > 255) {
-		tprintf("fkey number out of range.\n");
+		tputs("fkey number out of range.\n");
 		return 1;
 	}
 
@@ -645,7 +645,7 @@ void *p;
 			break;
 
 	if(i == 0){
-		tprintf("fkey number not found\n");
+		tputs("fkey number not found\n");
 		return 1;
 	}
 
@@ -1098,9 +1098,9 @@ void *v2;
 			rflush ();
 		}
 		sp->morewait = 0;
-		if((c = rrecvchar(sp->output)) == -1){
+		if((c = rrecvchar(sp->output)) == EOF){
 			/* the alert() in swapscreen will cause this to
-			 * return -1 when current changes
+			 * return EOF when current changes
 			 */
 			pwait(NULL);	/* Prevent a nasty loop */
 			continue;

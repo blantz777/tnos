@@ -32,9 +32,17 @@ static void daytimeserv __ARGS((int s,void *unused,void *p));
 static void handleserver __ARGS((int s,const char *name,int type));
 int doquote __ARGS((int argc,char *argv[],void *p));
 
+#ifdef TRACESERVER
+int trace1 __ARGS((int argc,char *argv[],void *p));
+int trace0 __ARGS((int argc,char *argv[],void *p));
+static void traceserv __ARGS((int s,void *unused,void *p));
+extern void removetrace __ARGS((void));
+#endif
 char *getquote __ARGS((void));
 int doquote __ARGS((int argc,char *argv[],void *p));
+#ifdef TUTOR
 static void tutorserver __ARGS((int s,void *mode,void *p));
+#endif
 int rlogin1 __ARGS((int argc,char *argv[],void *p));
 int rlogin0 __ARGS((int argc,char *argv[],void *p));
 int tutor1 __ARGS((int argc,char *argv[],void *p));
@@ -57,7 +65,7 @@ int *mysocket;
 		close_s(*mysocket);
 		*mysocket = -1;
 	} else
-		tprintf ("The server is not active - nothing to stop!\n");
+		tputs ("The server is not active - nothing to stop!\n");
 	return 0;
 }
 
@@ -116,6 +124,9 @@ static int Srlogin = -1;
 int Stutor = -1;
 int Sinfo = -1;
 int Snews = -1;
+#endif
+#ifdef TRACESERVER
+static int Strace = -1;
 #endif
 
 #ifdef __GNUC__
@@ -308,6 +319,67 @@ void *p;
 }
 
 #endif /*ALLSERV*/
+
+#ifdef TRACESERVER
+static void traceserv __ARGS((int s,void *unused,void *p));
+extern struct cmds DFAR Cmds[];
+
+/* Start up TCP trace server */
+int
+trace1(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+	return (installserver (argc, argv, &Strace, "Trace listener", IPPORT_TRACE,
+		"Trace server", traceserv, 1024, NULL));
+}
+
+/* Stop trace server */
+int
+trace0(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+	return (deleteserver (&Strace));
+}
+
+static void
+traceserv(s,unused,p)
+int s;
+void *unused;
+void *p;
+{
+int len;
+#define CMDLINE 80    
+char *cmd;
+int outsave, insave;
+    
+	sockowner(s,Curproc);
+	log(s,"open trace");
+	outsave = Curproc->output;
+	Curproc->output = s;
+	insave = Curproc->input;
+	Curproc->input = s;
+    
+	/* allocate the command buffer */
+	cmd = mallocw(CMDLINE + 1);
+    
+	while((len = recvline(s, cmd, CMDLINE)) > 0) {
+		if(!strnicmp("tr", cmd, 2))    /* only allow 'trace' command ! */
+			cmdparse(Cmds, cmd, NULL);
+		if(!strnicmp("ex", cmd, 2))
+			break;
+	}
+	removetrace();
+	Curproc->input = insave;
+	Curproc->output = outsave;
+	log(s,"close trace");
+	close_s(s);
+}
+#endif /* TRACESERVER */
+
 
 extern void where_outta_here __ARGS((int resetme));
 

@@ -103,7 +103,8 @@ extern struct cmds DFAR Cmds[];
 
 #ifdef MAILBOX
 void bbsbump __ARGS((char *user,int zap));
-void msgiddelete __ARGS((register char *string));
+void bid_delete __ARGS((register char *string));
+int bid_check __ARGS((register char *string));
 void wpageUpdate __ARGS((FILE *fp,char *string, char *entry, char *oldtime,int bbs, int updateit));
 int groupcommand __ARGS((char *action, char *group, char *user,int local,FILE **out, FILE *in));
 int isgroup __ARGS((char *group));
@@ -436,6 +437,8 @@ struct mbx *m;
 #endif
 
 
+extern void removetrace __ARGS((void));
+
 /*Password protection added - 920118, WG7J */
 int
 dosysop(argc,argv,p)
@@ -509,7 +512,9 @@ char *cp;
 		if (valid == -2)
 			break;
 	}
-	return 0;
+	/* remove potential remote traces - WG7J */
+	removetrace();
+ 	return 0;
 }
 
 /* Handle the "*** Done" command when reverse forwarding ends or the
@@ -644,7 +649,7 @@ struct sockaddr_in fsocket;
 	nonampr = (((fsocket.sin_addr.s_addr & 0xff000000) >> 24) != 44);
 #endif
 	if (AMPRonly && (m->privs & WAS_ANONY) && nonampr)	{
-		tprintf("Sorry, but only Amateur Radio IP stations can be reached from here!\n");
+		tputs("Sorry, but only Amateur Radio IP stations can be reached from here!\n");
 	        /* Free m->startmsg if set ! - WG7J */
         	if(m->startmsg != NULLCHAR) {
 			free(m->startmsg);
@@ -1096,7 +1101,7 @@ char buf[4];
 	strcpy (buf, "D");
 	args[1] = buf;		dombget(2, args, m);
 #endif
-	tprintf ("\nUse the SET command to change these options. For help, type HELP SET.\n");
+	tputs ("\nUse the SET command to change these options. For help, type HELP SET.\n");
 	return 0;
 }
 
@@ -1221,7 +1226,7 @@ struct usock *up;
 		else
 			clear_delegate (m);
 	} else	{
-		tprintf ("Forwarding delegation disabled by SYSOP\n");
+		tputs ("Forwarding delegation disabled by SYSOP\n");
 		m->sid &= ~MBX_DELEGATE;
 		return 0;
 	}
@@ -1263,7 +1268,7 @@ int loopindex;
 	list = NULLLIST;
 	orig = strdup (arg);
         /* rewrite address if possible */
-	if((newaddr = rewrite_address(arg)) != NULLCHAR)
+	if((newaddr = rewrite_address(arg, 0)) != NULLCHAR)
 		if(strcmp(newaddr,arg) == 0){
 			free(newaddr);
 			newaddr = NULLCHAR;
@@ -1306,9 +1311,13 @@ char *arg, *newaddr, buf[LINELEN];
 int k, loopindex;
 
 	arg = argv[1];
+	if (!arg) {
+		tputs ("No address specified.\n");
+		return 1;
+	}
 	tprintf ("Address '%s' routes to:", argv[1]);
         /* rewrite address if possible */
-	if((newaddr = rewrite_address(arg)) != NULLCHAR)
+	if((newaddr = rewrite_address(arg, 0)) != NULLCHAR)
 		if(strcmp(newaddr,arg) == 0){
 			free(newaddr);
 			newaddr = NULLCHAR;
@@ -1529,6 +1538,7 @@ time_t isnow;
 }
 
 
+#if defined(FOQ_CMDS)
 int
 dombquote(argc,argv,p)
 int argc;
@@ -1551,6 +1561,7 @@ char *host, buf[8], *newargv[3], buf2[2];
 	SecureTelnet = 0;
 	return dombtelnet(3,newargv,p);
 }
+#endif
 
 void
 informGroup (action, group, user, buf, old, new, in)
@@ -1587,6 +1598,8 @@ char buf[80];
 	if (group && (len = strlen (group)) > 6)
 		return 0;
 #else
+	if (!group)
+		return 0;
 	len = strlen (group);
 #endif
 	if ((old = fopen(Group, UPDATE_TEXT)) == NULLFILE)
@@ -1609,15 +1622,10 @@ FILE **out, *in;
 {
 FILE *new, *old;
 char *newname, *cp;
-register int len, found = 0, retval = 0;
+int found = 0, retval = 0;
 char which, buf[80], subj[68];
+unsigned len;
 
-#if 0
-	if (group && (len = strlen (group)) > 6)
-		return 0;
-#else
-	len = strlen (group);
-#endif
 	if ((old = fopen(Group, UPDATE_TEXT)) == NULLFILE)
 		if ((old = fopen(Group, CREATE_TEXT)) == NULLFILE)
 			return 0;
@@ -1650,9 +1658,14 @@ char which, buf[80], subj[68];
 		retval = 1;
 		goto confuzed;
 	}
+	if (group == NULLCHAR)
+		goto confuzed;
+
+	len = strlen (group);
+
 	if (*action != 'a')	{
 		while (fgets(buf,50,old) != NULLCHAR)	{
-			if (!strnicmp (buf, group, (unsigned)len) && buf[len] == ':')	{
+			if (!strnicmp (buf, group, len) && buf[len] == ':')	{
 				found = 1;
 				break;
 			}
@@ -1868,6 +1881,12 @@ char *cp3;
 #endif
 
 	m = (struct mbx *)p;
+
+	if (argc < 2) {
+		tprintf ("Syntax: WP user%s\n",
+			m->privs & SYSOP_CMD ? " [@bbsname]" : "");
+		return 0;
+	}
 	if(!(m->privs & SYSOP_CMD) && argc > 2)	{
 		tputs ("Sorry, command is only available to the SYSOP!\n");
 		return 0;
@@ -2022,99 +2041,26 @@ int
 msgidcheck(string)
 register char *string;
 {
-char buf[LINELEN];
 register char *cp;
-register FILE *fp;
-int retval = 0;
 
-     if(string == NULLCHAR)
-	  return 0;
-     /* BID's that we have generated ourselves are not kept in the history
-      * file. Such BID's are in the nnnn_hhhh form, where hhhh is a part of
-      * our hostname, truncated so that the BID is no longer than 11
-      * characters.
-      */
-     if((cp = strchr(string,'_')) != NULLCHAR && *(cp+1) != '\0' && 
-	strnicmp(cp+1,Hostname,strlen(cp+1)) == 0)
-	  return 1;
-
-#if 0
-     if (searchfile (string, Historyfile, buf, WPAGEENTRYSIZE, 0, 0) != -1)
-     	return 1;
-#else
-	if((fp = fopen(Historyfile,UPDATE_TEXT)) == NULLFILE)
-		return 0;
-	
-	while (!feof(fp))	{
-		pwait (NULL);
-		fgets (buf, LINELEN, fp);
-		if (feof(fp))
-			continue;
-		if (*buf == '$')
-			continue;
-		if (!strnicmp (string, buf, strlen(string)))	{
-			retval = 1;
-			break;
-		}
-	}
-#endif
-	fclose(fp);
-	return retval;
-}
-     
-
-/* Releases a bid from the history file. Used when a personal message
- * is forwarded off the system. Lets it be able to come back here,
- * if needed.
- */
-void
-msgiddelete(string)
-register char *string;
-{
-register FILE *fp;
-char buf[LINELEN];
-#if 0
-int theindex;
-#else
-long theindex;
-#endif
 
 	if(string == NULLCHAR)
-		return;
+		return 0;
+	/* BID's that we have generated ourselves are not kept in the history
+	 * file. Such BID's are in the nnnn_hhhh form, where hhhh is a part of
+	 * our hostname, truncated so that the BID is no longer than 11
+	 * characters.
+	 */
+	if((cp = strchr(string,'_')) != NULLCHAR && *(cp+1) != '\0' && 
+		strnicmp(cp+1,Hostname,strlen(cp+1)) == 0
+		&& *((Hostname)+strlen(cp+1)) == '.'
+		&& strspn(string,"0123456789") == (cp-string) )
+			return 1;
 
-#if 0
-	theindex = searchfile (string, Historyfile, buf, WPAGEENTRYSIZE, 0, 0);
-	if (theindex == -1)
-		return;
-
-	if((fp = fopen(Historyfile,UPDATE_TEXT)) == NULLFILE)
-		return;
-	fseek (fp, (long) ((long) theindex * (long) 30), 0);
-	fputc ('$', fp);
-#else
-	if((fp = fopen(Historyfile,UPDATE_TEXT)) == NULLFILE)
-		return;
-	
-	while (!feof(fp))	{
-		pwait (NULL);
-		theindex = ftell(fp);
-		fgets (buf, LINELEN, fp);
-		if (feof(fp))
-			continue;
-		if (*buf == '$')
-			continue;
-		if (!strnicmp (string, buf, 13))	{
-			fseek (fp, theindex, SEEK_SET);
-			fputc ('$', fp);
-			break;	
-		}
-	}
-#endif
-	fclose(fp);
-	pwait (NULL);
+	return (bid_check (string));
 }
 #endif
-     
+
 
 int
 dombfdesc(argc,argv,p)
@@ -2208,7 +2154,7 @@ char *file;
 		doxmodem('S',file,m);
 		return 0;
 	      } else {
-		tprintf("Xmodem on TIP connects only\n");
+		tputs("Xmodem on TIP connects only\n");
 		return 0;
 	      }
 	}
@@ -2279,7 +2225,7 @@ char *file;
 			doxmodem('R',file,m);
 			return 0;
 		} else {
-			tprintf("Xmodem on TIP connects only\n");
+			tputs("Xmodem on TIP connects only\n");
 			return 0;
 		}
 	}

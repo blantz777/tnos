@@ -21,24 +21,31 @@ recover(p)
 void *p;
 {
 	register struct ax25_cb *axp = (struct ax25_cb *)p;
+	long waittime = dur_timer(&axp->t1);
 
 	axp->flags.retrans = 1;
 	axp->retries++;
 
-	switch(lapbtimertype){
+	switch(axp->iface->ax25->lapbtimertype){
 		case 2:			 /* original backoff mode*/
 			set_timer(&axp->t1,axp->srt * 2);
 			break;
 		case 1:			 /* linear backoff mode */
-			if((1L << axp->retries) < Blimit)
+			if((1L << axp->retries) < axp->iface->ax25->blimit)
 				set_timer(&axp->t1,dur_timer(&axp->t1) + axp->srt);
 			break;
 		case 0:			 /* exponential backoff mode */
-			if((1L << axp->retries) < Blimit)
+			if((1L << axp->retries) < axp->iface->ax25->blimit)
 				set_timer(&axp->t1,dur_timer(&axp->t1)*2);
 			break;
 	}
-
+	{
+		/* IF a maximum is set, and we surpass it, use the maximum */
+		long maxwait = axp->iface->ax25->maxwait;
+		if(maxwait && (waittime > maxwait))
+			waittime = maxwait;
+	}
+	set_timer(&axp->t1,waittime);
 
 	switch(axp->state){
 	case LAPB_SETUP:

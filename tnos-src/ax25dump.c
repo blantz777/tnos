@@ -2,9 +2,7 @@
  * Copyright 1991 Phil Karn, KA9Q
  */
  /* Mods by PA0GRI */
-#include <stdio.h>
 #include "global.h"
-#include "config.h"
 #ifdef AX25
 #include "mbuf.h"
 #include "ax25.h"
@@ -29,56 +27,56 @@ int check;	/* Not used */
 	struct ax25 hdr;
 	char *hp;
 
-	fprintf(fp,"AX25: ");
+	traceprintf(fp,"AX25: ");
 	/* Extract the address header */
 	if(ntohax25(&hdr,bpp) < 0){
 		/* Something wrong with the header */
-		fprintf(fp," bad header!\n");
+		traceprintf(fp," bad header!\n");
 		return;
 	}
-	fprintf(fp,"%s",pax25(tmp,hdr.source));
-	fprintf(fp,"->%s",pax25(tmp,hdr.dest));
+	traceprintf(fp,"%s",pax25(tmp,hdr.source));
+	traceprintf(fp,"->%s",pax25(tmp,hdr.dest));
 	if(hdr.ndigis > 0){
-		fprintf(fp," v");
+		traceprintf(fp," v");
 		for(hp = hdr.digis[0]; hp < &hdr.digis[hdr.ndigis][0];
 		 hp += AXALEN){
 			/* Print digi string */
-			fprintf(fp," %s%s",pax25(tmp,hp),
+			traceprintf(fp," %s%s",pax25(tmp,hp),
 			 (hp[ALEN] & REPEATED) ? "*":"");
 		}
 	}
 	if((control = PULLCHAR(bpp)) == -1)
 		return;
 
-	fprintf(fp, " ");
+	traceprintf(fp, " ");
 	type = ftype(control);
-	fprintf(fp,"%s",decode_type(type));
+	traceprintf(fp,"%s",decode_type(type));
 	/* Dump poll/final bit */
 	if(control & PF){
 		switch(hdr.cmdrsp){
 		case LAPB_COMMAND:
-			fprintf(fp,"(P)");
+			traceprintf(fp,"(P)");
 			break;
 		case LAPB_RESPONSE:
-			fprintf(fp,"(F)");
+			traceprintf(fp,"(F)");
 			break;
 		default:
-			fprintf(fp,"(P/F)");
+			traceprintf(fp,"(P/F)");
 			break;
 		}
 	}
 	/* Dump sequence numbers */
 	if((type & 0x3) != U)	/* I or S frame? */
-		fprintf(fp," NR=%d",(control>>5)&7);
+		traceprintf(fp," NR=%d",(control>>5)&7);
 	if(type == I || type == UI){	
 		if(type == I)
-			fprintf(fp," NS=%d",(control>>1)&7);
+			traceprintf(fp," NS=%d",(control>>1)&7);
 		/* Decode I field */
 		if((pid = PULLCHAR(bpp)) != -1){	/* Get pid */
 			if(pid == PID_SEGMENT){
 				unsegmented = 0;
 				seg = PULLCHAR(bpp);
-				fprintf(fp,"%s remain %u",seg & SEG_FIRST ?
+				traceprintf(fp,"%s remain %u",seg & SEG_FIRST ?
 				 " First seg;" : "",seg & SEG_REM);
 				if(seg & SEG_FIRST)
 					pid = PULLCHAR(bpp);
@@ -87,56 +85,56 @@ int check;	/* Not used */
 
 			switch(pid){
 			case PID_SEGMENT:
-				fprintf (fp, "\n");
+				traceprintf (fp, "\n");
 				break;	/* Already displayed */
 			case PID_ARP:
-				fprintf(fp," pid=ARP (0x%x)\n",pid);
+				traceprintf(fp," pid=ARP (0x%x)\n",pid);
 				arp_dump(fp,bpp);
 				break;
 			case PID_RARP:
-				fprintf(fp," pid=RARP (0x%x)\n",pid);
+				traceprintf(fp," pid=RARP (0x%x)\n",pid);
 				arp_dump(fp,bpp);
 				break;
 			case PID_NETROM:
-				fprintf(fp," pid=NET/ROM (0x%x)\n",pid);
+				traceprintf(fp," pid=NET/ROM (0x%x)\n",pid);
 				/* Don't verify checksums unless unsegmented */
 #ifdef NETROM
 				netrom_dump(fp,bpp,unsegmented);
 #endif
 				break;
 			case PID_IP:
-				fprintf(fp," pid=IP (0x%x)\n",pid);
+				traceprintf(fp," pid=IP (0x%x)\n",pid);
 				/* Don't verify checksums unless unsegmented */
 				ip_dump(fp,bpp,unsegmented);
 				break;
 			case PID_X25:
-				fprintf(fp," pid=X.25 (0x%x)\n",pid);
+				traceprintf(fp," pid=X.25 (0x%x)\n",pid);
 				break;
 			case PID_TEXNET:
-				fprintf(fp," pid=TEXNET (0x%x)\n",pid);
+				traceprintf(fp," pid=TEXNET (0x%x)\n",pid);
 				break;
 			case PID_NO_L3:
-				fprintf(fp," pid=Text (0x%x)\n",pid);
+				traceprintf(fp," pid=Text (0x%x)\n",pid);
 				break;
 			default:
-				fprintf(fp," pid=0x%x\n",pid);
+				traceprintf(fp," pid=0x%x\n",pid);
 			}
 		}
 	} else if(type == FRMR && pullup(bpp,frmr,3) == 3){
-		fprintf(fp,": %s",decode_type(ftype(frmr[0])));
-		fprintf(fp," Vr = %d Vs = %d",(frmr[1] >> 5) & MMASK,
+		traceprintf(fp,": %s",decode_type(ftype(frmr[0])));
+		traceprintf(fp," Vr = %d Vs = %d",(frmr[1] >> 5) & MMASK,
 			(frmr[1] >> 1) & MMASK);
 		if(frmr[2] & W)
-			fprintf(fp," Invalid control field");
+			traceprintf(fp," Invalid control field");
 		if(frmr[2] & X)
-			fprintf(fp," Illegal I-field");
+			traceprintf(fp," Illegal I-field");
 		if(frmr[2] & Y)
-			fprintf(fp," Too-long I-field");
+			traceprintf(fp," Too-long I-field");
 		if(frmr[2] & Z)
-			fprintf(fp," Invalid seq number");
-			fprintf (fp, "\n");
+			traceprintf(fp," Invalid seq number");
+			traceprintf (fp, "\n");
 	} else
-		fprintf (fp, "\n");
+		traceprintf (fp, "\n");
 
 }
 static const char *

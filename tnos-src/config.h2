@@ -21,6 +21,9 @@
 #undef  CALLBOOK	1	/* Simple (older) callbook server over Internet */
 #undef  CALLCLI		1	/* An improved, generic IP callbook client */
 #undef  AX25PASSWORD	1	/* Ask ax.25 users for their passwords */
+#undef  BBSIMPORT	1	/* Include PBBS import file support */
+#undef  BBSEXPORT	1	/* Include PBBS export file support */
+#define PING_SECURE	1	/* Allow ping BBS command from only those who can telnet */
 #define MAILCMDS	1	/* Include mail commands, S, R, V etc */
 #define FILECMDS	1	/* Include D,U,W,Z commands */
 #define GATECMDS	1	/* Include gateway releated commands C,E,N,NR,P,PI,T */
@@ -36,9 +39,9 @@
 #undef  POP2CLIENT	1	/* POP2 client -- IAB not recommended */
 #undef  POP2SERVER	1	/* POP2 server -- IAB not recommended */
 #undef	POP3CLIENT	1	/* POP3 client -- IAB draft standard */
-#define POP3SERVER	1	/* POP3 server -- IAB draft standard */
-#define TRANSLATE	1	/* incoming 'from' translation */
-#define MAILFILTER	1	/* enable mail filtering */
+#undef  POP3SERVER	1	/* POP3 server -- IAB draft standard */
+#undef  TRANSLATE	1	/* incoming 'from' translation */
+#undef  MAILFILTER	1	/* enable mail filtering */
 #define HOLDMODS	1	/* enable word/address scanning */
 #define HOPPER		1	/* Include SMTP hopper code by G8FSL */
 
@@ -47,7 +50,7 @@
 #define SERVERS		1	/* Include TCP servers */
 #define DSERVER		1	/* Include Domain Name Server */
 #define TUTOR		1	/* Tutorial Server */
-#define RDATE		1	/* Include the Time Protocol */
+#undef  RDATE		1	/* Include the Time Protocol */
 
 
 /* Protocol Specific options */
@@ -77,6 +80,7 @@
 #undef  HOPCHECK	1	/* IP path tracing command */
 #undef  TCPGATE		1	/* TCP gateway server */
 #undef  LOOKSESSION	1	/* Include sysop look code */
+#define RXECHO		1	/* Echo rx packet to another iface - WG7J */
 
 
 /* MSDOS Specific options - do not use with Linux! */
@@ -84,7 +88,7 @@
 #undef  STKTRACE	1	/* Include stack tracing code */
 #undef  XSPAWN		1	/* Include swapping to ems or disk on spawning shell */
 #undef  MULTITASK	1	/* Include Dos shell multi-tasker */
-#define SAMCALLB	1	/* SAM callbook support */
+#undef  SAMCALLB	1	/* SAM callbook support */
 #undef  CALLSERVER	1	/* Include BuckMaster CDROM server support */
 #define UMB		1	/* Include UMB access code */
 
@@ -97,12 +101,12 @@
 
 
 /* Reserved for future use - probably not functional or soon to be removed */
-#define POOLED		1	/* use POOLED allocations where possible */
 #define DOS_GETFILEATTR	1	/* must be completed for unix version */
 #undef  GPS		1	/* GPS position support */
 
 
 /* Assorted Software options */
+#define POOLED		1	/* use POOLED allocations where possible */
 #define VERSION_ON_FILE	1	/* Version command reads file */
 #undef  SCREENSAVER	1	/* Local screen saver */
 #undef  ESCAPE		1	/* Allow Unix style escape on PC */

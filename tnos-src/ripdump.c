@@ -19,25 +19,25 @@ struct mbuf **bpp;
 	int cmd,version;
 	int16 len;
 	
-	fprintf(fp,"RIP: ");
+	traceprintf(fp,"RIP: ");
 	cmd = PULLCHAR(bpp);
 	version = PULLCHAR(bpp);
 	switch(cmd){
 	case RIPCMD_REQUEST:
-		fprintf(fp,"REQUEST");
+		traceprintf(fp,"REQUEST");
 		break;
 	case RIPCMD_RESPONSE:
-		fprintf(fp,"RESPONSE");
+		traceprintf(fp,"RESPONSE");
 		break;
 	default:
-		fprintf(fp," cmd %u",cmd);
+		traceprintf(fp," cmd %u",cmd);
 		break;
 	}
 
 	pull16(bpp);	/* remove one word of padding */
 
 	len = len_p(*bpp);
-	fprintf(fp," vers %u entries %u:\n",version,len / RIPROUTE);
+	traceprintf(fp," vers %u entries %u:\n",version,len / RIPROUTE);
 
 	i = 0;
 	while(len >= RIPROUTE){
@@ -49,10 +49,10 @@ struct mbuf **bpp;
 			/* Skip non-IP addresses */
 			continue;
 		}
-		fprintf(fp,"%-16s%-3lu ",inet_ntoa(entry.target),entry.metric);
+		traceprintf(fp,"%-16s%-3lu ",inet_ntoa(entry.target),entry.metric);
 		if((++i % 3) == 0)
-			fprintf (fp, "\n");
+			traceprintf (fp, "\n");
 	}
 	if((i % 3) != 0)
-		fprintf (fp, "\n");
+		traceprintf (fp, "\n");
 }

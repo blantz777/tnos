@@ -414,6 +414,8 @@ char *dest;
 	unsigned cc;		/* The comma counter */
 	unsigned len;
 
+	if (!dest)
+		return;
 	len = strlen(dest);
 	/* Make a copy, so we can muck around */
 	core = src = strdup(dest);

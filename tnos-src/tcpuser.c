@@ -1,19 +1,20 @@
 /* User calls to TCP
  * Copyright 1991 Phil Karn, KA9Q
  */
-#include <stdio.h>
 #include "global.h"
 #include "timer.h"
 #include "mbuf.h"
 #include "netuser.h"
 #include "socket.h"
 #include "internet.h"
+#include "iface.h"
 #include "tcp.h"
 #include "ip.h"
 #include "icmp.h"
 #include "proc.h"
 
 int16 Tcp_window = DEF_WND;
+extern struct iftcp def_iftcp;
 
 struct tcb *
 open_tcp(lsocket,fsocket,mode,thewindow,r_upcall,t_upcall,s_upcall,tos,user)
@@ -29,6 +30,8 @@ int user;		/* User linkage area */
 {
 	struct connection conn;
 	register struct tcb *tcb;
+	struct iface *ifp = NULL;
+	struct route *rp;
 
 	if(lsocket == NULLSOCK){
 		Net_error = INVALID;
@@ -44,19 +47,41 @@ int user;		/* User linkage area */
 		conn.remote.port = 0;
 	}
 	if((tcb = lookup_tcb(&conn)) == NULLTCB){
+		/* If we are about to start a new connection,
+		 * but don't have a route, disallow it ! - WG7J
+		 */
+		if(mode == TCP_ACTIVE) {
+			/* Is this to ourself ? */
+			if((ifp=ismyaddr(conn.remote.address)) == NULL) {
+				/* No, do we have a route ? */
+				if((rp = rt_lookup(conn.remote.address)) == NULL) {
+					/* We have no route to this system ! */
+					Net_error = NOROUTE;
+					return NULLTCB;
+				} else
+					ifp = rp->iface;
+			}
+		}
 		if((tcb = create_tcb(&conn)) == NULLTCB){
 			Net_error = NO_MEM;
 			return NULLTCB;
 		}
-	} else if(tcb->state != TCP_LISTEN){
+	} else { /* if(tcb->state != TCP_LISTEN){
+		  * prevent multiple servers being added to the
+		  * server list in socket.c ! - WG7J
+		  * Note that this bug still exists in vanilla KA9Q */
 		Net_error = CON_EXISTS;
 		return NULLTCB;
 	}
 	tcb->user = user;
 	if(thewindow != 0)
 		tcb->window = tcb->rcv.wnd = thewindow;
-	else
-		tcb->window = tcb->rcv.wnd = Tcp_window;
+	else {
+		if(ifp)
+			tcb->window = tcb->rcv.wnd = ifp->tcp->window;
+		else
+			tcb->window = tcb->rcv.wnd = Tcp_window;
+	}
 	tcb->snd.wnd = 1;	/* Allow space for sending a SYN */
 	tcb->r_upcall = r_upcall;
 	tcb->t_upcall = t_upcall;
@@ -66,9 +91,20 @@ int user;		/* User linkage area */
 	case TCP_SERVER:
 		tcb->flags.clone = 1;
 	case TCP_PASSIVE:	/* Note fall-thru */
+		/* Point to the default tcp parameters */
+		tcb->parms = &def_iftcp;
 		setstate(tcb,TCP_LISTEN);
 		break;
 	case TCP_ACTIVE:
+		/* We already have a route, found earlier.
+		 * Point to this interface's tcp parameters - WG7J
+		 */
+		tcb->parms = ifp->tcp;
+		/* Set the interface specific mss values - WG7J */
+		tcb->cwind = tcb->mss = tcb->parms->mss;
+		/* Find a known rtt or load interface default - WG7J */
+		set_irtt(tcb);
+
 		/* Send SYN, go into TCP_SYN_SENT state */
 		tcb->flags.active = 1;
 		send_syn(tcb);
@@ -378,4 +414,20 @@ int16 n;
 	}
 }
 #endif
+
+void set_irtt(struct tcb *tcb)
+{
+struct tcp_rtt *tp;
+   
+	if((tp = rtt_get(tcb->conn.remote.address)) != NULLRTT){
+		tcb->srtt = tp->srtt;
+		tcb->mdev = tp->mdev;
+	} else {
+		tcb->srtt = tcb->parms->irtt;
+		tcb->mdev = 0;
+	}
+	/* Initialize timer intervals */
+	set_timer(&tcb->timer,tcb->srtt);
+}
+
 

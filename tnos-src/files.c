@@ -116,6 +116,12 @@ const char *AskhomeFile = "/spool/askhome.dat";	/* Askhome prompt */
 const char *UserHoldFile = "/spool/userhold.dat";	/* file w/user name to hold mail from */
 const char *WordHoldFile = "/spool/wordhold.dat";	/* file w/words to hold mail if found in */
 #endif
+#ifdef BBSIMPORT
+const char *IMPORTDir = "/spool/import";		/* Import directory */
+#endif
+#ifdef BBSEXPORT
+const char *EXPORTDir = "/spool/export";		/* Export directory */
+#endif
 const char *PublicDir = "/public";			/* Public directory */
 #define	SEPARATOR	"/"
 #define ROOTDIR "/"
@@ -206,6 +212,12 @@ const char *AskhomeFile = "./spool/askhome.dat";	/* Askhome prompt */
 #ifdef HOLDMODS
 const char *UserHoldFile = "./spool/userhold.dat";	/* file w/user name to hold mail from */
 const char *WordHoldFile = "./spool/wordhold.dat";	/* file w/words to hold mail if found in */
+#endif
+#ifdef BBSIMPORT
+const char *IMPORTDir = "./spool/import";		/* Import directory */
+#endif
+#ifdef BBSEXPORT
+const char *EXPORTDir = "./spool/export";		/* Export directory */
 #endif
 const char *PublicDir = "./public";			/* Public directory */
 #define	SEPARATOR	"/"
@@ -470,6 +482,13 @@ char *root;
 	UserHoldFile = rootdircat(UserHoldFile);
 	WordHoldFile = rootdircat(WordHoldFile);
 #endif
+#ifdef BBSIMPORT
+	IMPORTDir = rootdircat(IMPORTDir);
+#endif
+#ifdef BBSEXPORT
+	EXPORTDir = rootdircat(EXPORTDir);
+#endif
+
 	PublicDir = rootdircat(PublicDir);
 	
     Initroot = 1;
@@ -484,7 +503,7 @@ const char *filename;
 {
 	char *out;
 
-	if(strlen(rootdir) > 0){
+	if(rootdir && strlen(rootdir) > 0){
 		const char *separator = SEPARATOR;
 		out = mallocw(strlen(rootdir)
 			+ strlen(separator)
@@ -850,7 +869,7 @@ static const char * DFAR Files[] = {
 	"SMILEYFile", "ConfNews", "VersionFile", "Command", "Trace",
 	"DelegateFile", "UserCmds", "UCmdsHelp", "FilterFile",
 	"PublicDir", "AskhomeFile", "AreaData", "UserHoldFile",
-	"WordHoldFile", NULLCHAR
+	"WordHoldFile", "IMPORTDir", "EXPORTDir", NULLCHAR
 };
 
 
@@ -969,6 +988,12 @@ int k;
 #ifdef HOLDMODS
 		case 67:	this = &UserHoldFile;	break;
 		case 68:	this = &WordHoldFile;	break;
+#endif
+#ifdef BBSIMPORT
+		case 69:	this = &IMPORTDir;	break;
+#endif
+#ifdef BBSEXPORT
+		case 70:	this = &EXPORTDir;	break;
 #endif
 	}
 	if (this != (const char **)0)	{

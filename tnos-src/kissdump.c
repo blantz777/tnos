@@ -20,41 +20,41 @@ int check;
 	int type;
 	int val;
 
-	fprintf(fp,"KISS: ");
+	traceprintf(fp,"KISS: ");
 	type = PULLCHAR(bpp);
 	if((type & 0x0f) == PARAM_DATA){
-		fprintf(fp,"Port %d Data\n", type >> 4);
+		traceprintf(fp,"Port %d Data\n", type >> 4);
 		ax25_dump(fp,bpp,check);
 		return;
 	}
 	if(type == PARAM_RETURN){
-		fprintf(fp,"RETURN\n");
+		traceprintf(fp,"RETURN\n");
 		return;
 	} else {
-		fprintf(fp,"Port %d ", type >> 4);
+		traceprintf(fp,"Port %d ", type >> 4);
 	}
 	val = PULLCHAR(bpp);
 	switch(type & 0x0f){
 	case PARAM_TXDELAY:
-		fprintf(fp,"TX Delay: %lu ms\n",val * 10L);
+		traceprintf(fp,"TX Delay: %lu ms\n",val * 10L);
 		break;
 	case PARAM_PERSIST:
-		fprintf(fp,"Persistence: %u/256\n",val + 1);
+		traceprintf(fp,"Persistence: %u/256\n",val + 1);
 		break;
 	case PARAM_SLOTTIME:
-		fprintf(fp,"Slot time: %lu ms\n",val * 10L);
+		traceprintf(fp,"Slot time: %lu ms\n",val * 10L);
 		break;
 	case PARAM_TXTAIL:
-		fprintf(fp,"TX Tail time: %lu ms\n",val * 10L);
+		traceprintf(fp,"TX Tail time: %lu ms\n",val * 10L);
 		break;
 	case PARAM_FULLDUP:
-		fprintf(fp,"Duplex: %s\n",val == 0 ? "Half" : "Full");
+		traceprintf(fp,"Duplex: %s\n",val == 0 ? "Half" : "Full");
 		break;
 	case PARAM_HW:
-		fprintf(fp,"Hardware %u\n",val);
+		traceprintf(fp,"Hardware %u\n",val);
 		break;
 	default:
-		fprintf(fp,"code %u arg %u\n",type,val);
+		traceprintf(fp,"code %u arg %u\n",type,val);
 		break;
 	}
 }

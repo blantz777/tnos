@@ -93,6 +93,8 @@ register char **argv;
 	register int cnt;
 	int single;
 
+	if (!s || !p)
+		return FALSE;
 	for(; *p; s++,p++){
 		switch(*p){
 		case '\\':

@@ -154,7 +154,7 @@ void *p2;	/* If non-null, name to give to session. We free it */
 			}
 			c = recvchar(Curproc->input);
 			alarm(0L);	/* Cancel alarm */
-			if(c != -1 || errno != EALARM)
+			if(c != EOF || errno != EALARM)
 				break;	/* User hit key */
 			/* Alarm timeout; see if more data arrived by
 			 * clearing the EOF flag, trying to read

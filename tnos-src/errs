@@ -1,0 +1,6 @@
+ksubr.c: In function `psetup':
+ksubr.c:484: warning: variable `stktop' might be clobbered by `longjmp' or `vfork'
+cc1: warning: -Wuninitialized is not supported without -O
+unix.c: In function `j_free':
+unix.c:292: warning: cast discards `const' from pointer target type
+Creating new TNOS 1.14 VersionFile....

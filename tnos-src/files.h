@@ -13,7 +13,7 @@
 #endif
 #define	PPP_ACCESS_PRIV	0x0100	/* Priv bit for PPP connection */
 #define	PPP_PWD_LOOKUP	0x0200	/* Priv bit for peerID/pass lookup */
-#define FILE_PATH_SIZE 128
+#define FILE_PATH_SIZE 256
 
 /* External definitions for configuration-dependent file names set in
  * files.c
@@ -78,6 +78,12 @@ extern const char *PublicDir;		/* public directory */
 extern const char *AskhomeFile;	/* Askhome prompt */
 extern const char *UserHoldFile;	/* file w/user name to hold mail from */
 extern const char *WordHoldFile;	/* file w/words to hold mail if found in */
+#ifdef BBSIMPORT
+extern const char *IMPORTDir;		/* Import directory */
+#endif
+#ifdef BBSEXPORT
+extern const char *EXPORTDir;		/* Export directory */
+#endif
 
 #ifdef UNIX
 /* Session manager defaults */

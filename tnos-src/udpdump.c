@@ -30,7 +30,7 @@ int check;		/* If 0, bypass checksum verify */
 	if(bpp == NULLBUFP || *bpp == NULLBUF)
 		return;
 
-	fprintf(fp,"UDP:");
+	traceprintf(fp,"UDP:");
 
 	/* Compute checksum */
 	ph.source = source;
@@ -42,16 +42,16 @@ int check;		/* If 0, bypass checksum verify */
 
 	ntohudp(&udp,bpp);
 
-	fprintf(fp," len %u",udp.length);
-	fprintf(fp," %u->%u",udp.source,udp.dest);
+	traceprintf(fp," len %u",udp.length);
+	traceprintf(fp," %u->%u",udp.source,udp.dest);
 	if(udp.length > UDPHDR)
-		fprintf(fp," Data %u",udp.length - UDPHDR);
+		traceprintf(fp," Data %u",udp.length - UDPHDR);
 	if(udp.checksum == 0)
 		check = 0;
 	if(check)
-		fprintf(fp," CHECKSUM ERROR (%u)",csum);
+		traceprintf(fp," CHECKSUM ERROR (%u)",csum);
 
-	fprintf (fp, "\n");
+	traceprintf (fp, "\n");
 
 	switch(udp.dest){
 #ifdef RIP

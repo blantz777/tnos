@@ -174,13 +174,13 @@ void *p;
 	tprintf("Uptime %s Stack %x",tformat(secclock()),stacksiz());
 #endif
 #endif
-	tprintf("\n");
+	tputc('\n');
 
 #ifdef UNIX
 #ifdef USE_SETSTACK
-	tprintf("PID      stksize  maxstk   event    fl  in  out  name\n");
+	tputs("PID      stksize  maxstk   event    fl  in  out  name\n");
 #else
-	tprintf("PID      SP       stksize  maxstk   event    fl  in  out  name\n");
+	tputs("PID      SP       stksize  maxstk   event    fl  in  out  name\n");
 #endif
 
 	for (pp = Susptab; pp != NULLPROC; pp = pp->next)
@@ -255,9 +255,9 @@ void *p;
 	}
 #else
 #ifndef TNOS_68K
-    tprintf("PID  SP        stksize   maxstk    event     fl  in  out  name\n");
+    tputs("PID  SP        stksize   maxstk    event     fl  in  out  name\n");
 #else
-    tprintf("PID      SP       stksize  maxstk   event    fl  in  out  name\n");
+    tputs("PID      SP       stksize  maxstk   event    fl  in  out  name\n");
 #endif
 	for(pp = Susptab;pp != NULLPROC;pp = pp->next){
 #ifndef TNOS_68K
@@ -364,7 +364,7 @@ struct proc *pp;
 #ifdef linux
 	if (FP_SEG(pp->stack) == 0xC0000000LU)
 #else
-	if (FP_SEG(pp->stack) == 0x80000000)
+	if (FP_SEG(pp->stack) == 0x80000000LU)
 #endif
 		return pp->stksize;
 #endif
@@ -406,13 +406,13 @@ __chkstk_internal(spp)
 	sp = &spp;		/* close enough for government work */
 	sbase = Curproc->stack;
 #if 1
-#ifdef linux
+#if 0 /* def linux */
         if (sbase == (int16 *) 0xC0000000LU)
 #else
-        if (sbase == (int16 *) 0x80000000)
+        if (sbase == (int16 *) 0x80000000LU)
 #endif
 #else
- 	if(sbase == (int16 *)0)
+ 	if (sbase == (int16 *) 0)
 #endif
 		return;	/* Main task -- too hard to check */
 	stop = sbase + Curproc->stksize;
@@ -481,12 +481,11 @@ void *parg2;		/* Generic pointer arg #2 */
 void (*pc)__ARGS((int,void*,void*));           /* Initial execution address */
 {
 #ifndef USE_SETSTACK
-	register int16 *stktop; /* KF8NH was "int", this breaks 32-bit code */
+	int16 *stktop; /* KF8NH was "int", this breaks 32-bit code */
 #endif
 #ifndef UNIX
-	register struct env *ep;
+	struct env *ep;
 #endif
-
 
 #ifdef USE_SETSTACK
 	/*

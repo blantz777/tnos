@@ -20,19 +20,19 @@ int check;	/* Not used */
 	ntoharc(&ahdr,bpp);
 	parc(s,ahdr.source);
 	parc(d,ahdr.dest);
-	fprintf(fp,"Arcnet: len %u %s->%s",ARCLEN + len_p(*bpp),s,d);
+	traceprintf(fp,"Arcnet: len %u %s->%s",ARCLEN + len_p(*bpp),s,d);
 
 	switch(uchar(ahdr.type)){
 		case ARC_IP:
-			fprintf(fp," type IP\n");
+			traceprintf(fp," type IP\n");
 			ip_dump(fp,bpp,1);
 			break;
 		case ARC_ARP:
-			fprintf(fp," type ARP\n");
+			traceprintf(fp," type ARP\n");
 			arp_dump(fp,bpp);
 			break;
 		default:
-			fprintf(fp," type 0x%x\n",ahdr.type);
+			traceprintf(fp," type 0x%x\n",ahdr.type);
 			break;
 	}
 }

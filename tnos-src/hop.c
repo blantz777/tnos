@@ -55,15 +55,15 @@ static int hopnum __ARGS((int argc,char *argv[],void *p));
 static int geticmp __ARGS((int s,int16 lport,int16 fport,
 	int32 *sender,char *type,char *code));
 
-static struct cmds Hopcmds[] = {
-	"check",	hopcheck,	2048,	2,	"check <host>",
-	"maxttl",	hopttl,		0,	0,	NULLCHAR,
-	"maxwait",	hopwait,	0,	0,	NULLCHAR,
-	"queries",	hopnum,		0,	0,	NULLCHAR,
+static struct cmds DFAR Hopcmds[] = {
+	{ "check",	hopcheck,	2048,	2,	"check <host>" },
+	{ "maxttl",	hopttl,		0,	0,	NULLCHAR },
+	{ "maxwait",	hopwait,	0,	0,	NULLCHAR },
+	{ "queries",	hopnum,		0,	0,	NULLCHAR },
 #ifdef HOPTRACE
-	"trace",	hoptrace,	0,	0,	NULLCHAR,
+	{ "trace",	hoptrace,	0,	0,	NULLCHAR },
 #endif
-	NULLCHAR,
+	{ NULLCHAR,	0,		0,	0,	NULLCHAR }
 };
 
 /* attempt to trace route to a remote host */
@@ -116,7 +116,7 @@ void *p;
 	int16 x = Hopmaxttl;
 	r = setshort(&x,"Max attempts to reach host",argc,argv);
 	if ((x <= 0)||(x > 255)) {
-		tprintf("Must be  0 < x <= 255\n");
+		tputs("Must be  0 < x <= 255\n");
 		return 0;
 	} else {
 		Hopmaxttl = x;
@@ -134,7 +134,7 @@ void *p;
 	int16 x = Hopmaxwait;
 	r = setshort(&x,"# secs to wait for reply to query",argc,argv);
 	if (x <= 0) {
-		tprintf("Must be >= 0\n");
+		tputs("Must be >= 0\n");
 		return 0;
 	} else {
 		Hopmaxwait = x;
@@ -215,7 +215,7 @@ void *p;
 		return 1;
 	}
 	if(connect(s,(char *)&sock,sizeof(sock)) == -1){
-		tprintf("Connect failed\n");
+		tputs("Connect failed\n");
 		keywait(NULLCHAR,1);
 		freesession(sp);
 		return 1;
@@ -260,7 +260,7 @@ void *p;
 					goto done;	/* User reset */
 				}
 				/* Alarm rang, give up waiting for replies */
-				tprintf(" ***");
+				tputs(" ***");
 				continue;
 			}
 			/* Save #ticks taken for reply */
@@ -270,7 +270,7 @@ void *p;
 				struct rr *save_rrlp, *rrlp;
 
 				if(lastaddr != (int32)0)
-					tprintf("\n    ");
+					tputs("\n    ");
 			/* Save IP address translation state */
 				trans = DTranslate;
 			/* Force output to be numeric IP addr */
@@ -327,36 +327,36 @@ void *p;
 				break;
 			case ICMP_NET_UNREACH:
 				++tracedone;
-				tprintf(" !N");
+				tputs(" !N");
 				break;
 			case ICMP_HOST_UNREACH:
 				++tracedone;
-				tprintf(" !H");
+				tputs(" !H");
 				break;
 			case ICMP_PROT_UNREACH:
 				++tracedone;
-				tprintf(" !P");
+				tputs(" !P");
 				break;
 			case ICMP_FRAG_NEEDED:
 				++tracedone;
-				tprintf(" !F");
+				tputs(" !F");
 				break;
 			case ICMP_ROUTE_FAIL:
 				++tracedone;
-				tprintf(" !S");
+				tputs(" !S");
 				break;
 			case ICMP_ADMIN_PROHIB:
 				++tracedone;
-				tprintf(" !A");
+				tputs(" !A");
 				break;
 			default:
-				tprintf(" !?");
+				tputs(" !?");
 				break;
 			}
 		}
 		/* Done with this round of queries */
 		alarm((long)0);
-		tprintf("\n");
+		tputc('\n');
 		/* Check if we reached remote host this round */
 		if (tracedone != 0)
 			break;
@@ -366,10 +366,10 @@ void *p;
 done:	close_s(s);
 	sp->s = -1;
 	close_s(s1);
-	tprintf("hopcheck done: ");
+	tputs("hopcheck done: ");
 	Icmp_trace = save_trace;
 	if (sndttl >= Hopmaxttl) {
-		tprintf("!! maximum TTL exceeded\n");
+		tputs("!! maximum TTL exceeded\n");
 	} else if ((icsource == rsocket.address)
 		    &&(iccode == ICMP_PORT_UNREACH)) {
 		tprintf("normal (%s %s)\n",

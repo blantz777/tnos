@@ -80,7 +80,7 @@ void *p;
 			break;
 	}
 	if(dev >= ASY_MAX){
-		tprintf("Too many async controllers\n");
+		tputs("Too many async controllers\n");
 		return -1;
 	}
 
@@ -109,7 +109,7 @@ void *p;
 				break;
 		}
 		if(xdev >= SLIP_MAX) {
-			tprintf("Too many slip devices\n");
+			tputs("Too many slip devices\n");
 			free(ifp->name);
 			free((char *)ifp);
 			return -1;
@@ -148,7 +148,7 @@ void *p;
 				break;
 		}
 		if(xdev >= SLIP_MAX) {
-			tprintf("Too many ax25 devices\n");
+			tputs("Too many ax25 devices\n");
 			free(ifp->name);
 			free((char *)ifp);
 			return -1;
@@ -186,7 +186,7 @@ void *p;
 				break;
 		}
 		if(xdev >= SLIP_MAX) {
-			tprintf("Too many nrs devices\n");
+			tputs("Too many nrs devices\n");
 			free(ifp->name);
 			free((char *)ifp);
 			return -1;
@@ -220,7 +220,7 @@ void *p;
 		ifp->flags = FALSE;
 		/* Initialize parameters for various PPP phases/protocols */
 		if (ppp_init(ifp) != 0) {
-			tprintf("Cannot allocate PPP control block\n");
+			tputs("Cannot allocate PPP control block\n");
 			free(ifp->name);
 			free((char *)ifp);
 			return -1;

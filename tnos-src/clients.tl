@@ -13,4 +13,6 @@
 +callcli.obj &
 +rlogin.obj &
 +rdate.obj &
-+look.obj
++look.obj &
++import.obj &
++export.obj

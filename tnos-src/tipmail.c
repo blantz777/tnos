@@ -178,8 +178,8 @@ void *p;
 	if (tip->default_timeout)
 		tprintf("%d Second",tip->default_timeout);
 	else
-		tprintf("No");
-	tprintf(" Timeout\n");
+		tputs("No");
+	tputs(" Timeout\n");
 
 
 	/* Save output handler and temporarily redirect output to null */
@@ -254,11 +254,11 @@ void *p;
 				  ifp->lastsent = secclock();
 
 				  if((cmd = ++i < cnt ?  PULLCHAR(&dp) :
-					 recvchar(tip->s)) == -1)
+					 recvchar(tip->s)) == EOF)
 					 break;
 				  if(cmd > 250 && cmd < 255) {
 					  if((c = ++i < cnt ? PULLCHAR(&dp) :
-						  recvchar(tip->s)) == -1)
+						  recvchar(tip->s)) == EOF)
 						  break;
 					  switch(cmd){
 					  case WILL:

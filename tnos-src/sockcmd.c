@@ -33,9 +33,9 @@ void *p;
 
 	if(argc < 2){
 #if !defined(TNOS_68K) && !defined(UNIX)
-        tprintf("S#  Type    PCB  Remote socket         Owner\n");
+        tputs("S#  Type    PCB  Remote socket         Owner\n");
 #else
-        tprintf("S#  Type    PCB       Remote socket        Owner\n");
+        tputs("S#  Type    PCB       Remote socket        Owner\n");
 #endif
 		for(s=SOCKBASE;s<Nusock+SOCKBASE;s++){
 			up = itop(s);
@@ -65,12 +65,12 @@ void *p;
 	}
 	s = atoi(argv[1]);
 	if(s < SOCKBASE || s >= Nusock+SOCKBASE){
-		tprintf("Number out of range\n");
+		tputs("Number out of range\n");
 		return 1;
 	}
 	up = itop(s);
 	if(up == NULLUSOCK){
-		tprintf("Socket not in use\n");
+		tputs("Socket not in use\n");
 		return 0;
 	}
 #ifdef UNIX
@@ -80,7 +80,7 @@ void *p;
 #endif
 	 up->flag == SOCK_ASCII ? "ascii" : "binary");
 	if(up->eol[0] != '\0'){
-		tprintf(" eol seq:");
+		tputs(" eol seq:");
 		for(i=0;up->eol[i] != '\0' && i<sizeof(up->eol);i++)
 			tprintf(" %02x",up->eol[i]);
 	}

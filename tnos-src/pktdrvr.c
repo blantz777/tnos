@@ -211,7 +211,7 @@ void *p;
 			break;
 	}
 	if(i >= PK_MAX){
-		tprintf("Too many packet drivers\n");
+		tputs("Too many packet drivers\n");
 		return -1;
 	}
 	if(if_lookup(argv[2]) != NULLIF){

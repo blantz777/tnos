@@ -88,9 +88,7 @@ extern "C" {
 #endif
 
 extern int getpid __ARGS((void));
-#ifdef linux
 extern int unlink __ARGS((const char *));
-#endif
 extern int fork __ARGS((void));
 extern int execvp __ARGS((const char *, const char **));
 extern off_t lseek __ARGS((int, off_t, int));
@@ -103,6 +101,11 @@ extern void *sbrk __ARGS((unsigned long));
 extern int pipe __ARGS((int *));
 extern int execv __ARGS((const char *, const char **));
 extern int rmdir __ARGS((const char *));
+extern int kill __ARGS((pid_t, int));
+extern char *strdup __ARGS((const char *));
+extern char *mktemp __ARGS((char *));
+struct timeval;
+extern int select __P((int, fd_set *, fd_set *, fd_set *, struct timeval *));
 
 #ifdef __cplusplus
 }

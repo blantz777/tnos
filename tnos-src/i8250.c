@@ -788,22 +788,22 @@ void *p;
 
 		tprintf("%s:",asyp->iface->name);
 		if(asyp->is_16550a)
-			tprintf(" [NS16550A]");
+			tputs(" [NS16550A]");
 		if(asyp->trigchar != -1)
 			tprintf(" [trigger 0x%02x]",asyp->trigchar);
 		switch (asyp->cts_flow_control) {
 		case MOVED_DOWN:
 		case MOVED_UP:
-			tprintf(" [cts flow control]");
+			tputs(" [cts flow control]");
 			break;
 		};
 		switch (asyp->rlsd_line_control) {
 		case MOVED_DOWN:
 		case MOVED_UP:
-			tprintf(" [rlsd line control]");
+			tputs(" [rlsd line control]");
 			break;
 		case IGNORED:
-			tprintf(" [blind]");
+			tputs(" [blind]");
 			break;
 		};
 		tprintf(" %lu bps\n",asyp->speed);

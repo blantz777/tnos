@@ -10,6 +10,10 @@
 #include "mbuf.h"
 #endif
 
+#ifdef __GNUC__
+struct ip;			/* forward declaration for gcc */
+#endif
+
 #ifndef	_IFACE_H
 #include "iface.h"
 #endif

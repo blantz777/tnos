@@ -280,18 +280,18 @@ static int dotimestring __ARGS((int argc,char *argv[],void *p));
 #endif
 
 static struct cmds GPScmds[] = {
-	"cmdstring",	docmdstring,	0,	0,	NULLCHAR,
-	"initstring",	doinitstring,	0,	0,	NULLCHAR,
-	"sendstring",	dosendstring,	0,	0,	NULLCHAR,
+	{ "cmdstring",	docmdstring,	0,	0,	NULLCHAR },
+	{ "initstring",	doinitstring,	0,	0,	NULLCHAR },
+	{ "sendstring",	dosendstring,	0,	0,	NULLCHAR },
 #ifdef GPSDIAG
-	"setstring",	dosetstring,	0,	0,	NULLCHAR,
+	{ "setstring",	dosetstring,	0,	0,	NULLCHAR },
 #endif
-	"termstring",	dotermstring,	0,	0,	NULLCHAR,
+	{ "termstring",	dotermstring,	0,	0,	NULLCHAR },
 #ifdef notyet
-	"timestring",	dotimestring,	0,	0,	NULLCHAR,
+	{ "timestring",	dotimestring,	0,	0,	NULLCHAR },
 #endif
-	"type",		dotype,		0,	0,	NULLCHAR,
-	NULLCHAR,
+	{ "type",	dotype,		0,	0,	NULLCHAR },
+	{ NULLCHAR,	NULL,		0,	0,	NULLCHAR }
 };
 
 int

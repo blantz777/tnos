@@ -9,7 +9,6 @@
  * Copyright 1992, Johan. K. Reinalda, WG7J/PA3DIS
  * Permission granted for non-commercial use only!
  */
-#include <stdio.h>
 #ifdef MSDOS
 #include <dir.h>
 #include <dos.h>
@@ -346,13 +345,13 @@ int Rdate = 0;
 int Rreturn = 0;
 int Rfwdcheck = 0;
 
-static struct cmds Rlinetab[] = {
-    "check",    dofwdcheck,0, 0, NULLCHAR,
-    "date",     dordate,   0, 0, NULLCHAR,
-    "hold",     dombhold,  0, 0, NULLCHAR,
-    "loophold", dombloophold,0,0, NULLCHAR,
-    "return",   dorreturn, 0, 0, NULLCHAR,
-    NULLCHAR,
+static struct cmds DFAR Rlinetab[] = {
+    { "check",    dofwdcheck,	0, 0, NULLCHAR },
+    { "date",     dordate,	0, 0, NULLCHAR },
+    { "hold",     dombhold,	0, 0, NULLCHAR },
+    { "loophold", dombloophold,	0, 0, NULLCHAR },
+    { "return",   dorreturn,	0, 0, NULLCHAR },
+    { NULLCHAR,	  NULL,		0, 0, NULLCHAR }
 };
 
 void ReadFwdBbs(void);

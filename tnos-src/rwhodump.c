@@ -39,39 +39,39 @@ struct mbuf **bpp;
 	struct whod rwhod;
 	if(bpp == NULLBUFP || *bpp == NULLBUF)
 		return;
-	fprintf(fp,"RWHO: ");
+	traceprintf(fp,"RWHO: ");
 	if(ntohrwhod(&rwhod,bpp) == -1) {
-		fprintf(fp,"bad data\n");
+		traceprintf(fp,"bad data\n");
 		return;
 	}
 	if(rwhod.wd_vers != 1)
-		fprintf(fp,"version %d  ",rwhod.wd_vers);
+		traceprintf(fp,"version %d  ",rwhod.wd_vers);
 	if(rwhod.wd_type != 1)
-        	fprintf(fp,"type %d  ",rwhod.wd_type);
+        	traceprintf(fp,"type %d  ",rwhod.wd_type);
 	cp = ctime(&rwhod.wd_sendtime);
 	cp[24] = '\0';
-	fprintf(fp,"send %s  ",cp);
+	traceprintf(fp,"send %s  ",cp);
 	t = rwhod.wd_recvtime;
 	if(t / 86400)
-		fprintf(fp,"%ld:",t/86400);
+		traceprintf(fp,"%ld:",t/86400);
 	t %= 86400;
-	fprintf(fp,"recv %02ld:%02ld\n",t / 3600,(t % 3600)/60);
-	fprintf(fp,"      host %s  loadvg %ld %ld %ld  ",rwhod.wd_hostname,
+	traceprintf(fp,"recv %02ld:%02ld\n",t / 3600,(t % 3600)/60);
+	traceprintf(fp,"      host %s  loadvg %ld %ld %ld  ",rwhod.wd_hostname,
 		rwhod.wd_loadav[0],rwhod.wd_loadav[1],
 		rwhod.wd_loadav[2]);
-		fprintf(fp,"boot %s",ctime(&rwhod.wd_boottime));
+		traceprintf(fp,"boot %s",ctime(&rwhod.wd_boottime));
 	i = 0;
 	while(rwhod.wd_we[i].we_utmp.out_line[0] != '\0') {
-		fprintf(fp,"      %-12s%-12s",rwhod.wd_we[i].we_utmp.out_name,
+		traceprintf(fp,"      %-12s%-12s",rwhod.wd_we[i].we_utmp.out_name,
 		rwhod.wd_we[i].we_utmp.out_line);
 		t = rwhod.wd_we[i].we_idle;
 		if(t / 86400)
-			fprintf(fp,"%ld:",t/86400);
+			traceprintf(fp,"%ld:",t/86400);
 		else
-			fprintf(fp,"  ");
+			traceprintf(fp,"  ");
 		t %= 86400;
-		fprintf(fp,"%02ld:%02ld    ",t / 3600, (t % 3600)/60);    
-		fprintf(fp,"%s",ctime(&rwhod.wd_we[i].we_utmp.out_time));
+		traceprintf(fp,"%02ld:%02ld    ",t / 3600, (t % 3600)/60);    
+		traceprintf(fp,"%s",ctime(&rwhod.wd_we[i].we_utmp.out_time));
 		++i;
 	}
 }

@@ -20,6 +20,7 @@ extern int Net_error;	/* Error return code */
 #define	WOULDBLK	5	/* Would block */
 #define	NOPROTO		6	/* Protocol or mode not supported */
 #define	INVALID		7	/* Invalid arguments */
+#define NOROUTE         8       /* No route exists */
 
 #ifndef TNOS_68K
 #define	INET_EOL	"\r\n"	/* Standard Internet end-of-line sequence */
@@ -33,6 +34,9 @@ extern int Net_error;	/* Error return code */
 #define	TCP_SERVER	2	/* Passive, clone on opening */
 
 /* Local IP wildcard address */
+#ifdef INADDR_ANY
+#undef INADDR_ANY
+#endif
 #define	INADDR_ANY	0x0L
 
 #ifdef UNIX
@@ -55,6 +59,7 @@ struct connection {
 /* In domain.c: */
 int32 resolve __ARGS((const char *name));
 int32 resolve_mx __ARGS((const char *name));
+int   resolve_amx __ARGS((char *name,int32 not_thisone,int32 Altmx[]));
 
 /* In netuser.c: */
 int32 aton __ARGS((const char *s));

@@ -135,26 +135,26 @@ static struct fsm_constant_s lcp_constants = {
 
 /* "ppp <iface> lcp" subcommands */
 static struct cmds DFAR Lcpcmds[] = {
-	"close",	doppp_close,	0,	0,	NULLCHAR,
-	"listen",	doppp_passive,	0,	0,	NULLCHAR,
-	"local",	dolcp_local,	0,	0,	NULLCHAR,
-	"open",		dolcp_open,	0,	0,	NULLCHAR,
-	"remote",	dolcp_remote,	0,	0,	NULLCHAR,
-	"timeout",	doppp_timeout,	0,	0,	NULLCHAR,
-	"try",		doppp_try,	0,	0,	NULLCHAR,
-	NULLCHAR,
+	{ "close",	doppp_close,	0,	0,	NULLCHAR },
+	{ "listen",	doppp_passive,	0,	0,	NULLCHAR },
+	{ "local",	dolcp_local,	0,	0,	NULLCHAR },
+	{ "open",	dolcp_open,	0,	0,	NULLCHAR },
+	{ "remote",	dolcp_remote,	0,	0,	NULLCHAR },
+	{ "timeout",	doppp_timeout,	0,	0,	NULLCHAR },
+	{ "try",	doppp_try,	0,	0,	NULLCHAR },
+	{ NULLCHAR }
 };
 
-/* "ppp <iface> lcp [local | remote]" subcommands */
+/* { "ppp <iface> lcp [local | remote]" subcommands */
 static struct cmds DFAR Lcpside_cmds[] = {
-	"accm",		dolcp_accm,	0,	0,	NULLCHAR,
-	"acfc",		dolcp_acfc,	0,	0,	NULLCHAR,
-	"authenticate",	dolcp_auth,	0,	0,	NULLCHAR,
-	"magic",	dolcp_magic,	0,	0,	NULLCHAR,
-	"mru",		dolcp_mru,	0,	0,	NULLCHAR,
-	"pfc",		dolcp_pfc,	0,	0,	NULLCHAR,
-	"default",	dolcp_default,	0,	0,	NULLCHAR,
-	NULLCHAR,
+	{ "accm",	dolcp_accm,	0,	0,	NULLCHAR },
+	{ "acfc",	dolcp_acfc,	0,	0,	NULLCHAR },
+	{ "authenticate",dolcp_auth,	0,	0,	NULLCHAR },
+	{ "magic",	dolcp_magic,	0,	0,	NULLCHAR },
+	{ "mru",	dolcp_mru,	0,	0,	NULLCHAR },
+	{ "pfc",	dolcp_pfc,	0,	0,	NULLCHAR },
+	{ "default",	dolcp_default,	0,	0,	NULLCHAR },
+	{ NULLCHAR }
 };
 
 

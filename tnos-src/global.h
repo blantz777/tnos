@@ -5,6 +5,10 @@
 #define PROTOTYPES 1
 #endif
 
+#ifndef UNIX
+#define tcmdprintf printf
+#endif
+
 #ifdef __cplusplus
 #define private j_private
 #define public j_public
@@ -283,7 +287,6 @@ int tcmdprintf __ARGS((const char *, ...))
 #endif
     ;
 #ifdef fileno
-int traceprintf __ARGS((FILE *,const char *,...))
 #ifdef __GNUC__
     __attribute__ ((format (printf, 2, 3)))
 #endif
@@ -305,6 +308,8 @@ int32 clock __ARGS((void));
 int dirps __ARGS((void));
 #ifdef UNIX
 #define getopt j_getopt
+#define	optind j_optind
+#define opterr j_opterr
 /* not sure how NOS will work with the GNU one... */
 #endif
 int getopt __ARGS((int argc,char *argv[],const char *opts));

@@ -26,12 +26,12 @@ struct session *sp;
 
 	/* Allocate a session descriptor */
 	if((sp = newsession(argv[1],FINGER,0)) == NULLSESSION){
-		tprintf(TooManySessions);
+		tputs(TooManySessions);
 		keywait(NULLCHAR,1);
 		return 1;
 	}
 	if(Callserver == NULLCHAR)	{
-		tprintf("Callbook Services Not Configured.\n");
+		tputs("Callbook Services Not Configured.\n");
 		keywait(NULLCHAR,1);
 		freesession(sp);
 		return 1;
@@ -55,7 +55,7 @@ struct session *sp;
 		}
 		tprintf("trying %s",psocket((struct sockaddr *)&sock));
 		if((sp->s = s = socket(AF_INET,SOCK_STREAM,0)) == -1){
-			tprintf("Can't create socket\n");
+			tputs("Can't create socket\n");
 			break;
 		}
 		sockmode(s,SOCK_ASCII);
@@ -66,7 +66,7 @@ struct session *sp;
 			sp->s = -1;
 			continue;
 		}
-		tprintf("\n");
+		tputc('\n');
 		usprintf(s,"%s\n",argv[i]);
 		usflush(Curproc->output);
 		while(recv_mbuf(s,&bp,0,NULLCHAR,(int *)0) > 0){

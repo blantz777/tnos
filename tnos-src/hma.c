@@ -69,7 +69,7 @@ hmastat ()
 {
 	tprintf ("High Memory Area is %sowned by TNOS", weOwnHMA ? "" : "NOT ");
 	if (weOwnHMA)
-		tprintf (" - Extra 64K in use");
+		tputs (" - Extra 64K in use");
 	tputc ('\n');
 }
 #endif

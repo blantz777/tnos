@@ -72,67 +72,72 @@ static int sesm_initted;
 
 static struct cmds SMcmds[] =
 {
-    "create",	dosmcreate,	0,	0,	NULLCHAR,
-    "default",	dosmdefault,	0,	0,	NULLCHAR,
-    "options",	dosmoptions,	0,	0,	NULLCHAR,
-    "reparent",	dosmreparent,	0,	0,	NULLCHAR,
-    "status",	dosmstatus,	0,	0,	NULLCHAR,
-    NULLCHAR,	NULLFP((int,char**,void*)),	0,	0,	NULLCHAR,
+    { "create",		dosmcreate,		0,	0,	NULLCHAR },
+    { "default",	dosmdefault,		0,	0,	NULLCHAR },
+    { "options",	dosmoptions,		0,	0,	NULLCHAR },
+    { "reparent",	dosmreparent,		0,	0,	NULLCHAR },
+    { "status",		dosmstatus,		0,	0,	NULLCHAR },
+    { NULLCHAR, NULLFP((int,char**,void*)),	0,	0,	NULLCHAR }
 };
 
 static struct cmds SMsessions[] =
 {
 #ifdef MAILBOX
-    "bbs",	dobbs,		1024,	0,	NULLCHAR,
+	{ "bbs",	dobbs,		1024,	0,	NULLCHAR },
 #endif
 #ifdef AX25
 #ifdef ALLSESSIONS
-    "connect",	doconnect,	1024,	3,
-	"connect <interface> <callsign>",
+	{ "connect",	doconnect,	1024,	3,
+	  "connect <interface> <callsign>" },
 #endif
 #endif
 #ifdef ALLCMD
-    "dir",	dodir,		0,	0,	NULLCHAR,
+	{ "dir",	dodir,		0,	0,	NULLCHAR },
 #endif
 #ifdef DIALER
-    "dialer",	dodialer,	512,	2,
-	"dialer <iface> [<file> [<seconds> [<pings> [<hostid>]]]]",
+	{ "dialer",	dodialer,	512,	2,
+	  "dialer <iface> [<file> [<seconds> [<pings> [<hostid>]]]]" },
 #endif
 #ifdef ALLCMD
-    "finger",	dofinger,	1024,	2,	"finger name[@host]",
+	{ "finger",	dofinger,	1024,	2,	"finger name[@host]" },
 #endif
 #ifdef ALLSESSIONS
-    "ftp",	doftp,		2048,	2,	"ftp <address>",
+	{ "ftp",	doftp,		2048,	2,	"ftp <address>" },
 #endif
 #ifdef HOPCHECK
     /* hopcheck - need to restrict to hopcheck itself */
 #endif
 #ifdef ALLCMD
-    "more",	domore,		0,	2,	"more <file> [searchstring]",
+	{ "more",	domore,		0,	2,
+	  "more <file> [searchstring]" },
 #endif
 #ifdef NETROM
-    /* netrom connect */
+	/* netrom connect */
 #endif
-    "ping",	doping,		512,	4,
-	"ping <hostid> <length> <interval> [incflag]",
+	{ "ping",	doping,		512,	4,
+	  "ping <hostid> <length> <interval> [incflag]" },
 #ifdef RLOGINCLI
-    "rlogin",	dorlogin,	2048,	2,	"rlogin <address>",
+	{ "rlogin",	dorlogin,	2048,	2,
+	  "rlogin <address>" },
 #endif
 #ifdef AX25
 #ifdef ALLSESSIONS
 #ifdef ALLSERV
-    "split",	doconnect,	1024,	3,
-	"split <interface> <callsign>",
+	{ "split",	doconnect,	1024,	3,
+	  "split <interface> <callsign>" },
 #endif
 #endif
 #endif
 #ifdef ALLSESSIONS
-    "telnet",	dotelnet,	1024,	2,	"telnet <address> [port]",
+	{ "telnet",	dotelnet,	1024,	2,
+	  "telnet <address> [port]" },
 #endif
 #ifdef ALLSERV
-    "ttylink",	dotelnet,	1024,	2,	"ttylink <address> [port]",
+	{ "ttylink",	dotelnet,	1024,	2,
+	  "ttylink <address> [port]" },
 #endif
-    NULLCHAR,	NULLFP((int,char**,void*)),	0,	0,	NULLCHAR,
+	{ NULLCHAR,	NULLFP((int,char**,void*)),	0,	0,
+	  NULLCHAR },
 };
 
 extern int STATLINE;
@@ -898,7 +903,7 @@ rflush(void)
 	}
 	while (socklen(sp->output, 0) > 0)
 	{
-	    if ((c = rrecvchar(sp->output)) == -1)
+	    if ((c = rrecvchar(sp->output)) == EOF)
 		continue;
 	    if (!sp->split || c != 0x0a)
 		sputch(sp, c);

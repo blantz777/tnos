@@ -49,6 +49,8 @@ struct mbuf **bpp;
 	arp->protocol = pull16(bpp);
 	arp->hwalen = PULLCHAR(bpp);
 	arp->pralen = PULLCHAR(bpp);
+	if (uchar(arp->hwalen) > MAXHWALEN || uchar(arp->pralen) != IPALEN)
+		return -1;   /* n5knx: bad packet */
 	arp->opcode = pull16(bpp);
 	pullup(bpp,arp->shwaddr,(int16)uchar(arp->hwalen));
 	arp->sprotaddr = pull32(bpp);

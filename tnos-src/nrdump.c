@@ -27,18 +27,18 @@ int check;
 		(void)PULLCHAR(bpp);		/* Signature */
 		pullup(bpp,tmp,ALEN);
 		tmp[ALEN] = '\0';
-		fprintf(fp,"NET/ROM Routing: %s\n",tmp);
+		traceprintf(fp,"NET/ROM Routing: %s\n",tmp);
 		for(i = 0;i < NRDESTPERPACK;i++) {
 			if (pullup(bpp,src,AXALEN) < AXALEN)
 				break;
-			fprintf(fp,"        %12s",pax25(tmp,src));
+			traceprintf(fp,"        %12s",pax25(tmp,src));
 			pullup(bpp,tmp,ALEN);
 			tmp[ALEN] = '\0';
-			fprintf(fp,"%8s",tmp);
+			traceprintf(fp,"%8s",tmp);
 			pullup(bpp,src,AXALEN);
-			fprintf(fp,"    %12s",pax25(tmp,src));
+			traceprintf(fp,"    %12s",pax25(tmp,src));
 			tmp[0] = PULLCHAR(bpp);
-			fprintf(fp,"    %3u\n",uchar(tmp[0]));
+			traceprintf(fp,"    %3u\n",uchar(tmp[0]));
 		}
 		return;
 	}
@@ -47,18 +47,18 @@ int check;
 		(void)PULLCHAR(bpp);		/* Signature */
 		pullup(bpp,tmp,ALEN);
 		tmp[ALEN] = '\0';
-        fprintf(fp,"NET/ROM Poll: %s\n",tmp);
+        traceprintf(fp,"NET/ROM Poll: %s\n",tmp);
         return;
     }
     /* Decode network layer */
 	pullup(bpp,src,AXALEN);
-	fprintf(fp,"NET/ROM: %s",pax25(tmp,src));
+	traceprintf(fp,"NET/ROM: %s",pax25(tmp,src));
 
 	pullup(bpp,dest,AXALEN);
-	fprintf(fp,"->%s",pax25(tmp,dest));
+	traceprintf(fp,"->%s",pax25(tmp,dest));
 
 	i = PULLCHAR(bpp);
-	fprintf(fp," ttl %d\n",i);
+	traceprintf(fp," ttl %d\n",i);
 
 	/* Read first five bytes of "transport" header */
 	pullup(bpp,thdr,NR4MINHDR);
@@ -69,56 +69,56 @@ int check;
 			return;
 		}
  		else
- 			fprintf(fp,"         protocol family %x, proto %x",
+ 			traceprintf(fp,"         protocol family %x, proto %x",
 			 uchar(thdr[0]), uchar(thdr[1])) ;
  		break ;
 	case NR4OPCONRQ:	/* Connect request */
-		fprintf(fp,"         conn rqst: ckt %d/%d",uchar(thdr[0]),uchar(thdr[1]));
+		traceprintf(fp,"         conn rqst: ckt %d/%d",uchar(thdr[0]),uchar(thdr[1]));
 		i = PULLCHAR(bpp);
-		fprintf(fp," wnd %d",i);
+		traceprintf(fp," wnd %d",i);
 		pullup(bpp,src,AXALEN);
-		fprintf(fp," %s",pax25(tmp,src));
+		traceprintf(fp," %s",pax25(tmp,src));
 		pullup(bpp,dest,AXALEN);
-		fprintf(fp,"@%s",pax25(tmp,dest));
+		traceprintf(fp,"@%s",pax25(tmp,dest));
 		break;
 	case NR4OPCONAK:	/* Connect acknowledgement */
-		fprintf(fp,"         conn ack: ur ckt %d/%d my ckt %d/%d",
+		traceprintf(fp,"         conn ack: ur ckt %d/%d my ckt %d/%d",
 		 uchar(thdr[0]), uchar(thdr[1]), uchar(thdr[2]),
 		 uchar(thdr[3]));
 		i = PULLCHAR(bpp);
-		fprintf(fp," wnd %d",i);
+		traceprintf(fp," wnd %d",i);
 		break;
 	case NR4OPDISRQ:	/* Disconnect request */
-		fprintf(fp,"         disc: ckt %d/%d",
+		traceprintf(fp,"         disc: ckt %d/%d",
 		 uchar(thdr[0]),uchar(thdr[1]));
 		break;
 	case NR4OPDISAK:	/* Disconnect acknowledgement */
-		fprintf(fp,"         disc ack: ckt %d/%d",
+		traceprintf(fp,"         disc ack: ckt %d/%d",
 		 uchar(thdr[0]),uchar(thdr[1]));
 		break;
 	case NR4OPINFO:	/* Information (data) */
-		fprintf(fp,"         info: ckt %d/%d",
+		traceprintf(fp,"         info: ckt %d/%d",
 		 uchar(thdr[0]),uchar(thdr[1]));
-		fprintf(fp," txseq %d rxseq %d",
+		traceprintf(fp," txseq %d rxseq %d",
 		 uchar(thdr[2]), uchar(thdr[3]));
 		break;
 	case NR4OPACK:	/* Information acknowledgement */
-		fprintf(fp,"         info ack: ckt %d/%d",
+		traceprintf(fp,"         info ack: ckt %d/%d",
 		 uchar(thdr[0]),uchar(thdr[1]));
-		fprintf(fp," txseq %d rxseq %d",
+		traceprintf(fp," txseq %d rxseq %d",
 		 uchar(thdr[2]), uchar(thdr[3]));
 		break;
 	default:
- 		fprintf(fp,"         unknown transport type %d",
+ 		traceprintf(fp,"         unknown transport type %d",
 		 thdr[4] & 0x0f) ;
 		break;
 	}
 	if(thdr[4] & NR4CHOKE)
-		fprintf(fp," CHOKE");
+		traceprintf(fp," CHOKE");
 	if(thdr[4] & NR4NAK)
-		fprintf(fp," NAK");
+		traceprintf(fp," NAK");
 	if(thdr[4] & NR4MORE)
-		fprintf(fp," MORE");
-	fprintf(fp, "\n");
+		traceprintf(fp," MORE");
+	traceprintf(fp, "\n");
 }
 

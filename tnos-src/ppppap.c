@@ -81,10 +81,10 @@ static struct fsm_constant_s pap_constants = {
 
 /* "ppp <iface> pap" subcommands */
 static struct cmds Papcmds[] = {
-	"timeout",	doppp_timeout,	0,	0,	NULLCHAR,
-	"try",		doppp_try,	0,	0,	NULLCHAR,
-	"user",		dopap_user,	0,	0,	NULLCHAR,
-	NULLCHAR,
+	{ "timeout",	doppp_timeout,	0,	0,	NULLCHAR },
+	{ "try",	doppp_try,	0,	0,	NULLCHAR },
+	{ "user",	dopap_user,	0,	0,	NULLCHAR },
+	{ NULLCHAR }
 };
 
 

@@ -13,13 +13,24 @@
 #include "proc.h"
 #endif
 
+#ifdef __GNUC__
+struct iface;			/* forward declaration for gcc */
+#endif
+
+#ifndef _TCP_H
+#include "tcp.h"
+#endif
+   
+#ifdef AX25
+#ifndef _AX25_H
+#include "ax25.h"
+#endif
+#endif
+
 /* Interface encapsulation mode table entry. An array of these structures
  * are initialized in config.c with all of the information necessary
  * to attach a device.
  */
-#ifdef __GNUC__
-struct iface;			/* forward declaration for gcc */
-#endif
 
 #ifdef UNIX
 #ifndef send
@@ -55,7 +66,6 @@ struct iface {
 	int32 broadcast;	/* Broadcast address */
 	int32 netmask;		/* Network mask */
 	int16 mtu;		/* Maximum transmission unit size */
-    int16 paclen;   /* AX.25 paclen, if applicable */
 
 	int32 flags;		/* Configuration flags */
 #define DATAGRAM_MODE   0   /* Send datagrams in raw link frames */
@@ -76,7 +86,9 @@ struct iface {
 #define USERS_ONLY     16384 /* Users only on this port */
 #define SYSOP_ONLY     32768 /* Sysops only on this port */
 
-    int quality;            /* Netrom interface quality */
+#ifdef NETROM
+	int quality;            /* Netrom interface quality */
+#endif
 
 	int16 trace;		/* Trace flags */
 #define	IF_TRACE_OUT	0x01	/* Output packets */
@@ -87,8 +99,12 @@ struct iface {
 #define	IF_TRACE_RAW	0x2000	/* Raw dump, if supported */
 	char *trfile;		/* Trace file name, if any */
 	FILE *trfp;		/* Stream to trace to */
+	int trsock;		/* Socket to trace to */
 
 	struct iface *forw;	/* Forwarding interface for output, if rx only */
+#ifdef RXECHO  
+	struct iface *rxecho;	/* Echo received packets here - WG7J */ 
+#endif
 
 	struct proc *rxproc;	/* Receiver process, if any */
 	struct proc *txproc;	/* Transmitter process, if any */
@@ -107,6 +123,10 @@ struct iface {
 	char *rmtaddr;		/* AXIP remote address, if any */
 
 	/* Encapsulation dependant */
+#ifdef AX25
+	struct ifax25 *ax25;    /* Pointer to ax.25 protocol structure */
+#endif
+	struct iftcp *tcp;      /* Tcp protocol variables */
 	void *edv;		/* Pointer to protocol extension block, if any */
 	int type;		/* Link header type for phdr */
 	int xdev;		/* Associated Slip or Nrs channel, if any */
@@ -143,6 +163,13 @@ struct phdr {
 	struct iface *iface;
 	unsigned short type;	/* Use pktdrvr "class" values */
 };
+
+/* Header put on front of each packet sent to an interface */
+struct qhdr {
+	char tos;
+	int32 gateway;
+};
+   
 extern char Noipaddr[];
 extern struct mbuf *Hopper;
 

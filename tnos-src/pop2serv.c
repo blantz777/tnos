@@ -155,7 +155,7 @@ void *p;
         log(s,"open POP2");
 
         if((scb = create_scb()) == NULLSCB) {
-                tprintf(Nospace);
+                tputs(Nospace);
                 log(s,"close POP2 - no space");
                 close_s(s);
                 return;
@@ -178,7 +178,7 @@ loop:   if ((scb->count = recvline(s,scb->buf,TLINELEN)) == -1){
 
 #ifdef DEBUG
         if(Mailtrace >= 3) {
-                tprintf("POP2SERV(popserv): Processing line <%s>\n",scb->buf);
+                tcmdprintf("POP2SERV(popserv): Processing line <%s>\n",scb->buf);
                 /* getch(); */
         }
 #endif /* DEBUG */
@@ -287,14 +287,14 @@ struct pop_scb *scb;
         case AUTH:
 #ifdef DEBUG
                 if(Mailtrace >= 3)
-                        tprintf("POP2SERV(pop_sm): Entering case AUTH\n");
+                        tcmdprintf("POP2SERV(pop_sm): Entering case AUTH\n");
 #endif /* DEBUG */
                 if (strncmp(scb->buf,login_cmd,strlen(login_cmd)) == 0){
                         sscanf(scb->buf,"HELO %31s %29s",scb->username,password);
 #ifdef DEBUG
                         if(Mailtrace >= 3) {
-                                tprintf("POP2SERV(pop_sm): Processing USER %s PASS %s\n",scb->username,password);
-                                tprintf("POP2SERV(pop_sm): Calling poplogin() for %s:%s:\n",scb->username,password);
+                                tcmdprintf("POP2SERV(pop_sm): Processing USER %s PASS %s\n",scb->username,password);
+                                tcmdprintf("POP2SERV(pop_sm): Calling poplogin() for %s:%s:\n",scb->username,password);
                         }
 #endif /* DEBUG */
 
@@ -314,7 +314,7 @@ struct pop_scb *scb;
                         state_error(scb,"(AUTH) Expected HELO or QUIT command");
 #ifdef DEBUG
                 if(Mailtrace >= 3)
-                        tprintf("POP2SERV(pop_sm): Leaving case AUTH\n");
+                        tcmdprintf("POP2SERV(pop_sm): Leaving case AUTH\n");
 #endif /* DEBUG */
                 break;
 
@@ -395,7 +395,7 @@ struct pop_scb *scb;
 
 #ifdef DEBUG
         if(Mailtrace >= 3)
-                tprintf("POP2SERV(pop_sm): Leaving state machine; state %u\n",scb->state);
+                tcmdprintf("POP2SERV(pop_sm): Leaving state machine; state %u\n",scb->state);
 #endif /* DEBUG */
 }
 
@@ -424,7 +424,7 @@ const char *msg;
 #endif
 {
         if(Mailtrace >= 2)
-                tprintf(error_rsp,msg);
+                tcmdprintf(error_rsp,msg);
         (void) usprintf(scb->socket,error_rsp,msg);
         scb->state = DONE;
 }
@@ -596,7 +596,7 @@ struct pop_scb  *scb;
         sprintf(folder_pathname,"%.45s/%.8s.txt",Mailspool,scb->username);
 #ifdef DEBUG
         if(Mailtrace >= 3) {
-                tprintf("POP2SERV(open_folder): will open %s\n",folder_pathname);
+                tcmdprintf("POP2SERV(open_folder): will open %s\n",folder_pathname);
         }
 #endif /* DEBUG */
         scb->folder_len       = 0;
@@ -612,7 +612,7 @@ struct pop_scb  *scb;
         if((folder_stat.st_size = fsize(folder_pathname)) == -1L) { /* N1BEE */
 #ifdef DEBUG
                 if(Mailtrace >= 3) {
-                        tprintf("POP2SERV(open_folder): folder not found (empty)\n");
+                        tcmdprintf("POP2SERV(open_folder): folder not found (empty)\n");
                 }
 #endif /* DEBUG */
                 (void) usprintf(scb->socket,no_mail_rsp);
@@ -665,7 +665,7 @@ struct pop_scb  *scb;
 
 #ifdef DEBUG
         if(Mailtrace >= 3)
-                tprintf("POP2SERV: open_folder() completed successfully.\n");
+                tcmdprintf("POP2SERV: open_folder() completed successfully.\n");
 #endif /* DEBUG */
 }
 
@@ -785,7 +785,7 @@ char *username;
 
 #ifdef DEBUG
         if(Mailtrace >= 3)
-                tprintf("POP2SERV(poplogin): Opening POP users file %s\n",Popusers);
+                tcmdprintf("POP2SERV(poplogin): Opening POP users file %s\n",Popusers);
 #endif /* DEBUG */
 
         if((fp = fopen(Popusers,"r")) == NULLFILE) {
@@ -796,7 +796,7 @@ char *username;
 
 #ifdef DEBUG
         if(Mailtrace >= 3)
-                tprintf("POP2SERV(poplogin): Login request from %s:%s:\n",username,pass);
+                tcmdprintf("POP2SERV(poplogin): Login request from %s:%s:\n",username,pass);
 #endif /* DEBUG */
 
         while(fgets(buf,sizeof(buf),fp),!feof(fp)) {
@@ -815,7 +815,7 @@ char *username;
         if(feof(fp)) {
 #ifdef DEBUG
                 if(Mailtrace >= 3)
-                        tprintf("POP2SERV(poplogin): username not found in POPUSERS\n");
+                        tcmdprintf("POP2SERV(poplogin): username not found in POPUSERS\n");
 #endif /* DEBUG */
                 /* User name not found in file */
 
@@ -827,7 +827,7 @@ char *username;
         if ((cp1 = strchr(cp,':')) == NULLCHAR) {
 #ifdef DEBUG
                 if(Mailtrace >= 3)
-                        tprintf("POP2SERV(poplogin): No second ':' in POPUSERS entry\n");
+                        tcmdprintf("POP2SERV(poplogin): No second ':' in POPUSERS entry\n");
 #endif /* DEBUG */
                 return(FALSE);
         }
@@ -836,7 +836,7 @@ char *username;
         if(strcmp(cp,pass) != 0) {
 #ifdef DEBUG
                 if(Mailtrace >= 3)
-                        tprintf("POP2SERV(poplogin): Wrong password (%s) from user %s, expecting %s\n",pass,username,cp);
+                        tcmdprintf("POP2SERV(poplogin): Wrong password (%s) from user %s, expecting %s\n",pass,username,cp);
 #endif /* DEBUG */
                 /* Password required, but wrong one given */
                 return(FALSE);
@@ -845,7 +845,7 @@ char *username;
         /* whew! finally made it!! */
 #ifdef DEBUG
         if(Mailtrace >= 3)
-                tprintf("POP2SERV(poplogin): %s authenticated\n",username);
+                tcmdprintf("POP2SERV(poplogin): %s authenticated\n",username);
 #endif /* DEBUG */
 
         return(TRUE);

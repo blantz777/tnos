@@ -189,8 +189,10 @@ register char *last;
 int retval = 0, putone = 0, temp, putall = 0;
 
 
+	if (!input || !last)
+		return (retval);
 	if (!strncmp (input, last, 2))
-		return (1);
+		return (retval);
 	if ((strlen(input) == 2) && (isxdigit (input[0])) && (isxdigit (input[1])))	{
 #ifdef DEMO
 		tflush ();

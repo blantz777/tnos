@@ -38,43 +38,43 @@ int unused;
 
 	/* Dump compressed TCP/IP header */
 	changes = pullchar(bpp);
-	fprintf(fp,"\tchanges: 0x%02x",uchar(changes));
+	traceprintf(fp,"\tchanges: 0x%02x",uchar(changes));
 	if (changes & NEW_C) {
 		pullup(bpp,tmpbuf,1);
-		fprintf(fp,"   connection: 0x%02x",uchar(tmpbuf[0]));
+		traceprintf(fp,"   connection: 0x%02x",uchar(tmpbuf[0]));
 	}
 	pullup(bpp,tmpbuf,2);
-	fprintf(fp,"   TCP checksum: 0x%04x",get16(tmpbuf));
+	traceprintf(fp,"   TCP checksum: 0x%04x",get16(tmpbuf));
 
 	if (changes & TCP_PUSH_BIT)
-		fprintf(fp,"   PUSH");
-	fprintf(fp,"\n");
+		traceprintf(fp,"   PUSH");
+	traceprintf(fp,"\n");
 
 	switch (changes & SPECIALS_MASK) {
 	case SPECIAL_I:
-		fprintf(fp,"\tdelta ACK and delta SEQ implied by length of data\n");
+		traceprintf(fp,"\tdelta ACK and delta SEQ implied by length of data\n");
 		break;
 
 	case SPECIAL_D:
-		fprintf(fp,"\tdelta SEQ implied by length of data\n");
+		traceprintf(fp,"\tdelta SEQ implied by length of data\n");
 		break;
 
 	default:
 		if (changes & NEW_U) {
-			fprintf(fp,"\tUrgent pointer: 0x%02x",decodeint(bpp));
+			traceprintf(fp,"\tUrgent pointer: 0x%02x",decodeint(bpp));
 		}
 		if (changes & NEW_W)
-			fprintf(fp,"\tdelta WINDOW: 0x%02x",decodeint(bpp));
+			traceprintf(fp,"\tdelta WINDOW: 0x%02x",decodeint(bpp));
 		if (changes & NEW_A)
-			fprintf(fp,"\tdelta ACK: 0x%02x",decodeint(bpp));
+			traceprintf(fp,"\tdelta ACK: 0x%02x",decodeint(bpp));
 		if (changes & NEW_S)
-			fprintf(fp,"\tdelta SEQ: 0x%02x",decodeint(bpp));
+			traceprintf(fp,"\tdelta SEQ: 0x%02x",decodeint(bpp));
 		break;
 	};
 	if (changes & NEW_I) {
-		fprintf(fp,"\tdelta ID: 0x%02x\n",decodeint(bpp));
+		traceprintf(fp,"\tdelta ID: 0x%02x\n",decodeint(bpp));
 	} else {
-		fprintf(fp,"\tincrement ID\n");
+		traceprintf(fp,"\tincrement ID\n");
 	}
 }
 
@@ -93,17 +93,17 @@ int unused;
 	bp = *bpp;
 	c = bp->data[0];
 	if (c & SL_TYPE_COMPRESSED_TCP) {
-		fprintf(fp,"serial line VJ Compressed TCP: len %3u\n",
+		traceprintf(fp,"serial line VJ Compressed TCP: len %3u\n",
 			len_p(*bpp));
 		vjcomp_dump(fp,bpp,0);
 	} else if ( c >= SL_TYPE_UNCOMPRESSED_TCP ) {
-		fprintf(fp,"serial line VJ Uncompressed TCP: len %3u\n",
+		traceprintf(fp,"serial line VJ Uncompressed TCP: len %3u\n",
 			len = len_p(bp));
 		/* Get our own copy so we can mess with the data */
 		if ( (tbp = copy_p(bp, len)) == NULLBUF )
 			return;
 
-		fprintf(fp,"\tconnection ID = %d\n",
+		traceprintf(fp,"\tconnection ID = %d\n",
 			uchar(tbp->data[9]));	/* FIX THIS! */
 		/* Restore the bytes used with Uncompressed TCP */
 		tbp->data[0] &= 0x4f;		/* FIX THIS! */
@@ -112,7 +112,7 @@ int unused;
 		ip_dump(fp,&tbp,1);
 		free_p(tbp);
 	} else {
-		fprintf(fp,"serial line IP: len: %3u\n",len_p(*bpp));
+		traceprintf(fp,"serial line IP: len: %3u\n",len_p(*bpp));
 		ip_dump(fp,bpp,1);
 	}
 }

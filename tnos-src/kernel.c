@@ -45,25 +45,25 @@ mainproc(name)
 const char *name;
 {
 	register struct proc *pp;
-#ifndef UNIX
-#ifndef AMIGA
+#if !defined(UNIX) && !defined(AMIGA)
 	register unsigned k;
-    register int16 *p;
-#endif
+	register int16 *p;
 #endif
 	/* Create process descriptor */
 	pp = (struct proc *)callocw(1,sizeof(struct proc));
 
 	/* Create name */
 	pp->name = strdup(name);
+
 #ifdef UNIX
 #ifdef linux
 	pp->stksize = 0xC0000000LU;
 	pp->stack = (void *) 0xC0000000LU;
 #else
-	pp->stksize = 0x80000000;
-	pp->stack = (void *) 0x80000000;
+	pp->stksize = 0x80000000LU;
+	pp->stack = (void *) 0x80000000LU;
 #endif
+
 #else
 #ifndef	AMIGA
 	pp->stksize = _stklen / sizeof(int16);

@@ -10,33 +10,33 @@
 #include "netuser.h"
 
 struct mib_entry DFAR Icmp_mib[] = {
-	"",                     0,
-	"icmpInMsgs",           0,
-	"icmpInErrors",         0,
-	"icmpInDestUnreachs",   0,
-	"icmpInTimeExcds",      0,
-	"icmpInParmProbs",      0,
-	"icmpInSrcQuenchs",     0,
-	"icmpInRedirects",      0,
-	"icmpInEchos",          0,
-	"icmpInEchoReps",       0,
-	"icmpInTimestamps",     0,
-	"icmpInTimestampReps",  0,
-	"icmpInAddrMasks",      0,
-	"icmpInAddrMaskReps",   0,
-	"icmpOutMsgs",          0,
-	"icmpOutErrors",        0,
-	"icmpOutDestUnreachs",  0,
-	"icmpOutTimeExcds",     0,
-	"icmpOutParmProbs",     0,
-	"icmpOutSrcQuenchs",    0,
-	"icmpOutRedirects",     0,
-	"icmpOutEchos",         0,
-	"icmpOutEchoReps",      0,
-	"icmpOutTimestamps",    0,
-	"icmpOutTimestampReps", 0,
-	"icmpOutAddrMasks",     0,
-	"icmpOutAddrMaskReps",  0,
+	{ "",                     { 0 } },
+	{ "icmpInMsgs",           { 0 } },
+	{ "icmpInErrors",         { 0 } },
+	{ "icmpInDestUnreachs",   { 0 } },
+	{ "icmpInTimeExcds",      { 0 } },
+	{ "icmpInParmProbs",      { 0 } },
+	{ "icmpInSrcQuenchs",     { 0 } },
+	{ "icmpInRedirects",      { 0 } },
+	{ "icmpInEchos",          { 0 } },
+	{ "icmpInEchoReps",       { 0 } },
+	{ "icmpInTimestamps",     { 0 } },
+	{ "icmpInTimestampReps",  { 0 } },
+	{ "icmpInAddrMasks",      { 0 } },
+	{ "icmpInAddrMaskReps",   { 0 } },
+	{ "icmpOutMsgs",          { 0 } },
+	{ "icmpOutErrors",        { 0 } },
+	{ "icmpOutDestUnreachs",  { 0 } },
+	{ "icmpOutTimeExcds",     { 0 } },
+	{ "icmpOutParmProbs",     { 0 } },
+	{ "icmpOutSrcQuenchs",    { 0 } },
+	{ "icmpOutRedirects",     { 0 } },
+	{ "icmpOutEchos",         { 0 } },
+	{ "icmpOutEchoReps",      { 0 } },
+	{ "icmpOutTimestamps",    { 0 } },
+	{ "icmpOutTimestampReps", { 0 } },
+	{ "icmpOutAddrMasks",     { 0 } },
+	{ "icmpOutAddrMaskReps",  { 0 } },
 };
 
 /* Process an incoming ICMP packet */
@@ -113,10 +113,10 @@ int rxbroadcast;
 		   
 		   if ((Icmp_trace==1) || (Icmp_trace==2 && ok_trace)){
 
-		     printf("ICMP from %s:",inet_ntoa(ip->source));
-		     printf(" dest %s %s ",inet_ntoa(oip.dest),
+		     tcmdprintf("ICMP from %s:",inet_ntoa(ip->source));
+		     tcmdprintf(" dest %s %s ",inet_ntoa(oip.dest),
 		      smsg(Icmptypes,ICMP_TYPES,(unsigned)uchar(type)));
-		     printf(" %s\n",temp);
+		     tcmdprintf(" %s\n",temp);
 		     
 		  }
 		}

@@ -727,9 +727,9 @@ void *v2;
 			rflush();
 		}
 		sp->morewait = 0;
-		if((c = rrecvchar(sp->output)) == -1){
+		if((c = rrecvchar(sp->output)) == EOF){
 			/* the alert() in swapscreen will cause this to
-			 * return -1 when current changes
+			 * return EOF when current changes
 			 */
 			pwait(NULL);	/* Prevent a nasty loop */
 			continue;

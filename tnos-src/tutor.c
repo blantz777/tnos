@@ -65,11 +65,11 @@ extern char Tcall[AXALEN], Icall[AXALEN], Ncall[AXALEN];
 
 extern int sockblock __ARGS((int s, int value));
 
-static void mycolorchange __ARGS((struct world *here,const char *input, char *last));
-static void mytprintf __ARGS((struct world *here,const unsigned char *str));
 char *skipwhite __ARGS((char *cp));
 char *skipnonwhite __ARGS((char *cp));
 #ifdef TUTOR
+static void mycolorchange __ARGS((struct world *here,const char *input, char *last));
+static void mytprintf __ARGS((struct world *here,const unsigned char *str));
 #ifndef STANDALONE
 static void mygets __ARGS((char *buf,int size,struct world *here));
 #else
@@ -97,6 +97,8 @@ void mbscripthook __ARGS((struct mbx *m,const char *hookfile));
 #endif /* TUTOR */
 
 
+#ifdef TUTOR
+
 static void
 mycolorchange (here, input, last)
 struct world *here;
@@ -121,6 +123,7 @@ const unsigned char *str;
 		if (colorprintf (&here->inescape, here->color, str))
 			here->last[0] = 0;
 }
+#endif
 
 
 char *
@@ -428,13 +431,13 @@ int ndigis, i, len;
 
 
 static struct cmds sconcmds[] = {
-	"tcp",		scriptconn,	0, 0, NULLCHAR,
-	"telnet",	scriptconn,	0, 0, NULLCHAR,
+	{ "tcp",	scriptconn,	0, 0, NULLCHAR },
+	{ "telnet",	scriptconn,	0, 0, NULLCHAR },
 #ifdef AX25
-	"ax25",		scriptconn,	0, 0, NULLCHAR,
-	"connect",	scriptconn,	0, 0, NULLCHAR,
+	{ "ax25",	scriptconn,	0, 0, NULLCHAR },
+	{ "connect",	scriptconn,	0, 0, NULLCHAR },
 #endif
-	NULLCHAR
+	{ NULLCHAR,	NULL,		0, 0, NULLCHAR }
 };
 
 
@@ -585,6 +588,8 @@ long pos;
 		if (skipping && c != 'l')
 			continue;
 		k = *cp - '0';
+		if (k > 9)
+			k = 0;
 		switch (c)	{
 			case 'i':	/* modify an index counter
 					   index array in k, already */
@@ -964,6 +969,14 @@ another:		case 'y':	/* on yes, goto label */
 					break;
 			case '=':	lastresponse = (here->socket[k] > 0) ? 'y' : 'n';
 					break;
+			case '^':	/* convert string variable to upper/lower case */
+					cp++;
+					cp = skipwhite (cp);
+					if (*cp == 'l')
+						strlwr (here->variables[k]);
+					else if (*cp == 'u')
+						strupr (here->variables[k]);
+					break;
 			default:	break;
 		}
 	}
@@ -1061,7 +1074,7 @@ int mode, color, ip;
 #endif
 {
 char selection[10], filename[80], *cp;
-int k, select, inited = 0;
+int k, sel, inited = 0;
 struct world here;
 #ifndef STANDALONE
 char tmp[AXBUF];
@@ -1108,27 +1121,27 @@ char tmp[AXBUF];
 			if (toupper (*selection) == 'E')	{
 				free (here.subdir);
 				here.subdir = NULLCHAR;
-				select = 0;
+				sel = 0;
 				break;
 			}
 			if (toupper (*selection) == 'C')	{
-				select = -1;
+				sel = -1;
 				here.color ^= 1;
 				break;
 			}
-			select = atoi (selection);
-			if (!select)
+			sel = atoi (selection);
+			if (!sel)
 				break;
-			if (select > here.maxselect)
+			if (sel > here.maxselect)
 				tprintf ("Invalid number... select 0 - %-d!\007\n", here.maxselect);
-		} while (select > here.maxselect);
-		if (select == -1)
+		} while (sel > here.maxselect);
+		if (sel == -1)
 			continue;
-		if (select)
-			sprintf (filename, "%s/%s%s.tut", (here.mode == 1) ? Info : (here.mode) ? News : Tutor, (here.subdir) ? here.subdir : "", here.Tutors[select - 1]);
+		if (sel)
+			sprintf (filename, "%s/%s%s.tut", (here.mode == 1) ? Info : (here.mode) ? News : Tutor, (here.subdir) ? here.subdir : "", here.Tutors[sel - 1]);
 		for (k = 0; k < here.maxselect; k++)
 			free (here.Tutors[k]);
-		if (!select)	{
+		if (!sel)	{
 			if (!here.subdir)	/* not in a sub-directory! */
 				break;
 			here.subdir[strlen(here.subdir) - 1] = 0; /* take off last "/" */

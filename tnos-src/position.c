@@ -58,12 +58,12 @@ void *p;
 
 
 static struct cmds Positioncmds[] = {
-	"current",	docurrent,	0,	0,	NULLCHAR,
-	"hostname",	doposhostname,	0,	0,	NULLCHAR,
-	"kick",		doPOSkick,	0,	0,	NULLCHAR,
-	"list",		dolist,		0,	0,	NULLCHAR,
-	"timer",	dotimer,	0,	0,	NULLCHAR,
-	NULLCHAR,
+	{ "current",	docurrent,	0,	0,	NULLCHAR },
+	{ "hostname",	doposhostname,	0,	0,	NULLCHAR },
+	{ "kick",	doPOSkick,	0,	0,	NULLCHAR },
+	{ "list",	dolist,		0,	0,	NULLCHAR },
+	{ "timer",	dotimer,	0,	0,	NULLCHAR },
+	{ NULLCHAR,	NULL,		0,	0,	NULLCHAR }
 };
 
 int
@@ -120,7 +120,7 @@ FILE *fp;
 
 	fp = fopen (GPSfile, "r");	/* no error checking yet */
 	if (fp)		{
-		tprintf ("Current GPS Data:\n\n");
+		tputs ("Current GPS Data:\n\n");
 /*		rewind (fp);		*/
 		while (!feof (fp))	{
 			fread (buf, 1, GPSMAXLEN, fp);

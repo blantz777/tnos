@@ -18,12 +18,12 @@
 #include <stdarg.h>
 #include <ctype.h>
 #include <setjmp.h>
+#include <fcntl.h>
 #ifdef MSDOS
 #include <dos.h>
 #include <dir.h>
 #endif
 #ifdef UNIX
-#include <sys/types.h>
 #include <errno.h>
 #endif
 #include <sys/stat.h>
@@ -59,10 +59,7 @@
 #include "ip.h"
 #endif
 
-int setintrc __ARGS((int16 *var,char *label,int argc, char *argv[],int minval,int16 maxval));
-extern int subcmd __ARGS((struct cmds tab[],int argc,char *argv[],void *p));
-FILE *open_file __ARGS((char *name,char *mode,int s,int t));
-FILE *temp_file __ARGS((int s,int t));     /*                            NMB */
+static int donnprofile(int argc, char **argv, void *p);
 
 /***************************************************************************/
 
@@ -83,7 +80,7 @@ static char NEol[] 	= ".\n";
 /*############################ NNTP COMMANDS #################################*/
 
 /* Command table */
-static char *commands[] = {
+static const char *commands[] = {
 	"quit",
 #define QUIT_CMD	0
 	"help",
@@ -117,50 +114,45 @@ static char *commands[] = {
 	NULLCHAR
 };
 
-static char artmsg[] 	= " Article retrieved - ";
+static const char DFAR artmsg[] 	= " Article retrieved - ";
 
-static char info[]	= "100 %s Info:\n";
-static char xinfo[]	= "100 No info available\n";
-static char debug[]	= "100 DEBUG %s\n";
+static const char DFAR info[]		= "100 %s Info:\n";
+static const char DFAR xinfo[]		= "100 No info available\n";
+static const char DFAR debug[]		= "100 DEBUG %s\n";
 
-static char nnversion[]	= "20%s %s NNTP version %s ready at %s\n";
-static char slave[]    	= "202 SLAVE %s\n";
-static char closing[]	= "203 Closing\n";
-static char listarticle[]= "211 %u %u %u%s\n";
-static char retrieve[] 	= "220 %u%s%shead and body follow\n";
-static char head[]	= "221 %u%s%sHead\n";
-static char body[]	= "222 %u%s%sBody\n";
-static char statistics[]= "223 %u%s%sStatistics\n";
-static char sepcmd[]	= "223 %u%s%srequest text separately\n";
-static char newnews_t[]	= "230 New news by message id follows\n";
-static char transok[]	= "235 Thanks\n";
+static const char DFAR nnversion[]	= "20%s %s NNTP version %s ready at %s\n";
+static const char DFAR slave[]    	= "202 SLAVE %s\n";
+static const char DFAR closing[]	= "203 Closing\n";
+static const char DFAR listarticle[]	= "211 %u %u %u%s\n";
+static const char DFAR retrieve[] 	= "220 %u%s%shead and body follow\n";
+static const char DFAR head[]		= "221 %u%s%sHead\n";
+static const char DFAR body[]		= "222 %u%s%sBody\n";
+static const char DFAR statistics[]	= "223 %u%s%sStatistics\n";
+static const char DFAR sepcmd[]		= "223 %u%s%srequest text separately\n";
+static const char DFAR newnews_t[]	= "230 New news by message id follows\n";
+static const char DFAR transok[]	= "235 Thanks\n";
 
-static char sendart[]	= "335 Send article, end with .\n";
+static const char DFAR sendart[]	= "335 Send article, end with .\n";
 
-static char nogroup[]	= "411 No such newsgroup\n";
-static char noselect[]	= "412 No newsgroup selected\n";
-static char nonext[]	= "421 No next article\n";
-static char noprev[]	= "422 No previous article\n";
-static char noart[]	= "430 No such article\n";
-static char notwanted[]	= "435 Article not wanted - do not send it\n";
-static char transnotok[]= "437 Article rejected - header garbled - do not try again\n";
+static const char DFAR nogroup[]	= "411 No such newsgroup\n";
+static const char DFAR noselect[]	= "412 No newsgroup selected\n";
+static const char DFAR nonext[]		= "421 No next article\n";
+static const char DFAR noprev[]		= "422 No previous article\n";
+static const char DFAR noart[]		= "430 No such article\n";
+static const char DFAR notwanted[]	= "435 Article not wanted - do not send it\n";
+static const char DFAR transnotok[]	= "437 Article rejected - header garbled - do not try again\n";
 
-static char badsyntax[]	= "501 Syntax error\n";
-static char error[]	= "503 Command not performed\n";
-static char nospace[]	= "503 Not enough disk space left\n";
-static char lowmem[]	= "503 System overloaded\n";
-static char fatal[]	= "503 Fatal error FILE %s\n";
+static const char DFAR badsyntax[]	= "501 Syntax error\n";
+static const char DFAR error[]		= "503 Command not performed\n";
+static const char DFAR nospace[]	= "503 Not enough disk space left\n";
+static const char DFAR lowmem[]		= "503 System overloaded\n";
+static const char DFAR fatal[]		= "503 Fatal error FILE %s\n";
 
-static char quitcmd[]	= "QUIT\n";
-static char help[]	= "NNTP Server 1992,\n\n100 ARTICLE  BODY  GROUP   HEAD  HELP IHAVE\n100 LAST     LIST  NEWNEWS NEXT  QUIT STAT\n";
+static const char DFAR quitcmd[]	= "QUIT\n";
+static const char DFAR help[]		= "NNTP Server 1992,\n\n100 ARTICLE  BODY  GROUP   HEAD  HELP IHAVE\n100 LAST     LIST  NEWNEWS NEXT  QUIT STAT\n";
 
-#ifdef MSDOS
 static void near
-#else
-static void
-#endif
-rip2(s)
-register char *s;
+rip2(register char *s)
 {
 	register char *cp;
 
@@ -172,32 +164,86 @@ register char *s;
 		*cp = '\0';
 }
 
+/* main file-opening routine
+ * options: s = socketnumber, if given an error msg is printed to the socket
+ * returncode: NULLFILE if error; filepointer success
+ */
+static FILE *
+#ifdef MSDOS
+open_file(char *name, const char *mode, int s, int t)
+#else
+open_file(const char *name, const char *mode, int s, int t)
+#endif
+{
+	FILE *f;
+
+#ifdef	MSDOS
+	register char *cp;
+#endif
+
+	if(name == NULLCHAR || mode == NULLCHAR)
+		return NULLFILE;
+#ifdef MSDOS
+	while((cp = strchr(name,'\\')) != NULLCHAR)
+		*cp = '/';
+#endif
+	if((f = fopen(name,mode)) == NULLFILE) {
+		if(s)
+			usprintf(s,fatal,"",name);
+		if(t)
+			tprintf("Can't open %s: %s\n",name,sys_errlist[errno]);
+	}
+	return f;
+}
+
+/* main tempfile-opening routine
+ * returncode: NULLFILE if error; filepointer success
+ */
+static FILE *
+temp_file(int s, int t)
+{
+	FILE *f;
+
+	if((f = tmpfile()) == NULLFILE) {
+		if(s)
+			usprintf(s,fatal,"TMP","");
+		if(t) {
+			tprintf("Can't open TMP: %s\n",sys_errlist[errno]);
+		}
+	}
+	return f;
+}
+
 /* main directory-creating routine
- * handles special chars in pathname - especially for MSDOS
+ * handles special chars in pathname - especially for MSDOS, but then
+ * the path must be a writable string (not const).
  * returncode: -1 error; 0 success
  */
-#ifdef MSDOS
 static int near
+#ifdef MSDOS
+make_dir(char *path, int s)
 #else
-static int
+make_dir(const char *path, int s)
 #endif
-make_dir(path,s)
-char *path;
-int s;
 {
-	register char *cp;
+#ifdef	MSDOS
+	char *cp;
+#endif
 
 	if(path == NULLCHAR)
 		return -1;
+
 #ifdef MSDOS
 	while((cp = strchr(path,'\\')) != NULLCHAR)
 		*cp = '/';
 #endif
+
 #ifndef TNOS_68K
 	if (access(path,0)) {
 #else
 	if (access(path,0x80)) {
 #endif
+
 #ifdef UNIX
 		if (mkdir(path, 0777)) {
 #else
@@ -215,11 +261,9 @@ int s;
 /* main message-opening routine
  * returncode: NULLFILE if error; filepointer success */
 static FILE *
-open_message(mp,f)
-struct nntpsv *mp;
-FILE *f;
+open_message(struct nntpsv *mp, FILE *f)
 {
-	char line[LineLen];
+	char line[LINELEN];
 
 	/* mp already checked */
 
@@ -236,15 +280,13 @@ FILE *f;
 /* file-receiving routine
  * returncode: -1 if error or 'recvline' faults; 0 success; 1 if blank line */
 static int
-recv_file(fp,s)
-FILE *fp;
-int s;
+recv_file(FILE *fp, int s)
 {
-	char line[LineLen];
+	char line[LINELEN];
 	int check = 0;
 
 	for (;;) {
-		if (recvline(s,line,LineLen) == -1)
+		if (recvline(s,line,LINELEN) == -1)
 			return -1;
 		rip2(line);
 		if (strcmp(line,".") == 0) {
@@ -262,10 +304,9 @@ int s;
 /* checks incoming article-id against existing articles
  * returncode: -1 if error; 1 if article exists; 0 no article found */
 static int
-check_article(id)
-char *id;
+check_article(char * id)
 {
-	char *p, line[LineLen];
+	char *p, line[LINELEN];
 	FILE *f;
 
 	if(id == NULLCHAR || (p = strchr(id,'<')) == NULLCHAR
@@ -273,7 +314,7 @@ char *id;
 		return -1;
 
 	for(;;) {
-		if (fgets(line,LineLen,f) == NULL) {
+		if (fgets(line,LINELEN,f) == NULL) {
 			fclose(f);
 			return 0;
 		}
@@ -287,10 +328,9 @@ char *id;
 /* checks for not valid chars in a line
  * returncode: 0 if valid; 1 if invalid */
 static int
-check_blank(bp)
-char *bp;
+check_blank(char *bp)
 {
-	if (strpbrk(bp,"!@#$%^&*()_+=<>,./?~`[]{}\|0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ") == NULL)
+	if (strpbrk(bp,"!@#$%^&*()_+=<>,./?~`[]{}\\|0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ") == NULL)
 		return 1;
 	return 0;
 }
@@ -298,8 +338,7 @@ char *bp;
 /* main file-checking routine
  * returncode: -1 if error; 0 success */
 static int
-check_file(path)
-char *path;
+check_file(const char *path)
 {
 	if(path == NULLCHAR)
 		return -1;
@@ -311,8 +350,7 @@ char *path;
 /* checks if two spaces exists in given string
  * returncode: -1 if error; 1 success */
 static int
-check_one(str)
-register char *str;
+check_one(register char *str)
 {
 	register char *cp;
 
@@ -329,11 +367,11 @@ register char *str;
 /* checks the file-system used for NNTP
  * returncode: -1 if error; 0 success - and "Filecheck" is set to 1 */
 static int
-check_system()
+check_system(void)
 {
 	FILE *f;
-	char line[LineLen];
-	int error = 0;
+	char line[LINELEN];
+	int err = 0;
 
 	if (Post == NULLPOST)
 		donnprofile(10,NULL,NULL);
@@ -341,13 +379,13 @@ check_system()
 	if(Filecheck)
 		return 0;
 
-	error  = make_dir(Forward,0);
-	error |= check_file(Pointer);
-	error |= check_file(History);
-	error |= check_file(Active);
-	error |= check_file(Poll);
+	err  = make_dir(Forward,0);
+	err |= check_file(Pointer);
+	err |= check_file(History);
+	err |= check_file(Active);
+	err |= check_file(Poll);
 
-	if(error)
+	if(err)
 		goto quit;
 
 	sprintf(line,"%s/fwd.seq",Newsdir);
@@ -378,12 +416,11 @@ quit:
 /* handles the response code of an incoming msg
  * returncode: -1 error; 0 no code; value of response code on success */
 static int
-getreply(cb)
-struct nntpsv *cb;
+getreply(struct nntpsv *cb)
 {
 	int response;
 
-	while(recvline(cb->s,cb->buf,LineLen) != -1) {
+	while(recvline(cb->s,cb->buf,LINELEN) != -1) {
 		/* skip informative messages and blank lines */
 		if(cb->buf[0] == '\0' || cb->buf[0] == '1')
 			continue;
@@ -395,12 +432,10 @@ struct nntpsv *cb;
 
 /* returncode: -1 error; 1 success; 0 no entry */
 static int
-get_path(group,mp)
-char *group;
-struct nntpsv *mp;
+get_path(char *group, struct nntpsv *mp)
 {
 	FILE *f;
-	char line[LineLen], *cp;
+	char line[LINELEN], *cp;
 
 	if(group == NULLCHAR || mp == NULLNNTPSV
 	  || (f = open_file(Pointer,READ_TEXT,mp->s,0)) == NULLFILE)
@@ -409,7 +444,7 @@ struct nntpsv *mp;
 	group++;
 
 	for (;;) {
-		if (fgets(line,LineLen,f) == NULL)
+		if (fgets(line,LINELEN,f) == NULL)
 			break;
 		if (strcspn(line," ") != strlen(group))
 			continue;
@@ -430,11 +465,10 @@ struct nntpsv *mp;
 /* checkes if path to given article exists
  * returncode: -1 error; 1 success; 0 no path */
 static int
-get_path2(art)
-struct article *art;
+get_path2(struct article *art)
 {
 	FILE *f;
-	char line[LineLen], *p;
+	char line[LINELEN], *p;
 
 	if(art->group == NULLCHAR
 	  || (f = open_file(Pointer,READ_TEXT,0,1)) == NULLFILE)
@@ -444,7 +478,7 @@ struct article *art;
 	art->path = NULLCHAR;
 
 	for (;;) {
-		if (fgets(line,LineLen,f) == NULL)
+		if (fgets(line,LINELEN,f) == NULL)
 			break;
 		if (strcspn(line," ") != strlen(p))
 			continue;
@@ -464,12 +498,10 @@ struct article *art;
 
 /* returncode: -1 if error; 1 success; 0 no pointer */
 static int
-get_pointer(group,mp)
-char *group;
-struct nntpsv *mp;
+get_pointer(char *group, struct nntpsv *mp)
 {
 	FILE *f;
-	char line[LineLen], *p;
+	char line[LINELEN], *p;
 
 	if(group == NULLCHAR || mp == NULLNNTPSV
 	  || (f = open_file(Active,READ_TEXT,mp->s,0)) == NULLFILE)
@@ -478,7 +510,7 @@ struct nntpsv *mp;
 	group++;
 
 	for (;;) {
-		if (fgets(line,LineLen,f) == NULL)
+		if (fgets(line,LINELEN,f) == NULL)
 			break;
 		if (strcspn(line," ") != strlen(group))
 			continue;
@@ -500,11 +532,10 @@ struct nntpsv *mp;
  * handling of "." and "\" in pathnames especially MSDOS */
 /* returncode: -1 error; 0 success */
 static int
-make_path(group)
-char *group;
+make_path(char *group)
 {
 	FILE *f;
-	char cp[LineLen], cp1[LineLen], *cp2;
+	char cp[LINELEN], cp1[LINELEN], *cp2;
 	int got_it;
 
 	if (group == NULLCHAR
@@ -536,11 +567,10 @@ char *group;
 }
 
 static int
-update_list(a)
-struct nntpsv *a;
+update_list(struct nntpsv *a)
 {
 	FILE *f, *t;
-	char *p, *p1, l2[LineLen];
+	char *p, *p1, l2[LINELEN];
 
 	if((f = open_file(Active,READ_TEXT,a->s,0)) == NULLFILE)
 		return -1;
@@ -552,7 +582,7 @@ struct nntpsv *a;
 	p1 = a->ap->group;
 	a->ap->number = 0;
 	for (;;) {
-		if (fgets(a->buf,LineLen,f) == NULL)
+		if (fgets(a->buf,LINELEN,f) == NULL)
 			break;
 		a->ap->tmpu = strcspn(a->buf," ");
 		strncpy(l2,a->buf,a->ap->tmpu);
@@ -573,7 +603,7 @@ struct nntpsv *a;
 		return -1;
 	}
 	for(;;) {
-		if (fgets(a->buf,LineLen,t) == NULL)
+		if (fgets(a->buf,LINELEN,t) == NULL)
 			break;
 		fputs(a->buf,f);
 	}
@@ -587,19 +617,16 @@ struct nntpsv *a;
 	return (a->ap->number);
 }
 
+/* Path: bug in col 1 of article body bug fixed by G4JEC 901019....*/
 /* returncode: -1 error; 0 success */
 static int
-dup_f(in,out,mp)
-FILE *in;
-FILE *out;
-struct nntpsv *mp;
-/* Path: bug in col 1 of article body bug fixed by G4JEC 901019....*/
+dup_f(FILE *in, FILE *out, struct nntpsv *mp)
 {
 	char *p;
 	int blank_line_flag = 1;
 
 	for(;;) {
-		if (fgets(mp->buf,LineLen,in) == NULL)
+		if (fgets(mp->buf,LINELEN,in) == NULL)
 			return 0;
 
 		if (blank_line_flag)
@@ -619,10 +646,7 @@ struct nntpsv *mp;
 
 /* returncode: < 1 if error; 1 success */
 static int
-dofwd(mp,f,history)
-struct nntpsv *mp;
-FILE *f;
-FILE *history;
+dofwd(struct nntpsv *mp, FILE *f, FILE *history)
 {
 	FILE *fwd;
 
@@ -633,7 +657,7 @@ FILE *history;
 	if ((fwd = open_file(mp->buf,"r+",mp->s,0)) == NULLFILE)
 		return -1;
 
-	fgets(mp->buf,LineLen,fwd);
+	fgets(mp->buf,LINELEN,fwd);
 	mp->hold_i = atoi(mp->buf) + 1;
 	fprintf(history," JUNK/%u",mp->hold_i);
 	rewind(fwd);
@@ -652,9 +676,7 @@ FILE *history;
 
 #ifdef CONTROL
 static int
-docontrol(f,mp)
-FILE *f;
-struct nntpsv *mp;
+docontrol(FILE *f, struct nntpsv *mp)
 {
 	struct head *h;
 
@@ -666,7 +688,7 @@ struct nntpsv *mp;
 	h->subject = h->from = h->reply_to = h->id = NULLCHAR;
 
 	for(;;) {
-		if ((fgets(mp->buf,LineLen,f)) == NULL)
+		if ((fgets(mp->buf,LINELEN,f)) == NULL)
 			break;
 		if (check_blank(mp->buf))
 			break;
@@ -697,11 +719,9 @@ struct nntpsv *mp;
 #endif
 
 static int
-xfer_article2(f,mp)
-FILE *f;
-struct nntpsv *mp;
+xfer_article2(FILE *f, struct nntpsv *mp)
 {
-	char line[LineLen], *p, *group = NULLCHAR, *p1, *from = NULLCHAR;
+	char line[LINELEN], *p, *group = NULLCHAR, *p1, *from = NULLCHAR;
 	FILE *fptr, *history;
 	struct tm *stm;
 	int x;
@@ -715,7 +735,7 @@ struct nntpsv *mp;
 		return -1;
 
 	for (;;) {
-		if (fgets(line,LineLen,f) == NULL)
+		if (fgets(line,LINELEN,f) == NULL)
 			break;
 		rip2(line);
         if (strnicmp(line,Hdrs[FROM],6) == 0) {
@@ -799,12 +819,9 @@ quit:
 }
 
 static void
-nntppoll(unused,cb1,p)
-int unused;
-void *cb1;
-void *p;
+nntppoll(int unused, void *cb1, void *p)
 {
-	char *cp, line[LineLen];
+	char *cp, line[LINELEN];
 	struct sockaddr_in fsocket;
 	struct nntpsv *cb;
 	struct tm *stm, *ltm;
@@ -855,7 +872,7 @@ void *p;
 	cb->newnews = NULLCHAR;
 	rewind(pf);
 
-	for(t = 0L; fgets(line,LineLen,pf) != NULLCHAR; t = ftell(pf)) {
+	for(t = 0L; fgets(line,LINELEN,pf) != NULLCHAR; t = ftell(pf)) {
 		if((cp = strchr(line,' ')) == NULLCHAR)
 			continue;	    /* something wrong with this line, skip it */
 		*cp = '\0';
@@ -876,11 +893,11 @@ void *p;
 	fsocket.sin_port = IPPORT_NNTP;
 
 	if((cb->s = socket(AF_INET,SOCK_STREAM,0)) == -1)
-		goto quit;
+		goto quit2;
 	sockmode(cb->s,SOCK_ASCII);
 
 	if(connect(cb->s,(char *)&fsocket,SOCKSIZE) == -1)
-		goto quit;
+		goto quit2;
 	log(cb->s,"Connect NNTP");
 
 	time(&currtime);
@@ -916,7 +933,7 @@ void *p;
 	rewind(f);
 
 	for(;;) {
-		if (fgets(cb->buf,LineLen,f) == NULL)
+		if (fgets(cb->buf,LINELEN,f) == NULL)
 			break;
 	    rip2(cb->buf);
 		if (strcmp(cb->buf,".") == 0)
@@ -925,7 +942,7 @@ void *p;
 			continue;
 	    usprintf(cb->s,"ARTICLE %s\n",cb->buf);
 		for (;;) {
-			if ((r = recvline(cb->s,cb->buf,LineLen)) == -1)
+			if ((r = recvline(cb->s,cb->buf,LINELEN)) == -1)
 				break;
 			rip2(cb->buf);
 			if(!isdigit(cb->buf[0])) {
@@ -942,7 +959,7 @@ void *p;
 			recv_file(f1,cb->s);
 			rewind(f1);
 			for ( ;; ) {
-				if (fgets(cb->buf,LineLen,f1) == NULL)
+				if (fgets(cb->buf,LINELEN,f1) == NULL)
 					break;
 				rip2(cb->buf);
                 if (strnicmp(cb->buf,Hdrs[MSGID],12) == 0) {
@@ -961,7 +978,7 @@ void *p;
 	fclose(f);
 	fclose(f1);
 	usprintf(cb->s,quitcmd);
-	recvline(cb->s,cb->buf,LineLen);
+	recvline(cb->s,cb->buf,LINELEN);
 quit:
 	if(errno == 0) {
 		/* Now write back the opening date and time */
@@ -976,6 +993,7 @@ quit:
 	}
 	fclose(pf);
 
+quit2:
 	close_s(cb->s);
 	free(cb->newnews);
 	free((char *)cb);
@@ -983,11 +1001,8 @@ quit:
 }
 
 static int
-ngmatcha(func,dflt,ngspec,matchlist)
-int	(*func)();
-int	dflt;
-struct g_list *ngspec;
-struct g_list *matchlist;
+ngmatcha(int (*func)(char *, char *),
+         int dflt, struct g_list *ngspec, struct g_list *matchlist)
 {
 	register int	match;
 	char   *cp;
@@ -1023,9 +1038,7 @@ struct g_list *matchlist;
 }
 
 static int
-restreql(w, s)
-register char *w;
-register char *s;
+restreql(register char *w, register char *s)
 {
 	while (*s && *w) {
 		switch (*w) {
@@ -1053,10 +1066,7 @@ register char *s;
 /* converts timestring to unix-compatible structure
  * returncode: 0 (!!) if error; > 0 success */
 static int32
-make_nntime(d,t,str)
-struct date *d;
-struct time *t;
-char *str;
+make_nntime(struct date *d, struct time *t, char *str)
 {
 	register char *cp;
 	char tmp[3];
@@ -1120,13 +1130,10 @@ quit :
 
 /* returncode: -1 if error; 0 if no new news; 1 new news available */
 static int
-newnews(string,mp,f)
-char *string;
-struct nntpsv *mp;
-FILE *f;
+newnews(char *string, struct nntpsv *mp, FILE *f)
 {
 	register int i,j;
-	char *cp, *cp1, line[LineLen], groups[LineLen];
+	char *cp, *cp1, line[LINELEN], groups[LINELEN];
 	struct g_list *ng, *hist, *ngp, *histp, *ptr;
 	FILE *f1;
 	int all = 1;
@@ -1136,6 +1143,7 @@ FILE *f;
 
 	cp = string;
 	i = 1;
+	ngp = histp = NULLG;
 
 	while (*(cp++) > 32)
 		i++;
@@ -1185,7 +1193,7 @@ FILE *f;
 		goto quit;
 
 	for (;;) {
-		if (fgets(line,LineLen,f1) == NULL)
+		if (fgets(line,LINELEN,f1) == NULL)
 			break;
 		rip2(line);
 
@@ -1272,9 +1280,7 @@ quit:
 /* handles incoming newnews-cmd
  * returncode: -1 if error; 0 no groups or bad syntax; 1 success */
 static int
-donewnews(string,mp)
-char *string;
-struct nntpsv *mp;
+donewnews(char *string, struct nntpsv *mp)
 {
 	FILE *f;
 	int ret;
@@ -1308,9 +1314,7 @@ struct nntpsv *mp;
 /* change current newsgroup
  * returncode: -1 if error; 0 success; 1 no newsgroup */
 static int
-dogroup(mp,buf)
-struct nntpsv *mp;
-char *buf;
+dogroup(struct nntpsv *mp, char *buf)
 {
 	char *p;
 	int er;
@@ -1341,8 +1345,7 @@ char *buf;
 /* checks if newsgroup is selected
  * returncode: -1 no group selected; 0 success */
 static int
-check_grp(mp)
-struct nntpsv *mp;
+check_grp(struct nntpsv *mp)
 {
 	if(mp == NULLNNTPSV || mp->path == NULLCHAR) {
 		usputs(mp->s,noselect);
@@ -1354,18 +1357,16 @@ struct nntpsv *mp;
 /* get id-number of message
  * returncode: -1 if error; 0 if no message; 1 success */
 static int
-get_id(bp,mp)
-char *bp;
-struct nntpsv *mp;
+get_id(char *bp, struct nntpsv *mp)
 {
 	FILE *f;
-	char tmp[LineLen];
+	char tmp[LINELEN];
 
 	if ((f = open_message(mp,NULLFILE)) == NULLFILE)
 		return 0;
 
 	for (;;) {
-		if (fgets(tmp,LineLen,f) == NULL)
+		if (fgets(tmp,LINELEN,f) == NULL)
 			break;
 		if (check_blank(tmp))
 			break;
@@ -1384,8 +1385,7 @@ struct nntpsv *mp;
 /* gets next news of newsgroup
  * returncode: -1 if error; 0 no news; 1 success */
 static int
-get_next(mp)
-struct nntpsv *mp;
+get_next(struct nntpsv *mp)
 {
 	FILE *f;
 
@@ -1410,8 +1410,7 @@ struct nntpsv *mp;
 /* gets last news of newsgroup
  * returncode: -1 if error; 0 no news; 1 success */
 static int
-get_last(mp)
-struct nntpsv *mp;
+get_last(struct nntpsv *mp)
 {
 	FILE *f;
 
@@ -1434,28 +1433,26 @@ struct nntpsv *mp;
 }
 
 static int
-art_ret(mp)
-struct nntpsv *mp;
+art_ret(struct nntpsv *mp)
 {
 	if(get_id(mp->buf,mp) == -1)
 		return -1;
 	return usprintf(mp->s,retrieve,mp->pointer,mp->buf,artmsg);
 }
 
+/* Sends article <message-id> to the client */
 static int
-doarticle(buf,mp)   /* Sends article <message-id> to the client */
-char *buf;
-struct nntpsv *mp;
+doarticle(char *buf, struct nntpsv *mp)
 {
 	FILE *f;
-	char *p, *p2, *holds, line[LineLen];
+	char *p, *p2, *holds, line[LINELEN];
 
 	if((p = strchr(buf,'<')) == NULLCHAR
 	 || (f = open_file(History,READ_TEXT,mp->s,0)) == NULLFILE)
 		return 0;
 
 	for(;;) {
-		if (fgets(line,LineLen,f) == NULL)
+		if (fgets(line,LINELEN,f) == NULL)
 			break;
 		if (strstr(line,p) != NULL) {
 			fclose(f);
@@ -1504,20 +1501,19 @@ struct nntpsv *mp;
 /* checks for a minimum header
  * returncode: -1 if error; 0 complete; 1 not complete */
 static int
-garbled(f)
-FILE *f;
+garbled(FILE *f)
 {
 /*
  * The minimum requirement for an incoming article is that it must have
  * a newsgroups: line, a message-id: line, and a blank line.  This is
  * pretty forgiving.
  */
-	char line[LineLen];
+	char line[LINELEN];
 	int ok = 0;
 
 	rewind(f);
 	for(;;) {
-		if (fgets(line,LineLen,f) == NULL)
+		if (fgets(line,LINELEN,f) == NULL)
 			break;
         if (strnicmp(line,Hdrs[NEWSGROUPS],12) == 0)
 			ok |= 1;
@@ -1534,9 +1530,7 @@ FILE *f;
 
 /* returncode: -1 if error; 0 success */
 static int
-get_article2(mp, id)
-struct nntpsv *mp;
-char *id;
+get_article2(struct nntpsv *mp, char *id)
 {
 	FILE *f;
 	int ret = -1;
@@ -1569,24 +1563,21 @@ quit:
 	return ret;
 }
 
-void
-poll(p)
-void *p;
+static void
+pollnntp(void *p)
 {
 	newproc("NNTP Client", 2048, nntppoll, 0, p, NULL, 0);
 }
 
 static void
-nntpserv(s,unused,p)
-int s;
-void *unused;
-void *p;
+nntpserv(int s, void *unused, void *p)
 {
 	struct nntpsv *mp;
 	FILE *fp;
 	long t;
 	int cnt;
-	char **cmdp, *arg, *cp, *cmd, buf[LineLen];
+	const char **cmdp;
+	char *arg, *cp, *cmd, buf[LINELEN];
 
 	sockmode(s,SOCK_ASCII);
 	sockowner(s,Curproc);		/* We own it now */
@@ -1599,7 +1590,9 @@ void *p;
 			close_s(s);
 			return;
 		}
-	if((mp = (struct nntpsv *)callocw(1,sizeof(struct nntpsv))) == NULLNNTPSV) {
+
+	mp = (struct nntpsv *)callocw(1, sizeof(struct nntpsv));
+	if(mp == NULLNNTPSV) {
 		usprintf(s,Nospace);
 		close_s(s);
 		return;
@@ -1615,9 +1608,8 @@ void *p;
 	usprintf(s,nnversion,(Filecheck) ? "0" : "1",Host,Version,cp);
 
 loop:
-	if ((cnt = recvline(s,buf,LineLen)) == -1) {
-		/* He closed on us */
-		goto quit;
+	if ((cnt = recvline(s,buf,LINELEN)) == -1) {
+		goto quit;		 /* He closed on us */
 	}
 	rip2(buf);
 	cmd = buf;
@@ -1641,6 +1633,8 @@ loop:
 	/* Skip spaces after command */
 	while(*arg == ' ')
 		arg++;
+
+	fp = NULLFILE;
 
 	/* Execute specific command */
 	switch(cmdp - commands) {
@@ -1677,15 +1671,15 @@ loop:
 		usputs(mp->s,NEol);
 		break;
 	case XINFO_CMD:
-		if ((fp = open_file(NInfo,READ_TEXT,0,0)) != NULLFILE ) {
+		if ((fp = open_file(NInfo,READ_TEXT,0,0)) != NULLFILE) {
 			usprintf(mp->s,"100 %s - xinfo follows:\n",Host);
-		    sendfile(fp,mp->s,ASCII_TYPE,0);
+			sendfile(fp,mp->s,ASCII_TYPE,0);
 			fclose(fp);
 		} else {
 			usputs(mp->s,xinfo);
 		}
 		usputs(mp->s,NEol);
-	    break;
+		break;
 	case LIST_CMD:
 		if ((fp = open_file(Active,READ_TEXT,mp->s,0)) != NULLFILE) {
 			sendfile(fp,mp->s,ASCII_TYPE,0);
@@ -1693,19 +1687,20 @@ loop:
 			usputs(mp->s,NEol);
 		}
 		break;
-	case GROUP_CMD :
+	case GROUP_CMD:
 		dogroup(mp,&buf[0]);
 		break;
-	case HEAD_CMD : {
+	case HEAD_CMD:
 		if (check_grp(mp))
 			break;
 		if (get_id(mp->buf,mp) == 0)
 			break;
 		usprintf(mp->s,head,mp->pointer,mp->buf,artmsg);
-		if ((fp = open_message(mp,fp)) == NULLFILE)
+		fp = open_message(mp,fp);
+		if (fp == NULLFILE)
 			break;
 		for (;;) {
-			if ((fgets(mp->buf,LineLen,fp)) == NULL)
+			if ((fgets(mp->buf,LINELEN,fp)) == NULL)
 				break;
 			if (check_blank(mp->buf))
 				break;
@@ -1714,18 +1709,18 @@ loop:
 		fclose(fp);
 		usputs(mp->s,NEol);
 		break;
-	}
-	case BODY_CMD : {
+	case BODY_CMD:
 		if (check_grp(mp))
 			break;
 		if (get_id(mp->buf,mp) == 0)
 			break;
 		usprintf(mp->s,body,mp->pointer,mp->buf,artmsg);
-		if ((fp = open_message(mp,fp)) == NULLFILE)
+		fp = open_message(mp, fp);
+		if (fp == NULLFILE)
 			break;
 		mp->hold_i = 0;
 		for (;;) {
-			if ((fgets(mp->buf,LineLen,fp)) == NULL)
+			if ((fgets(mp->buf,LINELEN,fp)) == NULL)
 				break;
 			if (mp->hold_i)
 				usputs(mp->s,mp->buf);
@@ -1735,26 +1730,25 @@ loop:
 		fclose(fp);
 		usputs(mp->s,NEol);
 		break;
-	}
-	case STAT_CMD : {
+	case STAT_CMD:
 		if (check_grp(mp))
 			break;
 		if (get_id(mp->buf,mp) == 0)
 			break;
 		usprintf(mp->s,statistics,mp->pointer,mp->buf,artmsg);
 		break;
-	}
-	case ARTICLE_CMD : {
+	case ARTICLE_CMD:
 		if (strchr(buf,'<') != NULLCHAR) {
-	      doarticle(buf,mp);
-	      break;
-	    }
+			doarticle(buf,mp);
+	      		break;
+		}
 		if (check_grp(mp))
 			break;
 		cp = strchr(buf,'e');
-	    cp++;
+		cp++;
 		if ((cnt < 9 ) || (check_blank(cp))) {
-			if ((fp = open_message(mp,fp)) == NULLFILE)
+			fp = open_message(mp, fp);
+			if (fp == NULLFILE)
 				break;
 			art_ret(mp);
 			sendfile(fp,mp->s,ASCII_TYPE,0);
@@ -1769,45 +1763,42 @@ loop:
 				break;
 			}
 			mp->pointer = cnt;
-			if ((fp = open_message(mp,fp)) == NULLFILE)
+			fp = open_message(mp, fp);
+			if (fp == NULLFILE)
 				break;
 			art_ret(mp);
 			sendfile(fp,mp->s,ASCII_TYPE,0);
 			fclose(fp);
 			usputs(mp->s,NEol);
-			break;
-		}
-	    break;
-	}
-	case NEXT_CMD : {
-		if (check_grp(mp))
-		    break;
-		if (get_next(mp) == 1) {
-			if (get_id(buf,mp) == 1)
-				usprintf(mp->s,sepcmd,mp->pointer,&buf[1],artmsg);
-		    break;
-		}
-	    break;
-	}
-	case LAST_CMD :
-		if (check_grp(mp))
-			break;
-		if (get_last(mp) == 1 ) {
-			if (get_id(buf,mp) == 1)
-				usprintf(mp->s,sepcmd,mp->pointer,&buf[1],artmsg);
-			break;
 		}
 		break;
+
+	case NEXT_CMD:
+		if (check_grp(mp))
+			break;
+		if (get_next(mp) == 1 && get_id(buf,mp) == 1)
+			usprintf(mp->s,sepcmd,mp->pointer,&buf[1],artmsg);
+		break;
+
+	case LAST_CMD:
+		if (check_grp(mp))
+			break;
+		if (get_last(mp) == 1 && get_id(buf,mp) == 1)
+			usprintf(mp->s,sepcmd,mp->pointer,&buf[1],artmsg);
+		break;
+
 	/* This two following cmds currently are not used for much */
 	case DEBUG_CMD:
 		mp->debug = (mp->debug == 0) ? 1 : 0;
 		usprintf(mp->s,debug,(mp->debug == 0) ? "OFF" : "ON");
 		break;
+
 	case SLAVE_CMD :
 		mp->slave = (mp->slave == 0) ? 1 : 0;
 		usprintf(mp->s,slave,(mp->slave == 0) ? "OFF" : "ON");
 		break;
 	}
+
 	goto loop;
 
 quit:
@@ -1820,20 +1811,15 @@ quit:
 		free(mp->newnews);
 	if(mp->fname != NULLCHAR)
 		free(mp->fname);
-	if(mp->id != NULLCHAR);
+	if(mp->id != NULLCHAR)
 		free(mp->id);
 	free((char *)mp);
 }
 
 /* ---------------------------- NNTP-GATE --------------------------- */
 
-#ifdef MSDOS
 static char * near
-#else
-static char *
-#endif
-mkreplypath(data)
-FILE *data;
+mkreplypath(FILE *data)
 {
 	char buf[LINELEN], *cp, *cp1, *path;
 
@@ -1860,10 +1846,7 @@ FILE *data;
 }
 
 int
-nnGpost(data, from, le)
-FILE *data;
-char *from;
-struct list *le;
+nnGpost(FILE *data, const char *from, struct list *le)
 {
 	struct nntpsv *mp;
 	char buf[LINELEN], *cp;
@@ -1885,7 +1868,7 @@ struct list *le;
 	cp = mkreplypath(data);
 	fprintf(f,"%s\n",cp);
 	free((char *)cp);
-    fprintf(f,"%s%s\n",Hdrs[FROM],from);
+	fprintf(f,"%s%s\n",Hdrs[FROM],from);
 	/*----------------------------------------------------------------*
 	* build newsgroup                                                 *
 	*-----------------------------------------------------------------*/
@@ -1920,7 +1903,7 @@ struct list *le;
 	if (*buf == 0)   {
 		sprintf(buf,"%s/sequence.seq",Mailqdir);
 		idf = open_file(buf,"r+",0,1);
-		id = atol(fgets(buf,LineLen,idf));
+		id = atol(fgets(buf,LINELEN,idf));
 		rewind(idf);
 		fprintf(idf,"%ld",id+2);
 		fclose(idf);
@@ -1967,10 +1950,7 @@ quit:
 
 /* Start up NNTP receiver service */
 int
-nntp1(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+nntp1(int argc, char **argv, void *p)
 {
 	struct sockaddr_in lsocket;
 	int s;
@@ -2005,10 +1985,7 @@ void *p;
 
 /* Shutdown NNTP service (existing connections are allowed to finish) */
 int
-nntp0(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+nntp0(int argc, char **argv, void *p)
 {
 	return (deleteserver (&Snntp));
 }
@@ -2018,10 +1995,7 @@ void *p;
 /* lists active newsgroups
  * returncode: -1 if error; 0 success */
 static int
-donnactive(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+donnactive(int argc, char **argv, void *p)
 {
 	FILE *fp;
 	char line[80], *cp;
@@ -2046,10 +2020,7 @@ void *p;
 
 /* add nntp servers to list */
 static int
-donnadds(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+donnadds(int argc, char **argv, void *p)
 {
 	struct Servers *np;
 
@@ -2068,13 +2039,13 @@ void *p;
 		Nntpserver = np;
 		np->newsgroups = NULLCHAR;
 		np->lowtime = np->hightime = -1;
-		np->nntpt.func = poll;		/* what to call on timeout */
+		np->nntpt.func = pollnntp;	/* what to call on timeout */
 		np->nntpt.arg = (void *)np;
 	}
 	if (argc > 3) {
 		int i;
 		if (np->newsgroups == NULLCHAR) {
-			np->newsgroups = callocw(1,LineLen);
+			np->newsgroups = callocw(1,LINELEN);
 			*np->newsgroups = '\0';
 		}
 		for (i = 3; i < argc; ++i) {
@@ -2083,7 +2054,7 @@ void *p;
 				sscanf(argv[i], "%d:%d-%d:%d", &lh, &ll, &hh, &hl);
 				np->lowtime = lh * 100 + ll;
 				np->hightime = hh * 100 + hl;
-			} else if ((strlen(np->newsgroups)+strlen(argv[i])+2) >= LineLen)
+			} else if ((strlen(np->newsgroups)+strlen(argv[i])+2) >= LINELEN)
 				tprintf("To many groups, '%s' ignored\n", argv[i]);
 			else {  /* it's a group, and it fits... add it to list */
 				if (*np->newsgroups != '\0')
@@ -2104,10 +2075,7 @@ void *p;
 
 /* drops nntp servers from list */
 static int
-donndrops(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+donndrops(int argc, char **argv, void *p)
 {
 	struct Servers *np, *npprev = NULLSERVER;
 
@@ -2130,13 +2098,10 @@ void *p;
 
 /* copies a news from given newsgroup to the mailbox */
 static int
-donndump(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+donndump(int argc, char **argv, void *p)
 {
 	FILE *t, *f, *o;
-	char path[LineLen], line[LineLen], *cp, newsname[25], *cp1;
+	char path[LINELEN], line[LINELEN], *cp, newsname[25], *cp1;
 	struct ffblk blk;
 
 	if (!Filecheck)
@@ -2150,7 +2115,7 @@ void *p;
 	line[0] = '\0';
 
 	for(;;) {
-		if (fgets(line,LineLen,f) == NULL)
+		if (fgets(line,LINELEN,f) == NULL)
 			break;
 		if (!strncmp(line,argv[1],strlen(argv[1]))) {
 			cp = strchr(line,' ') + 1;
@@ -2204,7 +2169,7 @@ void *p;
 			tflush();
 
 			for (;;) {
-				if (fgets(line,LineLen,f) == NULL)
+				if (fgets(line,LINELEN,f) == NULL)
 					break;
 				fputs(line,t);
                 if (!strnicmp(line,Hdrs[FROM],6)) {
@@ -2214,7 +2179,7 @@ void *p;
 			}
 			rewind(t);
 			for(;;) {
-				if (fgets(line,LineLen,t) == NULL)
+				if (fgets(line,LINELEN,t) == NULL)
 					break;
 				fputs(line,o);
 			}
@@ -2235,10 +2200,7 @@ error:
 }
 
 static int
-donnkick(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+donnkick(int argc, char **argv, void *p)
 {
 	struct Servers *np;
 
@@ -2249,7 +2211,7 @@ void *p;
 			 */
 			if(run_timer(&np->nntpt) || dur_timer(&np->nntpt) == 0) {
 				stop_timer(&np->nntpt);
-				poll((void *)np);
+				pollnntp((void *)np);
 			}
 		return 0;
 	}
@@ -2259,10 +2221,7 @@ void *p;
 
 /* list nntp servers */
 static int
-donnlists(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+donnlists(int argc, char **argv, void *p)
 {
 	struct Servers *np;
 	char tbuf[80];
@@ -2285,14 +2244,11 @@ void *p;
 /* manually entering new news
  * returncode: -1 if error; 0 success */
 static int
-donnpost(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+donnpost(int argc, char **argv, void *p)
 {
 	struct session *sp;
 	struct nntpsv *mp;
-	char buf[LineLen];
+	char buf[LINELEN];
 	int id;
 	FILE *f, *idf, *ufp;
 	long currtime;
@@ -2317,14 +2273,14 @@ void *p;
 			goto done;
 		}
 
-		id = atoi(fgets(buf,LineLen,idf));
+		id = atoi(fgets(buf,LINELEN,idf));
 		rewind(idf);
 		fprintf(idf,"%d",id+2);
 		fclose(idf);
 
 		if (Post->user == NULLCHAR) {
 			tputs("User name? ");
-			if (recvline(sp->input,buf,LineLen) == -1)
+			if (recvline(sp->input,buf,LINELEN) == -1)
 				goto done;
 			rip2(buf);
 			Post->user = strdup(buf);
@@ -2336,7 +2292,7 @@ void *p;
 		fputc('\n',f);
 
 		tputs("Newsgroup? ");
-		if (recvline(sp->input,buf,LineLen) == -1)
+		if (recvline(sp->input,buf,LINELEN) == -1)
 			goto done;
 		rip2(buf);
 		if (check_blank(buf))
@@ -2344,7 +2300,7 @@ void *p;
         fprintf(f,"%s%s\n",Hdrs[NEWSGROUPS],buf);
 
 		tputs("Subject? ");
-		if (recvline(sp->input,buf,LineLen) == -1)
+		if (recvline(sp->input,buf,LINELEN) == -1)
 			goto done;
         fprintf(f,"%s%s",Hdrs[SUBJECT],buf);
         fprintf(f,"%s<%d@%s>\n",Hdrs[MSGID],id,Hostname);
@@ -2362,16 +2318,16 @@ void *p;
 		tputs("Enter message - end with .\n");
 
 		for (;;) {
-			if (recvline(sp->input,buf,LineLen) == -1)
+			if (recvline(sp->input,buf,LINELEN) == -1)
 				goto done;
 			if(strcmp(buf,".u\n") == 0
 			  || strcmp(buf,".r\n") == 0) {
 				tputs("Filename? ");
-				if (recvline(sp->input,buf,LineLen) == -1)
+				if (recvline(sp->input,buf,LINELEN) == -1)
 					goto done;
 				rip2(buf);
 				if((ufp = open_file(buf,READ_TEXT,0,1)) != NULLFILE) {
-					while(fgets(buf,LineLen,ufp) != NULL)
+					while(fgets(buf,LINELEN,ufp) != NULL)
 						fputs(buf,f);
 					fclose(ufp);
 				}
@@ -2387,14 +2343,14 @@ void *p;
 		if (Post->sig != NULLCHAR) {
 			sprintf(buf,"%s",Post->sig);
 			if ((idf = open_file(buf,READ_TEXT,0,1)) != NULLFILE ) {
-				while(fgets(buf,LineLen,idf) != NULL)
+				while(fgets(buf,LINELEN,idf) != NULL)
 					fputs(buf,f);
 				fclose(idf);
 			}
 		}
 
 loop:   tputs("\n[Send, Abort, Exit, List] ");
-		if (recvline(sp->input,buf,LineLen) == -1)
+		if (recvline(sp->input,buf,LINELEN) == -1)
 			goto done;
 		switch(tolower(buf[0])) {
 		case 's':
@@ -2406,7 +2362,7 @@ loop:   tputs("\n[Send, Abort, Exit, List] ");
 		case 'l':
 			rewind(f);
 			for(;;) {
-				if (fgets(buf,LineLen,f) == NULL)
+				if (fgets(buf,LINELEN,f) == NULL)
 					break;
 				tputs(buf);
 			}
@@ -2422,7 +2378,7 @@ loop:   tputs("\n[Send, Abort, Exit, List] ");
 		}
 	    fclose(f);
 		tputs("Post another? ");
-		if (recvline(sp->input,buf,LineLen) == -1)
+		if (recvline(sp->input,buf,LINELEN) == -1)
 			goto done;
 		if (tolower(buf[0]) == 'n')
 			goto done;
@@ -2438,10 +2394,7 @@ done:
 }
 
 static int
-donnquiet(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+donnquiet(int argc, char **argv, void *p)
 {
 	return setintrc(&Nntpquiet,"NNTP quiet",argc,argv,0,2);
 }
@@ -2449,10 +2402,7 @@ void *p;
 /* -------------------- Profile subcmds -------------------- */
 
 static int
-donnuser(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+donnuser(int argc, char **argv, void *p)
 {
 	if(argc < 2 && Post->user != NULLCHAR)
 		tprintf("%s\n",Post->user);
@@ -2464,10 +2414,7 @@ void *p;
 }
 
 static int
-donnsig(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+donnsig(int argc, char **argv, void *p)
 {
 	if(argc < 2 && Post->sig != NULLCHAR)
 		tprintf("%s\n",Post->sig);
@@ -2484,10 +2431,7 @@ void *p;
 }
 
 static int
-donnfull(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+donnfull(int argc, char **argv, void *p)
 {
 	if(argc < 2 && Post->fullname != NULLCHAR)
 		tprintf("%s\n",Post->fullname);
@@ -2499,10 +2443,7 @@ void *p;
 }
 
 static int
-donnhost(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+donnhost(int argc, char **argv, void *p)
 {
 	if(argc < 2 && Host != NULLCHAR)
 		tprintf("%s\n",Host);
@@ -2514,10 +2455,7 @@ void *p;
 }
 
 static int
-donnorgan(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+donnorgan(int argc, char **argv, void *p)
 {
 	if(argc < 2 && Post->organ != NULLCHAR)
 		tprintf("%s\n",Post->organ);
@@ -2529,10 +2467,7 @@ void *p;
 }
 
 static int
-donnreply(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+donnreply(int argc, char **argv, void *p)
 {
 	if(argc < 2 && Post->reply != NULLCHAR)
 		tprintf("%s\n",Post->reply);
@@ -2543,22 +2478,19 @@ void *p;
 	return 0;
 }
 
-static struct cmds Prof[] = {
-		"fullname",	donnfull,	0, 0, NULLCHAR,
-		"host",		donnhost,	0, 0, NULLCHAR,
-		"organ",	donnorgan,	0, 0, NULLCHAR,
-		"reply",	donnreply,	0, 0, NULLCHAR,
-		"sig",		donnsig, 	0, 0, NULLCHAR,
-		"user",		donnuser,	0, 0, NULLCHAR,
-		NULLCHAR,
-	};
+static struct cmds DFAR Prof[] = {
+	{ "fullname",	donnfull,	0, 0, NULLCHAR },
+	{ "host",	donnhost,	0, 0, NULLCHAR },
+	{ "organ",	donnorgan,	0, 0, NULLCHAR },
+	{ "reply",	donnreply,	0, 0, NULLCHAR },
+	{ "sig",	donnsig, 	0, 0, NULLCHAR },
+	{ "user",	donnuser,	0, 0, NULLCHAR },
+	{ NULLCHAR }
+};
 
 /* subcmd parser */
 static int
-donnprofile(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+donnprofile(int argc, char **argv, void *p)
 {
 	if(Post == NULLPOST) {
 		Post = (struct post *)callocw(1,sizeof(struct post));
@@ -2570,103 +2502,24 @@ void *p;
 	return (argc == 10) ? 0 : (subcmd(Prof,argc,argv,p));
 }
 
-static struct cmds Nntp[] = {
-		"active",	donnactive,		0, 	  0, NULLCHAR,
-		"add",		donnadds,		0, 	  3, "nntp add <nntpserv> <interval> [<groups>]",
-		"drop",		donndrops,		0, 	  2, "nntp drop <nntpserv>",
-		"dump", 	donndump, 		0, 	  2, "nntp dump <newsgroup> [<mailbox>]",
-		"kick", 	donnkick, 		0, 	  2, "nntp kick <server>",
-		"list",		donnlists,		0, 	  0, NULLCHAR,
-		"post", 	donnpost,     	2024, 0, NULLCHAR,
-		"profile",	donnprofile,	0, 	  0, NULLCHAR,
-		"quiet",	donnquiet,		0,	  0, NULLCHAR,
-		NULLCHAR,
-	};
+static struct cmds DFAR Nntp[] = {
+	{ "active",	donnactive,	0, 	  0, NULLCHAR },
+	{ "add",	donnadds,	0, 	  3, "nntp add <nntpserv> <interval> [<groups>]" },
+	{ "drop",	donndrops,	0, 	  2, "nntp drop <nntpserv>" },
+	{ "dump", 	donndump, 	0, 	  2, "nntp dump <newsgroup> [<mailbox>]" },
+	{ "kick", 	donnkick, 	0, 	  2, "nntp kick <server>" },
+	{ "list",	donnlists,	0, 	  0, NULLCHAR },
+	{ "post", 	donnpost,     	2024,	  0, NULLCHAR },
+	{ "profile",	donnprofile,	0, 	  0, NULLCHAR },
+	{ "quiet",	donnquiet,	0,	  0, NULLCHAR },
+	{ NULLCHAR }
+};
 
 /* cmd parser */
 int
-donntp(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+donntp(int argc, char **argv, void *p)
 {
 	return (subcmd(Nntp,argc,argv,p));
 }
 
-/* main file-opening routine
- * options: s = socketnumber, if given an error msg is printed to the socket
- * returncode: NULLFILE if error; filepointer success
- */
-FILE *
-open_file(name,mode,s,t)
-char *name;
-char *mode;
-int s;
-int t;
-{
-	FILE *f;
-	register char *cp;
-
-	if(name == NULLCHAR || mode == NULLCHAR)
-		return NULLFILE;
-#ifdef MSDOS
-	while((cp = strchr(name,'\\')) != NULLCHAR)
-		*cp = '/';
-#endif
-	if((f = fopen(name,mode)) == NULLFILE) {
-		if(s)
-			usprintf(s,fatal,"",name);
-		if(t)
-			tprintf("Can't open %s: %s\n",name,sys_errlist[errno]);
-	}
-	return f;
-}
-
-/* main tempfile-opening routine
- * returncode: NULLFILE if error; filepointer success
- */
-FILE *
-temp_file(s,t)
-int s;
-int t;
-{
-	FILE *f;
-
-	if((f = tmpfile()) == NULLFILE) {
-		if(s)
-			usprintf(s,fatal,"TMP","");
-		if(t) {
-			tprintf("Can't open TMP: %s\n",sys_errlist[errno]);
-		}
-	}
-	return f;
-}
-
-#if 0 /* now in cmdparse.c */
-/* Subroutine for setting and displaying int variables (with range check) */
-int
-setintrc(var, label, argc, argv, minval, maxval)
-int16 *var;
-char *label;
-int argc;
-char *argv[];
-int minval;
-int16 maxval;
-{
-	int tmp;
-
-	if (argc < 2)
-		tprintf("%s: %u\n", label, *var);
-	else {
-		tmp = atoi(argv[1]);
-		if (isalpha(*argv[1]) || tmp < minval || tmp > maxval) {
-			tprintf("%s must be %i..%i\n", label, minval, maxval);
-			return 1;
-		}
-		*var = (int16)tmp;
-	}
-	return 0;
-}
-#endif
 #endif /* NNTPS */
-

@@ -7,7 +7,6 @@
  * Copyright 1992 Gerard J van der Grinten, PA0GRI
  */
 #include "global.h"
-#include "config.h"
 #include "timer.h"
 #include "mbuf.h"
 #include "netuser.h"
@@ -16,6 +15,7 @@
 #include "icmp.h"
 #include "iface.h"
 #include "ip.h"
+#include "iface.h"
 #include "commands.h"
 
 extern int tcp_check __ARGS((struct rtaccess *accptr,int32 src,int16 port));
@@ -110,18 +110,10 @@ int rxbroadcast;	/* Incoming broadcast - discard if true */
         /* NOS currently always listens on unspecified addresses ! - WG7J */
         conn.local.address = 0;
         if((tcb = lookup_tcb(&conn)) == NULLTCB){
-#ifdef notdef
-            /* Nope, try unspecified local address too */
-			conn.local.address = 0;
-			if((tcb = lookup_tcb(&conn)) == NULLTCB){
-#endif
-				/* No LISTENs, so reject */
-				free_p(bp);
-				reset(ip,&seg);
-				return;
-#ifdef notdef
-            }
-#endif
+		/* No LISTENs, so reject */
+		free_p(bp);
+		reset(ip,&seg);
+		return;
         }
 		/* We've found an server listen socket, so clone the TCB */
 		if(tcb->flags.clone){
@@ -137,6 +129,15 @@ int rxbroadcast;	/* Incoming broadcast - discard if true */
 		tcb->conn.local.address = ip->dest;
 		tcb->conn.remote.address = ip->source;
 		tcb->conn.remote.port = seg.source;
+   
+		/* Now point to the tcp interface specific parameters if
+		 * none set. This is only needed for incoming connections.
+		 * Outgoing ones get the pointer set in open_tcp() - WG7J
+		 */
+		tcb->parms = iface->tcp;
+   
+		/* Find a known rtt or load interface default */
+		set_irtt(tcb);
 	}
 	tcb->flags.congest = ip->flags.congest;
 	/* Do unsynchronized-state processing (p. 65-68) */
@@ -449,11 +450,13 @@ struct mbuf **bpp;		/* First 8 bytes of TCP header */
 		tcb->code = code;
 		break;
 	case ICMP_QUENCH:
-		/* Source quench; cut the congestion window in half,
-		 * but don't let it go below one packet
+		/* Source quench; reduce slowstart threshold to half,
+		 * current window and restart slowstart
 		 */
-		tcb->cwind /= 2;
-		tcb->cwind = max(tcb->mss,tcb->cwind);
+		tcb->ssthresh = tcb->cwind / 2;
+		tcb->ssthresh = max(tcb->ssthresh,tcb->mss);
+		/* Shrink congestion window to 1 packet */
+		tcb->cwind = tcb->mss;
 		break;
 	}
 }
@@ -732,6 +735,7 @@ struct tcp *seg;
 {
 	int16 mtu;
 	struct tcp_rtt *tp;
+	struct iftcp *parms = tcb->parms;
 
 	tcb->flags.force = 1;	/* Always send a response */
 
@@ -754,13 +758,21 @@ struct tcp *seg;
 	if((mtu = ip_mtu(tcb->conn.remote.address)) != 0){
 		/* Allow space for the TCP and IP headers */
 		mtu -= TCPLEN + IPLEN;
+		/* Find the minimum of the mss received, the mtu for the interface,
+		 * AND the mss set for the interface ! - WG7J
+		 */
+		mtu = min(mtu,parms->mss);
 		tcb->cwind = tcb->mss = min(mtu,tcb->mss);
 	}
+	/* Set the window size to the incoming interface value */
+	tcb->window = tcb->rcv.wnd = parms->window;
+   
 	/* See if there's round-trip time experience */
 	if((tp = rtt_get(tcb->conn.remote.address)) != NULLRTT){
 		tcb->srtt = tp->srtt;
 		tcb->mdev = tp->mdev;
-	}
+	} else
+		tcb->srtt = parms->irtt;
 }
 
 /* Generate an initial sequence number and put a SYN on the send queue */

@@ -5,6 +5,7 @@
 
 #include <stdio.h>
 #include "global.h"
+#ifdef NETROM
 #include "mbuf.h"
 #include "timer.h"
 #include "ax25.h"
@@ -210,6 +211,8 @@ void
 reset_nr4(cb)
 struct nr4cb *cb ;
 {
+	/* Be nice and send a disconnect frame */
+	disc_nr4(cb);
 	cb->dreason = NR4RRESET ;
 	nr4state(cb,NR4STDISC) ;
 }
@@ -249,3 +252,5 @@ struct nr4cb *cb ;
 
 	return 0 ;
 }
+
+#endif /* NETROM */

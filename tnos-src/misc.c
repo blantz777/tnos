@@ -20,6 +20,9 @@ struct port_table {
 
 static struct port_table DFAR tcp_port_table[] = {
   { "*",        0 },
+  { "bootpcli", IPPORT_BOOTPC },
+  { "bootpsvr", IPPORT_BOOTPS },
+  { "callbook", IPPORT_CALLDB },
   { "convers",  IPPORT_CONVERS },
   { "daytime",	IPPORT_DAYTIME },
   { "discard",  IPPORT_DISCARD },       /* ARPA discard protocol */
@@ -38,12 +41,16 @@ static struct port_table DFAR tcp_port_table[] = {
   { "remote",	IPPORT_REMOTE },
   { "rip",	IPPORT_RIP },
   { "rlogin",	IPPORT_RLOGIN },
+  { "rwho",	IPPORT_RWHO },
   { "smtp",     IPPORT_SMTP },          /* ARPA simple mail transfer protocol */
   { "telnet",   IPPORT_TELNET },        /* ARPA virtual terminal protocol */
   { "tftpd",	IPPORT_TFTPD },
   { "time",	IPPORT_TIME },
+  { "timed",	IPPORT_TIMED },
+  { "trace",	IPPORT_TRACE },
   { "ttylink",  IPPORT_TTYLINK },
   { "tutor",	IPPORT_TUTOR },
+  { "xconvers",	IPPORT_XCONVERS },
   { 0,          0 }
 };
  
@@ -56,6 +63,8 @@ struct port_table *port = tcp_port_table;
 int p;
 size_t n;
 
+    if (!s)
+	return 0;
     if((p=atoi(s)) == 0) {
         n = strlen(s);
 	for ( ; port->name; port++)	{
@@ -64,14 +73,6 @@ size_t n;
 			break;
 		}
 	}
-#if 0
-        if(!strncmp(s,"convers",n))
-            p = IPPORT_CONVERS;
-        else if(!strncmp(s,"telnet",n))
-            p = IPPORT_TELNET;
-        else if(!strncmp(s,"ttylink",n))
-            p = IPPORT_TTYLINK;
-#endif
     }
     return p;
 }
@@ -174,7 +175,7 @@ register char *s;
 {
 	register char *cp;
 
-	if((cp = strchr(s,'\n')) != NULLCHAR)
+	while((cp = strchr(s,'\n')) != NULLCHAR || (cp = strchr(s,'\r')) != NULLCHAR)
 		*cp = '\0';
 }
 

@@ -89,6 +89,7 @@ struct mbx {
 #define MBX_GFX     	0x2000	/* use ANSI color graphics */
 #define MBX_FBBFWD	0x4000  /* use FBB-style forwarding */
 #define MBX_DELEGATE	0x8000  /* is forwarding delegation on */
+#define MBX_HOLD       0x10000  /* hold all mail entered */
     char stype ;        /* BBS send command type (B,P,T, etc.) */
     char special;		/* special mode flag for '~' and '^' */
 	int type ;		/* Type of session when invoking "chat" */
@@ -119,6 +120,7 @@ struct mbx {
 #define NO_PBBSMAIL  0x00200000 /* Disallow PBBS mail addresses */
 #define NO_INETMAIL  0x00400000 /* Disallow non-ampr mail addresses */
 #define NO_AMPRMAIL  0x00800000 /* Disallow ampr mail addresses */
+#define HOLD_MAIL    0x01000000 /* Any mail entered held for sysop review */
 #define WAS_ANONY    0x40000000	/* User was anonymous 'univperm' */
     char *path;     /* Directory path */
     char *startmsg;     /* Message to be sent at connect through any
@@ -126,6 +128,7 @@ struct mbx {
     int current;        /* the current message number */
 	int nmsgs;		/* number of messages in this mail box */
 	int newmsgs;		/* number of new messages in mail box */
+	int newmsgsonentry;	/* number of new messages when we entered area */
 	int hmsgs;		/* number of held messages in this mail box */
 	int change;		/* mail file changed */
 #define CHG_READ	0x01
@@ -154,6 +157,7 @@ struct mbx {
 	char *realname;		/* user's real name */
 	int linemode;
 	struct proc *ps;	/* process pointer for this mbox user */
+	FILE *quickfile;	/* used by reqsvr for Internet Callbook lookup */
 } ;
 #define 	NULLMBX		(struct mbx *)0
 
@@ -225,7 +229,7 @@ extern struct customcmd *Mbcustom;
 
 /* In converse.c */
 void mbox_converse __ARGS((int fd,char *name,int channel,struct mbx *mbox));
-extern int ShowConfLinks __ARGS((int s,int full));
+extern int ShowConfLinks __ARGS((int s, int full));
 extern int ShowConfUsers __ARGS((int s, char *athost));
 
 /* In mailbox.c */
@@ -247,7 +251,7 @@ void exitbbs __ARGS((struct mbx *m));
 int domboxbye __ARGS((int argc,char *argv[],void *p));
 int mbx_parse __ARGS((struct mbx *m));
 void changearea __ARGS((struct mbx *m,char *area,int setit));
-char *rewrite_address __ARGS((const char *addr));
+char *rewrite_address __ARGS((const char *addr, int recursionlevel));
 void listusers __ARGS((int s));
 void bbscolorcls __ARGS((struct mbx *m));
 void bbscolorchange __ARGS((struct mbx *m,const unsigned char *str));

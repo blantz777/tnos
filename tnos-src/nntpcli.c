@@ -198,7 +198,7 @@ void *p;
 			free((char *)np);
 			return 0;
 	}
-	tprintf("No such server enabled.\n");
+	tputs("No such server enabled.\n");
 	return 0;
 }
 
@@ -283,7 +283,7 @@ void *p;
 					return 0;
 				}
 			}
-			tprintf("Directory table full\n");
+			tputs("Directory table full\n");
 		}
 		else {  /* no '=', so just set default */
 			if (News_spool)
@@ -318,7 +318,7 @@ void *p;
 			nntptick((void *)np);
 			return 0;
 	}
-	tprintf("No such server enabled.\n");
+	tputs("No such server enabled.\n");
 	return 1;
 }
 
@@ -331,7 +331,7 @@ void *p;
 	int i;
 	if(argc < 2) {
 		if(Nntpgroups == NULLCHAR || (Nntpgroups != NULLCHAR && strcmp(Nntpgroups,"*") == 0))
-			tprintf("All groups are currently enabled.\n");
+			tputs("All groups are currently enabled.\n");
 		else
 			tprintf("Currently enabled newsgroups:\n%s\n",Nntpgroups);
 		return 0;
@@ -372,11 +372,11 @@ void *tp, *v1;
 	struct sockaddr_in fsocket;
 	char tbuf[NNTPMAXLEN], buf[NNTPMAXLEN], *cp, *lastdate = NULLCHAR;
 	if (nntptrace >= 3)
-		tprintf("NNTP daemon entered, target = %s\n",np->name);
+		tcmdprintf("NNTP daemon entered, target = %s\n",np->name);
 #ifndef UNIX
 	if(availmem() < Memthresh + 4000L){
 		if (nntptrace >= 2)
-			tprintf("NNTP daemon quit -- low memory\n");
+			tcmdprintf("NNTP daemon quit -- low memory\n");
 		/* Memory is tight, don't do anything */
 		start_timer(&np->nntpcli_t);
 		return;
@@ -389,14 +389,14 @@ void *tp, *v1;
 	if (np->lowtime < np->hightime) {  /* doesn't cross midnight */
 		if (now < np->lowtime || now >= np->hightime) {
 			if (nntptrace >= 3)
-				tprintf("NNTP window to '%s' not open\n", np->name);
+				tcmdprintf("NNTP window to '%s' not open\n", np->name);
 			start_timer(&np->nntpcli_t);
 			return;
 		}
 	} else {
 		if (now < np->lowtime && now >= np->hightime) {
 			if (nntptrace >= 3)
-				tprintf("NNTP window to '%s' not open\n", np->name);
+				tcmdprintf("NNTP window to '%s' not open\n", np->name);
 			start_timer(&np->nntpcli_t);
 			return;
 		}
@@ -405,7 +405,7 @@ void *tp, *v1;
 	fsocket.sin_addr.s_addr = resolve(np->name);
 	if(fsocket.sin_addr.s_addr == 0) {  /* No IP address found */
 		if (nntptrace >= 2)
-			tprintf("NNTP can't resolve host '%s'\n", np->name);
+			tcmdprintf("NNTP can't resolve host '%s'\n", np->name);
 		/* Try again later */
 		start_timer(&np->nntpcli_t);
 		return;
@@ -420,7 +420,7 @@ void *tp, *v1;
 		log(s,"NNTP %s Connect failed: %s",psocket(&fsocket),
 			cp != NULLCHAR ? cp : "");
 		if (nntptrace >= 2)
-			tprintf("NNTP %s Connect failed: %s\n",psocket(&fsocket),
+			tcmdprintf("NNTP %s Connect failed: %s\n",psocket(&fsocket),
 		cp != NULLCHAR ? cp : "");
 		goto quit;
 	}
@@ -429,13 +429,13 @@ void *tp, *v1;
 	if(i == -1 || i >= 400) {
 		log(s,"NNTP %s bad reply on banner (response was %d)",psocket(&fsocket),i);
 		if (nntptrace >= 1)
-			tprintf("NNTP %s bad reply on banner (response was %d)\n",psocket(&fsocket),i);
+			tcmdprintf("NNTP %s bad reply on banner (response was %d)\n",psocket(&fsocket),i);
 		goto quit;
 	}
 
 	if (mlock(Newsdir, "nntp")) {
 		if (nntptrace >= 2)
-			tprintf("NNTP %s Connect failed: cannot lock nntp.dat\n", psocket(&fsocket));
+			tcmdprintf("NNTP %s Connect failed: cannot lock nntp.dat\n", psocket(&fsocket));
 		goto quit;
 	}
 	sprintf(buf,"%s/nntp.dat",Newsdir);
@@ -443,7 +443,7 @@ void *tp, *v1;
 		log(s,"NNTP %s Connect failed: Cannot open %s",psocket(&fsocket),
 			buf);
 		if (nntptrace >= 1)
-			tprintf("NNTP %s Connect failed: Cannot open %s\n",psocket(&fsocket), buf);
+			tcmdprintf("NNTP %s Connect failed: Cannot open %s\n",psocket(&fsocket), buf);
 		rmlock(Newsdir, "nntp");
 		goto quit;
 	}
@@ -471,11 +471,11 @@ void *tp, *v1;
 	/* Get a list of new message-id's */
 	if (np->groups) {
 		if (nntptrace >= 3)
-			tprintf("==>NEWNEWS %s %s\n", np->groups, lastdate);
+			tcmdprintf("==>NEWNEWS %s %s\n", np->groups, lastdate);
 		usprintf(s,"NEWNEWS %s %s\n", np->groups, lastdate);
 	} else {
 		if (nntptrace >= 3)
-			tprintf("==>NEWNEWS %s %s\n", Nntpgroups != NULLCHAR ? Nntpgroups : "*", lastdate);
+			tcmdprintf("==>NEWNEWS %s %s\n", Nntpgroups != NULLCHAR ? Nntpgroups : "*", lastdate);
 		usprintf(s,"NEWNEWS %s %s\n",Nntpgroups != NULLCHAR ? Nntpgroups : "*", lastdate);
 	}
 	free(lastdate);
@@ -483,18 +483,18 @@ void *tp, *v1;
 	if((i = getreply(s)) != 230) { /* protocol error */
 		log(s,"NNTP %s protocol error (response was %d)",psocket(&fsocket),i);
 		if (nntptrace >= 1)
-			tprintf("NNTP %s protocol error (response was %d)\n",psocket(&fsocket),i);
+			tcmdprintf("NNTP %s protocol error (response was %d)\n",psocket(&fsocket),i);
 		goto quit;
 	}
 	if((tmpf = tmpfile()) == NULLFILE) {
 		if (nntptrace >= 1)
-			tprintf("NNTP %s Cannot open temp file\n", psocket(&fsocket));
+			tcmdprintf("NNTP %s Cannot open temp file\n", psocket(&fsocket));
 		goto quit;
 	}
 	if(gettxt(s,tmpf) == -1) {
 		log(s, "NNTP %s giving up: gettxt() failure",psocket(&fsocket));
 		if (nntptrace >= 1)
-			tprintf("NNTP %s giving up: gettxt() failure\n",psocket(&fsocket));
+			tcmdprintf("NNTP %s giving up: gettxt() failure\n",psocket(&fsocket));
 		fclose(tmpf);
 		goto quit;
 	}
@@ -502,7 +502,7 @@ void *tp, *v1;
 	/* Open the history file */
 	if (mlock(Newsdir, "history")) {
 		if (nntptrace >= 1)
-			tprintf("NNTP %s giving up: couldn't lock history file\n", psocket(&fsocket));
+			tcmdprintf("NNTP %s giving up: couldn't lock history file\n", psocket(&fsocket));
 		fclose(tmpf);
 		goto quit;
 	}
@@ -510,7 +510,7 @@ void *tp, *v1;
 	if((fp = fopen(buf,APPEND_TEXT)) == NULLFILE) {
 		log(s,"NNTP %s Connect failed: Cannot open %s",psocket(&fsocket), buf);
 		if (nntptrace >= 1)
-			tprintf("NNTP %s Connect failed: Cannot open %s\n",psocket(&fsocket), buf);
+			tcmdprintf("NNTP %s Connect failed: Cannot open %s\n",psocket(&fsocket), buf);
 		fclose(tmpf);
 		goto quit;
 	}
@@ -530,7 +530,7 @@ void *tp, *v1;
 			if(getarticle(s,tbuf) == -1) {
 				log(s,"NNTP %s Giving up: could not get article",psocket(&fsocket));
 				if (nntptrace >= 2)
-					tprintf("NNTP %s Giving up: could not get article\n",psocket(&fsocket));
+					tcmdprintf("NNTP %s Giving up: could not get article\n",psocket(&fsocket));
 				fclose(fp);
 				rmlock(Newsdir, "history");
 				fclose(tmpf);
@@ -543,14 +543,14 @@ void *tp, *v1;
 	rmlock(Newsdir, "history");
 	fclose(tmpf);
 	if (nntptrace >= 3)
-		tprintf("==>QUIT\n");
+		tcmdprintf("==>QUIT\n");
 	usprintf(s,"QUIT\n");
 	/* Eat the response */
 	getreply(s);
 	/* NOW, update the nntp.dat file */
 	if (mlock(Newsdir, "nntp")) {
 		if (nntptrace >= 2)
-			tprintf("NNTP %s Could not lock nntp.dat for update\n", psocket(&fsocket));
+			tcmdprintf("NNTP %s Could not lock nntp.dat for update\n", psocket(&fsocket));
 		goto quit;
 	}
 	sprintf(buf,"%s/nntp.dat",Newsdir);
@@ -558,11 +558,11 @@ void *tp, *v1;
 	sprintf(buf, "%s/nntp.tmp",Newsdir);
 	if ((tmpf = fopen(buf, WRITE_TEXT)) == NULLFILE)
 		if (nntptrace >= 1)
-			tprintf("NNTP %s Cannot create temp file '%s'\n", psocket(&fsocket), buf);
+			tcmdprintf("NNTP %s Cannot create temp file '%s'\n", psocket(&fsocket), buf);
 	if (fp == NULLFILE || tmpf == NULLFILE) {
 		log(s,"NNTP %s Could not update %s", psocket(&fsocket), buf);
 		if (nntptrace >= 2)
-			tprintf("NNTP %s Could not update %s\n",psocket(&fsocket), buf);
+			tcmdprintf("NNTP %s Could not update %s\n",psocket(&fsocket), buf);
 		if (fp)
 			fclose(fp);
 		if (tmpf)
@@ -584,7 +584,7 @@ void *tp, *v1;
 	rmlock(Newsdir, "nntp");
 quit:
 	if (nntptrace >= 3)
-		tprintf("NNTP daemon exiting\n");
+		tcmdprintf("NNTP daemon exiting\n");
 	close_s(s);
 	/* Restart timer */
 	start_timer(&np->nntpcli_t);
@@ -600,10 +600,10 @@ FILE *fp;
 	int nlines;
 	for (nlines = 0; recvline(s,buf,NNTPMAXLEN) != -1; ++nlines) {
 		if (nntptrace >= 4)
-			tprintf("<==%s", buf);
+			tcmdprintf("<==%s", buf);
 		if(strcmp(buf,".\n") == 0) {
 			if (nntptrace >= 3)
-				tprintf("NNTP received %d lines\n", nlines);
+				tcmdprintf("NNTP received %d lines\n", nlines);
 			return 0;
 			}
 		/* check for escaped '.' characters */
@@ -613,7 +613,7 @@ FILE *fp;
 			fputs(buf,fp);
 	}
 	if (nntptrace >= 1)
-		tprintf("NNTP receive error after %d lines\n", nlines);
+		tcmdprintf("NNTP receive error after %d lines\n", nlines);
 	return -1;
 }
 
@@ -629,11 +629,11 @@ int s;
 			continue;
 		sscanf(buf,"%d",&response);
 		if (nntptrace >= 3)
-			tprintf("<==%s\n", buf);
+			tcmdprintf("<==%s\n", buf);
 		return response;
 	}
 	if (nntptrace >= 3)
-		tprintf("==No response\n");
+		tcmdprintf("==No response\n");
 	return -1;
 }
 
@@ -652,7 +652,7 @@ char *msgid;
 #endif
 
 	if (nntptrace >= 3)
-		tprintf("==>ARTICLE %s", msgid);
+		tcmdprintf("==>ARTICLE %s", msgid);
 	usprintf(s,"ARTICLE %s", msgid);
 	r = getreply(s);
 	if(r == -1 || r >= 500)
@@ -661,7 +661,7 @@ char *msgid;
 		return 0;
 	if((tmpf = tmpfile()) == NULLFILE) {
 		if (nntptrace >= 1)
-			tprintf("NNTP Cannot open temp file for article\n");
+			tcmdprintf("NNTP Cannot open temp file for article\n");
 		return -1;
 	}
 	if(gettxt(s,tmpf) == -1) {
@@ -713,13 +713,13 @@ char *msgid;
 			}
 			if (mlock(tempdir, prefix)) {
 				if (nntptrace >= 2)
-					tprintf("NNTP group '%s' is locked\n", buf);
+					tcmdprintf("NNTP group '%s' is locked\n", buf);
 				return -1;
 			}
 			strcat(buf,".txt");
 			/* open the mail file */
 			if (nntptrace >= 3)
-				tprintf("Writing article to '%s'\n", buf);
+				tcmdprintf("Writing article to '%s'\n", buf);
 			if((fp = fopen(buf,APPEND_TEXT)) != NULLFILE) {
 				fputs(froml,fp);
 #ifdef USERLOG

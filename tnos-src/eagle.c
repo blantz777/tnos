@@ -242,7 +242,7 @@ register struct egchan *hp;
 				if(hp->rcvbuf == NULLBUF) {
 					/* No memory, abort receiver */
 					restore(i_state);
-					tprintf("DISASTER! Out of Memory for Receive!\n");
+					tputs("DISASTER! Out of Memory for Receive!\n");
 					write_scc(CTL+base,R3,Rx8);
 					return;
 				}
@@ -556,7 +556,7 @@ void *p;
 		return -1;
 	}
 	if(Mycall[0] == '\0'){
-		tprintf("set mycall first\n");
+		tputs("set mycall first\n");
 		return -1;
 	}
 	/* Note: More than one card can be supported if you give up a COM:
@@ -564,7 +564,7 @@ void *p;
 	 */
 
 	if(Egnbr >= EGMAX) {
-		tprintf("Only 1 EAGLE controller supported right now!\n");
+		tputs("Only 1 EAGLE controller supported right now!\n");
 		return -1;
 	}
 	dev = Egnbr++;
@@ -593,7 +593,7 @@ void *p;
 		if_pcb->addr = resolve(argv[9]);
 
 	if(if_pca->addr == 0 || if_pcb->addr == 0){
-		tprintf(Noipaddr);
+		tputs(Noipaddr);
 		free((char *)if_pca);
 		free((char *)if_pcb);
 		return -1;
@@ -667,7 +667,7 @@ void *p;
 	hp->rcvbuf = alloc_mbuf(hp->bufsiz);
 	if(hp->rcvbuf == NULLBUF) {
 	    /* No memory, abort receiver */
-	    tprintf("EGATTACH: No memory available for Receive buffers\n");
+	    tputs("EGATTACH: No memory available for Receive buffers\n");
 	    /* Restore original interrupt vector */
 	    setirq(Eagle[dev].vec,Eagle[dev].oldvec);
 	    Egnbr--;
@@ -696,7 +696,7 @@ void *p;
 	hp->rcvbuf = alloc_mbuf(hp->bufsiz);
 	if(hp->rcvbuf == NULLBUF) {
 		/* No memory, abort receiver */
-		tprintf("EGATTACH: No memory available for Receive buffers\n");
+		tputs("EGATTACH: No memory available for Receive buffers\n");
 		/* Restore original interrupt vector */
 		setirq(Eagle[dev].vec,Eagle[dev].oldvec);
 		Egnbr--;
@@ -791,9 +791,9 @@ void *p;
 		hp0 = &Egchan[i];
 		hp1 = &Egchan[i+1];
 
-		tprintf("EAGLE Board Statistics:\n\n");
-		tprintf("Base Addr\tRxints\tTxints\tExints\tEnqued\tCrcerr\tAborts\tRxOvers\tRFrames\n");
-		tprintf("---------\t------\t------\t------\t------\t------\t------\t-------\t-------\n");
+		tputs("EAGLE Board Statistics:\n\n");
+		tputs("Base Addr\tRxints\tTxints\tExints\tEnqued\tCrcerr\tAborts\tRxOvers\tRFrames\n");
+		tputs("---------\t------\t------\t------\t------\t------\t------\t-------\t-------\n");
 		tprintf("0x%x\t\t%ld\t%ld\t%ld\t%d\t%d\t%d\t%d\t%d\nRcv State=%s\n", hp0->base, hp0->rxints,
 		    hp0->txints, hp0->exints, hp0->enqueued, hp0->crcerr, hp0->aborts,
 		    hp0->rovers,hp0->rxframes,

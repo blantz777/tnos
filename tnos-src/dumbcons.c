@@ -183,7 +183,7 @@ dumb_kbread(const struct sessmgr_sw *sm, void *dp)
     while ((i = read(0, &ch, 1)) == 0 || (i == -1 && errno == EWOULDBLOCK));
     if (i < 0)
     {
-	tprintf("NOS PANIC: Lost keyboard\n");
+	tputs("NOS PANIC: Lost keyboard\n");
 	where_outta_here(1);
     }
     if ((i = ch) == 3)

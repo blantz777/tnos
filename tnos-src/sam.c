@@ -58,7 +58,7 @@ int thesocket, err;
 	thesocket = Curproc->output;
 	for(i=1;i<argc;i++){
 		if (!Callserver || !*Callserver)	{
-			tprintf("\n");
+			tputc('\n');
 			if ((err = cb_lookup (Curproc->output, argv[i], (FILE *) 0)) != 0)
 				tprintf ((err == 1) ? "SAMAPI not loaded!\n" : "Amateur Call '%s' not found or invalid!\n", argv[i]);
 			continue;
@@ -81,7 +81,7 @@ int thesocket, err;
 			sp->s = -1;
 			continue;
 		}
-		tprintf("\n");
+		tputc('\n');
 		usflush(thesocket);
 		usprintf(s,"%s\n",argv[i]);
 		while(recv_mbuf(s,&bp,0,NULLCHAR,(int *)0) > 0){
@@ -103,7 +103,7 @@ cmdfindcall_t *incall;
 rspdatarec_t *outcall;
 int *err;
 {
-	if (strlen(str) > 6)
+	if (!str || strlen(str) > 6)
 		return 2;		/* not an amateur call */
 	/* make sure the resident code (SAMAPI.EXE) has been installed */
 	if (LocateSam())

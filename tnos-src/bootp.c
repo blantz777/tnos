@@ -70,7 +70,7 @@ void *p;
 			else if(strncmp(argv[i], "noisy", strlen(argv[i])) == 0)
 				SilentStartup = 0;
 			else {
-				tprintf("bootp [net_name] [silent] [noisy]\n");
+				tputs("bootp [net_name] [silent] [noisy]\n");
 				return 1;
 			}
 		}
@@ -103,13 +103,13 @@ void *p;
 
 		/* Stop, if time out */
 		if(now - starttime >= BOOTP_TIMEOUT){
-			tprintf("bootp: timed out, values not set\n");
+			tputs("bootp: timed out, values not set\n");
 			break;
 		}
 
 		/* Don't flood the network, send in intervals */
 		if(now - lastsendtime > BOOTP_RETRANS){
-			if(!SilentStartup) tprintf("Requesting...\n");
+			if(!SilentStartup) tputs("Requesting...\n");
 
 			/* Allocate BOOTP packet and fill it in */
 			if((bp = alloc_mbuf(sizeof(struct bootp))) == NULLBUF)

@@ -14,11 +14,7 @@
 #include "mailutil.h"
 #include "smtp.h"
 #include "files.h"
-
-#ifdef linux
-extern int close __ARGS((int)); /* this should be in fcntl.h... */
-extern int unlink __ARGS((char *)); /* can't include unistd.h, collisions */
-#endif
+#include "hardware.h"
 
 extern char *skipwhite __ARGS((char const *str));
 extern FILE *subdir_fopen __ARGS((char *name, const char *mode));
@@ -314,11 +310,11 @@ const char *Hdrs[] = {
 	"Apparently-To: ",
 	"Errors-To: ",
 	"Organization: ",
-    "Newsgroup: ",
-    "Path: ",
-    "X-BBS-Hold: ",
-    "X-Mail-Group: ",
-    NULLCHAR
+	"Newsgroup: ",
+	"Path: ",
+	"X-BBS-Hold: ",
+	"X-Mail-Group: ",
+	NULLCHAR
 };
 
 
@@ -356,14 +352,19 @@ char *s;
  * will recurse with the new address.
  */
 char *
-rewrite_address(addr)
+rewrite_address(addr, recursionlevel)
 register const char *addr;
+int recursionlevel;
 {
 char *argv[10], buf[PLINELEN];
 register char *cp, *cp2, *retstr;
 register int cnt;
 register FILE *fp;
 
+	if (recursionlevel > MAXREWRITERECURSION)	{
+		log (-1, "Rewrite recursion maximum reached: %s", addr);
+		return NULLCHAR;
+	}
 	if ((fp = fopen(Rewritefile,READ_TEXT)) == NULLFILE)
 		return NULLCHAR;
 	memset((char *)argv,0,10*sizeof(char *));
@@ -407,7 +408,7 @@ register FILE *fp;
 		 * everything by recursing.
 		 */
 		if(strchr(cp,'r') != NULLCHAR || strchr(cp,'R') != NULLCHAR) {
-			if((cp2 = rewrite_address(retstr)) != NULLCHAR) {
+			if((cp2 = rewrite_address(retstr, recursionlevel + 1)) != NULLCHAR) {
 				free(retstr);
 				return cp2;
 			}

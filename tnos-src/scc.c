@@ -267,7 +267,7 @@ char *argv[];
 			if(Slip[xdev].iface == NULLIF)
 				break;
 		if(xdev >= SLIP_MAX){
-			tprintf("Too many slip devices\n");
+			tputs("Too many slip devices\n");
 			return -1;
 		}
 	}
@@ -278,13 +278,13 @@ char *argv[];
 				break;
 
 		if(xdev >= NRS_MAX){
-			tprintf("Too many nrs devices\n");
+			tputs("Too many nrs devices\n");
 			return -1;
 		}
 	}
 #endif
     if(!Sccinfo.init){
-		tprintf("First init SCC driver\n");
+		tputs("First init SCC driver\n");
 		return -1;
 	}
 	if((chan = atoi(argv[1])) > Sccinfo.maxchan){
@@ -452,7 +452,7 @@ int hwparam;			/* extra parameter for special hardware */
 #define z 0
 
 	if(Sccinfo.init){
-		tprintf("SCC driver already initialized - nothing done\n");
+		tputs("SCC driver already initialized - nothing done\n");
 		return 1;
 	}
 	Sccinfo.init = 1;
@@ -878,10 +878,10 @@ dosccstat()
 	int i;
 
 	if(!Sccinfo.init){
-		tprintf("SCC driver not initialized\n");
+		tputs("SCC driver not initialized\n");
 		return 0;
 	}
-	tprintf("Ch Iface    Sent   Rcvd   Error Space Overr   Rxints   Txints   Exints   Spints\n");
+	tputs("Ch Iface    Sent   Rcvd   Error Space Overr   Rxints   Txints   Exints   Spints\n");
 
 	for(i = 0; i <= Sccinfo.maxchan; i++){
 		if((scc = Sccchan[i]) == NULLCHAN)

@@ -112,7 +112,7 @@ void *p;
 	   while(i<argc) {
 		tid=atoi(argv[i]);
 	   	if(strlen(argv[i])>5 || tid==0 || atol(argv[i])>65535) {
-			tprintf("Invalid ID #.\n");
+			tputs("Invalid ID #.\n");
 			return 0;
 		}
 		loe=Head_loe;
@@ -267,7 +267,7 @@ void *p;
 		break;
 
 	   default:
-error:		tprintf(Errmsg);
+error:		tputs(Errmsg);
 		free(exp_date);
 		free(exp_time);
 		free(cp);
@@ -327,6 +327,8 @@ atproc(int i,void *p1,void *p2)
 	char cmd[80];
 
 	command =  (char *)p1;
+	if (!command)
+		return;
 
 	log(-1,"AT command: %s",command);
 /*

@@ -102,7 +102,7 @@ void *p;
 	log(s,"open POP");
 
 	if((scb = create_scb()) == NULLSCB) {
-		tprintf(Nospace);
+		tputs(Nospace);
 		log(s,"close POP - no space");
 		close_s(s);
 		return;

@@ -328,7 +328,7 @@ kbchar(int ir)
     j_alarm(0);
     if (i < 0)
     {
-	tprintf("NOS PANIC: Lost keyboard\n");
+	tputs("NOS PANIC: Lost keyboard\n");
 	where_outta_here(1);
     }
     return ch;

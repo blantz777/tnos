@@ -17,24 +17,26 @@
 #include "cmdparse.h"
 #include "commands.h"
 
-static void pinghdr __ARGS((struct session *sp,struct ping *ping,time_t *start));
 static int pingcmd __ARGS((int argc,char *argv[],void *p));
 static int doicmpec __ARGS((int argc, char *argv[],void *p));
 static int doicmpstat __ARGS((int argc, char *argv[],void *p));
 static int doicmptr __ARGS((int argc, char *argv[],void *p));
+static int doicmptimeexceed __ARGS((int argc, char *argv[],void *p));
 static void pingtx __ARGS((int s,void *ping1,void *p));
 static void pinghdr __ARGS((struct session *sp,struct ping *ping,time_t *start));
 
 int currentPing;
 
 static struct cmds Icmpcmds[] = {
-	"echo",         doicmpec,       0, 0, NULLCHAR,
-	"status",       doicmpstat,     0, 0, NULLCHAR,
-	"trace",        doicmptr,       0, 0, NULLCHAR,
-	NULLCHAR
+	{ "echo",         doicmpec,       0, 0, NULLCHAR },
+	{ "status",       doicmpstat,     0, 0, NULLCHAR },
+	{ "timeexceed",   doicmptimeexceed,0,0, NULLCHAR },
+	{ "trace",        doicmptr,       0, 0, NULLCHAR },
+	{ NULLCHAR,	  NULL,		  0, 0, NULLCHAR },
 };
 
 int Icmp_trace;
+int Icmp_SQ = 1;
 static int Icmp_echo = 1;
 
 int
@@ -85,7 +87,7 @@ void *p;
 		case '2': Icmp_trace=atoi(argv[1]);
 			break;
 		default:
-			tprintf("Trace modes are: 0|1|2\n") ;
+			tputs("Trace modes are: 0|1|2\n") ;
 			return -1 ;
 	}
 
@@ -101,6 +103,16 @@ void *p;
 	return setbool(&Icmp_echo,"ICMP echo response accept",argc,argv);
 }
 
+int Icmp_timeexceed = 1;
+static int
+doicmptimeexceed(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+    return setbool(&Icmp_timeexceed,"Ttl time exceed reply",argc,argv);
+}
+  
 /* Send ICMP Echo Request packets */
 static int
 pingcmd(argc,argv,p)

@@ -34,6 +34,7 @@ int doax25 __ARGS((int argc,char *argv[],void *p));
 int doaxheard __ARGS((int argc,char *argv[],void *p));
 int doaxdest __ARGS((int argc,char *argv[],void *p));
 int doconnect __ARGS((int argc,char *argv[],void *p));
+int ifax25 __ARGS((int argc,char *argv[],void *p));
 
 /* In bmutil.c: */
 int issysarea __ARGS((const char *name));

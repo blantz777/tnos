@@ -23,13 +23,13 @@ static void rarp_output __ARGS((struct iface *iface,int16 hardware,char *hwaddr,
 int dorarp __ARGS((int argc,char **argv,void *p));
 
 static struct cmds Rarpcmds[] = {
-	"query", dorarpquery, 0, 3,
+	{ "query", dorarpquery, 0, 3,
 #ifdef fixed
-	"rarp query <interface> <ether addr|callsign> [<ether addr|callsign>]",
+"rarp query <interface> <ether addr|callsign> [<ether addr|callsign>]",
 #else
-	"rarp query <interface> <callsign> [<callsign>]",
+"rarp query <interface> <callsign> [<callsign>]" },
 #endif
-	NULLCHAR
+	{ NULLCHAR,NULL,	0, 0, NULLCHAR }
 };
 
 int

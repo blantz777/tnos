@@ -22,12 +22,12 @@ void *p;
 		tprintf("Controller %u, Ethernet address %s\n",
 		(unsigned int)((ecp-Ec) / sizeof(struct ec)),buf);
 
-		tprintf("recv      bad       overf     drop      nomem     intrpt\n");
+		tputs("recv      bad       overf     drop      nomem     intrpt\n");
 		tprintf("%-10lu%-10lu%-10lu%-10lu%-10lu%-10lu\n",
 		 ecp->estats.recv,ecp->estats.bad,ecp->estats.over,
 		 ecp->estats.drop,ecp->estats.nomem,ecp->estats.intrpt);
 
-		tprintf("xmit      timeout   jam       jam16\n");
+		tputs("xmit      timeout   jam       jam16\n");
 		if(tprintf("%-10lu%-10lu%-10lu%-10lu\n",
 		 ecp->estats.xmit,ecp->estats.timeout,ecp->estats.jam,
 		 ecp->estats.jam16) == EOF)

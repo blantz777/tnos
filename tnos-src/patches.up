@@ -1,3 +1,0 @@
-Change ARPLIFE in arp.h from 900 (15 minutes) to about 300 (5 minutes)
-
-Use version.c.up instead of version.c

@@ -289,7 +289,7 @@ struct usock *up;
 	sp->proc1 = newproc("tel_out",1024,tel_output,0,tn,NULL,0);
 
 	/* Process input on the connection */
-	while((c = recvchar(s)) != -1){
+	while((c = recvchar(s)) != EOF){
 		if(c != IAC){
 #ifdef notdef
             /* Allow international character sets to pass - WG7J */
@@ -428,9 +428,9 @@ void *p;
 {
 	if(argc < 2){
 		if(Refuse_echo)
-			tprintf("Refuse\n");
+			tputs("Refuse\n");
 		else
-			tprintf("Accept\n");
+			tputs("Accept\n");
 	} else {
 		if(argv[1][0] == 'r')
 			Refuse_echo = 1;
@@ -450,9 +450,9 @@ void *p;
 {
 	if(argc < 2){
 		if(Tn_cr_mode)
-			tprintf("null\n");
+			tputs("null\n");
 		else
-			tprintf("standard\n");
+			tputs("standard\n");
 	} else {
 		if(argv[1][0] == 'n')
 			Tn_cr_mode = 1;

@@ -346,7 +346,7 @@ void *p;
 	} ch_access [] = { "csma", 0, "full", 1 };
 
 	if(Nhapn >= NHAPN){
-		tprintf("Too many HAPN adaptors\n");
+		tputs("Too many HAPN adaptors\n");
 		return -1;
 	}
 	if(if_lookup(argv[4]) != NULLIF){
@@ -361,7 +361,7 @@ void *p;
 	if(argc > 8)
 		if_h->addr = resolve(argv[8]);
 	if(if_h->addr == 0){
-		tprintf(Noipaddr);
+		tputs(Noipaddr);
 		free((char *)if_h);
 		return -1;
 	}
@@ -395,7 +395,7 @@ void *p;
 		return -1;
 	}
 	if(Mycall[0] == '\0'){
-		tprintf("set mycall first\n");
+		tputs("set mycall first\n");
 		free(if_h->name);
 		free((char *) if_h);
 		return -1;
@@ -497,7 +497,7 @@ void *p;
 	int i;
 
 	if(Nhapn == 0){
-		tprintf("No HAPN adaptor attached\n");
+		tputs("No HAPN adaptor attached\n");
 		return 1;
 	}
 	for(i = 0; i < Nhapn; i++){

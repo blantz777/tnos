@@ -4,9 +4,9 @@
  */
 /* Mods by PA0GRI and WG7J */
 
-#include <stdio.h>
 #include <ctype.h>
 #include "global.h"
+#ifdef NETROM
 #include "mbuf.h"
 #include "pktdrvr.h"
 #include "iface.h"
@@ -472,7 +472,7 @@ char *argv[];
 void *p;
 {
 	if(Nr_iface != (struct iface *)0){
-		tprintf("netrom interface already attached\n");
+		tputs("netrom interface already attached\n");
 		return -1;
 	}
 
@@ -1129,3 +1129,5 @@ struct ax25_cb *axp;
 		}
 	}
 }
+
+#endif /* NETROM */

@@ -89,7 +89,9 @@ struct DFREE {
 };
 #define NULLDRV (struct DFREE *)0
 
+#ifndef UNIX
 extern struct Servers;		/* for some brain-dead compilers */
+#endif
 
 struct Servers {
 	struct timer nntpt;
@@ -102,13 +104,9 @@ struct Servers {
 };
 #define NULLSERVER (struct Servers *)0
 
-#define LineLen 512
-
-int	nntp1 	__ARGS((int argc, char *argv[], void *p));
+int nntp1 	__ARGS((int argc, char *argv[], void *p));
 int nntp0 	__ARGS((int argc, char *argv[], void *p));
 int donntp 	__ARGS((int argc, char *argv[], void *p));
-int donnprofile __ARGS((int argc,char *argv[],void *p));
-int nnGpost __ARGS((FILE *data,char *from,struct list *le));
+int nnGpost	__ARGS((FILE *data, const char *from, struct list *le));
 
 #endif /* _NNTP_H */
-

@@ -167,7 +167,7 @@ void *p;
         log(s,"open POP3");
 
         if((scb = create_scb()) == NULLSCB) {
-                tprintf(Nospace);
+                tputs(Nospace);
                 log(s,"close POP3 - no space");
                 close_s(s);
                 return;

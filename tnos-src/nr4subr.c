@@ -6,6 +6,7 @@
  
 #include <stdio.h>
 #include "global.h"
+#ifdef NETROM
 #include "mbuf.h"
 #include "timer.h"
 #include "ax25.h"
@@ -241,3 +242,4 @@ int red;
 }
 
 #endif
+#endif /* NETROM */

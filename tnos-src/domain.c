@@ -85,6 +85,8 @@ static int32 Dserver_maxwait = 60L;     /* maximum server timeout limit (seconds
 static int Dfile_upd = 1;        /* update the domain file (flag) */
 #ifdef DSERVER
 static int32 Dns_ttl = 0L;      /* time-to-live of dns answers */
+static int dns_maxcli = 6;      /* max number of simultaneous DNS processes */
+static int dns_process_count;
 #endif
 /* N7IPB */
 static int Dsubnet_translate;   /* Translate subnet and broadcast addresses */
@@ -113,6 +115,7 @@ static const char *Dtypes[] = {
 };
 #define NDTYPES 17
 
+#ifdef DSERVER
 /* Following array used by domain query for type field */
 
 static const char * DFAR Dtypes1[] = {
@@ -138,6 +141,8 @@ static const char * DFAR Dtypes1[] = {
  "MAILA",     "254",      /* Transfer mail agent records */
  "ANY",       "255"       /* Matches any type */
 };
+
+#endif
 
 #define NDTYPES1    40
 
@@ -202,11 +207,11 @@ static void dns_query __ARGS((struct rr *rrlp));
 static int isaddr __ARGS((const char *s));
 static struct rr *resolver __ARGS((struct rr *rrlp));
 
-static void free_dhdr __ARGS((struct dhdr *));
-
 #ifdef DSERVER
+static void free_dhdr __ARGS((struct dhdr *));
 static int dodns_ttl __ARGS((int argc,char *argv[],void *p));
 static int dodnsserver __ARGS((int argc,char *argv[],void *p));
+static int dodnsmaxcli __ARGS((int argc,char *argv[],void *p));
 static void proc_query __ARGS((int,void *,void *));
 static void drx __ARGS((int,void *,void *));
 #endif
@@ -216,44 +221,51 @@ static void drx __ARGS((int,void *,void *));
  **/
 
 static struct cmds DFAR Dcmds[] = {
-	"addserver",	dodnsadd,		0, 2, "domain addserver <hostid>",
-	"cache",	docache,		0, 0, NULLCHAR,
+	{ "addserver",	dodnsadd,		0, 2,
+	   "domain addserver <hostid>" },
+	{ "cache",	docache,		0, 0, NULLCHAR },
 #ifdef DSERVER
-	"dns",		dodnsserver,		0, 0, NULLCHAR,
+	{ "dns",	dodnsserver,		0, 0, NULLCHAR },
 #endif
-	"dropserver",	dodnsdrop,		0, 2, "domain dropserver <hostid>",
-	"list",		dodnslist,		0, 0, NULLCHAR,
-	"localtrans",	dolocaltrans,		0, 0, NULLCHAR,
+	{ "dropserver",	dodnsdrop,		0, 2,
+	  "domain dropserver <hostid>" },
+	{ "list",	dodnslist,		0, 0, NULLCHAR },
+	{ "localtrans",	dolocaltrans,		0, 0, NULLCHAR },
 #ifdef ALLCMD
-	"look",		dodomlook,		512, 2, "domain look \"<search text>\"",
+	{ "look",	dodomlook,		512, 2,
+	  "domain look \"<search text>\"" },
 #endif
-	"maxwait",	dodnsmaxw,		0, 0, NULLCHAR,
 #ifdef DSERVER
-	"query",	dodnsquery,		512, 3, "domain query <dns hostid> <hostid> [type] [maxtries] [timeout-ms]",
-	"resolve",	dodomresolve,		512, 2, "domain resolve <hostid>",
+	{ "maxclients",	dodnsmaxcli,		0, 0, NULLCHAR },
+#endif
+	{ "maxwait",	dodnsmaxw,		0, 0, NULLCHAR },
+#ifdef DSERVER
+	{ "query",	dodnsquery,		512, 3,
+	  "domain query <dns hostid> <hostid> [type] [maxtries] [timeout-ms]" },
+	{ "resolve",	dodomresolve,		512, 2,
+	  "domain resolve <hostid>" },
 #endif /* DSERVER */
-	"retry",	dodnsretry,		0, 0, NULLCHAR,
-	"subnet",	dosubnet_translate,     0, 0, NULLCHAR,
-	"suffix",	dosuffix,		0, 0, NULLCHAR,
-	"trace",	dodnstrace,		0, 0, NULLCHAR,
-	"translate",	dotranslate,		0, 0, NULLCHAR,
+	{ "retry",	dodnsretry,		0, 0, NULLCHAR },
+	{ "subnet",	dosubnet_translate,     0, 0, NULLCHAR },
+	{ "suffix",	dosuffix,		0, 0, NULLCHAR },
+	{ "trace",	dodnstrace,		0, 0, NULLCHAR },
+	{ "translate",	dotranslate,		0, 0, NULLCHAR },
 #ifdef DSERVER
-/*KG7CP - */
-	"ttl",		dodns_ttl,		0, 0, NULLCHAR,
+	{ "ttl",	dodns_ttl,		0, 0, NULLCHAR },
 #endif
-	"update",	dofileupdate,		0, 0, NULLCHAR,
-	"verbose",	doverbose,		0, 0, NULLCHAR,
-	NULLCHAR,
+	{ "update",	dofileupdate,		0, 0, NULLCHAR },
+	{ "verbose",	doverbose,		0, 0, NULLCHAR },
+	{ NULLCHAR,	NULL,			0, 0, NULLCHAR }
 };
 
 static struct cmds Dcachecmds[] = {
-	"clean",	docacheclean,		0, 0, NULLCHAR,
-	"dump",		docachedump,		0, 0, NULLCHAR,
-	"flush",	docachedump,		0, 0, NULLCHAR,
-	"list",		docachelist,		512, 0, NULLCHAR,
-	"size",		docachesize,		0, 0, NULLCHAR,
-	"wait",		docachewait,		0, 0, NULLCHAR,
-	NULLCHAR,
+	{ "clean",	docacheclean,		0, 0, NULLCHAR },
+	{ "dump",	docachedump,		0, 0, NULLCHAR },
+	{ "flush",	docachedump,		0, 0, NULLCHAR },
+	{ "list",	docachelist,		512, 0, NULLCHAR },
+	{ "size",	docachesize,		0, 0, NULLCHAR },
+	{ "wait",	docachewait,		0, 0, NULLCHAR },
+	{ NULLCHAR,	NULL,			0, 0, NULLCHAR }
 };
 
 int
@@ -298,7 +310,8 @@ void *p;
 			tprintf(" %s is not a valid suffix.\n",argv[1]);
 			return 1;
 		} else {
-			free(Dsuffix);
+			if (Dsuffix != NULLCHAR)
+				free(Dsuffix);
 			Dsuffix = strdup(argv[1]);
 			Dsuffixl = strlen(Dsuffix);
 		}
@@ -496,32 +509,32 @@ int argc;
 char *argv[];
 void *p;
 {
-	int32 address;
-    int timeout = 0;
+int32 address;
+int timeout = 0;
 
 	if((address = resolve(argv[1])) == 0L){
 		tprintf("Domain Nameserver %s unknown\n",argv[1]);
 		return 1;
 	}
-    if(argc > 1)
-        timeout = atoi(argv[2]);
-    return add_nameserver(address,timeout);
+	if(argc > 2 && argv[2])
+		timeout = atoi(argv[2]);
+	return add_nameserver(address,timeout);
 }
 int
 add_nameserver(address,timeout)
 int32 address;
 int timeout;
 {
-	struct dserver *dp;
+struct dserver *dp;
 
 	dp = (struct dserver *)callocw(1,sizeof(struct dserver));
 	dp->address = address;
-    if(timeout)
-        dp->srtt = timeout * 1000L;
-    else
-        dp->srtt = 3 * Tcp_irtt;  /* Round trip plus processing time */
+	if(timeout)
+		dp->srtt = timeout * 1000L;
+	else
+	        dp->srtt = 3 * Tcp_irtt;  /* Round trip plus processing time */
 	dp->mdev = 0;
-    dp->timeout = dp->srtt;    /* 4 * dp->mdev + dp->srtt;*/
+	dp->timeout = dp->srtt;    /* 4 * dp->mdev + dp->srtt;*/
 	dlist_add(dp);
 	return 0;
 }
@@ -715,7 +728,7 @@ register struct rr *rrlp,*target_rrp;
 			return 0;
 #ifdef DEBUG_PAIN
 		if(Dtrace)
-			printf("%15d %s\n",
+			tcmdprintf("%15d %s\n",
 				compare_rr(rrlp,target_rrp),
 				target_rrp->name);
 #endif
@@ -969,7 +982,7 @@ struct rr *rrlp;
 
 #ifdef DEBUG
 	if(Dtrace && rrlp != NULLRR){
-		printf("dcache_search: searching for %s\n",rrlp->name);
+		tcmdprintf("dcache_search: searching for %s\n",rrlp->name);
 	}
 #endif
 
@@ -1328,7 +1341,7 @@ struct rr *rrlp;
 
 #ifdef DEBUG
 	if(Dtrace){
-		printf("Dfile_Search: Searching for \"%s\"\n",rrlp->name);
+		tcmdprintf("Dfile_Search: Searching for \"%s\"\n",rrlp->name);
 	}
 #endif
 
@@ -1655,7 +1668,7 @@ struct rr *rrlp;
 			/* Make sure this only goes to the command screen
 			 * - K2MF */
 			if(Current->output == Command->output)
-				printf("DNS_Query: Querying server (%s) for \"%s\"\n",
+				tcmdprintf("DNS_Query: Querying server (%s) for \"%s\"\n",
 					inet_ntoa(dp->address),rrlp->name);
 		}
 
@@ -1673,7 +1686,7 @@ struct rr *rrlp;
 			/* Make sure this only goes to the command screen
 			 * - K2MF */
 			if(Current->output == Command->output)
-				printf("DNS_Query: Received message length %d, errno %d\n", rval, errno );
+				tcmdprintf("DNS_Query: Received message length %d, errno %d\n", rval, errno );
 		}
 
 		if(rval > 0)
@@ -1773,7 +1786,7 @@ struct rr *rrlp;
  * return FALSE otherwise (i.e., if string is a domain name)
  */
 static int
-const isaddr(s)
+isaddr(s)
 register const char *s;
 {
 	char c;
@@ -2003,6 +2016,60 @@ const char *name;
 
 	free_rr(rrlp);
 	return ip_address;
+}
+
+
+/* Lookup alternative MX records. Upto 5 of them. -- Selcuk */
+int
+resolve_amx(char *name,int32 not_this_one,int32 Altmx[])
+{
+    register struct rr *rrp, *arrp;
+    char *sname;
+    int32 addr;
+    int16 exists = 0, i, n, tmp[5];
+
+    if(name == NULLCHAR)
+        return exists;
+
+    if(isaddr(name)){
+        if((sname = resolve_a(aton(name),FALSE)) == NULLCHAR)
+            return exists;
+    }
+    else
+        sname = strdup(name);
+
+    for(i=0;i<5;i++) { /* let's initialize */
+        tmp[i] = MAXINT16;
+        Altmx[i] = 0L;
+    }
+
+    i = 0;
+    rrp = arrp = resolve_rr(sname,TYPE_MX,1);
+    /* Search this list of rr's for an MX record */
+    while(rrp != NULLRR) {
+        if(rrp->rdlength > 0 && (addr = resolve(rrp->rdata.mx.exch)) != 0L
+        && addr != not_this_one){
+            for(n = i; ;n--) {
+                if(n > 0 && rrp->rdata.mx.pref < tmp[n-1]) {
+                    tmp[n] = tmp[n-1];
+                    Altmx[n] = Altmx[n-1];
+                } else {
+                    if(rrp->rdata.mx.pref < tmp[n]) {
+                        tmp[n] = rrp->rdata.mx.pref;
+                        Altmx[n] = addr;
+                        exists++;
+                    }
+                    break;
+                }
+            }
+            if(i < 4) i++;
+        }
+        rrp = rrp->next;
+    }
+    free_rr(arrp);
+
+    free(sname);
+    return exists;
 }
 
 
@@ -2342,7 +2409,7 @@ void *b;
 #endif
 
     if(Dtrace) {
-	puts("DNS: replying");
+	tcmdprintf("DNS: replying");
 	dumpdomain(dhdr,0);
     }
 
@@ -2358,6 +2425,7 @@ void *b;
     sendto(Dsocket,buf,len,0,(char *)&server,sizeof(server));
     free(buf);
     free((char *)dp);
+    dns_process_count--;
 }
 
 
@@ -2394,17 +2462,25 @@ void *p;
 		dhdr = mallocw(sizeof(struct dhdr));
 		ntohdomain(dhdr,&bp);
 	if(Dtrace) {
-	    printf("DNS: %u bytes from %s\n",foo,
+	    tcmdprintf("DNS: %u bytes from %s\n",foo,
 		psocket((struct sockaddr *)&from));
 	    dumpdomain(dhdr,0);
 	}
+        if (dns_process_count >= dns_maxcli) {  /* G8FSL */
+            if (Dtrace)
+                tcmdprintf("DNS: ignored - too many processes\n");
+            free_dhdr(dhdr);
+            continue;
+        }
+        dns_process_count++;
 	/* Process queries only */
 	if(dhdr->qr == QUERY) {
 	    /* Queries from ourself will cause a loop ! */
 	    if(ismyaddr((int32)from.sin_addr.s_addr) != NULLIF) {
 		if(Dtrace)
-		    tputs("DNS: question from myself ignored\n");
+		    tcmdprintf("DNS: question from myself ignored\n");
 		free_dhdr(dhdr);
+		dns_process_count--;
 		continue;
 	    } else {
 		dp=(struct dserver *)callocw(1,sizeof(struct dserver));
@@ -2417,6 +2493,9 @@ void *p;
 		    free_dhdr(dhdr);
 		    free(dp);
 #ifdef notdef
+                /* If this ever is enabled, then be sure to decrement dns_process_count
+                   at the end of the process
+                 */
 		    newproc("Domain zoneinit",1024,proc_bootp
 				,0,(void *)dp,(void *)dhdr,0);
 #endif
@@ -2448,7 +2527,32 @@ void *p;
     }
     return 0;
 }
-#endif /* DSERVER */
+
+/* Free a domain message */
+static void
+free_dhdr(dp)
+struct dhdr *dp;
+{
+    if(dp->qdcount != 0)
+	free_rr(dp->questions);
+    if(dp->ancount != 0)
+	free_rr(dp->answers);
+    if(dp->nscount != 0)
+	free_rr(dp->authority);
+    if(dp->arcount != 0)
+	free_rr(dp->additional);
+    free((char *)dp);
+}
+
+static int
+dodnsmaxcli(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+    return setint( &dns_maxcli, "max. simultaneous DNS processes", argc,argv );
+}
+
 
 /* Resolves a name using local cache,
    local domain file or DNS if configured
@@ -2468,7 +2572,7 @@ void *p;
  
  	if(Curproc->input == Command->input) {  
  	  if((sp = newsession(argv[1],RESOLVE,0)) == NULLSESSION){
- 	      tprintf("Cannot open session\n");
+ 	      tputs("Cannot open session\n");
  	      return 1;
  	  } else {
  	      insession=1;
@@ -2500,6 +2604,7 @@ void *p;
  	       freesession(sp); 
  	return 0;
 }
+
  
 /* Domain Query a specific DNS for a name 
    Does NOT update local cache or domain file
@@ -2532,7 +2637,7 @@ void *p;
 	
 	if(Curproc->input == Command->input) {  
 	  if((sp = newsession(argv[1],DNSQUERY,0)) == NULLSESSION){
-	      tprintf("Cannot open session\n");
+	      tputs("Cannot open session\n");
 	      return 1;
 	  } else {
 	      insession=1;
@@ -2617,7 +2722,7 @@ void *p;
 	    alarm(0L);
 	
 	    if(Dtrace) {
-		      tprintf("DNS_Query: Received message length %d, errno %d\n", rval, errno );
+		      tcmdprintf("DNS_Query: Received message length %d, errno %d\n", rval, errno );
 	    }
 	    if (rval>0 || errno==EABORT) break;
 	}
@@ -2652,7 +2757,7 @@ void *p;
 	
 	} else { 
 
-	    tprintf("No response from Server\n");
+	    tputs("No response from Server\n");
 	}
 	free_rr(qrrp);
 
@@ -2663,22 +2768,8 @@ exit:   if(insession) {
 	
 	return 0;
 }
+#endif /* DSERVER */
 
-/* Free a domain message */
-static void
-free_dhdr(dp)
-struct dhdr *dp;
-{
-    if(dp->qdcount != 0)
-	free_rr(dp->questions);
-    if(dp->ancount != 0)
-	free_rr(dp->answers);
-    if(dp->nscount != 0)
-	free_rr(dp->authority);
-    if(dp->arcount != 0)
-	free_rr(dp->additional);
-    free((char *)dp);
-}
 
 #ifdef ALLCMD
 int

@@ -47,6 +47,7 @@
 #define IPPORT_NNTP	119	/* Netnews port */
 #define	IPPORT_RLOGIN	513	/* Remote login */
 #define IPPORT_CALLDB	1235	/* Pulled out of the air GRACILIS */
+#define IPPORT_TRACE	1236	/* Pulled out of the air - WG7J */
 #define IPPORT_NEWS     3597    /* News Tutorial */
 #define IPPORT_INFO     3598    /* Info Tutorial */
 #define IPPORT_TUTOR    3599    /* Tutorial */
@@ -186,13 +187,15 @@ int tputc __ARGS((unsigned char c));
 #else
 int tputs __ARGS((const unsigned char *s));
 #endif
-#ifdef UNIX
 int traceprintf __ARGS((FILE *fp, const char *fmt, ...))
+#ifdef UNIX
 #ifdef __GNUC__
     __attribute__ ((format (printf, 2, 3)))
 #endif
+#endif
     ;
 int tcmdprintf __ARGS((const char *fmt, ...))
+#ifdef UNIX
 #ifdef __GNUC__
     __attribute__ ((format (printf, 1, 2)))
 #endif
@@ -201,8 +204,8 @@ int tfprintf __ARGS((FILE *fp, const char *fmt, ...))
 #ifdef __GNUC__
     __attribute__ ((format (printf, 2, 3)))
 #endif
-    ;
 #endif
+    ;
 int usflush __ARGS((int s));
 int usprintf __ARGS((int s,const char *fmt,...));
 int usputc __ARGS((int s,const unsigned char c));

@@ -26,7 +26,7 @@ int check;		/* If 0, bypass checksum verify */
 	if(bpp == NULLBUFP || *bpp == NULLBUF)
 		return;
 
-	fprintf(fp,"RSPF: ");
+	traceprintf(fp,"RSPF: ");
 
 	/* Compute checksum */
 	ph.source = source;
@@ -39,27 +39,27 @@ int check;		/* If 0, bypass checksum verify */
 	ntohrspf(&rspf,bpp);
 
 	if(rspf.hdr.version != RSPF_VERSION)
-	    fprintf(fp,"version %u ",rspf.hdr.version);
+	    traceprintf(fp,"version %u ",rspf.hdr.version);
 	switch(rspf.hdr.type){
 	case RSPF_FULLPKT:
 	    if(rspf.pkthdr.csum == 0)
 		check = 0;
-	    fprintf(fp,"type ROUTING UPDATE ");
+	    traceprintf(fp,"type ROUTING UPDATE ");
 	    if(rspf.pkthdr.fragtot != 1)
-		fprintf(fp,"fragment %u frag total %u ",rspf.pkthdr.fragn,
+		traceprintf(fp,"fragment %u frag total %u ",rspf.pkthdr.fragn,
 		       rspf.pkthdr.fragtot);
 	    if(rspf.pkthdr.sync != 4)
-		fprintf(fp,"sync %u ",rspf.pkthdr.sync);
-	    fprintf(fp,"nodes %u id %u",rspf.pkthdr.nodes,rspf.pkthdr.envid);
+		traceprintf(fp,"sync %u ",rspf.pkthdr.sync);
+	    traceprintf(fp,"nodes %u id %u",rspf.pkthdr.nodes,rspf.pkthdr.envid);
 	    if(check)
-		fprintf(fp," CHECKSUM ERROR (%u)",csum);
-	    fprintf(fp,"\n");
+		traceprintf(fp," CHECKSUM ERROR (%u)",csum);
+	    traceprintf(fp,"\n");
 	    if(rspf.pkthdr.sync != 0)
 		sync = rspf.pkthdr.sync - 4;
 	    else
 		sync = len_p(*bpp);
 	    if(sync % 5 != 0){
-		fprintf(fp,"      %d bytes\n",sync);
+		traceprintf(fp,"      %d bytes\n",sync);
 		pullup(bpp,NULLCHAR,sync);
 		sync = 0;
 	    }
@@ -68,13 +68,13 @@ int check;		/* If 0, bypass checksum verify */
 	case RSPF_RRH:
 	    if(rspf.rrh.csum == 0)
 		check = 0;
-	    fprintf(fp,"type RRH seq 0x%04x flags %d",rspf.rrh.seq,rspf.rrh.flags);
+	    traceprintf(fp,"type RRH seq 0x%04x flags %d",rspf.rrh.seq,rspf.rrh.flags);
 	    if(check)
-		fprintf(fp," CHECKSUM ERROR (%u)",csum);
-	    fprintf (fp, "\n");
+		traceprintf(fp," CHECKSUM ERROR (%u)",csum);
+	    traceprintf (fp, "\n");
 	    break;
 	default:
-	    fprintf(fp,"Unknown packet type\n");
+	    traceprintf(fp,"Unknown packet type\n");
 	}
 }
 
@@ -92,7 +92,7 @@ int adjcnt;		/* number of links before first node header */
      for(;;) {
 	  if(*buf != '\0') {
 	       if(fp != NULLFILE)
-		    fprintf(fp,"%s",buf);
+		    traceprintf(fp,"%s",buf);
 	       else
 		    tputs(buf);
 	       *buf = '\0';

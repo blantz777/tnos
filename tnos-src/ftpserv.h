@@ -45,7 +45,7 @@ struct ftpserv {
 #define	LIST_CMD	4
 #define	CWD_CMD		5
 #define	DELE_CMD	6
-#define	NAME_CMD	7
+#define	HELP_CMD	7
 #define	QUIT_CMD	8
 #define	RETR_CMD	9
 #define	STOR_CMD	10
@@ -68,5 +68,6 @@ struct ftpserv {
 #define RNTO_CMD	27
 #define CDUP_CMD	28
 #define APPE_CMD	29
+#define NOOP_CMD	30
 
 #endif	/* _FTPSERV_H */

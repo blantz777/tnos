@@ -2,6 +2,8 @@
 #include <errno.h>
 #define VERSION_ON_FILE 1
 #define VERSION_FILE_BUILD 1
+#define PROTOTYPES
+int doversion(int argc,char *argv[],void *p);
 #include "version.c"
 
 void

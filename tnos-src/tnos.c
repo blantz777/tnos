@@ -221,6 +221,7 @@ char mybuf[100];
 	if ((Current == Trace) || (Current == Command))
 		tochk = Lastcurr;
 	highvideo();
+
 #if 0
 	if (offset)
 		clrscr ();

@@ -69,12 +69,13 @@ extern int mbx_data __ARGS((struct mbx *m,struct list *cclist,char *extra, int r
 extern int dombroute __ARGS((int argc,char *argv[],void *p));
 extern void statusCtl __ARGS((const char *who, const char *extension,struct let *info,int entry, int readit));
 extern void updateCtl __ARGS((const char *who,struct let *info));
-extern int makeBBSbid __ARGS((char *bid, char *line, int ours));
+extern int makeBBSbid __ARGS((char *bid, int bidlen, char *line, int ours));
 extern char DFAR *cb_lookname __ARGS((char *));
 extern char *skipwhite __ARGS((char const *ptr));
 extern char *skipnonwhite __ARGS((char const *ptr));
 #ifdef MAILCMDS
 char Badmsg[] = "Invalid Message number %d\n";
+char Badrange[] = "Invalid Message range '%d - %d'\n";
 char Nomail[] = "No messages\n";
 static char NoMsgs[] = "No message numbers given\n";
 static char anymore[] = "More(N=no)? ";
@@ -163,6 +164,7 @@ int wasit = 0;
 	m->nmsgs = 0;
 	m->change = 0;
 	m->newmsgs = 0;
+	m->newmsgsonentry = 0;
 	m->anyread = 0;
 	/* Allocate space for reading messages */
 	readnotes(m, wasit);
@@ -229,11 +231,17 @@ struct let *new;
 					cmsg->status |= BM_READ;
 				if (cmsg->status & BM_ONHOLD)
 					m->hmsgs++;
-			} else if (!(cmsg->status & BM_READ))
-				m->newmsgs++;
+			} else {
+				if (!(cmsg->status & BM_READ))
+					m->newmsgs++;
+				if (cmsg->status & BM_ONHOLD)
+					m->hmsgs++;
+			}
 	}
 	else
 		m->nmsgs = 0;
+
+	m->newmsgsonentry = m->newmsgs;
 	return 0;
 }
 
@@ -249,9 +257,9 @@ char	*area, *cp;
 	while((cp = strchr(area,'/')) != NULLCHAR)
 		*cp = '.';
 	bbscolorcls (m);
-	tprintf("\nMail area: ");
+	tputs("\nMail area: ");
 	bbscolorchange (m, "09");
-	tprintf (area);
+	tputs (area);
 	bbscolorchange (m, "0B");
 	tprintf ("  %d ", m->nmsgs);
 	bbscolorchange (m, "0F");
@@ -332,7 +340,10 @@ int headerseen = 0;
 		if (start < 1)
 			start = 1;
 	} else {
-		if((m->stype == 'A') || (m->stype == '>') || (m->stype == '<') || (m->stype == 'S') || (m->stype == '$') || (m->stype == 'H')) {
+		if((m->stype == 'A') || (m->stype == '>') ||
+		   (m->stype == '<') || (m->stype == 'S') ||
+		   (m->stype == '$') || (m->stype == 'H') ||
+		   (m->stype == 'M')) {
 			start = 1;
 			stop = m->nmsgs;
 		} else {
@@ -340,7 +351,7 @@ int headerseen = 0;
 				start = atoi(argv[1]);
 			else
 #ifdef USERLOG
-				start = m->nmsgs - m->newmsgs + 1;
+				start = m->nmsgs - m->newmsgsonentry + 1;
 #else
 				start = 1;
 #endif
@@ -466,6 +477,8 @@ int headerseen = 0;
 			case NOHEADER:	break;
 			}
 		}
+		if((m->stype == 'M') && (cmsg->status & BM_READ))
+			continue;
 		if(m->stype == ' ' || m->stype == 'L' || m->stype == 'M' ||
 			m->stype == 'A' || (type == m->stype && m->stype != ' ') ||
 			((m->stype == 'H') && (cmsg->status & BM_ONHOLD)) ||
@@ -550,7 +563,7 @@ int noheader;
 	long 	size;
 
 	if (m->mfile == NULLFILE) {
-		tprintf(Nomail);
+		tputs(Nomail);
 		return -1;
 	}
 	fseek(m->mfile,m->mbox[msg].start,0);
@@ -572,7 +585,7 @@ int noheader;
 		size -= strlen(tstring);
 		fputs(tstring,tfile);
 		if (ferror(tfile)) {
-			tprintf("Error writing mail file\n");
+			tputs("Error writing mail file\n");
 			return -1;
 		}
 	}
@@ -700,7 +713,7 @@ void *p;
 			statusCtl (m->area, "ctl", cmsg, i, 0);
 		    }
 	        }
-		tprintf("All Messages Available.\n");
+		tputs("All Messages Available.\n");
 		return 0;
 	    }
         }
@@ -713,11 +726,10 @@ void *p;
     if(argc > 2 && myargv[2][0] == '-') {
         start = atoi(myargv[1]);
         end   = atoi(myargv[3]);
-        if(start < 0 || start > m->nmsgs || end < 0 || end > m->nmsgs ) {
-            tprintf(Badmsg,start);
-            start = end-1;
-        }
-        for(i=start;i<=end;i++) {
+	if(start < 0 || start > m->nmsgs || end < 0 || end > m->nmsgs )
+           tprintf(Badrange, start, end);
+        else
+          for(i=start;i<=end;i++) {
             msg = i;
 	    dodeleting (m, msg);
         } /* endfor */
@@ -1045,7 +1057,7 @@ char buf[10], *newargv[2], buf2[6];
 		else if (m->current < m->nmsgs) {
 			m->current++;
 		} else {
-			tprintf("Last message\n");
+			tputs("Last message\n");
 			return 0;
 		}
 	}
@@ -1145,7 +1157,7 @@ void *p;
 #endif
     if ((m->mfile == NULLFILE) || (m->nmsgs == 0)) {
 		if (!(m->privs & ALL_AREAS))
-			tprintf(Nomail);
+			tputs(Nomail);
 		return 0;
 	}
     if((lin=m->morerows) != 0)
@@ -1331,9 +1343,9 @@ void *p;
 #ifdef MBFWD
 						/* give a "traditional BBS" version to the user */
 						{
-						char bid[30];
+						char bid[LINELEN];
 
-							makeBBSbid (bid, buf, 1);
+							makeBBSbid (bid, sizeof(bid), buf, 1);
 							strupr (bid);
 							tprintf ("%s%s\n", Hdrs[MSGID], bid);
 						}

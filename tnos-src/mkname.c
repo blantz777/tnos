@@ -118,7 +118,7 @@ unsigned int _tmpnum = 0;
 		tmpname = staticname;
 
 	p = tmpdir = getnenv("TMP");		/* get tempdir name */
-	if (p[0] != '\0')
+	if (p && p[0] != '\0')
 		p += strlen(p) - 1;		/* point to last character */
 
 /* Note that the default is to use root if TMP= is not specified */

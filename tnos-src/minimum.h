@@ -22,6 +22,10 @@
 #undef  DELEGATE	1	/* Include mail forwarding "delegation" server */
 #undef  CALLBOOK	1	/* Simple (older) callbook server over Internet */
 #undef  CALLCLI		1	/* An improved, generic IP callbook client */
+#undef  AX25PASSWORD	1	/* Ask ax.25 users for their passwords */
+#undef  BBSIMPORT	1	/* Include PBBS import file support */
+#undef  BBSEXPORT	1	/* Include PBBS export file support */
+#undef  PING_SECURE	1	/* Allow ping BBS command from only those who can telnet */
 #define MAILCMDS	1	/* Include mail commands, S, R, V etc */
 #undef  FILECMDS	1	/* Include D,U,W,Z commands */
 #undef  GATECMDS	1	/* Include gateway releated commands C,E,N,NR,P,PI,T */
@@ -78,6 +82,8 @@
 #undef  HOPCHECK	1	/* IP path tracing command */
 #undef  TCPGATE		1	/* TCP gateway server */
 #undef  LOOKSESSION	1	/* Include sysop look code */
+#undef  RXECHO		1	/* Echo rx packet to another iface - WG7J */
+#undef  TRACESERVER	1	/* Enable trace server */
 
 
 /* MSDOS Specific options - do not use with Linux! */
@@ -94,15 +100,16 @@
 #define SM_CURSES	1	/* curses session manager */
 #define SM_DUMB		1	/* dumb session manager */
 #undef 	SM_RAW		1	/* raw terminfo session manager */
+#undef  UNIX_SOCKETS	1	/* allow attach of remote TCP port as async dev */
 
 
 /* Reserved for future use - probably not functional or soon to be removed */
-#define POOLED		1	/* use POOLED allocations where possible */
 #define DOS_GETFILEATTR	1	/* must be completed for unix version */
 #undef 	GPS		1	/* GPS position support */
 
 
 /* Assorted Software options */
+#undef  POOLED		1	/* use POOLED allocations where possible */
 #undef  VERSION_ON_FILE	1	/* Version command reads file */
 #undef  SCREENSAVER	1	/* Local screen saver */
 #undef  ESCAPE		1	/* Allow Unix style escape on PC */

@@ -5,9 +5,12 @@
 #include "timer.h"
 #include "mbuf.h"
 #include "netuser.h"
+#include "iface.h"
 #include "internet.h"
 #include "tcp.h"
 #include "ip.h"
+
+long Tcp_maxwait;
 
 /* Send a segment on the specified connection. One gets sent only
  * if there is data to be sent or if "force" is non zero
@@ -80,7 +83,7 @@ register struct tcb *tcb;
 		 * our SYN has been acked. This ought to be OK, but some
 		 * old TCPs have problems with data piggybacked on SYNs.
 		 */
-		if(!tcb->flags.synack && !Tcp_syndata){
+		if(!tcb->flags.synack && !tcb->parms->syndata){
 			if(tcb->snd.ptr == tcb->iss)
 				ssize = min(1,ssize);	/* Send only SYN */
 			else
@@ -121,7 +124,7 @@ register struct tcb *tcb;
 			seg.flags.syn = 1;
 			dsize--;	/* SYN isn't really in snd queue */
 			/* Also send MSS */
-			seg.mss = Tcp_mss;
+			seg.mss = tcb->parms->mss;
 			seg.optlen = 0;
 			hsize = TCPLEN + MSS_LENGTH;
 		}
@@ -192,7 +195,9 @@ register struct tcb *tcb;
 		 */
 		if(ssize != 0){
 			/* Set round trip timer. */
-			rto = backoff(tcb->backoff) * (4 * tcb->mdev + tcb->srtt);
+			rto = backoff(tcb) * (4 * tcb->mdev + tcb->srtt);
+			if(tcb->parms->maxwait && rto > tcb->parms->maxwait)
+				rto = tcb->parms->maxwait;
 			set_timer(&tcb->timer,max(MIN_RTO,rto));
 			if(!run_timer(&tcb->timer))
 				start_timer(&tcb->timer);

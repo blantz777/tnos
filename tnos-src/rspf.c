@@ -47,7 +47,7 @@ static int Keeprouter = 0;
 static int16 Envelopeid = 0;
 static int Nrspfproc = 0;
 static unsigned char Rspfsubseq = 0;
-static short Rspfseq = -32768 + 1;
+static short Rspfseq = -32768L + 1;
 static char *findlowroute __ARGS((int32 addr,int *low,int add,int32 *resaddr,int *resbits));
 static void makeroutes __ARGS((void));
 static void partialupdate __ARGS((struct rspfrouter *rr,struct mbuf *bp));
@@ -175,7 +175,8 @@ void *v1,*v2;
 	     if(rp == NULLROUTE || (rp != NULLROUTE && rp->iface !=
 		    riface->iface && (rp->bits < 32 || rp->metric >
 				      riface->quality))){
-		  rt_add(source,32,0,iface,riface->quality,0,1);
+		  rp = rt_add(source,32,0,iface,riface->quality,0,1);
+		  set_timer(&rp->timer,MSPTICK);  /* IT9LTA: dummy value, indicates non-manual route */
 	     }
 
 	     if(cmd == RSPFE_ARP) {
@@ -277,6 +278,8 @@ struct rspfadj *adj;
 
     if(adj == NULLADJ)
 	return;			/* sanity but it happens... */
+    if (ismyaddr(adj->addr)) /*is it my RRH (ie, heard my own bcst)? N8RAW */
+        return;
     /* Find the previous copy of the adjacency, if there was any */
     /* Insert the new adjacency */
     adj->next = Adjs;
@@ -353,9 +356,9 @@ struct rspfadj *adj;
 		    origdif = adj->seq - oldadj->seq;
 		if((alp->currxcnt - adj->heard) > (MAXINT16 - 100)
 		   && adj->seq < 100)
-		    dif = origdif + MAXINT16 - (alp->currxcnt - adj->heard);
+		    dif = (int) (origdif + MAXINT16 - (alp->currxcnt - adj->heard));
 		else
-		    dif = origdif - (alp->currxcnt - adj->heard);
+		    dif = (int) (origdif - (alp->currxcnt - adj->heard));
 		adj->heard = alp->currxcnt;	/* Update the counter */
 		/* At this point, "origdif" equals the difference in sequence
 		 * numbers between the two latest RRH packets, i.e. the
@@ -401,12 +404,10 @@ struct rspfadj *adj;
 	    goodbadnews(adj);			/* ..that is good news */
 	break;
     }
-    if (oldadj) {
-	stop_timer(&oldadj->timer);		/* stop timer before free() -- KZ1F */
+    stop_timer(&oldadj->timer);		/* stop timer before free() -- KZ1F */
 #ifndef KZ1F
-	free((char *)oldadj);
+    free((char *)oldadj);
 #endif
-    }
 }
 
 /* Take appropriate action if an adjacency is Bad or Tentative */
@@ -1101,7 +1102,7 @@ int new;		/* True if the sequence number should be incremented */
 	else
 	     nodeh.addr = riface->iface->addr;
 	if(new){	/* increase sequence number, clear subseq. number */
-	    if(Rspfseq == 32768 - 2 || Rspfseq == -32768 + 1)
+	    if(Rspfseq == 32768L - 2 || Rspfseq == -32768L + 1)
 		 Rspfseq = 0;			/* wrap around */
 	    else
 		 ++Rspfseq;
@@ -1196,8 +1197,8 @@ short a,b;
 {
      if((b < 0 && a > b) ||
 	(a >= 0 && b >= 0 &&	/* bug corrected here */
-	 (((32768 - 1)/2 > (a-b) && (a-b) > 0) ||
-	  (a-b) < -(32768 - 1)/2)))
+	 (((32768L - 1)/2 > (a-b) && (a-b) > 0) ||
+	  (a-b) < -(32768L - 1)/2)))
 	  return 1;
      return 0;
 }
@@ -1472,7 +1473,7 @@ int full;		/* False if we got a partial update */
 	 */
 	if(isnewer(nodeh.seq,Rspfseq)) {
 	    Rspfseq = nodeh.seq + 1;		  	/* Catch up */
-	    if(nodeh.seq == 32768 - 2 || nodeh.seq == -32768 + 1)
+	    if(nodeh.seq == 32768L - 2 || nodeh.seq == -32768L + 1)
 		 Rspfseq = 0;				/* Wrap around */
 	    sendonerspf(nodeh.addr,addr); /* Send him the latest packet */
 	}
@@ -1734,7 +1735,8 @@ makeroutes()
 	     * The timer is never started however since RSPF handles the
 	     * expiration of routes itself.
 	     */
-	    set_timer(&rp->timer,MSPTICK);
+	    if (rp)
+		  set_timer(&rp->timer,MSPTICK);
 	    continue;
 	}
 	if(lowp != NULLCHAR){
@@ -1748,7 +1750,8 @@ makeroutes()
 		rp = rt_add(lowaddr,(unsigned)bits,gateway->addr,
 		       ((struct rspfiface *)gateway->scratch)->iface,
 		       (int32)low,0,0);
-		set_timer(&rp->timer,MSPTICK); /* a dummy value */
+		if (rp)
+			set_timer(&rp->timer,MSPTICK); /* a dummy value */
 	    }
 	    *lowp |= 128; /* mark the route as added in any case */
 	}

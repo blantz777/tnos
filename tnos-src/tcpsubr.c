@@ -7,7 +7,6 @@
  *
  * Copyright 1991 Phil Karn, KA9Q
  */
-#include <stdio.h>
 #include "global.h"
 #include "timer.h"
 #include "mbuf.h"
@@ -15,6 +14,7 @@
 #include "internet.h"
 #include "tcp.h"
 #include "ip.h"
+#include "iface.h"
 
 /* TCP connection states */
 const char *Tcpstates[] = {
@@ -47,22 +47,22 @@ int Tcp_trace;          /* State change tracing flag */
 int Tcp_syndata;
 struct tcp_rtt Tcp_rtt[RTTCACHE];
 struct mib_entry DFAR Tcp_mib[] = {
-	NULLCHAR,		0,
-	"tcpRtoAlgorithm",	4,	/* Van Jacobsen's algorithm */
-	"tcpRtoMin",		0,	/* No lower bound */
-	"tcpRtoMax",		MAXINT32,	/* No upper bound */
-	"tcpMaxConn",		-1L,	/* No limit */
-	"tcpActiveOpens",	0,
-	"tcpPassiveOpens",	0,
-	"tcpAttemptFails",	0,
-	"tcpEstabResets",	0,
-	"tcpCurrEstab",		0,
-	"tcpInSegs",		0,
-	"tcpOutSegs",		0,
-	"tcpRetransSegs",	0,
-	NULLCHAR,		0,	/* Connection state goes here */
-	"tcpInErrs",		0,
-	"tcpOutRsts",		0,
+	{ NULLCHAR,		{ 0 } },
+	{ "tcpRtoAlgorithm",	{ 4 } },	/* Van Jacobsen's algorithm */
+	{ "tcpRtoMin",		{ 0 } },	/* No lower bound */
+	{ "tcpRtoMax",		{ MAXINT32 } },	/* No upper bound */
+	{ "tcpMaxConn",		{ -1L } },	/* No limit */
+	{ "tcpActiveOpens",	{ 0 } },
+	{ "tcpPassiveOpens",	{ 0 } },
+	{ "tcpAttemptFails",	{ 0 } },
+	{ "tcpEstabResets",	{ 0 } },
+	{ "tcpCurrEstab",	{ 0 } },
+	{ "tcpInSegs",		{ 0 } },
+	{ "tcpOutSegs",		{ 0 } },
+	{ "tcpRetransSegs",	{ 0 } },
+	{ NULLCHAR,		{ 0 } },	/* Connection state goes here */
+	{ "tcpInErrs",		{ 0 } },
+	{ "tcpOutRsts",		{ 0 } }
 };
 
 
@@ -110,8 +110,9 @@ struct connection *conn;
 	ASSIGN(tcb->conn,*conn);
 
 	tcb->state = TCP_CLOSED;
+	tcb->ssthresh = 65535U;
+	/* All this is now done in open_tcp() and tcp_in() - WG7J */
 	tcb->cwind = tcb->mss = Tcp_mss;
-	tcb->ssthresh = 65535;
 	if((tp = rtt_get(tcb->conn.remote.address)) != NULLRTT){
 		tcb->srtt = tp->srtt;
 		tcb->mdev = tp->mdev;
@@ -122,6 +123,9 @@ struct connection *conn;
 	set_timer(&tcb->timer,tcb->srtt);
 	tcb->timer.func = tcp_timeout;
 	tcb->timer.arg = tcb;
+
+	/* point to the default interface parms block */
+	tcb->parms = &def_iftcp;
 
 	tcb->next = Tcbs;
 	Tcbs = tcb;		
@@ -207,7 +211,7 @@ register int newstate;
 	oldstate = tcb->state;
 	tcb->state = newstate;
 	if(Tcp_trace)
-		printf("TCB %lx %s -> %s\n",ptol(tcb),
+		tcmdprintf("TCB %lx %s -> %s\n",ptol(tcb),
 		 Tcpstates[(int)oldstate],Tcpstates[newstate]);
 
 	/* Update MIB variables */

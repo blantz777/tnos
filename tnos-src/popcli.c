@@ -98,13 +98,13 @@ extern void rrip __ARGS((register char *s));
 int poptick __ARGS((void));
 
 static struct cmds Popcmds[] = {
-	"mailbox",	domailbox,	0,	0,	NULLCHAR,
-	"mailhost",	domailhost,	0,	0,	NULLCHAR,
-	"kick",		popkick,	0,	0,	NULLCHAR,
-	"quiet",	doquiet,	0,	0,	NULLCHAR,
-	"timer",	dotimer,	0,	0,	NULLCHAR,
-	"userdata",	douserdata,	0,	0,	NULLCHAR,
-	NULLCHAR,
+	{ "mailbox",	domailbox,	0,	0,	NULLCHAR },
+	{ "mailhost",	domailhost,	0,	0,	NULLCHAR },
+	{ "kick",	popkick,	0,	0,	NULLCHAR },
+	{ "quiet",	doquiet,	0,	0,	NULLCHAR },
+	{ "timer",	dotimer,	0,	0,	NULLCHAR },
+	{ "userdata",	douserdata,	0,	0,	NULLCHAR },
+	{ NULLCHAR,	0,		0,	0,	NULLCHAR }
 };
 
 
@@ -144,7 +144,7 @@ void *p;
 {
 	if(argc < 2) {
 		if(mailbox_name[0] == '\0')
-			tprintf("maibox name not set yet\n");
+			tputs("mailbox name not set yet\n");
 		else
 			tprintf("%s\n",mailbox_name);
 	} else {
@@ -192,7 +192,7 @@ void *p;
 	if (argc < 2)
 		tprintf("%s\n",username);
 	else if (argc != 3) {
-		tprintf("Usage: pop userdata <username> <password>\n");
+		tputs("Usage: pop userdata <username> <password>\n");
 		return 1;
 	} else {
 		sscanf(argv[1],"%18s",username);
@@ -242,22 +242,22 @@ poptick()
 		/* Don't start if any of the required parameters have not been specified */
 
 		if (mailhost == 0) {
-			tprintf("mailhost not defined yet.(pop mailhost <host>)\n");
+			tputs ("mailhost not defined yet.(pop mailhost <host>)\n");
 			return 0;
 		}
 
 		if (mailbox_name[0] == '\0') {
-			tprintf("mailbox name not defined yet.(pop mailbox <name>)\n");
+			tputs ("mailbox name not defined yet.(pop mailbox <name>)\n");
 			return 0;
 		}
 
 		if (username[0] == '\0') {
-			tprintf("username not defined yet. (pop user <name> <pass>)\n");
+			tputs ("username not defined yet. (pop user <name> <pass>)\n");
 			return 0;
 		}
 
 		if (password[0] == '\0') {
-			tprintf(" Unknown password\n");
+			tputs (" Unknown password\n");
 			return 0;
 		}
 

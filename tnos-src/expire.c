@@ -44,12 +44,9 @@
 #include "files.h"
 #include "commands.h"
 #include "socket.h"
+#include "hardware.h"
 #ifdef DELEGATE
 #include "delegate.h"
-#endif
-
-#ifdef linux
-extern int unlink __ARGS((const char *));
 #endif
 
 #ifdef UNIX
@@ -69,18 +66,6 @@ int dooldbids __ARGS((int argc,char **argv,void *p));
 int dooldwpages __ARGS((int argc,char *argv[],void *p));
 void Oldbidtick __ARGS((void *p));
 void Oldwpagestick __ARGS((void *p));
-#ifdef EXPIRY
-static void Oldbidprocess __ARGS((int a,void *v1, void *v2));
-static int dotimer __ARGS((int argc,char **argv,void *p));
-static int doexpkick __ARGS((int argc,char **argv,void *p));
-static int doage __ARGS((int argc,char **argv,void *p));
-#endif
-#ifdef WPAGES
-static void Oldwpagesprocess __ARGS((int a,void *v1, void *v2));
-#endif
-static char OpenErr[] = "expire: err %d opening %s";
-static char RenErr[] = "expire: err %d renaming %s to %s";
-static char WriteErr[] = "expire: err %d writing %s";
 extern int expired;
 
 
@@ -132,7 +117,6 @@ struct tm *t;
 /* Default expiry values: */
 #define DEFAULT_AGE 21       /* 21 days from arrival date */
 #define MSPHOUR (1000L*60L*60L)
-#define MSPMINUTE (1000L*60L)
 static struct timer Expiretimer;
 
 static void Expireprocess __ARGS((int a,void *v1,void *v2));
@@ -195,31 +179,29 @@ void *v1, *v2;
     purge_delegate();
 #endif
     setMaintenance();
-    if ((ctl = fopen(Expirefile, "r")) == NULLFILE)	{
-        ExpireActive = 0;
-        return;
+    if ((ctl = fopen(Expirefile, "r")) != NULLFILE)	{
+	    time (&ExpireLast);
+	    /* read lines from the control file */
+	    while(fgets(line, sizeof(line), ctl) != NULLCHAR) {
+        	pwait(NULL); /* be nice */
+	        if((*line == '#') || (*line == '\n')) /* comment or blank line */
+        	    continue;
+	        rip(line);
+        	age = DEFAULT_AGE;
+	        /* terminate area name */
+        	if((cp=strpbrk(line, " \t")) != NULLCHAR) {
+	            /* there is age info */
+        	    *cp++ = '\0';
+	            age = atoi(cp);
+        	}
+	        pwait(NULL); /* be nice */
+		ExpireArea = line;
+		nntp_name_expansion (line);
+        	expire(line,age);
+	        ExpireArea = NULLCHAR;
+	    }
+	    fclose(ctl);
     }
-    time (&ExpireLast);
-    /* read lines from the control file */
-    while(fgets(line, sizeof(line), ctl) != NULLCHAR) {
-        pwait(NULL); /* be nice */
-        if((*line == '#') || (*line == '\n')) /* comment or blank line */
-            continue;
-        rip(line);
-        age = DEFAULT_AGE;
-        /* terminate area name */
-        if((cp=strpbrk(line, " \t")) != NULLCHAR) {
-            /* there is age info */
-            *cp++ = '\0';
-            age = atoi(cp);
-        }
-        pwait(NULL); /* be nice */
-	ExpireArea = line;
-	nntp_name_expansion (line);
-        expire(line,age);
-        ExpireArea = NULLCHAR;
-    }
-    fclose(ctl);
     clearMaintenance();
     ExpireActive = 0;
 }
@@ -406,295 +388,6 @@ int age;
         log(-1,"Expired: %d in %s",expired,filename);
 }
 
-
-void
-exp_function(funcname, filename, fname, theage, thetimer, strsize, sortsize)
-const char *funcname, *fname;
-const char *filename;
-int theage;
-struct timer *thetimer;
-int strsize, sortsize;
-{
-time_t age;
-int didit;
-
-    stop_timer(thetimer);
-    log(-1,"%s: processing",funcname);
-    pwait (NULL);
-
-    didit = merge (filename);		/* add in contents of '.new' file */
-    if (!didit)
-	return;		/* skip expire if no NEW extries - for performance */
-    age = (time_t)(theage*86400L);
-    sortit (filename, strsize + 17, sortsize, strsize,age);	/* sort entire file */
-
-    if(expired)
-        log(-1,"%s: %d expired",funcname, expired);
-    start_timer(thetimer);
-    return;
-}
-#endif /* EXPIRY || DELEGATE */
-
-
-#if (defined(EXPIRY) || defined(WPAGES))
-
-/******************************************************************/
-/* This program will deleted old BID's from the history file,
- * after making a backup copy.
- *
- *  Eg. 'oldbids 24 30' will try to delete all bids older then 30 days
- *      every 24 hours.
- *      'oldbids now' will do it now, with set value of age.
- *
- * Copyright 1992, Johan. K. Reinalda, WG7J/PA3DIS
- *      email : johan@ece.orst.edu
- *      packet: wg7j@wg7j.or.usa.na
- *
- * Any part of this source may be freely distributed for none-commercial,
- * amateur radio use only, as long as credit is given to the author.
- *
- * v1.0 920325
- * Modified to add oldwpages using shared code TNOS 1.0     BAL
- */
-static struct timer Oldbidtimer;
-static int Oldbid_age = 30;
-#ifdef WPAGES
-static struct timer Oldwpagestimer;
-static int Oldwpages_age = 30;
-#endif
-
-static void
-Oldbidprocess(a,v1,v2)
-int a;
-void *v1, *v2;
-{
-#if 0
-    exp_function ("Oldbid", Historyfile, "history", Oldbid_age, &Oldbidtimer, 13, 12);
-#else
-int i,hasexpired = 0;
-char *cp;
-FILE *old, *new;
-time_t now;
-time_t age;
-time_t bidtime;
-#define LEN 80
-char newfile[LEN];
-char buf[LEN];
-
-
-    stop_timer(&Oldbidtimer);
-    log(-1,"Oldbid: processing");
-    age = (time_t)(Oldbid_age*86400L);
-    pwait (NULL);
-
-
-    sprintf(newfile,"%s.new",Historyfile);
-    unlink(newfile);
-    if((old = fopen(Historyfile,READ_TEXT)) == NULLFILE) {
-        log(-1, OpenErr, errno, Historyfile);
-        return;
-    }
-    if((new = fopen(newfile,WRITE_TEXT)) == NULLFILE) {
-        fclose(old);
-        log(-1, OpenErr, errno, newfile);
-        return;
-    }
-
-    now = time(&now);
-
-    while(fgets(buf,LEN,old) != NULL) {
-	pwait(NULL);
-        rip(buf);
-	if (*buf == '$')
-		continue; /* skip deleted bid */
-        if((cp=strchr(buf,' ')) != NULLCHAR) {
-            /*found one with timestamp*/
-            *cp = '\0';
-            cp++;   /* now points to timestamp */
-            if((bidtime = atol(cp)) == 0L)
-                /*something wrong, re-stamp */
-                fprintf(new,"%s %ld\n",buf,now);
-            else {
-                /* Has this one expired yet ? */
-                if(now - bidtime < age)
-                    fprintf(new,"%s %ld\n",buf,bidtime);
-                else
-                    hasexpired++;
-            }
-        } else {
-            /* This is an old one without time stamp,
-             * add to the new file with current time as timestamp
-             */
-            fprintf(new,"%s %ld\n",buf,now);
-        }
-	pwait(NULL);
-    }
-
-    i=ferror(new);
-    fclose(old);
-    fclose(new);
-  
-    if(!i) {
-        unlink(Historyfile);
-        if(rename(newfile,Historyfile) == -1)
-            log(-1, RenErr, errno, newfile, Historyfile);
-    }
-    else log(-1, WriteErr, errno, newfile);
-
-
-    if(hasexpired)
-        log(-1,"Oldbid: %d expired", hasexpired);
-    start_timer(&Oldbidtimer);
-    return;
-#endif
-}
-
-void
-Oldbidtick(p)
-void *p;
-{
-	if (newproc("Oldbid", 2048, Oldbidprocess, 0, NULL, NULL, 0) == NULLPROC)
-		log (-1, "Couldn't start Oldbid process");
-}
-
-#ifdef WPAGES
-void
-RenewWPages ()
-{
-    exp_function ("Oldwpages", WhitePages, "wpages", Oldwpages_age, &Oldwpagestimer, 13, 6);
-}
-
-
-static void
-Oldwpagesprocess(a,v1,v2)
-int a;
-void *v1, *v2;
-{
-    setMaintenance();
-    exp_function ("Oldwpages", WhitePagesBBS, "wpagebbs", Oldwpages_age, &Oldwpagestimer, 32, 6);
-    RenewWPages();
-    clearMaintenance();
-}
-
-
-void
-Oldwpagestick(p)
-void *p;
-{
-	if (newproc("Oldwpages", 2048, Oldwpagesprocess, 0, NULL, NULL, 0) == NULLPROC)
-		log (-1, "Couldn't start Oldwpages process");
-}
-#endif /* WPAGES */
-
-static const char *names[] = {"White Pages", "Bulletin ID"};
-
-static int
-dotimer(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
-{
-struct timer *thetimer;
-void (*thefunc) __ARGS((void *));	/* Function to call at expiration */
-
-#ifdef WPAGES
-	thetimer = (p) ? &Oldbidtimer : &Oldwpagestimer;
-	thefunc = (p) ? Oldbidtick : Oldwpagestick;
-#else
-        thetimer = &Oldbidtimer;
-        thefunc =  Oldbidtick;
-#endif 
-	if(argc < 2){
-		tprintf("%s timer: %lu/%lu minutes\n", names[(int)p],
-			read_timer(thetimer)/MSPMINUTE,
-			dur_timer(thetimer)/MSPMINUTE);
-		return 0;
-	}
-	stop_timer (thetimer);	/* just in case */
-	thetimer->func = (void (*)__ARGS((void *)))thefunc;/* what to call on timeout */
-	thetimer->arg = NULL;		/* dummy value */
-	set_timer(thetimer,atol(argv[1])*MSPMINUTE); /* set timer duration */
-/*	(*thefunc)(NULL);    */   /*  Do one now and start it all!*/
-	start_timer(thetimer);     /* fire it up */
-	return 0;
-}
-
-static int
-doexpkick(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
-{
-void (*thefunc) __ARGS((void *));	/* Function to call at expiration */
-
-#ifdef WPAGES
-	thefunc = (p) ? Oldbidtick : Oldwpagestick;
-#else
-        thefunc = Oldbidtick;
-#endif
-	(*thefunc) (NULL);
-	return 0;
-}
-
-
-static int
-doage(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
-{
-int *theage;
-
-#ifdef WPAGES
-	theage = (p) ? &Oldbid_age : &Oldwpages_age;
-#else
-        theage = &Oldbid_age;
-#endif
-	if(argc < 2)
-		tprintf("%s age: %d days\n", names[(int)p], *theage);
-	else
-	        *theage = atoi(argv[1]);
-	return 0;
-}
-
-
-
-
-static struct cmds DFAR OLDcmds[] = {
-	"age",		doage,		0,	0,	NULLCHAR,
-	"kick",		doexpkick,	0,	0,	NULLCHAR,
-	"timer",	dotimer,	0,	0,	NULLCHAR,
-	NULLCHAR,
-};
-
-
-int
-#ifdef PROTOTYPES
-dooldbids(int argc,char **argv,void *p)
-#else
-dooldbids(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
-#endif
-{
-	return (subcmd (OLDcmds, argc, argv, (void *)1));
-}
-
-#ifdef WPAGES
-int
-#ifdef PROTOTYPES
-dooldwpages(int argc,char *argv[],void *p)
-#else
-dooldwpages(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
-#endif
-{
-	return (subcmd (OLDcmds, argc, argv, (void *)0));
-}
-#endif /* WPAGES */
 
 #endif /* EXPIRY */
 

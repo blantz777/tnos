@@ -2,6 +2,7 @@
  * Copyright 1989 Dan Frank, W9NK
  */
 #include "global.h"
+#ifdef NETROM
 #include "mbuf.h"
 #include "timer.h"
 #include "ax25.h"
@@ -136,3 +137,4 @@ register struct nr3dest *ds;
 	return rbuf;
 }
 
+#endif /* NETROM */

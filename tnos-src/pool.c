@@ -1,11 +1,12 @@
 #include "global.h"
+#ifdef POOLED
 #include "pool.h"
 
 void *pool_alloc (struct mempool *pool)
 {
 struct mempoolblock *tmp = NULLPOOLBLK;
 
-	if (!pool->top || ((pool->index + 1) == pool->bottom->entries))	{
+	if (!pool->top || (pool->index == pool->bottom->entries))	{
 		tmp = callocw (1, ((pool->numentries * pool->size) + sizeof(struct mempoolblock)));
 		if (pool->top)	{
 			pool->bottom->next = tmp;
@@ -32,3 +33,4 @@ struct mempoolblock *temp, *blk;
 	pool->index = 0;
 }
 			
+#endif /* POOLED */

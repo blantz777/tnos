@@ -2,36 +2,33 @@
 # Makefile for Tampa Network Operating System (TNOS)
 #
 
+#######################
+#  Version Variables  #
+#######################
+
 VERSION = 1
 RELEASE = 1
-LEVEL = 3
+LEVEL = 4
 
 # This defines whether this is a beta-test version or not. Make it blank
 # for release level compiles
 BETA = # -DBETA
 
+!ifdef BETA
 # This is either 'a' for alpha, 'b' for beta, 'pl' for a interim patch
 # level, or blank for release level compiles
 SUBTYPE = # b
 
 # This should be blank for release level compiles
 SUBLEVEL = # 2
+!endif
 
 VERS = $(BETA) -DVERSION="$(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)"
 
 
-# Executable command names
-# Borland C compiler
-CC=bcc
-# Turbo C compiler
-#CC=tcc
-ASM=tasm
-LIB=tlib
-RM=del
-PACK=c:\misc\pklite\pklite
-AR=zip
-MKDIR=md
-
+#######################
+#  Supported Patches  #
+#######################
 
 #
 # switches:
@@ -44,15 +41,16 @@ MKDIR=md
 #	UNIX		- Use UNIX file format conventions
 #	CPM		- Use CP/M file format conventions
 #
-# extra define for turbo C 2.0 and turbo C++
-TMPNAM=tmpnam
-
 #
 # These flags are the same for all the different compiler sets
 #
 COMMONCFLAGS = -a -d -f- -Ff=127 -w-par -w-aus -w-use -O1 -DMSDOS $(VERS)
 COMMONAFLAGS=-mx -t -DMEMMOD=LARGE
 
+
+#######################
+#  Compiler Variables #
+#######################
 
 # Specific compiler flags - uncomment only ONE set
 #
@@ -74,6 +72,26 @@ AFLAGS= -j.286 $(COMMONAFLAGS)
 # make X only as small as needed - true for all above compile versions
 #CFLAGS=  -I. -DCPU386 -3 -Z $(COMMONCFLAGS)
 #AFLAGS=-j.386 $(COMMONAFLAGS)
+
+# extra define for turbo C 2.0 and turbo C++
+TMPNAM=tmpnam
+
+
+#######################
+# Commands/Parameters #
+#######################
+
+# Executable command names
+# Borland C compiler
+CC=bcc
+# Turbo C compiler
+#CC=tcc
+ASM=tasm
+LIB=tlib
+RM=del
+PACK=c:\misc\pklite\pklite
+AR=zip
+MKDIR=md
 
 
 MODEL=-ml
@@ -100,12 +118,21 @@ most: realclean dep all install
 
 basics: mkvers.exe $(NOS).exe
 
+Version: zapVersion all
+
+zapVersion:
+	-$(RM) mkvers.exe
+	-$(RM) version.obj
+
 mkvers.exe: mkvers.c version.c config.h
 	$(CC) $(VERS) mkvers.c
 
 ctlcheck.exe: ctlcheck.c
 
 buildctl.exe: buildctl.c
+
+cleanup.exe: cleanup.c
+	$(CC) -DNOSDIR="$(NOSDIR)" cleanup.c 
 
 umb.exe: umb.obj umbglue.obj
 	$(CC) $(MODEL) $(Tdebug) umb.obj umbglue.obj
@@ -140,18 +167,19 @@ mkname.obj: mkname.c global.h
 REQUIRED= main.obj color.obj config.obj version.obj session.obj tnosdos.obj
 
 LIBS=	clients.lib servers.lib bootp.lib internet.lib ax25.lib netrom.lib \
-	ppp.lib vms.lib net.lib dump.lib gps.lib misc.lib pc.lib xspawn.lib
+	ppp.lib vms.lib net.lib dump.lib misc.lib pc.lib xspawn.lib # gps.lib
 
 CLIENTS= telnet.obj ftpcli.obj finger.obj smtpcli.obj hop.obj \
         tip.obj nntpcli.obj popcli.obj dialer.obj rlogin.obj callcli.obj \
-        mailcli.obj pop2cli.obj pop3cli.obj rdate.obj look.obj
+        mailcli.obj pop2cli.obj pop3cli.obj rdate.obj look.obj import.obj \
+	export.obj
 
 SERVERS= ttylink.obj ftpserv.obj smisc.obj smtpserv.obj convers.obj \
         nntpserv.obj fingerd.obj mboxcmd.obj mailbox.obj mailbox2.obj \
 	mailfor.obj bmutil.obj popserv.obj forward.obj tipmail.obj \
 	mailutil.obj expire.obj calldbd.obj buckbook.obj pop2serv.obj \
 	pop3serv.obj tutor.obj reqsvr.obj sam.obj samlib.obj delegate.obj \
-	security.obj mbfilter.obj
+	security.obj mbfilter.obj fwdcmd.obj bid_wp.obj
 
 BOOTP=	bootp.obj bootpd.obj bootpcmd.obj bootpdip.obj
 
@@ -316,8 +344,8 @@ install:
 
 
 touch:
-	@touch *.o
-	@touch *.a
+	@touch *.obj
+	@touch *.lib
 	@touch ctlcheck.exe buildctl.exe deldep.exe mkvers.exe mkdep.exe
 
 vertest:

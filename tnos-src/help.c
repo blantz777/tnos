@@ -52,7 +52,7 @@ FILE *fp;
 	width += 1;
 	count = (79 / width);
 	cmdp = saved;
-	if (filename == NULLCHAR || search == NULLCHAR)
+	if (title && (filename == NULLCHAR || search == NULLCHAR))
 		tputs(title);
 	if (filename == NULLCHAR)	{	/* '?' commands	*/
 		tputs (" ");
@@ -69,7 +69,7 @@ FILE *fp;
 			}
 		}
 		if(i != 0)
-			tprintf(buf);
+			tputs(buf);
 		else
 			tputc ('\b');
 		return;

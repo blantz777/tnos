@@ -318,8 +318,11 @@ static char *
 dn_compress(cp,name)
 char *cp, *name;
 {
-	int len,dlen;
-	char *cp1;
+int len,dlen;
+char *cp1;
+
+	if (!name)
+		return cp;
 	dlen = strlen(name);
 	for(;;){
 		/* Look for next dot */

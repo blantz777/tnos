@@ -54,41 +54,35 @@ static int doroutesort __ARGS((int argc,char *argv[],void *p));
 
 static struct cmds DFAR Ipcmds[] = {
 #ifdef  IPACCESS
-	"access",       doaccess,       0,      0, NULLCHAR,
+	{ "access",	doaccess,       0,      0, NULLCHAR },
 #endif
-	"address",      doipaddr,       0,      0, NULLCHAR,
+	{ "address",	doipaddr,       0,      0, NULLCHAR },
 #ifdef ENCAP
-	"encapnew",	doencap,	0,	0, NULLCHAR,
+	{ "encapnew",	doencap,	0,	0, NULLCHAR },
 #endif
-    "heard",        doipheard,      0,      0, NULLCHAR,
-    "hport",        doiphport,      0,      0, NULLCHAR,
-    "hsize",        doiphsize,      0,      0, NULLCHAR,
-    "rtimer",       dortimer,       0,      0, NULLCHAR,
-	"status",       doipstat,       0,      0, NULLCHAR,
-	"ttl",          dottl,          0,      0, NULLCHAR,
-	NULLCHAR,
+	{ "heard",      doipheard,      0,      0, NULLCHAR },
+	{ "hport",      doiphport,      0,      0, NULLCHAR },
+	{ "hsize",      doiphsize,      0,      0, NULLCHAR },
+	{ "rtimer",     dortimer,       0,      0, NULLCHAR },
+	{ "status",     doipstat,       0,      0, NULLCHAR },
+	{ "ttl",        dottl,          0,      0, NULLCHAR },
+	{ NULLCHAR,	NULL,		0,	0, NULLCHAR }
 };
+
 /* "route" subcommands */
 static struct cmds Rtcmds[] = {
-	"add",          doadd,          0,      3,
-	"route add <dest addr>[/<bits>] <if name> [<gateway> | direct [metric]]",
+{ "add",	doadd,          0,      3,
+  "route add <dest addr>[/<bits>] <if name> [<gateway> | direct [metric]]" },
 
-	"addprivate",   doadd,          0,      3,
-	"route addprivate <dest addr>[/<bits>] <if name> [<gateway> | direct [metric]]",
+{ "addprivate",	doadd,          0,      3,
+  "route addprivate <dest addr>[/<bits>] <if name> [<gateway> | "
+  "direct [metric]]" },
 
-	"drop",         dodrop,         0,      2,
-	"route drop <dest addr>[/<bits>]",
-
-	"flush",        doflush,        0,      0,
-	NULLCHAR,
-
-	"lookup",       doiplook,         0,      2,
-	"route lookup <dest addr>",
-	
-	"sort",         doroutesort,    0,      0,
-	NULLCHAR,
-
-	NULLCHAR,
+{ "drop",	dodrop,         0,      2, "route drop <dest addr>[/<bits>]" },
+{ "flush",	doflush,        0,      0, NULLCHAR },
+{ "lookup",	doiplook,       0,      2, "route lookup <dest addr>" },
+{ "sort",	doroutesort,    0,      0, NULLCHAR },
+{ NULLCHAR,	NULL,		0,	0, NULLCHAR }
 };
 
 
@@ -133,7 +127,7 @@ void *p;
 	char tmpbuf[15];
 
 	if(argc == 1){ /* print out the table */
-		tprintf("Source Address  Len Dest Address    Len Interface    Proto Low   High  State\n");
+		tputs("Source Address  Len Dest Address    Len Interface    Proto Low   High  State\n");
 		for(tpacc = IPaccess;tpacc != NULLACCESS;tpacc = tpacc->nxtiface){
 			for(btacc = tpacc;btacc != NULLACCESS;btacc = btacc->nxtbits){
 				if(btacc->source != 0)
@@ -185,7 +179,7 @@ void *p;
 		|| (strcmp(argv[1],"delete") == 0)){
 			state = (int16) -1;
 		} else {
-			tprintf(" Format: ip access <permit|deny|delete> <proto> <src addr>[/<bits>] <dest addr>[/<bits>] <if name> [low [high]]\n");
+			tputs(" Format: ip access <permit|deny|delete> <proto> <src addr>[/<bits>] <dest addr>[/<bits>] <if name> [low [high]]\n");
 			return 1;
 		}
 	}
@@ -304,7 +298,7 @@ void *p;
 				}
 			}
 		}
-		tprintf("Not found.\n");
+		tputs("Not found.\n");
 		return 1;
 	}
 	/* add the access */
@@ -391,7 +385,7 @@ void *p;
 	
 	  for (i=0,k=4;i<j;i++,k+=80) {
 	      tprintf("%s",&temp[k]);
-	      if (tprintf("\n") == EOF)
+	      if (tputc('\n') == EOF)
 		     {
 		      Current->flowmode=flow_tmp;
 		      free(temp);
@@ -531,7 +525,7 @@ void *p;
 		metric = atol(argv[4]);
 
 	if(rt_add(dest,bits,gateway,ifp,metric,0,private) == NULLROUTE)
-		tprintf("Can't add route\n");
+		tputs("Can't add route\n");
 #ifdef  RSPF
 	if(!private)
 		rspfrouteupcall(dest,bits,gateway);     /* Do an RSPF upcall */
@@ -640,15 +634,15 @@ void *p;
 		tprintf("(%2u)%-20s%10lu",i,
 		 Ip_mib[i].name,Ip_mib[i].value.integer);
 		if(i % 2)
-			tprintf("     ");
+			tputs("     ");
 		else
-			tprintf("\n");
+			tputc('\n');
 	}
 	if((i % 2) == 0)
-		tprintf("\n");
+		tputc('\n');
 
 	if(Reasmq != NULLREASM)
-		tprintf("Reassembly fragments:\n");
+		tputs("Reassembly fragments:\n");
 	for(rp = Reasmq;rp != NULLREASM;rp = rp->next){
 		tprintf("src %s",inet_ntoa(rp->source));
 		tprintf(" dest %s",inet_ntoa(rp->dest));

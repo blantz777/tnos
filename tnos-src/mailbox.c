@@ -78,6 +78,7 @@
 #ifdef DELEGATE
 #include "delegate.h"
 #endif
+#include "domain.h"
 
 #ifdef MAILBOX
 
@@ -251,6 +252,7 @@ extern int MBSecure;
 extern int Mbsendquery;
 #ifdef MBXTDISC
 extern int32 Mbtdiscinit;
+extern int MbtdiscSysop;
 #endif
 
 #ifdef GATECMDS
@@ -381,7 +383,6 @@ struct mbx *m;
 				        cp = strchr(name,'-');
 					if(cp != NULLCHAR)	/* get rid of SSID */
 						*cp = '\0';
-log(-1, "Checking override for user '%s'", name);
 					if (BBSlookup(name) >= 0)	{
 						log(-1, "Allowing user '%s' to attempt to override mbxMaxUsers", name);
 						break;
@@ -661,7 +662,7 @@ int inconf;
                 cp2++;
             }
             *cp2 = '\0';
-            tprintf("Area: ");
+            tputs("Area: ");
             bbscolorchange (m, "0C");
             tprintf ("'%s' ", area);
             bbscolorchange (m, "09");
@@ -677,7 +678,7 @@ int inconf;
 			        bbscolorchange (m, "0F");
 				tprintf("%-d", BbsUsers);
 			        bbscolorchange (m, "09");
-				tprintf(" users");
+				tputs(" users");
 			}
 #ifdef CONVERS
 			if ((BbsUsers > 1) && inconf)
@@ -686,7 +687,7 @@ int inconf;
 			        bbscolorchange (m, "0F");
 				tprintf ("%-d", inconf);
 			        bbscolorchange (m, "09");
-				tprintf (" in conference");
+				tputs (" in conference");
 			}
 #endif
 			tputs (") ");
@@ -706,7 +707,7 @@ int inconf;
         	tprintf((Mbprompt) ? Mbprompt : Mbmenu2);
 	}
         bbscolorchange (m, "0A");
-        tprintf (">\n");
+        tputs (">\n");
         bbscolorchange (m, "0E");
 #ifdef MAILCMDS
     }
@@ -732,7 +733,7 @@ struct usock *up;
 #endif
 
 /*	exitbbs (m);	*/
-	if (!(m->privs & SYSOP_CMD))	{	/* leave sysops alone */
+	if ((m->state == MBX_LOGIN) || MbtdiscSysop || !(m->privs & SYSOP_CMD))	{	/* leave sysops alone */
 		if (m->state == MBX_GATEWAY)
 			m->privs = 0;
 		/* Close the socket*/
@@ -918,7 +919,7 @@ time_t newuser;
 		if((out = fopen(buff,APPEND_TEXT)) != NULLFILE)	{
 			time_t tt;
 			time(&tt);
-			fprintf (out, "MBOX from %s %s on %s", m->name, m->realname, ptime(&tt));
+			fprintf (out, "MBOX from %s %s on %s", m->name, (m->realname) ? m->realname : "", ptime(&tt));
 			fclose (out);
 		}
 	}
@@ -965,7 +966,7 @@ time_t newuser;
 	if(!(m->privs & (IS_BBS + IS_EXPERT)))	{
 	        bbscolorchange (m, "0F");
 #ifdef ASKHOME
-		if (m->home[0] == '-')
+		if (m->home && m->home[0] == '-')
 			askhome (m, 1);
 #endif
 #ifdef USERLOG
@@ -993,7 +994,7 @@ time_t newuser;
 		if (newuser > 0)
 			tprintf ("Last on the BBS: %s", ctime(&newuser));
 		if (BbsUsers == 1)
-			tprintf (Only);
+			tputs (Only);
 		else
 			tprintf(CurUsers,BbsUsers);
 #ifdef MAILCMDS
@@ -1018,7 +1019,7 @@ time_t newuser;
 #endif
 		cp = getquote();
 		if (cp)		{
-			tprintf ("\nQuote of the Day:");
+			tputs ("\nQuote of the Day:");
 		        bbscolorchange (m, "0A");
 			tprintf ("\n%s\n", cp);
 		        bbscolorchange (m, "0F");
@@ -1094,10 +1095,12 @@ time_t newuser;
 			break;
 		if(rval == 1)
 			tputs("Bad syntax.\n");
+#if defined(FOQ_CMDS) || defined(TTYCALL)
 		if (m->privs & SYS_CHAT)	{
 			dochat(0, (char **)0, m);
 			m->privs &= ~SYS_CHAT;
 		}
+#endif
 #ifdef FOQ_CMDS
 sane:
 #endif
@@ -1108,12 +1111,13 @@ sane:
 			int current;
 			current = m->current;
 			scanmail(m);
-			m->current = current;
+			if (current)
+				m->current = current;
 		}
 #endif
 		if (mbxMaxTimer && (m->logontime + mbxMaxTimer) < time((time_t *)0))	{
 			if (!(m->sid & MBX_SID))	{
-				tprintf ("Maximum allowed time per session exceeded!\007\n\n");
+				tputs ("Maximum allowed time per session exceeded!\007\n\n");
 				domboxbye(0, (char **)0, m);
 			}
 			log(Curproc->output,"Mailbox MaxTimer expired for '%s'", m->name);
@@ -1198,7 +1202,9 @@ int dostars __ARGS((int argc,char *argv[],void *p));
 int dombhelp __ARGS((int argc,char *argv[],void *p));
 int dombtelnet __ARGS((int argc,char *argv[],void *p));
 int dombfinger __ARGS((int argc,char *argv[],void *p));
+#if defined(FOQ_CMDS)
 int dombquote __ARGS((int argc,char *argv[],void *p));
+#endif
 int dombtutor __ARGS((int argc,char *argv[],void *p));
 int dombnews __ARGS((int argc,char *argv[],void *p));
 int dombexpert __ARGS((int argc,char *argv[],void *p));
@@ -1216,6 +1222,9 @@ int dombexpand __ARGS((int argc,char *argv[],void *p));
 #ifdef USERLOG
 int doquickscan __ARGS((int argc,char *argv[],void *p));
 #endif
+#ifdef GATECMDS
+static int dombping __ARGS((int argc,char *argv[],void *p));
+#endif
 int dombslip __ARGS((int argc,char *argv[],void *p));
 int dombjheard __ARGS((int argc,char *argv[],void *p));
 int dombiproute __ARGS((int argc,char *argv[],void *p));
@@ -1225,9 +1234,11 @@ static int dosecurity __ARGS((int argc,char *argv[],void *p));
 extern int dombroute __ARGS((int argc,char *argv[],void *p));
 #endif
 extern int dobbshome __ARGS((int argc,char *argv[],void *p));
+#if defined(GATECMDS) || defined(FOQ_CMDS)
 static void gw_alarm __ARGS((void *p));
 static void gw_input __ARGS((int s,void *notused,void *p));
 static void gw_superv __ARGS((int null,void *proc,void *p));
+#endif
 int mbx_data __ARGS((struct mbx *m,struct list *cclist,char *extra, int returnreceipt));
 int msgidcheck __ARGS((char *string));
 extern int doipheard __ARGS((int argc,char *argv[],void *p));
@@ -1244,163 +1255,171 @@ extern int donrneighbour __ARGS((int argc,char *argv[],void *p));
 #ifdef TUTOR
 extern int dombscript __ARGS((int argc,char *argv[],void *p));
 #endif
+#ifdef USERLOG
+static int dombedituser __ARGS((int argc,char *argv[],void *p));
+#endif
 
 struct cmds DFAR Mbcmds[] = {
 #ifdef MAILCMDS
-	"",		doreadnext,	0, 0, NULLCHAR,
+	{"",		doreadnext,	0, 0, NULLCHAR },
 #endif
-	"?",		dombhelp,	0, 0, NULLCHAR,
+	{"?",		dombhelp,	0, 0, NULLCHAR },
 #ifdef MAILCMDS
-	"Area",		doarea,		0, 0, NULLCHAR,
+	{"Area",	doarea,		0, 0, NULLCHAR },
 #endif
-	"Bye",		domboxbye,	0, 0, NULLCHAR,
-	"BUmp",         dobump,         0, 0, NULLCHAR,
+	{"Bye",		domboxbye,	0, 0, NULLCHAR },
+	{"BUmp",        dobump,         0, 0, NULLCHAR },
 #ifdef GATECMDS
-	"Connect",	dombconnect,	0, 0, NULLCHAR,
+	{"Connect",	dombconnect,	0, 0, NULLCHAR },
 #endif
 #if defined(CALLBOOK) && defined(FOQ_CMDS)
-	"CAll",		dombcall,	0, 0, NULLCHAR,
+	{"CAll",	dombcall,	0, 0, NULLCHAR },
 #endif
 #if defined(FOQ_CMDS) && (defined(CALLCLI) || defined(SAMCALLB))
-	"CAll",		dombcallbook,	0, 0, NULLCHAR,
+	{"CAll",	dombcallbook,	0, 0, NULLCHAR },
 #endif
 #ifdef TUTOR
-	"CMd",		dombscript,	0, 0, NULLCHAR,
+	{"CMd",		dombscript,	0, 0, NULLCHAR },
 #endif
 #ifdef CONVERS
-	"CONFerence",	dombconvers,	0, 0, NULLCHAR,
+	{"CONFerence",	dombconvers,	0, 0, NULLCHAR },
 #endif
 #ifdef FILECMDS
 #ifdef XMODEM
-	"Download",	dodownload,	0, 2, "D[U|X] filename",
+	{"Download",	dodownload,	0, 2, "D[U|X] filename" },
 #else
-	"Download",	dodownload, 	0, 2, "D[U] filename",
+	{"Download",	dodownload, 	0, 2, "D[U] filename" },
 #endif        
 #endif
 /* next entry out of order DELIBERATELY, to make "D" download, not del! */
 #ifdef FILECMDS
-	"DEl",		dozap,		0, 2, "DEL filename",
-	"DIr",          dowhat,         0, 0, NULLCHAR,
+	{"DEl",		dozap,		0, 2, "DEL filename" },
+	{"DIr",         dowhat,         0, 0, NULLCHAR },
 #endif
 #ifdef GATECMDS
-	"Escape",	dombescape,	0, 0, NULLCHAR,
+	{"Escape",	dombescape,	0, 0, NULLCHAR },
 #endif
-/* next entry out of order DELIBERATELY, to make "E" escape, not encode! */
-	"ENcode",	dombencode,	0, 0, NULLCHAR,
-	"EXit",		domboxbye,	0, 0, NULLCHAR,
-	"EXPand",	dombexpand,	0, 2, "EXPand aliasname",
+/* next entry out of order DELIBERATELY, to make "E" escape, not edituser or encode! */
+#ifdef USERLOG
+	{"EDituser",	dombedituser,	0, 2, "EDituser user" },
+#endif
+	{"ENcode",	dombencode,	0, 0, NULLCHAR },
+	{"EXit",	domboxbye,	0, 0, NULLCHAR },
+	{"EXPand",	dombexpand,	0, 2, "EXPand aliasname" },
 #ifdef FOQ_CMDS
-	"Finger",	dombfinger,	0, 0, NULLCHAR,
+	{"Finger",	dombfinger,	0, 0, NULLCHAR },
 #endif
 /* next entry out of order DELIBERATELY, to make "F" finger, not fdesc! */
-	"FDesc",	dombfdesc,	0, 2, "FD filename",
-	"Get",		dombget,	0, 0, NULLCHAR,
-	"GRoup",	dombgroup,	0, 2, "GROUP action groupname",
-	"Help",		dombhelp,	0, 0, NULLCHAR,
+	{"FDesc",	dombfdesc,	0, 2, "FD filename" },
+	{"Get",		dombget,	0, 0, NULLCHAR },
+	{"GRoup",	dombgroup,	0, 2, "GROUP action groupname" },
+	{"Help",	dombhelp,	0, 0, NULLCHAR },
 #if (defined(ASKHOME) || defined(WPAGES))
-	"HOme",         dobbshome,	0, 0, NULLCHAR,
+	{"HOme",	dobbshome,	0, 0, NULLCHAR },
 #endif
-	"Info",		dombhelp,	0, 0, NULLCHAR,
+	{"Info",	dombhelp,	0, 0, NULLCHAR },
 /* next entry out of order DELIBERATELY, to make "I" info, not iheard! */
-	"IHeard",	doipheard,	0, 0, NULLCHAR,
-	"IProute",	dombiproute,	0, 0, NULLCHAR,
+	{"IHeard",	doipheard,	0, 0, NULLCHAR },
+	{"IProute",	dombiproute,	0, 0, NULLCHAR },
 #ifdef	AX25
-	"Jheard",	dombjheard,	0, 0, NULLCHAR,
+	{"Jheard",	dombjheard,	0, 0, NULLCHAR },
 #endif
 #ifdef MAILCMDS
-	"Kill",		dodelmsg,	0, 0, NULLCHAR,
-	"List",		dolistnotes,	0, 0, NULLCHAR,
+	{"Kill",	dodelmsg,	0, 0, NULLCHAR },
+	{"List",	dolistnotes,	0, 0, NULLCHAR },
 #endif
-	"Mboxusers",	dombusers,	0, 0, NULLCHAR,
+	{"Mboxusers",	dombusers,	0, 0, NULLCHAR },
 #ifdef USERLOG
-	"Name",         dorealname,	0, 0, NULLCHAR,
+	{"Name",	dorealname,	0, 0, NULLCHAR },
 #endif
 #ifdef TUTOR
-	"NEws",         dombnews,      0, 0, NULLCHAR,
+	{"NEws",	dombnews,	0, 0, NULLCHAR },
 #endif
 #if defined(NETROM) && defined(GATECMDS)
-	"NOdes",	dombnrnodes,	0, 0, NULLCHAR,
-	"NRoutes",	donrneighbour,	0, 0, NULLCHAR,
+	{"NOdes",	dombnrnodes,	0, 0, NULLCHAR },
+	{"NRoutes",	donrneighbour,	0, 0, NULLCHAR },
 #endif
 #ifdef FOQ_CMDS
-	"Operator",	dochat,		0, 0, NULLCHAR,
+	{"Operator",	dochat,		0, 0, NULLCHAR },
 #endif
 #ifdef GATECMDS
-	"Ping",		doping,		0, 0, NULLCHAR,
-	"POrts",	dombports,	0, 0, NULLCHAR,
+	{"Ping",	dombping,	0, 0, NULLCHAR },
+	{"POrts",	dombports,	0, 0, NULLCHAR },
 #endif
-	"Quit",		domboxbye,	0, 0, NULLCHAR,
+	{"Quit",	domboxbye,	0, 0, NULLCHAR },
 /* next entry out of order DELIBERATELY, to make "Q" quit, not query! */
 #if defined(FOQ_CMDS) && (defined(CALLCLI) || defined(SAMCALLB))
-	"QUEry",	dombcallbook,	0, 0, NULLCHAR,
+	{"QUEry",	dombcallbook,	0, 0, NULLCHAR },
 #endif
 #ifdef USERLOG
-	"QUIckscan",	doquickscan,	0, 0, NULLCHAR,
+	{"QUICkscan",	doquickscan,	0, 0, NULLCHAR },
 #endif
-	"QUOte",	dombquote,	0, 0, NULLCHAR,
+#if defined(FOQ_CMDS)
+	{"QUOte",	dombquote,	0, 0, NULLCHAR },
+#endif
 #ifdef MAILCMDS
-	"Read",		doreadmsg,	0, 0, NULLCHAR,
-	"REPly",	doreply,	0, 0, NULLCHAR,
+	{"Read",	doreadmsg,	0, 0, NULLCHAR },
+	{"REPly",	doreply,	0, 0, NULLCHAR },
 #ifdef RMAIL
-	"RMAil",	dombrmail,	0, 2, "RMAIL destbbs",
+	{"RMAil",	dombrmail,	0, 2, "RMAIL destbbs" },
 #endif
 #ifdef MBFWD
-	"ROute",	dombroute,	0, 2, "ROute address",
+	{"ROute",	dombroute,	0, 2, "ROute address" },
 #endif
-	"Send",		dosend,		0, 0, NULLCHAR,
+	{"Send",	dosend,		0, 0, NULLCHAR },
 #endif
-	"SECurity",	dosecurity,	0, 0, NULLCHAR,
-	"SET",		dombset,	0, 2, "SET A|C|F|M|N|S|SI|X",
+	{"SECurity",	dosecurity,	0, 0, NULLCHAR },
+	{"SET",		dombset,	0, 2, "SET A|C|F|M|N|S|SI|X" },
 #ifdef TIPMAIL
-	"SLip",		dombslip,	0, 0, NULLCHAR,
+	{"SLip",	dombslip,	0, 0, NULLCHAR },
 #endif
 #ifdef GATECMDS
-	"Telnet",	dombtelnet,	0, 2, "T hostname",
+	{"Telnet",	dombtelnet,	0, 2, "T hostname" },
 #endif
-	"TIme",		dombtime,	0, 0, NULLCHAR,
+	{"TIme",	dombtime,	0, 0, NULLCHAR },
 #ifdef TUTOR
-	"TUtor",        dombtutor,      0, 0, NULLCHAR,
+	{"TUtor",	dombtutor,      0, 0, NULLCHAR },
 #endif
 #ifdef FILECMDS
 #ifdef XMODEM        
-	"Upload",	dombupload,	0, 2, "U[X] filename",
+	{"Upload",	dombupload,	0, 2, "U[X] filename" },
 #else
-	"Upload",	dombupload,	0, 2, "U filename",
+	{"Upload",	dombupload,	0, 2, "U filename" },
 #endif    
 #endif
-	"USer",		douser,		0, 0, NULLCHAR,
+	{"USEr",	douser,		0, 0, NULLCHAR },
 #ifdef MAILCMDS
-	"Verbose",	doreadmsg,	0, 0, NULLCHAR,
+	{"Verbose",	doreadmsg,	0, 0, NULLCHAR },
 #endif
-	"VERSion",	doversion,	0, 0, NULLCHAR,
+	{"VERSion",	doversion,	0, 0, NULLCHAR },
 #ifdef FILECMDS
-	"What",		dowhat,		0, 0, NULLCHAR,
+	{"What",	dowhat,		0, 0, NULLCHAR },
 #endif
 #ifdef WPAGES
-	"WPages",	dombwpages,	0, 2, "WP call [@bbs]",
+	{"WPages",	dombwpages,	0, 2, "WP call [@bbs]" },
 #endif
-	"Xpert",	dombexpert,	0, 0, NULLCHAR,
+	{"Xpert",	dombexpert,	0, 0, NULLCHAR },
 #ifdef FILECMDS
-	"Zap",		dozap,		0, 2, "Z filename",
+	{"Zap",		dozap,		0, 2, "Z filename" },
 #endif
 /* the rest aren't displayed with "?" */
 #ifdef MAILCMDS
-	"[",		dosid,		0, 0, NULLCHAR,
+	{"[",		dosid,		0, 0, NULLCHAR },
 #endif
-	"@",		dosysop,	0, 0, NULLCHAR,
+	{"@",		dosysop,	0, 0, NULLCHAR },
 #ifdef	AX25
 #ifdef MBFWD
-	"f>",		dorevfwd,	0, 0, NULLCHAR,
+	{"f>",		dorevfwd,	0, 0, NULLCHAR },
 #ifdef FBBFWD
-	"fb",		dofbbfwd,	0, 0, NULLCHAR,
-	"ff",		dofbbfwd,	0, 0, NULLCHAR,
-	"fq",		domboxbye,	0, 0, NULLCHAR,
+	{"fb",		dofbbfwd,	0, 0, NULLCHAR },
+	{"ff",		dofbbfwd,	0, 0, NULLCHAR },
+	{"fq",		domboxbye,	0, 0, NULLCHAR },
 #endif
 #endif
 #endif
-	"***",		dostars,	0, 0, NULLCHAR,
-	";",		dombsemicolon,	0, 0, NULLCHAR,
-	NULLCHAR,       NULLFP((int,char**,void*)),         0, 0, "Huh?",
+	{"***",		dostars,	0, 0, NULLCHAR },
+	{";",		dombsemicolon,	0, 0, NULLCHAR },
+	{NULLCHAR,       NULLFP((int,char**,void*)),         0, 0, "Huh?" },
 };
 
 /* "twocmds" defines the MBL/RLI two-letter commands, eg. "SB", "SP" and so on.
@@ -1517,6 +1536,8 @@ int c;
 			break;
 		}
 		mspause(100);
+		if (m->state == MBX_SYSOP)	/* if possibly tracing socket */
+			usflush(s);
 	}
 	(void) sockblock(s, block);
 	return c;
@@ -1539,6 +1560,16 @@ char *buf = m->line;
 
 	if(buf == NULLCHAR)
 		return 0;
+#ifdef BBSIMPORT
+	if (m->quickfile)	{	/* taking input for dosend from import file */
+		m->change = 1;
+		fgets (buf, 1020, m->quickfile);
+		if (feof(m->quickfile))
+			return EOF;
+		rip (buf);
+		return strlen(buf);
+	}
+#endif
 	usflush(Curproc->output);
 #ifdef MBXTDISC
 	start_timer(&m->tdisc);
@@ -1589,6 +1620,10 @@ char *buf = m->line;
 					tprintf("%c%c%c",IAC,WONT,opt);
 			   }
 /* to be fixed 		   usflush(Curproc->output);*/
+#ifdef MBXTDISC
+			   /* Restart the timeout-timer */
+			   start_timer(&m->tdisc);
+#endif
 			   pwait(NULL);
 			   continue;
 			}
@@ -1609,12 +1644,12 @@ char *buf = m->line;
 			break;
 		}
         	/* Handle <del> chars - from wa7tas */
-	        if(!m->inmessage && c == 8) {
+	        if(c == 8 && (!m->inmessage || !(m->sid & MBX_SID))) {
 	            if(cnt > 0) {
 	                *--buf = 0;
         	        cnt--;
 	            }
-        	} else {
+        	} else if (c) {  /* discard NULs */
 			*buf++ = c;
 			++cnt;
 		}
@@ -1698,20 +1733,20 @@ char *cptr;
 
 	/* Now say goodbye */
 	bbscolorchange (m, "09");
-	tprintf("\nThank you ");
+	tputs("\nThank you ");
 	bbscolorchange (m, "0C");
-	tprintf (m->name);
+	tputs (m->name);
 	bbscolorchange (m, "09");
 	tprintf (", for calling the %s TNOS TCP/IP BBS.\n",	Hostname);
         time((time_t *)&elapsedtime);
         cptr = ctime((time_t *) &elapsedtime);
         rip (cptr);
         elapsedtime -= m->logontime;
-        tprintf ("Logged off: ");
+        tputs ("Logged off: ");
 	bbscolorchange (m, "0F");
-	tprintf (cptr);
+	tputs (cptr);
 	bbscolorchange (m, "09");
-	tprintf (" --- Time this session: ");
+	tputs (" --- Time this session: ");
 	bbscolorchange (m, "0F");
 	tprintf ("%s\n", tformat (elapsedtime));
 	if(MExit != NULLCHAR)
@@ -1816,7 +1851,7 @@ int req, ret = 0;
 	buf2[0] = 't';
 #endif
 	buf2[1] = 0;
-	newargv[0] = buf;
+	newargv[0] = buf2;
 	newargv[1] = Callserver;
 	newargv[2] = buf;
 
@@ -1831,7 +1866,7 @@ int req, ret = 0;
 			cb_lookup (Curproc->output, argv[req]);
 #endif
 #endif
-			tprintf ("Callbook Services Not Configured.\n");
+			tputs ("Callbook Services Not Configured.\n");
 			return 0;
 		} else	{
 			m->startmsg = mallocw(80);  /* is freed each time by gw_connect() */
@@ -1880,6 +1915,7 @@ int userlevelending = 0;
 register int i;
 long messagesize;
 int dnsfound = 0, isampr = 0;
+int zulu = 0;
 
 #ifdef RLINE
 struct tm t;
@@ -1889,7 +1925,6 @@ char origdate[ODLEN];
 char origbbs[OBLEN];
 char fwdbbs[NUMFWDBBS][FWDBBSLEN+1];
 int myfwds = 0;
-int zulu = 0;
 int check_r = 0, check_r2 = 0;
 int found_r = 0, wrotedata = 0;
 int loops = 0;
@@ -1970,14 +2005,21 @@ char Me[15];
 		m->to = host_or_wpage_exp (m->to, 1, 0, &dnsfound);
 
 	/* this section checks permission limits on mail messages */
-	if (dnsfound)
-		isampr = (int) strstr(m->to, ".ampr.org");
-	if((!dnsfound && (m->privs & NO_PBBSMAIL)) ||
+	if (dnsfound)	{
+		char *cptmp;
+		cptmp = strchr(m->to, '@');
+		if (cptmp && !strchr (cptmp, '.'))	{
+			isampr = (int) strstr(domainsuffix(cptmp), ".ampr.org");
+		} else
+			isampr = (int) strstr(m->to, ".ampr.org");
+	}
+	/* we allow any mail without an '@' - others are checked for permissions */
+	if((m->to && strchr (m->to, '@')) && ((!dnsfound && (m->privs & NO_PBBSMAIL)) ||
 	   (dnsfound && isampr && (m->privs & NO_AMPRMAIL)) ||
-	   (dnsfound && !isampr && (m->privs & NO_INETMAIL)))	{
+	   (dnsfound && !isampr && (m->privs & NO_INETMAIL))))	{
 		if(m->sid & MBX_SID)
 			tputs("NO - ");
-		tprintf("Permission denied\n");
+		tputs("Permission denied\n");
 		mail_error("%s: no mail permission - %s\n",m->name,m->to);
 		return 0;
 	}
@@ -2003,7 +2045,7 @@ char Me[15];
 		else
 			check_r2 = 0;
 #endif
-	if((cp = rewrite_address(m->to)) != NULLCHAR)
+	if((cp = rewrite_address(m->to, 0)) != NULLCHAR)
 		if(stricmp(m->to,cp) != 0)	{
 			m->origto = m->to;
 			m->to = cp;
@@ -2219,7 +2261,7 @@ char Me[15];
 
 	if(!(m->sid & MBX_SID))		{
 		if((m->privs&SYSOP_CMD) && (m->origto != NULLCHAR || m->stype == 'R') && !strcmp(m->to, "check"))
-			tprintf("\007The system doesn't know where to route this message..\nSuggest you abort this message and re-enter!\n");
+			tputs("\007The system doesn't know where to route this message..\nSuggest you abort this message and re-enter!\n");
 		tprintf("Enter %smessage%s%s",(m->stype == 'F') ? "a personal " : "",
 			(m->stype == 'F') ? " to precede the forwarded message.\n" : ".  ", Howtoend);
 		bbscolorchange (m, "07");
@@ -2586,17 +2628,9 @@ char Me[15];
 			MbRecvd++;
 		else	{
 			MbSent++;
-			if ((MbHolding && m->stype == 'B') || MbHoldall)
+			if ((MbHolding && m->stype == 'B') || MbHoldall || (m->sid & MBX_HOLD) || (m->privs & HOLD_MAIL))
 				tprintf("%ss are held till reviewed by the SYSOP\n", (m->stype == 'B') ? "Bulletin" : "Message");
 		}
-#ifdef notdef
-		/* BID is now saved in the smtp server ! - WG7J */
-		time(&now);
-		if(m->tomsgid != NULLCHAR && (fp = fopen(Historyfile,APPEND_TEXT)) != NULLFILE) {
-			fprintf(fp,"%s %ld\n",m->tomsgid,now); /* Save BID in history file */
-			fclose(fp);
-		}
-#endif
 		pwait (NULL);		/* just to be nice to others */
 	}
 	if (m->sid & MBX_SID) 	{
@@ -2605,15 +2639,19 @@ char Me[15];
 			smtptick(NULL);		/* wake SMTP to send that mail */
 	} else		{
 		char buf[50], *cpp;
-		sprintf (buf, "%s", (BIDsuffix) ? BIDsuffix : Hostname);
+		sprintf (buf, "%s",
+#ifdef MBFWD
+			(BIDsuffix) ? BIDsuffix : 
+#endif
+			Hostname);
 		if((cpp = strchr(buf,'.')) != NULLCHAR)
 			*cpp = '\0';
 		strupr(buf);
 		tprintf ("\n*** Message forwarding to: %s\n", m->to);
 #ifdef MBFWD
-		tprintf ("*** MID: ");
+		tputs ("*** MID: ");
 		if (m->tomsgid)
-			tprintf (m->tomsgid);
+			tputs (m->tomsgid);
 		else
 			tprintf ("%ld_%s", lastsentid, buf);
 		tprintf ("    Size: %ld bytes\n\n", messagesize);
@@ -2843,6 +2881,8 @@ register int tnew, ttotal, thold;
 				} else	{
 					if (!(cmsg->status & BM_READ))
 						tnew += 1;
+					if (cmsg->status & BM_ONHOLD)
+						thold += 1;
 				}
 			free (lt);
 			}
@@ -2905,8 +2945,8 @@ struct ffblk ff;
 			tputs("  Your private mail area\n");
 		else if ((m->stype == 'S') || (m->stype == 'N' && m->newmsgs))	{
 			bbscolorchange (m, "07");
-			tprintf(MessageData, m->nmsgs,
-				m->nmsgs == 1 ? " " : "s", m->newmsgs);
+			tprintf((m->hmsgs) ? SMessageData : MessageData, m->nmsgs,
+				m->nmsgs == 1 ? " " : "s", m->newmsgs, m->hmsgs);
 /*			tprintf(MessageData, total,total == 1 ? " " : "s", new); */
 			xtotal += total;
 			xnew += new;
@@ -2947,7 +2987,7 @@ struct ffblk ff;
 						}
 					}
 				}
-			if ((m->privs & SYSOP_CMD) && argv[1][0] == 'a')	{	/* also list mailfor's if 'AN|S all' */
+			if ((m->privs & SYSOP_CMD) && argc > 1 && argv[1][0] == 'a')	{	/* also list mailfor's if 'AN|S all' */
 				sprintf(buf,"%s/*.txt",Mailspool);
 				if (findfirst(buf, &ff, 0) == 0)	{
 					do	{
@@ -2962,8 +3002,12 @@ struct ffblk ff;
 								bbscolorchange (m, "09");
 								tprintf ("%-15.15s  ", ff.ff_name);
 								bbscolorchange (m, "07");
-								tprintf(MessageData, total,
-									total == 1 ? " " : "s", new);
+								if (hold)
+									tprintf(SMessageData, total,
+										total == 1 ? " " : "s", new, hold);
+								else
+									tprintf(MessageData, total,
+										total == 1 ? " " : "s", new);
 #if 0
 								usflush(Curproc->output);
 #endif
@@ -3088,7 +3132,7 @@ int setit;
          setlastread(m);
 #endif
 	closenotes(m);
-	m->nmsgs = m->newmsgs = m->current = 0;
+	m->nmsgs = m->newmsgs = m->newmsgsonentry = m->current = 0;
 	strcpy(m->area,area);
 	strlwr(m->area);
 	nntp_name_expansion (m->area);
@@ -3119,7 +3163,7 @@ int s;
 struct sockaddr *fsocket;
 int len;
 {
-int c;
+int c = 0;
 char const *cp;
 char *cp1;
 struct proc *child;
@@ -3135,18 +3179,21 @@ int oldblock;
 	sockmode(s,SOCK_ASCII);
 	child = newproc("gw supervisor",256,gw_superv,0,Curproc,m,0);
 	if ((m->privs & (SYS_CHAT | ALL_AREAS)) != (SYS_CHAT | ALL_AREAS))
-		tputs("Trying...");
+		if (!m->quickfile)
+			tputs("Trying...");
 
-	if(m->privs & NO_ESCAPE)
-		tputc('\n');
-	else {
-		tputs("  The escape character is: ");
-		if(m->escape < 32)
-			tprintf("CTRL-%c\n",m->escape+'A'-1);
-		else
-			tprintf("'%c'\n",m->escape);
+	if (!m->quickfile)		{
+		if(m->privs & NO_ESCAPE)
+			tputc('\n');
+		else {
+			tputs("  The escape character is: ");
+			if(m->escape < 32)
+				tprintf("CTRL-%c\n",m->escape+'A'-1);
+			else
+				tprintf("'%c'\n",m->escape);
+		}
+		usflush(Curproc->output);
 	}
-	usflush(Curproc->output);
 
 	if((fsocket->sa_family != AF_NETROM) && (fsocket->sa_family != AF_AX25))
 		m->privs &= ~NO_ESCAPE;
@@ -3184,7 +3231,8 @@ int oldblock;
 						(m->family == AF_NETROM)?"F":"*** f");
 					break;
 			}
-			tprintf("%s%s %s\n\n", (m->family == AF_NETROM) ? Mbnrid : "",buf,whereto);
+			if (!m->quickfile)
+				tprintf("%s%s %s\n\n", (m->family == AF_NETROM) ? Mbnrid : "",buf,whereto);
 		}
 		shutdown(s,2);  /* HB9RWM suggestion */
 		close_s(s);
@@ -3203,7 +3251,7 @@ int oldblock;
 	/* The user did not type the escape character */
 	killproc(child);
 
-	if ((m->privs & (SYS_CHAT | ALL_AREAS)) != (SYS_CHAT | ALL_AREAS))
+	if (!m->quickfile && (m->privs & (SYS_CHAT | ALL_AREAS)) != (SYS_CHAT | ALL_AREAS))
 		tprintf("%s%sonnected to %s\n",
         	(m->family == AF_NETROM) ? Mbnrid : "",
 		(m->family == AF_NETROM) ? "C" : "*** c", whereto);
@@ -3241,11 +3289,15 @@ int oldblock;
 #if 0
 		if((c = recvchar(Curproc->input)) == EOF)
 #else
-                while((c = recvchar(Curproc->input)) == EOF){
-                        if ((errno != EWOULDBLOCK) || !m->privs || !m->inmessage)
-                                break;
-			mspause(100);
-                }
+		if (m->quickfile)	{
+			while (m->inmessage)
+				mspause(100);
+		} else
+	                while((c = recvchar(Curproc->input)) == EOF){
+        	                if ((errno != EWOULDBLOCK) || !m->privs || !m->inmessage)
+                	                break;
+				mspause(100);
+	                }
 		if ((c == EOF) || !m->privs || !m->inmessage)
 #endif
 			break;
@@ -3305,7 +3357,10 @@ char response[4];
 
 	while((c = recvchar(s)) != EOF){
                 if((m->privs & NO_ESCAPE) || (c != IAC))        {
- 			tputc((char)c);
+			if (m->quickfile)
+				fputc (c, m->quickfile);
+			else
+	 			tputc((char)c);
 			continue;
 		}
 		/* IAC received, get command sequence */
@@ -3336,14 +3391,16 @@ char response[4];
 	}
 
 	if((cp = sockerr(s)) != NULLCHAR && m->family != AF_NETROM) {
-		switch(cp[0]) {
-		case 'T':	usprintf(m->user,"\n*** %s: Link failure",cp1);
-				break;
-		case 'R':	usprintf(m->user,"*** DM received");
-				break;
+		if (!m->quickfile)	{
+			switch(cp[0]) {
+			case 'T':	usprintf(m->user,"\n*** %s: Link failure",cp1);
+					break;
+			case 'R':	usprintf(m->user,"*** DM received");
+					break;
+			}
 		}
 	}
-	if ((m->privs & (SYS_CHAT | ALL_AREAS)) != (SYS_CHAT | ALL_AREAS))
+	if (!m->quickfile && (m->privs & (SYS_CHAT | ALL_AREAS)) != (SYS_CHAT | ALL_AREAS))
 		usprintf(m->user,"\n%s%seconnected to %s\n\n",
 	        (m->family == AF_NETROM) ? Mbnrid : "",
 		(m->family == AF_NETROM) ? "R" : "*** r", cp1);
@@ -3703,11 +3760,15 @@ char stype, *cp = NULLCHAR;
 		  fprintf(m->tfile,"%s%c\n", Hdrs[BBSTYPE],m->stype);
 #else
 	stype = m->stype;
-	if(isspace(stype) || stype == 'R' || stype == 'F')
+	if(isspace(stype))
+		stype = isarea(m->to) ? 'B' : 'P';
+	else if(stype == 'R' || stype == 'F')
 		stype = 'P';
 	fprintf(m->tfile,"%s%c\n", Hdrs[BBSTYPE],stype);
 #endif
 
+	if ((m->sid & MBX_HOLD) || (m->privs & HOLD_MAIL))
+		fprintf(m->tfile,"%sYes\n",Hdrs[XBBSHOLD]);
     /* If m->date is set, use this one (comes from bbs-forwarded mail) */
     if(m->date != NULLCHAR)
         fprintf(m->tfile,"%s%s",Hdrs[DATE],m->date);
@@ -3722,7 +3783,11 @@ char stype, *cp = NULLCHAR;
 		fprintf(m->tfile,"<%s@%s.bbs>\n", m->tomsgid, m->name);
 	else	{
 		lastsentid = get_msgid(1);
-		fprintf(m->tfile,"<%ld@%s>\n",lastsentid, (BIDsuffix) ? BIDsuffix : Hostname);
+		fprintf(m->tfile,"<%ld@%s>\n",lastsentid,
+#ifdef MBFWD
+			(BIDsuffix) ? BIDsuffix : 
+#endif
+			Hostname);
 	}
 
     /* From : , could use 'real bbs address', if origbbs is set */
@@ -3749,7 +3814,7 @@ char stype, *cp = NULLCHAR;
     }
 #endif
     if (!m->tofrom && m->origbbs == NULLCHAR)	{
-            if (strcmp(m->realname, "()"))	{
+            if (m->realname && strcmp(m->realname, "()"))	{
             	strcat (buf, m->realname);
             }
 	    strcat (buf, "\n");
@@ -3823,7 +3888,7 @@ char stype, *cp = NULLCHAR;
 			sprintf(buf,"%s%s ", (Mbhaddress != NULLCHAR) ? "." : "",
 				(Mbhaddress != NULLCHAR) ? Mbhaddress : "");
 			strlwr (buf);
-			if (strcmp(m->realname, "()"))
+			if (m->realname && strcmp(m->realname, "()"))
 		            	strcat (buf, m->realname);
 		        strcat (buf, "\n");
 			fputs (buf, m->tfile);
@@ -3841,7 +3906,7 @@ char stype, *cp = NULLCHAR;
 		sprintf(buf,"%s%s ", (Mbhaddress != NULLCHAR) ? "." : "",
 			(Mbhaddress != NULLCHAR) ? Mbhaddress : "");
 		strlwr (buf);
-		if (strcmp(m->realname, "()"))
+		if (m->realname && strcmp(m->realname, "()"))
 	            	strcat (buf, m->realname);
 	        strcat (buf, "\n");
 		fputs (buf, m->tfile);
@@ -4156,7 +4221,8 @@ struct perms {
 	{"Sending PBBS mail",		0x00200000,		0},
 	{"Sending Ampr mail",		0x00800000,		0},
 	{"Sending Non-ampr mail",	0x00400000,		0},
-	NULLCHAR
+	{"Email held for review",	0x01000000,		1},
+	{NULLCHAR,			0,			0}
 };
 
 static int
@@ -4170,7 +4236,7 @@ struct perms *pm;
 char const *isit;
 
 	m = (struct mbx *) p;
-	tprintf ("Your current security level profile:\n");
+	tputs ("Your current security level profile:\n");
 	for (pm = permlevels; pm->label; pm++)	{
 		if (pm->sense)
 			isit = (m->privs & pm->maskvalue) ? "is" : "NOT";
@@ -4180,6 +4246,26 @@ char const *isit;
 	}
 	return 0;
 }
+
+
+#ifdef GATECMDS
+static int
+dombping(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+#ifdef PING_SECURE
+struct mbx *m = (struct mbx *)p;
+ 
+	if (!(m->privs & (TELNET_CMD | AMPR_CMD))) {   /* mbox user allowed to ping? */
+		tputs(Noperm);
+		return 0;
+	}
+#endif
+	return (doping (argc, argv, p));
+}
+#endif
 
 
 #ifdef MAILCMDS
@@ -4224,6 +4310,117 @@ FILE *fp;
 	fclose (fp);
 	m->privs &= ~ALL_AREAS;
 	return 0;
+}
+#endif
+
+extern int Usehold, Usescan, Usearea;
+
+
+#ifdef USERLOG
+static int
+dombedituser(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+struct mbx *m;
+struct mbx *m2;
+int done = 0, didsome = 0;
+char *cp;
+
+	m = (struct mbx *) p;
+	if (!(m->privs & SYSOP_CMD))	{
+		tputs ("Sorry, this command only available to SYSOPs!\n");
+		mail_error("%s: EDituser %s attempted\n",m->name, argv[1]);
+		return 0;
+	}
+	m2 = (struct mbx *)callocw(1,sizeof(struct mbx));
+	strcpy (m2->name, argv[1]);
+	m2->morerows = -1;
+	loguser (m2);
+	if (m2->morerows == -1)	{
+		tprintf ("User '%s' not found in file, creating with defaults\n", argv[1]);
+		m2->morerows = 23;
+		m2->sid = (Usearea) ? MBX_AREA : 0;
+		if (Usehold)
+			m2->sid |= MBX_HOLD;
+		if (Usenrid)
+			m2->sid |= MBX_NRID;
+		if (Usescan)
+			m2->sid |= MBX_STATS;
+		m2->family = AF_LOCAL;
+	}
+	do	{
+		tprintf ("\nUser: %-27.27sName              (E): %s\nHome BBS         (B): %-10.10s Morelines         (M): %d\n",
+			m2->name, (m2->realname) ? m2->realname : "()", (m2->home) ? ((m2->home[0] == '-') ? "unknown" : m2->home) : "*here*",
+			m2->morerows);
+		tprintf ("Area Indication  (A): o%-2.2s        Netrom Indication (N): o%s\n",
+			(m2->sid & MBX_AREA) ? "n" : "ff", (m2->sid & MBX_NRID) ? "n" : "ff");
+		tprintf ("Use Color GFX    (G): o%-2.2s        Has read MOTD     (R): o%s\n",
+			(m2->sid & MBX_GFX) ? "n" : "ff", (m2->sid & MBX_RDMOTD) ? "n" : "ff");
+		tprintf ("Hold sent mail   (H): o%-2.2s        Display new mail  (S): o%s\n",
+			(m2->sid & MBX_HOLD) ? "n" : "ff", (m2->sid & MBX_STATS) ? "n" : "ff");
+		tprintf ("Use TNOS LZW     (L): o%-2.2s        Expert user mode  (X): o%s\n",
+			(m2->sid & MBX_TNOS) ? "n" : "ff", (m2->sid & MBX_EXPERT) ? "n" : "ff");
+		tputs ("\nSelect A,B,E,G,H,L,M,N,R,S,X,(Q=quit):\n");
+		if (mbxrecvline(m) == -1)
+			return -2;
+		cp = skipwhite (m->line);
+		switch (tolower (*cp))	{
+			case 'a':	m2->sid ^= MBX_AREA;
+					break;
+			case 'b':	tputs ("\nEnter new home BBS:\n");
+					if (mbxrecvline(m) == -1)
+						return -2;
+					cp = strchr (m->line, '.');
+					if (cp)	{
+						tputs ("Removing haddress....\n");
+						*cp = 0;
+					}
+					m2->home = strdup (m->line);
+					break;
+			case 'e':	tputs ("\nEnter new realname:\n");
+					if (mbxrecvline(m) == -1)
+						return -2;
+					m2->realname = mallocw (strlen(m->line) + 3);
+					sprintf (m2->realname, "(%s)", m->line);
+					break;
+			case 'g':	m2->sid ^= MBX_GFX;
+					break;
+			case 'h':	m2->sid ^= MBX_HOLD;
+					break;
+			case 'l':	m2->sid ^= MBX_TNOS;
+					break;
+			case 'm':	tputs ("\nEnter number of more lines:\n");
+					if (mbxrecvline(m) == -1)
+						return -2;
+					m2->morerows = atoi (m->line);
+					break;
+			case 'n':	m2->sid ^= MBX_NRID;
+					break;
+			case 'r':	m2->sid ^= MBX_RDMOTD;
+					break;
+			case 's':	m2->sid ^= MBX_STATS;
+					break;
+			case 'x':	m2->sid ^= MBX_EXPERT;
+					break;
+			case 'q':	done = 1;
+					continue;
+			default:	tputs ("Invalid option!\n");
+					continue;
+		}
+		didsome = 1;
+	} while (!done);
+
+	if (didsome)
+		updatedefaults (m2, 0);
+	tprintf ("\nUser '%s' %sUpdated!\n", m2->name, (!didsome) ? "NOT " : "");
+	if (m2->realname)
+		free (m2->realname);
+	if (m2->home)
+		free (m2->home);
+	free (m2);
+	return (0);
 }
 #endif
 

@@ -19,6 +19,7 @@
 #include "commands.h"
 #include "session.h"
 #include "trace.h"
+#include "usock.h"
 
 #ifdef TRACE
 static void ascii_dump __ARGS((FILE *fp,struct mbuf **bpp));
@@ -85,27 +86,32 @@ void *p;
 static char nospace[] = "No space!!\n";
 
 struct tracecmd DFAR Tracecmd[] = {
-	"input",	IF_TRACE_IN,	IF_TRACE_IN,
-	"-input",	0,		IF_TRACE_IN,
-	"output",	IF_TRACE_OUT,	IF_TRACE_OUT,
-	"-output",	0,		IF_TRACE_OUT,
-	"broadcast",	0,		IF_TRACE_NOBC,
-	"-broadcast",	IF_TRACE_NOBC,	IF_TRACE_NOBC,
-	"raw",		IF_TRACE_RAW,	IF_TRACE_RAW,
-	"-raw",		0,		IF_TRACE_RAW,
-	"ascii",	IF_TRACE_ASCII,	IF_TRACE_ASCII|IF_TRACE_HEX,
-	"-ascii",	0,		IF_TRACE_ASCII|IF_TRACE_HEX,
-	"hex",		IF_TRACE_HEX,	IF_TRACE_ASCII|IF_TRACE_HEX,
-	"-hex",		IF_TRACE_ASCII,	IF_TRACE_ASCII|IF_TRACE_HEX,
+	{ "input",	IF_TRACE_IN,	IF_TRACE_IN },
+	{ "-input",	0,		IF_TRACE_IN },
+	{ "output",	IF_TRACE_OUT,	IF_TRACE_OUT },
+	{ "-output",	0,		IF_TRACE_OUT },
+	{ "broadcast",	0,		IF_TRACE_NOBC },
+	{ "-broadcast",	IF_TRACE_NOBC,	IF_TRACE_NOBC },
+	{ "raw",	IF_TRACE_RAW,	IF_TRACE_RAW },
+	{ "-raw",	0,		IF_TRACE_RAW },
+	{ "ascii",	IF_TRACE_ASCII,	IF_TRACE_ASCII|IF_TRACE_HEX },
+	{ "-ascii",	0,		IF_TRACE_ASCII|IF_TRACE_HEX },
+	{ "hex",	IF_TRACE_HEX,	IF_TRACE_ASCII|IF_TRACE_HEX },
+	{ "-hex",	IF_TRACE_ASCII,	IF_TRACE_ASCII|IF_TRACE_HEX },
 #ifdef MONITOR
 /* borrow a meaningless combination for the new trace type */
 #define IF_TRACE_PLAIN (IF_TRACE_ASCII|IF_TRACE_HEX)
-  "monitor",  IF_TRACE_PLAIN, IF_TRACE_ASCII|IF_TRACE_HEX,
-  "-monitor", IF_TRACE_ASCII, IF_TRACE_ASCII|IF_TRACE_HEX,
+	{ "monitor",  IF_TRACE_PLAIN, IF_TRACE_ASCII|IF_TRACE_HEX },
+	{ "-monitor", IF_TRACE_ASCII, IF_TRACE_ASCII|IF_TRACE_HEX },
 #endif
-	"off",		0,		0xffff,
-	NULLCHAR,	0,		0
+	{ "off",	0,		0xffff },
+	{ NULLCHAR,	0,		0 }
 };
+
+/* this variable and the patch to traceprintf assumes that no pwaits
+   will be placed in any of the files used for tracing. */
+int tracesock;
+
 
 void
 dump(ifp,direction,type,bp)
@@ -148,6 +154,13 @@ struct mbuf *bp;
     }
 #endif
 
+    if (ifp->trsock != -1)
+	tracesock = ifp->trsock;
+    else if (Tracesession)
+	tracesock = Trace->output;
+    else
+	tracesock = Command->output;
+
     time(&timer);
     cp = ctime(&timer);
     cp[24] = '\0';
@@ -160,22 +173,22 @@ struct mbuf *bp;
 			return;		/* broadcasts are suppressed */
 #ifdef MONITOR
 		if ((ifp->trace & IF_TRACE_PLAIN) == IF_TRACE_PLAIN)
-			fprintf(ifp->trfp, "(%s) ", kissname(ifp, bp, type));
+			traceprintf(ifp->trfp, "(%s) ", kissname(ifp, bp, type));
 		else
 #endif
-			fprintf(ifp->trfp,"\n%s - %s recv:\n",cp,ifp->name);
+			traceprintf(ifp->trfp,"\n%s - %s recv:\n",cp,ifp->name);
 		break;
 	case IF_TRACE_OUT:
 #ifdef MONITOR
 		if ((ifp->trace & IF_TRACE_PLAIN) == IF_TRACE_PLAIN)
-			fprintf(ifp->trfp, "(%s) ", kissname(ifp, bp, type));
+			traceprintf(ifp->trfp, "(%s) ", kissname(ifp, bp, type));
 		else
 #endif
-			fprintf(ifp->trfp,"\n%s - %s sent:\n",cp,ifp->name);
+			traceprintf(ifp->trfp,"\n%s - %s sent:\n",cp,ifp->name);
 		break;
 	}
 	if(bp == NULLBUF || (size = len_p(bp)) == 0){
-		fprintf(ifp->trfp,"empty packet!!\n");
+		traceprintf(ifp->trfp,"empty packet!!\n");
 		return;
 	}
 
@@ -186,7 +199,7 @@ struct mbuf *bp;
 
 	dup_p(&tbp,bp,0,size);
 	if(tbp == NULLBUF){
-		fprintf(ifp->trfp,nospace);
+		traceprintf(ifp->trfp,nospace);
 		return;
 	}
 #ifdef MONITOR
@@ -209,7 +222,7 @@ struct mbuf *bp;
 		if(tbp != NULLBUF)
 			hex_dump(ifp->trfp,&tbp, ifp->type);
 		else
-			fprintf(ifp->trfp,nospace);
+			traceprintf(ifp->trfp,nospace);
 	}
 	free_p(tbp);
 }
@@ -224,14 +237,14 @@ struct mbuf *bp;
 	struct mbuf *tbp;
 
 	/* Dump entire packet in hex/ascii */
-	fprintf(ifp->trfp,"\n******* raw packet dump (%s %s)\n",
+	traceprintf(ifp->trfp,"\n******* raw packet dump (%s %s)\n",
 		((direction & IF_TRACE_OUT) ? "send" : "recv"),ifp->name);
 	dup_p(&tbp,bp,0,len_p(bp));
 	if(tbp != NULLBUF)
 		hex_dump(ifp->trfp,&tbp, ifp->type);
 	else
-		fprintf(ifp->trfp,nospace);
-	fprintf(ifp->trfp,"*******\n");
+		traceprintf(ifp->trfp,nospace);
+	traceprintf(ifp->trfp,"*******\n");
 	free_p(tbp);
 	return;
 }
@@ -273,13 +286,13 @@ register struct mbuf **bpp;
 	tot = 0;
 	while((c = PULLCHAR(bpp)) != -1){
 		if((tot % 64) == 0)
-			fprintf(fp,"%04x  ",tot);
-		fprintf (fp, "%c", isprint(uchar(c)) ? c : '.');
+			traceprintf(fp,"%04x  ",tot);
+		traceprintf (fp, "%c", isprint(uchar(c)) ? c : '.');
 		if((++tot % 64) == 0)
-			fprintf(fp,"\n");
+			traceprintf(fp,"\n");
 	}
 	if((tot % 64) != 0)
-		fprintf(fp,"\n");
+		traceprintf(fp,"\n");
 }
 /* Print a buffer up to 16 bytes long in formatted hex with ascii
  * translation, e.g.,
@@ -310,7 +323,7 @@ int16 len;
 	}
 	*cptr++ = '\n';
 	*cptr = 0;
-	fprintf (fp, line);
+	traceprintf (fp, "%s", line);
 }
 /* Convert byte to two ascii-hex characters */
 static void
@@ -376,18 +389,18 @@ register struct mbuf **bpp;
       }
       else if (esc == 0 && c == '\r')
       {
-          fprintf(fp, "\n");
+          traceprintf(fp, "\n");
           nl = 1;
       }
       /* safe programming: not everyone *always* agrees on isprint */
       else if (esc == 0 && c != '\n' && (isprint(c) || c == '\t'))
       {
-          fprintf(fp, "%c", c);
+          traceprintf(fp, "%c", c);
           nl = 0;
       }
     }
     if (!nl)
-      fprintf(fp, "\n");
+      traceprintf(fp, "\n");
 }
 #endif
 
@@ -430,6 +443,9 @@ void *p;
 			ifp->trace = htoi(argv[2]);
 	}
 	/* Always default to stdout unless trace file is given */
+	if(ifp->trsock != -1)
+		close_s(ifp->trsock);
+	ifp->trsock = -1;
 	if(ifp->trfp != NULLFILE && ifp->trfp != stdout)
 		fclose(ifp->trfp);
 	ifp->trfp = stdout;
@@ -438,7 +454,12 @@ void *p;
 	ifp->trfile = NULLCHAR;
 
 	if(argc >= 4){
-		if((ifp->trfp = fopen(argv[3],APPEND_TEXT)) == NULLFILE){
+		if (argv[3][0] == '!')	{
+			/* trace to the current output socket ! */
+	                ifp->trsock = Curproc->output;
+			/* make sure stopping trace doesn't kill connection */
+			usesock(ifp->trsock);
+		} else if((ifp->trfp = fopen(argv[3],APPEND_TEXT)) == NULLFILE){
 			tprintf("Can't write to %s\n",argv[3]);
 			ifp->trfp = stdout;
 		} else {
@@ -486,6 +507,8 @@ register struct iface *ifp;
 
 		if(ifp->trfile != NULLCHAR)
 			tprintf(" trace file: %s",ifp->trfile);
+		else if(ifp->trsock >= SOCKBASE)
+			tprintf(" tracing to socket");
 		tprintf("\n");
 	} else
 		tprintf(" tracing off\n");
@@ -498,12 +521,15 @@ shuttrace()
 	struct iface *ifp;
 
 	for(ifp = Ifaces; ifp != NULLIF; ifp = ifp->next){
-		if(ifp->trfp != NULLFILE && ifp->trfp != stdout)
+		if(ifp->trsock != -1)
+			close_s(ifp->trsock);
+ 		if(ifp->trfp != NULLFILE && ifp->trfp != stdout)
 			fclose(ifp->trfp);
 		if(ifp->trfile != NULLCHAR)
 			free(ifp->trfile);
 		ifp->trfile = NULLCHAR;
 		ifp->trfp = NULLFILE;
+		ifp->trsock = -1;
 	}
 }
 
@@ -513,7 +539,11 @@ shuttrace()
 /* Log messages of the form
  * Tue Jan 31 00:00:00 1987 44.64.0.7:1003 open FTP
  */
-#if	defined(ANSIPROTO)
+#if defined(ANSIPROTO)
+#if defined(SCREENSAVER) && defined(UNIX)
+extern int16 intrace;
+#endif
+
 void
 trace_log(struct iface *ifp,const char *fmt, ...)
 {
@@ -527,13 +557,22 @@ trace_log(struct iface *ifp,const char *fmt, ...)
 	time(&t);
 	cp = ctime(&t);
 	rip(cp);
-	fprintf(ifp->trfp,"%s",cp);
+	traceprintf(ifp->trfp,"%s",cp);
 
-	fprintf(ifp->trfp," - ");
+	traceprintf(ifp->trfp," - ");
 	va_start(ap,fmt);
-	vfprintf(ifp->trfp,fmt,ap);
+#if defined(SCREENSAVER) && defined(UNIX)
+	intrace = 1;
+#endif
+	if (ifp->trfp == stdout)
+		usvprintf(tracesock, fmt, ap);
+	else
+		vfprintf(ifp->trfp, fmt, ap);
+#if defined(SCREENSAVER) && defined(UNIX)
+	intrace = 0;
+#endif
 	va_end(ap);
-	fprintf(ifp->trfp,"\n");
+	traceprintf(ifp->trfp,"\n");
 }
 #else
 /*VARARGS2*/
@@ -552,11 +591,11 @@ int arg1,arg2,arg3,arg4,arg5;
 	time(&t);
 	cp = ctime(&t);
 	rip(cp);
-	fprintf(ifp->trfp,"%s",cp);
+	traceprintf(ifp->trfp,"%s",cp);
 
-	fprintf(ifp->trfp," - ");
-	fprintf(ifp->trfp,fmt,arg1,arg2,arg3,arg4,arg5);
-	fprintf(ifp->trfp,"\n");
+	traceprintf(ifp->trfp," - ");
+	traceprintf(ifp->trfp,fmt,arg1,arg2,arg3,arg4,arg5);
+	traceprintf(ifp->trfp,"\n");
 }
 #endif
 #endif /* PPP */

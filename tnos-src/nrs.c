@@ -4,9 +4,9 @@
  * if we want to do packet switching for multi-line wormholes.
  * Copyright 1989 Dan Frank, W9NK
  */
-#include <stdio.h>
 #include "global.h"
-#include "config.h"
+#ifdef NETROM
+#ifdef NRS
 #include "mbuf.h"
 #include "iface.h"
 #include "pktdrvr.h"
@@ -16,7 +16,6 @@
 #include "trace.h"
 #include "commands.h"
 
-#ifdef NRS
 
 static struct mbuf *nrs_encode __ARGS((struct mbuf *bp));
 static struct mbuf *nrs_decode __ARGS((int dev,char c));
@@ -212,7 +211,7 @@ void *p;
 	register struct nrs *np;
 	register int i;
 
-	tprintf("Interface   RcvB  NumReceived  CSumErrors\n");
+	tputs("Interface   RcvB  NumReceived  CSumErrors\n");
 
 	for(i = 0, np = Nrs; i < ASY_MAX ; i++, np++)
 		if(np->iface != NULLIF)
@@ -223,4 +222,5 @@ void *p;
 
 	return 0;
 }
-#endif
+#endif /* NRS */
+#endif /* NETROM */

@@ -11,6 +11,7 @@
 +mailbox2.obj &
 +mailfor.obj &
 +mailutil.obj &
++fwdcmd.obj &
 +bmutil.obj &
 +tipmail.obj &
 +convers.obj &
@@ -25,4 +26,5 @@
 +samlib.obj &
 +delegate.obj &
 +security.obj &
-+mbfilter.obj
++mbfilter.obj &
++bid_wp.obj

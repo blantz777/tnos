@@ -63,6 +63,8 @@
 # undef USERLOG 1
 # undef RMAIL 1
 # undef WPAGES 1
+# undef BBSIMPORT 1
+# undef BBSEXPORT 1
 #endif
 
 #ifndef MAILCMDS
@@ -80,7 +82,7 @@
 #endif
 
 #ifdef UNIX
-/* # undef SCREENSAVER */
+# undef SCREENSAVER */
 # undef DOS_GETFILEATTR
 # undef ARCNET
 # undef PC_EC
@@ -112,6 +114,7 @@
 # undef SM_CURSES 1
 # undef SM_DUMB 1
 # undef SM_RAW 1
+# undef UNIX_SOCKETS 1
 #endif
 
 

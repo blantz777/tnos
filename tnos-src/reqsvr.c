@@ -17,6 +17,7 @@
 #include "files.h"
 #include "smtp.h"
 #include "commands.h"
+#include "socket.h"
 
 extern int mailuser __ARGS((FILE *data,const char *from,const char *to,const char *origto));
 extern int groupcommand __ARGS((char *action,char *group,char *user,int local, FILE **out, FILE *in));
@@ -25,13 +26,17 @@ extern char *skipwhite __ARGS((char const *));
 extern char *skipnonwhite __ARGS((char const *));
 extern char *Mbfwdinfo;
 extern char shortversion[], SysMessage[];
+extern char *Callserver;
+extern short SecureTelnet;
 #ifdef RMAIL
 static void rmailit __ARGS((FILE *fp,char *from, char *to, char *subject,long startat));
 #endif
 #if defined(REQSVR) || defined(RMAIL) || defined(DELEGATE)
 static int handleError __ARGS((FILE *fp,char *from, char *str));
 #endif
+#if defined(REQSVR) || defined(RMAIL) || defined(DELEGATE) || defined(MAILFILTER)
 static void getfield __ARGS((char *into, char *from, int fieldtype));
+#endif
 
 char *reqsvr_filter_subject = NULLCHAR;
 
@@ -58,7 +63,7 @@ long mid;
 	to = strdup ((to == NULLCHAR) ? "sysop" : to);
 		
 	orgto = strdup (to);
-	if((newaddr = rewrite_address(to)) != NULLCHAR)	{
+	if((newaddr = rewrite_address(to, 0)) != NULLCHAR)	{
 		free (to);
 		to = newaddr;
 	}
@@ -282,6 +287,8 @@ unsigned attr = 0;
 #ifdef SAMCALLB
 int err;
 #endif
+struct mbx *mb;
+
 	parseheader (fp, realfrom, subject, NULLCHAR, NULLCHAR, buf, &prev);
 	if (reqsvr_filter_subject)	{
 		strcpy (subject, reqsvr_filter_subject);
@@ -385,16 +392,37 @@ int err;
 							goto confuzed;
 				}
 		case 'q':	/* return callbook server data */
-#ifdef SAMCALLB
+#if defined(SAMCALLB) || defined(CALLCLI)
 				ptr = skipnonwhite (&subject[1]);
 				ptr = skipwhite (ptr);
 				if((out = tmpfile()) != NULLFILE){
+#ifdef SAMCALLB
 					if ((err = cb_lookup (0, ptr, out)) != 0)	{
-						if (err == 1)
-							goto confuzed;
-						else
+						if (err == 1)	{
+#endif
+							if (Callserver && *Callserver)	{
+								char *newargv[3], bufport[8], cmdbuf[4];
+
+								mb = (struct mbx *)callocw(1,sizeof(struct mbx));
+								mb->quickfile = out;
+								strcpy (cmdbuf, "C");
+								newargv[0] = cmdbuf;
+								newargv[1] = Callserver;
+								sprintf(bufport,"%d",IPPORT_CALLDB);
+								newargv[2] = bufport;
+								mb->startmsg = mallocw(80);  /* is freed each time by gw_connect() */
+								sprintf(mb->startmsg,"%s\n", ptr);
+								SecureTelnet = 0;
+								strcpy (mb->name, "reqsvr");
+								dombtelnet(3,newargv,mb);
+								free (mb);
+							} else
+								goto confuzed;
+#ifdef SAMCALLB
+						} else
 							fprintf (out, "Amateur callsign '%s' not found or invalid\n", ptr);
 					}
+#endif
 					goto okay;
 				}
 #endif

@@ -59,17 +59,17 @@ struct ax25_cb *axp;		/* Link control structure */
 int cmdrsp;			/* Command/response flag */
 struct mbuf *bp;		/* Rest of frame, starting with ctl */
 {
-	int control;
-	int class;		/* General class (I/S/U) of frame */
-	int16 type;		/* Specific type (I/RR/RNR/etc) of frame */
-	char pf;		/* extracted poll/final bit */
-	char poll = 0;
-	char final = 0;
-	int16 nr;		/* ACK number of incoming frame */
-	int16 ns;		/* Seq number of incoming frame */
-	int16 tmp;
+int control;
+int class;		/* General class (I/S/U) of frame */
+int16 type;		/* Specific type (I/RR/RNR/etc) of frame */
+char pf;		/* extracted poll/final bit */
+char poll = 0;
+char final = 0;
+int16 nr;		/* ACK number of incoming frame */
+int16 ns;		/* Seq number of incoming frame */
+int16 tmp;
 #ifdef MAILBOX
-    struct no_js *ep;   /*scan the 'exclude-calls' list */
+struct no_js *ep;   /*scan the 'exclude-calls' list */
 #endif
 
 	if(bp == NULLBUF || axp == NULLAX25){
@@ -86,456 +86,453 @@ struct mbuf *bp;		/* Rest of frame, starting with ctl */
 	class = type & 0x3;
 	pf = control & PF;
 	/* Check for polls and finals */
-	if(pf){
-		switch(cmdrsp){
-		case LAPB_COMMAND:
-			poll = YES;
-			break;
-		case LAPB_RESPONSE:
-			final = YES;
-			break;
+	if(pf)	{
+		switch(cmdrsp)	{
+			case LAPB_COMMAND:	poll = YES;
+						break;
+			case LAPB_RESPONSE:	final = YES;
+						break;
 		}
 	}
 	/* Extract sequence numbers, if present */
 #ifdef __GNUC__
 	ns = 0;			/* silence warning */
 #endif
-	switch(class){
-	case I:
-	case I+2:
-		ns = (control >> 1) & MMASK;
-	case S:	/* Note fall-thru */
+	switch(class)	{
+		case I:
+		case I+2:	ns = (control >> 1) & MMASK;
+		case S:		/* Note fall-thru */
 #ifdef __GNUC__
-	default:		/* shuts off warning about nr */
+		default:	/* shuts off warning about nr */
 #endif
-		nr = (control >> 5) & MMASK;
-		break;
+				nr = (control >> 5) & MMASK;
+				break;
 	}
 	/* This section follows the SDL diagrams by K3NA fairly closely */
-	switch(axp->state){
-	case LAPB_DISCONNECTED:
-		switch(type){
-		case SABM:	/* Initialize or reset link */
-            /* This a new incoming connection.
-             * Accept if we have enough memory left
-             * 920115 - WG7J
-             */
+	switch(axp->state)	{
+		case LAPB_DISCONNECTED:
+			switch(type)	{
+				case SABM:	/* Initialize or reset link */
+					/* This a new incoming connection.
+					 * Accept if we have enough memory left 920115 - WG7J */
 #ifndef UNIX
-            if(availmem() < Memthresh){
-                sendctl(axp,LAPB_RESPONSE,DM|pf);
-                break;
-            }
-#endif
-            sendctl(axp,LAPB_RESPONSE,UA|pf);   /* Always accept */
-			clr_ex(axp);
-			axp->unack = axp->vr = axp->vs = 0;
-			lapbstate(axp,LAPB_CONNECTED);/* Resets state counters */
-			axp->srt = Axirtt;
-			axp->mdev = 0;
-			set_timer(&axp->t1,2*axp->srt);
-			start_timer(&axp->t3);
-			start_timer(&axp->t4);
-#ifdef SABM_HOLDOFF
-            axp->flags.rxd_I_frame = 0;    /* nothing received yet */
-#endif
-            /*Jump-start the mailbox. This causes the [NET-H$] prompt to
-             *be sent Immediately, instead of after the first data packet
-			 *Check for connections from known netrom calls,
-			 *calls from the 'jumpstart exclude' list and check if interface
-			 *is in vc mode...
-			 *we don't want to start the mailbox in these cases,
-			 *since these could be attempts to do level 3 stuff.
-             *12/09/91 WG7J
-             */
-#ifdef MAILBOX
-	    if (axp->jumpstarted & IP_LINK)
-		break;
-            if(Mbjumpstart) {
-#ifdef NETROM
-                if(axp->jumpstarted == NETROM_LINK) {
-                    /* check if the incoming interface is enabled for netrom*/
-                    if(axp->iface->flags & IS_NR_IFACE)
-                        if(find_nrnbr(axp->remote,axp->iface) != NULLNTAB)
-                            /* this is a netrom neighbour*/
-                            break;
-                }
-#endif /* NETROM */
-				/*Now check the 'exclude' list*/
-				for(ep=Exclude;ep!=(struct no_js *)NULL;ep=ep->next)
-					if(addreq(axp->remote,ep->call))
+					if(availmem() < Memthresh)	{
+						sendctl(axp,LAPB_RESPONSE,DM|pf);
 						break;
-				if(ep != (struct no_js *)NULL) /*exclude this one*/
-					break;
+					}
+#endif
+					sendctl(axp,LAPB_RESPONSE,UA|pf);   /* Always accept */
+					clr_ex(axp);
+					axp->unack = axp->vr = axp->vs = 0;
+					lapbstate(axp,LAPB_CONNECTED);/* Resets state counters */
+					axp->srt = axp->iface->ax25->irtt;
+					axp->mdev = 0;
+					set_timer(&axp->t1,2*axp->srt);
+					start_timer(&axp->t3);
+					start_timer(&axp->t4);
+#ifdef SABM_HOLDOFF
+				        axp->flags.rxd_I_frame = 0;    /* nothing received yet */
+#endif
+					/*Jump-start the mailbox. This causes the [NET-H$] prompt to
+					 *be sent Immediately, instead of after the first data packet
+					 *Check for connections from known netrom calls,
+					 *calls from the 'jumpstart exclude' list and check if interface
+					 *is in vc mode...
+					 *we don't want to start the mailbox in these cases,
+					 *since these could be attempts to do level 3 stuff.
+					 *12/09/91 WG7J
+					 */
+#ifdef MAILBOX
+					if (axp->jumpstarted & IP_LINK)
+						break;
+					if(Mbjumpstart) {
+#ifdef NETROM
+				                if(axp->jumpstarted == NETROM_LINK) {
+							/* check if the incoming interface is enabled for netrom*/
+							if(axp->iface->flags & IS_NR_IFACE)
+								if(find_nrnbr(axp->remote,axp->iface) != NULLNTAB)
+									/* this is a netrom neighbour*/
+									break;
+						}
+#endif /* NETROM */
+						/*Now check the 'exclude' list*/
+						for(ep=Exclude;ep!=(struct no_js *)NULL;ep=ep->next)
+							if(addreq(axp->remote,ep->call))
+								break;
+						if(ep != (struct no_js *)NULL) /*exclude this one*/
+							break;
 
 #ifdef nope
-                /*if the interface mode = VC, then DO NOT do it,
-                 * this could be a VC attempted by IP!
-                 */
-				if(!(axp->iface->flags & CONNECT_MODE)) {
+						/*if the interface mode = VC, then DO NOT do it,
+						 * this could be a VC attempted by IP!
+						 */
+						if(!(axp->iface->flags & CONNECT_MODE)) {
 #endif
-					/*We passed all tests!*/
-                    axp->jumpstarted += JUMPSTARTED;
-					s_arcall(axp,0);
+						/*We passed all tests!*/
+						axp->jumpstarted += JUMPSTARTED;
+						s_arcall(axp,0);
 #ifdef nope
-				}
+						}
 #endif
-            }
+            				}
 #endif /* MAILBOX */
-            break;
-		case DISC:	/* Always answer a DISC with a DM */
-			sendctl(axp,LAPB_RESPONSE,DM|pf);
-			break;
-		case DM:	/* Ignore to avoid infinite loops */
-			break;
-		default:	/* All others get DM */
-			if(poll)
-				sendctl(axp,LAPB_RESPONSE,DM|pf);
-			break;
-		}
-		if(axp->state == LAPB_DISCONNECTED){	/* we can close connection */
-			stop_timer(&axp->t1);	/* waste all the timers */
-			stop_timer(&axp->t3);
-			stop_timer(&axp->t4);
-			free_q(&axp->txq);	/* lose transmit queue */
-			drop_axr(axp);		/* drop ax25 route */
-            del_ax25(axp);      /* clean out the trash */
-            free_p(bp);
-	    return 0;
-		}
-		break;
-	case LAPB_SETUP:
-		switch(type){
-		case SABM:	/* Simultaneous open */
-			sendctl(axp,LAPB_RESPONSE,UA|pf);
-			break;
-		case DISC:
-			sendctl(axp,LAPB_RESPONSE,DM|pf);
-#ifdef NETROM
-            nr_derate(axp);
+            				break;
+				case DISC:	/* Always answer a DISC with a DM */
+						sendctl(axp,LAPB_RESPONSE,DM|pf);
+						break;
+				case DM:	/* Ignore to avoid infinite loops */
+						break;
+				default:	/* All others get DM */
+						if(poll)
+							sendctl(axp,LAPB_RESPONSE,DM|pf);
+						break;
+			}
+			if(axp->state == LAPB_DISCONNECTED){	/* we can close connection */
+#if 0
+				stop_timer(&axp->t1);	/* waste all the timers */
+				stop_timer(&axp->t3);
+				stop_timer(&axp->t4);
+				free_q(&axp->txq);	/* lose transmit queue */
 #endif
-            drop_axr(axp);      /* drop ax25 route */
-            free_q(&axp->txq);
-			stop_timer(&axp->t1);
-			axp->reason = LB_DM;
-			lapbstate(axp,LAPB_DISCONNECTED);
-            free_p(bp);
-            return 0;
-/*            break;    */
-		case UA:	/* Connection accepted */
-			/* Note: xmit queue not cleared */
-			stop_timer(&axp->t1);
-			start_timer(&axp->t3);
-			axp->unack = axp->vr = axp->vs = 0;
-			lapbstate(axp,LAPB_CONNECTED);
-			start_timer(&axp->t4);
-			break;
-		case DM:	/* Connection refused */
-			free_q(&axp->txq);
-			stop_timer(&axp->t1);
-			axp->reason = LB_DM;
-			lapbstate(axp,LAPB_DISCONNECTED);
-            free_p(bp);
-            return 0;
-/*            break;    */
-		default:	/* Respond with DM only to command polls */
-			if(poll)
-				sendctl(axp,LAPB_RESPONSE,DM|pf);
-			break;
-		}
-		break;
-	case LAPB_DISCPENDING:
-		switch(type){
-		case SABM:
-			sendctl(axp,LAPB_RESPONSE,DM|pf);
-			drop_axr(axp);		/* drop ax25 route */
-            break;
-		case DISC:
-			sendctl(axp,LAPB_RESPONSE,UA|pf);
-			drop_axr(axp);		/* drop ax25 route */
-            break;
-		case UA:
-		case DM:
-			stop_timer(&axp->t1);
-			lapbstate(axp,LAPB_DISCONNECTED);
-            free_p(bp);
-            return 0;
-/*            break;    */
-		default:	/* Respond with DM only to command polls */
-			if(poll)
-				sendctl(axp,LAPB_RESPONSE,DM|pf);
-			drop_axr(axp);		/* drop ax25 route */
-            break;
-		}
-		break;
-	case LAPB_CONNECTED:
-		switch(type){
-		case SABM:
-           sendctl(axp,LAPB_RESPONSE,UA|pf);
-#ifdef SABM_HOLDOFF
-           if (axp->flags.rxd_I_frame) {
-                /* only reset if we've had a */
-                /* valid I-frame. Otherwise he */
-                /* may just not have got our UA */
-#endif
-                clr_ex(axp);
-                free_q(&axp->txq);
-                stop_timer(&axp->t1);
-                start_timer(&axp->t3);
-                axp->unack = axp->vr = axp->vs = 0;
-                lapbstate(axp,LAPB_CONNECTED); /* Purge queues */
-#ifdef SABM_HOLDOFF
-            }
-#endif
-            break;
-		case DISC:
-			free_q(&axp->txq);
-			sendctl(axp,LAPB_RESPONSE,UA|pf);
-			stop_timer(&axp->t1);
-			stop_timer(&axp->t3);
-			axp->reason = LB_NORMAL;
-			lapbstate(axp,LAPB_DISCONNECTED);
-            free_p(bp);
-            return 0;
-/*            break;    */
-		case DM:
-			axp->reason = LB_DM;
-			lapbstate(axp,LAPB_DISCONNECTED);
-            free_p(bp);
-            return 0;
-/*            break;    */
-		case UA:
-			est_link(axp);
-			lapbstate(axp,LAPB_SETUP);	/* Re-establish */	
-			break;			
-		case FRMR:
-			est_link(axp);
-			lapbstate(axp,LAPB_SETUP);	/* Re-establish link */
-			break;
-		case RR:
-		case RNR:
-			/* ve3dte@gw.ve3rpi.ampr.org: "control" isn't right */
-			axp->flags.remotebusy = (type == RNR) ? YES : NO;
-			if(poll)
-				enq_resp(axp);
-			else if (axp->pthresh == 65535)	/* -1 */
-				stop_timer(&axp->t1);
-			ackours(axp,nr);
-			break;
-		case REJ:
-			axp->flags.remotebusy = NO;
-			if(poll)
-				enq_resp(axp);
-			ackours(axp,nr);
-			stop_timer(&axp->t1);
-			start_timer(&axp->t3);
-			/* This may or may not actually invoke transmission,
-			 * depending on whether this REJ was caused by
-			 * our losing his prior ACK.
-			 */
-			inv_rex(axp);
-			break;	
-		case I:
-			ackours(axp,nr); /** == -1) */
-#ifdef SABM_HOLDOFF
-            axp->flags.rxd_I_frame = 1;   /* we got something */
-#endif
-            start_timer(&axp->t4);
-			if(len_p(axp->rxq) >= axp->window){
-				/* Too bad he didn't listen to us; he'll
-				 * have to resend the frame later. This
-				 * drastic action is necessary to avoid
-				 * deadlock.
-				 */
-				if(poll)
-					sendctl(axp,LAPB_RESPONSE,RNR|pf);
+				drop_axr(axp);		/* drop ax25 route */
+				del_ax25(axp);      /* clean out the trash */
 				free_p(bp);
-				bp = NULLBUF;
-				break;
+				return 0;
 			}
-			/* Reject or ignore I-frames with receive sequence number errors */
-			if(ns != (unsigned)axp->vr){
-				if(axp->proto == V1 || !axp->flags.rejsent){
-					axp->flags.rejsent = YES;
-					sendctl(axp,LAPB_RESPONSE,REJ | pf);
-				} else if(poll)
-					enq_resp(axp);
-				axp->response = 0;
-				break;
-			}
-			axp->flags.rejsent = NO;
-			axp->vr = (axp->vr+1) & MMASK;
-			tmp = len_p(axp->rxq) >= axp->window ? RNR : RR;
-			if(poll){
-				sendctl(axp,LAPB_RESPONSE,tmp|PF);
-			} else {
-				axp->response = tmp;
-			}
-			procdata(axp,bp);
-			bp = NULLBUF;
 			break;
-		default:	/* All others ignored */
-			break;
-		}
-		break;
-	case LAPB_RECOVERY:
-		switch(type){
-		case SABM:
-            sendctl(axp,LAPB_RESPONSE,UA|pf);
-#ifdef SABM_HOLDOFF
-           if (axp->flags.rxd_I_frame) {
-                /* only reset if we've had a */
-                /* valid I-frame. Otherwise he */
-                /* may just not have got our UA */
-#endif
-                clr_ex(axp);
-                stop_timer(&axp->t1);
-                start_timer(&axp->t3);
-                axp->unack = axp->vr = axp->vs = 0;
-                lapbstate(axp,LAPB_CONNECTED); /* Purge queues */
-                if(!run_timer(&axp->t4))
-                    start_timer(&axp->t4);
-#ifdef SABM_HOLDOFF
-            }
-#endif
-            break;
-		case DISC:
-			free_q(&axp->txq);
-			sendctl(axp,LAPB_RESPONSE,UA|pf);
-			stop_timer(&axp->t1);
-			stop_timer(&axp->t3);
-			axp->response = UA;
-			axp->reason = LB_NORMAL;
-			lapbstate(axp,LAPB_DISCONNECTED);
-            free_p(bp);
-            return 0;
-/*            break;    */
-		case DM:
+		case LAPB_SETUP:
+			switch(type)	{
+				case SABM:	/* Simultaneous open */
+					sendctl(axp,LAPB_RESPONSE,UA|pf);
+					break;
+				case DISC:
+					sendctl(axp,LAPB_RESPONSE,DM|pf);
 #ifdef NETROM
-            nr_derate(axp);
+					nr_derate(axp);
 #endif
-            axp->reason = LB_DM;
-			lapbstate(axp,LAPB_DISCONNECTED);
-            free_p(bp);
-            return 0;
-/*            break;    */
-		case UA:
-			est_link(axp);
-			lapbstate(axp,LAPB_SETUP);	/* Re-establish */	
-			break;
-		case FRMR:
-			est_link(axp);
-			lapbstate(axp,LAPB_SETUP);	/* Re-establish link */
-			break;
-		case RR:
-		case RNR:
-			axp->flags.remotebusy = (control == RNR) ? YES : NO;
-			if(axp->proto == V1 || final){
-				stop_timer(&axp->t1);
-				ackours(axp,nr);
-				if(axp->unack != 0){
-					inv_rex(axp);
-				} else {
-					start_timer(&axp->t3);
-					lapbstate(axp,LAPB_CONNECTED);
-					if(!run_timer(&axp->t4))
-						start_timer(&axp->t4);
-				}
-			} else {
-				if(poll)
-					enq_resp(axp);
-				ackours(axp,nr);
-				/* Keep timer running even if all frames
-				 * were acked, since we must see a Final
-				 */
-				if(!run_timer(&axp->t1))
-					start_timer(&axp->t1);
-			}
-			break;
-		case REJ:
-			axp->flags.remotebusy = NO;
-			/* Don't insist on a Final response from the old proto */
-			if(axp->proto == V1 || final){
-				stop_timer(&axp->t1);
-				ackours(axp,nr);
-				if(axp->unack != 0){
-					inv_rex(axp);
-				} else {
-					start_timer(&axp->t3);
-					lapbstate(axp,LAPB_CONNECTED);
-					if(!run_timer(&axp->t4))
-						start_timer(&axp->t4);
-				}
-			} else {
-				if(poll)
-					enq_resp(axp);
-				ackours(axp,nr);
-				if(axp->unack != 0){
-					/* This is certain to trigger output */
-					inv_rex(axp);
-				}
-				/* A REJ that acks everything but doesn't
-				 * have the F bit set can cause a deadlock.
-				 * So make sure the timer is running.
-				 */
-				if(!run_timer(&axp->t1))
-					start_timer(&axp->t1);
-			}
-			break;
-		case I:
-			ackours(axp,nr); /** == -1) */
-#ifdef SABM_HOLDOFF
-            axp->flags.rxd_I_frame = YES;   /* we got something */
-#endif
-            /* Make sure timer is running, since an I frame
-			 * cannot satisfy a poll
-			 */
-			if(!run_timer(&axp->t1))
-				start_timer(&axp->t1);
-			if(len_p(axp->rxq) >= axp->window){
-				/* Too bad he didn't listen to us; he'll
-				 * have to resend the frame later. This
-				 * drastic action is necessary to avoid
-				 * memory deadlock.
-				 */
-				sendctl(axp,LAPB_RESPONSE,RNR | pf);
-				free_p(bp);
-				bp = NULLBUF;
-				break;
-			}
-			/* Reject or ignore I-frames with receive sequence number errors */
-			if(ns != (unsigned)axp->vr){
-				if(axp->proto == V1 || !axp->flags.rejsent){
-					axp->flags.rejsent = YES;
-					sendctl(axp,LAPB_RESPONSE,REJ | pf);
-				} else if(poll)
-					enq_resp(axp);
+					drop_axr(axp);      /* drop ax25 route */
+					free_q(&axp->txq);
+					stop_timer(&axp->t1);
+					axp->reason = LB_DM;
+					lapbstate(axp,LAPB_DISCONNECTED);
+					free_p(bp);
+					return 0;
 
-				axp->response = 0;
-				break;
+				case UA:	/* Connection accepted */
+					/* Note: xmit queue not cleared */
+					stop_timer(&axp->t1);
+					start_timer(&axp->t3);
+					axp->unack = axp->vr = axp->vs = 0;
+					lapbstate(axp,LAPB_CONNECTED);
+					start_timer(&axp->t4);
+					break;
+				case DM:	/* Connection refused */
+					free_q(&axp->txq);
+					stop_timer(&axp->t1);
+					axp->reason = LB_DM;
+					lapbstate(axp,LAPB_DISCONNECTED);
+					free_p(bp);
+					return 0;
+
+				default:	/* Respond with DM only to command polls */
+					if(poll)
+						sendctl(axp,LAPB_RESPONSE,DM|pf);
+					break;
 			}
-			axp->flags.rejsent = NO;
-			axp->vr = (axp->vr+1) & MMASK;
-			tmp = len_p(axp->rxq) >= axp->window ? RNR : RR;
-			if(poll){
-				sendctl(axp,LAPB_RESPONSE,tmp|PF);
-			} else {
-				axp->response = tmp;
-			}
-			procdata(axp,bp);
-			bp = NULLBUF;
 			break;
-		default:
-			break;		/* Ignored */
+		case LAPB_DISCPENDING:
+			switch(type)	{
+				case SABM:
+					sendctl(axp,LAPB_RESPONSE,DM|pf);
+					drop_axr(axp);		/* drop ax25 route */
+					break;
+				case DISC:
+					sendctl(axp,LAPB_RESPONSE,UA|pf);
+					drop_axr(axp);		/* drop ax25 route */
+					break;
+				case UA:
+				case DM:
+					stop_timer(&axp->t1);
+					lapbstate(axp,LAPB_DISCONNECTED);
+					free_p(bp);
+					return 0;
+
+				default:	/* Respond with DM only to command polls */
+					if(poll)
+						sendctl(axp,LAPB_RESPONSE,DM|pf);
+					drop_axr(axp);		/* drop ax25 route */
+					break;
+			}
+			break;
+		case LAPB_CONNECTED:
+			switch(type)	{
+				case SABM:
+					sendctl(axp,LAPB_RESPONSE,UA|pf);
+#ifdef SABM_HOLDOFF
+					if (axp->flags.rxd_I_frame) {
+						/* only reset if we've had a */
+						/* valid I-frame. Otherwise he */
+						/* may just not have got our UA */
+#endif
+						clr_ex(axp);
+						free_q(&axp->txq);
+						stop_timer(&axp->t1);
+						start_timer(&axp->t3);
+						axp->unack = axp->vr = axp->vs = 0;
+						lapbstate(axp,LAPB_CONNECTED); /* Purge queues */
+#ifdef SABM_HOLDOFF
+					}
+#endif
+					break;
+				case DISC:
+					free_q(&axp->txq);
+					sendctl(axp,LAPB_RESPONSE,UA|pf);
+					stop_timer(&axp->t1);
+					stop_timer(&axp->t3);
+					axp->reason = LB_NORMAL;
+					lapbstate(axp,LAPB_DISCONNECTED);
+					free_p(bp);
+					return 0;
+
+				case DM:
+					axp->reason = LB_DM;
+					lapbstate(axp,LAPB_DISCONNECTED);
+					free_p(bp);
+					return 0;
+
+				case UA:
+					est_link(axp);
+					lapbstate(axp,LAPB_SETUP);	/* Re-establish */	
+					break;			
+				case FRMR:
+					est_link(axp);
+					lapbstate(axp,LAPB_SETUP);	/* Re-establish link */
+					break;
+				case RR:
+				case RNR:
+					/* ve3dte@gw.ve3rpi.ampr.org: "control" isn't right */
+					axp->flags.remotebusy = (type == RNR) ? YES : NO;
+					if(poll)
+						enq_resp(axp);
+					else if (axp->pthresh == 65535)	/* -1 */
+						stop_timer(&axp->t1);
+					ackours(axp,nr);
+					break;
+				case REJ:
+					axp->flags.remotebusy = NO;
+					if(poll)
+						enq_resp(axp);
+					ackours(axp,nr);
+					stop_timer(&axp->t1);
+					start_timer(&axp->t3);
+					/* This may or may not actually invoke transmission,
+					 * depending on whether this REJ was caused by
+					 * our losing his prior ACK.
+					 */
+					inv_rex(axp);
+					break;	
+				case I:
+					ackours(axp,nr); /** == -1) */
+#ifdef SABM_HOLDOFF
+					axp->flags.rxd_I_frame = 1;   /* we got something */
+#endif
+					start_timer(&axp->t4);
+					if (len_p(axp->rxq) >= axp->window)	{
+						/* Too bad he didn't listen to us; he'll
+						 * have to resend the frame later. This
+						 * drastic action is necessary to avoid
+						 * deadlock.
+						 */
+						if(poll)
+							sendctl(axp,LAPB_RESPONSE,RNR|pf);
+						free_p(bp);
+						bp = NULLBUF;
+						break;
+					}
+					/* Reject or ignore I-frames with receive sequence number errors */
+					if(ns != (unsigned)axp->vr){
+						if(axp->proto == V1 || !axp->flags.rejsent){
+							axp->flags.rejsent = YES;
+							sendctl(axp,LAPB_RESPONSE,REJ | pf);
+						} else if(poll)
+							enq_resp(axp);
+						axp->response = 0;
+						break;
+					}
+					axp->flags.rejsent = NO;
+					axp->vr = (axp->vr+1) & MMASK;
+					tmp = len_p(axp->rxq) >= axp->window ? RNR : RR;
+					if(poll){
+						sendctl(axp,LAPB_RESPONSE,tmp|PF);
+					} else {
+						axp->response = tmp;
+					}
+					procdata(axp,bp);
+					bp = NULLBUF;
+					break;
+				default:	/* All others ignored */
+					break;
+			}
+			break;
+		case LAPB_RECOVERY:
+			switch(type)	{
+				case SABM:
+					sendctl(axp,LAPB_RESPONSE,UA|pf);
+#ifdef SABM_HOLDOFF
+					if (axp->flags.rxd_I_frame) {
+						/* only reset if we've had a */
+						/* valid I-frame. Otherwise he */
+						/* may just not have got our UA */
+#endif
+				                clr_ex(axp);
+				                stop_timer(&axp->t1);
+				                start_timer(&axp->t3);
+				                axp->unack = axp->vr = axp->vs = 0;
+				                lapbstate(axp,LAPB_CONNECTED); /* Purge queues */
+				                if(!run_timer(&axp->t4))
+							start_timer(&axp->t4);
+#ifdef SABM_HOLDOFF
+					}
+#endif
+					break;
+				case DISC:
+					free_q(&axp->txq);
+					sendctl(axp,LAPB_RESPONSE,UA|pf);
+					stop_timer(&axp->t1);
+					stop_timer(&axp->t3);
+					axp->response = UA;
+					axp->reason = LB_NORMAL;
+					lapbstate(axp,LAPB_DISCONNECTED);
+					free_p(bp);
+					return 0;
+
+				case DM:
+#ifdef NETROM
+					nr_derate(axp);
+#endif
+					axp->reason = LB_DM;
+					lapbstate(axp,LAPB_DISCONNECTED);
+					free_p(bp);
+					return 0;
+
+				case UA:
+					est_link(axp);
+					lapbstate(axp,LAPB_SETUP);	/* Re-establish */	
+					break;
+				case FRMR:
+					est_link(axp);
+					lapbstate(axp,LAPB_SETUP);	/* Re-establish link */
+					break;
+				case RR:
+				case RNR:
+					axp->flags.remotebusy = (control == RNR) ? YES : NO;
+					if(axp->proto == V1 || final)	{
+						stop_timer(&axp->t1);
+						ackours(axp,nr);
+						if(axp->unack != 0){
+							inv_rex(axp);
+						} else {
+							start_timer(&axp->t3);
+							lapbstate(axp,LAPB_CONNECTED);
+							if(!run_timer(&axp->t4))
+								start_timer(&axp->t4);
+						}
+					} else {
+						if(poll)
+							enq_resp(axp);
+						ackours(axp,nr);
+						/* Keep timer running even if all frames
+						 * were acked, since we must see a Final
+						 */
+						if(!run_timer(&axp->t1))
+							start_timer(&axp->t1);
+					}
+					break;
+				case REJ:
+					axp->flags.remotebusy = NO;
+					/* Don't insist on a Final response from the old proto */
+					if(axp->proto == V1 || final){
+						stop_timer(&axp->t1);
+						ackours(axp,nr);
+						if(axp->unack != 0){
+							inv_rex(axp);
+						} else {
+							start_timer(&axp->t3);
+							lapbstate(axp,LAPB_CONNECTED);
+							if(!run_timer(&axp->t4))
+								start_timer(&axp->t4);
+						}
+					} else {
+						if(poll)
+							enq_resp(axp);
+						ackours(axp,nr);
+						if(axp->unack != 0){
+							/* This is certain to trigger output */
+							inv_rex(axp);
+						}
+						/* A REJ that acks everything but doesn't
+						 * have the F bit set can cause a deadlock.
+						 * So make sure the timer is running.
+						 */
+						if(!run_timer(&axp->t1))
+							start_timer(&axp->t1);
+					}
+					break;
+				case I:
+					ackours(axp,nr); /** == -1) */
+#ifdef SABM_HOLDOFF
+					axp->flags.rxd_I_frame = YES;   /* we got something */
+#endif
+					/* Make sure timer is running, since an I frame
+					 * cannot satisfy a poll
+					 */
+					if(!run_timer(&axp->t1))
+						start_timer(&axp->t1);
+					if(len_p(axp->rxq) >= axp->window)	{
+						/* Too bad he didn't listen to us; he'll
+						 * have to resend the frame later. This
+						 * drastic action is necessary to avoid
+						 * memory deadlock.
+						 */
+						sendctl(axp,LAPB_RESPONSE,RNR | pf);
+						free_p(bp);
+						bp = NULLBUF;
+						break;
+					}
+					/* Reject or ignore I-frames with receive sequence number errors */
+					if(ns != (unsigned)axp->vr)	{
+						if(axp->proto == V1 || !axp->flags.rejsent)	{
+							axp->flags.rejsent = YES;
+							sendctl(axp,LAPB_RESPONSE,REJ | pf);
+						} else if(poll)
+							enq_resp(axp);
+
+						axp->response = 0;
+						break;
+					}
+					axp->flags.rejsent = NO;
+					axp->vr = (axp->vr+1) & MMASK;
+					tmp = len_p(axp->rxq) >= axp->window ? RNR : RR;
+					if(poll){
+						sendctl(axp,LAPB_RESPONSE,tmp|PF);
+					} else {
+						axp->response = tmp;
+					}
+					procdata(axp,bp);
+					bp = NULLBUF;
+					break;
+				default:
+					break;		/* Ignored */
+			}
+			break;
 		}
-		break;
-	}
 	free_p(bp);	/* In case anything's left */
 
 	/* See if we can send some data, perhaps piggybacking an ack.
 	 * If successful, lapb_output will clear axp->response.
 	 */
 	lapb_output(axp);
-	if(axp->response != 0){
+	if(axp->response != 0)	{
 		sendctl(axp,LAPB_RESPONSE,axp->response);
 		axp->response = 0;
 	}

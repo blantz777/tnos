@@ -191,7 +191,7 @@ void *p;
 	}
 
 	if(port < 1 || port > 15){
-		tprintf("Ports 1 to 15 only\n");
+		tputs("Ports 1 to 15 only\n");
 		return -1;
 	}
 

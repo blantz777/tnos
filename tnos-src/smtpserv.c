@@ -47,6 +47,7 @@ const char *Months[12] = { "Jan","Feb","Mar","Apr","May","Jun",
 
 
 
+extern bid_add __ARGS((char *bid, time_t now, int tofile));
 char *host_or_wpage_exp __ARGS((char *to,int hier,int exphome, int *dns));
 extern int isaPBBShost __ARGS((char *str));
 extern char *wpage_exp __ARGS((char *to,int hier,int exphome));
@@ -70,14 +71,16 @@ extern FILE *subdir_fopen __ARGS((char *name, const char *mode));
 extern char *nntp_name_expansion __ARGS((char *name));
 void statusCtl __ARGS((const char *who, const char *extension,struct let *info,int entry, int readit));
 void updateCtl __ARGS((const char *who,struct let *info));
-int makeBBSbid __ARGS((char *bid, char *line,int ours));
+int makeBBSbid __ARGS((char *bid, int bidlen, char *line, int ours));
 void updateFwd __ARGS((char *who, char *area,long bid));
 int isanIPhost __ARGS((char *str));
 static struct list *expandgroup __ARGS((struct list **head,const char *user, const char *orig));
 #ifdef TRANSLATE
 char *translate __ARGS((register char *searchfor, int *didwe));
 #endif
-
+#ifdef BBSIMPORT
+extern void importcmd __ARGS((int mode));
+#endif
 
 /* Command table */
 static const char *commands[] = {
@@ -103,6 +106,8 @@ static const char *commands[] = {
 	"xlzw",
 #define XLZW_CMD	9
 #endif
+	"vrfy",
+#define VRFY_CMD	10
 	NULLCHAR
 };
 
@@ -115,9 +120,9 @@ static char Sent[] = "250 Sent\n";
 static char Ourname[] = "250 %s, Share and Enjoy!\n";
 #ifdef	LZW
 static char LZWOk[] = "250 %d %d LZW Ok\n";
-static char Help[] = "214-Commands:\n214-HELO NOOP MAIL QUIT RCPT HELP DATA RSET EXPN XLZW\n214 End\n";
+static char Help[] = "214-Commands:\n214-HELO NOOP MAIL QUIT RCPT HELP DATA RSET EXPN VRFY XLZW\n214 End\n";
 #else
-static char Help[] = "214-Commands:\n214-HELO NOOP MAIL QUIT RCPT HELP DATA RSET EXPN\n214 End\n";
+static char Help[] = "214-Commands:\n214-HELO NOOP MAIL QUIT RCPT HELP DATA RSET EXPN VRFY\n214 End\n";
 #endif
 static char Enter[] = "354 Enter mail, end with .\n";
 #ifdef MBFWD
@@ -132,12 +137,13 @@ static char Syntax[] = "501 Syntax error\n";
 static char Needrcpt[] = "503 Need RCPT (recipient)\n";
 static char Unknown[] = "550 <%s> address unknown\n";
 static char Noalias[] = "550 No alias for <%s>\n";
+static char ListNoUser[] = "550 That is a mailing list, not a user\n";
+static char VrfyName[] = "250 <%s@%s>\n";
 char DAEMONSTR[] = "%sMAILER-DAEMON@%s (Mail Delivery Subsystem)\n";
 
 static int Ssmtp = -1; /* prototype socket for service */
 int MbHolding = 0;
 int MbHoldall = 0;
-extern const char *Historyfile;
 #ifdef WPAGES
 extern int MbWpages;
 #endif
@@ -204,7 +210,7 @@ void *p;
 	log(s,"open SMTP");
 
 	if((mp = mail_create()) == NULLSMTPSV){
-		tprintf(Nospace);
+		tputs(Nospace);
 		log(s,"close SMTP - no space");
 		close_s(s);
 		return;
@@ -297,7 +303,7 @@ loop:	pwait (NULL);
 		}
 		orig = strdup (cp);
 		/* rewrite address if possible */
-		if((newaddr = rewrite_address(cp)) != NULLCHAR){
+		if((newaddr = rewrite_address(cp, 0)) != NULLCHAR){
 			strcpy(buf,newaddr);
 			cp = buf;
 			free(newaddr);
@@ -341,6 +347,7 @@ loop:	pwait (NULL);
 		mp->to = NULLLIST;
 		(void) usprintf(mp->s,Reset);
 		break;
+	case VRFY_CMD:
 	case EXPN_CMD:
 		if (*arg == '\0'){
 			(void) usprintf(mp->s,Syntax);
@@ -350,7 +357,7 @@ loop:	pwait (NULL);
 		list = NULLLIST;
 		orig = strdup (arg);
         /* rewrite address if possible */
-		if((newaddr = rewrite_address(arg)) != NULLCHAR)
+		if((newaddr = rewrite_address(arg, 0)) != NULLCHAR)
 			if(strcmp(newaddr,arg) == 0){
 				free(newaddr);
 				newaddr = NULLCHAR;
@@ -363,16 +370,24 @@ loop:	pwait (NULL);
 		free (orig);
 		if (strcmp(list->val,arg) == 0 && list->next == NULLLIST)
 			if(newaddr == NULLCHAR){
-				(void) usprintf(mp->s,Noalias,arg);
+				if (cmdp-commands == VRFY_CMD)
+					(void) usprintf(mp->s, VrfyName, arg, Hostname);
+				else
+					(void) usprintf(mp->s,Noalias,arg);
 				del_list(list);
 				break;
 			}
 		ap = list;
-		while (ap->next != NULLLIST){
-			(void) usprintf(mp->s,"250-%s\n",ap->val);
-			ap = ap->next;
+		/* if more than one, and VRFY, then just tell them it's a mailing list */
+		if (cmdp-commands == VRFY_CMD && ap->next != NULLLIST)
+			(void) usprintf(mp->s, ListNoUser);
+		else	{
+			while (ap->next != NULLLIST){
+				(void) usprintf(mp->s,"250-%s\n",(strnicmp(ap->val, "cc:", 3)) ? ap->val : &ap->val[3]);
+				ap = ap->next;
+			}
+			usprintf(mp->s,"250 %s\n",(strnicmp(ap->val, "cc:", 3)) ? ap->val : &ap->val[3]);
 		}
-		usprintf(mp->s,"250 %s\n",ap->val);
 		del_list(list);
 		free(newaddr);
 		break;
@@ -388,9 +403,9 @@ quit:
 
 
 int
-makeBBSbid (bid, line, ours)
+makeBBSbid (bid, bidlen, line, ours)
 char *bid, *line;
-int ours;
+int bidlen, ours;
 {
 char *cp;
 int retval = 0;
@@ -398,7 +413,36 @@ int retval = 0;
 	*bid = 0;
 	if((cp = getname(line)) == NULLCHAR)
 		return retval;
-	strcpy(bid,cp);
+	if (!strnicmp (cp, "Pine", 4))	{
+		char *cp2, *cp3;
+		/* Pine generates Message IDs in the form of:
+		   <Pine.3.89.9412150102.XXXXX-0100000@lantz.com> */
+			cp3 = strrchr (cp, '-');
+			if (cp3)
+				*cp3++ = 0; /* now is Pine.3.89.9412150102.XXXXX */
+			cp2 = strrchr (cp, '.');
+			strcpy (bid, ++cp2);
+			strcat (bid, "_");
+			cp = strchr(cp3,'@');
+			if (cp)
+				strcat (bid, ++cp);
+			cp2 = strchr (bid, '.');
+			if (cp2)
+				*cp2 = 0;
+			retval = 1;
+	} else if (!strnicmp (cp, "Chameleon", 9))	{
+		char *cp2;
+		/* Chameleon generates Message IDs in the form of:
+		   <Chameleon.950402113148.ringate@ppp1.lantz.com> */
+			cp = strchr (cp, '.');
+			cp2 = strchr (++cp, '.');
+			if (cp2)
+				*cp2 = 0; /* now is 950402113148 */
+			strcpy (bid, cp);
+			retval = 1;
+	} else
+		strncpy(bid, cp, bidlen);
+	bid[bidlen] = '\0';
 	cp = strchr(bid,'@');
 	/* A trailing ".bbs" indicates that the Message-ID was generated
 	 * from a BBS style message, and not a RFC-822 message.
@@ -406,7 +450,7 @@ int retval = 0;
 	if(cp != NULLCHAR && stricmp(&bid[strlen(bid) - 4], ".bbs") == 0) {
 		*cp = '\0'; /*retain the bid given by user*/
 		retval = 1;
-	} else {
+	} else  if (cp) {
 		if (ours)	{
 			/*This is a message with no bid, MSGID is <msg#@hostname>
 			 *make this BID style 'msg#_host'
@@ -443,8 +487,6 @@ char *cp, *cp2;
 #endif
 #ifdef MBFWD
 char bid[LINELEN];
-time_t now;
-FILE *fp;
 int foundbid = 0;
 #endif
 #ifdef MSDOS
@@ -495,22 +537,14 @@ char *cp3;
 				mp->to = NULLLIST;
 #ifdef MBFWD
 		                /* If there is a BID set, save it in the history file - WG7J */
-                		if(mp->bid != NULLCHAR)
-#if 0
-		                    if((fp = fopennew(Historyfile,APPEND_TEXT)) != NULL) {
-#else
-		                    if((fp = fopen(Historyfile,APPEND_TEXT)) != NULL) {
-#endif
-                		        /* Timestamp added to allow automatic expiry
-		                         * of bid file - WG7J
-		                         */
-		                        time(&now);
-                		        fprintf(fp,"%-13.13s %-14ld\n",mp->bid,now); /* Save BID */
-		                        fclose(fp);
-                		        /* Free this bid ! */
-		                        free(mp->bid);
-                		        mp->bid = NULL;
-		                    }
+                		if(mp->bid != NULLCHAR)	{
+					time_t now;
+					time(&now);
+					bid_add (mp->bid, now, 1);
+				}
+				/* Free this bid ! */
+				free(mp->bid);
+				mp->bid = NULL;
 #endif
 				return 0;
 			} else if (!(*p == '.' && *(p+1) == '\0'))
@@ -549,7 +583,7 @@ char *cp3;
 			/* so we ignore any "Message ID:" in the text body,
 			   which occurs when we are inserting a message */
 			foundbid = 1;
-			if (makeBBSbid (bid, p, 0))	{
+			if (makeBBSbid (bid, sizeof(bid), p, 0))	{
 				/* now check it */
 				if (Smtpbidcheck && (mp->dupbid = msgidcheck(bid)) == 0)
         				mp->bid = strdup(bid);
@@ -740,6 +774,7 @@ long startedat;
 #ifdef USERLOG
 long endedat;
 #endif
+int MBholdingOverride = 0;
 
 	if ((Smtpmode & QUEUE) != 0)
 		return(router_queue(data,from,tolist));
@@ -870,7 +905,7 @@ long endedat;
 			ap->val[MBOXLEN] = '\0';
 #endif
 
-		if ((realarea = rewrite_address ((!strnicmp(ap->orig, "cc:", 3)) ? &ap->orig[3] : ap->orig)) == NULLCHAR)
+		if ((realarea = rewrite_address ((!strnicmp(ap->orig, "cc:", 3)) ? &ap->orig[3] : ap->orig, 0)) == NULLCHAR)
 			if (!strnicmp(ap->val, "cc:", 3))
 				realarea = strdup (&ap->val[3]);
 			else
@@ -922,7 +957,7 @@ long endedat;
 					pwait (NULL);
 #ifdef HOLDMODS
 					if (!Holdit)
-						holdscan(buf, badbuf, badwords);
+						Holdit = holdscan(buf, badbuf, badwords);
 #endif
 
 #ifndef TNOS_68K
@@ -966,7 +1001,11 @@ log(-1, "CC: found - now '%s'", origaddressee);
 							fprintf (fp, "%s<%ld@%s>",Hdrs[MSGID],msgid,Hostname);
 #else
 							nerf = get_msgid(1);
-							fprintf (fp, "%s<%ld@%s>",Hdrs[MSGID],nerf,(BIDsuffix) ? BIDsuffix : Hostname);
+							fprintf (fp, "%s<%ld@%s>",Hdrs[MSGID],nerf,
+#ifdef MBFWD
+								(BIDsuffix) ? BIDsuffix :
+#endif
+								Hostname);
 #endif
 						} else	{
 							cp = &buf[strlen(Hdrs[MSGID])];
@@ -1004,13 +1043,17 @@ log(-1, "CC: found - now '%s'", origaddressee);
 					case BBSTYPE:  bbstype = buf[16];
 						       chkwpages = 0;
 						       break;
-					case XBBSHOLD:	{
-							long here;
-							here = ftell (data);
-							rewind (data);
-							rdaemon (data, NULLCHAR, NULLCHAR, NULLCHAR, "Held Message - Forward Loop", 'P', 1);
-							fseek (data, here, SEEK_SET);
-							Holdit = 1;
+					case XBBSHOLD:	if (!strncmp(&buf[12],"No",2))	{
+								MBholdingOverride = 1;
+							} else	if (!strncmp(&buf[12], "Yes",3))
+								Holdit = 1;
+							else	{
+								long here;
+								here = ftell (data);
+								rewind (data);
+								rdaemon (data, NULLCHAR, NULLCHAR, NULLCHAR, "Held Message - Forward Loop", 'P', 1);
+								fseek (data, here, SEEK_SET);
+								Holdit = 1;
 							}
 							break;
 					case CC:	if (origaddressee[0])	{
@@ -1036,7 +1079,7 @@ log(-1, "CC: found - now '%s'", origaddressee);
 					pwait (NULL);
 #ifdef HOLDMODS
 					if (!Holdit)
-						holdscan(buf, badbuf, badwords);
+						Holdit = holdscan(buf, badbuf, badwords);
 #endif
 					fputs(buf,fp);
 #ifndef TNOS_68K
@@ -1087,16 +1130,24 @@ log(-1, "CC: found - now '%s'", origaddressee);
 					}
 			}
 #endif
+#ifdef BBSIMPORT
+			if (strcmp (realarea, "import"))	{
+#endif
 #ifdef USERLOG
 #ifdef MSDOS
-			lt.size = (endedat - startedat - lines - 1);
+				lt.size = (endedat - startedat - lines - 1);
 #else
-			lt.size = (endedat - startedat);
+				lt.size = (endedat - startedat);
 #endif
-			lt.status = ((isarea (realarea) && MbHolding && !wasForwarded) || Holdit || MbHoldall) ? BM_ONHOLD : 0;
-			lt.start = startedat;
-			lt.bid = msgid;
-			updateCtl (realarea, &lt);
+				lt.status = ((isarea (realarea) && (MbHolding && !MBholdingOverride) && !wasForwarded) || Holdit || (MbHoldall && !MBholdingOverride)) ? BM_ONHOLD : 0;
+				lt.start = startedat;
+				lt.bid = msgid;
+				updateCtl (realarea, &lt);
+#endif
+#ifdef BBSIMPORT
+			} else
+				if (newproc("BBS import",(unsigned)1024,(void (*)__ARGS((int,void*,void*)))importcmd,1,(void *)0,(void *)0,0) == NULLPROC)
+					log (-1, "Couldn't start Import process");
 #endif
 			pwait (NULL);
 #ifdef MBFWD
@@ -1734,7 +1785,11 @@ int bounce;		/* True for failed mail, otherwise return receipt */
 		return -1;
 	time(&t);
 	fprintf(tfile,"%s%s",Hdrs[DATE],ptime(&t));
-	fprintf(tfile,"%s<%ld@%s>\n",Hdrs[MSGID],get_msgid(1),(BIDsuffix) ? BIDsuffix : Hostname);
+	fprintf(tfile,"%s<%ld@%s>\n",Hdrs[MSGID],get_msgid(1),
+#ifdef MBFWD
+		(BIDsuffix) ? BIDsuffix :
+#endif
+		Hostname);
 	fprintf(tfile,DAEMONSTR,Hdrs[FROM],Hostname);
 	fprintf(tfile,"%s%s\n",Hdrs[TO],newto != NULLCHAR ? newto : to);
 	fprintf(tfile,"%s%s\n\n",Hdrs[SUBJECT],

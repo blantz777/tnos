@@ -303,7 +303,7 @@ struct drange_desc *dr;
 	tprintf("Interface %s range: %s - %s\n", dr->dr_iface->name, ipa, ipb);
 
         da = (struct daddr *) dr->dr_freeq.head;
-	tprintf("Free address queue\n");
+	tputs("Free address queue\n");
         while(da){
                 iptoa(da->da_addr, ipa);
                 tprintf("    %s  last used by %s\n", ipa,(*at->format)(bp_ascii, da->da_hwaddr));
@@ -311,7 +311,7 @@ struct drange_desc *dr;
         }
 
         da = (struct daddr *) dr->dr_usedq.head;
-        tprintf("\nUsed address queue\n");
+        tputs("\nUsed address queue\n");
         while(da){
                 iptoa(da->da_addr, ipa);
                 tprintf("    %s  in use by %s\n", ipa, (*at->format)(bp_ascii, da->da_hwaddr));
@@ -319,13 +319,13 @@ struct drange_desc *dr;
         }
 
         da =(struct daddr *) dr->dr_reclaimq.head;
-        tprintf("\nReclaimation address queue\n");
+        tputs("\nReclaimation address queue\n");
         while(da){
                 iptoa(da->da_addr, ipa);
                 tprintf("    %s  in use by %s?\n", ipa, (*at->format)(bp_ascii, da->da_hwaddr));
                 da = da->da_next;
         }
-        tprintf("\n");
+        tputc('\n');
 }
 
 

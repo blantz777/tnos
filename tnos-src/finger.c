@@ -68,7 +68,7 @@ int thesocket;
 			sp->s = -1;
 			continue;
 		}
-		tprintf("\n");
+		tputc('\n');
 		usflush(thesocket);
 		usprintf(s,"%s\n",argv[i]);
 		while(recv_mbuf(s,&bp,0,NULLCHAR,(int *)0) > 0){

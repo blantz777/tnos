@@ -42,9 +42,12 @@ int i;
     /* Find the user ! */
     lk.user = atoi(argv[1]);  /* store socket #, or illegal # if callsign */
     for(i = 0; i < NUMMBX; i++){
-	if((Mbox[i] != NULLMBX) && (!stricmp(Mbox[i]->name,argv[1])))
+        if(Mbox[i] == NULLMBX)
+            continue;
+	if(!stricmp(Mbox[i]->name,argv[1]))
             break;
-        if(Mbox[i]->user == lk.user) break;
+        if(Mbox[i]->user == lk.user)
+            break;
     }
     if(i != NUMMBX) {
         lk.user = Mbox[i]->user;
@@ -91,9 +94,9 @@ int i;
                 case 'h':
                 case '?':
 #ifdef MAILBOX
-                    tprintf("<Cmds>: /c-chat /i-insert /m-msg /q-quit\n");
+                    tputs("<Cmds>: /c-chat /i-insert /m-msg /q-quit\n");
 #else
-                    tprintf("<Cmds>: /q-quit\n");
+                    tputs("<Cmds>: /q-quit\n");
 #endif
                     break;
 #ifdef MAILBOX
@@ -200,7 +203,7 @@ struct session *sp;
 struct usock *up;
 int user,c;
 int block;
-  
+
 	sp = ((struct look *)p1)->sp;
 	user = ((struct look *)p1)->user;
 
@@ -217,8 +220,8 @@ int block;
 	block = sockblock (user, SOCK_BLOCK);
 
 	/* Process input on the users socket connection */
-	while((c = recvchar(user)) != -1)
-		tputc((char)c);
+	while((c = recvchar(user)) != EOF)
+		tputc((unsigned char)c);
 
 	/* Reset to original blocking mode */
 	(void) sockblock (user, block);

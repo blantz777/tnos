@@ -21,6 +21,11 @@
 #include "bootp.h"
 
 
+#ifndef UNIX
+extern int Icmp_SQ;
+#endif
+extern int Icmp_timeexceed;
+
 struct route *Routes[32][HASHMOD];	/* Routing table */
 struct route R_default = {		/* Default route entry */
 	NULLROUTE, NULLROUTE,
@@ -127,12 +132,6 @@ int rxbroadcast;	/* True if packet had link broadcast address */
 	/* Trim data segment if necessary. */
 	length = ip.length - ip_len;	/* Length of data portion */
 	trim_mbuf(&bp,length);	
-				
-#ifndef UNIX
-	/* If we're running low on memory, return a source quench */
-	if(!rxbroadcast && availmem() < Memthresh)
-		icmp_output(&ip,bp,ICMP_QUENCH,0,NULLICMP);
-#endif
 
 	/* Process options, if any. Also compute length of secondary IP
 	 * header in case fragmentation is needed later
@@ -275,7 +274,14 @@ no_opt:
 	 */
 	if(--ip.ttl == 0){
 		/* Send ICMP "Time Exceeded" message */
-		icmp_output(&ip,bp,ICMP_TIME_EXCEED,0,NULLICMP);
+		/* If the following flag is not set, we don't send this !
+		 * This makes our system 'invisible' for traceroutes,
+		 * and might be a little more secure for internet<->ampr
+		 * gateways - WG7J
+		 */
+  
+		if(Icmp_timeexceed)
+			icmp_output(&ip,bp,ICMP_TIME_EXCEED,0,NULLICMP);
 		ipInHdrErrors++;
 		free_p(bp);
 		return -1;
@@ -769,7 +775,7 @@ int trace;
 					 && rp1->iface == rp->iface
 					 && rp1->gateway == rp->gateway){
 						if(trace > 1)
-							printf("merge %s %d\n",
+							tcmdprintf("merge %s %d\n",
 							 inet_ntoa(rp->target),
 							 rp->bits);
 						rt_drop(rp->target,rp->bits);

@@ -5,6 +5,7 @@
 
 #include <stdio.h>
 #include "global.h"
+#ifdef NETROM
 #include "mbuf.h"
 #include "timer.h"
 #include "ax25.h"
@@ -184,3 +185,4 @@ void *p ;
 	nr4output(cb) ;
 }
 
+#endif /* NETROM */

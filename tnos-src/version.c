@@ -1,11 +1,17 @@
 /* version control information */
 #include "config.h"
+#ifndef VERSION_FILE_BUILD
 #include "mbuf.h"
 #include "usock.h"
 #include "session.h"
 #include "files.h"
 #include "cmdparse.h"
 #include "commands.h"
+#else
+#define DFAR
+/* redo this in case config.h undoes it */
+#define VERSION_ON_FILE 1
+#endif
 
 /* #define VERSION "1.13b2" */
 

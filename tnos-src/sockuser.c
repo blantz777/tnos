@@ -199,37 +199,51 @@ tprintf(const char *fmt,...)
 	return len;
 }
 
-#ifdef UNIX
-
+#if defined(SCREENSAVER) && defined(UNIX)
 int16 intrace = 0;
+#endif
 
 #ifdef TRACE
+extern int tracesock;
+
 /* Print on Tracesession stdout socket */
 int
 traceprintf(FILE *fp, const char *fmt, ...)
 {
-	int tsock;
-	va_list args;
-	int len;
+#if 0
+int tsock;
+#endif
+va_list args;
+int len;
 
+#if defined(SCREENSAVER) && defined(UNIX)
 	intrace = 1;
+#endif
 	va_start(args,fmt);
 	if (fp == stdout)
 	{
+#if 0
 	    if (Tracesession)
 		tsock = Trace->output;
 	    else
 		tsock = Command->output;
 	    len = usvprintf(tsock, fmt, args);
+#else
+	    len = usvprintf(tracesock, fmt, args);
+#endif
 	}
 	else
 	    len = vfprintf(fp, fmt, args);
 	va_end(args);
+#if defined(SCREENSAVER) && defined(UNIX)
 	intrace = 0;
+#endif
 	return len;
 }
 #endif
 
+
+#ifdef UNIX
 extern void sm_status __ARGS((int pos, char *str));
 
 /* New style - use session manager switch's status entry point */
@@ -625,7 +639,9 @@ int s;			/* Socket index */
 		else
 			return rrecvchar(s);	/* needs replenish */
 #endif
-	return PULLCHAR(&up->ibuf);	/* Returns -1 if eof */
+	c = PULLCHAR(&up->ibuf);	/* returns -1 if eof */
+
+	return (c == -1 ? EOF : c);
 }
 /* This function recognizes the end-of-line sequence for the stream
  * and translates it into a single '\n'.
@@ -646,7 +662,7 @@ int s;			/* Socket index */
 
 	if(c != up->eol[0] || !(up->flag & SOCK_ASCII))		{
 #ifdef LOOKSESSION
-		if(up->look && !inserted)
+		if(up->look && !inserted && c != EOF)
 			usputc(up->look->output,c);
 #endif
 		return c;
@@ -717,7 +733,7 @@ int echo, edit;
 		recv_mbuf(Curproc->input,NULLBUFP,0,NULLCHAR,0); /* flush */
 	if(prompt == NULLCHAR)
 		prompt = hitEnter; 
-	tprintf(prompt);
+	tputs(prompt);
 	tflush();
 #ifdef nope
 	echo = Current->ttystate.echo;

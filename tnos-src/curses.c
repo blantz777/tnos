@@ -6,7 +6,7 @@
  * No copyright, copyleft, copysideways, copytwisted, ....
  */
 
-#include <ncurses.h>
+#include <curses.h>
 #include <term.h>
 #include <errno.h>
 #include <sys/param.h>
@@ -17,7 +17,9 @@
 #if defined(linux) || defined(BSD)
 #define _tmarg _regtop
 #define _bmarg _regbottom
+#ifndef	wbkgdset
 #define wbkgdset(w,attr) ((w)->_bkgd = (attr))
+#endif
 #ifndef getattrs
 #define getattrs(w) ((w)->_attrs)
 #endif
@@ -33,10 +35,7 @@
 
 #ifdef SM_CURSES
 
-#ifdef linux
 extern int isatty __ARGS((int));
-#endif
-
 extern void sskick __ARGS((void));
 extern struct sessmgr_sw curses_sessmgr; /* forward declaration */
 

@@ -7,7 +7,6 @@ int dofbbrecv __ARGS((struct fwd *f));
 int dofbbsend __ARGS((struct fwd *f));
 int dofbbfwd __ARGS((int argc,char *argv[],void *p));
 extern int msgidcheck __ARGS((char *string));
-extern int issysarea __ARGS((char *name));
 
 
 /* This code was moved for the FBBFWD stuff to compile without warning messages. */
@@ -423,7 +422,7 @@ int dofbbrecv(struct fwd *f)
        if(!msgidcheck(msglst[i].messageid)) {
           msglst[i].accept = 2;
           pwait(NULL);
-          if((cp = rewrite_address(msglst[i].to)) != NULLCHAR) {
+          if((cp = rewrite_address(msglst[i].to, 0)) != NULLCHAR) {
              /* See if this is on the reject list. */
              if(!strcmp(cp,"refuse"))
                 msglst[i].accept = 1;

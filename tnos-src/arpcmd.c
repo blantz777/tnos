@@ -44,17 +44,20 @@ static int doarpdupcall __ARGS((int argc,char *argv[],void *p));
 static void dumparp __ARGS((void));
 
 static struct cmds DFAR Arpcmds[] = {
-	"add",		doarpadd,	0, 4,	"arp add <hostid> ether|ax25|netrom|arcnet|mac <hardware addr> <iface>",
-	"drop",		doarpdrop,	0, 3,	"arp drop <hostid> ether|ax25|netrom|arcnet|mac <iface>",
-	"dupcall",	doarpdupcall,	0, 0,	NULLCHAR,
-	"eaves",	doarpeaves,	0, 0,	NULLCHAR,
-	"expire",	doarpexpire,	0, 0,	NULLCHAR,
-	"flush",	doarpflush,	0, 0,	NULLCHAR,
-	"maxq",		doarpqueue,	0, 0,	NULLCHAR,
-	"poll",		doarppoll,	0, 0,	NULLCHAR,
-	"publish",	doarpadd,	0, 4,	"arp publish <hostid> ether|ax25|netrom|arcnet|mac <hardware addr> <iface>",
-	"sort",		doarpsort,	0, 0,    NULLCHAR,
-	NULLCHAR,
+	{ "add",	doarpadd,	0, 4,
+"arp add <hostid> ether|ax25|netrom|arcnet|mac <hardware addr> <iface>" },
+	{ "drop",	doarpdrop,	0, 3,
+"arp drop <hostid> ether|ax25|netrom|arcnet|mac <iface>" },
+	{ "dupcall",	doarpdupcall,	0, 0,	NULLCHAR },
+	{ "eaves",	doarpeaves,	0, 0,	NULLCHAR },
+	{ "expire",	doarpexpire,	0, 0,	NULLCHAR },
+	{ "flush",	doarpflush,	0, 0,	NULLCHAR },
+	{ "maxq",	doarpqueue,	0, 0,	NULLCHAR },
+	{ "poll",	doarppoll,	0, 0,	NULLCHAR },
+	{ "publish",	doarpadd,	0, 4,
+"arp publish <hostid> ether|ax25|netrom|arcnet|mac <hardware addr> <iface>" },
+	{ "sort",	doarpsort,	0, 0,   NULLCHAR },
+	{ NULLCHAR,	NULL,		0, 0,	NULLCHAR }
 };
 
 const char *Arptypes[] = {
@@ -334,7 +337,7 @@ dumparp()
 	
 	if (j) {
 
-      tprintf("IP addr         Type           Time Q Address           Interface\n");
+      tputs("IP addr         Type           Time Q Address           Interface\n");
     
 	  temp=mallocw((unsigned)j*80);
 	
@@ -347,7 +350,7 @@ dumparp()
 
 	  for(i=0,k=4;i<j;i++,k+=80) {
 	      tprintf("%s",&temp[k]);
-	      if(tprintf("\n") == EOF)  break;
+	      if(tputc('\n') == EOF)  break;
 	  }
 	  free(temp);
 	}

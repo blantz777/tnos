@@ -15,21 +15,21 @@
 #include "commands.h"
 
 struct cmds DFAR Ripcmds[] = {
-	"accept",	dodroprefuse,	0,	2,
-		"rip accept <gateway> ",
-	"add",		doripadd,	0,	3,
-		"rip add <dest> <interval> [<flags>]",
-	"drop",		doripdrop,	0,	2,
-		"rip drop <dest>",
-	"kick",	doripkick,		0,	0,	NULLCHAR,
-	"merge",	doripmerge,	0,	0,	NULLCHAR,
-	"refuse",	doaddrefuse,	0,	2,
-		"rip refuse <gateway>",	
-	"request",	doripreq,	0,	2,	NULLCHAR,
-	"status",	doripstat,	0,	0,	NULLCHAR,
-	"trace",	doriptrace,	0,	0,	NULLCHAR,
-	"ttl",		doripttl,	0,	0,	NULLCHAR,
-	NULLCHAR,
+	{ "accept",	dodroprefuse,	0,	2,
+	  "rip accept <gateway> " },
+	{ "add",	doripadd,	0,	3,
+	  "rip add <dest> <interval> [<flags>]" },
+	{ "drop",	doripdrop,	0,	2,
+	  "rip drop <dest>" },
+	{ "kick",	doripkick,	0,	0,	NULLCHAR },
+	{ "merge",	doripmerge,	0,	0,	NULLCHAR },
+	{ "refuse",	doaddrefuse,	0,	2,
+	  "rip refuse <gateway>" },
+	{ "request",	doripreq,	0,	2,	NULLCHAR },
+	{ "status",	doripstat,	0,	0,	NULLCHAR },
+	{ "trace",	doriptrace,	0,	0,	NULLCHAR },
+	{ "ttl",	doripttl,	0,	0,	NULLCHAR },
+	{ NULLCHAR,	NULL,		0,	0,	NULLCHAR }
 };
 
 int
@@ -148,8 +148,8 @@ void *p;
 	 Rip_stat.output, Rip_stat.rcvd, Rip_stat.request, Rip_stat.response,
 	 Rip_stat.unknown,Rip_stat.refusals);
 	if(Rip_list != NULLRL){
-		tprintf("Active RIP output interfaces:\n");
-		tprintf("Dest Addr       Interval Split\n");
+		tputs("Active RIP output interfaces:\n");
+		tputs("Dest Addr       Interval Split\n");
 		for(rl=Rip_list; rl != NULLRL; rl = rl->next){
 			if(tprintf("%-16s%-9lu%-6u\n",
 			 inet_ntoa(rl->dest),rl->interval,
@@ -158,7 +158,7 @@ void *p;
 		}
 	}
 	if(Rip_refuse != NULLREF){
-		tprintf("Refusing announcements from gateways:\n");
+		tputs("Refusing announcements from gateways:\n");
 		for(rfl=Rip_refuse; rfl != NULLREF;rfl = rfl->next){
 			if(tprintf("%s\n",inet_ntoa(rfl->target)) == EOF)
 				break;

@@ -1,3 +1,4 @@
+
 #ifndef UNIX
 /* memory allocation routines
  * Copyright 1991 Phil Karn, KA9Q
@@ -492,13 +493,13 @@ void *envp;
 		tprintf("%4.4x %6lu",FP_SEG(p),p->s.size * ABLKSIZE);
 		if(++i == 5){
 			i = 0;
-			if(tprintf("\n") == EOF)
+			if(tputc('\n') == EOF)
 				return 0;
 		} else
-			tprintf(" | ");
+			tputs(" | ");
 	}
 	if(i != 0)
-		tprintf("\n");
+		tputc('\n');
 	return 0;
 }
 static int

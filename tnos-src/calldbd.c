@@ -98,8 +98,8 @@ void *p;
 			tprintf("The callserver's host name is: %s\n",Callserver);
 		else
 		{
-			tprintf("Callserver not configured!\n");
-			tprintf("Usage: callserver hostname OR callserver ip_address\n");
+			tputs("Callserver not configured!\n");
+			tputs("Usage: callserver hostname OR callserver ip_address\n");
 		}
 	}
 	else {

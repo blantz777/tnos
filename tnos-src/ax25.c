@@ -50,16 +50,16 @@ void axui_input __ARGS((struct iface *iface,struct ax25_cb *axp,char *src,char *
  * 920306 - WG7J
  */
 char Ax25multi[][AXALEN] = {
-	'Q'<<1, 'S'<<1, 'T'<<1, ' '<<1, ' '<<1, ' '<<1, '0'<<1, /* QST */
-    'N'<<1, 'O'<<1, 'D'<<1, 'E'<<1, 'S'<<1, ' '<<1, '0'<<1, /* NODES */
-	'M'<<1, 'A'<<1, 'I'<<1, 'L'<<1, ' '<<1, ' '<<1, '0'<<1, /* MAIL */
-	'I'<<1, 'D'<<1, ' '<<1, ' '<<1, ' '<<1, ' '<<1, '0'<<1, /* ID */
-    'O'<<1, 'P'<<1, 'E'<<1, 'N'<<1, ' '<<1, ' '<<1, '0'<<1, /* OPEN */
-	'C'<<1, 'Q'<<1, ' '<<1, ' '<<1, ' '<<1, ' '<<1, '0'<<1, /* CQ */
-	'B'<<1, 'E'<<1, 'A'<<1, 'C'<<1, 'O'<<1, 'N'<<1, '0'<<1, /* BEACON */
-	'R'<<1, 'M'<<1, 'N'<<1, 'C'<<1, ' '<<1, ' '<<1, '0'<<1, /* RMNC */
-	'A'<<1, 'L'<<1, 'L'<<1, ' '<<1, ' '<<1, ' '<<1, '0'<<1, /* ALL */
-    '\0',
+{'Q'<<1, 'S'<<1, 'T'<<1, ' '<<1, ' '<<1, ' '<<1, '0'<<1} , /* QST */
+{'N'<<1, 'O'<<1, 'D'<<1, 'E'<<1, 'S'<<1, ' '<<1, '0'<<1} , /* NODES */
+{'M'<<1, 'A'<<1, 'I'<<1, 'L'<<1, ' '<<1, ' '<<1, '0'<<1} , /* MAIL */
+{'I'<<1, 'D'<<1, ' '<<1, ' '<<1, ' '<<1, ' '<<1, '0'<<1} , /* ID */
+{'O'<<1, 'P'<<1, 'E'<<1, 'N'<<1, ' '<<1, ' '<<1, '0'<<1} , /* OPEN */
+{'C'<<1, 'Q'<<1, ' '<<1, ' '<<1, ' '<<1, ' '<<1, '0'<<1} , /* CQ */
+{'B'<<1, 'E'<<1, 'A'<<1, 'C'<<1, 'O'<<1, 'N'<<1, '0'<<1} , /* BEACON */
+{'R'<<1, 'M'<<1, 'N'<<1, 'C'<<1, ' '<<1, ' '<<1, '0'<<1} , /* RMNC */
+{'A'<<1, 'L'<<1, 'L'<<1, ' '<<1, ' '<<1, ' '<<1, '0'<<1} , /* ALL */
+{'\0'},
 };
 char NOCALL[] =	{'N'<<1, 'O'<<1, 'C'<<1, 'A'<<1, 'L'<<1, 'L'<<1, '0'<<1};
 char Mycall[AXALEN];
@@ -81,7 +81,8 @@ char Ncall[AXALEN];
 
 struct ax_route *Ax_routes; /* Routing table header */
 #ifdef AXIP
-int32 axipaddr[NAX25];	/* table of IP addresses of AX.25 interfaces */
+int32 *axipaddr;	/* table of IP addresses of AX.25 interfaces */
+int AXIPlinks = NAX25;
 #ifdef PPP
 extern int16 DFAR fcstab[];      /* table used when calculating FCS */
 #else
@@ -317,10 +318,10 @@ int rxbroadcast;	/* Accepted for now */
 	   AX.25 interface, or drop the packet.
 	 */
 	/* Try to find a matching AX.25 pseudo interface */
-	for(i=0; i < NAX25; ++i)
+	for(i=0; i < AXIPlinks; ++i)
 	     if(axipaddr[i] == ip->source)
 		  break;
-	if(i == NAX25) {
+	if(i == AXIPlinks) {
 	     /* Here we could still try to pick a real AX.25 interface,
 		but that would mean that we are accepting AX.25 frames
 		from unknown IP hosts, so we'd rather drop it.
@@ -371,17 +372,20 @@ ax_recv(iface,bp)
 struct iface *iface;
 struct mbuf *bp;
 {
-	struct mbuf *hbp;
-	char control;
-	struct ax25 hdr;
-	struct ax25_cb *axp;
-	struct ax_route *axr;
-	struct iface *cross;
-	int nomark = 0;
-	char (*mpp)[AXALEN];
-	int mcast;
-    char *isrc,*idest;  /* "immediate" source and destination */
-    int To_us = 0;      /* Is this a link to us ? */
+struct mbuf *hbp;
+char control;
+struct ax25 hdr;
+struct ax25_cb *axp;
+struct ax_route *axr;
+struct iface *cross;
+int nomark = 0;
+char (*mpp)[AXALEN];
+int mcast;
+#ifdef AXUISESSION
+extern int Axui_sock;
+#endif
+char *isrc,*idest;  /* "immediate" source and destination */
+int To_us = 0;      /* Is this a link to us ? */
 
 	/* Pull header off packet and convert to host structure */
 	if(ntohax25(&hdr,&bp) < 0){
@@ -462,11 +466,11 @@ struct mbuf *bp;
 	 * already logged by axsend() and by the digipeater code.
 	 */
 #ifdef NETROM
-    if(!addreq(isrc,iface->hwaddr) && !addreq(isrc,Nr_iface->hwaddr) && !addreq(isrc,iface->ipcall)){
+	if(!addreq(isrc,iface->hwaddr) && !addreq(isrc,iface->ipcall) && Nr_iface != NULLIF && !addreq(isrc,Nr_iface->hwaddr) ){
 #else    
 	if(!addreq(isrc,iface->hwaddr) && !addreq(isrc,iface->ipcall)){
 #endif
-        logsrc(iface,isrc);
+		logsrc(iface,isrc);
 		logdest(iface,idest);
 	}
 	/* Examine immediate destination for a multicast address */
@@ -478,7 +482,15 @@ struct mbuf *bp;
 		}
 	}
 
-    /* Now check for any connection already in the AX.25 cb list
+#ifdef AXUISESSION    /* K5JB: treat other UI frames as above */
+	if(!mcast && Axui_sock != -1){        /* UI Session active? */
+		control = *bp->data & ~PF;
+		if(uchar(control) == UI)
+			mcast = 1;    /* will fake it */
+	}
+#endif
+
+     /* Now check for any connection already in the AX.25 cb list
      * This allows netrom user connects (with inverted ssid's) ,
      * connections already established etc.. to pass.
      * There should be no more digis needed!
@@ -857,15 +869,15 @@ void *p;
 	  tprintf("interface %s already attached\n",argv[1]);
 	  return -1;
      }
-     for(i=0; i < NAX25; ++i)
+     for(i=0; i < AXIPlinks; ++i)
 	  if(axipaddr[i] == 0)
 	       break;
-     if(i == NAX25) {
-	  tprintf("too many AX25 interfaces attached\n");
+     if(i == AXIPlinks) {
+	  tputs("too many AX25 interfaces attached\n");
 	  return -1;
      }
      if((axipaddr[i] = resolve(argv[3])) == 0) {
-	  tprintf("invalid address\n");
+	  tputs("invalid address\n");
 	  return -1;
      }
      ifp = (struct iface *)callocw(1,sizeof(struct iface));

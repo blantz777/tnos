@@ -371,7 +371,7 @@ int s;
     char *q, *p;
     char tmp[7];
   
-    len = strlen(callsign);
+    len = (callsign) ? strlen(callsign) : 0;
   
   /* there must be only ONE digit-character at position 1 or 2
       (starting from 0)  */
@@ -833,7 +833,7 @@ char  *call;
                   /* FIRST TEST CALLSIGN FOR VALIDITY */
   
   /* Buckmaster only matches callsigns of 4 to 6 letters in length  */
-    len = strlen(call);
+    len = (call) ? strlen(call) : 0;
     if ((len < 4) || (len > 6)) return invalid_callsign(call,s);
   
     for (j = 0; j < 6; j++) call[j] = toupper(call[j]);
@@ -979,11 +979,11 @@ char  *call;
 #endif /* #ifdef CALLSERVER */
   
 struct cmds Callserver_cmds[] = {
-    "hostname", docallserver_hostname, 0,  0,  NULLCHAR,
-#ifdef CALLSERVER     /* not used if only CALLCLI is defined  */
-    "database", docallserver_databases,  0,  0,  NULLCHAR,
+	{ "hostname",	docallserver_hostname,	0, 0, NULLCHAR },
+#ifdef CALLSERVER /* not used if only CALLCLI is defined  */
+	{ "database",	docallserver_databases,	0, 0, NULLCHAR },
 #endif
-    NULLCHAR,
+	{ NULLCHAR,	NULL,			0, 0, NULLCHAR }	
 };
   
 /* Another public, headered in commands.h */
@@ -1009,7 +1009,7 @@ void *p;
         else
         {
             tputs("Callserver not configured!\n");
-            tputs("Usage: callserver <hostname>|<ip_address>\n");
+            tputs("Usage: callserver hostname <hostname>|<ip_address>\n");
         }
     }
     else {
@@ -1193,7 +1193,7 @@ void *p;
             return 0;
         }
         else  {
-            tprintf("Usage: \"cdrom driveletter:\", e.g. \"cdrom s:\"\n");
+            tputs("Usage: \"cdrom driveletter:\", e.g. \"cdrom s:\"\n");
             return 1;
         }
     }

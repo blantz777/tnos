@@ -26,11 +26,11 @@ int check;
 	if(bpp == NULLBUFP || *bpp == NULLBUF)
 		return;	
 
-	fprintf(fp,"IP:");
+	traceprintf(fp,"IP:");
 	/* Sneak peek at IP header and find length */
 	ip_len = ((*bpp)->data[0] & 0xf) << 2;
 	if(ip_len != IPLEN){
-		fprintf(fp," bad header\n");
+		traceprintf(fp," bad header\n");
 		return;
 	}
 	if(check)
@@ -42,67 +42,67 @@ int check;
 
 	/* check IP length */
 	if (ip.length < ip_len)	{
-		fprintf(fp," bad header\n");
+		traceprintf(fp," bad header\n");
 		return;
 	}
 	/* Trim data segment if necessary. */
 	length = ip.length - ip_len;	/* Length of data portion */
 	trim_mbuf(bpp,length);	
-	fprintf(fp," len %u",ip.length);
-	fprintf(fp," %s",inet_ntoa(ip.source));
-	fprintf(fp,"->%s ihl %u ttl %u",
+	traceprintf(fp," len %u",ip.length);
+	traceprintf(fp," %s",inet_ntoa(ip.source));
+	traceprintf(fp,"->%s ihl %u ttl %u",
 		inet_ntoa(ip.dest),ip_len,uchar(ip.ttl));
 	if(ip.tos != 0)
-		fprintf(fp," tos %u",uchar(ip.tos));
+		traceprintf(fp," tos %u",uchar(ip.tos));
 	if(ip.offset != 0 || ip.flags.mf)
-		fprintf(fp," id %u offs %u",ip.id,ip.offset);
+		traceprintf(fp," id %u offs %u",ip.id,ip.offset);
 	if(ip.flags.congest)
-		fprintf(fp," CE");
+		traceprintf(fp," CE");
 	if(ip.flags.df)
-		fprintf(fp," DF");
+		traceprintf(fp," DF");
 	if(ip.flags.mf){
-		fprintf(fp," MF");
+		traceprintf(fp," MF");
 		check = 0;	/* Bypass host-level checksum verify */
 	}
 	if(csum != 0)
-		fprintf(fp," CHECKSUM ERROR (%u)",csum);
+		traceprintf(fp," CHECKSUM ERROR (%u)",csum);
 
 	if(ip.offset != 0){
-		fprintf (fp, "\n");
+		traceprintf (fp, "\n");
 		return;
 	}
 	switch(uchar(ip.protocol)){
 	case TCP_PTCL:
-		fprintf(fp," prot TCP\n");
+		traceprintf(fp," prot TCP\n");
 		tcp_dump(fp,bpp,ip.source,ip.dest,check);
 		break;
 	case UDP_PTCL:
-		fprintf(fp," prot UDP\n");
+		traceprintf(fp," prot UDP\n");
 		udp_dump(fp,bpp,ip.source,ip.dest,check);
 		break;
 	case ICMP_PTCL:
-		fprintf(fp," prot ICMP\n");
+		traceprintf(fp," prot ICMP\n");
 		icmp_dump(fp,bpp,ip.source,ip.dest,check);
 		break;
 	case ENCAP_PTCL:
 	case IP_PTCL:
-		fprintf(fp," prot IP(%d)\n", uchar(ip.protocol));
+		traceprintf(fp," prot IP(%d)\n", uchar(ip.protocol));
 		ip_dump(fp,bpp,check);
 		break;
 #ifdef AX25
     case AX25_PTCL:
-		fprintf(fp," prot AX25\n");
+		traceprintf(fp," prot AX25\n");
 		ax25_dump(fp,bpp,check);
 		break;
 #endif
 #ifdef  RSPF
 	case RSPF_PTCL:
-		fprintf(fp," prot RSPF\n");
+		traceprintf(fp," prot RSPF\n");
 		rspf_dump(fp,bpp,ip.source,ip.dest,check);
 		break;
 #endif
 	default:
-		fprintf(fp," prot %u\n",uchar(ip.protocol));
+		traceprintf(fp," prot %u\n",uchar(ip.protocol));
 		break;
 	}
 }

@@ -38,7 +38,7 @@ extern char *mbxRCall;
 extern char MboxId[], MboxIdFwd[];
 #ifdef FBBFWD
 extern char MboxIdFBB[], MboxIdFwdFBB[];
-int Mfbb = 0;
+extern int Mfbb;
 #endif
 extern int BBSdump;
 extern int MbBID, MbMID;
@@ -47,16 +47,23 @@ static struct timer fwdtimer;
 unsigned subchannels[NUMMBX];
 int subchannelusage[NUMMBX];
 int lastSessionSkipped;
-int FWDmode = 1, FWDpersonal = 1, FWDbulletins = 1, FWDreverse = 1, FWDinreverse = 1;
-int FWDctlz = 0;
+extern int FWDmode, FWDpersonal, FWDbulletins, FWDreverse, FWDinreverse;
+extern int FWDctlz;
 #ifdef LZW
-int FWDlzw = 1;
-#else
-int FWDlzw = 0;
+extern int FWDlzw;
 #endif
-static char FWDCall[AXALEN];
+extern char FWDCall[AXALEN];
+
+extern char *Mbhaddress;
+extern int MbRSTYLE;
+extern char *Mbfwdinfo;
+extern char *Mbqth;
+extern char *Mbzip;
+extern int Mbsmtptoo;
+extern int UtcOffset;
 
 
+void forwardingSummary __ARGS((void));
 static void mark_forwarded __ARGS((FILE *fp,long ind));
 static char *findident __ARGS((char *str, int n, char *result));
 static void sendmsg __ARGS((struct mbx *m,int msgn,char *thebid));
@@ -65,40 +72,27 @@ static int fwdinit __ARGS((struct mbx *m));
 static char *fwdanybbs __ARGS((struct mbx *m,int *poll));
 static int timeok __ARGS((char *line));
 static void fwdtick __ARGS((void *v));
-static void fwdproc __ARGS((int, void *, void *));
+void fwdproc __ARGS((int, void *, void *));
 static int isconnbbs __ARGS((struct mbx *m));
 static void startfwd __ARGS((int a,void *v1,void *v2));
 static int openconn __ARGS((int argc,char *argv[],void *p));
 static int sendmsgtobbs __ARGS((struct mbx *m,int msgn,char *dest,int bulletin));
 static int makecl __ARGS((struct mbx *m,int msgn,char *dest,char *line,char *subj,char *bid,int *bul));
 static char *grabtext __ARGS((char *from,char *to,int marker));
-void forwardingSummary __ARGS((void));
 extern char *nntp_name_expansion __ARGS((char *name));
-extern void msgiddelete __ARGS((register char *string));
+extern void bid_delete __ARGS((register char *string));
 extern void statusCtl __ARGS((const char *who, const char *extension,struct let *info,int entry, int readit));
 #ifdef LZW
-static int dolzw __ARGS((int argc,char *argv[],void *p));
 void togglelzw __ARGS((int soc, int mode));
 #endif
-static int forwardreset __ARGS((int argc,char *argv[],void *p));
-static int domycall __ARGS((int argc,char *argv[],void *p));
-static int domode __ARGS((int argc,char *argv[],void *p));
-static int dopersonal __ARGS((int argc,char *argv[],void *p));
-static int dobulletins __ARGS((int argc,char *argv[],void *p));
-static int doreverse __ARGS((int argc,char *argv[],void *p));
-static int doinreverse __ARGS((int argc,char *argv[],void *p));
-static int dosummary __ARGS((int argc,char *argv[],void *p));
-static int dostatus __ARGS((int argc,char *argv[],void *p));
-static int doctlz __ARGS((int argc,char *argv[],void *p));
-int doforward __ARGS((int argc,char *argv[],void *p));
+int forwardreset __ARGS((int argc,char *argv[],void *p));
 static int checkone __ARGS((char *line, const char *str, const char *sub));
 int adaptaddress __ARGS((char *line));
 static int fwdthisarea __ARGS((struct mbx *m,FILE *fwd,char *area, char *newto));
 static void fwdcleanup __ARGS((int theindex,struct mbx *m,const char *string));
 int AREAlookup __ARGS((char *area,int theindex));
-#ifdef FBBFWD
-static int dofbbstyle __ARGS((int argc,char *argv[],void *p));
-#endif
+extern int issysarea __ARGS((const char *name));
+
 
 #ifdef UNIX
 char *ltoa __ARGS((long value, char *string, int radix));
@@ -114,186 +108,6 @@ int radix;
 	return (string);
 }
 #endif
-
-
-
-#ifdef LZW
-static int
-dolzw(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
-{
-	return setbool(&FWDlzw,"Forward using lzw",argc,argv);
-}
-#endif
-
-
-static int
-domode(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
-{
-	return setbool(&FWDmode,"Forwarding enabled",argc,argv);
-}
-
-
-static int
-dopersonal(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
-{
-	return setbool(&FWDpersonal,"Forwarding Personal Messages",argc,argv);
-}
-
-
-static int
-dobulletins(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
-{
-	return setbool(&FWDbulletins,"Forwarding Bulletins",argc,argv);
-}
-
-
-#ifdef FBBFWD
-static int
-dofbbstyle(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
-{
-	return setbool(&Mfbb,"FBB-style forwarding",argc,argv);
-}
-#endif
-
-
-static int
-doctlz(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
-{
-	return setbool(&FWDctlz,"Use ^Z intead of /EX to end messages when forwarding",argc,argv);
-}
-
-static int
-doreverse(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
-{
-	return setbool(&FWDreverse,"Outgoing Reverse Forwarding Enabled",argc,argv);
-}
-
-static int
-doinreverse(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
-{
-	return setbool(&FWDinreverse,"Incoming Reverse Forwarding Enabled",argc,argv);
-}
-
-/* Display or change our AX.25 address for forwarding */
-static int
-domycall(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
-{
-char tmp[AXBUF];
-
-	if(argc < 2){
-		tprintf("%s\n",pax25(tmp,FWDCall));
-		return 0;
-	}
-	if(setcall(FWDCall,argv[1]) == -1)	{
-		if (!*argv[1])
-			*FWDCall = 0;
-		return -1;
-	}
-	return 0;
-}
-
-static int
-dosummary(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
-{
-	forwardingSummary();
-	return 0;
-}
-
-static int
-dostatus(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
-{
-int i, first = 0;
-
-	dobulletins (0, 0, 0);
-#ifdef LZW
-	dolzw (0, 0, 0);
-#endif
-	domode (0, 0, 0);
-	dopersonal (0, 0, 0);
-	doreverse (0, 0, 0);
-	doinreverse (0, 0, 0);
-#ifdef FBBFWD
-	dofbbstyle(0, 0, 0);
-#endif
-
-	/* also give forwarding in progress report */
-	for(i = 0; i < NUMMBX; ++i)	{
-		if(Mbox[i] == NULLMBX)
-			continue;
-		if ((Mbox[i]->state == MBX_FORWARD) || (Mbox[i]->state == MBX_REVFWD))	{
-			if (!first)	{
-				tprintf ("\nActive Forwarding Sessions:\n");
-				first = 1;
-			}
-			tprintf ("     %-9s - %sForwarding\n", Mbox[i]->name, (Mbox[i]->state == MBX_REVFWD) ? "Reverse " : "");
-		}
-	}
-	return (0);
-}
-
-
-static struct cmds DFAR FWDcmds[] = {
-	"bulletins",	dobulletins,	0,	0,	NULLCHAR,
-	"ctlz",		doctlz,		0,	0,	NULLCHAR,
-#ifdef FBBFWD
-	"fbb-style",	dofbbstyle,	0,	0,	NULLCHAR,
-#endif
-	"inreverse",	doinreverse,	0,	0,	NULLCHAR,
-#ifdef	LZW
-	"lzw",		dolzw,		0,	0,	NULLCHAR,
-#endif
-	"mode",		domode,		0,	0,	NULLCHAR,
-	"mycall",	domycall,	0,	0,	NULLCHAR,
-	"personal",	dopersonal,	0,	0,	NULLCHAR,
-	"reset",	forwardreset,	0,	0,	NULLCHAR,
-	"reverse",	doreverse,	0,	0,	NULLCHAR,
-	"status",	dostatus,	0,	0,	NULLCHAR,
-	"summary",	dosummary,	0,	0,	NULLCHAR,
-	NULLCHAR,
-};
-
-
-int
-doforward(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
-{
-	return subcmd(FWDcmds,argc,argv,p);
-}
 
 
 
@@ -326,14 +140,7 @@ int n;
    return result;
 }
 
-extern char *Mbhaddress;
-extern char *Mbfwdinfo;
-extern char *Mbqth;
-extern int MbRSTYLE;
-extern char *Mbzip;
-extern int Mbsmtptoo;
 extern int Mbfullsvc;
-extern int UtcOffset;
 extern char shortversion[];
 
 
@@ -344,7 +151,7 @@ const char *str, *sub;
 {
 char *cp;
 
-	if (!strnicmp (line, str, strlen(str)) && (cp = strstr (line, Hostname)) != NULLCHAR)	{
+	if (str && line && !strnicmp (line, str, strlen(str)) && (cp = strstr (line, Hostname)) != NULLCHAR)	{
 		strcpy (cp, sub);
 		return 1;
 	}
@@ -361,7 +168,10 @@ char buf[60], *cp;
 	pax25(buf,Mycall);
 	if((cp = strchr(buf,'-')) != NULLCHAR)
 		*cp = '\0'; /* remove SSID */
-	strcat (buf, (Mbhaddress != NULLCHAR) ? Mbhaddress : "");
+	if (Mbhaddress != NULLCHAR)	{
+		strcat (buf, ".");
+		strcat (buf, Mbhaddress);
+	}
 	strcat (buf, "\n");
 	if (checkone (line, Hdrs[XMAILGROUP], buf))
 		return 1;
@@ -432,6 +242,28 @@ char c;
                 *cp = '\0'; /* remove SSID */
             /*If mbox header is off, don't send the R: line*/
 	    if (Mbfullsvc)	{
+#ifdef BBSEXPORT
+		if (m->quickfile)	{
+	    	    if(!MbRSTYLE)	{
+		            fprintf(m->quickfile,"R:%s @:%s%s%s ", mbxtime(tb), buf,
+				(Mbhaddress != NULLCHAR) ? "." : "",
+				(Mbhaddress != NULLCHAR) ? Mbhaddress : "");
+			    if (Mbfwdinfo)
+				fprintf(m->quickfile, "[%s] ", Mbfwdinfo);
+	        	    if (Mbqth)
+				fprintf(m->quickfile,"%s ", Mbqth);
+			    if (MbMID)
+				fprintf(m->quickfile,"#:%u ", msgid);
+			    if (Mbzip)
+				fprintf(m->quickfile,"Z:%s ", Mbzip);
+	        	    if (MbBID && (thebid[0] == '$'))
+	        	    	fprintf(m->quickfile, "$:%s", &thebid[1]);
+		            fprintf(m->quickfile, "\n");
+		    } else
+			    fprintf(m->quickfile, "R:%s %d@%s%s%s\n", mbxtime(tb), msgid, buf, (Mbhaddress) ? "." : "",
+				(Mbhaddress) ? Mbhaddress : "");
+		} else	{
+#endif
 	    	    if(!MbRSTYLE)	{
 		            usprintf(m->user,"R:%s @:%s%s%s ", mbxtime(tb), buf,
 				(Mbhaddress != NULLCHAR) ? "." : "",
@@ -450,6 +282,9 @@ char c;
 		    } else
 			    usprintf(m->user, "R:%s %d@%s%s%s\n", mbxtime(tb), msgid, buf, (Mbhaddress) ? "." : "",
 				(Mbhaddress) ? Mbhaddress : "");
+#ifdef BBSEXPORT
+		}
+#endif
 	    }
             break;
         }
@@ -468,9 +303,14 @@ char c;
         cnt -= strlen(buf);
         if(*buf == '\n')    /* last header line */
             break;
-        if (adaptaddress (buf))
-       	        usputs(m->user,buf);
-        else if(Mbsmtptoo) { /*YES, forward SMTP headers TOO !*/
+        if (adaptaddress (buf))	{
+#ifdef BBSEXPORT
+		if (m->quickfile)
+	       	        fputs(buf, m->quickfile);
+		else
+#endif
+	       	        usputs(m->user,buf);
+        } else if(Mbsmtptoo) { /*YES, forward SMTP headers TOO !*/
             switch(htype(buf)) {
                 case XFORWARD: /* Do not forward the "X-Forwarded-To:" lines */
                 case STATUS:   /* Don't forward the "Status:" line either */
@@ -488,7 +328,12 @@ char c;
                     strcat(buf,cp);
                     free(cp);        /*note fall-through*/
                 default:
-                    usputs(m->user,buf);
+#ifdef BBSEXPORT
+		    if (m->quickfile)
+			fputs (buf, m->quickfile);
+		    else
+#endif
+			usputs(m->user,buf);
             }
         }
     }
@@ -502,15 +347,30 @@ char c;
     cnt -= strlen(buf);
     if(strncmp(buf,"R:",2)) /* NO R: found! */
         /*Now a blank line, separating our headers and body*/
-        usputs(m->user,"\n");
-    if (!strncmp (Hdrs[RRECEIPT], buf, strlen(Hdrs[RRECEIPT])))	{  /* return receipt line */
-	if (!isarea (m->area))		/* only send if not a bulletin */
-		usputs(m->user,buf);
+#ifdef BBSEXPORT
+	if (m->quickfile)
+		fputs ("\n", m->quickfile);
 	else
+#endif
+	        usputs(m->user,"\n");
+    if (!strncmp (Hdrs[RRECEIPT], buf, strlen(Hdrs[RRECEIPT])))	{  /* return receipt line */
+	if (!isarea (m->area))	{	/* only send if not a bulletin */
+#ifdef BBSEXPORT
+		if (m->quickfile)
+			fputs(buf, m->quickfile);
+		else
+#endif
+			usputs(m->user,buf);
+	} else
 	    fgets(buf,sizeof(buf),m->mfile);  /* eat the blank line following */
 	    cnt -= strlen(buf);
 	}
     else
+#ifdef BBSEXPORT
+	if (m->quickfile)
+	    fputs(buf, m->quickfile);
+	 else
+#endif
 	    usputs(m->user,buf);
 
     /* the rest of the message is treated below */
@@ -522,7 +382,12 @@ char c;
 		pwait (NULL);
 		cnt -= len;
 		buf[len] = '\0';
-		usputs(m->user,buf);
+#ifdef BBSEXPORT
+		if (m->quickfile)
+			fputs(buf, m->quickfile);
+		else
+#endif
+			usputs(m->user,buf);
 	} while(cnt);
 #else
 		col = 0;
@@ -547,7 +412,12 @@ char c;
 			if(col < MAXBUF)
 				buf[col++] = '\n';
 			buf[col] = '\0';
-			usputs(m->user,buf);
+#ifdef BBSEXPORT
+			if (m->quickfile)
+				fputs(buf, m->quickfile);
+			else
+#endif
+				usputs(m->user,buf);
 			pwait (NULL);
 		}
 #endif
@@ -566,6 +436,8 @@ char *line;
     int year,month,day,hour,minute,maxdays;
 
     cp = line;
+    if (!cp)
+	return NULLCHAR;
     while(isspace(*cp))    /* skip initial blanks */
         ++cp;
     if(*cp == '\0')
@@ -672,7 +544,11 @@ int *bul;       /* True if message is in public message area */
    if(m->mfile == NULLFILE)
 	return -1;
 
+#if 0
    if(!bulletin && (m->mbox[msgn].status & BM_READ))
+#else
+   if(!issysarea(m->area) && (m->mbox[msgn].status & BM_READ))
+#endif
 	return -1;	/* the message was already read */
    fseek(m->mfile,m->mbox[msgn].start,0);
    *bid = *to = *atbbs = *from = '\0';
@@ -832,10 +708,10 @@ int *bul;       /* True if message is in public message area */
              */
             if(!strnicmp(m->area,"nts",3))
                 m->stype = 'T';
-            if(m->stype == 'B') {
-                bulletin = 1;
-                *bul = 1;
-            }
+            if(m->stype == 'B')
+                bulletin = *bul = 1;
+            else
+		bulletin = *bul = 0;
 	    break;
       default:
 	    break;
@@ -938,21 +814,44 @@ char line[64], subj[256], thebid[LINELEN];
 
 	if(makecl(m, msgn, dest, line, subj, thebid, &bulletin) == -1)
 		return 0;	/* do not forward this particular message */
-	tputs(line);		 /* Send mail offer to bbs */
+#ifdef BBSEXPORT
+	if (m->quickfile)	{
+		fputs(line, m->quickfile);
+		m->line[0] = 'O';
+	} else	{
+#endif
+		tputs(line);		 /* Send mail offer to bbs */
+		usflush(m->user);
+#ifdef BBSEXPORT
+	}
+#endif
 	rip(line);
-	usflush(m->user);
-	if (recvline (m->user, m->line, MBXLINE) != -1 ) 	{
+	if (m->quickfile || recvline (m->user, m->line, MBXLINE) != -1 ) 	{
 		if (m->line[0] == 'O' || m->line[0] == 'o' || (m->sid & MBX_SID) == 0) 	{
 			/* Got 'OK' or any line if the bbs is unsofisticated */
-			tprintf("%s\n", subj);
-			sendmsg(m,msgn,thebid);   /* send the message */
-			if (FWDctlz)
-				tputs ("\032\n");
+#ifdef BBSEXPORT
+			if (m->quickfile)
+				fprintf (m->quickfile, "%s\n", subj);
 			else
-				tputs("/EX\n");
-			usflush(m->user);
+#endif
+				tprintf("%s\n", subj);
+			sendmsg(m,msgn,thebid);   /* send the message */
+#ifdef BBSEXPORT
+			if (m->quickfile)	{
+				fputs ("/EX\n", m->quickfile);
+				strcpy (m->line, "> ");
+			} else {
+#endif
+				if (FWDctlz)
+					tputs ("\032\n");
+				else
+					tputs("/EX\n");
+				usflush(m->user);
+#ifdef BBSEXPORT
+			}
+#endif
 			/* get F> for a good deliver */
-			while (recvline (m->user, m->line, MBXLINE) != -1 )
+			while (m->quickfile || recvline (m->user, m->line, MBXLINE) != -1 )
 				if (ISPROMPT(m->line)) 	{
 					log(m->user,"MBOX bbs mail sent: %s ", line);
 #ifdef notagain
@@ -998,7 +897,7 @@ char line[64], subj[256], thebid[LINELEN];
 		}
 	} /* OK or NO here */
 	if (m->stype != 'B')
-		msgiddelete (&thebid[1]);
+		bid_delete (&thebid[1]);
 	return result;
 }
 
@@ -1191,7 +1090,7 @@ char name[256];
 	if(m->state == MBX_FORWARD)
 		return 0;
 notallowed:
-	tprintf("*** Done\n");
+	tputs("*** Done\n");
 /*	if((m->sid & MBX_RLI_SID) || (m->sid & MBX_FBB))	*/	/* disconnect if it is a W0RLI or FBB bbs */
 	if(m->sid & MBX_RLI_SID)	/* disconnect if it is a W0RLI bbs */
 		return domboxbye(0,NULL,m);
@@ -1210,6 +1109,7 @@ struct mbx *m;
 char host[80];
 char name[256];
 int start = 1;
+int poll = 0, i;
 
 	if((m->tfile = fopen(Forwardfile,READ_TEXT)) == NULLFILE)
 		return -1;
@@ -1232,7 +1132,18 @@ int start = 1;
 					break;
 				sprintf (name, "%s/%s.fwd", Mailspool, host);
 				strlwr (name);
-				if (access (name, 0))	/* nothing in this area! */
+				/* Check for polling */
+				i=2;
+				findident(m->line,2,host);
+				while(*host) {
+					if(*host == 'P' || *host == 'p') {
+						poll = 1;
+						break;
+					}
+					i++;
+					findident(m->line,i,host);
+				}
+				if (!m->special && !poll && access (name, 0))	/* nothing in this area! */
 					break;
 				/* eat the connect command line */
 				do	{
@@ -1290,6 +1201,8 @@ int *poll;
 				i++;
 				findident(m->line,i,host);
 			}
+			if (m->special)
+				*poll = 1;
 			/* get the connect command line */
 			do	{
 				fgets(m->line,MBXLINE,m->tfile);
@@ -1313,7 +1226,7 @@ char *line;
 	long t;
 	int t1, t2, pos = 2;
 	findident(line,pos++,hours);
-	if(*hours == '\0')
+	if(*hours == '\0' || tolower(*hours) == 'p')
 		return 1;	/* no digits default to 0023, ie. anytime */
 	time(&t);
 	now = ctime(&t) + 11;
@@ -1373,7 +1286,7 @@ void *v;
 }
 
 
-static int
+int
 forwardreset(argc, argv, p)
 int argc;
 char *argv[];
@@ -1387,7 +1300,7 @@ int k;
 
 
 /* called when the forward timer expires or explicitly by dombkick() */
-static void
+void
 fwdproc(nerf,v1,v2)
 int nerf;		/* unused */
 void *v1, *v2;	/* unused */
@@ -1398,15 +1311,20 @@ unsigned i;
 int poll, skip = 0, k;
 char name[256];
 time_t t;
+int doneit = 0;
+char *bbsname = NULLCHAR;
 
+	if (v1)
+		bbsname = strdup (v1);
 	if(Mtrace)
-	        printf("mailbox: forward started\n");
+	        tcmdprintf("mailbox: forward started\n");
 	if((m = newmbx(1)) == NULLMBX){
 		if(Mtrace)
-			printf("forward: unable to start new maibox\n");
+			tcmdprintf("forward: unable to start new maibox\n");
 		return;
 	}
 	time(&t);
+	m->special = nerf;	/* non-zero, if forced connect */
 	m->logontime = (long) t;
 	m->user = Curproc->output;
 	m->name[0] = 0;
@@ -1415,13 +1333,13 @@ time_t t;
 	while((cc = fwdanybbs(m,&poll)) != NULLCHAR) {
 		i = NOSUBCHANNEL;
 		if(Mtrace)
-	        	printf("mailbox: examining '%s'\n", m->name);
+	        	tcmdprintf("mailbox: examining '%s'\n", m->name);
 		pwait (NULL);
 		if(isconnbbs(m)) 	{
 			/* already connected to this BBS, skip it */
 			skip = 1;
 			if (Mtrace)
-				printf ("fwd: '%s' already connected\n", m->name);
+				tcmdprintf ("fwd: '%s' already connected\n", m->name);
 		}
 		while(fgets(m->line,MBXLINE,m->tfile) != NULLCHAR) {
 			if(*m->line == '#')
@@ -1437,10 +1355,12 @@ time_t t;
 				i = atoi (&m->line[1]);
 			if((cp = strpbrk(m->line," \t")) != NULLCHAR)
 				*cp = '\0';
-			if(skip || *m->line == '\0' || *m->line == '.' || \
+			if(skip || *m->line == '\0' || *m->line == '.' || 
 				*m->line == '+' || *m->line == '@' || *m->line == '!')
 				continue;
 			pwait (NULL);
+			if (bbsname && stricmp (m->name, bbsname))
+				continue;
 			/* If we poll, there is no need to check message area, since this
 			 * is also done later. It will speed things up here - WG7J
 			 */
@@ -1448,7 +1368,7 @@ time_t t;
 				sprintf (name, "%s/%s.fwd", Mailspool, m->name);
 				strlwr (name);
 				if(Mtrace)
-			        	printf("mailbox: checking for file '%s'\n", name);
+			        	tcmdprintf("mailbox: checking for file '%s'\n", name);
 			}
 			skip = 1;
 			if (poll || !access (name, 0))	{
@@ -1464,26 +1384,35 @@ time_t t;
 				}
 				if (k != NUMFWDBBS)	{
 					if (MyFwds[k].processed)
-						continue;
+						goto skipped;
 					else
 						MyFwds[k].processed = 1;
 				}
 
 				if(Mtrace)
-					printf("forward: to %s\n",m->name);
+					tcmdprintf("forward: to %s\n",m->name);
 				if (i != NOSUBCHANNEL)
 					subchannelusage[i]++;
-				newproc("Mbox forwarding", 3072,startfwd, (int)i, (void *)cc,(void *)strdup(m->name),0);
+				newproc("Mbox forwarding", 3072,startfwd, (int)i | (m->special << 8), (void *)cc,(void *)strdup(m->name),0);
 			} else	{
 				free (cc);
 			}
 			cc = NULLCHAR;
+			if (nerf)	{
+				doneit = 1;
+				break;
+			}
 		}
-		free(cc);
+skipped:	if (cc)
+			free(cc);
+		if (nerf && doneit)
+			break;
 	}
 	m->state = MBX_FORWARD;
 	if(lastSessionSkipped == 0)
 		forwardreset(0, NULLCHARP, 0);
+	if (bbsname)
+		free (bbsname);
 	exitbbs(m);
 }
 
@@ -1506,16 +1435,19 @@ struct mbx *m;
 
 /* possible commands on the command line in the forwarding file */
 static struct cmds cfwdcmds[] = {
-	"tcp",		openconn,	0, 0, NULLCHAR,
-	"telnet",	openconn,	0, 0, NULLCHAR,
+	{ "tcp",	openconn,	0, 0, NULLCHAR },
+	{ "telnet",	openconn,	0, 0, NULLCHAR },
 #ifdef AX25
-	"ax25",		openconn,	0, 0, NULLCHAR,
-	"connect",	openconn,	0, 0, NULLCHAR,
+	{ "ax25",	openconn,	0, 0, NULLCHAR },
+	{ "connect",	openconn,	0, 0, NULLCHAR },
 #endif
 #ifdef NETROM 
-	"netrom",	openconn,	0, 0, NULLCHAR,
+	{ "netrom",	openconn,	0, 0, NULLCHAR },
 #endif
-	NULLCHAR
+#ifdef BBSEXPORT
+	{ "export",	openconn,	0, 0, NULLCHAR },
+#endif
+	{ NULLCHAR,	NULL,		0, 0, NULLCHAR }
 };
 
 static void
@@ -1525,7 +1457,9 @@ struct mbx *m;
 const char *string;
 {
 	if(Mtrace && string)
-		printf(string, m->name);
+		tcmdprintf(string, m->name);
+	log (-1, (string) ? string : "MBOX forwarding complete to: %s\n", m->name);
+	
 	exitbbs(m);
 	if (theindex != NOSUBCHANNEL)
 		subchannelusage[theindex]--;
@@ -1547,8 +1481,11 @@ int rval;
 char *cp;
 char Continue[MBXLINE];
 time_t t;
+int poll;
 
 	cc = (char *) v1;
+	poll = a / 256;
+	a %= 256;
 	if((m = newmbx(1)) == NULLMBX) {
 		free(cc);
 		free((char *)v2);
@@ -1557,6 +1494,7 @@ time_t t;
 		return;
 	}
 	time(&t);
+	m->special = poll;
 	m->logontime = (long) t;
 	strcpy(m->name,(char *)v2);
 	free((char *)v2);
@@ -1564,24 +1502,40 @@ time_t t;
 	/* open the connection, m->user will be the new socket */
 	if(cmdparse(cfwdcmds,cc,(void *)m) == -1) {
 		free(cc);
-		fwdcleanup (a, m, "forward: unknown protocol\n");
+		fwdcleanup (a, m, "forward: connect error or unknown protocol\n");
 		return;
 	}
 	free(cc);
 	m->state = MBX_FORWARD;
-	sockowner(m->user,Curproc);
+	if (m->user)
+		sockowner(m->user,Curproc);
 	close_s(Curproc->output);
 	close_s(Curproc->input);
 	/* m->user will be closed automatically when this process exits */
 	Curproc->output = Curproc->input = m->user;
 	/* We'll do our own flushing right before we read input */
-	setflush(m->user,-1);
+#ifdef BBSEXPORT
+	if (m->user)
+#endif
+		setflush(m->user,-1);
 
 	if(fwdinit(m) == -1) {
 		/* it is probably not the right time to forward anymore */
 		fwdcleanup (a, m, NULLCHAR);
 		return;
 	}
+#ifdef BBSEXPORT
+	if (!m->user)	{
+		m->sid = MBX_SID;
+		if (!m->special)
+			dorevfwd(0,NULL,(void *)m);
+		fclose (m->quickfile);
+		fwdcleanup (a, m, NULLCHAR);
+		close_s(Curproc->output);
+		return;
+	}
+#endif
+
 	/* read the connect script. Lines starting with a dot will be sent
 	 * to the remote BBS.
 	 */
@@ -1596,10 +1550,18 @@ time_t t;
 #ifdef MBFWD
 #ifdef FBBFWD
 		if(Mfbb)
-			tputs(FWDlzw ? MboxIdFwdFBB : MboxIdFBB);
+			tputs(
+#ifdef LZW
+				FWDlzw ? MboxIdFwdFBB :
+#endif
+				MboxIdFBB);
 		else
 #endif // fbbfwd
-		tputs(FWDlzw ? MboxIdFwd : MboxId);
+		tputs(
+#ifdef LZW
+			FWDlzw ? MboxIdFwd :
+#endif
+			MboxId);
 #else
 		tputs(MboxId);
 #endif
@@ -1610,7 +1572,7 @@ time_t t;
         if(*m->line == '.') {           /* send this line */
             tputs(m->line + 1);
             if(Mtrace)
-                printf("fwd: %s > %s\n",m->name,m->line+1);
+                tcmdprintf("fwd: %s > %s\n",m->name,m->line+1);
             Continue[0] = '\0';         /* reset reply string */
         } else if(*m->line == '+') {    /* string upon wich we continue ! */
             strcpy(Continue,m->line+1);
@@ -1622,16 +1584,16 @@ time_t t;
             else
                 timeout = 90*1000L;     /* default to 1.5 minutes */
             if(Mtrace)
-                printf("fwd: %s, wait %ld < %s\n",m->name,timeout/1000,Continue);
+                tcmdprintf("fwd: %s, wait %ld < %s\n",m->name,timeout/1000,Continue);
             /* Now do the actual response interpretations */
             alarm(timeout);
             rval = recvline(m->user,m->line,MBXLINE);
             alarm(0L);
             /* Did we timeout, or connection disappear ? */
             if(Mtrace) {
-                printf("fwd: %s, rx %d",m->name,rval);
+                tcmdprintf("fwd: %s, rx %d",m->name,rval);
                 if(rval >= 0)
-                    printf(", %s",m->line);
+                    tcmdprintf(", %s",m->line);
                 else
                     putchar('\n');
             }
@@ -1657,13 +1619,13 @@ go_on:
         return;
     }
     if(Mtrace)
-        printf("fwd: %s, script done\n",m->name);
+        tcmdprintf("fwd: %s, script done\n",m->name);
 
 	/* read the initial output from the bbs, looking for the SID */
 	for(;;) {
                 timeout = 120*1000L;     /* wait up to 2 minutes for each response line */
 		if(Mtrace)
-                	printf("fwd: %s, wait %ld < %s\n",m->name,timeout/1000,">");
+                	tcmdprintf("fwd: %s, wait %ld < %s\n",m->name,timeout/1000,">");
 		alarm(timeout);
 		rval = recvline(m->user,m->line,MBXLINE);
 		alarm(0L);
@@ -1690,7 +1652,11 @@ go_on:
 			tputs(FWDlzw ? MboxIdFwdFBB : MboxIdFBB);
 		else
 #endif
-		tputs(FWDlzw ? MboxIdFwd : MboxId);
+		tputs(
+#ifdef LZW
+			FWDlzw ? MboxIdFwd :
+#endif
+			MboxId);
 		usflush(m->user);
 #ifdef LZW
 		/* If we both support it, go into compression here */
@@ -1773,12 +1739,19 @@ void *p;
 #ifdef NETROM
     struct nrroute_tab *rp;
 #endif
+#ifdef BBSEXPORT
+	char namebuf[512];
+#endif
 	union sp sp;
 	int len;
 
     m = (struct mbx *)p;
 	sp.p = sock;
+#ifdef BBSEXPORT
+	if(argv[0][0] != 'e' && argc < 2)
+#else
 	if(argc < 2)
+#endif
 		return -1;
 	switch(*argv[0]) {
 	case 't':
@@ -1824,7 +1797,7 @@ void *p;
         strupr(argv[1]);
         if ((rp = find_nrboth(alias,argv[1])) == NULLNRRTAB)  {
             if(Mtrace)
-            tprintf("fwd: Netrom route unavailable - %s\n",argv[1]);
+	            tcmdprintf("fwd: Netrom route unavailable - %s\n",argv[1]);
             return -1;
         }
         /* Setup the local side of the connection */
@@ -1832,7 +1805,7 @@ void *p;
 		len = sizeof(*sp.nr);
 		if((m->user = socket(AF_NETROM,SOCK_SEQPACKET,0)) == -1) {
 		     if(Mtrace)
-			  tprintf("fwd: unable to open netrom socket - %s\n",argv[1]);
+			  tcmdprintf("fwd: unable to open netrom socket - %s\n",argv[1]);
 			
 		     return -1;
 		}
@@ -1850,6 +1823,18 @@ void *p;
         m->family = AF_NETROM; /*So the user list will be correct! - WG7J */
 	break;
 #endif /* NETROM */
+#ifdef BBSEXPORT
+	case 'e':
+	/* open current export file */
+	sprintf (namebuf, "%s/current.exp", EXPORTDir);
+	m->quickfile = fopen (namebuf, APPEND_TEXT);
+	if (m->quickfile)	{
+		m->user = 0;
+	        m->family = AF_LOCAL;
+		return 0;
+	}	/* else, fall through */
+#endif
+
 	default:
 		return -1;
 	}
@@ -1897,7 +1882,7 @@ int totbul = 0, totper = 0, bul, per;
 	if (k)
 		tprintf ("Total messages to forward          :   Bulletins/Personal (%5d/%-5d)\n\n", totbul, totper);
 	else
-		tprintf ("You have no BBS's in your 'forward.bbs' file!\n");
+		tputs ("You have no BBS's in your 'forward.bbs' file!\n");
 }
 
 
@@ -1915,7 +1900,7 @@ int retval = 0;
 
 /*    if(Checklock)
           return retval;	*/
-    if((fp=fopen(Forwardfile,READ_TEXT)) == NULLFILE)
+    if (!area || ((fp=fopen(Forwardfile,READ_TEXT)) == NULLFILE))
         return retval;
     /*Now scan the forward.bbs file to find bbs's*/
     while(fgets(line,sizeof(line),fp) != NULLCHAR) {
@@ -1957,3 +1942,4 @@ int retval = 0;
 
 
 #endif /*MBFWD*/
+

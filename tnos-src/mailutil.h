@@ -30,6 +30,8 @@
 
 extern const char *Hdrs[];
 
+#define MAXREWRITERECURSION	10
+
 int recvmail __ARGS((int s, char *buf, unsigned len, FILE *fp, int trace));
 int copymail __ARGS((char *buf, unsigned len, FILE *fp));
 
@@ -38,6 +40,6 @@ int rmlock __ARGS((const char *thedir,char *id));
 char *getname __ARGS((char *cp));
 char *getaddress __ARGS((char *string,int cont));
 int htype __ARGS((char *s));
-char *rewrite_address __ARGS((const char *addr));
+char *rewrite_address __ARGS((const char *addr, int recursionlevel));
 
 #endif  /* _MAILUTIL_H */

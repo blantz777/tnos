@@ -93,52 +93,55 @@ static int Ftp_type = ASCII_TYPE;
 static int Ftp_logbsize = 8;
 
 static struct cmds DFAR Ftpcmds[] = {
-	"",		donothing,	0, 0, NULLCHAR,
-	"?",		doftphelp,	0, 0, NULLCHAR,
-	"append",	doput,		0, 2, "append <localfile> <remotefile>",
-	"ascii",	doascii,	0, 0, NULLCHAR,
-	"batch",	dobatch,	0, 0, NULLCHAR,
-	"binary",	dobinary,	0, 0, NULLCHAR,
-	"bye",		doquit,		0, 0, NULLCHAR,
-	"cd",		doftpcd,	0, 2, "cd <directory>",
-	"cdup",		doftpcdup,	0, 0, NULLCHAR,
-	"compare",	docompare,	0, 2, "compare <remotefile> [<localfile>]",
-	"del",		doftpdel,	0, 2, "del <remotefile>",
-	"dir",		dolist,		0, 0, NULLCHAR,
-	"exit",		doquit,		0, 0, NULLCHAR,
-	"get",		doget,		0, 2, "get <remotefile> <localfile>",
-	"hash",		dohash,		0, 0, NULLCHAR,
-	"help",		doftphelp,	0, 0, NULLCHAR,
-	"lcd",          dolcd,          0, 1, NULLCHAR,
-	"ldir",         doldir,         0, 1, NULLCHAR,
-	"list",		dolist,		0, 0, NULLCHAR,
-	"lmkdir",       dolmkdir,       0, 2, "lmkdir <local Directory>",
-	"lrename",	dolrename,	0, 3, "lrename <oldname> <newname>",
-	"lrmdir",       dolrmdir,       0, 2, "lrmdir <local Directory>",
-	"ls",		dols,		0, 0, NULLCHAR,
+	{ "",		donothing,	0, 0, NULLCHAR },
+	{ "?",		doftphelp,	0, 0, NULLCHAR },
+	{ "append",	doput,		0, 2,
+	  "append <localfile> <remotefile>" },
+	{ "ascii",	doascii,	0, 0, NULLCHAR },
+	{ "batch",	dobatch,	0, 0, NULLCHAR },
+	{ "binary",	dobinary,	0, 0, NULLCHAR },
+	{ "bye",	doquit,		0, 0, NULLCHAR },
+	{ "cd",		doftpcd,	0, 2, "cd <directory>" },
+	{ "cdup",	doftpcdup,	0, 0, NULLCHAR },
+	{ "compare",	docompare,	0, 2,
+	  "compare <remotefile> [<localfile>]" },
+	{ "del",	doftpdel,	0, 2, "del <remotefile>" },
+	{ "dir",	dolist,		0, 0, NULLCHAR },
+	{ "exit",	doquit,		0, 0, NULLCHAR },
+	{ "get",	doget,		0, 2, "get <remotefile> <localfile>" },
+	{ "hash",	dohash,		0, 0, NULLCHAR },
+	{ "help",	doftphelp,	0, 0, NULLCHAR },
+	{ "lcd",        dolcd,          0, 1, NULLCHAR },
+	{ "ldir",       doldir,         0, 1, NULLCHAR },
+	{ "list",	dolist,		0, 0, NULLCHAR },
+	{ "lmkdir",     dolmkdir,       0, 2, "lmkdir <local Directory>" },
+	{ "lrename",	dolrename,	0, 3, "lrename <oldname> <newname>" },
+	{ "lrmdir",     dolrmdir,       0, 2, "lrmdir <local Directory>" },
+	{ "ls",		dols,		0, 0, NULLCHAR },
 #ifdef LZW
-	"lzw",		doftplzw,		0, 0, NULLCHAR,
+	{ "lzw",	doftplzw,	0, 0, NULLCHAR },
 #endif
-	"mcompare",	domcompare,	0, 2, "mcompare <file> [<file> ...]",
-	"md",		domkdir,	0, 2, "md <directory>",
-	"md5",		domd5,		0, 2, "md5 <file>",
-	"mget",		domget,		0, 2, "mget <file> [<file> ...]",
-	"mkdir",	domkdir,	0, 2, "mkdir <directory>",
-	"mput",		domput,		0, 2, "mput <file> [<file> ...]",
-	"nlist",	dols,		0, 0, NULLCHAR,
-	"nlst",		dols,		0, 0, NULLCHAR,
-	"put",		doput,		0, 2, "put <localfile> <remotefile>",
-	"pwd",		dopwd,		0, 0, NULLCHAR,
-	"quit",		doquit,		0, 0, NULLCHAR,
-	"rename",	doftprename,	0, 3, "rename <oldname> <newname>",
-	"resume",       doresume,       0, 2, "resume <remotefile> <localfile>",
-	"rmdir",	dormdir,	0, 2, "rmdir <directory>",
-	"rput",         dorput,         0, 2, "rput <localfile> <remotefile>",
-	"type",		dotype,		0, 0, NULLCHAR,
-	"update",	doupdate,	0, 0, NULLCHAR,
-	"verbose",	doverbose,	0, 0, NULLCHAR,
-	"view",         doftpview,         0, 2,"view <remotefile>",
-	NULLCHAR,	NULLFP((int,char**,void*)),	0, 0, NULLCHAR,
+	{ "mcompare",	domcompare,	0, 2, "mcompare <file> [<file> ...]" },
+	{ "md",		domkdir,	0, 2, "md <directory>" },
+	{ "md5",	domd5,		0, 2, "md5 <file>" },
+	{ "mget",	domget,		0, 2, "mget <file> [<file> ...]" },
+	{ "mkdir",	domkdir,	0, 2, "mkdir <directory>" },
+	{ "mput",	domput,		0, 2, "mput <file> [<file> ...]" },
+	{ "nlist",	dols,		0, 0, NULLCHAR },
+	{ "nlst",	dols,		0, 0, NULLCHAR },
+	{ "put",	doput,		0, 2, "put <localfile> <remotefile>" },
+	{ "pwd",	dopwd,		0, 0, NULLCHAR },
+	{ "quit",	doquit,		0, 0, NULLCHAR },
+	{ "rename",	doftprename,	0, 3, "rename <oldname> <newname>" },
+	{ "resume",     doresume,       0, 2,
+	  "resume <remotefile> <localfile>" },
+	{ "rmdir",	dormdir,	0, 2, "rmdir <directory>" },
+	{ "rput",       dorput,         0, 2, "rput <localfile> <remotefile>" },
+	{ "type",	dotype,		0, 0, NULLCHAR },
+	{ "update",	doupdate,	0, 0, NULLCHAR },
+	{ "verbose",	doverbose,	0, 0, NULLCHAR },
+	{ "view",       doftpview,      0, 2,"view <remotefile>" },
+	{ NULLCHAR,	NULLFP((int,char**,void*)), 0, 0, NULLCHAR }
 };
 
 
@@ -263,7 +266,7 @@ void *p;
 								usprintf(control,"USER %s\n",un);
 								resp = getresp(&ftp,200);
 							} else {
-								tprintf("No username sent\n");
+								tputs("No username sent\n");
 								resp = 200;	/* dummy */
 							}
 						}
@@ -284,7 +287,7 @@ void *p;
 								resp = -1;
 								continue;
 							}
-							tprintf("\n");
+							tputc('\n');
 							/* Turn echo back on */
 							sp->ttystate.echo = 1;
 						}
@@ -295,7 +298,7 @@ void *p;
 							usprintf(control,"PASS %s",buf);
 							resp = getresp(&ftp,200);
 						} else {
-							tprintf("Password must be provided.\nLogin failed.\n");
+							tputs("Password must be provided.\nLogin failed.\n");
 							resp = 200;	/* dummy */
 						}
 					} else {
@@ -307,7 +310,7 @@ void *p;
 					break;
 			case 230:	/* Successful login */
 					/* Find out what type of system we're talking to */
-					tprintf("ftp> syst\n");
+					tputs("ftp> syst\n");
 					usprintf(control,"SYST\n");
 					resp = getresp(&ftp,200);
 					break;
@@ -315,7 +318,7 @@ void *p;
 					cp = strchr(ftp.line,' ');
 					if(cp != NULLCHAR && strnicmp(cp+1,System,strlen(System)) == 0){
 						ftp.type = IMAGE_TYPE;
-						tprintf("Defaulting to binary mode\n");
+						tputs("Defaulting to binary mode\n");
 					}
 					resp = 200;	/* dummy */
 					break;
@@ -341,7 +344,7 @@ void *p;
 							usprintf(control,"PASS %s\n",l);
 							resp = getresp(&ftp,200);
 						} else {
-							tprintf("Password must be provided.\nLogin failed.\n");
+							tputs("Password must be provided.\nLogin failed.\n");
 							resp = 200;     /* dummy */
 						}
 					} else {
@@ -687,10 +690,10 @@ void *p;
 	if(argc < 2){
 		switch(ftp->type){
 		case IMAGE_TYPE:
-			tprintf("Image\n");
+			tputs("Image\n");
 			break;
 		case ASCII_TYPE:
-			tprintf("Ascii\n");
+			tputs("Ascii\n");
 			break;
 		case LOGICAL_TYPE:
 			tprintf("Logical bytesize %u\n",ftp->logbsize);
@@ -729,13 +732,13 @@ char *argv[];
 void *p;
 {
 	if(argc < 2){
-		tprintf("Ftp initial TYPE is ");
+		tputs("Ftp initial TYPE is ");
 		switch(Ftp_type){
 		case IMAGE_TYPE:
-			tprintf("Image\n");
+			tputs("Image\n");
 			break;
 		case ASCII_TYPE:
-			tprintf("Ascii\n");
+			tputs("Ascii\n");
 			break;
 		case LOGICAL_TYPE:
 			tprintf("Logical bytesize %u\n",Ftp_logbsize);
@@ -779,7 +782,7 @@ void *p;
 
     ftp = (struct ftpcli *)p;
 	if(ftp == NULLFTP){
-		tprintf(Notsess);
+		tputs(Notsess);
 		return 1;
 	}
 	remotename = argv[1];
@@ -800,7 +803,7 @@ void *p;
 
 	ftp = (struct ftpcli *)p;
 	if(ftp == NULLFTP){
-		tprintf(Notsess);
+		tputs(Notsess);
 		return 1;
 	}
 	remotename = argv[1];
@@ -831,7 +834,7 @@ void *p;
 	long r;
 
 	if((ftp = (struct ftpcli *)p) == NULLFTP){
-		tprintf(Notsess);
+		tputs(Notsess);
 		return 1;
 	}
 	tmpnam(tmpname);
@@ -919,7 +922,7 @@ void *p;
 
 	ftp = (struct ftpcli *)p;
 	if(ftp == NULLFTP){
-		tprintf(Notsess);
+		tputs(Notsess);
 		return 1;
 	}
 	remotename = argv[1];
@@ -943,7 +946,7 @@ void *p;
 
 	ftp = (struct ftpcli *)p;
 	if(ftp == NULLFTP){
-		tprintf(Notsess);
+		tputs(Notsess);
 		return 1;
 	}
 	remotename = argv[1];
@@ -967,7 +970,7 @@ void *p;
 
 	ftp = (struct ftpcli *)p;
 	if(ftp == NULLFTP){
-		tprintf(Notsess);
+		tputs(Notsess);
 		return 1;
 	}
 	remotename = argv[1];
@@ -993,7 +996,7 @@ void *p;
 
 	ftp = (struct ftpcli *)p;
 	if(ftp == NULLFTP){
-		tprintf(Notsess);
+		tputs(Notsess);
 		return 1;
 	}
 	control = ftp->control;
@@ -1037,7 +1040,7 @@ void *p;
 
 	ftp = (struct ftpcli *)p;
 	if(ftp == NULLFTP){
-		tprintf(Notsess);
+		tputs(Notsess);
 		return 1;
 	}
 	remotename = argv[1];
@@ -1047,9 +1050,9 @@ void *p;
 		localname = remotename;
 
 	if(compsub(ftp,localname,remotename) == 0)
-		tprintf("Same\n");
+		tputs("Same\n");
 	else
-		tprintf("Different\n");
+		tputs("Different\n");
 	return 0;
 }
 /* Compare a collection of files */
@@ -1067,7 +1070,7 @@ void *p;
 	char tmpname[80];
 
 	if((ftp = (struct ftpcli *)p) == NULLFTP){
-		tprintf(Notsess);
+		tputs(Notsess);
 		return 1;
 	}
 	tmpnam(tmpname);
@@ -1175,13 +1178,13 @@ char *remotename;
 		goto failure;
 	}	
 	if((cp = strchr(ftp->line,' ')) == NULLCHAR){
-		tprintf("Error in response\n");
+		tputs("Error in response\n");
 		goto failure;
 	}
 	/* Convert ascii/hex back to binary */
 	readhex(remhash,cp,sizeof(remhash));
 	if(ftp->verbose > 1){
-		tprintf("Loc ");
+		tputs("Loc ");
 		for(i=0;i<sizeof(lochash);i++)
 			tprintf("%02x",lochash[i] & 0xff);
 		tprintf(" %s\n",make_fname(ftp->curdirs->dir,localname));
@@ -1396,7 +1399,7 @@ void *p;
 	char *remotename,*localname;
 
 	if((ftp = (struct ftpcli *)p) == NULLFTP){
-		tprintf(Notsess);
+		tputs(Notsess);
 		return 1;
 	}
 	localname = argv[1];
@@ -1426,12 +1429,12 @@ void *p;
 	char *buf, *file;
 
 	if((ftp = (struct ftpcli *)p) == NULLFTP){
-		tprintf(Notsess);
+		tputs(Notsess);
 		return 1;
 	}
 	tmpnam(tmpname);
 	if((files = fopen(tmpname,"w+")) == NULLFILE){
-		tprintf("Can't list local files\n");
+		tputs("Can't list local files\n");
 		unlink(tmpname);
 		return 1;
 	}
@@ -1478,7 +1481,7 @@ void *p;
 	char *remotename,*localname;
 
 	if((ftp = (struct ftpcli *)p) == NULLFTP){
-		tprintf(Notsess);
+		tputs(Notsess);
 		return 1;
 	}
 	localname = argv[1];
@@ -1692,13 +1695,13 @@ void *p;
 		sp = sessptr(argv[1]);
 
 	if(sp == NULLSESSION || sp->type != FTP){
-		tprintf("Not an active FTP session\n");
+		tputs("Not an active FTP session\n");
 		return 1;
 	}
 	ftp = sp->cb.ftp;
 	switch(ftp->state){
 	case COMMAND_STATE:
-		tprintf("No active transfer\n");
+		tputs("No active transfer\n");
 		return 1;
 	case SENDING_STATE:
 		/* Send a premature EOF.
@@ -1771,7 +1774,7 @@ int n;
 {
 	/* If there's something already there, don't issue prompt */
 	if(socklen(sp->input,0) == 0)
-		tprintf(prompt);
+		tputs(prompt);
 
 	usflush(sp->output);
 	return recvline(sp->input,buf,(unsigned)n);
@@ -1831,7 +1834,7 @@ void *p;
 
 	ftp = (struct ftpcli *)p;
 	if(ftp == NULLFTP){
-		tprintf(Notsess);
+		tputs(Notsess);
 		return 1;
 	}
 
@@ -1861,11 +1864,11 @@ void *p;
 
 	ftp = (struct ftpcli *)p;
 	if(ftp == NULLFTP){
-		tprintf(Notsess);
+		tputs(Notsess);
 		return 1;
 	}
 	
-	tprintf("\n");
+	tputc('\n');
 	if (argc == 1)
 		margv[1]=strdup(ftp->curdirs->dir);
 	else
@@ -1873,7 +1876,7 @@ void *p;
 	dodir(2,margv,p);
 	free(margv[1]);
 	free(margv);
-	tprintf("\n");
+	tputc('\n');
 	return 0;
 }
 
@@ -1888,7 +1891,7 @@ void *p;
 
 	ftp = (struct ftpcli *)p;
 	if(ftp == NULLFTP){
-		tprintf(Notsess);
+		tputs(Notsess);
 		return 1;
 	}
 /*	undosify(argv[1]);	done in make_fname	*/
@@ -1916,7 +1919,7 @@ void *p;
 
 	ftp = (struct ftpcli *)p;
 	if(ftp == NULLFTP){
-		tprintf(Notsess);
+		tputs(Notsess);
 		return 1;
 	}
 	buf=strdup(make_fname(ftp->curdirs->dir,argv[1]));

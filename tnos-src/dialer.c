@@ -72,21 +72,21 @@ static int dodial_wait		__ARGS((int argc,char *argv[],void *p));
 
 
 static struct cmds DFAR dial_cmds[] = {
-	"",		dodial_nothing, 0, 0, "",
-	"begin",	dodial_begin,	0, 1, "begin",
-	"control",	dodial_control,	0, 2, "control up | down",
-	"end",		dodial_end,	0, 1, "end",
-	"exit",		dodial_exit,	0, 1, "exit",
-	"failmode",	dodial_failmode,0, 2, "failmode on | off",
-	"iffail",	dodial_iffail,	0, 2, "iffail \"command\"",
-	"ifok",		dodial_ifok,	0, 2, "ifok \"command\"",
-	"send",		dodial_send,	0, 2,
-	"send \"string\" [<milliseconds>]",
-	"speed",	dodial_speed,	0, 2, "speed <bps>",
-	"status",	dodial_status, 0, 2, "status up | down",
-	"wait",		dodial_wait,	0, 2,
-	"wait <milliseconds> [ \"string\" [speed] ]",
-	NULLCHAR,	NULLFP((int,char**,void*)), 0, 0, "Unknown command",
+	{ "",		dodial_nothing, 0, 0, "" },
+	{ "begin",	dodial_begin,	0, 1, "begin" },
+	{ "control",	dodial_control,	0, 2, "control up | down" },
+	{ "end",	dodial_end,	0, 1, "end" },
+	{ "exit",	dodial_exit,	0, 1, "exit" },
+	{ "failmode",	dodial_failmode,0, 2, "failmode on | off" },
+	{ "iffail",	dodial_iffail,	0, 2, "iffail \"command\"" },
+	{ "ifok",	dodial_ifok,	0, 2, "ifok \"command\"" },
+	{ "send",	dodial_send,	0, 2, 
+	   "send \"string\" [<milliseconds>]" },
+	{ "speed",	dodial_speed,	0, 2, "speed <bps>" },
+	{ "status",	dodial_status, 0, 2, "status up | down" },
+	{ "wait",		dodial_wait,	0, 2,
+	  "wait <milliseconds> [ \"string\" [speed] ]" },
+	{ NULLCHAR,	NULLFP((int,char**,void*)), 0, 0, "Unknown command" },
 };
 
 
@@ -167,7 +167,7 @@ void *p;
 	/* get the number of pings before redialing (arg 4) */
 	if ( argc < 5 ) {
 	} else if ( (pings = atoi(argv[4])) <= 0 ){
-		tprintf("pings must be > 0\n");
+		tputs("pings must be > 0\n");
 		return 1;
 	}
 
@@ -463,7 +463,7 @@ void *p;
 			tflush();
 		}
 		alarm( 0L );
-		tprintf(">\n");
+		tputs(">\n");
 		return 0;
 	} else {
 		register char *cp = argv[2];
@@ -492,12 +492,12 @@ void *p;
 						speed += c - '0';
 					} else {
 						alarm( 0L );
-						tprintf("> ok\n");
+						tputs("> ok\n");
 						return asy_speed( ifp->dev, speed );
 					}
 				}
 			} else {
-				tprintf("> bad command\n");
+				tputs("> bad command\n");
 				return -1;
 			}
 		}
@@ -567,11 +567,11 @@ dodial_begin(argc, argv, p)
     if (Depth == MAXDEPTH)
     {
 	Depth = -1;
-	tprintf("Blocks nested too deep\n");
+	tputs("Blocks nested too deep\n");
 	return -1;
     }
     if (!Skip[(int)Depth])
-	tprintf("begin\n");
+	tputs("begin\n");
     Skip[Depth + 1] = Skip[(int)Depth];
     Depth++;
     return 0;
@@ -584,10 +584,10 @@ dodial_end(argc, argv, p)
     void *p;
 {
     if (!Skip[(int)Depth])
-	tprintf("end\n");
+	tputs("end\n");
     if (Depth-- == 0)
     {
-	tprintf("`end' without `begin'\n");
+	tputs("`end' without `begin'\n");
 	return -1;
     }
     return 0;
@@ -604,7 +604,7 @@ dodial_exit(argc, argv, p)
     if (argc > 1)
 	tprintf("exit %d\n", atoi(argv[1]));
     else
-	tprintf("exit\n");
+	tputs("exit\n");
     Depth = -1;
     return (argc > 1? atoi(argv[1]): Failed);
 }

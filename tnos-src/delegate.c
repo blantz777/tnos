@@ -27,6 +27,7 @@ long startat;
 time_t t;
 FILE *reply, *msg = NULLFILE;
 char buf[1024];
+int notified = 0;
 
 	strcpy (subject, "Re: ");
 	parseheader (fp, realfrom, &subject[4], NULLCHAR, NULLCHAR, buf, &startat);
@@ -38,6 +39,20 @@ char buf[1024];
 	
 	log(-1, "Delegating message to '%s' from '%s'", to, from);
 	sprintf (buf, "%s/%s.del", Mailspool, to);
+	reply = fopen (buf, READ_TEXT);
+	if (reply)	{
+		while (!feof(reply))	{
+			fgets (buf, 1020, reply);
+			if (feof(reply))
+				continue;
+			if (strstr (buf,realfrom))	{
+				notified = 1;
+				break;
+			}
+		}
+		fclose (reply);
+	}
+
 	reply = fopen (buf, APPEND_TEXT);
 	if (reply)	{
 		fprintf (reply, "From: '%s' on %s", realfrom, ptime(&t));
@@ -46,41 +61,45 @@ char buf[1024];
 
 	pwait (NULL);
 	if (del.notify)	{
-		reply = tmpfile();
-		fprintf (reply, "Your mail to user %s@%s is being managed in their absence.\n",
-			to, Hostname);
-		if (del.hold)
-			fprintf (reply, "Mail is being held at %s till %s's return.\n", Hostname, to);
-		if (del.forward)
-			fprintf (reply, "A copy of your message has been forwarded to '%s'\nat the request of %s during this absence.\n",
-				del.forward, to);
-		if (del.index != -1)	{
-			fprintf (reply, "\n***** A message from '%s' *****\n", to);
-			msg = fopen (DelegateFile, READ_TEXT);
-			if (msg)	{
-				fseek (msg, del.index, SEEK_SET);
-				while (!feof(msg))	{
-					fgets (buf, 1020, msg);
-					if (feof(msg))
-						continue;
-					if (*buf == '[')
-						break;
-					fputs (buf, reply);
+		if (!notified)	{
+			reply = tmpfile();
+			fprintf (reply, "Your mail to user %s@%s is being managed in their absence.\n",
+				to, Hostname);
+			if (del.hold)
+				fprintf (reply, "Mail is being held at %s till %s's return.\n", Hostname, to);
+			if (del.forward)
+				fprintf (reply, "A copy of your message has been forwarded to '%s'\nat the request of %s during this absence.\n",
+					del.forward, to);
+			if (del.index != -1)	{
+				fprintf (reply, "\n***** A message from '%s' *****\n", to);
+				msg = fopen (DelegateFile, READ_TEXT);
+				if (msg)	{
+					fseek (msg, del.index, SEEK_SET);
+					while (!feof(msg))	{
+						fgets (buf, 1020, msg);
+						if (feof(msg))
+							continue;
+						if (*buf == '[')
+							break;
+						fputs (buf, reply);
+					}
+					fclose (msg);
 				}
-				fclose (msg);
-			}
-			sprintf(buf,"%s/%s.sig",Signature,to);
-			if((msg = fopen(buf,READ_TEXT)) != NULLFILE)		{
-				while(fgets(buf,1020,msg) != NULLCHAR)	{
-					pwait (NULL);		/* just to be nice to others */
-					fputs(buf,reply);
+				sprintf(buf,"%s/%s.sig",Signature,to);
+				if((msg = fopen(buf,READ_TEXT)) != NULLFILE)		{
+					while(fgets(buf,1020,msg) != NULLCHAR)	{
+						pwait (NULL);		/* just to be nice to others */
+						fputs(buf,reply);
+					}
+					fclose (msg);
 				}
-				fclose (msg);
 			}
-		}
-		rewind(reply);
-		rdaemon (reply, NULLCHAR, to, realfrom, subject, 'P', 0);
-		fclose(reply);
+			rewind(reply);
+			rdaemon (reply, NULLCHAR, to, realfrom, subject, 'P', 0);
+			fclose(reply);
+			log(-1, "Sending delegation notify message to '%s'", realfrom);
+		} else
+			log(-1, "Skipping delegation notify message to '%s'", realfrom);
 	}
 	if (del.forward)	{
 		fseek (fp, startat, SEEK_SET);
@@ -99,7 +118,7 @@ struct delegate del;
 FILE *fpout, *fpin;
 time_t t = (time_t)0;
 
-	tprintf ("Setting up user forwarding delegation options\n\n");
+	tputs ("Setting up user forwarding delegation options\n\n");
 	tflush();
 	sprintf (buf, "%s/delegate.hlp", Helpdir);
 	DisplayFile (buf, m->user);
@@ -312,7 +331,7 @@ int foundit = 0;
 				continue;
 
 			if (*buf == '[')	{
-				if (!strncmp(to, &buf[1], strlen(to)) && buf[strlen(to) + 1] == ']')	{
+				if (to && !strncmp(to, &buf[1], strlen(to)) && buf[strlen(to) + 1] == ']')	{
 					intheentry = 1;
 					foundit = 1;
 				} else	{

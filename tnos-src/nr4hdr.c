@@ -3,6 +3,7 @@
  * non-commercial distribution only.
  */
 #include "global.h"
+#ifdef NETROM
 #include "mbuf.h"
 #include "nr4.h"
 
@@ -148,3 +149,4 @@ register struct nr4hdr *hdr;
 	}
 	return rbuf;
 }
+#endif /* NETROM */

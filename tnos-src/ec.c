@@ -68,7 +68,7 @@ unsigned bufsize;	/* Maximum size of receive queue in PACKETS */
 	getecaddr(base,iface->hwaddr);
 	setecaddr(base,iface->hwaddr);
 	if(memcmp(iface->hwaddr,Ether_bdcst,EADDR_LEN) == 0){
-		tprintf("EC address PROM contains broadcast address!!\n");
+		tputs("EC address PROM contains broadcast address!!\n");
 		return -1;
 	}
 	/* Enable DMA/interrupt request, gain control of buffer */
@@ -292,7 +292,7 @@ void *p;
 	int dev;
 
 	if(Nec >= EC_MAX){
-		tprintf("Too many Ethernet controllers\n");
+		tputs("Too many Ethernet controllers\n");
 		return -1;
 	}
 	if(if_lookup(argv[4]) != NULLIF){
@@ -305,7 +305,7 @@ void *p;
 	if(argc > 7)
 		if_ec->addr = resolve(argv[7]);
 	if(if_ec->addr == 0){
-		tprintf(Noipaddr);
+		tputs(Noipaddr);
 		free((char *)if_ec);
 		return -1;
 	}

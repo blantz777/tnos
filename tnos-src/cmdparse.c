@@ -31,22 +31,22 @@ struct boolcmd {
 };
 
 static struct boolcmd Boolcmds[] = {
-	"y",		1,	/* Synonyms for "true" */
-	"yes",		1,
-	"true",		1,
-	"on",		1,
-	"1",		1,
-	"set",		1,
-	"enable",	1,
+	{ "y",		1 },	/* Synonyms for "true" */
+	{ "yes",	1 },
+	{ "true",	1 },
+	{ "on",		1 },
+	{ "1",		1 },
+	{ "set",	1 },
+	{ "enable",	1 },
 
-	"n",		0,	/* Synonyms for "false" */
-	"no",		0,
-	"false",	0,
-	"off",		0,
-	"0",		0,
-	"clear",	0,
-	"disable",	0,
-	NULLCHAR
+	{ "n",		0 },	/* Synonyms for "false" */
+	{ "no",		0 },
+	{ "false",	0 },
+	{ "off",	0 },
+	{ "0",		0 },
+	{ "clear",	0 },
+	{ "disable",	0 },
+	{ NULLCHAR,	0 }
 };
 
 static char *stringparse __ARGS((char *line));
@@ -267,7 +267,7 @@ void *p;
 	/* Strip off first token and pass rest of line to subcommand */
 	if (argc < 2) {
 		if (argc < 1)
-			tprintf("SUBCMD - Don't know what to do?\n");
+			tputs("SUBCMD - Don't know what to do?\n");
 		else
 			tprintf("\"%s\" - takes at least one argument\n",argv[0]);
 		return -1;
@@ -281,13 +281,6 @@ void *p;
 		}
 	}
 	if(!found){
-#ifdef nope
-		tprintf("valid subcommands:");
-		for(cmdp = tab;cmdp->name != NULLCHAR;cmdp++)
-			if(tprintf(" %s",cmdp->name) == EOF)
-				return -1;
-		tprintf("\n");
-#endif
 		dohelper ("valid subcommands:\n", tab, NULLCHAR, NULLCHAR, NULLCHAR);
 		return -1;
 	}
@@ -329,11 +322,11 @@ char *argv[];
 			return 0;
 		}
 	}
-	tprintf("Valid options:");
+	tputs("Valid options:");
 	for(bc = Boolcmds;bc->str != NULLCHAR;bc++)
 		if(tprintf(" %s",bc->str) == EOF)
 			return 1;
-	tprintf("\n");
+	tputc('\n');
 	return 1;
 }
 

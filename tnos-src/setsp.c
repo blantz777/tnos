@@ -57,10 +57,17 @@ $SHORT_STATIC_DATA$
 
 #ifdef linux
         .file   "setsp.s"
+#ifdef MAKEELF
+        .globl  setstack
+setstack:
+        movl    %esp, %ebp
+        movl    newstackptr, %esp
+#else
         .globl  _setstack
 _setstack:
         movl    %esp, %ebp
         movl    _newstackptr, %esp
+#endif
         jmp     *(%ebp)
         .align  4
 #endif

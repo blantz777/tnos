@@ -45,14 +45,18 @@ static void mailtick __ARGS((void *tp));
 
 static char mreaderr[] = "popmail: Missing";
 
-static struct cmds Mailcmds[] = {
-	"addserver",    doadds,         0, 2, "popmail addserver <mailserver> [<seconds>] [hh:mm-hh:mm] <protocol> <mailbox> <username> <password>",
-	"dropserver",   dodrops,        0, 2, "popmail dropserver <mailserver>",
-	"kick",         dokicks,        0, 2, "popmail kick <mailserver>",
-	"list",         dolists,        0, 0, NULLCHAR,
-	"quiet",        domsquiet,      0, 0, NULLCHAR,
-	"trace",        domstrace,      0, 0, NULLCHAR,
-	NULLCHAR,
+static struct cmds DFAR Mailcmds[] = {
+	{ "addserver",	doadds,         0, 2,
+	  "popmail addserver <mailserver> [<seconds>] [hh:mm-hh:mm] "
+	  "<protocol> <mailbox> <username> <password>" },
+	{ "dropserver",	dodrops,        0, 2,
+	  "popmail dropserver <mailserver>" },
+	{ "kick",	dokicks,        0, 2,
+	   "popmail kick <mailserver>" },
+	{ "list",	dolists,        0, 0, NULLCHAR },
+	{ "quiet",	domsquiet,      0, 0, NULLCHAR },
+	{ "trace",	domstrace,      0, 0, NULLCHAR },
+	{ NULLCHAR,	NULL,		0, 0, NULLCHAR }
 };
 
 
@@ -208,7 +212,7 @@ void *p;
 			return 0;
 		}
 	}
-	tprintf("No such server enabled.\n");
+	tputs("No such server enabled.\n");
 	return -1;
 }
 
@@ -257,7 +261,7 @@ void *p;
 		if(strnicmp(np->hostname,fullname,strlen(fullname)) == 0) {
 #ifndef UNIX
 			if(availmem() - np->reader->stksize < Memthresh){
-				tprintf("insufficient memory\n");
+				tputs("insufficient memory\n");
 				return 1;
 			}
 #endif
@@ -276,7 +280,7 @@ void *p;
 			return 0;
 		}
 	}
-	tprintf("No such server enabled.\n");
+	tputs("No such server enabled.\n");
 	return -1;
 }
 

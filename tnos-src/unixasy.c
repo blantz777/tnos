@@ -22,8 +22,10 @@
 #include "config.h"
 
 #ifdef UNIX_SOCKETS
-/* the next line is to prevent calling in "socket.h" */
+/* to prevent calling in "socket.h", "tcp.h", and "sockaddr.h" */
 #define	_SOCKET_H
+#define _TCP_H
+#define _SOCKADDR_H
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
@@ -45,6 +47,7 @@
 #undef CRTSCTS
 #define CRTSCTS      020000000000U          /* flow control */
 extern int chmod __ARGS((const char *, unsigned));
+extern unsigned int sleep(unsigned int seconds);
 
 static int find_speed __ARGS((long speed));
 static void pasy __ARGS((struct asy *asyp));
@@ -65,11 +68,11 @@ static int doasy2stat __ARGS((int argc, char **argv, void *p));
 
 static struct cmds AsyPcmds[] =
 {
-    "rxqueue",	dorxqueue,	0, 0, NULLCHAR,
-    "txqueue",	dotxqueue,	0, 0, NULLCHAR,
-    "bufsize",	dobufsize,	0, 0, NULLCHAR,
-    "status",	doasy2stat,	0, 0, NULLCHAR,
-    0,
+    { "rxqueue",	dorxqueue,	0, 0, NULLCHAR },
+    { "txqueue",	dotxqueue,	0, 0, NULLCHAR },
+    { "bufsize",	dobufsize,	0, 0, NULLCHAR },
+    { "status",		doasy2stat,	0, 0, NULLCHAR },
+    { NULLCHAR,		NULL,		0, 0, NULLCHAR }
 };
 
 /*---------------------------------------------------------------------------*/
@@ -79,72 +82,72 @@ static struct {
 	speed_t flags;
 } speed_table[] = {
 #ifdef B50
-	50, B50,
+	{ 50, B50 },
 #endif
 #ifdef B75
-	75, B75,
+	{ 75, B75 },
 #endif
 #ifdef B110
-	110, B110,
+	{ 110, B110 },
 #endif
 #ifdef B134
-	134, B134,
+	{ 134, B134 },
 #endif
 #ifdef B150
-	150, B150,
+	{ 150, B150 },
 #endif
 #ifdef B200
-	200, B200,
+	{ 200, B200 },
 #endif
 #ifdef B300
-	300, B300,
+	{ 300, B300 },
 #endif
 #ifdef B600
-	600, B600,
+	{ 600, B600 },
 #endif
 #ifdef B900
-	900, B900,
+	{ 900, B900 },
 #endif
 #ifdef B1200
-	1200, B1200,
+	{ 1200, B1200 },
 #endif
 #ifdef B1800
-	1800, B1800,
+	{ 1800, B1800 },
 #endif
 #ifdef B2400
-	2400, B2400,
+	{ 2400, B2400 },
 #endif
 #ifdef B3600
-	3600, B3600,
+	{ 3600, B3600 },
 #endif
 #ifdef B4800
-	4800, B4800,
+	{ 4800, B4800 },
 #endif
 #ifdef B7200
-	7200, B7200,
+	{ 7200, B7200 },
 #endif
 #ifdef B9600
-	9600, B9600,
+	{ 9600, B9600 },
 #endif
 #ifdef B19200
-	19200, B19200,
+	{ 19200, B19200 },
 #endif
 #ifdef B38400
-	38400, B38400,
+	{ 38400, B38400 },
 #endif
 #ifdef B57600
-	57600, B57600,
+	{ 57600, B57600 },
 #endif
 #ifdef B115200
-	115200, B115200,
+	{ 115200, B115200 },
 #endif
 #ifdef B230400
-	230400, B230400,
+	{ 230400, B230400 },
 #endif
 #ifdef B460800
-	460800, B460800,
+	{ 460800, B460800 },
 #endif
-	-1, 0
+	{ -1, 0 }
 };
 
 /*---------------------------------------------------------------------------*/
@@ -179,7 +182,7 @@ asy_init(dev,ifp,arg1,arg2,bufsize,trigchar,monitor,speed,force,triglevel)
     register struct asy *ap;
     char filename[80];
     char *ifn;
-    int sp, fd;
+    int sp, fd, k;
     struct termios termios;
 
     ap = &Asy[dev];
@@ -233,14 +236,16 @@ asy_init(dev,ifp,arg1,arg2,bufsize,trigchar,monitor,speed,force,triglevel)
     strcpy(ap->uulock, "/usr/spool/uucp/LCK..");
 #endif
     strcat(ap->uulock, arg1);
-    for (;;)
+    for (k = 0; k < 30; k++)
     {
 	if ((fd = open(ap->uulock, O_WRONLY|O_CREAT|O_EXCL, 0644)) != -1 ||
 	    errno != EEXIST)
 	    break;
 	/* read pid, unlink and retry if proc no longer exists */
-	if ((fd = open(ap->uulock, O_RDONLY)) == -1)
+	if ((fd = open(ap->uulock, O_RDONLY)) == -1)	{
+	    sleep (1);
 	    continue;	/* timing is everything */
+	}
 	filename[read(fd, filename, 10)] = '\0';
 	close(fd);
 	sscanf(filename, "%d", &fd);
@@ -444,7 +449,7 @@ asy_speed(dev, bps)
 	return -1;
     if (cfsetospeed(&termios, speed_table[sp].flags))
 	return -1;
-#if 1         /* This is obsolete stuff! */
+#if !defined(linux) && !defined(BSD)         /* This is obsolete stuff! */
     termios.c_cflag &= ~CBAUD;
     termios.c_cflag |= speed_table[sp].flags;
 #endif
@@ -685,7 +690,7 @@ struct asy *asyp;
     if (asyp->pktsize)
 	tprintf("packet size %d", asyp->pktsize);
     else
-	tprintf("non-blocking");
+	tputs("non-blocking");
     tprintf(", RTS/CTS %sabled", (asyp->flags & ASY_RTSCTS? "en": "dis"));
     tprintf(", carrier %sabled\n", (asyp->flags & ASY_CARR? "en": "dis"));
     tprintf("  RX: ints %lu chars %lu puts %lu buf %d rxqueue %d qlen %d ovq "

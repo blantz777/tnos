@@ -69,6 +69,7 @@
 #include "xspawn.h"
 #endif
 
+
 extern const char hitEnter[];
 extern struct cmds DFAR Cmds[],DFAR Startcmds[],DFAR Stopcmds[],Attab[];
 extern int SYSback, SYSfore;
@@ -120,6 +121,11 @@ int16 Lzwbits = LZWBITS;
 #ifdef TRACE
 int Tracesession = 1;
 struct session *Trace = NULLSESSION;
+#endif
+
+#ifdef AXIP
+extern int32 *axipaddr;
+extern int AXIPlinks;
 #endif
 
 static char PromptType;
@@ -229,7 +235,7 @@ char **argv;
     if (oops++)
     {
 	iostop();
-	fprintf(stderr, "NOS PANICe: NOS main re-entered.\n");
+	fprintf(stderr, "NOS PANIC: NOS main re-entered.\n");
 	fflush(stderr);
 	fflush(stdout);
 	kill(getpid(), 11);
@@ -281,12 +287,17 @@ char **argv;
 #endif
     did_init = 0;
 #ifdef UNIX
-    while((c = getopt(argc,argv,"s:d:f:o:nbvVDS:T:")) != EOF){
+    while((c = getopt(argc,argv,"a:s:d:f:o:nbvVDS:T:")) != EOF){
 #else
-    while((c = getopt(argc,argv,"k:g:s:f:x:d:o:nbvVecu")) != EOF){
+    while((c = getopt(argc,argv,"a:k:g:s:f:x:d:o:nbvVecu")) != EOF){
 #endif
 		switch(c){
 
+#ifdef AXIP
+		case 'a':	/* number of axip interfaces */
+			AXIPlinks = atoi(optarg);
+			break;
+#endif
 #ifdef TRACE
 		case 'n':	/* No session for tracing */
 			Tracesession = 0;
@@ -369,6 +380,10 @@ char **argv;
 #endif
 		}
 	}
+#ifdef AXIP
+	axipaddr = malloc (AXIPlinks * sizeof(int32));
+#endif
+
 #if defined(MSDOS)
 	VMSinit ();
 #endif
@@ -425,6 +440,7 @@ char **argv;
 	Sessions = (struct session *)callocw(Nsessions,sizeof(struct session));
 	for (i = 0; i < Nsessions; i++)
 		Sessions[i].index = i;
+
 #ifdef TRACE
     if(Tracesession)
 #ifdef UNIX
@@ -459,7 +475,7 @@ char **argv;
     	tputs (firstMsg);
     	free (firstMsg);
     }
-    tprintf(Tnosversion);
+    tputs(Tnosversion);
     tputs(Version2);
     tputs("Copyright 1991 by Phil Karn (KA9Q) and contributors.\n");
 #ifdef MSDOS
@@ -1097,7 +1113,7 @@ char *cp;
 
                 if((ifp = if_lookup(argv[1])) != NULLIF){
 			if((name = resolve_a(ifp->addr, FALSE)) == NULLCHAR){
-				tprintf("Interface address not resolved\n");
+				tputs("Interface address not resolved\n");
 				return 1;
 			} else {
 				if(Hostname != NULLCHAR)
@@ -1146,7 +1162,7 @@ char fname[128];
 		if(Logfp)
 			tprintf("Logging to %s\n",logname);
 		else
-			tprintf("Logging off\n");
+			tputs("Logging off\n");
 		return 0;
 	}
 	if(Logfp){
@@ -1196,7 +1212,7 @@ void *p;
 		return 1;
 	}
 	if(ifp->ioctl == NULL){
-		tprintf("Not supported\n");
+		tputs("Not supported\n");
 		return 1;
 	}
 	if(argc < 3){
@@ -1321,13 +1337,13 @@ void *p;
 		}
 	}
 	if(optind > argc - 2){
-		tprintf("Insufficient args\n");
+		tputs("Insufficient args\n");
 		return -1;
 	}
 	host = argv[optind];
 	cmd = argv[optind + 1];
 	if((s = socket(AF_INET,SOCK_DGRAM,0)) == -1){
-		tprintf("socket failed\n");
+		tputs("socket failed\n");
 		return 1;
 	}
 	len = 1;
@@ -1397,11 +1413,12 @@ void *p;
 
     int usesession = 0;
 
-    /* Use a session if this comes from console - WG7J*/
 #ifdef __GNUC__
 	row = 0;		/* defeat uninitialized warnings */
 	sp = 0;
 #endif
+
+    /* Use a session if this comes from console - WG7J*/
     if(Curproc->input == Command->input) {
         usesession = 1;
         if((sp = newsession(argv[1],MORE,0)) == NULLSESSION){
@@ -1544,7 +1561,7 @@ void *p;
 	for (; i < rdsize; i++)
 		tputc(buffer[i]);
 
-	tprintf("\n");
+	tputc('\n');
 	close(handle);
 	free(buffer);
 	return 0;
@@ -1771,7 +1788,7 @@ void *p;
 	unsigned int len = 8 * 16;	/* default is 8 lines of hex dump */
 
 	if(argc < 2 || argc > 3) {
-		tprintf("Usage:- dump <hex-address | .> [decimal-range] \n");
+		tputs("Usage:- dump <hex-address | .> [decimal-range] \n");
 		return 0;
 	}
 	if(argv[1][0] == '.')
@@ -1785,7 +1802,7 @@ void *p;
 	}
 
 	if(len < 1 || len > 256) {
-		tprintf("Invalid dump range. Valid is 1 to 256\n");
+		tputs("Invalid dump range. Valid is 1 to 256\n");
 		return 0;
 	}
 #if !defined(TNOS_68K) && !defined(UNIX)
@@ -1793,8 +1810,8 @@ void *p;
 #else
 	tprintf("            Main Memory Dump Of Location %08lx\n", (long)addr);
 #endif
-	tprintf("Addr (offset)           Hexadecimal                         Ascii\n");
-	tprintf("----                    -----------                         -----\n");
+	tputs("Addr (offset)           Hexadecimal                         Ascii\n");
+	tputs("----                    -----------                         -----\n");
 
 	for(i = 0; i < len; i += 16)
 		fmtline((int16)i, (char *)(addr + i), 16);
@@ -1926,10 +1943,11 @@ void *p;
 
     tprintf(Nosversion,Version);
     tputs(Version2);
+    tprintf("Tty: %d rows, %d columns\n",
 #ifdef UNIX
-    tprintf("Tty: %d rows, %d columns\n",Numrows,Numcols);
+	Numrows,Numcols);
 #else
-    tprintf("Tty: %d rows, %d columns\n",(int)SCREENlength,(int)SCREENwidth);
+	(int)SCREENlength,(int)SCREENwidth);
 #endif
 
 #ifdef	MSDOS
@@ -1945,14 +1963,18 @@ void *p;
 	elapsedtime = elapsedtime / 24;
 	days = elapsedtime;
 	tprintf("Elapsed time => %u days:%02u hours:%02u minutes:%02u seconds.\n\n",days,hrs,mins,secs);
-	tprintf("Sessions = %-d, Sockets = %-d\n\n", Nsessions, Nusock);
+	tprintf("Sessions = %-d, Sockets = %-d", Nsessions, Nusock);
+#ifdef AXIP
+	tprintf(", AXIP interfaces = %-d", AXIPlinks);
+#endif
+	tputs ("\n\n");
 #ifdef ALLCMD
     tprintf("The station is currently %sttended.\n", Attended ? "A" : "Una");
-	tprintf("The 'Message Of The Day' is ");
+	tputs("The 'Message Of The Day' is ");
 	if(Motd != NULLCHAR)
 		tprintf("\n%s",Motd);
 	else
-		tprintf("not set!\n");
+		tputs("not set!\n");
 #endif
 #ifdef  __TURBOC__
 	dofstat();		/* print status of open files */
@@ -1968,7 +1990,7 @@ char *argv[];
 void *p;
 {
 	if(argc > 2) {
-		tprintf("Usage: motd \"<your message>\"\n");
+		tputs("Usage: motd \"<your message>\"\n");
 		return 1;
 	}
 
@@ -2050,7 +2072,7 @@ dofstat()
 		break;
 	default:
 /*
-        tprintf("Sorry, cannot handle this version of MS-DOS");
+        tputs("Sorry, cannot handle this version of MS-DOS");
 */
         return 1;
 	}
@@ -2091,35 +2113,35 @@ dofstat()
 			}
 			if ((strlen(file) > 0) && (numhandles > 0) && !(devinfo & 0x80)) {
 				if(!heading) {
-					tprintf("\n");
-					tprintf("                 Table of Open Files.\n");
-					tprintf("                 --------------------\n");
-					tprintf("Name           length   offset hnd acc PSP device type/owner\n");
-					tprintf("----           ------   ------ --- --- --- -----------------\n");
+					tputc('\n');
+					tputs("                 Table of Open Files.\n");
+					tputs("                 --------------------\n");
+					tputs("Name           length   offset hnd acc PSP device type/owner\n");
+					tputs("----           ------   ------ --- --- --- -----------------\n");
 					heading++;		/* header now printed */
 				}
 				tprintf("%8.8s.%3.3s %8ld %8ld  %2d ",
 				       file, &file[8], length, offset, numhandles);
 				switch (access) {
 				case 0:
-					tprintf("r  ");
+					tputs("r  ");
 					break;
 				case 1:
-					tprintf("w  ");
+					tputs("w  ");
 					break;
 				case 2:
-					tprintf("rw ");
+					tputs("rw ");
 					break;
 				default:
-					tprintf("   ");
+					tputs("   ");
 				}
 				if (_osmajor >= 3)
 					tprintf("%04X ", progpsp);
 				else
-					tprintf("---- ");
+					tputs("---- ");
 				tprintf("drive %c: ", 'A' + (devinfo & 0x1F));
 				if (devinfo & 0x8000)
-					tprintf("(network) ");
+					tputs("(network) ");
 				if (_osmajor >= 3) {
 					/*
 					 * only DOS 3+ can find out
@@ -2128,7 +2150,7 @@ dofstat()
 					fnsplit(progname(progpsp), NULL, NULL, ownername, ownerext);
 					tprintf("   [%s%s]\n", strlwr(ownername), strlwr(ownerext));
 				} else {
-					tprintf("\n");
+					tputc('\n');
 				}
 			}
 			if (strlen(file) == 0)
@@ -2488,8 +2510,13 @@ char *argv[];
 void *p;
 {
 int k;
+int docr = 1;
 
 	for (k = 1; k < argc; k++)	{
+		if (k == 1 && !strcmp(argv[k], "-n"))	{
+			docr = 0;
+			continue;
+		}
 		if (!strncmp(argv[k], "$(", 2) && argv[k][strlen(argv[k]) - 1] == ')')	{	/* command substitution */
 			argv[k][strlen(argv[k]) - 1] = 0;
 			cmdparse(Cmds,&argv[k][2],NULL);
@@ -2498,7 +2525,8 @@ int k;
 			tputc (' ');
 		}
 	}
-	tputc ('\n');
+	if (docr)
+		tputc ('\n');
 	tflush ();
 	return 0;
 }

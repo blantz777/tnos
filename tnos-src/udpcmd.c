@@ -16,9 +16,10 @@
 static int doudpstat __ARGS((int argc,char *argv[],void *p));
 
 static struct cmds Udpcmds[] = {
-	"status",	doudpstat,	0, 0,	NULLCHAR,
-	NULLCHAR,
+	{ "status",	doudpstat,	0, 0,	NULLCHAR },
+	{ NULLCHAR,	NULL,		0, 0,	NULLCHAR }
 };
+
 int
 doudp(argc,argv,p)
 int argc;
@@ -34,11 +35,11 @@ int n;
 {
 	if(n == 0)
 #ifdef UNIX
-        tprintf("&UCB Rcv-Q  Local socket\n");
+        tputs("&UCB Rcv-Q  Local socket\n");
 
     return tprintf("%8.8lx%6u  %s\n",FP_SEG(udp),udp->rcvcnt,pinet(&udp->socket));
 #else
-        tprintf("&UCB Rcv-Q  Local socket\n");
+        tputs("&UCB Rcv-Q  Local socket\n");
 
     return tprintf("%4.4x%6u  %s\n",FP_SEG(udp),udp->rcvcnt,pinet(&udp->socket));
 #endif
@@ -58,14 +59,14 @@ void *p;
 		tprintf("(%2u)%-20s%10lu",i,
 		 Udp_mib[i].name,Udp_mib[i].value.integer);
 		if(i % 2)
-			tprintf("     ");
+			tputs("     ");
 		else
-			tprintf("\n");
+			tputc('\n');
 	}
 	if((i % 2) == 0)
-		tprintf("\n");
+		tputc('\n');
 
-    tprintf("&UCB Rcv-Q  Local socket\n");
+    tputs("&UCB Rcv-Q  Local socket\n");
 	for(udp = Udps;udp != NULLUDP; udp = udp->next){
 		if(st_udp(udp,1) == EOF)
 			return 0;

@@ -5,9 +5,8 @@
  * Inactivity timeout by WG7J, 920325
  */
 
-#include <stdio.h>
 #include "global.h"
-#include "config.h"
+#ifdef NETROM
 #include "mbuf.h"
 #include "timer.h"
 #include "ax25.h"
@@ -33,9 +32,9 @@ unsigned short Nr4qlimit = 2048;        /* Max bytes on receive queue */
 
 /* Timers */
 
-int32 Nr4irtt = 45000;          /* Initial round trip time */
-int32 Nr4acktime = 3000;                /* ACK delay timer */
-int32 Nr4choketime = 180000;    /* CHOKEd state timeout */
+int32 Nr4irtt = 45000L;          /* Initial round trip time */
+int32 Nr4acktime = 3000L;                /* ACK delay timer */
+int32 Nr4choketime = 180000L;    /* CHOKEd state timeout */
 
 static void nr4ackours __ARGS((struct nr4cb *, unsigned, int));
 static void nr4choke __ARGS((struct nr4cb *));
@@ -45,7 +44,7 @@ int donr4tdisc __ARGS((int argc,char **argv,void *p));
 
 #ifdef NR4TDISC
 
-int32 Nr4tdiscinit = 0;          /* Inactivity timeout - WG7J */
+int32 Nr4tdiscinit = 0UL;          /* Inactivity timeout - WG7J */
 
 int
 #ifdef PROTOTYPES
@@ -848,3 +847,5 @@ struct nr4cb *cb;
 
 	start_timer(&cb->tchoke);
 }
+
+#endif /* NETROM */
