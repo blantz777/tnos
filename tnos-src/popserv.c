@@ -18,6 +18,7 @@
 #include <ctype.h>
 #include <setjmp.h>
 #include "global.h"
+#ifdef POP
 #include "mbuf.h"
 #include "cmdparse.h"
 #include "socket.h"
@@ -691,3 +692,5 @@ struct pop_scb *scb;
 
 	(void)usprintf(scb->socket,print_control_string,scb->msg_len,scb->msg_num);
 }
+
+#endif /* POP */

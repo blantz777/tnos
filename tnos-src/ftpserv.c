@@ -36,10 +36,16 @@ extern char *CDROM; /* buckbook.c: defines CDROM drive letter e.g. "s:"  */
 #ifdef LZW
 #include "lzw.h"
 #endif
-#if 0
-extern gid_t getegid __ARGS((void));
-extern int setuid __ARGS((uid_t __uid));
+#include "x.h"
+
+
+#ifdef UNIX
+extern int setreuid __ARGS((uid_t ruid, uid_t euid));
+extern int setregid __ARGS((gid_t rgid, gid_t egid));
+extern uid_t getuid __ARGS((void));
+extern gid_t getgid __ARGS((void));
 int ftpsecuritycheck __ARGS((char *filename, int perms, int mode));
+extern long SecureFTPgid, SecureFTPuid;
 #define R_OK 4
 #define W_OK 2
 #endif
@@ -55,7 +61,6 @@ int doftptdisc __ARGS((int argc, char *argv[], void *p));
 extern char *addroot __ARGS((const char *root, const char *name));
 extern int dir_ok __ARGS((char * newpath,struct cur_dirs * dirs));
 extern char * defpath __ARGS((struct cur_dirs *curdirs, char *path));
-extern char *skipwhite __ARGS((char const *ptr));
 
 #ifdef __cplusplus
 extern "C" {
@@ -323,6 +328,9 @@ void *p OPTIONAL;
 #ifdef STATS_USE
 	STATS_adduse(1);
 #endif
+#ifdef XSERVER
+	xnotify (X_FTP);
+#endif
 	log(s,"open FTP");
     usprintf(s,banner,Hostname,Version);
 	init_dirs(&dirs);
@@ -474,7 +482,7 @@ loop:
 		}
 		if(!permcheck(ftp.path,ftp.perms,RETR_CMD,file)){
 		 	usprintf(ftp.control,noperm);
-#if 0
+#ifdef UNIX
 		} else if(!ftpsecuritycheck(file, ftp.perms, R_OK) || (ftp.fp = fopen(file,mode)) == NULLFILE){
 #else
 		} else if((ftp.fp = fopen(file,mode)) == NULLFILE){
@@ -526,7 +534,7 @@ store2:		file = addroot(ftp.curdirs->dir,arg);
 		}
 		if(!permcheck(ftp.path,ftp.perms,cmdp-commands,file)){
 			usprintf(ftp.control,noperm);
-#if 0
+#ifdef UNIX
 		} else if(!ftpsecuritycheck(file, ftp.perms, W_OK) || (ftp.fp = fopen(file,mode)) == NULLFILE){
 #else
 		} else if((ftp.fp = fopen(file,mode)) == NULLFILE){
@@ -737,7 +745,7 @@ store2:		file = addroot(ftp.curdirs->dir,arg);
 		}
 		if(!permcheck(ftp.path,ftp.perms,RETR_CMD,file)){
 		 	usprintf(ftp.control,noperm);
-#if 0
+#ifdef UNIX
 		} else if(!ftpsecuritycheck(file, ftp.perms, R_OK) || (ftp.fp = fopen(file,mode)) == NULLFILE){
 #else
 		} else if((ftp.fp = fopen(file,mode)) == NULLFILE){
@@ -779,11 +787,14 @@ store2:		file = addroot(ftp.curdirs->dir,arg);
 finish:
 
 #ifdef FTPTDISC
-    stop_timer(&ftp.tdisc);
+	stop_timer(&ftp.tdisc);
 #endif
 
-    log(ftp.control,"close FTP from '%s'", ftp.username);
-    FtpUsers--;
+	log(ftp.control,"close FTP from '%s'", ftp.username);
+	FtpUsers--;
+#ifdef XSERVER
+	xnotify (X_FTP);
+#endif
 	/* Clean up */
 	close_s(ftp.control);
 	if(ftp.data != -1)
@@ -869,7 +880,7 @@ char *pass;
 
 	{
 	FILE *out;
-		sprintf(buf,"%s/ftp.log",Spool);
+		sprintf(buf,"%s/ftp.log",LOGdir);
 		if((out = fopen(buf,APPEND_TEXT)) != NULLFILE)	{
 			time_t tt;
 			time(&tt);
@@ -1215,8 +1226,11 @@ char *file;
 }
 
 
+#ifdef UNIX
 #if 0
-extern long SecureFTPgid, SecureFTPuid;
+extern uid_t geteuid(void);
+extern gid_t getegid(void);
+#endif
 
 int
 ftpsecuritycheck (filename, perms, mode)
@@ -1225,13 +1239,16 @@ int perms, mode;
 {
 uid_t ruid = getuid();
 gid_t rgid = getgid();
+#if 0
 uid_t euid = geteuid();
 gid_t egid = getegid();
+#endif
 int retval;
 int accval;
 
 	if (perms & SYSOP_CMD)
 		return (1);
+#if 0
 log (-1, "ftpsecuritycheck: file - %s", filename);
 log (-1, "ftpsecuritycheck: mode - %d", mode);
 log (-1, "ftpsecuritycheck: ftpgid - %d", SecureFTPgid);
@@ -1240,24 +1257,26 @@ log (-1, "ftpsecuritycheck: ruid - %d", ruid);
 log (-1, "ftpsecuritycheck: rgid - %d", rgid);
 log (-1, "ftpsecuritycheck: euid - %d", euid);
 log (-1, "ftpsecuritycheck: egid - %d", egid);
-	setregid(SecureFTPgid, SecureFTPgid);
-	setreuid(SecureFTPuid, SecureFTPuid);
+#endif
+	setregid(SecureFTPgid, -1);
+	setreuid(SecureFTPuid, -1);
+#if 0
 log (-1, "ftpsecuritycheck: uid - %d", getuid());
 log (-1, "ftpsecuritycheck: gid - %d", getgid());
 log (-1, "ftpsecuritycheck: euid - %d", geteuid());
 log (-1, "ftpsecuritycheck: egid - %d", getegid());
-	retval = ((accval = access(filename, mode)) == 0);
-#if 0
-	setuid(0); /* setreuid doesn't do it alone! */
 #endif
-	setreuid(ruid, euid);
-	setregid(rgid, egid);
+	retval = ((accval = access(filename, mode)) == 0);
+	setreuid(ruid, -1);
+	setregid(rgid, -1);
+#if 0
 log (-1, "ftpsecuritycheck: neweuid - %d", geteuid());
 log (-1, "ftpsecuritycheck: newegid - %d", getegid());
 log (-1, "ftpsecuritycheck: newuid - %d", getuid());
 log (-1, "ftpsecuritycheck: newgid - %d", getgid());
 log (-1, "ftpsecuritycheck: accval = %d", accval);
 log (-1, "ftpsecuritycheck: retval = %d", retval);
+#endif
 	if (!retval)
 		errno = EACCES;
 	return (retval);

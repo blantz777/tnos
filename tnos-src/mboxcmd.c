@@ -76,6 +76,8 @@
 #ifdef POOLED
 #include "pool.h"
 #endif
+#include "assoc.h"
+
 
 #ifdef MAILBOX
 
@@ -92,8 +94,6 @@ extern int dombmovemail __ARGS((int argc,char *argv[],void *p));
 extern char *host_or_wpage_exp __ARGS((char *to,int hier,int exphome, int *dns));
 extern char *wpage_exp __ARGS((char *to,int hier,int exphome));
 extern char *permtest __ARGS((char *path,long privs,const char *name,int mode,char *root,int thedir));
-extern char *skipwhite __ARGS((char const *));
-extern char *skipnonwhite __ARGS((char const *));
 
 extern char Myalias[];
 extern char MyBBS[AXALEN];
@@ -115,6 +115,7 @@ char *MAttendedAt;
 int MOTDalways = 0;
 int MAttended = 0;
 int MBnoSubjBell = 0;
+int enforceBhosts = 0;
 /* unsigned Maxlet = BM_NLET; */
 char Mbpasswd[MAXPWDLEN+1] = "";
 struct no_js *Exclude = (struct no_js *)NULL;
@@ -123,7 +124,7 @@ struct no_js *Exclude = (struct no_js *)NULL;
 char *Mbhome = NULLCHAR;
 #endif
 
-struct customcmd *Mbcustom = NULLCUSTOM;
+AarrayPtr Mbcustom = NULLASSOC;
 
 
 #ifdef MBFWD
@@ -185,7 +186,7 @@ static int dombholdall __ARGS((int argc,char *argv[],void *p));
 static int dombhold __ARGS((int argc,char *argv[],void *p));
 static int dombnobid __ARGS((int argc,char *argv[],void *p));
 #endif
-static int doalias __ARGS((int argc,char *argv[],void *p));
+static int dombalias __ARGS((int argc,char *argv[],void *p));
 static int donewmotdfile __ARGS((int argc,char *argv[],void *p));
 static int doattend __ARGS((int argc,char *argv[],void *p));
 #ifdef notagain
@@ -203,6 +204,7 @@ static int dombpasswd __ARGS((int argc,char *argv[],void *p));
 #ifdef ASKHOME
 static int dombhome __ARGS((int argc,char *argv[],void *p));
 #endif
+static int dombenforce __ARGS((int argc,char *argv[],void *p));
 static int dombnoax25 __ARGS((int argc,char *argv[],void *p));
 static int dombuonly __ARGS((int argc,char *argv[],void *p));
 static int dombsonly __ARGS((int argc,char *argv[],void *p));
@@ -309,6 +311,7 @@ static int dombnosubjbell __ARGS((int argc,char *argv[],void *p));
 #define usernoton	__STR(51)
 #define sysopchat	__STR(52)
 #define nosubj_str	__STR(53)
+#define enforce_str	__STR(54)
 
 
 #else /* CATALOG */
@@ -367,6 +370,7 @@ static const char DFAR callusage[] = "Usage: callserver <host> <port>\n";
 static const char DFAR usernoton[] = "User '%s' not on BBS!\n";
 static const char DFAR sysopchat[] = "\nSYSOP requests a chat.....\n\n";
 static const char DFAR nosubj_str[] = "Strip bell characters from subject lines";
+static const char DFAR enforce_str[] = "Enforce that all bulletins are sent with a '@host'";
 #endif /* CATALOG */
 
 
@@ -398,7 +402,7 @@ extern int MbHoldall;
 
 /* mbox subcommand table */
 static struct cmds DFAR Mbtab[] = {
-	{ "alias",	doalias,	0, 0, NULLCHAR },
+	{ "alias",	dombalias,	0, 0, NULLCHAR },
 	{ "attend",	doattend,	0, 0, NULLCHAR },
 	{ "bbsdumperr",	dobbsdumperr,	0, 0, NULLCHAR },
 #if defined(MAILCMDS) && defined(AX25)
@@ -416,6 +420,7 @@ static struct cmds DFAR Mbtab[] = {
 #ifdef DELEGATE
 	{ "delegate",	dombdelegate,	0, 0, NULLCHAR },
 #endif
+	{ "enforce",	dombenforce,	0, 0, NULLCHAR },
 #ifdef MBFWD
 	{ "fullservice",dombfullsvc,	0, 0, NULLCHAR },
 #endif
@@ -583,6 +588,16 @@ char *argv[];
 void *p OPTIONAL;
 {
     return setbool(&MbLogging,logging_str,argc,argv);
+}
+
+
+int
+dombenforce(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+    return setbool(&enforceBhosts,enforce_str,argc,argv);
 }
 
 
@@ -931,7 +946,7 @@ void *p OPTIONAL;
 
 /* define the BBS alias*/
 static int
-doalias(argc,argv,p)
+dombalias(argc,argv,p)
 int argc ;
 char *argv[] ;
 void *p OPTIONAL;
@@ -1781,7 +1796,7 @@ void *p OPTIONAL;
 #endif
 	smtpqueuecheck();
 #ifdef MAILFOR
-       	dombmailfor (1, (char **) 0, (void *) 0);
+       	domftimer (1, (char **) 0, (void *) 0);
 #endif
 	return 0;
 }
@@ -1886,7 +1901,7 @@ int trans;
 	tprintf ("%s's WHITE PAGES: '", argv[1]);
 	sprintf (buf, "%s@", argv[1]);
         pax25(&buf[strlen(buf)],Mycall);
-        if((cp = strchr(buf,'-')) != NULLCHAR)
+        if((cp = strpbrk(buf,DIGI_IDS)) != NULLCHAR)
             *cp = '\0'; /* remove SSID */
         strupr (buf);
         tputs (buf);
@@ -2033,9 +2048,13 @@ void *p;
 
     if(caller->stype == 'L')
 #ifdef USERLOG
-        if((argc > 1) && (atoi(argv[1]) == 0))
-            return dombuserinfo(argc,argv,p);
-        else
+        if(argc > 1)	{
+		for (i = 0; i < (int) strlen (argv[1]); i++)	{
+			if (!isdigit (argv[1][i]))
+				return dombuserinfo(argc,argv,p);
+		}
+		return dombpast(argc,argv,p);
+        } else
 #endif
             return dombpast(argc,argv,p);
 
@@ -2305,42 +2324,17 @@ char stype;
 }
 
 
-static char customstr[] = "%-10.10s: %s\n";
-
 static int
 dombcmd(argc,argv,p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
 {
-struct customcmd *cus;
+	if(argc < 3)
+		assoc_list (Mbcustom, 10, (argc == 1) ? NULLCHAR : argv[1]);
+	else
+	        assoc_addstr (&Mbcustom, argv[1], argv[2], 1);
 
-	if(argc == 1) {
-		tprintf (customstr, "Cmd name","Macro definition");
-		for(cus = Mbcustom; cus; cus = cus->next)
-			tprintf(customstr,cus->name, cus->macro);
-		return 0;
-	}
-
-	
-	/* see if we are re-defining an existing custom command */
-	for(cus = Mbcustom; cus; cus = cus->next)
-		if(!stricmp (argv[1], cus->name))	{
-			if (argc == 2)		/* just list this one */
-				tprintf(customstr, cus->name, cus->macro);
-			else		{	/* already have this one ! */
-				free (cus->macro);
-				cus->macro = strdup (argv[2]);
-			}
-			return 0;
-		}
-
-	/* Seems like a new custom command! Go add it */
-	cus = (struct customcmd *)callocw(1,sizeof(struct customcmd));
-	cus->name = strdup (argv[1]);
-	cus->macro = strdup (argv[2]);
-	cus->next = Mbcustom;
-	Mbcustom = cus;
 	return 0;
 }
 
@@ -2407,7 +2401,7 @@ struct mbx *m;
 		}
 	}
 	if(i != NUMMBX)	{
-		dohere (0, (char **)0, (void *)0);	/* force to attended */
+		MAttended = TRUE;		/* force to attended */
 		if (m->state == MBX_CMD)	{
 			usputc (m->user, '\007');
 			usputs (m->user, sysopchat);

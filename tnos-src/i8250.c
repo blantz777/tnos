@@ -23,6 +23,7 @@
 #include "devparam.h"
 #include "pc.h"
 #include "config.h"
+#include "kisspoll.h"
 
 #ifdef TIPMAIL
 extern struct suspended {
@@ -52,7 +53,7 @@ static unsigned char fifo_setup;
 
 /* Initialize asynch port "dev" */
 int
-asy_init(dev,ifp,arg1,arg2,bufsize,trigchar,monitor,speed,force,triglevel)
+asy_init(dev,ifp,arg1,arg2,bufsize,trigchar,monitor,speed,force,triglevel,polled)
 int dev;
 struct iface *ifp;
 char *arg1,*arg2;	/* Attach args for address and vector */
@@ -62,17 +63,23 @@ char monitor;
 long speed;
 int force;
 int triglevel;
+int polled;
 {
 	register unsigned base;
 	register struct fifo *fp;
 	register struct asy *ap;
 	char *ifn;
 	char i_state;
+	long interval;
 
 	ap = &Asy[dev];
 	ap->iface = ifp;
 	ap->addr = htoi(arg1);
 	ap->vec = htoi(arg2);
+
+#ifdef POLLEDKISS
+	ap->poller = NULL;
+#endif
 
 	/* Set up receiver FIFO */
 	fp = &ap->fifo;
@@ -182,6 +189,18 @@ int triglevel;
 			(*ifp->iostatus)(ifp, PARAM_UP, 0L);
 		}
 	}
+
+#ifdef POLLEDKISS
+	if (polled) {
+		/* Calculate the poll interval: some processing time +
+		 * the packet duration for a mtu size packet.
+		 */
+		interval = (((long)ifp->mtu * 10000L) / speed);
+		ap->poller = newproc (ifn=if_name(ifp," poller"),
+			384,kiss_poller,ifp->xdev,(void *)interval,NULL,0);
+		free (ifn);
+	}
+#endif
 	return 0;
 }
 
@@ -196,7 +215,11 @@ struct iface *ifp;
 
 	ap = &Asy[ifp->dev];
 
-	if ( ap->monitor != NULL ) {
+#ifdef POLLEDKISS
+	if (ap->poller)
+		killproc (ap->poller);
+#endif
+ 	if ( ap->monitor != NULL ) {
 		ap->rlsd_line_control = IGNORED;
 		killproc( ap->monitor );
 		ap->monitor = NULL;
@@ -587,8 +610,14 @@ int dev;
 	} else {	/* 8250 */
 		do {
 			asyp->txchar++;
+#if defined(HP95)
+			/* bug work-around, by Ron WA7TAS */
+			clrbit(base+IER,IER_TxE);
 			outportb(base+THR,*dp->data++);
-
+			setbit(base+IER,IER_TxE);
+#else
+			outportb(base+THR,*dp->data++);
+#endif
 			if(--dp->cnt == 0){
 				dp->flags = 0;
 				/* Disable transmit interrupts */

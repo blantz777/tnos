@@ -271,7 +271,12 @@ unsigned nu;
 register HEADER HUGE *up;
 
 	Morecores++;
-
+#ifdef MULTITASK
+	if (Nokeys == 2)
+		return NULLHDR; /* We are shelled out (not just preparing to)
+				 * and so must not call sbrk().  -- G8FSL
+				 */
+#endif
 	if ((long)nu * ABLKSIZE > 32767L)
 		return NULLHDR;
 

@@ -46,7 +46,7 @@
 29 - pthreshstr = "Poll threshold (bytes)"
 30 - windowstr = "AX25 receive window (bytes)"
 31 - badcallsign = "Bad callsign %s\n"
-32 - toomany = "Too many digipeaters\n"
+32 - toomany = "Too many digipeaters, or badly formed command.\n"
 33 - baddigi = "Bad digipeater %s\n"
 34 - addfailed = "Route add failed\n"
 35 - routeheader = "Target    Iface  Type  Mode Digipeaters\n"
@@ -93,6 +93,8 @@
 31 - fwdexitstr = "FBBFWD: PBBS fwd exit: %s"
 32 - forwardingto = "FBB forwarding PBBS mail to: %s "
 33 - deferincoming = "FBBFWD: Deferring message from %s (to: %s): incoming via %s\n"
+34 - toomanyerr = "*** TOO MANY MESSAGES (5 MESSAGES PER PROPOSAL, MAXIMUM)\n"
+35 - toomanyerr2 = "FBBFWD: Too many messages received in a proposal from: %s\n"
 
 
 [forward.c]
@@ -124,7 +126,7 @@
 00 - usingLZW = "Forward using lzw"
 01 - enabled = "Forwarding enabled"
 02 - tapr1 = "Make haddress conform to TAPR X.3.4 specification"
-03 - tapr2 = "Unless you *MUST*, PLEASE use a haddress that conforms to the X.3.4 spec!\nThe big losers when you *DON'T* are the Internet gateway SYSOPS!\n\007"
+03 - tapr2 = "Unless you *MUST*, PLEASE use a haddress that conforms to the X.3.4 spec!\nThe big losers when you *DON'T* are the Internet gateway SYSOPS!\n"
 04 - personal = "Forwarding Personal Messages"
 05 - bulletins = "Forwarding Bulletins"
 06 - FBBstyle = "FBB-style forwarding"
@@ -142,7 +144,7 @@
 18 - usagefwdinfo = "Usage: forward fwdinfo \"<your R:-line [info]>\"\n"
 19 - usagehaddr = "Usage: forward haddress <your H-address (without call)>\n"
 20 - tapr3 = "Sorry, but that is not a proper haddress. The continent must be 4-characters.\n"
-21 - tapr4 = "The selected haddress does not adhere to TAPR X.3.4 recommendation. :-(\nThe sooner we all use 4-character continents, the better\n\007"
+21 - tapr4 = "The selected haddress does not adhere to TAPR X.3.4 recommendation. :-(\nThe sooner we all use 4-character continents, the better\n"
 22 - fwdtraceflag = "Forward trace flag"
 23 - FBBtraceflag = "FBB Forwarding trace flag"
 24 - subchanneldata = "Subchannel %2d: Maximum Fwds - %2d, Currently - %2d\n"
@@ -239,6 +241,8 @@
 46 - refused2 = "Sending to yourself with DELEGATION enabled causes mailing loops\nSend cancelled,  please mail 'sysop' for help\n\n"
 47 - forcalling = ", for calling the %s TNOS TCP/IP BBS.\n"
 48 - Timethissession = " --- Time this session: "
+49 - enforce[] = "Sorry, but bulletins require an '@host' to the address!\n"
+50 - enforce2[] = "User '%s' tried to send Bulletin w/out @host: '%s'"
 
 
 [mailbox2.c]
@@ -372,15 +376,16 @@
 51 - usernoton = "User '%s' not on BBS!\n"
 52 - sysopchat = "\nSYSOP requests a chat.....\n\n"
 53 - nosubj_str = "Strip bell characters from subject lines"
+54 - enforce_str[] = "Enforce that all bulletins are sent with a '@host'"
 
 
 [nntpserv.c]
 00 - artmsg = " Article retrieved - "
 01 - info = "100 %s Info:\n"
 02 - xinfo = "100 No info available\n"
-03 - debug = "100 DEBUG %s\n"
+03 - debugstr = "100 DEBUG %s\n"
 04 - nnversion = "20%s %s NNTP version %s ready at %s\n"
-05 - slave = "202 SLAVE %s\n"
+05 - slavestr = "202 SLAVE %s\n"
 06 - closing = "203 Closing\n"
 07 - listarticle = "211 %u %u %u%s\n"
 08 - retrieve = "220 %u%s%shead and body follow\n"
@@ -399,7 +404,7 @@
 21 - notwanted = "435 Article not wanted - do not send it\n"
 22 - transnotok = "437 Article rejected - header garbled - do not try again\n"
 23 - badsyntax = "501 Syntax error\n"
-24 - error = "503 Command not performed\n"
+24 - errorstr = "503 Command not performed\n"
 25 - nospace = "503 Not enough disk space left\n"
 26 - lowmem = "503 System overloaded\n"
 27 - fatal = "503 Fatal error FILE %s\n"

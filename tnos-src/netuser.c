@@ -11,6 +11,7 @@
 int Net_error;
 
 extern const char *tcp_port_name (int portnum);
+long btol __ARGS((char *s));
 
 
 /* Convert Internet address in ascii dotted-decimal format (44.0.0.1) to
@@ -107,6 +108,30 @@ char *s;
 	}
 	return ret;
 }
+
+
+/* Convert binary string to long integer */
+long
+btol(s)
+char *s;
+{
+	long ret;
+	char c;
+
+	ret = 0;
+	while((c = *s++) != '\0'){
+		c &= 0x7f;
+		if(c == '%')
+			continue;	/* Ignore '%' prefixes */
+		if(c == '0' || c == '1')
+			ret = ret*2 + (c - '0');
+		else
+			break;
+	}
+	return ret;
+}
+
+
 char *
 pinet(s)
 struct socket *s;

@@ -14,18 +14,18 @@
 #define arpcmd_catalog 1
 #define ax25cmd_catalog 7
 #define fbbfwd_catalog 49
-#define forward_catalog 83
-#define fwdcmd_catalog 105
-#define icmpcmd_catalog 134
-#define ipcmd_catalog 144
-#define lzhuf_catalog 156
-#define mailbox_catalog 162
-#define mailbox2_catalog 211
-#define mboxcmd_catalog 283
-#define nntpserv_catalog 337
-#define pc_catalog 367
-#define pppcmd_catalog 382
-#define tcpcmd_catalog 386
+#define forward_catalog 85
+#define fwdcmd_catalog 107
+#define icmpcmd_catalog 136
+#define ipcmd_catalog 146
+#define lzhuf_catalog 158
+#define mailbox_catalog 164
+#define mailbox2_catalog 215
+#define mboxcmd_catalog 287
+#define nntpserv_catalog 342
+#define pc_catalog 372
+#define pppcmd_catalog 387
+#define tcpcmd_catalog 391
 
 
 char * catalog __ARGS((int base, int theindex));

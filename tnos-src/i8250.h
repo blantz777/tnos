@@ -63,6 +63,8 @@ struct asy {
 	char dummy;
     } save;
 
+	struct proc *poller;    /* G8BPQ poll process */
+
 	char is_16550a;         /* 16550A detected */
 	char msr;
 

@@ -57,9 +57,9 @@ struct mbuf *data;
 			cp[ALEN] &= ~E;
 		else
 			cp[ALEN] |= E;	/* Last digipeater has E bit set */
-		if(i < hdr->nextdigi)
+		if(i < hdr->nextdigi)	{
 			cp[ALEN] |= REPEATED;
-		else
+		} else
 			cp[ALEN] &= ~REPEATED;
 		cp += AXALEN;		/* cp -> next digi field */
 	}

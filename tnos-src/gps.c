@@ -24,7 +24,7 @@
 #include "gps.h"
 #include "config.h"
 
-#undef GPSDIAG 1
+#define GPSDIAG 1
 
 static unsigned short GPStype = 0;
 struct iface *GPSactive;
@@ -45,12 +45,14 @@ static int dostr __ARGS((int argc,char *argv[],const char *label, const char *de
 extern struct asy Asy[ASY_MAX];
 
 #ifdef GPSDIAG
+void pprintf __ARGS((const char *str, char *arg));
+
 void
 pprintf (str, arg)
-char *str;
+const char *str;
 char *arg;
 {
-	printf (str, arg);
+	tcmdprintf (str, arg);
 	fflush(stdout);
 }
 #endif
@@ -70,7 +72,7 @@ unsigned char *str;
 int len;
 {
 #ifdef GPSDIAG
-	pprintf("GPSrawsend() reached\n");
+	pprintf("GPSrawsend() reached\n", NULLCHAR);
 #endif
 	if (!len)
 		return;
@@ -104,7 +106,7 @@ char buf[256];
 int response = 1;
 
 #ifdef GPSDIAG
-	pprintf("GPSsendstr() reached\n");
+	pprintf("GPSsendstr() reached\n", NULLCHAR);
 #endif
 #ifdef nope
 	return (strdup(""));
@@ -135,9 +137,9 @@ int response = 1;
 /* Start GPS on serial line */
 int
 GPSstart(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 register struct iface *ifp;
 register struct asy *ap;
@@ -145,25 +147,25 @@ char *response, *cp;
 int (*rawsave)__ARGS((struct iface *,struct mbuf *));
 
 	if((ifp = if_lookup(argv[1])) == NULLIF){
-		tprintf(Badinterface,argv[1]);
+		tcmdprintf(Badinterface,argv[1]);
 		return 1;
 	}
 	for(dev=0,ap = Asy;dev < ASY_MAX;dev++,ap++)
 		if(ap->iface == ifp)
 			break;
 	if(dev == ASY_MAX){
-		tprintf("Interface %s not asy port\n",argv[1]);
+		tcmdprintf("Interface %s not asy port\n",argv[1]);
 		return 1;
 	}
 	if (GPSactive != NULLIF)	{
-		tprintf("GPS session already active on %s\n",GPSactive->name);
+		tcmdprintf("GPS session already active on %s\n",GPSactive->name);
 		return 1;
 	}
 	psignal(Curproc,0);	/* Don't keep the parser waiting */
 	chname(Curproc,"GPS tip");
 	GPSactive = ifp;
 	GPSproc = Curproc;
-	tprintf("GPS started on %s\n",argv[1]);
+	tcmdprintf("GPS started on %s\n",argv[1]);
 
 	/* Save output handler and temporarily redirect output to null */
 	rawsave = ifp->raw;
@@ -173,10 +175,10 @@ int (*rawsave)__ARGS((struct iface *,struct mbuf *));
 	GPSrawsend (Gtypes[GPStype].data, Gtypes[GPStype].len);
 	free (GPSsendstr (InitStr));
 #ifdef GPSDIAG
-		pprintf("GPScmd reached\n");
+		pprintf("GPScmd reached\n", NULLCHAR);
 #endif
 #ifdef GPSDIAG
-		pprintf("GPS initialization complete\n");
+		pprintf("GPS initialization complete\n", NULLCHAR);
 #endif
 
 	for(;;) {
@@ -203,7 +205,7 @@ int (*rawsave)__ARGS((struct iface *,struct mbuf *));
 		}
 	}
 #ifdef GPSDIAG
-	pprintf("GPS shutting down\n");
+	pprintf("GPS shutting down\n", NULLCHAR);
 #endif
 	free (GPSsendstr (TermStr));
 	GPSactive = NULLIF;
@@ -218,9 +220,9 @@ int (*rawsave)__ARGS((struct iface *,struct mbuf *));
 
 int
 GPSstop(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 struct iface *ifp;
 
@@ -308,7 +310,7 @@ static int
 dotype(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setshort (&GPStype, "GPS manufacturer type:",argc, argv);
 }
@@ -318,7 +320,7 @@ static int
 docmdstring(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return dostr (argc, argv, "cmdstring", "GPS Position Command String", &CmdStr);
 }
@@ -327,7 +329,7 @@ static int
 doinitstring(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return dostr (argc, argv, "initstring", "GPS Initialization String", &InitStr);
 }
@@ -337,7 +339,7 @@ static int
 dosetstring(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return dostr (argc, argv, "setstring", "Current GPS data string", &CurrentPos);
 }
@@ -347,7 +349,7 @@ static int
 dotermstring(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return dostr (argc, argv, "termstring", "GPS Termination String", &TermStr);
 }
@@ -365,9 +367,9 @@ void *p;
 
 static int
 dosendstring(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 char *response;
 

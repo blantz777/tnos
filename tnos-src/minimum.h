@@ -119,6 +119,7 @@
 
 
 /* Assorted Software options */
+#undef  SCRIPTING	1	/* include Command Session scripting commands */
 #undef  QRZCALLB	1	/* Include QRZ callbook support */
 #undef  POOLED		1	/* use POOLED allocations where possible */
 #undef  VERSION_ON_FILE	1	/* Version command reads file */

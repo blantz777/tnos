@@ -6,6 +6,12 @@
 #include <dos.h>
 #include <time.h>
 #include "config.h"
+extern "C" {
+#include "x.h"
+#undef new
+#undef delete
+}
+
 
 vmsmgr *VMSscreens;
 #define ASCII_TYPE 0
@@ -20,14 +26,17 @@ char vgaDesired = 0;
 extern char statversion[];
 extern int BbsUsers, FtpUsers, Tutored;
 extern int main_exit;			/* from main program (flag) */
+extern int HOLDindicator, ALERTindicator;
 int myVMSsortinited = 0;
 vmsmgr *VMSsort;
 int StatlineBeep = 1;
 
 extern "C" 	{
 int pwait (volatile void *event);
+#ifndef XSERVER
 void log(int s,char *fmt, ...);
 int tprintf (char *fmt, ...);
+#endif
 int socklen (int s,int rtx);
 int setbool (int *var,char *label,int argc,char *argv[]);
 int CountConfUsers (void);
@@ -366,6 +375,9 @@ statlog (char *buf)
 		rip (NextCmdMsg);
 		NextCmd = 120;
 	}
+#ifdef XSERVER
+	xnotify (X_MSG);
+#endif
 }
 
 
@@ -439,6 +451,20 @@ static short lastbeep = 0;
 			lowvideo ();
 			}
 		clreol ();
+		gotoxy (59, 1);
+#ifdef HOLDMONITOR
+		if (HOLDindicator)
+			cputs ("!");
+		else
+#endif
+			cputs (" ");
+#ifdef ALERTMONITOR
+		if (ALERTindicator)
+			cputs ("@");
+		else
+#endif
+			cputs (" ");
+
 		gotoxy (63, 1);
 		my_strtime (timebf);
 		if (!phase)
@@ -460,6 +486,9 @@ static short lastbeep = 0;
 			if (!--NextCmd)	{
 				free (NextCmdMsg);
 				NextCmdMsg = 0;
+#ifdef XSERVER
+				xnotify (X_MSG);
+#endif
 			}
 		if (!lastbeep && beepit && StatlineBeep)
 			cprintf ("\007");

@@ -123,9 +123,9 @@ static const char *commands[] = {
 #define artmsg		__STR(0)
 #define info		__STR(1)
 #define xinfo		__STR(2)
-#define debug		__STR(3)
+#define debugstr	__STR(3)
 #define nnversion	__STR(4)
-#define slave		__STR(5)
+#define slavestr	__STR(5)
 #define closing		__STR(6)
 #define listarticle	__STR(7)
 #define retrieve	__STR(8)
@@ -144,7 +144,7 @@ static const char *commands[] = {
 #define notwanted	__STR(21)
 #define transnotok	__STR(22)
 #define badsyntax	__STR(23)
-#define error		__STR(24)
+#define errorstr	__STR(24)
 #define nospace		__STR(25)
 #define lowmem		__STR(26)
 #define fatal		__STR(27)
@@ -156,10 +156,10 @@ static const char DFAR artmsg[] 	= " Article retrieved - ";
 
 static const char DFAR info[]		= "100 %s Info:\n";
 static const char DFAR xinfo[]		= "100 No info available\n";
-static const char DFAR debug[]		= "100 DEBUG %s\n";
+static const char DFAR debugstr[]	= "100 DEBUG %s\n";
 
 static const char DFAR nnversion[]	= "20%s %s NNTP version %s ready at %s\n";
-static const char DFAR slave[]    	= "202 SLAVE %s\n";
+static const char DFAR slavestr[]    	= "202 SLAVE %s\n";
 static const char DFAR closing[]	= "203 Closing\n";
 static const char DFAR listarticle[]	= "211 %u %u %u%s\n";
 static const char DFAR retrieve[] 	= "220 %u%s%shead and body follow\n";
@@ -181,7 +181,7 @@ static const char DFAR notwanted[]	= "435 Article not wanted - do not send it\n"
 static const char DFAR transnotok[]	= "437 Article rejected - header garbled - do not try again\n";
 
 static const char DFAR badsyntax[]	= "501 Syntax error\n";
-static const char DFAR error[]		= "503 Command not performed\n";
+static const char DFAR errorstr[]	= "503 Command not performed\n";
 static const char DFAR nospace[]	= "503 Not enough disk space left\n";
 static const char DFAR lowmem[]		= "503 System overloaded\n";
 static const char DFAR fatal[]		= "503 Fatal error FILE %s\n";
@@ -808,6 +808,8 @@ xfer_article2(FILE *f, struct nntpsv *mp)
 				*(p1++)=*(p++);
 			*p1 = '\0';
 			p++;
+			if (*p == 0)
+				x = 0;
 			mp->ap->group = strdup(line);
 		} else {
 			mp->ap->group = strdup(p);
@@ -859,7 +861,7 @@ quit:
 }
 
 static void
-nntppoll(int unused, void *cb1, void *p)
+nntppoll(int unused OPTIONAL, void *cb1, void *p OPTIONAL)
 {
 	char *cp, line[LINELEN];
 	struct sockaddr_in fsocket;
@@ -1120,9 +1122,11 @@ make_nntime(struct date *d, struct time *t, char *str)
 	strncpy(tmp,cp,2);
 
 	d->da_year = atoi(tmp)+1900;
+	if (d->da_year < 1970)
+		d->da_year += 100;
 
-	if (d->da_year < 1980)
-		d->da_year = 1980;
+/*	if (d->da_year < 1980)
+		d->da_year = 1980;	*/
 
 	if (d->da_year > 2099)
 		goto quit;
@@ -1238,8 +1242,13 @@ newnews(char *string, struct nntpsv *mp, FILE *f)
 		rip2(line);
 
 		if (!all) {
-			for(i = 3, cp = line; i; --i)
-				cp = strchr(cp,' ') + 1;
+			for(i = 3, cp = line; i; --i)	{
+				if ((cp = strchr(cp,' ')) == NULLCHAR)
+					break;
+				cp++;
+			}
+			if (cp == NULLCHAR)
+				continue;
 			histp = (struct g_list *)callocw(1,sizeof(struct g_list));
 			hist = histp;
 
@@ -1376,7 +1385,7 @@ dogroup(struct nntpsv *mp, char *buf)
 			return 0;
 		}
 	case -1:
-		usputs(mp->s,error);
+		usputs(mp->s,errorstr);
 		return -1;
 	}
 }
@@ -1518,7 +1527,7 @@ doarticle(char *buf, struct nntpsv *mp)
 				get_path(p,mp);
 
 			if ((f = open_message(mp,f)) == NULLFILE) {
-				usputs(mp->s,error);
+				usputs(mp->s,errorstr);
 				return 0;
 			}
 			art_ret(mp);
@@ -1610,7 +1619,7 @@ pollnntp(void *p)
 }
 
 static void
-nntpserv(int s, void *unused, void *p)
+nntpserv(int s, void *unused OPTIONAL, void *p OPTIONAL)
 {
 	struct nntpsv *mp;
 	FILE *fp;
@@ -1798,7 +1807,7 @@ loop:
 		}
 		if ((cp = strpbrk(buf,"0123456789")) != NULLCHAR) {
 			cnt = atoi(cp);
-			if ((cnt > mp->last) || ( cnt < mp->first)) {
+			if (((unsigned)cnt > mp->last) || ( (unsigned)cnt < mp->first)) {
 				usputs(mp->s,noart);
 				break;
 			}
@@ -1830,12 +1839,12 @@ loop:
 	/* This two following cmds currently are not used for much */
 	case DEBUG_CMD:
 		mp->debug = (mp->debug == 0) ? 1 : 0;
-		usprintf(mp->s,debug,(mp->debug == 0) ? "OFF" : "ON");
+		usprintf(mp->s,debugstr,(mp->debug == 0) ? "OFF" : "ON");
 		break;
 
 	case SLAVE_CMD :
 		mp->slave = (mp->slave == 0) ? 1 : 0;
-		usprintf(mp->s,slave,(mp->slave == 0) ? "OFF" : "ON");
+		usprintf(mp->s,slavestr,(mp->slave == 0) ? "OFF" : "ON");
 		break;
 	}
 
@@ -1990,7 +1999,7 @@ quit:
 
 /* Start up NNTP receiver service */
 int
-nntp1(int argc, char **argv, void *p)
+nntp1(int argc, char **argv, void *p OPTIONAL)
 {
 	struct sockaddr_in lsocket;
 	int s;
@@ -2025,7 +2034,7 @@ nntp1(int argc, char **argv, void *p)
 
 /* Shutdown NNTP service (existing connections are allowed to finish) */
 int
-nntp0(int argc, char **argv, void *p)
+nntp0(int argc OPTIONAL, char **argv OPTIONAL, void *p OPTIONAL)
 {
 	return (deleteserver (&Snntp));
 }
@@ -2035,7 +2044,7 @@ nntp0(int argc, char **argv, void *p)
 /* lists active newsgroups
  * returncode: -1 if error; 0 success */
 static int
-donnactive(int argc, char **argv, void *p)
+donnactive(int argc OPTIONAL, char **argv OPTIONAL, void *p OPTIONAL)
 {
 	FILE *fp;
 	char line[80], *cp;
@@ -2060,7 +2069,7 @@ donnactive(int argc, char **argv, void *p)
 
 /* add nntp servers to list */
 static int
-donnadds(int argc, char **argv, void *p)
+donnadds(int argc, char **argv, void *p OPTIONAL)
 {
 	struct Servers *np;
 
@@ -2115,7 +2124,7 @@ donnadds(int argc, char **argv, void *p)
 
 /* drops nntp servers from list */
 static int
-donndrops(int argc, char **argv, void *p)
+donndrops(int argc OPTIONAL, char **argv, void *p OPTIONAL)
 {
 	struct Servers *np, *npprev = NULLSERVER;
 
@@ -2138,7 +2147,7 @@ donndrops(int argc, char **argv, void *p)
 
 /* copies a news from given newsgroup to the mailbox */
 static int
-donndump(int argc, char **argv, void *p)
+donndump(int argc, char **argv, void *p OPTIONAL)
 {
 	FILE *t, *f, *o;
 	char path[LINELEN], line[LINELEN], *cp, newsname[25], *cp1;
@@ -2240,7 +2249,7 @@ error:
 }
 
 static int
-donnkick(int argc, char **argv, void *p)
+donnkick (int argc OPTIONAL, char **argv, void *p OPTIONAL)
 {
 	struct Servers *np;
 
@@ -2261,7 +2270,7 @@ donnkick(int argc, char **argv, void *p)
 
 /* list nntp servers */
 static int
-donnlists(int argc, char **argv, void *p)
+donnlists(int argc OPTIONAL, char **argv OPTIONAL, void *p OPTIONAL)
 {
 	struct Servers *np;
 	char tbuf[80];
@@ -2284,7 +2293,7 @@ donnlists(int argc, char **argv, void *p)
 /* manually entering new news
  * returncode: -1 if error; 0 success */
 static int
-donnpost(int argc, char **argv, void *p)
+donnpost(int argc OPTIONAL, char **argv OPTIONAL, void *p OPTIONAL)
 {
 	struct session *sp;
 	struct nntpsv *mp;
@@ -2434,7 +2443,7 @@ done:
 }
 
 static int
-donnquiet(int argc, char **argv, void *p)
+donnquiet(int argc, char **argv, void *p OPTIONAL)
 {
 	return setintrc(&Nntpquiet,"NNTP quiet",argc,argv,0,2);
 }
@@ -2442,7 +2451,7 @@ donnquiet(int argc, char **argv, void *p)
 /* -------------------- Profile subcmds -------------------- */
 
 static int
-donnuser(int argc, char **argv, void *p)
+donnuser(int argc, char **argv, void *p OPTIONAL)
 {
 	if(argc < 2 && Post->user != NULLCHAR)
 		tprintf("%s\n",Post->user);
@@ -2454,7 +2463,7 @@ donnuser(int argc, char **argv, void *p)
 }
 
 static int
-donnsig(int argc, char **argv, void *p)
+donnsig(int argc, char **argv, void *p OPTIONAL)
 {
 	if(argc < 2 && Post->sig != NULLCHAR)
 		tprintf("%s\n",Post->sig);
@@ -2471,7 +2480,7 @@ donnsig(int argc, char **argv, void *p)
 }
 
 static int
-donnfull(int argc, char **argv, void *p)
+donnfull(int argc, char **argv, void *p OPTIONAL)
 {
 	if(argc < 2 && Post->fullname != NULLCHAR)
 		tprintf("%s\n",Post->fullname);
@@ -2483,7 +2492,7 @@ donnfull(int argc, char **argv, void *p)
 }
 
 static int
-donnhost(int argc, char **argv, void *p)
+donnhost(int argc, char **argv, void *p OPTIONAL)
 {
 	if(argc < 2 && Host != NULLCHAR)
 		tprintf("%s\n",Host);
@@ -2495,7 +2504,7 @@ donnhost(int argc, char **argv, void *p)
 }
 
 static int
-donnorgan(int argc, char **argv, void *p)
+donnorgan(int argc, char **argv, void *p OPTIONAL)
 {
 	if(argc < 2 && Post->organ != NULLCHAR)
 		tprintf("%s\n",Post->organ);
@@ -2507,7 +2516,7 @@ donnorgan(int argc, char **argv, void *p)
 }
 
 static int
-donnreply(int argc, char **argv, void *p)
+donnreply(int argc, char **argv, void *p OPTIONAL)
 {
 	if(argc < 2 && Post->reply != NULLCHAR)
 		tprintf("%s\n",Post->reply);

@@ -53,7 +53,8 @@
 #include "main.h"
 #include "gps.h"
 #include "rip.h"
-
+#include "x.h"
+#include "sql.h"
 
 #ifdef TIPMAIL
 int tipstart __ARGS((int argc,char *argv[],void *p));
@@ -62,8 +63,6 @@ int tip0 __ARGS((int argc,char *argv[],void *p));
 int telnet0 __ARGS((int argc,char *argv[],void *p));
 int telnet1 __ARGS((int argc,char *argv[],void *p));
 extern int doaxui(int argc, char *argv[],void *p);
-extern int dogone __ARGS((int argc,char *argv[],void *p));
-extern int dohere __ARGS((int argc,char *argv[],void *p));
 void dump __ARGS((struct iface *iface,int direction,unsigned type,struct mbuf *bp));
 void raw_dump __ARGS((struct iface *iface,int direction,struct mbuf *bp));
 static int dostart __ARGS((int argc,char *argv[],void *p));
@@ -359,6 +358,9 @@ struct cmds DFAR Cmds[] = {
 #ifdef ALLSESSIONS
 	{ "abort",	doabort,	0, 0, NULLCHAR },
 #endif
+#ifdef SCRIPTING
+	{ "alias",	doalias,	0, 0, NULLCHAR },
+#endif
 #ifdef  AMIGA
 	{ "amiga",	doamiga,	0, 0, NULLCHAR },
 #endif
@@ -379,7 +381,6 @@ struct cmds DFAR Cmds[] = {
 #endif
 	{ "attach",	doattach,	0, 2,
 	  "attach <hardware> <hw specific options>" },
-	{ "attended",	doattended,	0, 0, NULLCHAR },
 #ifdef AX25
 #ifdef AUTOROUTE
 	{ "autoroute",	doax25autoroute,0, 0, NULLCHAR },
@@ -424,8 +425,8 @@ struct cmds DFAR Cmds[] = {
 	{ "cdrom",	docdrom,	0, 0, NULLCHAR },
 #endif
 #endif
-#if defined(MAILBOX) && defined(GATECMDS)
-	{ "chat",	dombchat,	0, 2, "chat <bbsuser>" },
+#ifdef ALLSERV
+	{ "chat",	chatcmd,	0, 0, NULLCHAR },
 #endif
 #if defined(ALLCMD) && defined(TNOS_68K)
 	{ "chd",	docd,		0, 0, NULLCHAR },
@@ -446,9 +447,15 @@ struct cmds DFAR Cmds[] = {
 #ifdef ALLCMD
 	{ "copy",	docopy,		0, 3, "copy <file> <newfile>" },
 #endif
+#ifdef CRONTAB
+	{ "crontab",	docrontab,	0, 0, NULLCHAR },
+#endif
 /* This one is out of alpabetical order to allow abbreviation to "d" */
 #ifdef ALLSESSIONS
 	{ "disconnect",	doclose,	0, 0, NULLCHAR },
+#endif
+#ifdef SCRIPTING
+	{ "decr",	dodecr,		0, 2, "decr <variable> [offset]" },
 #endif
 #if defined(ALLCMD) && defined(TNOS_68K)
 	{ "deldir",	dormd,		0, 2, "deldir <directory>" },
@@ -473,11 +480,16 @@ struct cmds DFAR Cmds[] = {
 #ifdef ALLCMD
 	{ "dump",	domdump,	0, 0, NULLCHAR },
 #endif
+#ifdef SCRIPTING
 	{ "echo",	doecho,		0, 0, NULLCHAR },
+#endif
 #ifdef	EAGLE
 	{ "eaglestat",	doegstat,	0, 0, NULLCHAR },
 #endif
 	{ "echomode",	doechomode,	0, 0, NULLCHAR },
+#ifdef SCRIPTING
+	{ "else",	doelse,		0, 2, "else \"cmd\"" },
+#endif
 	{ "eol",	doeol,		0, 0, NULLCHAR },
 	{ "errors",	doerror,	0, 0, NULLCHAR },
 #if !defined(MSDOS) || defined(ESCAPE)
@@ -502,6 +514,9 @@ struct cmds DFAR Cmds[] = {
 	{ "forward",	doforward,	0, 0, NULLCHAR },
 #endif
 #endif
+#ifdef SCRIPTING
+	{ "foreach",	doforeach,	0, 4, "foreach <variable> \"list\" \"cmd\"" },
+#endif
 #ifdef ALLSESSIONS
 	{ "ftp",	doftp,		2048, 2, "ftp <address>" },
 	{ "ftype",	doftype,	0, 0, NULLCHAR },
@@ -510,7 +525,10 @@ struct cmds DFAR Cmds[] = {
 	{ "ftptdisc",	doftptdisc,	0, 0, NULLCHAR },
 #endif
 	{ "ftpmaxclients", doftpmaxclients, 0, 0, NULLCHAR },
+#ifdef SCRIPTING
 	{ "gone",	dogone,		0, 0, NULLCHAR },
+	{ "goto",	dogoto,		0, 0, NULLCHAR },
+#endif
 #ifdef GPS
 	{ "gps",	dogps,		0, 0, NULLCHAR },
 #endif
@@ -518,7 +536,9 @@ struct cmds DFAR Cmds[] = {
 	{ "hapnstat",	dohapnstat,	0, 0, NULLCHAR },
 #endif
 	{ "help",	dohelp,		0, 0, NULLCHAR },
+#ifdef SCRIPTING
 	{ "here",	dohere,		0, 0, NULLCHAR },
+#endif
 	{ "history",	dohistory,	0, 0, NULLCHAR },
 #ifdef	HOPCHECK
 	{ "hop",	dohop,		0, 0, NULLCHAR },
@@ -528,9 +548,17 @@ struct cmds DFAR Cmds[] = {
 	{ "hs",		dohs,		0, 0, NULLCHAR },
 #endif
 	{ "icmp",	doicmp,		0, 0, NULLCHAR },
+#ifdef SCRIPTING
+	{ "if",		doif,		0, 0, NULLCHAR },
+	{ "ifdef",	doifdef,	0, 3, "ifdef variable cmd" },
+	{ "ifndef",	doifndef,	0, 3, "ifndef variable cmd" },
+#endif
 	{ "ifconfig",	doifconfig,	0, 0, NULLCHAR },
 #ifdef BBSIMPORT
 	{ "import",	doimport,	0, 0, NULLCHAR },
+#endif
+#ifdef SCRIPTING
+	{ "incr",	doincr,		0, 2, "incr <variable> [offset]" },
 #endif
 #ifdef TUTOR
 	{ "info",	doinfo,		512, 0, NULLCHAR },
@@ -540,8 +568,12 @@ struct cmds DFAR Cmds[] = {
 	{ "isat",	doisat,		0, 0, NULLCHAR },
 #endif	
 	{ "kick",	dokick,		0, 0, NULLCHAR },
+/* next one deliberately out of order to make 'lock' shortcut to 'l' */
 #ifdef LOCK
 	{ "lock",	dolock,		0, 0, NULLCHAR },
+#endif
+#ifdef SCRIPTING
+	{ "label",	dolabel,	0, 0, NULLCHAR },
 #endif
 	{ "log",	dolog,		0, 0, NULLCHAR },
 #ifdef LOOKSESSION
@@ -595,7 +627,9 @@ struct cmds DFAR Cmds[] = {
 	{ "nrstat",	donrstat,	0, 0, NULLCHAR },
 #endif
 	{ "param",	doparam,	0, 2, "param <interface>" },
+#ifdef SCRIPTING
 	{ "pause",	dopause,	0, 0, NULLCHAR },
+#endif
 	{ "ping",	doping,		0, 2,
 	  "ping <hostid> [<length> [<interval> [incflag]]]" },
 #if 0
@@ -668,6 +702,9 @@ struct cmds DFAR Cmds[] = {
 #ifdef UNIX
 	{ "sessmgr",	dosessmgr,	0, 0, NULLCHAR },
 #endif
+#ifdef SCRIPTING
+	{ "set",	doset,		0, 0, NULLCHAR },
+#endif
 #ifdef	SCC
 	{ "sccstat",	dosccstat,	0, 0, NULLCHAR },
 #endif
@@ -678,18 +715,23 @@ struct cmds DFAR Cmds[] = {
 	{ "shell",    doshell,    0, 0, NULLCHAR },
 #endif
 	{ "skick",	dokicksocket,	0, 2, "skick <socket#>" },
+#ifdef SCRIPTING
 	{ "sleep",	dosleep,	0, 0, NULLCHAR },
+#endif
 	{ "smtp",	dosmtp,		0, 0, NULLCHAR },
 	{ "socket",	dosock,		0, 0, NULLCHAR },
+	/* this next line deliberately out of order */
 	{ "source",	dosource,	0, 2, "source <filename>" },
-#ifdef  AX25
-#ifdef ALLSESSIONS
-#ifdef ALLSERV
-	{ "split",	doconnect,	1024, 3,
-	   "split <interface> <callsign>" },
+#ifdef SOUNDS
+	{ "sounds",	dosounds,	0, 0, NULLCHAR },
 #endif
+#if defined(AX25) && defined(ALLSESSIONS) && defined(ALLSERV)
+	{ "split",	doconnect,   1024, 3, "split <interface> <callsign>" },
 #endif
+#ifdef SQL
+	{ "sql",	dosql,		0, 0, NULLCHAR },
 #endif
+	{ "sreset",	doresetsocket,	0, 2, "sreset <socket#>" },
 #ifdef SCREENSAVER
 	{ "ssaver",	dossaver,	0, 0, NULLCHAR },
 #endif
@@ -733,8 +775,15 @@ struct cmds DFAR Cmds[] = {
 	{ "tutor",	dotutor,	512, 0, NULLCHAR },
 #endif
 	{ "udp",	doudp,		0, 0, NULLCHAR },
+#ifdef SCRIPTING
+	{ "unalias",	dounalias,	0, 0, NULLCHAR },
+#endif
 #ifdef LOCK
 	{ "unlock",	dounlock,	0, 0, NULLCHAR },
+#endif
+#ifdef SCRIPTING
+	{ "unset",	dounset,	0, 2, "unset <variable>" },
+	{ "until",	dountil,	0, 0, NULLCHAR },
 #endif
 #ifdef ALLCMD
 	{ "upload",	doupload,	0, 0, NULLCHAR },
@@ -751,11 +800,17 @@ struct cmds DFAR Cmds[] = {
 #ifndef UNIX
 	{ "watchdog",	dowatchdog,	0, 0, NULLCHAR },
 #endif
+#ifdef SCRIPTING
+	{ "while",	dowhile,	0, 0, NULLCHAR },
+#endif
 #if defined(EXPIRY) && defined(WPAGES)
 	{ "wpages",	dooldwpages,	0, 0, NULLCHAR },
 #endif
  	{ "write",	dowrite,	256, 3, "write <user|sock#> <msg>" },
 	{ "writeall",	dowriteall,	256, 2, "writeall <msg>" },
+#ifdef XSERVER
+	{ "xwindows",	doxwindows,	0, 0, NULLCHAR },
+#endif
 #ifdef XSPAWN
 	{ "xspawn",	doxspawn,	0, 0, NULLCHAR },
 #endif
@@ -783,107 +838,111 @@ struct cmds Attab[] = {
 #endif
 #ifdef	ASY
 	/* Ordinary PC asynchronous adaptor */
-{ "asy",	asy_attach, 0, 8, 
-#ifndef	AMIGA
-#ifdef	NRS
-#ifdef	PPP
-  "attach asy <address> <vector> slip|ax25|nrs|ppp <label> <buffers> <mtu> <speed> [options]",
-#else	/* PPP */
-   "attach asy <address> <vector> slip|ax25|nrs <label> <buffers> <mtu> <speed> [options]",
-#endif	/* PPP */
-#else	/* NRS */
-#ifdef	PPP
-  "attach asy <address> <vector> slip|ax25|ppp <label> <buffers> <mtu> <speed> [options]",
-#else	/* PPP */
-  "attach asy <address> <vector> slip|ax25 <label> <buffers> <mtu> <speed> [options]",
-#endif	/* PPP */
-#endif	/* NRS */
-#else
-#ifdef	NRS
-#ifdef	PPP
-  "attach asy <driver> <unit> slip|ax25|nrs|ppp <label> <buffers> <mtu> <speed> [options]",
-#else	/* PPP */
-   "attach asy <driver> <unit> slip|ax25|nrs <label> <buffers> <mtu> <speed> [options]",
-#endif	/* PPP */
-#else	/* NRS */
-#ifdef	PPP
-   "attach asy <driver> <unit> slip|ax25|ppp <label> <buffers> <mtu> <speed> [options]",
-#else	/* PPP */
-   "attach asy <driver> <unit> slip|ax25 <label> <buffers> <mtu> <speed> [options]",
-#endif	/* PPP */
-#endif	/* NRS */
-#endif	/* AMIGA */
-},
-#endif	/* ASY */
+	{ "asy", asy_attach, 0, 8, "attach asy <address> <vector> "
+#ifdef SLIP
+		"slip"
+#endif
+
+#ifdef AX25
+#ifdef SLIP
+		"|"
+#endif
+		"ax25"
+#endif
+
+#ifdef NRS
+#if ((defined SLIP) || (defined AX25))
+		"|"
+#endif
+		"nrs"
+#endif
+
+#ifdef POLLEDKISS
+#if ((defined SLIP) || (defined AX25) || (defined NRS))
+		"|"
+#endif
+		"pkiss"
+#endif
+
+#ifdef PPP
+#if ((defined SLIP) || (defined AX25) || (defined NRS) || (defined POLLEDKISS))
+		"|"
+#endif
+		"ppp"
+#endif
+
+		" <label> <bufsize> <mtu> <speed> [options]" },
+#endif  /* ASY */
+
 #ifdef	KISS
 	/* Multi-port KISS interface piggy-backing on ASY interface. */
-{ "kiss", kiss_attach, 0, 4, 
-  "attach kiss <asy_interface_label> <port> <label> [mtu]" },
+	{ "kiss", kiss_attach, 0, 4, "attach kiss <asy_interface_label> <port> <label> [mtu]" },
 #endif	/* KISS */
+
 #ifdef	PC100
 	/* PACCOMM PC-100 8530 HDLC adaptor */
-{ "pc100", pc_attach, 0, 8, 
-  "attach pc100 <address> <vector> ax25 <label> <buffers> <mtu> "
-  "<speed> [ip_addra] [ip_addrb]" },
+	{ "pc100", pc_attach, 0, 8, "attach pc100 <address> <vector> ax25 <label> <buffers> <mtu> "
+		"<speed> [ip_addra] [ip_addrb]" },
 #endif
+
 #ifdef	DRSI
 	/* DRSI PCPA card in low speed mode */
-{ "drsi", dr_attach, 0, 8,
-  "attach drsi <address> <vector> ax25 <label> <bufsize> <mtu> "
-  "<chan a speed> <chan b speed> [ip addr a] [ip addr b]" },
+	{ "drsi", dr_attach, 0, 8, "attach drsi <address> <vector> ax25 <label> <bufsize> <mtu> "
+		"<chan a speed> <chan b speed> [ip addr a] [ip addr b]" },
 #endif
+
 #ifdef	EAGLE
 	/* EAGLE RS-232C 8530 HDLC adaptor */
-{ "eagle", eg_attach, 0, 8,
-  "attach eagle <address> <vector> ax25 <label> <buffers> <mtu> "
-  "<speed> [ip_addra] [ip_addrb]" },
+	{ "eagle", eg_attach, 0, 8, "attach eagle <address> <vector> ax25 <label> <buffers> <mtu> "
+		"<speed> [ip_addra] [ip_addrb]" },
 #endif
 #ifdef	HAPN
 	/* Hamilton Area Packet Radio (HAPN) 8273 HDLC adaptor */
-{ "hapn", hapn_attach, 0, 8,
-  "attach hapn <address> <vector> ax25 <label> <rx bufsize> <mtu> "
-  "csma|full [ip_addr]" },
+	{ "hapn", hapn_attach, 0, 8, "attach hapn <address> <vector> ax25 <label> <rx bufsize> <mtu> "
+		"csma|full [ip_addr]" },
 #endif
+
 #ifdef	APPLETALK
 	/* Macintosh AppleTalk */
-{ "0", at_attach, 0, 7,
-  "attach 0 <protocol type> <device> arpa <label> <rx bufsize> <mtu> "
-  "[ip_addr]" },
+	{ "0", at_attach, 0, 7, "attach 0 <protocol type> <device> arpa <label> <rx bufsize> <mtu> "
+		"[ip_addr]" },
 #endif
+
 #ifdef NETROM
 	/* fake netrom interface */
-{ "netrom", nr_attach, 0, 1, "attach netrom [ip_addr]" },
+	{ "netrom", nr_attach, 0, 1, "attach netrom [ip_addr]" },
 #endif
+
 #ifdef	PACKET
 	/* FTP Software's packet driver spec */
-{ "packet", pk_attach, 0, 4,
-  "attach packet <int#> <label> <buffers> <mtu> [ip_addr]" },
+	{ "packet", pk_attach, 0, 4, "attach packet <int#> <label> <buffers> <mtu> [ip_addr]" },
 #endif
+
 #ifdef	HS
 	/* Special high speed driver for DRSI PCPA or Eagle cards */
-{ "hs", hs_attach, 0, 7,
-  "attach hs <address> <vector> ax25 <label> <buffers> <mtu>"
-  "<txdelay> <persistence> [ip_addra] [ip_addrb]" },
+	{ "hs", hs_attach, 0, 7, "attach hs <address> <vector> ax25 <label> <buffers> <mtu>"
+		"<txdelay> <persistence> [ip_addra] [ip_addrb]" },
 #endif
+
 #ifdef	PI
 	/* Special high speed driver for PI 8530 HDLC adapter */
-{ "pi", pi_attach, 0, 8,
-  "attach pi <address> <vector> <dmachannel> ax25 <label> <buffers> <mtu> "
-  "<speed a> <speed b> [ip_addra] [ip_addrb]" },
+	{ "pi", pi_attach, 0, 8, "attach pi <address> <vector> <dmachannel> ax25 <label> <buffers> <mtu> "
+		"<speed a> <speed b> [ip_addra] [ip_addrb]" },
 #endif
+
 #ifdef SCC
-{ "scc", scc_attach, 0, 7,
-  "attach scc <devices> init <addr> <spacing> <Aoff> <Boff> <Dataoff>\n"
-  "   <intack> <vec> [p]<clock> [hdwe] [param]\n"
-  "attach scc <chan> slip|kiss|nrs|ax25 <label> <mtu> <speed> <bufsize> "
-  "[call]" },
+	{ "scc", scc_attach, 0, 7, "attach scc <devices> init <addr> <spacing> <Aoff> <Boff> <Dataoff>\n"
+		"   <intack> <vec> [p]<clock> [hdwe] [param]\n"
+		"attach scc <chan> slip|kiss|nrs|ax25 <label> <mtu> <speed> <bufsize> "
+		"[call]" },
 #endif
+
 #ifdef AXIP
-{ "axip", axip_attach, 0, 4,
-  "attach axip <name> <mtu> <remote-hostid> [callsign] [rmtcall]" },
+	{ "axip", axip_attach, 0, 4, "attach axip <name> <mtu> <remote-hostid> [callsign] [rmtcall]" },
 #endif
-{ NULLCHAR, NULL, 0, 4, NULLCHAR }
+	{ NULLCHAR, NULL, 0, 4, NULLCHAR }
 };
+
 
 #ifndef UNIX
 
@@ -1145,6 +1204,9 @@ static struct cmds DFAR Startcmds[] = {
 #ifdef  CONVERS
 	{ "convers",	conv1,		384,	0, NULLCHAR },
 #endif
+#ifdef CRONTAB
+	{ "cron",	cron1,		384,	0, NULLCHAR },
+#endif
 #ifdef ALLSERV
 	{ "daytime",	daytime1,	256,	0, NULLCHAR },
 	{ "discard",	dis1,		256,	0, NULLCHAR },
@@ -1186,7 +1248,7 @@ static struct cmds DFAR Startcmds[] = {
 #ifdef  RIP
 	{ "rip",	doripinit,	0,	0, NULLCHAR },
 #endif
-#if defined(ALLSERV) && defined(RLOGINSERV)
+#ifdef RLOGINSERV
 	{ "rlogin",	rlogin1,	256,	0, NULLCHAR },
 #endif
 	{ "smtp",	smtp1,		512,	0, NULLCHAR },
@@ -1196,14 +1258,14 @@ static struct cmds DFAR Startcmds[] = {
 #endif
 #ifdef MAILBOX
 	{ "telnet",	telnet1,	256,	0, NULLCHAR },
+#endif /* MAILBOX */
 #ifdef ALLSERV
 	{ "time",	time1,		256,	0, NULLCHAR },
+#endif /* ALLSERV */
 #ifdef TIPMAIL
 	{ "tip",	tipstart,	256,	2,
 	  "start tip <interface> [<modem|terminal>] [timeout seconds]" },
 #endif /* TIPMAIL */
-#endif /* ALLSERV */
-#endif /* MAILBOX */
 #ifdef  TRACESERVER
 	{ "trace",	trace1,		256,	0, NULLCHAR },
 #endif
@@ -1212,6 +1274,9 @@ static struct cmds DFAR Startcmds[] = {
 #endif
 #ifdef TUTOR
 	{ "tutor",	tutor1,		256,	0, NULLCHAR },
+#endif
+#ifdef XSERVER
+	{ "xserver",	xserver1,	256,	0, NULLCHAR },
 #endif
 	{ NULLCHAR,	0,		0,	0, NULLCHAR },
 };
@@ -1226,6 +1291,9 @@ static struct cmds DFAR Stopcmds[] = {
 #endif
 #ifdef  CONVERS
 	{ "convers",	conv0,		384,	0, NULLCHAR },
+#endif
+#ifdef CRONTAB
+	{ "cron",	cron0,		384,	0, NULLCHAR },
 #endif
 #ifdef ALLSERV
 	{ "daytime",	daytime0,	0,	0, NULLCHAR },
@@ -1268,7 +1336,7 @@ static struct cmds DFAR Stopcmds[] = {
 #ifdef  RIP
 	{ "rip",	doripstop,	0,	0, NULLCHAR },
 #endif
-#if defined(ALLSERV) && defined(RLOGINSERV)
+#ifdef RLOGINSERV
 	{ "rlogin",	rlogin0,	0,	0, NULLCHAR },
 #endif
 	{ "smtp",	smtp0,		0,	0, NULLCHAR },
@@ -1277,12 +1345,12 @@ static struct cmds DFAR Stopcmds[] = {
 #endif
 #ifdef	MAILBOX
 	{ "telnet",	telnet0,	0,	0, NULLCHAR },
+#endif
 #ifdef ALLSERV
 	{ "time",	time0,		0,	0, NULLCHAR },
+#endif
 #ifdef TIPMAIL
 	{ "tip",	tip0,		0,	2, "stop tip <interface>" },
-#endif
-#endif
 #endif
 #ifdef  TRACESERVER
 	{ "trace",	trace0,		0,	0, NULLCHAR, },
@@ -1292,6 +1360,9 @@ static struct cmds DFAR Stopcmds[] = {
 #endif
 #ifdef TUTOR
 	{ "tutor",	tutor0,		0,	0, NULLCHAR },
+#endif
+#ifdef XSERVER
+	{ "xserver",	xserver0,	0,	0, NULLCHAR },
 #endif
 	{ NULLCHAR,	0,		0,	0, NULLCHAR },
 

@@ -53,13 +53,13 @@ struct loc {
 #define	LOCDFLOW	5	/* dgram socket flow-control point, packets */
 #define	LOCSFLOW	2048	/* stream socket flow control point, bytes */
 
-#if ((defined POP2SERV) || (defined POP3SERV))
+#if ((defined POP2SERV) || (defined POP3SERV) || (defined CONVERS))
 /* N7IPB - SOBUF was 256, it needs to be much larger, The POPServer blows */
 /* up when it receives lines longer than 256.  This WILL happen when you  */
 /* handle mail from USENET */
-#define SOBUF           1024     /* Size of buffer for usputc()/usprintf() */
+#define SOBUF           2048     /* Size of buffer for usputc()/usprintf() */
 #else
-#define SOBUF           512     /* Size of buffer for usputc()/usprintf() */
+#define SOBUF           1024     /* Size of buffer for usputc()/usprintf() */
 #endif
 
 #define	SOCKBASE	128	/* Start of socket indexes */

@@ -60,7 +60,7 @@ int oldmode = 0;
 int oldmode2 = 0;
 int edit, echo;
 #endif
-static fd_set fds;
+static fd_set fdr;
 static struct timeval tv;
 struct timeval *tvp;
 int fd2;
@@ -111,7 +111,11 @@ int fd2;
 			continue;
 		}
 
+#if 0
 		if (!socketalive (Current->s))	{
+#else
+		if (!socketalive (Curproc->input))	{
+#endif
 			done = 1;
 			continue;
 		}
@@ -129,9 +133,9 @@ int fd2;
 		mspause (20);
 
 		tv.tv_sec = tv.tv_usec = 0;
-		FD_ZERO(&fds);
-		FD_SET(fd2, &fds);
-		if (select(fd2 + 1, &fds, 0, 0, tvp))	{
+		FD_ZERO(&fdr);
+		FD_SET(fd2, &fdr);
+		if (select(fd2 + 1, &fdr, 0, 0, tvp))	{
 			if ((n = read (fd2, line, MAXLINE)) < 0)	{
 				tprintf (strCR, "read error");
 				break;
@@ -197,7 +201,7 @@ int usesession = 0;
 /*	fpin = (FILE *)p;	*/
 #if 0
 	if (p)	{
-		fpin = *(FILE **)p;
+		fpin =  ((FILE **)p)[0];
 		fpout = ((FILE **)p)[1];
 	} else	{
 #endif

@@ -28,7 +28,7 @@ extern char Nralias[];
 #endif
 
 static void showiface __ARGS((struct iface *ifp));
-static int mask2width __ARGS((int32 mask));
+int mask2width __ARGS((int32 mask));
 static int ifipaddr __ARGS((int argc,char *argv[],void *p));
 static int ifipcall __ARGS((int argc,char *argv[],void *p));
 static int iflinkadr __ARGS((int argc,char *argv[],void *p));
@@ -38,6 +38,7 @@ static int ifnetmsk __ARGS((int argc,char *argv[],void *p));
 static int ifrxbuf __ARGS((int argc,char *argv[],void *p));
 #endif
 static int ifmtu __ARGS((int argc,char *argv[],void *p));
+static int ifmetric __ARGS((int argc,char *argv[],void *p));
 static int ifforw __ARGS((int argc,char *argv[],void *p));
 static int ifencap __ARGS((int argc,char *argv[],void *p));
 static int ifdescr __ARGS((int argc,char *argv[],void *p));
@@ -53,7 +54,7 @@ static const char DFAR setIPcall[] = "Can't set IP call\n";
 static const char DFAR setlinkaddr[] = "Can't set link address\n";
 static const char DFAR encaperr[] = "Encapsulation mode '%s' unknown\n";
 static const char DFAR notsametype[] = "'%s not the same type!\n";
-static const char DFAR showfmt[] = "%-10s IP addr %s MTU %u Link encap ";
+static const char DFAR showfmt[] = "%-10s IP addr %s MTU %u Metric %d Link encap ";
 static const char DFAR notset[] = "not set\n";
 static const char DFAR showlink[] = "           Link addr %s";
 #ifdef AX25
@@ -98,10 +99,11 @@ struct iface DFAR Loopback = {
 #endif
 	"loopback",	/* name     */
 	NULLCHAR,	/* description */
-	0x7f000001L,	/* addr		127.0.0.1 */
-	-1L,		/* broadcast	255.255.255.255 */
-	-1L,		/* netmask	255.255.255.255 */
+	0x7f000001UL,	/* addr		127.0.0.1 */
+	0xffffffffUL,	/* broadcast	255.255.255.255 */
+	0xffffffffUL,	/* netmask	255.255.255.255 */
 	MAXINT16,	/* mtu		No limit */
+	1,		/* metric */
 	0,		/* flags    */
 #ifdef NETROM
 	0,		/* quality  */
@@ -154,9 +156,10 @@ struct iface DFAR Encap = {
 	"encap",	/* name		*/
 	NULLCHAR,	/* description */
 	INADDR_ANY,	/* addr		0.0.0.0 */
-	-1L,		/* broadcast	255.255.255.255 */
-	-1L,		/* netmask	255.255.255.255 */
+	0xffffffffUL,	/* broadcast	255.255.255.255 */
+	0xffffffffUL,	/* netmask	255.255.255.255 */
 	MAXINT16,	/* mtu		No limit */
+	1,		/* metric */
 	0,		/* flags    */
 #ifdef NETROM
 	0,		/* quality  */
@@ -216,6 +219,7 @@ struct cmds DFAR Ifcmds[] = {
 	{ "ipaddress",		ifipaddr,	0,	2,	NULLCHAR },
 	{ "ipcall",		ifipcall,	0,	2,	NULLCHAR },
 	{ "linkaddress",	iflinkadr,	0,	2,	NULLCHAR },
+	{ "metric",		ifmetric,	0,	2,	NULLCHAR },
 	{ "mtu",		ifmtu,		0,	2,	NULLCHAR },
 	{ "netmask",		ifnetmsk,	0,	2,	NULLCHAR },
 #ifdef notdef
@@ -486,17 +490,31 @@ int argc OPTIONAL;
 char *argv[];
 void *p;
 {
-	struct iface *ifp = p;
+struct iface *ifp = p;
 
-	ifp->mtu = atoi(argv[1]);
+	ifp->mtu = atoi (argv[1]);
 #ifdef NETROM
-    /* Make sure NETROM mtu <= 236 ! - WG7J */
-    if(ifp == Nr_iface)
-        if(Nr_iface->mtu > NR4MAXINFO)
-            Nr_iface->mtu = NR4MAXINFO;
+	/* Make sure NETROM mtu <= 236 ! - WG7J */
+	if (ifp == Nr_iface)
+		if (Nr_iface->mtu > NR4MAXINFO)
+			Nr_iface->mtu = NR4MAXINFO;
 #endif
-    return 0;
+	return 0;
 }
+
+/* Set interface metric for RIP -  */
+static int
+ifmetric(argc,argv,p)
+int argc OPTIONAL;
+char *argv[];
+void *p;
+{
+struct iface *ifp = p;
+   
+	ifp->iface_metric = atoi(argv[1]);
+	return 0;
+}
+
 
 /* Set interface forwarding */
 static int
@@ -560,7 +578,7 @@ register struct iface *ifp;
 {
 char tmp[25];
 
-	tprintf(showfmt,ifp->name,inet_ntoa(ifp->addr),(int)ifp->mtu);
+	tprintf(showfmt,ifp->name,inet_ntoa(ifp->addr),(int)ifp->mtu,ifp->iface_metric);
 	if (ifp->iftype == NULLIFT)
 		tputs(notset);
 	else {
@@ -773,7 +791,7 @@ int32 addr;
 /* Given a network mask, return the number of contiguous 1-bits starting
  * from the most significant bit.
  */
-static int
+int
 mask2width(mask)
 int32 mask;
 {

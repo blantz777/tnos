@@ -65,26 +65,35 @@ struct iface {
 	int32 addr;		/* IP address */
 	int32 broadcast;	/* Broadcast address */
 	int32 netmask;		/* Network mask */
+  
 	int16 mtu;		/* Maximum transmission unit size */
+        /*  
+        **      Interface Metric - this value is used by RIP
+        **      to determine what value to increment the RIP_TTL
+        **      by.  This is a simple hack to allow specifying that
+        **      some interfaces are of higher quality than others.
+        **
+        */
+    int iface_metric;
 
 	int32 flags;		/* Configuration flags */
-#define DATAGRAM_MODE   0   /* Send datagrams in raw link frames */
-#define	CONNECT_MODE	1	/* Send datagrams in connected mode */
-#define IS_NR_IFACE     2   /* Activated for NET/ROM - WG7J */
-#define NR_VERBOSE      4   /* NET/ROM broadcast is verbose - WG7J */
-#define IS_CONV_IFACE   8   /* Activated for conference call access - WG7J */
-#define AX25_BEACON     16  /* Broadcast AX.25 beacons */
-#define MAIL_BEACON     32  /* Send MAIL beacons */
-#define HIDE_PORT       64  /* Don't show port in mbox P command */
-#define AX25_DIGI       128 /* Allow digipeating */
-#define ARP_EAVESDROP   256 /* Listen to ARP replies */
-#define ARP_KEEPALIVE   512 /* Keep arp entries alive after timeout */
-#define LOG_AXHEARD    1024 /* Do ax.25 heard logging on this interface */
-#define LOG_IPHEARD    2048 /* Do IP heard logging on this interface */
-#define NO_AX25        4096 /* No ax.25 mbox connections on this port */
-#define BBS_ONLY       8192 /* BBS's only in mbox via this port */
-#define USERS_ONLY     16384 /* Users only on this port */
-#define SYSOP_ONLY     32768 /* Sysops only on this port */
+#define DATAGRAM_MODE   0L   /* Send datagrams in raw link frames */
+#define CONNECT_MODE    1L   /* Send datagrams in connected mode */
+#define IS_NR_IFACE     2L   /* Activated for NET/ROM - WG7J */
+#define NR_VERBOSE      4L   /* NET/ROM broadcast is verbose - WG7J */
+#define IS_CONV_IFACE   8L   /* Activated for conference call access - WG7J */
+#define AX25_BEACON     16L  /* Broadcast AX.25 beacons */
+#define MAIL_BEACON     32L  /* Send MAIL beacons */
+#define HIDE_PORT       64L  /* Don't show port in mbox P command */
+#define AX25_DIGI       128L /* Allow digipeating */
+#define ARP_EAVESDROP   256L /* Listen to ARP replies */
+#define ARP_KEEPALIVE   512L /* Keep arp entries alive after timeout */
+#define LOG_AXHEARD    1024L /* Do ax.25 heard logging on this interface */
+#define LOG_IPHEARD    2048L /* Do IP heard logging on this interface */
+#define NO_AX25        4096L /* No ax.25 mbox connections on this port */
+#define BBS_ONLY       8192L /* BBS's only in mbox via this port */
+#define USERS_ONLY     16384L /* Users only on this port */
+#define SYSOP_ONLY     32768L /* Sysops only on this port */
 
 #ifdef NETROM
 	int quality;            /* Netrom interface quality */
@@ -181,6 +190,7 @@ int setencap __ARGS((struct iface *ifp,const char *mode));
 char *if_name __ARGS((struct iface *ifp,const char *comment));
 int bitbucket __ARGS((struct iface *ifp,struct mbuf *bp));
 int dosetflag __ARGS((int argc,char *argv[],void *p,int flagtoset, int AX25only));
+int mask2width __ARGS((int32 mask));         /* Added N0POY, for rip code */
 
 /* In config.c: */
 int net_route __ARGS((struct iface *ifp,int type,struct mbuf *bp));

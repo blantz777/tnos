@@ -1,3 +1,4 @@
+
 /*
  * File stolen from WAMPES 921229, modified for compatibility with JNOS and my
  * tastes, and left to sink or swim.  Blub!  ++bsa
@@ -43,12 +44,17 @@
 #include "devparam.h"
 #include "commands.h"
 #include "cmdparse.h"
+#include "kisspoll.h"
 
 #undef CRTSCTS
 #ifdef linux
 #define CRTSCTS      020000000000U          /* flow control */
 #else	/* this one SHOULD be more generic, and is tested for bsdi. */
+#ifdef sun
+#define CRTSCTS      0x80000000
+#else
 #define CRTSCTS      (CRTS_IFLOW | CCTS_OFLOW)
+#endif
 #endif
 #ifndef sun
 extern int chmod __ARGS((const char *, unsigned));
@@ -174,7 +180,7 @@ long speed;
 
 /* Initialize asynch port "dev" */
 int
-asy_init(dev,ifp,arg1,arg2,bufsize,trigchar,monitor,speed,force,triglevel)
+asy_init(dev,ifp,arg1,arg2,bufsize,trigchar,monitor,speed,force,triglevel,polled)
     int dev;
     struct iface *ifp;
     char *arg1,*arg2;       /* Attach args for address and vector */
@@ -184,6 +190,7 @@ asy_init(dev,ifp,arg1,arg2,bufsize,trigchar,monitor,speed,force,triglevel)
     long speed;
     int force OPTIONAL;
     int triglevel;
+    int polled;
 {
     register struct asy *ap;
     char filename[80];
@@ -193,6 +200,7 @@ asy_init(dev,ifp,arg1,arg2,bufsize,trigchar,monitor,speed,force,triglevel)
 #if defined(sun) || defined(__bsdi__)
     int pid;
 #endif
+    long interval;
 
     ap = &Asy[dev];
 
@@ -325,8 +333,8 @@ asy_init(dev,ifp,arg1,arg2,bufsize,trigchar,monitor,speed,force,triglevel)
     }
     if (tcsetattr(fd, TCSANOW, &termios) == -1)
     {
-	tprintf("Can't configure port: %s\n", strerror(errno));
-	goto Fail;
+	tprintf("warning: Can't configure port: %s\n", strerror(errno));
+	/* goto Fail; */	/* made this non-terminal for z8530 kernel driver */
     }
     /* security: port won't work until re-opened */
     if ((ap->fd = open(filename, O_RDWR|O_NONBLOCK|O_NOCTTY, 0644)) == -1)
@@ -364,6 +372,18 @@ asy_init(dev,ifp,arg1,arg2,bufsize,trigchar,monitor,speed,force,triglevel)
     free(ifn);
 
     register_io(ap->fd, &ap->fd);
+
+#ifdef POLLEDKISS
+	if (polled) {
+		/* Calculate the poll interval: some processing time +
+		 * the packet duration for a mtu size packet.
+		 */
+		interval = (((long)ifp->mtu * 10000L) / speed);
+		ap->poller = newproc (ifn=if_name(ifp," poller"),
+			384,kiss_poller,ifp->xdev,(void *)interval,NULL,0);
+		free (ifn);
+	}
+#endif
 
     return 0;
 
@@ -609,8 +629,13 @@ asy_input(dev, arg1, arg2)
 	    free(buf);
 	    continue;
 	}
+	
 	if (i == -1)
 	{
+	    if (errno == EINTR) {
+		tprintf("asy_tx(%d): read interrupted, retrying.\n", dev);
+		continue;
+	    }
 	    tprintf("asy_input(%d): read error %d, shutting down\n", dev,
 		    errno);
 	    if (ap->pktsize)
@@ -771,12 +796,15 @@ asy_tx(dev, p1, p2)
 	while (bp != NULLBUF)
 	{
 	    l = write(asyp->fd, bp->data + off, (size_t)bp->cnt - off);
+	    if (l == -1 && errno == EINTR) {
+	        tprintf("asy_tx(%d): write interrupted, retrying.\n", dev);
+	        continue;
+	    }
 #ifdef sun
-	    if (l == -1 && errno != EAGAIN)
+	    if (l == -1 && errno != EAGAIN)	{
 #else
-	    if (l == -1 && errno != EWOULDBLOCK)
+	    if (l == -1 && errno != EWOULDBLOCK)	{
 #endif
-	    {
 		tprintf("asy_tx(%d): write error %d, shutting down\n", dev,
 			errno);
 		return;

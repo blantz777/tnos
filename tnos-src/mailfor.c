@@ -26,6 +26,9 @@
 #include "ax25.h"
 #include "mailfor.h"
 #include "socket.h"
+#include "commands.h"
+#include "x.h"
+
 
 #ifdef MAILFOR
 #ifdef AX25
@@ -35,6 +38,16 @@ static struct timer Mftimer;
 static char ax_mftext[MAXMFLEN+1] = "Mail for:";
 #define DEFMFLEN 9
 int mflen = DEFMFLEN; /*Initial lenght of mail-for string*/
+
+#ifdef HOLDMONITOR
+char *HOLDsound;
+int HOLDmode, HOLDindicator;
+#endif
+
+#ifdef ALERTMONITOR
+char *ALERTsound;
+int ALERTmode, ALERTindicator;
+#endif
 
 extern int CountConfUsers __ARGS((void));
 extern unsigned long filelength __ARGS((int));
@@ -50,6 +63,9 @@ int dombmailfor __ARGS((int argc,char **argv,void *p));
 
 struct no_mf *No_mf = NULLMF;
 
+#ifdef ALERTMONITOR
+struct mfalert *mf_alerts = NULLMFA;
+#endif
 
 /*Read a private message area's control file, searching for unread mail
  *this is indicated by the status int
@@ -249,70 +265,324 @@ struct iface *ifp = Ifaces;
 }
 
 
+#ifdef ALERTMONITOR
+static int domfalert __ARGS((int argc,char *argv[],void *p));
+#endif
+static int domfexclude __ARGS((int argc,char *argv[],void *p));
+#ifdef HOLDMONITOR
+static int domfhold __ARGS((int argc,char *argv[],void *p));
+#endif
+static int domfnow __ARGS((int argc,char *argv[],void *p));
+int domftimer __ARGS((int argc,char *argv[],void *p));
+
+
+static struct cmds DFAR MFORtab[] = {
+#ifdef ALERTMONITOR
+	{ "alert",	domfalert,	0, 0, NULLCHAR },
+#endif
+	{ "exclude",	domfexclude,	0, 0, NULLCHAR },
+#ifdef HOLDMONITOR
+	{ "hold",	domfhold,	0, 0, NULLCHAR },
+#endif
+	{ "now",	domfnow,	0, 0, NULLCHAR },
+	{ "timer",	domftimer,	0, 0, NULLCHAR },
+	{ NULLCHAR,	NULL,		0, 0, NULLCHAR }
+};
+
+
 int
-#ifdef PROTOTYPES
-dombmailfor(int argc,char **argv,void *p OPTIONAL)
-#else
 dombmailfor(argc,argv,p)
 int argc;
 char *argv[];
 void *p;
-#endif
 {
-register int i;
-struct no_mf *nm;
+	return subcmd(MFORtab,argc,argv,p);
+}
+
+
+int
+domftimer(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
 int inconference = 0;
 char fakestr[8];
 
 	if(argc < 2)	{    /* set the timer */
-	        tprintf("Mail-for timer: %lu/%lu\n",
-        	read_timer(&Mftimer)/1000L,
-	        dur_timer(&Mftimer)/1000L);
-		if(ACTIVEMessages)	{
+		tprintf ("Mail-for timer: %lu/%lu\n",
+			read_timer (&Mftimer)/1000L,
+			dur_timer (&Mftimer)/1000L);
+		if (ACTIVEMessages)	{
 #ifdef CONVERS
 			inconference = CountConfUsers();
-			tprintf(ActiveMessages, ACTIVEMessages, (inconference) ? itoa(inconference, fakestr, 10) : "NONE");
+			tprintf (ActiveMessages, ACTIVEMessages, (inconference) ? itoa(inconference, fakestr, 10) : "NONE");
 #else
-			tprintf(ActiveMessages, ACTIVEMessages);
+			tprintf (ActiveMessages, ACTIVEMessages);
 #endif
 			tputs ("\n");
 		}
-        	if(mflen > DEFMFLEN)
-			tprintf("%s\n",ax_mftext);
+		if(mflen > DEFMFLEN)
+			tprintf ("%s\n", ax_mftext);
 		tputs ("\n");
 	        return 0;
-		}
-	if(*argv[1] == 'n') 	{ /*send mailfor 'now' !!*/
-        	Mftick(NULL);
-	        return 0;
-		}
-	if(*argv[1] == 'e') 	{ /*exclude list */
-	        /*the exclude subcommand*/
-        	if(argc == 2) { /*just list them*/
-			for(nm=No_mf;nm!=NULLMF;nm=nm->next)
-		                tprintf("%s ",nm->area);
-			tputc('\n');
-		} else { /*add some call(s)*/
-			for(i=0;i<argc-2;i++) {
-		                if(strlen(argv[i+2]) > 8) {
-                			tprintf("Invalid: %s\n",argv[i+2]);
-					continue;
-                			}
-				nm = callocw(1,sizeof(struct no_mf));
-		                strcpy(nm->area,argv[i+2]);
-                		/* add to list */
-		                nm->next = No_mf;
-                		No_mf = nm;
-            			}
-        		}
-        	return 0;
-    		}
+	}
 	Mftimer.func = (void (*)__ARGS((void *)))Mftick;/* what to call on timeout */
 	Mftimer.arg = NULL;        /* dummy value */
-	set_timer(&Mftimer,atol(argv[1])*1000L); /* set timer duration */
-	Mftick(NULL); /* Do one now and start it all!*/
+	set_timer (&Mftimer, atol (argv[1]) * 1000L); /* set timer duration */
+	Mftick (NULL); /* Do one now and start it all!*/
 	return 0;
 }
+
+
+int
+domfnow(argc,argv,p)
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
+{
+       	Mftick(NULL);
+        return 0;
+}
+
+
+int
+domfexclude(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL; 
+{
+struct no_mf *nm;
+int i;
+
+       	if (argc == 1) { /*just list them*/
+		for (nm = No_mf; nm != NULLMF; nm = nm->next)
+	                tprintf ("%s ", nm->area);
+		tputc ('\n');
+	} else { 	/*add some call(s)*/
+		for (i = 1; i < argc; i++) {
+	                if (strlen (argv[i]) > 8) {
+               			tprintf ("Invalid: %s\n", argv[i]);
+				continue;
+               		}
+			nm = callocw (1, sizeof (struct no_mf));
+	                strcpy (nm->area, argv[i]);
+               		/* add to list */
+	                nm->next = No_mf;
+               		No_mf = nm;
+           	}
+       	}
+       	return 0;
+}
+
+
+#ifdef HOLDMONITOR
+static int domfhmode __ARGS((int argc,char *argv[],void *p));
+static int domfhclear __ARGS((int argc,char *argv[],void *p));
+static int domfhstatus __ARGS((int argc,char *argv[],void *p));
+#ifdef SOUNDS
+static int domfhsound __ARGS((int argc,char *argv[],void *p));
+#endif
+
+static struct cmds DFAR MFHOLDtab[] = {
+	{ "clear",	domfhclear,	0, 0, NULLCHAR },
+	{ "mode",	domfhmode,	0, 0, NULLCHAR },
+#ifdef SOUNDS
+	{ "sound",	domfhsound,	0, 0, NULLCHAR },
+#endif
+	{ "status",	domfhstatus,	0, 0, NULLCHAR },
+	{ NULLCHAR,	NULL,		0, 0, NULLCHAR }
+};
+
+
+int
+domfhold(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+	return subcmd (MFHOLDtab, argc, argv, p);
+}
+
+
+int
+domfhclear(argc,argv,p)
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
+{
+	HOLDindicator = 0;
+#ifdef XSERVER
+	xnotify (X_HOLD);
+#endif
+	return 0;
+}
+
+
+int
+domfhmode(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+	return setbool (&HOLDmode,"Monitoring for HELD messages", argc, argv);
+}
+
+
+int
+domfhstatus(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+	return setbool (&HOLDindicator,"HELD messages status", argc, argv);
+}
+
+
+#ifdef SOUNDS
+int
+domfhsound(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+	return (setsoundstr (argc, argv, &HOLDsound));
+}
+#endif /* SOUNDS */
+
+#endif /* HOLDMONITOR */
+
+#ifdef ALERTMONITOR
+static int domfaclear __ARGS((int argc,char *argv[],void *p));
+static int domfambox __ARGS((int argc,char *argv[],void *p));
+static int domfamode __ARGS((int argc,char *argv[],void *p));
+static int domfastatus __ARGS((int argc,char *argv[],void *p));
+#ifdef SOUNDS
+static int domfasound __ARGS((int argc,char *argv[],void *p));
+#endif
+
+static struct cmds DFAR MFALERTtab[] = {
+	{ "clear",	domfaclear,	0, 0, NULLCHAR },
+	{ "mbox",	domfambox,	0, 0, NULLCHAR },
+	{ "mode",	domfamode,	0, 0, NULLCHAR },
+#ifdef SOUNDS
+	{ "sound",	domfasound,	0, 0, NULLCHAR },
+#endif
+	{ "status",	domfastatus,	0, 0, NULLCHAR },
+	{ NULLCHAR,	NULL,		0, 0, NULLCHAR }
+};
+
+
+int
+domfalert(argc,argv,p)
+int argc;
+char *argv[];
+void *p;
+{
+	return subcmd (MFALERTtab, argc, argv, p);
+}
+
+
+int
+domfaclear(argc,argv,p)
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
+{
+	ALERTindicator = 0;
+#ifdef XSERVER
+	xnotify (X_ALERT);
+#endif
+	return 0;
+}
+
+
+int
+domfamode(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+	return setbool (&ALERTmode, "Alerting of incoming messages to defined areas", argc, argv);
+}
+
+
+int
+domfastatus(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+	return setbool (&ALERTindicator, "Incoming message alert", argc, argv);
+}
+
+
+int
+domfambox(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+struct mfalert *mf;
+int i;
+
+       	if (argc == 1) { /*just list them*/
+		for (mf = mf_alerts; mf != NULLMFA; mf = mf->next)
+	                tprintf ("%s ", mf->area);
+		tputc ('\n');
+	} else { 	/*add some area(s)*/
+		for (i = 1; i < argc; i++) {
+	                if (strlen (argv[i]) > 8) {
+               			tprintf ("Invalid: %s\n", argv[i]);
+				continue;
+               		}
+			mf = callocw (1, sizeof (struct mfalert));
+	                strcpy (mf->area, argv[i]);
+               		/* add to list */
+	                mf->next = mf_alerts;
+               		mf_alerts = mf;
+           	}
+       	}
+       	return 0;
+}
+
+
+#ifdef SOUNDS
+int
+domfasound(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+	return (setsoundstr (argc, argv, &ALERTsound));
+}
+#endif /* SOUNDS */
+
+
+void
+alertarea (area)
+char *area;
+{
+struct mfalert *mf;
+
+	if (!ALERTmode)
+		return;
+	for (mf = mf_alerts; mf != NULLMFA; mf = mf->next)	{
+		if (!stricmp (area, mf->area))	{
+			ALERTindicator = 1;
+#ifdef XSERVER
+			xnotify (X_ALERT);
+#endif
+#ifdef SOUNDS
+			playsound (ALERTsound);
+#endif
+		}
+	}
+
+}
+
+#endif /* ALERTMONITOR */
+
 #endif /* AX25 */
 #endif /* MAILFOR */
 
@@ -333,7 +603,7 @@ int Numfwds = 0;
  * all from the R: lines supplied by the bbs system
  * 920311 - WG7J
  */
-static int dordate __ARGS((int argc,char *argv[],void *p));
+static int dobulrdate __ARGS((int argc,char *argv[],void *p));
 static int dorreturn __ARGS((int argc,char *argv[],void *p));
 static int dombloophold __ARGS((int argc,char *argv[],void *p));
 static int dofwdcheck __ARGS((int argc,char *argv[],void *p));
@@ -346,7 +616,7 @@ int Rfwdcheck = 0;
 
 static struct cmds DFAR Rlinetab[] = {
     { "check",    dofwdcheck,	0, 0, NULLCHAR },
-    { "date",     dordate,	0, 0, NULLCHAR },
+    { "date",     dobulrdate,	0, 0, NULLCHAR },
     { "hold",     dombhold,	0, 0, NULLCHAR },
     { "loophold", dombloophold,	0, 0, NULLCHAR },
     { "return",   dorreturn,	0, 0, NULLCHAR },
@@ -356,7 +626,7 @@ static struct cmds DFAR Rlinetab[] = {
 void ReadFwdBbs(void);
 
 static int
-dordate(argc,argv,p)
+dobulrdate(argc,argv,p)
 int argc;
 char *argv[];
 void *p OPTIONAL;

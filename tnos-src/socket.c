@@ -11,6 +11,9 @@
 #ifdef UNIX
 #include <errno.h>
 #endif
+#ifdef MSDOS
+#include <dos.h>
+#endif
 #include "global.h"
 #include "config.h"
 #include "mbuf.h"
@@ -1534,7 +1537,8 @@ int s;		/* Socket index */
 			up->cb.tcb->r_upcall = trdiscard;
 			/* Tell the TCP_CLOSED upcall there's no more socket */
 			up->cb.tcb->user = -1;
-			close_tcp(up->cb.tcb);
+			if (up->cb.p)	/* forget this for null sockets */
+				close_tcp(up->cb.tcb);
 		}
 		break;
 	case TYPE_UDP:
@@ -2053,13 +2057,24 @@ int s,af;
 }
 
 
+unsigned short getnextport __ARGS((void));
+
+unsigned short
+getnextport ()
+{
+	return (Lport++);
+}
+
 int
 socketalive (s)
 int s OPTIONAL;
 {
 register struct usock *up;
 
-	if((up = itop(Curproc->input)) == NULLUSOCK)
+	if((up = itop(s)) == NULLUSOCK)
+		return 0;
+
+	if (!FP_SEG(up->cb.p))
 		return 0;
 
 	if (up->cb.tcb == NULLTCB || up->cb.tcb->r_upcall == trdiscard)

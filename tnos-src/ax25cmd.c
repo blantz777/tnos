@@ -114,6 +114,10 @@ static int doax25maxwait __ARGS((int argc, char *argv[], void *p));
 
 long Axmaxwait;
 
+#ifdef AXNEGOTIATION
+int AXNegotiation = 0;
+static int donegotiate __ARGS((int argc, char *argv[], void *p));
+#endif
 
 extern int axheard_filter_flag;		/* in axheard.c */
 /* Defaults for IDing. */
@@ -211,7 +215,7 @@ static const char DFAR paclenstr[] = "Max frame length (bytes)";
 static const char DFAR pthreshstr[] = "Poll threshold (bytes)";
 static const char DFAR windowstr[] = "AX25 receive window (bytes)";
 static const char DFAR badcallsign[] = "Bad callsign %s\n";
-static const char DFAR toomany[] = "Too many digipeaters\n";
+static const char DFAR toomany[] = "Too many digipeaters, or badly formed command.\n";
 static const char DFAR baddigi[] = "Bad digipeater %s\n";
 static const char DFAR addfailed[] = "Route add failed\n";
 static const char DFAR routeheader[] = "Target    Iface  Type  Mode Digipeaters\n";
@@ -300,13 +304,16 @@ static struct cmds DFAR Axcmds[] = {
 	{ "maxframe",	domaxframe,	0, 0, NULLCHAR },
 	{ "maxwait",	doaxmaxwait,	0, 0, NULLCHAR },
 	{ "mycall",	domycall,	0, 0, NULLCHAR },
+#ifdef AXNEGOTIATION
+	{ "negotiation",donegotiate,	0, 0, NULLCHAR },
+#endif
 #ifdef TUTOR
 	{ "newscall",	donewscall,     0, 0, NULLCHAR },
 #endif
 	{ "paclen",	dopaclen,	0, 0, NULLCHAR },
 	{ "pthresh",	dopthresh,	0, 0, NULLCHAR },
 	{ "reset",	doaxreset,	0, 2, "ax25 reset <axcb>" },
-	{ "retry",	don2,		0, 0, NULLCHAR },
+	{ "retries",	don2,		0, 0, NULLCHAR },
 	{ "rosecall",	dorosecall,	0, 0, NULLCHAR },
 	{ "route",	doaxroute,	0, 0, NULLCHAR },
 	{ "smartroute",	dosmartroute,	0, 0, NULLCHAR },
@@ -337,6 +344,18 @@ void *p;
 	return subcmd(Axcmds,argc,argv,p);
 }
 
+
+
+#ifdef AXNEGOTIATION
+int
+donegotiate(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+    return setbool(&AXNegotiation,"Use AX25 Negotiation Extensions",argc,argv);
+}
+#endif
 
 
 int
@@ -1169,6 +1188,86 @@ void *p OPTIONAL;
 
 /* End of ax25 subcommands */
 
+#if defined(AX25) || defined(MAILBOX) || defined(AXUI)
+/* Consolidate into one place the parsing of a connect path containing digipeaters.
+ * This is for gateway connects, by console connect cmd, by the
+ * axui command, and by the BBS forwarding process.
+ * We will place the derived path into the ax25 route table.
+ * Input: tokenized cmd line argc/argv: cmd iface target [via] digi1 [,] digi2 ... digiN
+ *        interface *ifp.
+ *        target, the node reached via digipeating.
+ * Output: ax25 route table is updated.
+ * Return code: 0 => error, else number of digis in path.  -- K5JB
+*/
+int
+connect_filt(int argc,char *argv[],char target[],struct iface *ifp)
+{
+    int i, rtn_argc, ndigis,dreg_flag = 0;
+    char digis[MAXDIGIS][AXALEN];
+    char *nargv[MAXDIGIS + 1];
+    char *cp,*dreg = NULLCHAR;
+
+    ndigis = argc - 3;  /* worst case */
+
+    for(i=0,rtn_argc=0; i<ndigis && rtn_argc < MAXDIGIS + 1; i++){
+        cp = argv[i+3];
+
+get_dreg:
+        switch(*cp){
+            case ',':
+                if(!*(cp + 1))  /* lone comma */
+                    continue;  /* skip it */
+                else { /* leading comma, a faux pas */
+                    nargv[rtn_argc++] = ++cp;
+                    if(*cp == ',') {   /* sequential commas are illegal */
+                        rtn_argc = MAXDIGIS + 1;  /* force for() loop exit */
+                        continue;
+                    }
+                    break;
+                }
+            case 'v':
+                if(!strncmp("via",cp,strlen(cp)))  /* should get 'em all */
+                    continue;  /* skip it */
+            default:
+                nargv[rtn_argc++] = cp;
+                break;
+        }
+        for(; *cp; cp++)	/* remove any trailing commas */
+            if(*cp == ',') {
+                *cp = '\0';
+                if(*(cp + 1) != '\0') { /* something dangling */
+                    dreg = cp + 1;   /* restart scan here */
+                    dreg_flag = 1;
+                }
+                break;
+            }
+        if(dreg_flag){
+            dreg_flag = 0;
+            cp = dreg;      /* go back and get the dreg */
+            goto get_dreg;
+        }
+    }
+
+    if(rtn_argc > MAXDIGIS || ndigis < 1){
+        tputs(toomany);
+        return 0;
+    }
+    for(i=0;i<rtn_argc;i++){
+        if(setcall(digis[i],nargv[i]) == -1){
+            tprintf(baddigi,nargv[i]);
+            return 0;
+        }
+    }
+    if(ax_add(target,AX_AUTO,digis,rtn_argc,ifp) == NULLAXR){
+        tputs(addfailed);
+        return 0;
+    }
+    return(rtn_argc);
+}
+#endif
+
+
+
 /* Initiate interactive AX.25 connect to remote station */
 int
 doconnect(argc,argv,p)
@@ -1179,8 +1278,6 @@ void *p OPTIONAL;
 	struct sockaddr_ax fsocket;
 	struct session *sp;
 	struct iface *ifp;
-	int ndigis,i;
-	char digis[MAXDIGIS][AXALEN];
 	char target[AXALEN];
     int split = 0;
 	char tmp[AXBUF];
@@ -1217,21 +1314,8 @@ void *p OPTIONAL;
 
 	/* If digipeaters are given, put them in the routing table */
 	if(argc > 3){
-		ndigis = argc - 3;
-		if(ndigis > MAXDIGIS){
-			tputs(toomany);
+		if(connect_filt(argc,argv,target,ifp) == 0)
 			return 1;
-		}
-		for(i=0;i<ndigis;i++){
-			if(setcall(digis[i],argv[i+3]) == -1){
-				tprintf(baddigi,argv[i+3]);
-				return 1;
-			}
-		}
-		if(ax_add(target,AX_AUTO,digis,ndigis,ifp) == NULLAXR){
-			tputs(addfailed);
-			return 1;
-		}
 	}
 	/* Allocate a session descriptor */
 	if((sp = newsession(argv[2],AX25TNC,split)) == NULLSESSION){
@@ -1246,6 +1330,10 @@ void *p OPTIONAL;
 	}
 	fsocket.sax_family = AF_AX25;
 	memcpy(fsocket.ax25_addr, AXuser, AXALEN);
+#ifdef AXNEGOTIATION
+	if (AXNegotiation)
+		fsocket.ax25_addr[AXALEN - 1] &= ~AXN;
+#endif
         bind(sp->s,(char *)&fsocket,sizeof(struct sockaddr_ax));
 	setcall(fsocket.ax25_addr,argv[2]);
 	strncpy(fsocket.iface,argv[1],ILEN-1);
@@ -1268,7 +1356,9 @@ void *p OPTIONAL;
 	if(argc < 2){
 		tputs(routeheader);
 		for(axr = Ax_routes;axr != NULLAXR;axr = axr->next){
-			tprintf("%-10s%-7s%-6s",pax25(tmp,axr->target),
+			memcpy(target,axr->target,AXALEN);
+			target[AXALEN-1] |= (AXN | Q);
+			tprintf("%-10s%-7s%-6s",pax25(tmp,target),
 				axr->iface->name,axr->type == AX_LOCAL ? "Local":"Auto");
 			switch(axr->mode){
 			case AX_VC_MODE:
@@ -1286,7 +1376,11 @@ void *p OPTIONAL;
 			}
 
 			for(i=0;i<axr->ndigis;i++){
-				tprintf(" %s",pax25(tmp,axr->digis[i]));
+				memcpy(target,axr->digis[i],AXALEN);
+#if 0 /* shouldn't be needed */
+				target[AXALEN-1] |= (AXN | Q);
+#endif
+				tprintf(" %s",pax25(tmp,target));
 			}
 			if(tputc('\n') == EOF)
 				return 0;
@@ -1520,7 +1614,7 @@ static struct cmds DFAR Ifaxcmds[] = {
 	{ "maxwait",	doifax25maxwait,	0, 0, NULLCHAR },
 	{ "paclen",	doifax25paclen,		0, 0, NULLCHAR },
 	{ "pthresh",	doifax25pthresh,	0, 0, NULLCHAR },
-	{ "retry",	doifax25n2,		0, 0, NULLCHAR },
+	{ "retries",	doifax25n2,		0, 0, NULLCHAR },
 	{ "timertype",	doifax25timertype,	0, 0, NULLCHAR },
 	{ "t3",		doifax25t3,		0, 0, NULLCHAR },
 	{ "t4",		doifax25t4,		0, 0, NULLCHAR },

@@ -7,11 +7,9 @@
  /* Mods by G1EMM */
 #include "global.h"
 #ifdef AX25
-#include "mbuf.h"
-#include "timer.h"
-#include "ax25.h"
 #include "lapb.h"
 #include <ctype.h>
+
 
 struct ax25_cb *Ax25_cb;
 
@@ -52,6 +50,10 @@ struct iface *iface;
 				axp->next = Ax25_cb;
 				Ax25_cb = axp;
 			}
+#ifdef AXNEGOTIATION
+			/* update the remote, in case 'Q' bit changed */
+			memcpy(axp->remote,theremote,AXALEN);
+#endif
 			return axp;
 		}
 	}
@@ -126,6 +128,10 @@ struct ifax25 *ifax;
     /*fill in 'defaults'*/
     memcpy(axp->local,local,AXALEN);
     memcpy(axp->remote,theremote,AXALEN);
+#ifdef AXNEGOTIATION
+    if (AXNegotiation)
+    	axp->local[AXALEN-1] &= ~AXN;
+#endif
     axp->user = -1;
 	axp->state = LAPB_DISCONNECTED;
    
@@ -235,6 +241,7 @@ char *addr;
 	register int i;
 	char c;
 	char *cp;
+	char extension;
 
 	cp = e;
 	for(i=ALEN;i != 0;i--){
@@ -242,10 +249,27 @@ char *addr;
 		if(c != ' ')
 			*cp++ = c;
 	}
+	switch ((*addr) & (AXN | Q))	{
+		case Q:		/* AXN clear, Q set */
+				extension = '+';
+				break;
+		case AXN:	/* AXN set, Q clear - shouldn't occur */
+				extension = '?';
+				break;
+		case 0:		/* AXN clear, Q clear */
+				extension = '#';
+				break;
+		default:	/* AXN set, Q set */
+				extension = '-';
+	}
+	
 	if ((*addr & SSID) != 0)
-		sprintf(cp,"-%d",(*addr >> 1) & 0xf);	/* ssid */
-	else
+		sprintf(cp,"%c%d", extension, (*addr >> 1) & 0xf);	/* ssid */
+	else	{
+		if (extension != '-')
+			*cp++ = extension;
 		*cp = '\0';
+	}
 	return e;
 }
 

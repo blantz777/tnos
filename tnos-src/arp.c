@@ -177,6 +177,8 @@ struct mbuf *bp;
 
 			arp.tprotaddr = arp.sprotaddr;
 			arp.sprotaddr = iface->addr;
+			if (ismyaddr (arp.sprotaddr) == NULLIF)
+				return;
 			arp.opcode = ARP_REPLY;
 			if((bp = htonarp(&arp)) == NULLBUF)
 				return;

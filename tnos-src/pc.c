@@ -173,36 +173,42 @@ static char * DFAR crit_err_msg[] = {
             "printer out of paper",
             "write fault",
             "read fault",
-            "general failure",
-            "reserved",
-            "reserved",
-            "invalid disk change"
-        };
+	    "general failure",
+	    "sharing violation",
+	    "lock violation",
+	    "invalid disk change",
+	    "FCB unavail",
+	    "share buf ovflw",
+	    "code pg mismatch",
+	    "out of input",
+	    "insufficient disk space"
+};
+#define NCRITMSGS 21
 
 
 int
 errhandler(errval,ax,bp,si)
 int errval, ax, bp, si;
 {
-    char msg[80];
-    unsigned di;
-    int drive;
-    int errorno;
+char msg[80], msg2[12], *p;
+int errorno;
 
-    di= _DI;
+	/* Borland's thelp shows using _DI instead of errval ... why? */
+	errorno = _DI & 0x00FF;
+	if (errorno >= NCRITMSGS) {
+		sprintf(msg2,"code 0x%x", errorno);
+		p = msg2;
+	} else
+		p =  crit_err_msg[errorno];
 
-#ifndef DOSX286
-    if (ax < 0)
-        hardretn(3);
-#endif
-    drive = ax & 0x00FF;
-    errorno = di & 0x00FF;
-    sprintf(msg, errhanstr, crit_err_msg[errorno], 'A' + drive);
-    bdosptr(0x09,msg,0);
-#ifndef DOSX286
-    hardretn(3);
-#endif
-    return 0;   /* to please the compiler */
+	if (ax >= 0)
+		sprintf(msg, "\r\nError: %s on drive %c\r\n$", p, 'A'+(ax & 0x00FF));
+	else
+		sprintf(msg, "\r\nDevice error (%s)\r\n$", p);
+	bdosptr(0x09,msg,0);
+
+	hardretn(3);  /* 3 => FAIL.  2 => ABORT.  But wouldn't 'return 3' suffice? */
+	return 3;	/* to please the compiler */
 }
 
 

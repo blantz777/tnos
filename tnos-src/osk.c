@@ -1268,7 +1268,7 @@ char *buf;
 		    arg8,arg9,arg10,arg11,arg12)) >= SOBUF) {
 			/* It's too late to be sorry. He's dead, Jim. */
 			log(-1,"traceprintf() has exceeded the size of it's buffer. Restarting TNOS.");
-			where_outta_here(1);
+			where_outta_here(2, "traceprintf");
 		}
 	}
 	if (UseCurses && (Current == Trace) && (fp == stdout))

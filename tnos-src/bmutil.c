@@ -77,8 +77,6 @@ extern void statusCtl __ARGS((const char *who, const char *extension,struct let 
 extern void updateCtl __ARGS((const char *who,struct let *info));
 extern int makeBBSbid __ARGS((char *bid, int bidlen, char *line, int ours));
 extern char DFAR *cb_lookname __ARGS((char *));
-extern char *skipwhite __ARGS((char const *ptr));
-extern char *skipnonwhite __ARGS((char const *ptr));
 #ifdef MAILCMDS
 char Badmsg[] = "Invalid Message number %d\n";
 char Badrange[] = "Invalid Message range '%d - %d'\n";
@@ -439,7 +437,8 @@ int headerseen = 0;
 					if((cp=strchr(smtp_from,'@')) != NULLCHAR)
 						*cp = '\0';         /* get rid of @-host or @-bbs field */
 					break;
-			case SUBJECT:	cp = skipwhite (&tstring[9]);
+			case SUBJECT:	trimright (tstring);
+					cp = skipwhite (&tstring[9]);
 					strncpy (smtp_subject,cp, 35);
 					break;
 			case MSGID:	strncpy (smtp_bid,&tstring[12], 29);
@@ -1061,7 +1060,7 @@ char *argv[] OPTIONAL;
 void *p;
 {
 struct mbx *m;
-char buf[10], *newargv[2], buf2[6];
+char buf[14], *newargv[2], buf2[6];
 
 	m = (struct mbx *) p;
 	if (m->mfile == NULLFILE)
@@ -1142,148 +1141,147 @@ int argc;
 char *argv[];
 void *p;
 {
-	struct mbx *m;
-	register int c, col, lin;
-	unsigned char	buf[MAXBUF+2], *cp, *cp2;
-	char *subj = 0, *theto = 0;
-    int msg, cnt, i, usemore=0, verbose, mbxheader, pathcol = 5;
-	int	header, lastheader;
-	long 	size;
-    char *myargv[NARG];
-    int myargc;
-    int maxmsg;
-    struct let *cmsg;
-    char *tmpbuf;
-    char *returnreceipt;
+struct mbx *m;
+register int c, col, lin;
+unsigned char	buf[MAXBUF+2], *cp, *cp2;
+char *subj = 0, *theto = 0;
+int msg, cnt, i, usemore=0, verbose, mbxheader, pathcol = 5;
+int	header, lastheader;
+long 	size;
+char *myargv[NARG];
+int myargc;
+int maxmsg;
+struct let *cmsg;
+char *tmpbuf;
+char *returnreceipt;
 #ifdef USERLOG
-    long msgid;
+long msgid;
 #endif
 
 	m = (struct mbx *) p;
 
-    /*Check for read-permissions - WG7J */
-    if(m->privs & NO_READCMD) {
-        tputs(Noperm);
-        return 0;
-    }
-#ifdef MBFWD
-    if (m->stype == 'O')
-    	return (dombroute (argc, argv, p));
-#endif
-    if ((m->mfile == NULLFILE) || (m->nmsgs == 0)) {
-		if (!(m->privs & ALL_AREAS))
-			tputs(Nomail);
+	/*Check for read-permissions - WG7J */
+	if (m->privs & NO_READCMD) {
+		tputs (Noperm);
 		return 0;
 	}
-    if((lin=m->morerows) != 0)
-        usemore = 1;    /* Display More prompt */
+#ifdef MBFWD
+	if (m->stype == 'O')
+		return (dombroute (argc, argv, p));
+#endif
+	if ((m->mfile == NULLFILE) || (m->nmsgs == 0)) {
+		if (!(m->privs & ALL_AREAS))
+			tputs (Nomail);
+		return 0;
+	}
+	if ((lin=m->morerows) != 0)
+		usemore = 1;    /* Display More prompt */
 
-    /*If this is the RM or VM command, setup myargv[]
-     *to contain up to NARG message numbers - WG7J
-     */
-    if(m->stype == 'M') {
-        myargc = 1;
-        if(!m->newmsgs) {
-            tputs(Nomail);
-            return 0;
-        }
-        /* scan all messsages to find unread ones */
-        maxmsg = min(m->nmsgs,m->current + NARG-1);
-        for(i=m->current;i<=maxmsg;i++){
-            cmsg = &m->mbox[i];
-            if(!(cmsg->status & BM_READ)) { /*found an unread msg!*/
-                tmpbuf = mallocw(18); /*allocate space for the new argument*/
-                myargv[myargc++] = itoa(i,tmpbuf,10);
-            }
-        }
-        argc = myargc;
-    } else {
-        /*simply point to the old arguments*/
-        for(i=1;i<argc;i++)
-            myargv[i] = argv[i];
-    }
-    if(argc == 1) {
-        tputs("Usage: Read/Verbose #\n");
-        return 0;
-    }
-    m->state = MBX_READ;
-    for(i = 1; i < argc; ++i) {
-        msg = atoi(myargv[i]);
-		if( msg < 1 || msg > m->nmsgs) {
+	/*If this is the RM or VM command, setup myargv[]
+	 *to contain up to NARG message numbers - WG7J
+	 */
+	if (m->stype == 'M') {
+		myargc = 1;
+		if (!m->newmsgs) {
+			tputs (Nomail);
+			return 0;
+		}
+		/* scan all messsages to find unread ones */
+		maxmsg = min(m->nmsgs, m->current + NARG-1);
+		for (i = m->current; i <= maxmsg; i++)	{
+			cmsg = &m->mbox[i];
+			if (!(cmsg->status & BM_READ)) { /*found an unread msg!*/
+				tmpbuf = mallocw(18); /*allocate space for the new argument*/
+				myargv[myargc++] = itoa(i, tmpbuf, 10);
+			}
+		}
+		argc = myargc;
+	} else {
+		/*simply point to the old arguments*/
+		for (i = 1; i < argc; i++)
+			myargv[i] = argv[i];
+	}
+	if (argc == 1) {
+		tputs ("Usage: Read/Verbose #\n");
+		return 0;
+	}
+	m->state = MBX_READ;
+	for (i = 1; i < argc; ++i) {
+		msg = atoi (myargv[i]);
+		if (msg < 1 || msg > m->nmsgs) {
 			if (!(m->privs & ALL_AREAS))
-				tprintf(Badmsg,msg);
+				tprintf (Badmsg, msg);
 			goto iamdone;
 		}
-        MbRead++;
-		fseek(m->mfile,m->mbox[msg].start,0);
+		MbRead++;
+		fseek (m->mfile, m->mbox[msg].start, 0);
 #ifdef USERLOG
-        /* Check the ID number of this message and
-         * adjust new lastread count, if needed - WG7J
-         */
-        fgets(buf,MAXBUF+2,m->mfile);    /* the 'From ' line */
-        fgets(buf,MAXBUF+2,m->mfile);    /* the 'Received: ' line */
-        fgets(buf,MAXBUF+2,m->mfile);    /* the ' ID' line */
-        /* find id number */
-        if((cp=strstr(buf,"AA")) != (unsigned char *)0) {
-        /*what follows is the message-number*/
-            msgid = atol(cp+2);
-	    if((msgid > m->lastread) && (msgid > m->newlastread))
-                m->newlastread = msgid;
-			}
-        fseek(m->mfile,m->mbox[msg].start,0);
+		/* Check the ID number of this message and
+		 * adjust new lastread count, if needed - WG7J
+		 */
+		fgets (buf, MAXBUF+2, m->mfile);    /* the 'From ' line */
+		fgets (buf, MAXBUF+2, m->mfile);    /* the 'Received: ' line */
+		fgets (buf, MAXBUF+2, m->mfile);    /* the ' ID' line */
+		/* find id number */
+		if ((cp = strstr (buf, "AA")) != (unsigned char *)0) {
+			/*what follows is the message-number*/
+			msgid = atol (cp+2);
+			if ((msgid > m->lastread) && (msgid > m->newlastread))
+				m->newlastread = msgid;
+		}
+		fseek(m->mfile,m->mbox[msg].start,0);
 #endif
 #ifdef nope /* was USERLOG */
-            if((m->mbox[msg].bid > m->lastread) && (m->mbox[msg].bid > m->newlastread))
-                m->newlastread = m->mbox[msg].bid;
+		if ((m->mbox[msg].bid > m->lastread) && (m->mbox[msg].bid > m->newlastread))
+			m->newlastread = m->mbox[msg].bid;
 #endif
 
-	m->anyread = 1;
-	returnreceipt = 0;
-        size = m->mbox[msg].size;
+		m->anyread = 1;
+		returnreceipt = 0;
+		size = m->mbox[msg].size;
 		m->current = msg;
 		header = NOHEADER;
 		mbxheader = 0;
-        if((*argv[0] == 'v') || (m->stype == 'H'))
+		if ((*argv[0] == 'v') || (m->stype == 'H'))
 			verbose = 1;	/* display all header lines */
 		else
 			verbose = 0;
 
-	m->inmessage = 1;
-	if(m->stype != 'M')
-		bbscolorcls (m);
-	bbscolorchange (m, "07");
-		tprintf("Message #%d %s\n", msg,
+		m->inmessage = 1;
+		if (m->stype != 'M')
+			bbscolorcls (m);
+		bbscolorchange (m, "07");
+		tprintf ("Message #%d %s\n", msg,
 			m->mbox[msg].status & BM_ONHOLD ? "[On Hold - Awaiting Review of SYSOP]" :
 			m->mbox[msg].status & BM_DELETE ? "[Deleted]" : "");
 
-	if ((m->mbox[msg].status & (BM_ONHOLD | BM_DELETE)) && !(m->privs & SYSOP_CMD))
-	        continue;
+		if ((m->mbox[msg].status & (BM_ONHOLD | BM_DELETE)) && !(m->privs & SYSOP_CMD))
+		        continue;
 
-        /* When you have sysop privs,
-         * only mark your own private area as read and changed.
-         * other areas, only mark as read, NOT changed !
-         * for regular users, simply mark all as read and changed.
-         * That way sysops can read other's mail without
-         * marking stuff read that really wasn't read by
-         * the right person !
-         * for regular users, simply mark as read.
-         * 910312 - WG7J
-         */
-        if(!(m->mbox[msg].status & BM_READ)) {
-            m->mbox[msg].status |= BM_READ;
-                /* regular users */
-            if(!issysarea (m->area) && (!(m->privs & SYSOP_CMD) || \
-               ((m->privs & SYSOP_CMD) && !strcmp(m->name,m->area)))) /*sysops*/
-			m->change |= CHG_READ;
-            m->newmsgs--;
-        }
+	        /* When you have sysop privs,
+	         * only mark your own private area as read and changed.
+	         * other areas, only mark as read, NOT changed !
+	         * for regular users, simply mark all as read and changed.
+	         * That way sysops can read other's mail without
+	         * marking stuff read that really wasn't read by
+	         * the right person !
+	         * for regular users, simply mark as read.
+	         * 910312 - WG7J
+	         */
+		if (!(m->mbox[msg].status & BM_READ)) {
+			m->mbox[msg].status |= BM_READ;
+			/* regular users */
+			if (!issysarea (m->area) && (!(m->privs & SYSOP_CMD) || ((m->privs & SYSOP_CMD) && !strcmp(m->name,m->area)))) /*sysops*/
+				m->change |= CHG_READ;
+			m->newmsgs--;
+		}
 		--lin;
 		col = 0;
 		while (!feof(m->mfile) && size > 0) {
 			for (col = 0;  col < MAXBUF;) {
-				c = getc(m->mfile);
+				c = getc (m->mfile);
 				size--;
-				if (feof(m->mfile) || size == 0) /* end this line */
+				if (feof (m->mfile) || size == 0) /* end this line */
 					break;
 				if (c == '\t') {
 					cnt = col + 8 - (col & 7);
@@ -1297,77 +1295,77 @@ void *p;
 					buf[col++] = c;
 				}
 			}
-			if(col < MAXBUF)
+			if (col < MAXBUF)
 				buf[col++] = '\n';
 			buf[col] = '\0';
-			if(mbxheader > 0) {
-			     /* Digest R: lines and display as a Path: line */
-			     if(strnicmp(buf,"R:",2) != 0 ||
-				(cp = strchr(buf,'@')) == (unsigned char *)0) {
-				  tputc('\n');
-				  bbscolorchange (m, "0B");
-				  mbxheader = -1; /* don't get here again */
-				  verbose = 1;
-			     }
-			     else {
-				  if(*(++cp) == ':')
-				       ++cp;
-				  for(cp2 = cp; isalnum(*cp2); ++cp2)  ;
-				  *cp2 = '\0';
-				  if(mbxheader++ == 1) {
-				  	bbscolorchange (m, "07");
-		                       tputs(Hdrs[PATH]);
-				       pathcol = 5;
-				       --lin;
-				  }
-				  else {
-				       tputc('!');
-				       if(++pathcol + strlen(cp) > MAXCOL-3){
-					    tputs("\n      ");
-					    pathcol = 5;
-					    --lin;
-				       }
-				  }
-				  tputs(cp);
-				  pathcol += strlen(cp);
-				  ++lin;	/* to allow for not printing it later */
-			     }
+			if (mbxheader > 0) {
+				/* Digest R: lines and display as a Path: line */
+				if (strnicmp (buf,"R:",2) != 0 || (cp = strchr (buf,'@')) == (unsigned char *)0) {
+					tputc ('\n');
+					bbscolorchange (m, "0B");
+					mbxheader = -1; /* don't get here again */
+					verbose = 1;
+				} else {
+					if(*(++cp) == ':')
+						++cp;
+					for (cp2 = cp; isalnum (*cp2); ++cp2)  ;
+					*cp2 = '\0';
+					if (mbxheader++ == 1) {
+						bbscolorchange (m, "07");
+						tputs (Hdrs[PATH]);
+						pathcol = 5;
+						--lin;
+					} else {
+						tputc ('!');
+						if (++pathcol + strlen (cp) > MAXCOL-3)	{
+							tputs ("\n      ");
+							pathcol = 5;
+							--lin;
+						}
+					}
+					tputs (cp);
+					pathcol += strlen (cp);
+					++lin;	/* to allow for not printing it later */
+				}
 			}
-			if(col == 1 && !mbxheader)	{
+			if (col == 1 && !mbxheader)	{
 			     bbscolorchange (m, "0B");
 			     /* last header line reached */
 			     if (!verbose)
 				     mbxheader = 1;
 			}
-			if(verbose)
-/*				tputs(buf);	*/
+			if (verbose)
+/*				tputs (buf);	*/
 				colorprintf (NULLCHAR, m->usecolor, buf);
-			if (!strncmp (Hdrs[RRECEIPT], buf, strlen(Hdrs[RRECEIPT])))
-				returnreceipt = strdup(&buf[strlen(Hdrs[RRECEIPT])]);
-			if(!verbose && !mbxheader){
+			if (!strncmp (Hdrs[RRECEIPT], buf, strlen (Hdrs[RRECEIPT])))
+				returnreceipt = strdup (&buf[strlen (Hdrs[RRECEIPT])]);
+			if (!verbose && !mbxheader)	{
 				lastheader = header;
-				if(!isspace(*buf))
-					header = htype(buf);
+				if (!isspace (*buf))
+					header = htype (buf);
 				else
 					header = lastheader;
-				switch(header) {
-				case SUBJECT:	subj = strdup (&buf[strlen(Hdrs[SUBJECT]) - 4]);
-						tputs(buf);
+				switch (header) {
+					case SUBJECT:
+						subj = strdup (&buf[strlen (Hdrs[SUBJECT]) - 4]);
+						tputs (buf);
 						break;
-				case MSGID:
+					case MSGID:
 #ifdef MBFWD
 						/* give a "traditional BBS" version to the user */
 						{
 						char bid[LINELEN];
 
-							makeBBSbid (bid, sizeof(bid), buf, 1);
+							makeBBSbid (bid, sizeof (bid), buf, 1);
 							strupr (bid);
 							tprintf ("%s%s\n", Hdrs[MSGID], bid);
 						}
 						break;
 #endif
-				case TO:        theto = strdup (&buf[strlen(Hdrs[TO])]);
-				case FROM:	{
+					case TO:
+					        theto = strdup (&buf[strlen(Hdrs[TO])]);
+					case FROM:
+						{
 						char DFAR *nm;
 							rip (buf);
 							tputs (buf);
@@ -1379,29 +1377,29 @@ void *p;
 							tputc ('\n');
 						}
 						break;
-				case CC:
-				case DATE:
-				case REPLYTO:
-				case APPARTO:
-				case ERRORSTO:
-				case XMAILGROUP:
-				case ORGANIZATION:
-					tputs(buf);
-					break;
-				default:
-					++lin;
+					case CC:
+					case DATE:
+					case REPLYTO:
+					case APPARTO:
+					case ERRORSTO:
+					case XMAILGROUP:
+					case ORGANIZATION:
+						tputs (buf);
+						break;
+					default:
+						++lin;
 				}
 			}
 			col = 0;
-            if(usemore && --lin <= 0){
-                if(m->type == TELNET || m->type == TIP)
-                    c = tkeywait("--More--",0,m->linemode);
-                else  /* For AX.25 and NET/ROM connects - WG7J */
-                    c = mykeywait(anymore, m);
+			if (usemore && --lin <= 0)	{
+				if (m->type == TELNET || m->type == TIP)
+					c = tkeywait ("--More--", 0, m->linemode);
+				else  /* For AX.25 and NET/ROM connects - WG7J */
+					c = mykeywait (anymore, m);
 #ifdef MBXTDISC
-		start_timer(&m->tdisc);
+				start_timer(&m->tdisc);
 #endif
-                lin = m->morerows;
+				lin = m->morerows;
 				if(c == -1 || c == 'q' || c == 'Q')
 					break;
 #ifdef TNOS_68K
@@ -1411,57 +1409,66 @@ void *p;
 #endif
 					lin = 1;
 			}
-        }
-	if (returnreceipt && !(m->mbox[msg].status & BM_RRECEIPT))	{
-		struct mbx *mm;
-		m->mbox[msg].status |= BM_RRECEIPT;
-		rip (returnreceipt);	/* strip off <CR> */
-		tprintf ("[Sending return receipt to '%s']\n", returnreceipt);
-		mm = (struct mbx *) malloc (sizeof (struct mbx));
-		mm->tomsgid = mm->date = mm->origbbs = mm->tofrom = NULLCHAR;
-		mm->origto = returnreceipt;
-		mm->subject = subj;
-		mm->realname = strdup("()");
-		rip (subj);	/* strip off <CR> */
-		subj[0] = subj[1] = 'R';
-		subj[2] = ':';
-		subj[3] = ' ';
-		mm->stype = 'P';
-		strcpy (mm->name, m->name);
-		if ((mm->tfile = tmpfile()) != NULLFILE)	{
-			struct list *cclist = NULLLIST;
-			char fullfrom[MBXLINE];
-			addlist(&cclist, returnreceipt, 0, returnreceipt);
-			sprintf (fullfrom, "%s@%s", m->name, Hostname);
-			mbx_data (mm, NULLLIST, NULLCHAR, 0);
-			rip (theto);	/* strip off the <CR> */
-			fprintf (mm->tfile, "Message received - Originally addressed to: '%s'\n", theto);
-			fseek(mm->tfile, 0L, 0);	/* rewind file */
-			queuejob (mm->tfile, Hostname, cclist, fullfrom);
-			fclose (mm->tfile);
-			del_list(cclist);
-			smtptick(NULL);		/* wake up SMTP to send mail */
-			}
-		free(mm->realname);
-		free (mm);
-		free(returnreceipt);
+        	} /* while !eof */
+#ifdef TUTOR
+        	{
+	        	char savbuf[MBXLINE+1];
+        		memcpy (savbuf, m->line, MBXLINE+1);
+			sprintf (m->line, "msgend %d", msg);
+			mbscripthook (m, "msgend.sys");
+        		memcpy (m->line, savbuf, MBXLINE+1);
 		}
-	free (subj);
-	free (theto);
-	m->inmessage = 0;
-#ifdef STATS_AREA
-	STATS_addarea (1, 1, m->area);
 #endif
-	}
+		if (returnreceipt && !(m->mbox[msg].status & BM_RRECEIPT))	{
+			struct mbx *mm;
+			m->mbox[msg].status |= BM_RRECEIPT;
+			rip (returnreceipt);	/* strip off <CR> */
+			tprintf ("[Sending return receipt to '%s']\n", returnreceipt);
+			mm = (struct mbx *) malloc (sizeof (struct mbx));
+			mm->tomsgid = mm->date = mm->origbbs = mm->tofrom = NULLCHAR;
+			mm->origto = returnreceipt;
+			mm->subject = subj;
+			mm->realname = strdup ("()");
+			rip (subj);	/* strip off <CR> */
+			subj[0] = subj[1] = 'R';
+			subj[2] = ':';
+			subj[3] = ' ';
+			mm->stype = 'P';
+			strcpy (mm->name, m->name);
+			if ((mm->tfile = tmpfile()) != NULLFILE)	{
+				struct list *cclist = NULLLIST;
+				char fullfrom[MBXLINE];
+				addlist (&cclist, returnreceipt, 0, returnreceipt);
+				sprintf (fullfrom, "%s@%s", m->name, Hostname);
+				mbx_data (mm, NULLLIST, NULLCHAR, 0);
+				rip (theto);	/* strip off the <CR> */
+				fprintf (mm->tfile, "Message received - Originally addressed to: '%s'\n", theto);
+				fseek (mm->tfile, 0L, 0);	/* rewind file */
+				queuejob (mm->tfile, Hostname, cclist, fullfrom);
+				fclose (mm->tfile);
+				del_list (cclist);
+				smtptick (NULL);		/* wake up SMTP to send mail */
+			}
+			free (mm->realname);
+			free (mm);
+			free (returnreceipt);
+		}
+		free (subj);
+		free (theto);
+		m->inmessage = 0;
+#ifdef STATS_AREA
+		STATS_addarea (1, 1, m->area);
+#endif
+	} /* for argc */
 iamdone:
-    /* If this was 'RM' or 'VM',
-     * free the memory allocated for myargv[] - WG7J
-     */
-    if(m->stype == 'M') {
-        for(i=1;i<argc;i++)
-            free(myargv[i]);
-    }
-    return 0;
+	/* If this was 'RM' or 'VM',
+	 * free the memory allocated for myargv[] - WG7J
+	 */
+	if (m->stype == 'M') {
+		for (i = 1; i < argc; i++)
+			free (myargv[i]);
+	}
+	return 0;
 }
 
 /* Set up m->to when replying to a message. The subject is returned in
@@ -1524,12 +1531,14 @@ long size;
 	     }
 	     switch(header) {
 	     case SUBJECT:
+	     	  trimright (m->line);
 		  if(strlen(m->line) > 11 && !strnicmp(&m->line[9],"Re:",3))
 		       strcpy(subject,&m->line[9]);
 		  else
 		       sprintf(subject,"Re: %s",&m->line[9]);
 		  break;
 	     case FROM:
+	     	  trimright (m->line);
 		  if(m->to == NULLCHAR && (cp = getaddress(m->line,0)) !=
 		     NULLCHAR)
 		       m->to = strdup(cp);
@@ -1541,6 +1550,7 @@ long size;
 		  }
 		  break;
 	     case MSGID:
+	     	  trimright (m->line);
 		  free(msgid);
 		  msgid = strdup(&m->line[12]);
 		  break;

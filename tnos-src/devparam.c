@@ -28,6 +28,7 @@ static struct param DFAR Parms[] = {
 	{ PARAM_DOWN,		"Down" },
 	{ PARAM_UP,		"Up" },
 	{ PARAM_BLIND,		"Blind" },
+	{ PARAM_RCV_MODE,	"RcvMode"}, /* packet driver receive mode - WG7J */
 	{ PARAM_RETURN,		"Return" },
 	{ PARAM_RETURN2,	"Return2" },
 	{ -1,			NULLCHAR }

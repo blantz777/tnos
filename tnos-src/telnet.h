@@ -34,8 +34,8 @@
 
 /* Telnet protocol control block */
 struct telnet {
-	char local[NOPTIONS];	/* Local option settings */
-	char remote[NOPTIONS];	/* Remote option settings */
+	char local[NOPTIONS+1];	/* Local option settings */
+	char remote[NOPTIONS+1];	/* Remote option settings */
 	struct session *session;	/* Pointer to session structure */
 	char eolmode;		/* Control translation of enter key */
 };

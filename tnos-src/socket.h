@@ -53,6 +53,7 @@
 #define IPPORT_TUTOR    3599    /* Tutorial */
 #define	IPPORT_CONVERS	3600	/* Converse */
 #define IPPORT_XCONVERS 3601    /* LZW Convers */
+#define IPPORT_X	7388	/* X server control port (out of the air) */
 
 /* UDP port numbers */
 #define	IPPORT_DOMAIN	53
@@ -183,6 +184,7 @@ int sockmode __ARGS((int s,int mode));
 void tflush __ARGS((void));
 int tprintf __ARGS((const char *fmt,...));
 int tputc __ARGS((unsigned char c));
+int getblock __ARGS((int s));
 #ifdef UNIX
 #define tputs j_tputs
 #else
@@ -213,6 +215,7 @@ int usputc __ARGS((int s,const unsigned char c));
 int usputs __ARGS((int s,const unsigned char *x));
 int usputbuf __ARGS((int s,const unsigned char *x, int len));
 int usvprintf __ARGS((int s,const char *fmt, va_list args));
+int nullsocket __ARGS((int s));
 
 /* In file sockutil.c: */
 char *psocket __ARGS((void *p));

@@ -185,7 +185,7 @@ dumb_kbread(const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL)
     if (i < 0)
     {
 	tputs("NOS PANIC: Lost keyboard\n");
-	where_outta_here(1);
+	where_outta_here(1, "dumb_kbread");
     }
     if ((i = ch) == 3)
 	i = -2;

@@ -19,8 +19,7 @@
 #ifdef MAILFILTER
 
 extern char *reqsvr_filter_subject;
-extern char *skipwhite __ARGS((char const *str));
-extern char *skipnonwhite __ARGS((char const *ptr));
+extern int reqsvr_bypass_permissions;
 static char *makeone __ARGS((char *buf));
 
 
@@ -58,6 +57,7 @@ char buf[256];
 int state;
 char *filename = NULLCHAR, *dirname = NULLCHAR;
 char *temp, *cp, *temp2;
+int override = 0;
 
 	parseheader (fp, realfrom, subject, realto, bid, buf, &startat);
 	state = LOOKING;
@@ -118,7 +118,9 @@ char *temp, *cp, *temp2;
 				cp = temp;
 
 				/* check the subject */
-				if (*cp && *cp != '*' && strnicmp (cp, subject, strlen(cp)))
+				if ((temp = strchr(cp, ':')) != NULLCHAR)
+					*temp = 0;
+				if (*cp && *cp != '*' && strstr(subject, cp) == NULLCHAR)
 					continue;
 
 				/* if found */
@@ -130,6 +132,8 @@ char *temp, *cp, *temp2;
 					dirname = strdup(skipwhite(&buf[1]));
 				else if (*buf == '=')
 					retval = atoi(skipwhite(&buf[1]));
+				else if (*buf == '!')
+					override = 1;
 				else if (*buf == '~')	{
 					temp = skipwhite (&buf[1]);
 					if (*temp != ':')
@@ -180,6 +184,7 @@ char *temp, *cp, *temp2;
 			sprintf (buf, "uploadblind %s%s%s", (dirname) ? dirname : "", (dirname) ? "/" : "", temp2);
 			log(-1, "mbfilter: '%s' received", &buf[12]);
 #if 1
+			reqsvr_bypass_permissions = override;
 			reqsvr_filter_subject = buf;
 			reqsvr (fp, from);
 #endif

@@ -98,7 +98,7 @@ struct nr4cb *cb ;
 	
 	free(cb) ;
 
-	if (circ > NR4MAXCIRC)		/* Shouldn't happen. */
+	if (circ > (unsigned) NR4MAXCIRC)		/* Shouldn't happen. */
 		return ;
 		
 	Nr4circuits[circ].ccb = NULLNR4CB ;

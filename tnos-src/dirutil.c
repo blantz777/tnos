@@ -82,7 +82,11 @@ char *defpath __ARGS((struct cur_dirs *curdirs,char *path));
 #include <modes.h>
 #else
 #define REGFILE	(FA_HIDDEN|FA_SYSTEM|FA_DIREC)
+#ifdef UNIX
+#define ALLFILES "*"
+#else
 #define ALLFILES "*.*"
+#endif
 #endif
 
 #define	insert_ptr(list,new)	(new->next = list,list = new)
@@ -180,7 +184,6 @@ FILE *file;
 	struct dirsort *head, *here, *new;
 
 	path = wildcardize(path);
-
 	head = NULLSORT;	/* No head of chain yet... */
 	for(;;){
 		pwait (NULL);
@@ -449,15 +452,12 @@ struct ffblk sbuf;
 static char ourpath[THISSIZE];
 
 	/* Root directory is a special case */
-	if(path == NULLCHAR ||
-	   *path == '\0'
-#ifndef TNOS_68K
-	   || strcmp(path,"\\") == 0 ||
-	   strcmp(path,"/") == 0)	{
+	if(path == NULLCHAR || *path == '\0' ||
+	   strcmp(path,"\\") == 0 || strcmp(path,"/") == 0)	{
+#ifdef MSDOS
 		path = "\\*.*";
 #else
-		)	{
-		path = "*";
+		path = "/*";
 #endif
 		return path;
 		}
@@ -489,14 +489,10 @@ static char ourpath[THISSIZE];
 		/* if there isn't enough room, give up -- it's invalid anyway */
 		if (strlen(path) + 4 > (THISSIZE - 1)) return path;
 		strcpy(ourpath, path);
-#ifdef TNOS_68K
-		strcat(ourpath, "/*");
-#else
-#ifdef UNIX
+#if defined(TNOS_68K) || defined(UNIX)
 		strcat(ourpath, "/*");
 #else
 		strcat(ourpath, "\\*.*");
-#endif
 #endif
 		return ourpath;
 	}

@@ -27,7 +27,7 @@
 
 /* In 8250.c: */
 int asy_init __ARGS((int dev,struct iface *ifp,char *arg1,char *arg2,
-    int16 bufsize,int trigchar,char monitor,long speed,int force,int triglevel));
+    int16 bufsize,int trigchar,char monitor,long speed,int force,int triglevel, int polled));
 int32 asy_ioctl __ARGS((struct iface *ifp,int cmd,int set,int32 val));
 int asy_speed __ARGS((int dev,long bps));
 int asy_send __ARGS((int dev,struct mbuf *bp));

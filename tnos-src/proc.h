@@ -57,6 +57,10 @@ struct proc {
 				/* Scratch pointer for process function */
 	void (*func)__ARGS((int, void*, void*));
 /* #endif */
+#ifdef SCRIPTING
+	char *gotolabel;	/* for use w/Command session rmt sysop goto cmd */
+	int16 condfalse;	/* used by if/while commands */
+#endif
 };
 #define NULLPROC (struct proc *)0
 extern struct proc *Waittab[];	/* Head of wait list */

@@ -56,11 +56,18 @@ int cdb0 __ARGS((int argc,char *argv[],void *p));
 int docallbook __ARGS((int argc,char *argv[],void *p));
 
 /* In convers.c */
-int doconvers __ARGS((int argc, char **argv, void *p));
 int DisplayFile __ARGS((const char *fname,int thesocket));
 #ifdef CONVERS
+int doconvers __ARGS((int argc, char **argv, void *p));
 int conv1 __ARGS((int argc, char **argv, void *p));
 int conv0 __ARGS((int argc, char **argv, void *p));
+#endif
+
+/* In crontab.c: */
+#ifdef CRONTAB
+int docrontab __ARGS((int argc, char **argv, void *p));
+int cron1 __ARGS((int argc, char **argv, void *p));
+int cron0 __ARGS((int argc, char **argv, void *p));
 #endif
 
 /* In dialer.c: */
@@ -193,7 +200,6 @@ int doescape __ARGS((int argc,char *argv[],void *p));
 int doremote __ARGS((int argc,char *argv[],void *p));
 int doboot __ARGS((int argc,char *argv[],void *p));
 int dosource __ARGS((int argc,char *argv[],void *p));
-int doattended __ARGS((int argc,char *argv[],void *p));
 int domdump __ARGS((int argc,char *argv[],void *p));
 int dostatus __ARGS((int argc,char *argv[],void *p));
 int domotd __ARGS((int argc,char *argv[],void *p));
@@ -212,11 +218,6 @@ int dohistory __ARGS((int, char **, void *));
 int dorepeat __ARGS((int, char **, void *));
 void mail_error __ARGS((const char *fmt, ...));
 int dosystime __ARGS((int argc,char *argv[],void *p));
-int dogone __ARGS((int argc,char *argv[],void *p));
-int dohere __ARGS((int argc,char *argv[],void *p));
-int dosleep __ARGS((int argc,char *argv[],void *p));
-int dopause __ARGS((int argc,char *argv[],void *p));
-int doecho __ARGS((int argc,char *argv[],void *p));
 
 /* in mboxcmd.c */
 int douptime __ARGS((int, char **, void *));
@@ -327,6 +328,30 @@ int dorspf __ARGS((int argc,char **argv,void *p));
 int scc_attach __ARGS((int argc,char *argv[],void *p));
 int dosccstat __ARGS((int argc,char *argv[],void *p));
 
+/* In script.c: */
+int dogone __ARGS((int argc,char *argv[],void *p));
+int dohere __ARGS((int argc,char *argv[],void *p));
+int dosleep __ARGS((int argc,char *argv[],void *p));
+int dopause __ARGS((int argc,char *argv[],void *p));
+int doecho __ARGS((int argc,char *argv[],void *p));
+char * _variable_expansion __ARGS((char *input));
+int doalias __ARGS((int argc,char *argv[],void *p));
+int dounalias __ARGS((int argc,char *argv[],void *p));
+int doset __ARGS((int argc,char *argv[],void *p));
+int dounset __ARGS((int argc,char *argv[],void *p));
+int doincr __ARGS((int argc,char *argv[],void *p));
+int dodecr __ARGS((int argc,char *argv[],void *p));
+int dogoto __ARGS((int argc,char *argv[],void *p));
+int dolabel __ARGS((int argc,char *argv[],void *p));
+int doif __ARGS((int argc,char *argv[],void *p));
+int doelse __ARGS((int argc,char *argv[],void *p));
+int doforeach __ARGS((int argc,char *argv[],void *p));
+int dowhile __ARGS((int argc,char *argv[],void *p));
+int dountil __ARGS((int argc,char *argv[],void *p));
+int doifdef __ARGS((int argc,char *argv[],void *p));
+int doifndef __ARGS((int argc,char *argv[],void *p));
+
+
 /* In search.c: */
 int searchfileFP __ARGS((register char *searchfor,register FILE *fp,register char *buf,int entrysize, int *passes, int searchlen));
 int searchfile __ARGS((register char *searchfor,const char *fname,register char *buf,int entrysize, int *passes, int searchlen));
@@ -364,6 +389,12 @@ int quote0 __ARGS((int argc,char *argv[],void *p));
 extern int dosessmgr __ARGS((int, char **, void *));
 #endif
 
+#ifdef SOUNDS
+int dosounds __ARGS((int argc,char *argv[],void *p));
+int playsound __ARGS((const char *soundname));
+int setsoundstr __ARGS((int argc,char *argv[],char **sound));
+#endif
+
 /* In smtpcli.c: */
 int dosmtp __ARGS((int argc,char *argv[],void *p));
 
@@ -375,6 +406,7 @@ char *ptime __ARGS((long *t));
 /* In sockcmd.c: */
 int dosock __ARGS((int argc,char *argv[],void *p));
 int dokicksocket __ARGS((int argc,char *argv[],void *p));
+int doresetsocket __ARGS((int argc,char *argv[],void *p));
 
 /* In ssaver.c: */
 void screensaver __ARGS((void));
@@ -451,6 +483,18 @@ int dostrace __ARGS((int argc,char *argv[],void *p));
 /* In ttylink.c: */
 int ttylstart __ARGS((int argc,char *argv[],void *p));
 int ttyl0 __ARGS((int argc,char *argv[],void *p));
+int chatcmd __ARGS((int argc,char *argv[],void *p));
+
+/* In tutor.c: */
+#ifdef SKIP_HACK
+char *skipnonwhite __ARGS((char *ptr));
+char *skipwhite __ARGS((char *ptr));
+#else
+char *skipnonwhite __ARGS((char const *ptr));
+char *skipwhite __ARGS((char const *ptr));
+#endif
+void trimright __ARGS((char *ptr));
+void trimrightCR __ARGS((char *ptr));
 
 /* In udpcmd.c: */
 int doudp __ARGS((int argc,char *argv[],void *p));

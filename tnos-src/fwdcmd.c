@@ -520,7 +520,7 @@ char *cp, buf[40], thetime[100];
 		strcpy (buf, mbxRCall);
 	else
 		pax25(buf,Mycall);
-	if((cp = strchr(buf,'-')) != NULLCHAR)
+	if((cp = strpbrk(buf, DIGI_IDS)) != NULLCHAR)
 		*cp = '\0'; /* remove SSID */
 	strcpy(thetime, ptime(&t));
 	if (!MbRSTYLE)	{

@@ -28,7 +28,9 @@
 
 static int bootp_rx __ARGS((struct iface *ifp,struct mbuf *bp));
 static void ntoh_bootp __ARGS((struct mbuf **bpp,struct bootp *bootpp));
+#if 0
 static int mask2width __ARGS((int32 mask));
+#endif
 
 #define BOOTP_TIMEOUT	30		/* Time limit for booting       */
 #define BOOTP_RETRANS	5		/* The inteval between sendings */
@@ -192,7 +194,7 @@ struct mbuf *bp;
 		tprintf("Network %s configured:\n", ifp->name);
 
 	if(ifp->addr == 0){
-		Ip_addr = (int) reply.yiaddr.s_addr;	/* yiaddr */
+		Ip_addr = (int32) reply.yiaddr.s_addr;	/* yiaddr */
 		ifp->addr =  reply.yiaddr.s_addr;	/* yiaddr */
 		if(!SilentStartup)
 			tprintf("     IP address: %s\n",  
@@ -356,6 +358,8 @@ struct mbuf **bpp;
 }
 #endif
 
+
+#if 0	/* no longer needed, as it is in iface.c */
 /* Given a network mask, return the number of contiguous 1-bits starting
  * from the most significant bit.
  */
@@ -373,4 +377,4 @@ int32 mask;
         }
         return width;
 }
-
+#endif

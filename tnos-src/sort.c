@@ -42,7 +42,6 @@ struct entries {
 
 void sortit (const char *fname,int entrysize, int searchsize, int strsize,time_t age);
 
-extern char *skipwhite (char const *cp);
 #if !defined(MSDOS) || !defined(USEXMS)
 struct entries *e;
 #else

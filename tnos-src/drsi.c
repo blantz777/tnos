@@ -879,6 +879,8 @@ char *argv[];
 	if_pcb->output = if_pca->output = ax_output;
 	if_pcb->raw = if_pca->raw = dr_raw;
 
+	if_pca->iface_metric = if_pcb->iface_metric = 1;
+
 	if(strcmp(argv[3],"ax25") == 0){
 		/* Must be true, was checked at top */
 		if_pcb->send = if_pca->send = ax_send;

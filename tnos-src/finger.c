@@ -64,6 +64,7 @@ int thesocket;
 		if(connect(s,(char *)&sock,sizeof(sock)) == -1){
 			cp2 = sockerr(s);
 			tprintf(" -- Connect failed: %s\n",cp != NULLCHAR ? cp2 : "");
+			shutdown(s,2);  /* K2MF: To make sure it doesn't linger around */
 			close_s(s);
 			sp->s = -1;
 			continue;

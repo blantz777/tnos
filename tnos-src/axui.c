@@ -15,8 +15,6 @@
 #include "pktdrvr.h"
 #include "iface.h"
   
-extern char *skipnonwhite __ARGS((char const *ptr));
-extern char *skipwhite __ARGS((char const *ptr));
 int doaxui __ARGS((int argc, char *argv[],void *p));
 void axui_input __ARGS((struct iface *iface,struct ax25_cb *axp,char *src,char *dest,struct mbuf *bp,int mcast));
 
@@ -45,6 +43,7 @@ static char DFAR silentstr[] = "*** Silent mode is %sabled\n";
 static char DFAR sessionclosed[] = "\n%s session %u closed: EOF\n";
 static char DFAR display1[] = "\n%s - %s recv: %s->%s:\n";
 static char DFAR display2[] = "\n%s->%s:\n";
+static char DFAR DigisUsed[] = "Illegal when digis in use.\n";
 
   
 int doaxui(int argc, char *argv[],void *p OPTIONAL) {
@@ -78,9 +77,13 @@ int first = 1;
 		return 1;
 	}
 
-	if (argc < 3 || setcall (tmpcall, argv[2]) == -1)
+	if (argc == 2 || setcall (tmpcall, argv[2]) == -1)
 		memcpy (tmpcall, Ax25multi[IDCALL], AXALEN);
 
+	if(argc > 3)  /* digis present? */
+		if(connect_filt(argc,argv,tmpcall,axif) == 0)
+			return 1;
+		
 	pax25(name, AXuser);
 	/* Now everything seems okay ! Get a session */
 	if((sp = newsession(name,AXUITNC,1)) == NULLSESSION) {
@@ -105,11 +108,19 @@ restart:
 			switch(tolower(buf[1])) {
 				case '?':	tputs(help);
 						goto restart;
-				case 'c':	if (setcall (tmpcall2, cp) == -1)
+				case 'c':	if (argc > 3)	{
+							tputs(DigisUsed);
+							break;
+						}
+						if (setcall (tmpcall2, cp) == -1)
 							break;
 						memcpy (tmpcall, tmpcall2, AXALEN);
 						goto restart;
-				case 'i':	if(((ifc = if_lookup(cp)) != NULLIF) && (ifc->type == CL_AX25)) {
+				case 'i':	if (argc > 3)	{
+							tputs(DigisUsed);
+							break;
+						}
+						if(((ifc = if_lookup(cp)) != NULLIF) && (ifc->type == CL_AX25)) {
 							axif = ifc;
 							goto restart;
 						} else
@@ -145,6 +156,8 @@ restart:
 		memset(buf,0,MBXLINE);   /* Clear the input buffer */
 	}
 done:
+	if (argc > 3)
+		ax_drop(tmpcall, axif);  /* remove digi route added by connect_filt */
 	Axui_sock = -1;
 	tprintf(sessionclosed, Sestypes[sp->type],sp->index);
 	keywait(NULLCHAR,1);

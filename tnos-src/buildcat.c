@@ -5,7 +5,7 @@
 
 #define DATFILE		"catalog.dat"
 #define HDRFILE		"catalog.h"
-#define CATFILE		"/spool/catalog.cat"
+#define CATFILE		"/etc/catalog.cat"
 #define LABEL		"CATALOG_H"
 
 #define NULLFILE	((FILE *)0)

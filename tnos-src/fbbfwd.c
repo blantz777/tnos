@@ -78,6 +78,8 @@ void sendEndOfFbBlock __ARGS((struct fwd *, int, int *, int *, int));
 #define fwdexitstr	__STR(31)
 #define forwardingto	__STR(32)
 #define deferincoming	__STR(33)
+#define toomanyerr	__STR(34)
+#define toomanyerr2	__STR(35)
 
 #else /* CATALOG */
 static const char DFAR lostremote[] = "FBBFWD: Lost the remote connection with %s...\n";
@@ -117,6 +119,8 @@ static const char DFAR mailsent[] = "PBBS mail sent: %s ";
 static const char DFAR fwdexitstr[] = "FBBFWD: PBBS fwd exit: %s";
 static const char DFAR forwardingto[] = "FBB forwarding PBBS mail to: %s ";
 static const char DFAR deferincoming[] = "FBBFWD: Deferring message from %s (to: %s): incoming via %s\n";
+static const char DFAR toomanyerr[] = "*** TOO MANY MESSAGES (5 MESSAGES PER PROPOSAL, MAXIMUM)\n";
+static const char DFAR toomanyerr2[] = "FBBFWD: Too many messages received in a proposal from: %s\n";
 #endif /* CATALOG */
 
 
@@ -398,6 +402,7 @@ int fbbdofs(struct fbbpacket *msglst, struct fwd *f, int msgcnt) {
          } else if(m->line[3+i] == '=') {
                if(FBBtrace)
                   tcmdprintf (deferring, fwd_bbsname(m));
+	       mark_forwarded (msglst[i].fwdfile, msglst[i].fwdfileindex, '=');
                msglst[i].accept = fbbDEFER;
          }
    }
@@ -593,6 +598,9 @@ int dofbbrecv(struct fwd *f)
            /* Another message */
            if(msgcnt > FBBMAXMSGS) {
               /* Too many in fact. We should only get 5 (FBBMAXMSGS) msgs. */
+	      tprintf (toomanyerr);
+	      if (FBBtrace)
+		      tcmdprintf (toomanyerr2, fwd_bbsname(m));
               break;
            } else {
               log(m->user,"MBOX %s: %s",m->name,m->line);
@@ -851,7 +859,7 @@ int fbbfwdthisarea(struct fwd *f, char *area, int *FBBok, int *FBBdone) {
    *FBBok   = TRUE;
    *FBBdone = FALSE;
 
-   #if 0
+#if 0
    /* get the optional destination field, cp will point
     * at null byte if it is missing.
     */
@@ -861,7 +869,7 @@ int fbbfwdthisarea(struct fwd *f, char *area, int *FBBok, int *FBBdone) {
    while(*cp && (*cp == ' ' || *cp == '\t')) /* strip blanks */
        ++cp;
    cp = strdup(cp);
-   #endif
+#endif
 
    /* check if there are any messages in this area
     * that need to be forwarded.
@@ -953,6 +961,7 @@ int fbbfwdthisarea(struct fwd *f, char *area, int *FBBok, int *FBBdone) {
 	                  /* If we have filled our FB Block */
 	                  if(msgcnt >= FBBMAXMSGS || (m->fwdbbs && m->fwdbbs->fbbsize && msgsize > m->fwdbbs->fbbsize)) {
 	                     sendEndOfFbBlock(f, msgcnt, FBBok, FBBdone, checksum);
+	                     checksum = 0;
 	                     Tmsgcnt += msgcnt;
 	                     msgcnt = 0;
 			}
@@ -1071,7 +1080,10 @@ int dofbbsend(struct fwd *f)
    rewind (f->fwdfile);
    while(pos = ftell(f->fwdfile), fgets(f->line,MBXLINE,f->fwdfile) != NULLCHAR) {
        pwait (NULL);
-       if (*f->line == '!')	{
+       if (*f->line == '=')	{
+          mark_forwarded(f->fwdfile, pos, '!');
+          err = 1;
+       } else if (*f->line == '!')	{
           mark_forwarded(f->fwdfile, pos, ' ');
           err = 1;
        } else if(*f->line != '*')    {       /* if not already done */
@@ -1111,7 +1123,9 @@ void *p;
     int    FBBRdone = FALSE;         /* Receiving system has no more data. */
     int    NeedData;
     int    FBBfwd;
+    int    sendFQ = 0;
 
+    
     f.m = (struct mbx *)p;
     m   = f.m;
 
@@ -1197,11 +1211,7 @@ void *p;
                 FBBRdone = TRUE;
           else
              if(rc == 3) {
-#if 0
-                /* Remote system sent us a FQ so break; and disconnect. */
-                tprintf("FQ\n");
-                usflush(m->user);
-#endif
+		sendFQ = 1;
                 Done = TRUE;
              }
 
@@ -1223,6 +1233,7 @@ void *p;
                 /* They have no more data for us....
                    So we break out of this loop and send our FQ and disconnect.
                  */
+                sendFQ = 1;
                 break;
              } else {
                 /* Tell them that we do not have any data for them. */
@@ -1250,11 +1261,13 @@ void *p;
     /* Now free the msglst array. */
     free(msglst);
 
-    if(FBBtrace)
-       tcmdprintf("FBBFWD: Sending our FQ to %s...\n", fwd_bbsname(m));
+    if (sendFQ)	{
+	if(FBBtrace)
+	       tcmdprintf("FBBFWD: Sending our FQ to %s...\n", fwd_bbsname(m));
 
-    /* We're done. Send our FQ and we're out of here. */
-    tprintf("FQ\n");
+	/* We're done. Send our FQ and we're out of here. */
+	tprintf("FQ\n");
+    }
     usflush(m->user);
     releasesubchannel (m);	/* just in case */
     if(FBBfwd)

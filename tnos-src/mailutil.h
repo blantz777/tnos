@@ -33,7 +33,7 @@ extern const char *Hdrs[];
 #define MAXREWRITERECURSION	10
 
 int recvmail __ARGS((int s, char *buf, unsigned len, FILE *fp, int trace));
-int copymail __ARGS((char *buf, unsigned len, FILE *fp));
+int copymail __ARGS((char *buf, unsigned len, FILE *fp, char* mail_to));
 
 int mlock __ARGS((const char *thedir,char *id));
 int rmlock __ARGS((const char *thedir,char *id));

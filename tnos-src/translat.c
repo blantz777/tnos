@@ -6,10 +6,9 @@
 #include "global.h"
 #include "config.h"
 #include "files.h"
+#include "commands.h"
 
 #ifdef TRANSLATE
-extern char *skipwhite __ARGS((char const *cp));
-extern char *skipnonwhite __ARGS((char const *cp));
 char *translate __ARGS((register char *searchfor, int *didwe));
 
 
@@ -24,7 +23,7 @@ char *retval, *trans;
 
 	retval = strdup (searchfor);
 	*didwe = 0;
-	sprintf (buf, "%s/translat", Spool);
+	sprintf (buf, "%s/translat", ETCdir);
 	if ((fp = fopen (buf, "rt")) == NULL)
 		return (retval);
 	while (!feof(fp))	{

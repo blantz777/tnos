@@ -325,6 +325,7 @@ void *p;
 	strcpy(cp,argv[4]);
 	strcat(cp,"b");
 	if_hsb->name = cp;
+	if_hsb->iface_metric = 1;
 	if_hsb->mtu = if_hsa->mtu = atoi(argv[6]);
 	if_hsb->type = if_hsa->type = CL_AX25;
 	if_hsa->dev = 2*dev;

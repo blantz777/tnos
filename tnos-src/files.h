@@ -15,84 +15,157 @@
 #define	PPP_PWD_LOOKUP	0x0200	/* Priv bit for peerID/pass lookup */
 #define FILE_PATH_SIZE 256
 
+
 /* External definitions for configuration-dependent file names set in
  * files.c
  */
-extern const char *Startup;	/* Initialization file */
-extern const char *Userfile;	/* Authorized FTP users and passwords */
-extern const char *Hostfile;	/* Remote FTP user and password */
-extern const char *Maillog;	/* mail log */
-extern const char *Mailspool;	/* Incoming mail */
-extern const char *Mailqdir;	/* Outgoing mail spool */
-extern const char *Mailqueue;	/* Outgoing mail work files */
-extern const char *Routeqdir;	/* queue for router */
-extern const char *Alias;	/* the alias file */
-extern const char *Group;	/* the group file */
-extern const char *Dfile;	/* Domain cache */
-extern const char *Fdir;	/* Finger info directory */
-extern const char *Fdbase;        /* Finger database file */
-extern const char *Quotes;		/* List of quotes of the day */
-extern const char *Tutor;		/* Tutorial Server directory */
-extern const char *Info;		/* Information Center directory */
-extern const char *News;		/* News Center directory */
-extern const char *UserCmds;		/* BBS CMD directory */
-extern const char *UCmdsHelp;		/* BBS CMD help file */
-extern const char *Spool;		/* Spool directory */
-extern const char *Arealist;		/* List of message areas */
-extern const char *AreaSlist;		/* List of message areas for sysops */
+extern const char *Alias;		/* the alias file */
+extern const char *ANSIArea;		/* ANSI areas file */
+extern const char *ANSILogin;		/* ANSI login file */
 extern const char *AreaData;		/* Descriptions of message areas */
-extern const char *Helpdir;		/* Mailbox help file directory */
-extern const char *Rewritefile;	/* Address rewrite file */
-extern const char *Signature;		/* Mail signature file directory */
-extern const char *Popusers;		/* POP user and password file */
-extern const char *Newsdir;		/* News messages and NNTP data */
-extern const char *Forwardfile;	/* Mail forwarding file */
-extern const char *Historyfile;	/* Message ID history file */
-extern const char *UDefaults;     /* User preference file */
-extern const char *UDefbak;       /* Backup of preference file */
-extern const char *Netromfile;    /* Netrom node save file */
-extern const char *Onexit;        /* Cmds executed on exit */
-extern const char *Expirefile;    /* Message expiration control file */
-extern const char *ConfInfo;       /* Conference user info */
-extern const char *ConfHlp;        /* Conference Help File */
-extern const char *NetControlHlp;	/* Help file for Net Control functions */
-extern const char *EditorHelp;	/* Mini-Editor Help file */
-extern const char *FTPHelp;           /* FTP Help file */
+extern const char *AreaSlist;		/* List of message areas for sysops */
+extern const char *CommandHelp;		/* Command Session Help file */
+extern const char *ConfNews;		/* conference bridge news file */
+extern const char *Dfile;		/* Domain cache */
+extern const char *EditorHelp;		/* Mini-Editor Help file */
+extern const char *ETCdir;		/* the ETC directory */
+extern const char *Fdbase;		/* Finger database file */
+extern const char *Fdir;		/* Finger info directory */
+extern const char *FTPHelp;		/* FTP Help file */
 extern const char *Ftpmotd;		/* FTP message of the day */
-extern const char *MOTDfile;		/* Mbox MOTD file */
-extern const char *MOTDsysfile;	/* Mbox MOTD file for SYSOPs */
-extern const char *NEWUSERfile;	/* New Mbox User file */
-#ifdef WPAGES
-extern const char *WhitePagesBBS;		/* White Pages BBS log file */
-extern const char *WhitePages;			/* White Pages user log file */
-extern const char *WPUpdateFile;		/* White Pages update temp file */
-#endif
-extern const char *Active;
-extern const char *Pointer;
-extern const char *NInfo;
-extern const char *Nhelp;
-extern const char *History;
-extern const char *Forward;
-extern const char *Poll;
+extern const char *Group;		/* the group file */
+extern const char *Hostfile;		/* Remote FTP user and password */
+extern const char *LOGdir;		/* log directory */
+extern const char *Maillog;		/* mail log */
+extern const char *Mailqdir;		/* Outgoing mail spool */
+extern const char *Mailqueue;		/* Outgoing mail work files */
+extern const char *Mailspool;		/* Incoming mail */
 extern const char *MBOXHelp;		/* MBOX Help file */
-extern const char *CommandHelp;	/* Command Session Help file */
-extern const char *VersionFile;
+extern const char *MOTDfile;		/* Mbox MOTD file */
+extern const char *MOTDsysfile;		/* Mbox MOTD file for SYSOPs */
+extern const char *NEWUSERfile;		/* New Mbox User file */
+extern const char *Onexit;		/* Cmds executed on exit */
 extern const char *PublicDir;		/* public directory */
-extern const char *AskhomeFile;	/* Askhome prompt */
-extern const char *UserHoldFile;	/* file w/user name to hold mail from */
-extern const char *WordHoldFile;	/* file w/words to hold mail if found in */
-#ifdef BBSIMPORT
-extern const char *IMPORTDir;		/* Import directory */
+extern const char *Quotes;		/* List of quotes of the day */
+extern const char *Rewritefile;		/* Address rewrite file */
+extern const char *Routeqdir;		/* queue for router */
+extern const char *SMILEYFile;		/* conf smiley file */
+extern const char *Spool;		/* Spool directory */
+extern const char *Startup;		/* Initialization file */
+extern const char *Userfile;		/* Authorized FTP users and passwords */
+extern const char *VersionFile;		/* Command Session version file */
+
+#ifdef ASKHOME
+extern const char *AskhomeFile;		/* Askhome prompt */
 #endif
+
 #ifdef BBSEXPORT
 extern const char *EXPORTDir;		/* Export directory */
 #endif
-#ifdef STATS
-extern const char *STATSDir;		/* Statistics directory */
+
+#ifdef BBSIMPORT
+extern const char *IMPORTDir;		/* Import directory */
 #endif
+
 #ifdef CATALOG
 extern const char *CATALOGfile;		/* String Catalog file */
 #endif
+
+#ifdef CONVERS
+extern const char *ConfHlp;		/* Conference Help File */
+extern const char *ConfInfo;		/* Conference user info */
+extern const char *NetControlHlp;	/* Help file for Net Control functions */
+#endif
+
+#ifdef CRONTAB
+extern const char *CRONTABFile;		/* Crontab file */
+#endif
+
+#ifdef DELEGATE
+extern const char *DelegateFile;	/* delegation data file */
+#endif
+
+#ifdef EXPIRY
+extern const char *Expirefile;		/* Message expiration control file */
+#endif
+
+#ifdef GPS
+extern const char *GPSfile;		/* All heard GPS position data */
+#endif
+
+#ifdef HOLDMODS
+extern const char *UserHoldFile;	/* file w/user name to hold mail from */
+extern const char *WordHoldFile;	/* file w/words to hold mail if found in */
+#endif
+
+#ifdef MAILBOX
+extern const char *Helpdir;		/* Mailbox help file directory */
+extern const char *Historyfile;		/* Message ID history file */
+extern const char *Signature;		/* Mail signature file directory */
+#endif
+
+#ifdef MAILCMDS
+extern const char *Arealist;		/* List of message areas */
+#endif
+
+#ifdef MAILFILTER
+extern const char *FilterFile;
+#endif
+
+#ifdef MBFWD
+extern const char *Forwardfile;		/* Mail forwarding file */
+#endif
+
+#ifdef NETROM
+extern const char *Netromfile;		/* Netrom node save file */
+#endif
+
+#if (defined(NNTP) || defined(NNTPS))
+extern const char *Newsdir;		/* News messages and NNTP data */
+#endif
+
+#ifdef NNTPS
+extern const char *Active;
+extern const char *Forward;
+extern const char *History;
+extern const char *Nhelp;
+extern const char *NInfo;
+extern const char *Pointer;
+extern const char *Poll;
+#endif
+
+#if (defined(POP) || defined(POP2CLIENT) || defined(POP2SERVER) || defined(POP3CLIENT) || defined(POP3SERVER))
+extern const char *Popusers;		/* POP user and password file */
+#endif
+
+#ifdef STATS
+extern const char *STATSDir;		/* Statistics directory */
+#endif
+
+#ifdef TUTOR
+extern const char *Info;		/* Information Center directory */
+extern const char *News;		/* News Center directory */
+extern const char *Tutor;		/* Tutorial Server directory */
+extern const char *UCmdsHelp;		/* BBS CMD help file */
+extern const char *UserCmds;		/* BBS CMD directory */
+#endif
+
+#ifdef UNIX
+extern const char *Config;		/* Device configuration list */
+#endif
+
+#ifdef USERLOG
+extern const char *UDefaults;		/* User preference file */
+extern const char *UDefbak;		/* Backup of preference file */
+#endif
+
+#ifdef WPAGES
+extern const char *WhitePages;		/* White Pages user log file */
+extern const char *WhitePagesBBS;	/* White Pages BBS log file */
+extern const char *WPUpdateFile;	/* White Pages update temp file */
+#endif
+
+
 
 #ifdef UNIX
 /* Session manager defaults */
@@ -109,20 +182,12 @@ extern char *command_prompt;
 extern char *command_fg;
 #endif
 
-#ifdef DELEGATE
-extern const char *DelegateFile;	/* delegation data file */
-#endif
-
-#ifdef MAILFILTER
-extern const char *FilterFile;
-#endif
-
 
 void setname __ARGS((char *name,char *file));
 void assign_filenames __ARGS((const char *config,int verbose));
 void initroot __ARGS((char *root));
 long userlogin __ARGS((const char *name,char *pass,char **path,int len,int *pwdignore));
-const char *rootdircat __ARGS((const char *filename));
+void rootdircat __ARGS((char const **filename));
 char *userlookup __ARGS((const char *username,char **password,char **directory,
 			long *permission,int32 *ip_address));
 int permcheck __ARGS((char *path,long perms,int op,char *file));

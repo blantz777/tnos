@@ -11,6 +11,9 @@
 #ifdef UNIX
 #include <errno.h>
 #endif
+#ifdef MSDOS
+#include <dos.h>
+#endif
 #include "mbuf.h"
 #include "proc.h"
 #include "socket.h"
@@ -61,6 +64,8 @@ int flags;	/* Unused; will eventually select oob data, etc */
 	}
 	return cnt;
 }
+
+
 /* Higher level receive routine, intended for datagram sockets. Can also
  * be used for connection-oriented sockets, although from and fromlen are
  * ignored.
@@ -85,6 +90,8 @@ int *fromlen;	/* Length of source address */
 	}
 	return cnt;
 }
+
+
 /* High level send routine */
 int
 send(s,buf,len,flags)
@@ -102,6 +109,8 @@ int flags;	/* Unused; will eventually select oob data, etc */
 	bp = qdata(buf,(int16)len);
 	return send_mbuf(s,bp,flags,sock,i);
 }
+
+
 /* High level send routine, intended for datagram sockets. Can be used on
  * connection-oriented sockets, but "to" and "tolen" are ignored.
  */
@@ -119,6 +128,8 @@ int tolen;	/* Length of destination */
 	bp = qdata(buf,(int16)len);
 	return send_mbuf(s,bp,flags,to,tolen);
 }
+
+
 /* Receive a newline-terminated line from a non-blocking input socket,
  * returning # chars read. The end-of-line sequence is recognized and
  * translated into a single '\n'.
@@ -138,7 +149,7 @@ unsigned len;	/* Length of buffer */
 				cnt = -1;
 				break;
 			}
-			mspause (100);
+			mspause (500);
 		}
 		if(buf != (unsigned char *)0)
 			*buf++ = c;
@@ -150,6 +161,8 @@ unsigned len;	/* Length of buffer */
 		*buf = '\0';
 	return cnt;
 }
+
+
 /* Receive a newline-terminated line from a socket, returning # chars read.
  * The end-of-line sequence is recognized and translated into a single '\n'.
  */
@@ -177,6 +190,8 @@ unsigned len;	/* Length of buffer */
 		*buf = '\0';
 	return cnt;
 }
+
+
 #if	defined(ANSIPROTO)
 /* Do printf on a user socket */
 int
@@ -190,6 +205,8 @@ usprintf(int s,const char *fmt,...)
 	va_end(args);
 	return len;
 }
+
+
 /* Printf on standard output socket */
 int
 tprintf(const char *fmt,...)
@@ -203,12 +220,14 @@ tprintf(const char *fmt,...)
 	return len;
 }
 
+
 #if defined(SCREENSAVER) && defined(UNIX)
 int16 intrace = 0;
 #endif
 
 #ifdef TRACE
 extern int tracesock;
+
 
 /* Print on Tracesession stdout socket */
 int
@@ -263,13 +282,14 @@ tcmdprintf(const char *fmt, ...)
     if ((len = VSPRINTF((buf, fmt, args))) >= SOBUF)
     {
 	log(-1, "tcmdprintf() buffer overflow");
-	where_outta_here(1);
+	where_outta_here(2, "tcmdprintf");
     }
     va_end(args);
     sm_status(0, buf);
     free(buf);
     return len;
 }
+
 
 /* Print on Command stdout socket or a file */
 int
@@ -288,6 +308,7 @@ tfprintf(FILE *fp, const char *fmt,...)
 }
 
 #endif
+
 
 /* The guts of printf, uses variable arg version of sprintf */
 int
@@ -314,7 +335,7 @@ char *buf;
 			stktrace();
 #endif
 			log(s,"usvprintf() has exceeded the size of it's buffer. Restarting NOS.");
-			where_outta_here(1);
+			where_outta_here(2, "usvprintf");
 		}
 		/* End of mod by N4YYH */
 	}
@@ -324,6 +345,8 @@ char *buf;
 	return len;
 }
 #else
+
+
 /*VARARGS*/
 /* Printf to standard output socket */
 int
@@ -337,6 +360,8 @@ int arg10,arg11,arg12;
 	return usprintf(Curproc->output,fmt,arg1,arg2,arg3,arg4,arg5,arg6,
 		arg7,arg8,arg9,arg10,arg11,arg12);
 }
+
+
 /* Printf to socket. Doesn't use ANSI vsprintf */
 int
 usprintf(s,fmt,arg1,arg2,arg3,arg4,arg5,arg6,arg7,arg8,arg9,arg10,arg11,arg12)
@@ -366,7 +391,7 @@ int arg10,arg11,arg12;
            arg8,arg9,arg10,arg11,arg12)) >= SOBUF) {
             /* It's too late to be sorry. He's dead, Jim. */
             log(s,"usvprintf() has exceeded the size of it's buffer. Restarting NOS.");
-            where_outta_here(1);
+            where_outta_here(2, "usprintf");
         }
 /* End of mod by N4YYH */
 /*        len = strlen(buf);    */
@@ -379,6 +404,8 @@ int arg10,arg11,arg12;
 	return len;
 }
 #endif
+
+
 /* Buffered putchar to a socket */
 int
 usputc(s,c)
@@ -390,10 +417,11 @@ const unsigned char c;
 	unsigned char *cp;
 	int newline,len;
 
-	if((up = itop(s)) == NULLUSOCK){
+ 	if (nullsocket(s))	{
 		errno = EBADF;
 		return -1;
 	}
+ 	up = itop(s);
 	if(c == '\n' && (up->flag & SOCK_ASCII)){
 		newline = 1;
 		len = strlen(up->eol);
@@ -462,6 +490,8 @@ const unsigned char c;
 #endif
 	return (int)uchar(c);
 }
+
+
 /* Put a character to standard output socket */
 int
 tputc(c)
@@ -469,6 +499,8 @@ unsigned char c;
 {
 	return usputc(Curproc->output,c);
 }
+
+
 #ifndef	oldusputs
 /* Buffered puts to a socket */
 int
@@ -488,10 +520,11 @@ const unsigned char *buf;
 	const char *oldbuf;
 #endif
 
-	if((up = itop(s)) == NULLUSOCK){
+ 	if (nullsocket(s))	{
 		errno = EBADF;
 		return EOF;
 	}
+ 	up = itop(s);
 #ifdef LOOKSESSION
 	oldbuf = buf;
 #endif
@@ -587,6 +620,7 @@ const unsigned char *buf;
 
 #else
 
+
 int
 usputs(s,x)
 int s;
@@ -598,6 +632,7 @@ register const unsigned char *x;
 	return 0;
 }
 #endif
+
 
 #ifdef FBBFWD
 int usputbuf(s,x,len)
@@ -611,6 +646,7 @@ int usputbuf(s,x,len)
 	return 0;
 }
 #endif
+
 
 /* Put a string to standard output socket */
 int
@@ -628,8 +664,9 @@ int s;			/* Socket index */
 	register struct usock *up;
 	register int c;
 
-	if((up = itop(s)) == NULLUSOCK)
+	if (nullsocket(s))
 		return EOF;
+	up = itop(s);
 #ifdef	LZW
 	if(up->zin != NULLLZW)
 		if((c = lzwdecode(up)) != -1)
@@ -660,6 +697,8 @@ int s;			/* Socket index */
 
 	return (c == -1 ? EOF : c);
 }
+
+
 /* This function recognizes the end-of-line sequence for the stream
  * and translates it into a single '\n'.
  */
@@ -671,9 +710,10 @@ int s;			/* Socket index */
 	register struct usock *up;
 	int inserted;
 
-	if((up = itop(s)) == NULLUSOCK)
+	if (nullsocket(s))
 		return EOF;
 
+	up = itop(s);
 	inserted = (up->insertbuf) ? 1 : 0;
 	c = rrecvchar(s);
 
@@ -701,6 +741,8 @@ int s;			/* Socket index */
 #endif
 	return '\n';
 }
+
+
 /* Flush output on a socket stream */
 int
 usflush(s)
@@ -709,9 +751,10 @@ int s;
 	register struct usock *up;
 	struct mbuf *bp;
 
-	if((up = itop(s)) == NULLUSOCK)
+	if (nullsocket(s))
 		return -1;
 
+	up = itop(s);
 	if(up->obuf != NULLBUF){
 #ifdef	LZW
 		if(up->zout != NULLLZW)
@@ -727,12 +770,15 @@ int s;
 #endif
 	return 0;
 }
+
+
 /* Flush output socket */
 void
 tflush()
 {
 	usflush(Current->output);
 }
+
 
 /* Print prompt and read one character */
 int
@@ -766,6 +812,7 @@ int echo, edit;
 	return (int)c;
 }
 
+
 /* Set the end-of-line sequence on a socket */
 int
 seteol(s,seq)
@@ -774,6 +821,9 @@ const char *seq;
 {
 	register struct usock *up;
 
+	/* Do *NOT* use nullsocket() here, since this MAY
+	   be being called while the socket is being
+	   constructed, and will BE null at the time. */
 	if((up = itop(s)) == NULLUSOCK)
 		return -1;
 
@@ -783,6 +833,8 @@ const char *seq;
 		*up->eol = '\0';
 	return 0;
 }
+
+
 /* Enable/disable eol translation, return previous state */
 int
 sockmode(s,mode)
@@ -791,6 +843,9 @@ int s,mode;
 	struct usock *up;
 	int prev;
 
+	/* Do *NOT* use nullsocket() here, since this is
+	   sometimes called while the socket is being
+	   constructed, and may BE null at the time. */
 	if((up = itop(s)) == NULLUSOCK)
 		return -1;
 	usflush(s);
@@ -805,6 +860,8 @@ int s,mode;
 	}
 	return prev;
 }
+
+
 /* Specify the character to trigger automatic output buffer
  * flushing, or -1 to disable it. Return the previous setting.
  */
@@ -816,13 +873,15 @@ int c;
 	register struct usock *up;
 	int old;
 
-	if((up = itop(s)) == NULLUSOCK)
+	if (nullsocket(s))
 		return -1;
 
+	up = itop(s);
 	old = up->flush;
 	up->flush = c;
 	return old;
 }
+
 
 /* Set the block mode on a socket - WG7J.
  * Primarily used on convers.c to prevent backlog of data and
@@ -832,17 +891,46 @@ int c;
 int sockblock(s, value)
 int s, value;
 {
+register struct usock *up;
+int oldval;
 
-    register struct usock *up;
-    int oldval;
-
-    if((up = itop(s)) == NULLUSOCK){
+    if (nullsocket(s))	{
         errno = EBADF;
         return -1;
     }
+    up = itop(s);
     oldval = up->noblock;
     up->noblock = value;
     return oldval;
 }
 
+
+int getblock (s)
+int s;
+{
+register struct usock *up;
+
+    if (nullsocket(s))	{
+        errno = EBADF;
+        return -1;
+    }
+    up = itop(s);
+    return up->noblock;
+}
+
+
+int
+nullsocket (s)
+int s;
+{
+struct usock *up;
+int retval = 0;
+
+	up = itop(s);
+	if(up == NULLUSOCK || !FP_SEG(up->cb.p))	{
+		errno = ENOTCONN;
+		retval = 1;
+	}
+	return retval;
+}
 

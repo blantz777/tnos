@@ -14,6 +14,9 @@
 
 static int Sfinger = -1;    /* Prototype socket for service */
 static void fingerd __ARGS((int s,void *unused,void *p));
+#if defined(CALLBOOK) || defined(CALLSERVER) || defined(SAMCALLB) || defined(QRZCALLB)
+extern int Scallbook;
+#endif
 
 extern int Sconv;
 extern int Sftp;	/* Prototype socket for service */
@@ -40,7 +43,6 @@ extern int dombmailstats __ARGS((int argc,char *argv[],void *p));
 extern int dombstatus __ARGS((int argc,char *argv[],void *p));
 extern int domemstat __ARGS((int argc,char *argv[],void *p));
 extern int dosock __ARGS((int argc,char *argv[],void *p));
-extern char *skipwhite __ARGS((char const *cp));
 #ifdef FOQ_CMDS
 extern int dombfinger __ARGS((int argc,char *argv[],void *p));
 #endif
@@ -328,8 +330,10 @@ struct finger_cmds *cmd;
 				if(!found)
 					usprintf(s,"No user info for %s\n",uptr);
 #if defined(SAMCALLB) || defined(QRZCALLB)
-	                        usprintf(s,"\nThe callbook reports:");
-        	                cb_lookup (s, uptr, (FILE *) 0);
+				if (Scallbook != -1)	{
+		                        usprintf(s,"\nThe callbook reports:");
+        		                cb_lookup (s, uptr, (FILE *) 0);
+        		        }
 #endif
 			}
 			free(cp);
@@ -356,7 +360,7 @@ struct finger_cmds *cmd;
 			(*Listusers)(s);
 		}
 	}
-#ifdef FOQ_CMDS
+#if defined(FOQ_CMDS) || defined(MSDOS)
 done:
 #endif
 	close_s(s);

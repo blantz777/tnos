@@ -300,6 +300,7 @@ char *argv[];
 	cp = mallocw(strlen(argv[3]) + 1);
 	strcpy(cp,argv[3]);
 	ifp->name = cp;
+	ifp->iface_metric = 1;
 
 	ifp->mtu = atoi(argv[4]);
 	ifp->dev = chan;

@@ -1,184 +1,200 @@
-#ifndef	_CONFIG_H
-#define	_CONFIG_H
+#ifndef _CONFIG_H
+#define _CONFIG_H
 
-/* This is the TNOS configuration as distributed by KO4KS */
+/*
+ * Automatically generated C config file: don't edit
+ */
 
+/*
+ * TNOS configuration for release 2.02
+ */
+#define ISUNIX		1	/* Compiling on a Unix-based machine */
 
-/* BBS Specific options */
-#define	MAILBOX		1	/* Include SM0RGV mailbox server */
-#define MAILFOR		1	/* Include Mailbox 'Mail for' beacon */
-#define RLINE		1	/* Include BBS R:-line interpretation code */
-#define MBFWD		1	/* Include Mailbox AX.25 forwarding */
-#define USERLOG		1	/* Include last-message-read tracking for users */
-#define ASKHOME		1	/* ask new user for home BBS? */
-#define WPAGES		1	/* White Pages support */
-#define FBBFWD		1	/* FBB Forwarding code (no compression) */
-#define FBBCMP		1	/* FBB Compressed forwarding code. */
-#define MBXTDISC	1	/* Include mailbox timeout-disconnect */
-#define EXPIRY		1	/* Include message and bid expiry */
-#define TIPMAIL		1	/* Include TIP mailbox server */
-#define XMODEM		1	/* xmodem file xfer for tipmail  */
-#define DELEGATE	1	/* Include mail forwarding "delegation" server */
-#undef  CALLBOOK	1	/* Simple (older) callbook server over Internet */
-#define CALLCLI		1	/* An improved, generic IP callbook client */
-#undef  AX25PASSWORD	1	/* Ask ax.25 users for their passwords */
+/*
+ * Options related to assorted servers
+ */
+#define SERVERS		1	/* Include TCP Servers */
+#define DSERVER		1	/* Include Domain Name Server */
+#define TUTOR		1	/* Include Tutorial Server */
+#define RDATE		1	/* Include Time Protocol Server */
+#define XSERVER		1	/* Include X-windows Server */
+#define CRONTAB		1	/* Include Cron Server */
+#define TCPGATE		1	/* Include TCP gateway server */
+#define SQL		1	/* Include SQL server support */
+#define TRACESERVER	1	/* Include trace server */
+#define GPS		1	/* Include GPS position support */
+#define CONVERS		1	/* Include enhanced Conference Server */
+#undef  NNTPS		1	/* Include NNTP Server and client */
+#undef  NNTP		1	/* Include NNTP Client only */
+#define RLOGINSERV	1	/* Include Rlogin server */
+
+/*
+ * Do you wish these assorted Servers?
+ * daytime, discard, echo, quote, time, and ttylink
+ * Undefining this also removes ttylink client code
+ */
+#define ALLSERV		1	/* Include these assorted servers */
+
+/*
+ * BBS Specific options
+ */
+#define MAILBOX		1	/* Include BBS server */
+#define FILECMDS	1	/* Include file commands (D,U,W,Z etc) */
+#define GATECMDS	1	/* Include gateway cmds (C,E,N,NR,P,PI,T etc) */
+#define PING_SECURE	1	/* Allow only those who can telnet to ping */
+#define FOQ_CMDS	1	/* Include Finger, Operator, Query commands */
+#define MAILCMDS	1	/* Include mail commands (S, R, V etc) */
+#define USERLOG		1	/* Include last-message-read user tracking */
+#define ASKHOME		1	/* Include code to ask new user for home BBS */
+#define WPAGES		1	/* Include White Pages support */
+#define MAILFOR		1	/* Include Mailbox 'Mail for' beacon support */
+#define RLINE		1	/* Include BBS R:-line interpretation support */
+#define DELEGATE	1	/* Include mail forwarding delegation server */
+#define MBFWD		1	/* Include PBBS forwarding support */
+#define FBBFWD		1	/* Include FBB forwarding support */
+#define FBBCMP		1	/* Include FBB Compressed forwarding support */
 #define BBSIMPORT	1	/* Include PBBS import file support */
 #define BBSEXPORT	1	/* Include PBBS export file support */
-#define PING_SECURE	1	/* Allow ping BBS command from only those who can telnet */
-#define MAILCMDS	1	/* Include mail commands, S, R, V etc */
-#define FILECMDS	1	/* Include D,U,W,Z commands */
-#define GATECMDS	1	/* Include gateway releated commands C,E,N,NR,P,PI,T */
-#define FOQ_CMDS	1	/* Include Finger, Operator, Query
-				 * If GATECMDS and FOQ_CMDS are both undefined,
-				 * extra code is saved! */
+#define MBXTDISC	1	/* Include BBS timeout-disconnect support */
+#define EXPIRY		1	/* Include message and bid expiry support */
+#undef  AX25PASSWORD	1	/* Ask AX.25 users for their passwords */
+#define EDITHEADERS	1	/* Allow the sysop to edit message headers */
+#define TIPMAIL		1	/* Include TIP mailbox server */
+#define XMODEM		1	/* Xmodem file transfer support */
 
+/*
+ * Mail Specific options - SMTP, POP, POP2, POP3 or BBS
+ */
+#define POP		1	/* Include POP client or server */
+#define USEPOP3		1	/* Use POP3 versions */
+#define POP3SERVER	1	/* Include POP3 Server */
+#define POP3CLIENT	1	/* Include POP3 Client */
+#define RMAIL		1	/* Include RMAIL support */
+#define REQSVR		1	/* Include REQSVR support */
+#define TRANSLATE	1	/* Incoming 'from' translation support */
+#define MAILFILTER	1	/* Include mail filtering support */
+#define HOLDMODS	1	/* Include word/address scanning support */
+#define HOPPER		1	/* Include SMTP hopper support */
+#define HOLDMONITOR	1	/* Include held mail monitoring support */
+#define ALERTMONITOR	1	/* Include incoming mail monitoring support */
 
-/* Mail Specific options - SMTP, POP, POP2, POP3 or BBS */
-#define RMAIL		1	/* RMAIL support */
-#define REQSVR		1	/* REQSVR support */
-#undef  POP		1	/* Include POP2 Post Office Protocol */
-#undef  POP2CLIENT	1	/* POP2 client -- IAB not recommended */
-#undef  POP2SERVER	1	/* POP2 server -- IAB not recommended */
-#define	POP3CLIENT	1	/* POP3 client -- IAB draft standard */
-#define POP3SERVER	1	/* POP3 server -- IAB draft standard */
-#define TRANSLATE	1	/* incoming 'from' translation */
-#define MAILFILTER	1	/* enable mail filtering */
-#define HOLDMODS	1	/* enable word/address scanning */
-#define HOPPER		1	/* Include SMTP hopper code by G8FSL */
+/*
+ * Protocol Specific options
+ */
+#define PPP		1	/* Include Point-to-Point Protocol support */
+#define SLIP		1	/* Include Serial line IP support */
+#define VJCOMPRESS	1	/* Include Van Jacobson compression support */
+#define DIALER		1	/* Include dialer support */
+#define RIP		1	/* Include RIP routing support */
+#define RSPF		1	/* Include Radio Shortest Path First support */
+#define RARP		1	/* Include Reverse ARP support */
 
-
-/* Options related to assorted servers */
-#define SERVERS		1	/* Include TCP servers */
-#define DSERVER		1	/* Include Domain Name Server */
-#define TUTOR		1	/* Tutorial Server */
-#define RDATE		1	/* Include the Time Protocol */
-
-
-/* Protocol Specific options */
-#define SLIP		1	/* Serial line IP on built-in ports */
-#define PPP		1	/* Point-to-Point Protocol code */
-#define VJCOMPRESS	1	/* Van Jacobson TCP compression for SLIP */
-#define DIALER		1	/* SLIP redial code */
-#define RIP		1	/* Include RIP routing */
-#define RSPF		1	/* Include Radio Shortest Path First Protocol */
-#define RARP		1	/* Include Reverse Address Resolution Protocol */
-
-
-/* NETROM specific options */
-#define NRS		1	/* NET/ROM async interface */
-#define NETROM		1	/* NET/ROM network support */
-#define NR4TDISC	1	/* Include Netrom L4 timeout-disconnect */
-
-
-/* Routing, tracing and security options */
-#define AXIP		1	/* digipeater via ip port 93 interface */
-#define TRACE		1	/* Include packet tracing code */
-#define MONITOR		1	/* Include user-port monitor trace mode */
-#define IPACCESS	1	/* Include IP access control code */
-#define TCPACCESS	1	/* Include TCP access control code */
-#define ENCAP		1	/* Include IP encapsulation code */
-#define AUTOROUTE	1	/* Include AX.25 IP auto-route code(causes problems when VC mode is used for ip) */
-#define HOPCHECK	1	/* IP path tracing command */
-#define TCPGATE		1	/* TCP gateway server */
-#define LOOKSESSION	1	/* Include sysop look code */
-#define RXECHO		1	/* Echo rx packet to another iface - WG7J */
-#define TRACESERVER	1	/* Enable trace server */
-
-
-/* MSDOS Specific options - do not use with Linux! */
-#undef SWATCH		1	/* Programmer's debugging stopwatch feature */
-#undef STKTRACE		1	/* Include stack tracing code */
-#undef XSPAWN		1	/* Include swapping to ems or disk on spawning shell */
-#undef MULTITASK	1	/* Include Dos shell multi-tasker */
-#undef SAMCALLB		1	/* Include SAM callbook support */
-#undef CALLSERVER	1	/* Include BuckMaster CDROM server support */
-#undef UMB		1	/* Include UMB access code */
-
-
-/* Unix Specific options - do not use with MSDOS! */
-#define SM_CURSES	1	/* curses session manager */
-#define SM_DUMB		1	/* dumb session manager */
-#undef  SM_RAW		1	/* raw terminfo session manager */
-#define UNIX_SOCKETS	1	/* allow attach of remote TCP port as async dev */
-
-
-/* Statistics options */
-#define STATS		1	/* include statistics */
-#define STATS_USE	1	/* include usage statistics */
-#define STATS_MSG	1	/* include message statistics */
-#define STATS_AREA	1	/* include area statistics */
-#define STATS_FWD	1	/* include forwarding statistics */
-#define STATS_TFC	1	/* include traffic statistics */
-
-
-/* Reserved for future use - probably not functional or soon to be removed */
-#define DOS_GETFILEATTR	1	/* must be completed for unix version */
-#undef  GPS		1	/* GPS position support */
-
-
-/* Assorted Software options */
-#undef  STRICT_CALLS	1	/* enforce valid callsigns for login & PBBS fwd */
-#define CATALOG		1	/* Use cataloged strings from disk */
-#define QRZCALLB	1	/* Include QRZ callbook support */
-#define POOLED		1	/* use POOLED allocations where possible */
-#define VERSION_ON_FILE	1	/* Version command reads file */
-#undef  SCREENSAVER	1	/* Local screen saver */
-#define ESCAPE		1	/* Allow Unix style escape on PC */
-#define CONVERS		1	/* Conference bridge (babble-box :-) */
-	/* Use only ONE of the 2 news options below !!! */
-#undef  NNTP		1	/* Netnews client */
-#undef  NNTPS		1	/* Netnews client and server */
-#define LZW		1	/* LZW-compressed sockets */
-#undef  RLOGINCLI	1	/* Rlogin client code */
-#define RLOGINSERV	1	/* Rlogin server code */
-#define ATCMD		1	/* Include timed 'at' execution */
-#define FTPTDISC	1	/* Include ftp-server timeout disconnect */
-#define LOCK		1	/* Include keyboard locking */
-#define TTYCALL		1	/* Include AX.25 ttylink call */
-#define AXBCSTR		1	/* Include "ax bc <if> <str>" */
+/*
+ * AX.25 Options
+ */
+#define AXNEGOTIATION	1	/* Include AX25 Negotiation Extensions */
+#define TTYCALL		1	/* Include AX.25 ttylink call support */
+#define AXBCSTR		1	/* Include "ax bc <if> <str>" support */
 #define AXUI		1	/* Include AX UI client */
-#define SHELL		1	/* Include shell command */
+
+/*
+ * NETROM specific options
+ */
+#define NRS		1	/* Include NET/ROM async interface */
+#define NETROM		1	/* Include NET/ROM network support */
+#define NR4TDISC	1	/* Include Netrom L4 timeout-disc support */
+
+/*
+ * Routing, tracing and security options
+ */
+#define AXIP		1	/* Include AX25 links via IP support */
+#define TRACE		1	/* Include packet tracing support */
+#define MONITOR		1	/* Include user-port monitor trace support */
+#define IPACCESS	1	/* Include IP access control support */
+#define TCPACCESS	1	/* Include TCP access control support */
+#define ENCAP		1	/* Include IP encapsulation within IP support */
+#define AUTOROUTE	1	/* Include AX.25 IP auto-route support */
+#define HOPCHECK	1	/* Include IP path tracing support */
+#define LOOKSESSION	1	/* Include sysop LOOK session support */
+#define RXECHO		1	/* Include Echo pkt to other iface support */
+
+/*
+ * Statistics options
+ */
+#define STATS		1	/* Include statistics support */
+#define STATS_USE	1	/* Include usage statistics support */
+#define STATS_MSG	1	/* Include message statistics support */
+#define STATS_AREA	1	/* Include area statistics support */
+#define STATS_FWD	1	/* Include forwarding statistics support */
+#define STATS_TFC	1	/* Include traffic statistics support */
+
+/*
+ * Callbook Support
+ */
+#undef  CALLBOOK	1	/* Simple (obsolete) IP callbook server */
+#define CALLCLI		1	/* An improved, generic IP callbook client */
+#define QRZCALLB	1	/* Include QRZ callbook support */
+
+/*
+ * Generic Hardware driver options
+ */
+#define KISS		1	/* Include KISS TNC support */
+#define POLLEDKISS	1	/* Include G8BPQ Polled Multidrop support */
+#define ASY		1	/* Include Asynch driver support */
+
+/*
+ * Operating System Specific Options
+ * Unix Specific options - do not use with MSDOS!
+ */
+#define SM_DUMB		1	/* Include dumb session manager */
+#undef  SM_RAW		1	/* Include raw terminfo session manager */
+#define SM_CURSES	1	/* Include curses session manager */
+#define UNIX_SOCKETS	1	/* Allow using remote TCP port as async dev */
+#define SOUNDS		1	/* Include Unix sound support */
+
+/*
+ * Assorted Software options
+ */
+#define SCRIPTING	1	/* Include Command Session scripting commands */
+#define CATALOG		1	/* Include cataloged strings on disk support */
+#define VERSION_ON_FILE	1	/* Include version string on disk support */
+#define LZW		1	/* Include LZW-compressed sockets support */
+#define ATCMD		1	/* Include timed 'at' execution support */
+#define LOCK		1	/* Include keyboard locking support */
+#define ESCAPE		1	/* Include Unix style escape support */
+#define SHELL		1	/* Include shell command support */
+#undef  LOG_GMT_TZ	1	/* Use GMT time for logfiles, not localtime */
+#define USE_TZOFFSET	1	/* Use a timezone offset timezone name */
+#undef  STRICT_CALL	1	/* Enforce valid calls for login & PBBS fwd */
+#define POOLED		1	/* Use POOLED memory allocs where possible */
+
+/*
+ * Do you wish all sessions?
+ * If undefined, this deletes the following sessions commands:
+ * abort, connect, conference, disconnect, ftp, split, & telnet
+ */
 #define ALLSESSIONS	1	/* Include all session types */
-	/*if undefined, deletes outgoing telnet,ftp,ax25,netrom sessions */
-#define ALLCMD     1    /* if undefined, exclude a bunch of commands */
-	/*excluded are:
-	 *   delete,rename,more,tail,dump,status,motd,cd,dir,finger,fkey
-	 *   info,mail,mkdir,pwd,record,rmdir,watch,test,upload
-	 */
-#define ALLSERV      1   /* if undefined, exclude a bunch of servers */
-	/*excluded are:
-	 *echo,discard,daytime,time,tip and ttylink servers
-	 *and the ttylink command (with no split screen code anymore)
-	 */
+#define FTPTDISC	1	/* Include ftp-server timeout-disc support */
 
+/*
+ * Do you wish all Command Session commands?
+ * If this is undefined, deletes the following commands:
+ * cd, copy, delete, dir, dump, finger, fkey, ls, mail, md,
+ * mkdir, more, motd, pwd, rd, record, rename, rm, rmdir,
+ * tail, upload, version, watch
+ */
+#define ALLCMD		1	/* Include these commands */
 
-/* Software tuning parameters */
+/*
+ * Software tuning parameters
+ * These should be left alone, unless you know what you're doing
+ */
 #define MTHRESH		16384	/* Default memory threshold */
 #define NROWS		25	/* Number of rows on screen */
 #define NIBUFS		10	/* Number of interrupt buffers */
 #define IBUFSIZE	1024	/* Size of interrupt buffers */
 #define NSESSIONS	20	/* Number of interactive clients */
 #define DEFNSOCK	40	/* Default number of sockets */
-
-
-/* Generic Hardware driver options */
-#define KISS		1	/* KISS TNC code */
-#define ASY		1	/* Asynch driver code */
-
-
-/* MSDOS Specific Hardware driver options - do not use with Linux! */
-#undef  ARCNET		1	/* ARCnet via PACKET driver */
-#undef  PC_EC		1	/* 3-Com 3C501 Ethernet controller */
-#undef  HS		1	/* High speed (56kbps) modem driver */
-#undef  HAPN		1	/* Hamilton Area Packet Network driver code */
-#undef  EAGLE		1	/* Eagle card driver */
-#undef  PACKET		1	/* FTP Software's Packet Driver interface */
-#undef  PC100		1	/* PAC-COM PC-100 driver code */
-#undef  APPLETALK	1	/* Appletalk interface (Macintosh) */
-#undef  DRSI		1	/* DRSI PCPA slow-speed driver */
-#undef  SCC		1	/* PE1CHL generic scc driver */
-#undef  PI		1	/* VE3IFB pi dma card scc driver */
-#undef  SLFP		1	/* SLFP packet driver class supported */
 
 
 #include "config.chk"

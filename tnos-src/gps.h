@@ -10,7 +10,7 @@ typedef struct gpstype	{
 extern char *GPSfile;
 extern char *CurrentPos;
 extern struct iface *GPSactive;
-extern int POSstart __ARGS((void));
+extern int POSstart __ARGS((int argc, char *argv[],void *p));
 extern int POSstop __ARGS((int argc,char *argv[],void *p));
 extern int GPSstart __ARGS((int argc, char *argv[],void *p));
 extern int GPSstop __ARGS((int argc,char *argv[],void *p));

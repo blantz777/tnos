@@ -942,7 +942,7 @@ int recv_yapp(struct fwd *f) {
    int  recvcnt;
    int  packet_type;
    int  packet_size;
-   char packet_data[255];
+   char packet_data[256];
    int  GetSubject;
    int  NoteDone;
    int  NoteError;

@@ -144,10 +144,9 @@ void *p;
 
 	chname( Curproc, ifn = if_name( ifp, " dialer" ) );
 	free( ifn );
+	filename = argv[2];
 	if ((argv[2][0] != '/') && (argv[2][0] != '\\'))
-		filename = rootdircat(argv[2]);
-	else
-		filename = argv[2];
+		rootdircat(&filename);
 
 	/* handle minimal command (just thru filename) */
 	if ( argc < 4 ) {
@@ -247,6 +246,7 @@ const char *file;
 	int (*rawsave) __ARGS((struct iface *,struct mbuf *));
 	struct session *sp;
 	int result = 0;
+	int LineCounter = 0;
 	int save_input = Curproc->input;
 	int save_output = Curproc->output;
 
@@ -292,14 +292,20 @@ tprintf("rlsd: 0x%02x, dtr: 0x%02x\n",
 	inbuff = mallocw(BUFSIZ);
 	intmp = mallocw(BUFSIZ);
 	while ( fgets( inbuff, BUFSIZ, fp ) != NULLCHAR ) {
+		LineCounter++;
 		strcpy(intmp,inbuff);
 		rip( intmp );
+#if DIALDEBUG
 		log( -1, "%s dialer: %s", ifp->name, intmp );
+#endif
 		if( (result = cmdparse(dial_cmds,inbuff,ifp)) != 0 ){
 			if (Failmode)
 			    Failed = 1;
 			else {
-				tprintf("input line: %s",intmp);
+				tprintf("input line #%d: %s",LineCounter,intmp);
+#ifndef DIALDEBUG
+				log( -1, "%s dialer: Failure at line %d: %s", ifp->name, LineCounter, intmp );
+#endif
 				break;
 			}
 		}
@@ -479,7 +485,7 @@ void *p;
 			}
 		}
 
-		if ( argc > 3 ) {
+		if ( argc > 3 && c != -1) {
 			if ( stricmp( argv[3], "speed" ) == 0 ){
 				int16 speed = 0;
 

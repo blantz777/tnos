@@ -947,7 +947,7 @@ kbchar(int ir)
     if (i < 0)
     {
 	tprintf("NOS PANIC: Lost keyboard\n");
-	where_outta_here(1);
+	where_outta_here(1, "kbchar");
     }
     return ch;
 }

@@ -19,15 +19,19 @@
 #define	PARAM_SPEED	10
 #define	PARAM_ENDDELAY	11
 #define	PARAM_GROUP	12
+#define PARAM_CRCREQ	12
 #define PARAM_IDLE	13
 #define	PARAM_MIN	14
+#define PARAM_POLL	14
 #define	PARAM_MAXKEY	15
 #define	PARAM_WAIT	16
 #define PARAM_DOWN	0x81
 #define PARAM_UP	0x82
 #define PARAM_BLIND	0x83	/* should be vertigo, can't tell down/up? */
+#define PARAM_RCV_MODE  0xfd
 #define PARAM_RETURN2   0xfe
 #define PARAM_RETURN    0xff
+
 
 /* In devparam.c: */
 int devparam __ARGS((char *s));

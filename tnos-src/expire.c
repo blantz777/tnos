@@ -56,7 +56,6 @@
 int ExpireActive = 0;
 char *ExpireArea = NULLCHAR;
 time_t ExpireLast = 0;
-extern char *skipwhite __ARGS((char const *ptr));
 extern char *nntp_name_expansion __ARGS((char *name));
 extern void statusCtl __ARGS((const char *who, const char *extension,struct let *info,int entry, int readit));
 extern void updateCtl __ARGS((const char *who,struct let *info));

@@ -6,15 +6,14 @@
  * Modified to drop ax.25 route records in cases where routes
  * were added by the connections. Inspired by K4TQL
  */
-#include "global.h"
-#include "config.h"
-#ifdef AX25
-#include "mbuf.h"
-#include "timer.h"
-#include "ax25.h"
 #include "lapb.h"
-#include "ip.h"
+#ifdef AX25
 #include "netrom.h"
+
+#ifdef AXNEGOTIATION
+static void ax_negotiate __ARGS((struct ax25_cb *axp,struct mbuf *bp));
+#endif
+
 
 /* This forces data sent by jumpstarting a mailbox connect to
  * resend the header etc. when the first UA reply is missed, and
@@ -847,11 +846,42 @@ struct mbuf *bp;
 		if(ipp->pid == pid)
 			break;
 	}
-	if(ipp->funct != NULL)
-		(*ipp->funct)(axp->iface,axp,NULLCHAR,NULLCHAR,bp,0);
+#ifdef AXNEGOTIATION
+	if (AXNegotiation && pid == PID_NO_L3 && !(axp->remote[AXALEN-1] & (AXN | Q)))
+		ax_negotiate (axp, bp);
 	else
-		free_p(bp);
+#endif
+	{
+		if(ipp->funct != NULL)
+			(*ipp->funct)(axp->iface,axp,NULLCHAR,NULLCHAR,bp,0);
+		else
+			free_p(bp);
+	}
 }
+
+
+#ifdef AXNEGOTIATION
+void
+ax_negotiate (axp, bp)
+struct ax25_cb *axp;
+struct mbuf *bp;
+{
+unsigned char type, negdata[256];
+int size;
+
+	if (!(pullup (&bp, &type, 1)))
+		return;
+	if (!(size = pullup (&bp, negdata, sizeof(negdata))))
+		return;
+	switch (type)	{
+		case QBIT_NREQ:		AXNegotiation_request (axp, negdata, size);
+					break;
+		case QBIT_NREPLY:	AXNegotiation_reply (axp, negdata, size);
+					break;
+		default:		break;	/* ignore */
+	}	
+}
+#endif /* AXNEGOTIATION */
 
 #endif /* AX25 */
 

@@ -126,10 +126,10 @@ void *p OPTIONAL;
 
 	fullname = domainsuffix(argv[1]);
 	if((addr = resolve(fullname)) == 0L){
-        tprintf("Unknown host %s\n",fullname);
-        /* domainsuffix() ALLOCATED memory !, so free it - WG7J */
-        free(fullname);
-        return 1;
+	        tprintf("Unknown host %s\n",fullname);
+        	/* domainsuffix() ALLOCATED memory !, so free it - WG7J */
+	        free(fullname);
+        	return 1;
 	}
 
 	i = 2;
@@ -231,10 +231,12 @@ void *p OPTIONAL;
 			else
 				Mailservers = np->next;
 			free((char *)np);
+			free(fullname);
 			return 0;
 		}
 	}
 	tputs("No such server enabled.\n");
+	free(fullname);
 	return -1;
 }
 
@@ -284,6 +286,7 @@ void *p OPTIONAL;
 #ifndef UNIX
 			if(availmem() - np->reader->stksize < Memthresh){
 				tputs("insufficient memory\n");
+				free(fullname);
 				return 1;
 			}
 #endif
@@ -291,18 +294,17 @@ void *p OPTIONAL;
 			 * has already been called, and we don't want to call
 			 * it again.
 			 */
-			if ( np->timer.duration == 0
-			  || run_timer(&np->timer) ) {
+			if ( np->timer.duration == 0 || run_timer(&np->timer) ) {
 				stop_timer(&np->timer);
-				newproc( np->reader->name,
-					np->reader->stksize,
-					np->reader->fp,
-					0, np, NULL,0);
+				newproc( np->reader->name, np->reader->stksize,
+					np->reader->fp,	0, np, NULL,0);
 			}
+			free(fullname);
 			return 0;
 		}
 	}
 	tputs("No such server enabled.\n");
+	free(fullname);
 	return -1;
 }
 

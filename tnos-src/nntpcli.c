@@ -50,6 +50,7 @@
 #include "smtp.h"
 #include "mailutil.h"
 #include "files.h"
+#include "hardware.h"
 
 #ifdef	NNTP
 #define NNTPMAXLEN	512
@@ -66,10 +67,17 @@ struct nntpservers {
 
 #define MAXGROUPDIRS 10
 
-static struct grouploc {
+extern int Smtpquiet;
+extern int mkdir __ARGS((const char *pathname, mode_t mode));
+
+struct grouploc {
 	char *prefix;        /* e.g. comp, rec, net, talk, alt ... */
 	char *directory;     /* directory where these groups should be */
-	} groupdirs[MAXGROUPDIRS] = { NULL, NULL };
+};
+
+static struct grouploc groupdirs[MAXGROUPDIRS] = {
+	{ NULL, NULL }
+};
 
 static struct nntpservers *Nntpservers = NULLNNTP;
 static char *Nntpgroups = NULLCHAR;
@@ -77,8 +85,10 @@ static unsigned short nntptrace = 1;
 static int nntpquiet = 0;
 static char *News_spool = NULL;
 static int np_all = 0;  /* non-zero if Newsdir is a malloc'ed space */
+static char const *validchars = "abcdefghijklmnopqrstuvwxyz0123456789-_";
+static char nntpstring[] = "nntp";
+static char historystring[] = "history";
 
-static char *validchars = "abcdefghijklmnopqrstuvwxyz0123456789-_";
 
 static void nntptick __ARGS((void *tp));
 static void nntp_job __ARGS((int i1,void *tp,void *v1));
@@ -104,18 +114,15 @@ extern int subcmd __ARGS((struct cmds tab[],int argc,char *argv[],void *p));
  */
 
 static struct cmds DFAR Nntpcmds[] = {
-	"addserver",	doadds,	0,	3,
-	"nntp addserver <nntpserver> <interval>",
-	"directory",	dondir,	0,	0,	NULLCHAR,
-	"dropserver",	dodrops,	0,	2,
-	"nntp dropserver <nntpserver>",
-	"groups",	dogroups,	0,	0,	NULLCHAR,
-	"kick",		dokicks,	0,	2,
-	"nntp kick <nntpserver>",
-	"listservers",	dolists,	0,	0,	NULLCHAR,
-	"quiet",	donnquiet,	0,	0,	NULLCHAR,
-	"trace",	donntrace,	0,	0,	NULLCHAR,
-	NULLCHAR,
+	{ "addserver",	doadds,		0, 3, "nntp addserver <nntpserver> <interval>" },
+	{ "directory",	dondir,		0, 0, NULLCHAR },
+	{ "dropserver",	dodrops,	0, 2, "nntp dropserver <nntpserver>" },
+	{ "groups",	dogroups,	0, 0, NULLCHAR },
+	{ "kick",	dokicks,	0, 2, "nntp kick <nntpserver>" },
+	{ "listservers",dolists,	0, 0, NULLCHAR },
+	{ "quiet",	donnquiet,	0, 0, NULLCHAR },
+	{ "trace",	donntrace,	0, 0, NULLCHAR },
+	{ NULLCHAR,	0,		0, 0, NULLCHAR }
 };
 
 int
@@ -131,7 +138,7 @@ static int
 doadds(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	struct nntpservers *np;
 	for(np = Nntpservers; np != NULLNNTP; np = np->next)
@@ -180,9 +187,9 @@ void *p;
 
 static int
 dodrops(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	struct nntpservers *np, *npprev = NULLNNTP;
 	for(np = Nntpservers; np != NULLNNTP; npprev = np, np = np->next)
@@ -204,9 +211,9 @@ void *p;
 
 static int
 dolists(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	struct nntpservers *np;
 	for(np = Nntpservers; np != NULLNNTP; np = np->next) {
@@ -226,7 +233,7 @@ void *p;
 static int donntrace(argc, argv, p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setshort(&nntptrace,"NNTP tracing",argc,argv);
 }
@@ -234,15 +241,15 @@ void *p;
 static int donnquiet(argc, argv, p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setbool(&nntpquiet,"NNTP quiet",argc,argv);
 }
 	
-static int dondir(argc, argv, p)
+static int dondir(argc, argv, vp)
 int argc;
 char *argv[];
-void *p;
+void *vp OPTIONAL;
 {
 	if (argc < 2) {
 		int i;
@@ -302,9 +309,9 @@ void *p;
 	
 static int
 dokicks(argc,argv,p)
-int argc;
+int argc OPTIONAL;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	struct nntpservers *np;
 	for(np = Nntpservers; np != NULLNNTP; np = np->next)
@@ -326,7 +333,7 @@ static int
 dogroups(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	int i;
 	if(argc < 2) {
@@ -359,8 +366,9 @@ void *tp;
 
 static void
 nntp_job(i1,tp,v1)
-int i1;
-void *tp, *v1;
+int i1 OPTIONAL;
+void *tp;
+void *v1 OPTIONAL;
 {
 	FILE *fp, *tmpf;
 	int s = -1, i;
@@ -434,7 +442,7 @@ void *tp, *v1;
 		goto quit;
 	}
 
-	if (mlock(Newsdir, "nntp")) {
+	if (mlock(Newsdir, nntpstring)) {
 		if (nntptrace >= 2)
 			tcmdprintf("NNTP %s Connect failed: cannot lock nntp.dat\n", psocket(&fsocket));
 		goto quit;
@@ -445,7 +453,7 @@ void *tp, *v1;
 			buf);
 		if (nntptrace >= 1)
 			tcmdprintf("NNTP %s Connect failed: Cannot open %s\n",psocket(&fsocket), buf);
-		rmlock(Newsdir, "nntp");
+		rmlock(Newsdir, nntpstring);
 		goto quit;
 	}
 	rewind(fp);
@@ -461,7 +469,7 @@ void *tp, *v1;
 		}
 	}
 	fclose(fp);
-	rmlock(Newsdir, "nntp");
+	rmlock(Newsdir, nntpstring);
 
 	if(lastdate == NULLCHAR)
 		lastdate = strdup("700101 000000");
@@ -501,7 +509,7 @@ void *tp, *v1;
 	}
 
 	/* Open the history file */
-	if (mlock(Newsdir, "history")) {
+	if (mlock(Newsdir, historystring)) {
 		if (nntptrace >= 1)
 			tcmdprintf("NNTP %s giving up: couldn't lock history file\n", psocket(&fsocket));
 		fclose(tmpf);
@@ -533,7 +541,7 @@ void *tp, *v1;
 				if (nntptrace >= 2)
 					tcmdprintf("NNTP %s Giving up: could not get article\n",psocket(&fsocket));
 				fclose(fp);
-				rmlock(Newsdir, "history");
+				rmlock(Newsdir, historystring);
 				fclose(tmpf);
 				goto quit;
 			}
@@ -541,7 +549,7 @@ void *tp, *v1;
 		}
 	}
 	fclose(fp);
-	rmlock(Newsdir, "history");
+	rmlock(Newsdir, historystring);
 	fclose(tmpf);
 	if (nntptrace >= 3)
 		tcmdprintf("==>QUIT\n");
@@ -549,7 +557,7 @@ void *tp, *v1;
 	/* Eat the response */
 	getreply(s);
 	/* NOW, update the nntp.dat file */
-	if (mlock(Newsdir, "nntp")) {
+	if (mlock(Newsdir, nntpstring)) {
 		if (nntptrace >= 2)
 			tcmdprintf("NNTP %s Could not lock nntp.dat for update\n", psocket(&fsocket));
 		goto quit;
@@ -568,7 +576,7 @@ void *tp, *v1;
 			fclose(fp);
 		if (tmpf)
 			fclose(tmpf);
-		rmlock(Newsdir, "nntp");
+		rmlock(Newsdir, nntpstring);
 		goto quit;
 	}
 	while (fgets(tbuf, sizeof(tbuf), fp))
@@ -582,7 +590,7 @@ void *tp, *v1;
 	sprintf(tbuf, "%s/nntp.tmp", Newsdir);
 	unlink(buf);
 	rename(tbuf, buf);
-	rmlock(Newsdir, "nntp");
+	rmlock(Newsdir, nntpstring);
 quit:
 	if (nntptrace >= 3)
 		tcmdprintf("NNTP daemon exiting\n");
@@ -647,7 +655,6 @@ char *msgid;
 	FILE *fp, *tmpf;
 	int r;
 	char *cp;
-	extern int Smtpquiet;
 #ifdef USERLOG
     time_t t;
 #endif
@@ -675,10 +682,10 @@ char *msgid;
 	newgl[0] = '\0';
 	while(fgets(buf,NNTPMAXLEN,tmpf) != NULLCHAR) {
 		if(strncmp(buf,Hdrs[FROM],6) == 0) {
-			struct timeb t;
-			ftime(&t);
+			struct timeb tb;
+			ftime(&tb);
 			rip(&buf[6]);
-			sprintf(froml,"From %s %ld\n",&buf[6], t.time);
+			sprintf(froml,"From %s %ld\n",&buf[6], tb.time);
 			if(newgl[0] != '\0')
 				break;
 		}

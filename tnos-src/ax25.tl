@@ -4,9 +4,11 @@
 +axheard.obj &
 +lapbtime.obj &
 +lapb.obj &
++ax_neg.obj &
 +kiss.obj &
 +ax25subr.obj &
 +ax25hdr.obj &
 +ax25mail.obj &
 +ax25aar.obj &
-+axui.obj
++axui.obj &
++kisspoll.obj

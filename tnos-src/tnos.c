@@ -2,9 +2,11 @@
 
 #include <ctype.h>
 #include <time.h>
+#include <sys/wait.h>
 #include "config.h"
 #include "dirutil.h"
 #include "session.h"
+#include "x.h"
 
 #define ASCII_TYPE 0
 int STATLINE = 0;
@@ -15,6 +17,14 @@ char vgaDesired = 0;
 extern char statversion[];
 extern int BbsUsers, FtpUsers, Tutored;
 extern int main_exit;			/* from main program (flag) */
+
+#ifdef HOLDMONITOR
+extern int HOLDindicator;
+#endif
+#ifdef ALERTMONITOR
+extern int ALERTindicator;
+#endif
+
 
 void log(int s,const char *fmt, ...);
 int tprintf (const char *fmt, ...);
@@ -150,6 +160,9 @@ statlog (const char *buf)
 		rip (NextCmdMsg);
 		NextCmd = 120;
 	}
+#ifdef XSERVER
+	xnotify (X_MSG);
+#endif
 }
 
 
@@ -180,6 +193,10 @@ void *v2 OPTIONAL;
 		displayStatLine (0, 0);
 #ifdef SCREENSAVER
 		screensaver ();
+#endif
+#ifdef SOUNDS
+		/* this is to clean up zombie processes from playing sounds */
+		waitpid (0, NULL, WNOHANG);
 #endif
 	}
 }
@@ -242,36 +259,64 @@ char mybuf[100];
 				beepit = 1;
 			sprintf (mybuf, "%2d%c", sp->index, (r) ? '*' : ' ');
 			cputs (mybuf);
-/*			normvideo ();	*/
 			}
 		clreol ();	
 /*		gotoxy (75, 1);		*/
-		for (k = (63 - ((stop + 1) * 3)) - strlen(statversion); k; k--)
+		k = (59 - ((stop + 1) * 3)) - strlen(statversion);
+		if (SCREENwidth > 80)
+			k += (SCREENwidth - 80);
+		for ( ; k; k--)
 			cputs (" ");
+#ifdef HOLDMONITOR
+		if (HOLDindicator)
+			cputs ("!");
+		else
+#endif
+			cputs (" ");
+#ifdef ALERTMONITOR
+		if (ALERTindicator)
+			cputs ("@");
+		else
+#endif
+			cputs (" ");
+
+		cputs ("  ");
 /*		cputs("                       ");	*/
 		_strtime (timebf);
 		if (!phase)
 			timebf[14] = ' ';
-/*		textattr (attr);	*/
 		cputs (timebf);
 		cputs (" ");
 		if (iscmd)	{
-/*			gotoxy (2, 1);	*/
 			clreol();
 #ifdef CONVERS
-			sprintf (mybuf, " BBS=%2d CONF=%2d FTP=%2d TUT=%2d  ", BbsUsers, CountConfUsers(), FtpUsers, Tutored);
+#ifdef TUTOR
+			sprintf (mybuf, " BBS=%2d CONF=%3d FTP=%2d TUT=%2d ", BbsUsers, CountConfUsers(), FtpUsers, Tutored);
 #else
-			sprintf (mybuf, " BBS=%2d FTP=%2d TUT=%2d           ", BbsUsers, FtpUsers, Tutored);
+			sprintf (mybuf, " BBS=%2d CONF=%3d FTP=%2d        ", BbsUsers, CountConfUsers(), FtpUsers);
+#endif
+#else
+#ifdef TUTOR
+			sprintf (mybuf, " BBS=%2d FTP=%2d TUT=%2d          ", BbsUsers, FtpUsers, Tutored);
+#else
+			sprintf (mybuf, " BBS=%2d FTP=%2d                 ", BbsUsers, FtpUsers);
+#endif
 #endif
 			cputs (mybuf);
 /*			clreol ();	*/
-			sprintf (mybuf, "- %-46.46s ", (NextCmd) ? NextCmdMsg : "");
+			k = 46;
+			if (SCREENwidth > 80)
+				k += (SCREENwidth - 80);
+			sprintf (mybuf, "- %-*.*s ", k, k, (NextCmd) ? NextCmdMsg : "");
 			cputs (mybuf);
 		}
 		if (NextCmd)
 			if (!--NextCmd)	{
 				free (NextCmdMsg);
 				NextCmdMsg = 0;
+#ifdef XSERVER
+				xnotify (X_MSG);
+#endif
 			}
 		if (!lastbeep && beepit && StatlineBeep)
 			cputs ("\007");

@@ -380,6 +380,7 @@ void *p;
 
 	/* Continue filling interface structure */
 	if_h->name = strdup(argv[4]);
+	if_h->iface_metric = 1;
 	if_h->type = CL_AX25;
 	if_h->mtu = atoi(argv[6]);
 	if_h->dev = dev;

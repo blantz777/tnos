@@ -185,17 +185,6 @@ struct gwalarm {
         struct timer t;
 };
 
-/* BBS custom commands */
-struct customcmd {
-        char             *name;
-        char             *macro;
-        struct customcmd *next;
-};
-#define         NULLCUSTOM              (struct customcmd *)0
-
-extern struct customcmd *Mbcustom;
-
-
 /* Log all gateway connects to the logfile - WG7J */
 #define GWTRACE 1
 

@@ -41,55 +41,53 @@ int unused;
 void *v1;
 void *p2;
 {
-	struct mailservers *np = v1;
-	struct sockaddr_in fsocket;
-	char buf[TLINELEN];
-	char *cp;
-	FILE *wfp = NULLFILE;
-	int s = -1;
-	int folder_len;
-	int msg_num = 0;
+struct mailservers *np = v1;
+struct sockaddr_in fsocket;
+char buf[TLINELEN];
+char *cp;
+FILE *wfp = NULLFILE;
+int s = -1;
+int folder_len;
+int msg_num = 0;
 
-	if ( mailbusy( np ) )
+	if (mailbusy (np))
 		return;
 
-	if ( (fsocket.sin_addr.s_addr = resolve(np->hostname)) == 0L ) {
+	if ((fsocket.sin_addr.s_addr = resolve (np->hostname)) == 0L) {
 		/* No IP address found */
 		if (Mailtrace >= 1)
-			log(-1,"POP2 can't resolve host '%s'", np->hostname);
-		start_timer(&np->timer);
+			log (-1, "POP2 can't resolve host '%s'", np->hostname);
+		start_timer (&np->timer);
 		return;
 	}
 
 	fsocket.sin_family = AF_INET;
 	fsocket.sin_port = IPPORT_POP2;
 
-	s = socket(AF_INET,SOCK_STREAM,0);
-	sockmode(s,SOCK_ASCII);
+	s = socket (AF_INET, SOCK_STREAM, 0);
+	sockmode (s, SOCK_ASCII);
 
-	if (connect(s,(char *)&fsocket,SOCKSIZE) == -1) {
-		cp = sockerr(s);
+	if (connect (s, (char *)&fsocket, SOCKSIZE) == -1) {
+		cp = sockerr (s);
 		if (Mailtrace >= 2)
-			log(s,"POP2 Connect failed: %s",
-				cp != NULLCHAR ? cp : "");
+			log (s, "POP2 Connect failed: %s", (cp != NULLCHAR) ? cp : "");
 		goto quit;
 	}
 
-	log(s,"POP2 Connected to mailhost %s", np->hostname);
+	log (s, "POP2 Connected to mailhost %s", np->hostname);
 
-	if ( mailresponse( s, buf, "banner" ) == -1)
+	if (mailresponse (s, buf, "banner") == -1)
 		goto quit;
 
-	if (strncmp(buf,greeting_rsp,strlen(greeting_rsp)) != 0)
+	if (strncmp (buf, greeting_rsp, strlen (greeting_rsp)) != 0)
 		goto quitcmd;
 
-	(void)usprintf(s,"HELO %s %s\n",np->username,np->password);
+	(void)usprintf (s, "HELO %s %s\n", np->username, np->password);
 
-	if ( mailresponse( s, buf, "HELO" ) == -1)
+	if (mailresponse (s, buf, "HELO") == -1)
 		goto quit;
 
-	if (buf[0] != '#'
-	  || (folder_len = atoi(&(buf[1]))) == 0) {
+	if (buf[0] != '#' || (folder_len = atoi (&(buf[1]))) == 0) {
 		/* If there is no mail (the only time we get a "+"
 		 * response back at this stage of the game),
 		 * then just close out the connection, because
@@ -99,36 +97,35 @@ void *p2;
 
 	if ((wfp = tmpfile()) == NULLFILE) {
 		if ( Mailtrace >= 1 )
-			log(s,"POP2 Cannot create %s", "tmp file" );
+			log (s, "POP2 Cannot create tmp file");
 		goto quitcmd;
 	}
 
-	(void)usputs(s,"READ\n");
+	(void)usputs (s, "READ\n");
 
 	/* now, get the text */
 	while(TRUE) {
 		long msg_len;
 
-		if ( mailresponse( s, buf, "read loop" ) == -1)
+		if (mailresponse (s, buf, "read loop") == -1)
 			goto quit;
 
-		if (buf[0] == '='
-		 && (msg_len = atol(&(buf[1]))) > 0) {
-			(void)usputs(s,"RETR\n");
+		if (buf[0] == '=' && (msg_len = atol (&(buf[1]))) > 0) {
+			(void)usputs (s, "RETR\n");
 
-			while ( msg_len > 0 ) {
-				if (recvline(s,buf,TLINELEN) == -1)
+			while (msg_len > 0) {
+				if (recvline (s, buf, TLINELEN) == -1)
 					goto quit;
 
-				rip(buf);
-				if(!strncmp(buf,"From ",5))
-					fputc('>',wfp);
+				rip (buf);
+				if(!strncmp (buf, "From ", 5))
+					fputc ('>', wfp);
 
-				fprintf(wfp,"%s\n",buf);
+				fprintf (wfp, "%s\n", buf);
 
-				msg_len -= (long)(strlen(buf)+2);/* Add CRLF */
+				msg_len -= (long)(strlen (buf)+2);/* Add CRLF */
 			}
-			(void)usputs(s,"ACKD\n");
+			(void)usputs (s, "ACKD\n");
 
 			msg_num++;
 		} else {
@@ -136,29 +133,31 @@ void *p2;
 		}
 	}
 
-	if ( folder_len > 0 ) {
+	if (folder_len > 0) {
 		/* testing the result is pointless,
 		 * since POP2 already deleted mail.
 		 */
-		copymail(buf, TLINELEN, wfp);
+		copymail (buf, TLINELEN, wfp, np->mailbox);
 
-		tprintf("New mail arrived for %s from mailhost %s%c\n",
-				np->mailbox,
-				np->hostname,
-				Mailquiet ? ' ' : '\007');
-		smtptick(NULL);     /* wake SMTP to send that mail */
+		if (Mailtrace) {
+			if (Mailquiet == 0)
+				tcmdprintf ("\007");
+			tcmdprintf ("New mail arrived for %s from mailhost %s\n",
+				np->mailbox, np->hostname);
+			smtptick (NULL);     /* wake SMTP to send that mail */
+		}
 	}
 
 quitcmd:
-	(void)usputs(s,"QUIT\n");
+	(void)usputs (s, "QUIT\n");
 
 quit:
-	log(s,"POP2 daemon exiting");
-	(void) close_s(s);
+	log (s, "POP2 daemon exiting");
+	(void) close_s (s);
 
 	if (wfp != NULLFILE)
-		fclose(wfp);
-	start_timer(&np->timer);
+		fclose (wfp);
+	start_timer (&np->timer);
 }
 
 #endif

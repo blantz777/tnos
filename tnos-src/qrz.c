@@ -15,7 +15,7 @@
 #endif
 #include <fcntl.h>
 
-#define reclen 160
+#define RECLEN 200
 #include "global.h"
 #ifdef QRZCALLB
 #include "mbuf.h"
@@ -101,6 +101,7 @@ int          numkeys;         /* Number of items in this index    */
 int          keylen;          /* Length of each key item in bytes */
 int          slots;
 int          i,j,k,found,slotcnt;
+int          workbufsize;     /* bytesperkey + fudge */
 long         fpos;
 long         frc;
 char         temp[255];
@@ -217,17 +218,19 @@ char         call[8];
    /* scan the index file ( typically 40K so you might do 4 reads ) to  */
    /* save memory. Once you've found the correct key, you calculate the */
    /* offset into the database. You then read the data base into your   */
-   /* 10K buffer.                                                       */
+   /* 10K buffer.  (We fudge bytesperkey by RECLEN to avoid a truncated */
+   /* last record in the buffer).                                       */
    /*                                                                   */
+   workbufsize = bytesperkey+RECLEN;
 #ifdef XMS
-   size        = (bytesperkey+15)/16;  /* paragraphs */
+   size        = (workbufsize+15)/16;  /* paragraphs */
    fpos        = Request_UMB(size);
    bufptr      = MK_FP((unsigned int)fpos&0xFFFF, 0);
    if ((int)(fpos>>16) != size)  /* err, or not enough paras avail, so use malloc */
 #endif
-   bufptr      = malloc(bytesperkey);           /* Get space for buffer */
+   bufptr      = malloc(workbufsize);           /* Get space for buffer */
    if (bufptr == NULL) {     /* no space */
-      usprintf(s,"No space for %d byte buffer.\n",bytesperkey);
+      usprintf(s,"No space for %d byte buffer.\n",workbufsize);
       fclose(fp);
       return(0);
    }
@@ -311,7 +314,7 @@ char         call[8];
       }
 
       /* Read slot from callbk file. */
-      size = fread(buf,bytesperkey,1,fp);
+      size = fread(buf,workbufsize,1,fp);
       if(size < 1) {
          usprintf(s,"Error reading Database file.\n");
          free(bufptr);
@@ -325,7 +328,7 @@ char         call[8];
 
       i = 0;
       for(;;) {
-         if(i>bytesperkey) {
+         if(i>workbufsize) {
             found = 0;
             break;
          }

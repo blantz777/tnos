@@ -85,7 +85,6 @@ extern char DFAR Only[];
 extern char DFAR CurUsers[];
 extern char DFAR Howtoend[];
 extern char DFAR MsgAborted[];
-extern char *skipwhite __ARGS((char const *));
 extern char DFAR *findhome __ARGS((char *));
 extern int doipheard __ARGS((int argc,char *argv[],void *p));
 extern void suspendTipMail __ARGS((struct mbx *m));
@@ -661,6 +660,9 @@ char *cp;
 		if (*m->line == '\0')
 			continue;
 
+		cp = _variable_expansion (strdup(m->line));
+		strcpy (m->line, cp);
+		free (cp);
         /* Check for special commands. Execute these mailbox cmds. KF5MG. */
 #if defined AX25 || defined NETROM
 		if(strncmp(m->line,"connect", strcspn(m->line," ")) == 0)
@@ -1027,7 +1029,11 @@ struct mbx *m;
        		tutorserv(m->name, m, 1, m->usecolor, 0);
        	} else	{
 #endif
-		tprintf(Nosversion,Version);
+		tprintf(Nosversion,Version
+#ifdef __GNUC__
+			, __VERSION__
+#endif
+			);
 		tprintf ((BbsUsers == 1) ? Only : CurUsers, BbsUsers);
 		sprintf(buf,"%s/sysinfo.hlp",Helpdir);
 also:		if((fp = fopen(buf,READ_TEXT)) != NULLFILE) {
@@ -1185,11 +1191,11 @@ int msg, maxmsg;
 #endif						
             size -= strlen(buf);
         }
-#ifdef USERLOG
-        updateCtl (to, &lt);
-#endif
         /* delete this message, if moving */
         if (m->stype == 'M')	{
+#ifdef USERLOG
+	        updateCtl (to, &lt);
+#endif
 	        cmsg->status |= BM_DELETE;
 	        cmsg->status &= ~BM_ONHOLD;
 		statusCtl (m->area, "ctl", cmsg, thisone, 0);
@@ -1199,8 +1205,12 @@ int msg, maxmsg;
 	tprintf(message,thisone, (m->stype == 'M') ? "moved" : (m->stype == 'W') ? "written" : "copied");
     }
     fclose(Mfile);
-    if (m->stype != 'W')
+    if (m->stype != 'W')	{
+#ifdef ALERTMONITOR
+	    alertarea (to);
+#endif
 	    rmlock(Mailspool,to);
+    }
     return 0;
 }
 #endif
@@ -1706,20 +1716,20 @@ int found = 0, length = 3;
 #endif
 
 
+#if 0
 int
 dombtime(argc,argv,p)
 int argc OPTIONAL;
 char *argv[] OPTIONAL;
 void *p;
 {
-struct mbx *m;
 time_t isnow;
 
-	m = (struct mbx *) p;
 	time (&isnow);
 	tprintf (systemtime, Hostname, ptime(&isnow));
 	return 0;
 }
+#endif
 
 
 #if defined(FOQ_CMDS)
@@ -2023,7 +2033,7 @@ char origbbs[40], buf[12];
 	    	cp2 = strchr(to, '@');
 	    }
 	    if (hier && cp2 != NULLCHAR)	{	/* we have a dest bbs, get correct, full haddress */
-   			    cp = cp2++;
+		    cp = cp2++;
 		    if ((cp2 = wpageCheck (cp2, 1, 0, 'X')) != NULLCHAR)	{
 	    		    *cp = '\0';
 	    		    sprintf (origbbs, "%s@%s", to, cp2);
@@ -2035,7 +2045,7 @@ char origbbs[40], buf[12];
 	    }
     } else if (exphome)	{
 	pax25(buf,Mycall);
-	if((cp = strchr(buf,'-')) != NULLCHAR)
+	if((cp = strpbrk(buf,DIGI_IDS)) != NULLCHAR)
 		*cp = '\0'; /* remove SSID */
     	sprintf (origbbs, "%s@%s%s%s", to, buf,
 		(Mbhaddress != NULLCHAR) ? "." : "",

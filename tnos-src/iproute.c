@@ -693,8 +693,8 @@ int32 addr;
 }
 #endif /*GWONLY*/
 /* Look up target in hash table, matching the entry having the largest number
- * of leading bits in common. Return default route if not found;
- * if default route not set, return NULLROUTE
+ * of leading bits in common. Return default route if not found; if default
+ * route not set, or route set to Loopback interface, return NULLROUTE
  */
 struct route *
 rt_lookup(target)
@@ -702,8 +702,8 @@ int32 target;
 {
 	register struct route *rp;
 	int bits;
-	int32 tsave;
-	int32 mask;
+	int32 tsave = target;
+	int32 mask = ~0L; /* All ones */
 
 	/* Examine cache first */
 	if(target == Rt_cache.target && Rt_cache.route != NULLROUTE)
@@ -716,20 +716,27 @@ int32 target;
 		target &= mask;
 		for(rp = Routes[bits][hash_ip(target)];rp != NULLROUTE;rp = rp->next){
 			if(rp->target == target){
-				/* Stash in cache and return */
-				Rt_cache.target = tsave;
-				Rt_cache.route = rp;
+				/* Loopback interface produces no IP route!
+				 * - 07/94 K2MF */
+				if(rp->iface == &Loopback)
+					rp = NULLROUTE;
+				else {
+					/* Stash in cache and return */
+					Rt_cache.target = tsave;
+					Rt_cache.route = rp;
+				}
 				return rp;
 			}
 		}
 		mask <<= 1;
 	}
-	if(R_default.iface != NULLIF){
-		Rt_cache.target = tsave;
+	if(R_default.iface == NULLIF || R_default.iface == &Loopback)
+		return NULLROUTE;
+	else {
+ 		Rt_cache.target = tsave;
 		Rt_cache.route = &R_default;
 		return &R_default;
-	} else
-		return NULLROUTE;
+	}
 }
 /* Search routing table for entry with specific width */
 struct route *

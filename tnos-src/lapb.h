@@ -128,6 +128,9 @@ struct ax25_cb {
 #define RLOGIN_LINK 4096    /* sysop rlogin connection */
 #define TIP_LINK    8192
 #define TTY_LINK    16384   /* new connection to the ttylink call */
+#ifdef AXNEGOTIATION
+	struct ax_neg *facilities; /* AX25 negotiable facilities */
+#endif
 };
 #define	NULLAX25	((struct ax25_cb *)0)
 extern struct ax25_cb Ax25default,*Ax25_cb;

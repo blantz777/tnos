@@ -478,6 +478,7 @@ void *p OPTIONAL;
 
 	Nr_iface = (struct iface *)callocw(1,sizeof(struct iface));
 	Nr_iface->addr = Ip_addr;
+	Nr_iface->iface_metric = 1;
 
 	/* The strdup is needed to keep the detach routine happy (it'll
 	 * free the allocated memory)

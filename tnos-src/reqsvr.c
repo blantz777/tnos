@@ -22,8 +22,6 @@
 extern int mailuser __ARGS((FILE *data,const char *from,const char *to,const char *origto));
 extern int groupcommand __ARGS((char *action,char *group,char *user,int local, FILE **out, FILE *in));
 extern char DAEMONSTR[], Version[];
-extern char *skipwhite __ARGS((char const *));
-extern char *skipnonwhite __ARGS((char const *));
 extern char *Mbfwdinfo;
 extern char shortversion[], SysMessage[];
 extern char *Callserver;
@@ -39,7 +37,7 @@ static void getfield __ARGS((char *into, char *from, int fieldtype));
 #endif
 
 char *reqsvr_filter_subject = NULLCHAR;
-
+int reqsvr_bypass_permissions = 0;
 
 static char DAEMONSTR[] = "%sREQSVR@%s (Mail Delivery Subsystem)\n";
 
@@ -180,9 +178,12 @@ int fieldtype;
 			break;
 		rip (buf);
 		fieldtype = htype(buf);
-		if (fieldtype == FROM)
+		if (fieldtype == FROM)	{
+			trimright (buf);
 			getfield (from, buf, fieldtype);
+		}
 		if (fieldtype == SUBJECT)	{
+			trimright (buf);
 			cp = &buf[strlen(Hdrs[SUBJECT])];
 			cp = skipwhite(cp);
 			if (*cp == '"')	{
@@ -192,10 +193,14 @@ int fieldtype;
 			}
 			strcpy (subject, cp);
 		}
-		if ((to != NULLCHAR) && (fieldtype == TO))
+		if ((to != NULLCHAR) && (fieldtype == TO))	{
+			trimright (buf);
 			getfield (to, buf, fieldtype);
-		if ((bid != NULLCHAR) && (fieldtype == MSGID))
+		}
+		if ((bid != NULLCHAR) && (fieldtype == MSGID))	{
+			trimright (buf);
 			getfield (bid, buf, fieldtype);
+		}
 	}
 	*startat = ftell (fp);
 	if (fgets(buf,128,fp) != NULLCHAR)	{
@@ -204,7 +209,7 @@ int fieldtype;
 				if(buf[0] == '\n')
 					break;
 			}
-		*startat = ftell (fp);
+			*startat = ftell (fp);
 		}
 	}
 	pwait (NULL);
@@ -238,7 +243,7 @@ long startat;
 {
 char *thisto;
 
-	while (*to && to)	{
+	while (to && *to)	{
 		thisto = to;
 		to = strchr (to, ',');
 		if (to)	{
@@ -264,6 +269,7 @@ long startat;
 
 	parseheader (fp, realfrom, subject, NULLCHAR, NULLCHAR, buf, &startat);
 	if (realfrom[0] && subject[0])		{
+		fseek (fp, startat, 0);
 		while(fgets(buf,512,fp) != NULLCHAR)	{
 			if(buf[0] == '\n')
 				break;
@@ -305,6 +311,7 @@ int anony = 1, mode = RETR_CMD, found = 0, first = 0;
 FILE *out, *out2;
 long prev, msgdata, privs;
 unsigned attr = 0;
+int overrideperm = 0;
 #ifdef SAMCALLB
 int err;
 #endif
@@ -315,7 +322,11 @@ struct mbx *mb;
 		strcpy (subject, reqsvr_filter_subject);
 		reqsvr_filter_subject = NULLCHAR;
 	}
-	sprintf(buf,"%s/reqsvr.log",Spool);
+	if (reqsvr_bypass_permissions)	{
+		overrideperm = 1;
+		reqsvr_bypass_permissions = 0;
+	}
+	sprintf(buf,"%s/reqsvr.log", LOGdir);
 	if((out = fopen(buf,APPEND_TEXT)) != NULLFILE)	{
 		time_t t;
 		time(&t);
@@ -473,7 +484,7 @@ struct mbx *mb;
 		case 'n':	/* uninform of changes to a file */
 		case 'w':	/* send a directory */
 		case 'd':	/* download a file */
-				if ((privs == -1) || (!permcheck(path, privs, mode, file)))	{
+				if (!overrideperm && ((privs == -1) || (!permcheck(path, privs, mode, file))))	{
 denied:					sprintf (buf, "Denied %s", subject);
 					goto error;
 				}

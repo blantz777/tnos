@@ -54,7 +54,7 @@
 
 #ifdef HOPPER
 #include "ip.h"
-int UseHopper = 1;      /* G8FSL SMTP hopper default ON */
+int UseHopper = 0;      /* G8FSL SMTP hopper default OFF */
 static int dohopper __ARGS((int argc,char *argv[],void *p));  /* g8fsl */
 #endif
 
@@ -65,6 +65,7 @@ extern void sm_status __ARGS((int pos, char *str));
 struct timer Smtpcli_t;
 static int32 Gateway;
 
+int Rewritetrace = 0;		/* used for rewrite trace mode */
 #ifdef SMTPTRACE
 static unsigned short Smtptrace = 0;		/* used for trace level */
 static int dosmtptrace __ARGS((int argc,char *argv[],void *p));
@@ -92,6 +93,7 @@ int	SMTPnotify = 1;
 
 static struct smtpcli *cli_session[MAXSESSIONS]; /* queue of client sessions  */
 
+static int dorewritetr __ARGS((int argc,char *argv[],void *p));
 static void dosmtptick __ARGS((int i,void *p1,void *p2));
 static void dosmtpkick __ARGS((int i,void *p1, void *p2));
 static void del_job __ARGS((struct smtp_job *jp));
@@ -152,6 +154,9 @@ static struct cmds DFAR Smtpcmds[] = {
 	{ "quiet",	doquiet,	0,	0,	NULLCHAR },
 #ifdef	LZW
 	{ "reclzw",	doslzw,		0,	0,	NULLCHAR },
+#endif
+	{ "rewritetrace",dorewritetr,	0,	0,	NULLCHAR },
+#ifdef	LZW
 	{ "sendlzw",	doclzw,		0,	0,	NULLCHAR },
 #endif
 	{ "timer",	dotimer,	0,	0,	NULLCHAR },
@@ -344,6 +349,17 @@ void *p OPTIONAL;
 	return setshort(&Smtptrace,"SMTP tracing",argc,argv);
 }
 #endif
+
+
+static int
+dorewritetr(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+	return setbool (&Rewritetrace,"Rewrite tracing", argc, argv);
+}
+
 
 /* list jobs waiting to be sent in the mqueue */
 static int
@@ -714,6 +730,10 @@ void *p OPTIONAL;
 #endif
                 for(i=0;Altmx[i];i++) {
                     fsocket.sin_addr.s_addr = Altmx[i];
+                    /* n5knx: don't deliver to self, that's a loop!  Also, to avoid indirect
+		    loops we ignore sites with lower preference than ourselves */
+		    if (ismyaddr(fsocket.sin_addr.s_addr))
+			break;
                     cb->s = socket(AF_INET,SOCK_STREAM,0);
                     sockmode(cb->s,SOCK_ASCII);
                     setflush(cb->s,-1);
@@ -722,6 +742,7 @@ void *p OPTIONAL;
                         goto connected;
                     else {
                         alarm(0L);
+                        shutdown(cb->s,2);  /* K2MF: To make sure it doesn't linger around */
                         close_s(cb->s);
                     }
                 }
@@ -747,6 +768,7 @@ void *p OPTIONAL;
             if(connect(cb->s,(char *)&fsocket,SOCKSIZE) != 0){
                 alarm(0L);
                 cp = sockerr(cb->s);
+                shutdown(cb->s,2);  /* K2MF: To make sure it doesn't linger around */
                 close_s(cb->s);     /* to make sure it's closed */
 #ifdef SMTPTRACE
                 if (Smtptrace)
@@ -825,7 +847,15 @@ connected:
 		/* if this file open fails, skip it */
 		if ((cb->tfile = fopen(cb->tname,READ_TEXT)) == NULLFILE)
 			continue;
-
+		if (!filelength (fileno(cb->tfile)))	{
+			log (-1, "Skipping null length SMTP data file");
+			fclose(cb->tfile);
+			cb->tfile = NULLFILE;
+			(void) unlink(cb->tname);
+			(void) unlink(cb->wname);	/* unlink workfile */
+			continue;
+		}
+			
 		/* Send MAIL and RCPT commands */
 		sendcmd(cb,"MAIL FROM:<%s>\n",cb->jobq->from);
 		if(!smtpbatch){
@@ -1259,25 +1289,30 @@ static int
 smtpsendfile(cb)
 register struct smtpcli *cb;
 {
-	int error = 0;
+int error = 0;
+int lastlineCR = 1;
 
 	strcpy(cb->buf,"\n");
 	while(fgets(cb->buf,sizeof(cb->buf),cb->tfile) != NULLCHAR) {
-		/* Escape a single '.' character at the beginning of a line */
-		if(strcmp(cb->buf,".\n") == 0)
+		/* Escape a '.' character at the beginning of a line */
+		if(*(cb->buf) == '.')
 			usputc(cb->s,'.');
 		usputs(cb->s,cb->buf);
+		/* Did this line end in CR? */
+		lastlineCR = (cb->buf[strlen(cb->buf)-1] == '\n');
 		pwait (NULL);
 	}
 	fclose(cb->tfile);
 	cb->tfile = NULLFILE;
 	/* Send the end-of-message command */
-	if(cb->buf[strlen(cb->buf)-1] == '\n')
+	if(lastlineCR)
 		sendcmd(cb,".\n");
 	else
 		sendcmd(cb,"\n.\n");
 	return error;
 }
+
+
 /* do a printf() on the socket with optional local tracing */
 #ifdef	ANSIPROTO
 static void
@@ -1333,10 +1368,14 @@ int mincode;	/* Keep reading until at least this code comes back */
 	for(;;){
 		pwait (NULL);
 		/* Get line */
+		alarm(Smtpt4 * 1000L);   /* set a timeout */
 		if(recvline(cb->s,line,LINELEN) == -1){
+			alarm(0L);   /* reset a timeout */
+			log (cb->s, "SMTP Client timeout waiting for response");
 			rval = -1;
 			break;
 		}
+		alarm(0L);   /* reset a timeout */
 		rip(line);		/* Remove cr/lf */
 		rval = atoi(line);
 #ifdef	SMTPTRACE

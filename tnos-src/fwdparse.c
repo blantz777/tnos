@@ -10,7 +10,7 @@
 #include <time.h>
 
 #include "fwdparse.h"
-
+#include "commands.h"
 
 
 #define OUTSIDE_BBS	0
@@ -20,8 +20,6 @@
 #define FWD_AREAS	4
 
 
-char *skipnonwhite (char *cp);
-char *skipwhite (char *cp);
 void rip (register char *s);
 
 

@@ -43,6 +43,7 @@ struct asy
     long txget;			/* number of gets from tx queue */
     long txovq;			/* number of times txq full */
     long txblock;		/* number of EWOULDBLOCK writes */
+    struct proc *poller;	/* G8BPQ poll process */
 };
 
 extern int Nasy;		/* Actual number of asynch lines */

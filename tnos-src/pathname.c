@@ -5,31 +5,31 @@
 #include "global.h"
 #include "dirutil.h"
 #include "config.h"
+#include "commands.h"
 #ifdef CALLSERVER
 #include <string.h>
 extern char *CDROM; /* buckbook.c: defines CDROM drive letter e.g. "s:"  */
 #endif
 
 void crunch __ARGS((char *buf,const char *path));
-extern char *skipwhite __ARGS((char const *str));
 
 /* Given a working directory and an arbitrary pathname, resolve them into
  * an absolute pathname. Memory is allocated for the result, which
  * the caller must free
  */
 char *
-pathname(cd,path)
+pathname (cd, path)
 const char *cd;	/* Current working directory */
 const char *path;	/* Pathname argument */
 {
-	register char *buf;
+register char *buf;
 #ifdef	MSDOS
-	char *cp,c;
-	char *tbuf;
-	int tflag = 0;
+char *cp,c;
+char *tbuf;
+int tflag = 0;
 #endif
 #ifdef CALLSERVER
-  int drive = 0;  /* is there a drive spec to preserve? */
+int drive = 0;  /* is there a drive spec to preserve? */
 #endif
 
 	if(cd == NULLCHAR || path == NULLCHAR)
@@ -39,10 +39,10 @@ const char *path;	/* Pathname argument */
 	/* If path has any backslashes, make a local copy with them
 	 * translated into forward slashes
 	 */
-	if(strchr(path,'\\') != NULLCHAR){
+	if (strchr (path, '\\') != NULLCHAR){
 		tflag = 1;
-		cp = tbuf = strdup(path);
-		while((c = *path++) != '\0'){
+		cp = tbuf = strdup (path);
+		while ((c = *path++) != '\0'){
 			if(c == '\\')
 				*cp++ = '/';
 			else
@@ -58,91 +58,95 @@ const char *path;	/* Pathname argument */
 	path = skipwhite (path);
 
 #ifdef CALLSERVER
-  if (CDROM != NULLCHAR && strncmp(path, CDROM, 2) == 0)  {
-    buf = strdup(path);
-    return buf;
-  }
-  if (CDROM != NULLCHAR &&  strncmp(cd, CDROM, 2) == 0) drive = 1;
+	if (CDROM != NULLCHAR && strncmp (path, CDROM, 2) == 0)  {
+		buf = strdup (path);
+		return buf;
+	}
+	if (CDROM != NULLCHAR &&  strncmp(cd, CDROM, 2) == 0)
+		drive = 1;
                                                             /* make a note  */
 #endif
     /* Allocate and initialize output buffer; user must free */
-	buf = mallocw((unsigned)strlen(cd) + strlen(path) + 10);	/* fudge factor */
+	buf = mallocw ((unsigned)strlen (cd) + strlen (path) + 10);	/* fudge factor */
 	buf[0] = '\0';
 
 	/* Interpret path relative to cd only if it doesn't begin with "/" */
-	if(path[0] != '/')
-		crunch(buf,cd);
+	if (path[0] != '/')
+		crunch (buf, cd);
 
 #ifdef CALLSERVER
-  else (drive = 0);
+	else
+		drive = 0;
 #endif
-    crunch(buf,path);
+	crunch (buf, path);
 
 	/* Special case: null final path means the root directory */
-	if(buf[0] == '\0'){
+	if (buf[0] == '\0'){
 		buf[0] = '/';
 		buf[1] = '\0';
 	}
 #ifdef	MSDOS
-	if(tflag)
-		free(tbuf);
+	if (tflag)
+		free (tbuf);
 #endif
 #ifdef CALLSERVER
-  if (drive)  {
-    cp = buf;
-    while (*cp != '\0') *cp = *(cp++ + 1);
-  }
+	if (drive)  {
+		cp = buf;
+		while (*cp != '\0')
+			*cp = *(cp++ + 1);
+	}
 #endif
-    return buf;
+	return buf;
 }
+
 
 /* Process a path name string, starting with and adding to
  * the existing buffer
  */
 void
-crunch(buf,path)
+crunch (buf, path)
 char *buf;
 register const char *path;
 {
-	register char *cp;
+register char *cp;
 	
 
 	if (!strncmp ("./", path, 2) || !strncmp ("../", path, 3))	{
 		strcpy (buf, path);
 		return;
 	}
-	cp = buf + strlen(buf);	/* Start write at end of current buffer */
+	cp = buf + strlen (buf);	/* Start write at end of current buffer */
 	
 	/* Now start crunching the pathname argument */
-	for(;;){
+	for ( ; ; )	{
 		/* Strip leading /'s; one will be written later */
-		while(*path == '/')
+		while (*path == '/')
 			path++;
-		if(*path == '\0')
+		if (*path == '\0')
 			break;		/* no more, all done */
 		/* Look for parent directory references, either at the end
 		 * of the path or imbedded in it
 		 */
-		if(strcmp(path,"..") == 0 || strncmp(path,"../",3) == 0){
+		if (strcmp (path, "..") == 0 || strncmp (path, "../", 3) == 0){
 			/* Hop up a level */
-			if((cp = strrchr(buf,'/')) == NULLCHAR)
+			if ((cp = strrchr (buf, '/')) == NULLCHAR)
 				cp = buf;	/* Don't back up beyond root */
 			*cp = '\0';		/* In case there's another .. */
 			path += 2;		/* Skip ".." */
-			while(*path == '/')	/* Skip one or more slashes */
+			while (*path == '/')	/* Skip one or more slashes */
 				path++;
 		/* Look for current directory references, either at the end
 		 * of the path or imbedded in it
 		 */
-		} else if(strcmp(path,".") == 0 || strncmp(path,"./",2) == 0){
+		} else if (strcmp (path, ".") == 0 || strncmp (path, "./", 2) == 0){
 			/* "no op" */
 			path++;			/* Skip "." */
-			while(*path == '/')	/* Skip one or more slashes */
+			while (*path == '/')	/* Skip one or more slashes */
 				path++;
 		} else {
 			/* Ordinary name, copy up to next '/' or end of path */
 			*cp++ = '/';
-			while(*path != '/' && *path != '\0')
+			while (*path != '/' && *path != '\0')
 				*cp++ = *path++;
 		}
 	}

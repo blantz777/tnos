@@ -34,19 +34,21 @@ void *p OPTIONAL;
 {
 	struct session *sp;
 	register struct iface *ifp;
+	struct asy *ap;
 	char *ifn;
 	int (*rawsave) __ARGS((struct iface *,struct mbuf *));
 	int c;
 
 	/*Make sure this comes from console - WG7J*/
-    if(Curproc->input != Command->input)
+	if(Curproc->input != Command->input)
 		return 0;
 
-    if((ifp = if_lookup(argv[1])) == NULLIF){
-	tprintf(Badinterface,argv[1]);
+	if((ifp = if_lookup(argv[1])) == NULLIF){
+		tprintf(Badinterface,argv[1]);
 		return 1;
 	}
-	if( ifp->dev >= ASY_MAX || Asy[ifp->dev].iface != ifp ){
+	ap = &Asy[ifp->dev];
+	if( ifp->dev >= ASY_MAX || ap->iface != ifp ){
 		tprintf("Interface %s not asy port\n",argv[1]);
 		return 1;
 	}
@@ -69,6 +71,9 @@ void *p OPTIONAL;
 	 * is left running since we use it to send buffers to the line.
 	 */
 	suspend(ifp->rxproc);
+#ifdef POLLEDKISS
+	suspend(ap->poller);
+#endif
 
 	/* Put tty into raw mode */
 	sp->ttystate.echo = 0;
@@ -96,6 +101,9 @@ void *p OPTIONAL;
 	sp->proc1 = NULLPROC;
 	ifp->raw = rawsave;
 	resume(ifp->rxproc);
+#ifdef POLLEDKISS
+	resume(ap->poller);
+#endif
 	keywait(NULLCHAR,1);
 	freesession(sp);
 	return 0;

@@ -24,8 +24,6 @@
 #endif
 
 
-extern char *skipwhite (char const *cp);
-extern char *skipnonwhite (char const *cp);
 extern void mark_forwarded __ARGS((FILE *fp,long ind, char thetype));
 extern char * wpageCheck __ARGS((char *string, int bbs, int updateit, char which));
 extern void sortit __ARGS((const char *fname,int entrysize, int searchsize, int strsize,time_t age));
@@ -271,7 +269,7 @@ time_t now;
 time_t age;
 time_t bidtime;
 #define LEN 80
-char newfile[LEN];
+char *newfile;
 char buf[LEN];
 
 
@@ -281,6 +279,7 @@ char buf[LEN];
     pwait (NULL);
 
 
+    newfile = (char *) mallocw (strlen (Historyfile) + 5);
     sprintf(newfile,"%s.new",Historyfile);
     unlink(newfile);
     if((old = fopen(Historyfile,READ_TEXT)) == NULLFILE) {
@@ -290,6 +289,7 @@ char buf[LEN];
     if((new = fopen(newfile,WRITE_TEXT)) == NULLFILE) {
         fclose(old);
         log(-1, OpenErr, errno, newfile);
+        free (newfile);
         return;
     }
 
@@ -334,7 +334,7 @@ char buf[LEN];
     }
     else log(-1, WriteErr, errno, newfile);
 
-
+    free (newfile);
     if(hasexpired)
         log(-1,"Oldbid: %d expired", hasexpired);
     start_timer(&Oldbidtimer);

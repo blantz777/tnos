@@ -39,7 +39,6 @@
 #define	DIRBUF	256
 
 extern const char *FTPHelp;           /* FTP Help file */
-extern char *skipwhite (char const *cp);
 
 #ifdef ALLSESSIONS
 static int compsub __ARGS((struct ftpcli *ftp,char *localname,char *remotename));

@@ -232,6 +232,7 @@ void *p;
 	}
 	if_pk = (struct iface *)callocw(1,sizeof(struct iface));
 	if_pk->name = strdup(argv[2]);
+	if_pk->iface_metric = 1;
 	if_pk->addr = Ip_addr;
 	pp = &Pktdrvr[i];
 	if_pk->mtu = atoi(argv[4]);

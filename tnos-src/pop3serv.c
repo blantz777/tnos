@@ -735,13 +735,15 @@ struct pop_scb *scb;
         struct pop_msg *msg;
         int msg_no=0, oldf;
         long total=0;
+        char *cp;
 
         if (scb == NULLSCB) /* check for null -- wa6smn */
                 return;
-        if (scb->buf[sizeof(list_cmd) - 1] == ' ')
-        {
-                msg_no = atoi(&(scb->buf[sizeof(list_cmd) - 1]));
-                msg=goto_msg(scb,msg_no);
+	cp = skipwhite(&(scb->buf[sizeof(list_cmd) - 1]));  /* accomodate LIST <sp> as LIST */
+	if (*cp)
+	{
+		msg_no = atoi(cp);
+ 	        msg=goto_msg(scb,msg_no);
                 if (msg==NULL || msg->deleted)
                         state_error(scb,"non existent or deleted message");
                 else

@@ -197,6 +197,7 @@ static void dcache_update __ARGS((struct rr *rrlp));
 static struct rr *get_rr __ARGS((FILE *fp, struct rr *lastrrp));
 static void put_rr __ARGS((FILE *fp,struct rr *rrp));
 static struct rr *dfile_search __ARGS((struct rr *rrlp));
+static struct rr *dfile_search_file __ARGS((struct rr *rrlp, const char *filename));
 static void dfile_update __ARGS((int s,void *unused,void *p));
 
 static void dumpdomain __ARGS((struct dhdr *dhp,int32 rtt));
@@ -245,7 +246,7 @@ static struct cmds DFAR Dcmds[] = {
 	{ "resolve",	dodomresolve,		512, 2,
 	  "domain resolve <hostid>" },
 #endif /* DSERVER */
-	{ "retry",	dodnsretry,		0, 0, NULLCHAR },
+	{ "retries",	dodnsretry,		0, 0, NULLCHAR },
 	{ "subnet",	dosubnet_translate,     0, 0, NULLCHAR },
 	{ "suffix",	dosuffix,		0, 0, NULLCHAR },
 	{ "trace",	dodnstrace,		0, 0, NULLCHAR },
@@ -324,7 +325,7 @@ int argc;
 char *argv[];
 void *p OPTIONAL;
 {
-	return setbool( &DLTranslate, "Tranlslate IP address only using LOCAL domain.txt", argc,argv );
+	return setbool( &DLTranslate, "Translate IP address only using LOCAL domain.txt", argc,argv );
 }
 
 
@@ -334,7 +335,7 @@ int argc;
 char *argv[];
 void *p OPTIONAL;
 {
-	return setbool( &DTranslate, "Tranlslate IP address to host names", argc,argv );
+	return setbool( &DTranslate, "Translate IP address to host names", argc,argv );
 }
 
 static int
@@ -1052,36 +1053,30 @@ struct rr *lastrrp;
 #ifdef __GNUC__
 	data = 0;		/* avoid "uninitialized" warning */
 #endif
-#ifdef notdef
-	line = mallocw(256);
-	if(fgets(line,256,fp) == NULL){
-		free(line);
-		return NULLRR;
-	}
-#else
 	line = getline(fp);
 	if(line == NULLCHAR)            /* eof or error */
 		return NULLRR;
-#endif
 
 	rrp = (struct rr *)callocw(1,sizeof(struct rr));
 	rrp->source = RR_FILE;
-
-#ifdef notdef
-	/* This is handled in getline() */
-	if(line[0] == '\0' || line[0] == '#' || line[0] == ';'){
-		rrp->comment = line;
-		return rrp;
-	}
-#endif
 
 	if(line[0] == '$') {
 		data = strtok(line,delim);
 		if(strnicmp(data,"$origin",7) == 0) {
 			data = strtok(NULLCHAR,delim);
 			rrp->suffix = strdup(data);
+			line[strlen(line)] = ' ';
 			rrp->comment = strdup(line);
 			rrp->type = TYPE_MISSING;
+			free(line);
+			return rrp;
+		}
+		if(strnicmp(data,"$include",8) == 0) {
+			data = strtok(NULLCHAR,delim);
+			rrp->suffix = strdup(data);
+			line[strlen(line)] = ' ';
+			rrp->comment = strdup(line);
+			rrp->type = TYPE_INCLUDE;
 			free(line);
 			return rrp;
 		}
@@ -1098,38 +1093,26 @@ struct rr *lastrrp;
 		name = lastrrp->name;
 		lp = line;
 	}
-#ifdef notdef
-	if(name == NULLCHAR || (name != NULLCHAR && (i = strlen(name)) == 0)){
-		rrp->comment = strdup("\n");
-		free(line);
-		return rrp;
-	}
-#endif
 
 	if(name[0] == '@') {
 		if(rrp->suffix != NULLCHAR)
 			name = rrp->suffix;
-		else
+		else	{
 			if(Dsuffix != NULLCHAR)
 				name = Dsuffix;
 			else
 				name = "ampr.org.";
+		}
 	}
 
-#if 1
 	/* make the rrp->suffix the Dsuffix, if it is defined */
 	if (Dsuffix != NULLCHAR && rrp->suffix == NULLCHAR)
 		rrp->suffix = strdup(Dsuffix);
-#endif
 
 	i=strlen(name);
 	if(name[i-1] != '.'){
 		/* Tack on the current domain suffix if defined */
-#if 0
-		if(rrp->suffix != NULLCHAR && Dsuffix != NULLCHAR) {
-#else
 		if(rrp->suffix != NULLCHAR) {
-#endif
 			rrp->name = mallocw(i+strlen(rrp->suffix)+2);
 			sprintf(rrp->name,"%s.%s",name,rrp->suffix);
 		} else {
@@ -1202,6 +1185,20 @@ struct rr *lastrrp;
 		rrp->rdata.addr = aton(data);
 		break;
 	case TYPE_CNAME:
+		i = strlen(data);
+		if (data[i - 1] != '.')	{ /* not fully qualified */
+			if(rrp->suffix != NULLCHAR) {
+				rrp->rdata.name = mallocw(i + strlen(rrp->suffix)+ 2);
+				sprintf (rrp->rdata.name, "%s.%s", data, rrp->suffix);
+			} else {
+				rrp->rdata.name = mallocw(i + 2);
+				strcpy (rrp->rdata.name, data);
+				strcat (rrp->rdata.name, ".");
+			}
+		} else
+			rrp->rdata.name = strdup(data);
+		rrp->rdlength = strlen(rrp->rdata.name);
+		break;
 	case TYPE_MB:
 	case TYPE_MG:
 	case TYPE_MR:
@@ -1275,9 +1272,9 @@ int trace = 0;
 
 	if(rrp->name == NULLCHAR && rrp->comment != NULLCHAR){
 		if (trace)
-			tcmdprintf("%s",rrp->comment);
+			tcmdprintf("%s\n",rrp->comment);
 		else
-			fprintf(fp,"%s",rrp->comment);
+			fprintf(fp,"%s\n",rrp->comment);
 		return;
 	}
 
@@ -1385,45 +1382,42 @@ int trace = 0;
 	}
 }
 
-/* Search local database for resource records.
- * Returns RR list, or NULLRR if no record found.
- */
 static struct rr *
-dfile_search(rrlp)
+dfile_search_file(rrlp, filename)
 struct rr *rrlp;
+const char *filename;
 {
-	register struct rr *frrp;
-	struct rr **rrpp, *result_rrlp, *oldrrp;
-	int32 elapsed;
-	FILE *dbase;
-	struct stat dstat;
+register struct rr *frrp;
+struct rr **rrpp, *result_rrlp, *oldrrp, *recurse_rrlp;
+int32 elapsed;
+FILE *dbase;
+struct stat dstat;
 
-#ifdef DEBUG
-	if(Dtrace)
-		tcmdprintf("Dfile_Search: Searching for \"%s\"\n",rrlp->name);
-#endif
+	if ((dbase = fopen (filename, READ_TEXT)) == NULLFILE)
+		return NULLRR;
 
-	while(Dfile_writing > 0)
-		pwait(&Dfile_reading);
-	Dfile_reading++;
-
-	if((dbase = fopen(Dfile,READ_TEXT)) == NULLFILE){
-		Dfile_reading--;
+	if (fstat (fileno (dbase), &dstat) != 0)	{
+		tputs ("Dfile_Search: can't get file status\n");
+		fclose (dbase);
 		return NULLRR;
 	}
-	if(fstat(fileno(dbase),&dstat) != 0){
-        tputs("Dfile_Search: can't get file status\n");
-		fclose(dbase);
-		Dfile_reading--;
-		return NULLRR;
-	}
-	if((elapsed = (int32)(Dcache_time - (time_t)dstat.st_ctime)) < 0L)
+
+	if ((elapsed = (int32)(Dcache_time - (time_t)dstat.st_ctime)) < 0L)
 		elapsed = -elapsed;     /* arbitrary time mismatch */
 
 	result_rrlp = NULLRR;           /* for contiguous test below */
 	oldrrp = NULLRR;
 	rrpp = &result_rrlp;
 	while((frrp = get_rr(dbase,oldrrp)) != NULLRR){
+		if (frrp->type == TYPE_INCLUDE) {
+			/* frrp->suffix contains the filename, and
+			   frrp->comment contains the entire line */
+			recurse_rrlp = dfile_search_file (rrlp, frrp->suffix);
+			free_rr(frrp);
+			frrp = recurse_rrlp;
+			if (frrp == NULLRR)
+				continue;
+		}
 		free_rr(oldrrp);
 		if(frrp->type != TYPE_MISSING
 		&& frrp->rdlength > 0
@@ -1453,6 +1447,28 @@ struct rr *rrlp;
 	*rrpp = NULLRR;
 
 	fclose(dbase);
+	return result_rrlp;
+}
+
+/* Search local database for resource records.
+ * Returns RR list, or NULLRR if no record found.
+ */
+static struct rr *
+dfile_search(rrlp)
+struct rr *rrlp;
+{
+struct rr *result_rrlp;
+
+#ifdef DEBUG
+	if(Dtrace)
+		tcmdprintf("Dfile_Search: Searching for \"%s\"\n",rrlp->name);
+#endif
+
+	while(Dfile_writing > 0)
+		pwait(&Dfile_reading);
+	Dfile_reading++;
+
+	result_rrlp = dfile_search_file (rrlp, Dfile);
 
 	if(--Dfile_reading <= 0){
 		Dfile_reading = 0;
@@ -1563,6 +1579,8 @@ void *p OPTIONAL;
 			if(frrp->name == NULLCHAR
 			&& frrp->comment != NULLCHAR)
 				put_rr(new_fp,frrp);
+			if (frrp->type == TYPE_INCLUDE)
+				frrp->type = TYPE_MISSING;
 			if(frrp->type != TYPE_MISSING
 			&& frrp->rdlength > 0
 			&& compare_rr_list(rrlp,frrp) != 0){
@@ -1893,7 +1911,7 @@ int32 ip_address;
 {
 	struct rr *prrp;
 	struct rr *result_rrlp;
-	char pname[30];
+	char pname[34];
 
 	if(ip_address == 0L)
 		return NULLRR;

@@ -33,6 +33,7 @@
 #include "mailfor.h"
 #include "hardware.h"
 #include "commands.h"
+#include "ftp.h"
 
 #ifdef MBFWD
 
@@ -71,9 +72,15 @@ extern long MiscUsers;
 #endif
 
 
+#ifdef FBBCMP
+extern int Mfbbcmp;
+#endif
 #ifdef STRICT_CALL
 extern int iscall __ARGS((char *call));
 #endif
+static void sendtempfile __ARGS((FILE *newfile,struct mbx *m, int sendit));
+
+void sendwithcorrectNL __ARGS((struct mbx *m, char *str));
 void checkforALTs __ARGS((void));
 static void checkoneALT __ARGS((char *name));
 extern void updateFwd __ARGS((char *who, char *area, long bid, long size));
@@ -245,7 +252,7 @@ char *line;
 char buf[60], *cp;
 
 	pax25(buf,Mycall);
-	if((cp = strchr(buf,'-')) != NULLCHAR)
+	if((cp = strpbrk(buf, DIGI_IDS)) != NULLCHAR)
 		*cp = '\0'; /* remove SSID */
 	if (Mbhaddress != NULLCHAR)	{
 		strcat (buf, ".");
@@ -260,6 +267,21 @@ char buf[60], *cp;
 }
 
 
+void
+sendwithcorrectNL (m, str)
+struct mbx *m;
+char *str;
+{
+#if defined(UNIX) && defined(FBBCMP)
+	if (m->msglst && Mfbbcmp && m->sid & MBX_FBBCMP)	{
+		rip (str);
+		strcat (str, "\r\n");
+	}
+#endif
+	fputs(str, m->quickfile);
+}
+
+
 /**************************************************************************/
 /* sendmsg() modified to send the R: line always.
  * also added some additional strings like qth and zipcode etc. to R: line.
@@ -268,179 +290,230 @@ char buf[60], *cp;
  */
 
 void
-sendmsg(m,msgn,thebid)
+sendmsg (m, msgn, thebid)
 struct mbx *m;
 int msgn;
 char *thebid;
 {
+FILE *oldfile, *newfile;
 char buf[LINELEN], tb[LINELEN], *cp;
 char Rline[LINELEN];
-int rec = 0; /* rec is line-counter */
-#ifdef nope
-int len;
-#endif
+int rec = 0;			/* rec is line-counter */
 long cnt;
-unsigned int msgid=0; /* message id number - WG7J */
+unsigned int msgid = 0;		/* message id number - WG7J */
 int col, ccnt;
 char c;
+int sendthefile = 0;
 
-    /*point to start of this message in file*/
-	fseek(m->mfile,m->mbox[msgn].start,0);
-    /*get message size*/
-    cnt = m->mbox[msgn].size;
+	/*point to start of this message in file*/
+	fseek (m->mfile, m->mbox[msgn].start, 0);
+
+	/*get message size*/
+	cnt = m->mbox[msgn].size;
 
 	/* If the data part of the message starts with "R:" the RFC-822
-	 * headers will not be forwarded. Instead we will add an R:
-	 * line of our own.
+	 * headers will not normally be forwarded. Instead we will add an R:
+	 * line of our own. ALWAYS forward with "R:" line
 	 */
-    /* ALWAYS forward with "R:" line */
-    for(;;) {
-        /*read a line*/
-        if(fgets(buf,sizeof(buf),m->mfile) == NULLCHAR)
-            break;
-        pwait (NULL);
-        /*adjust message character count*/
-		cnt -= strlen(buf);
-        if(rec == 1) {
-            /* look at the line following Received:
-             * This has the ID followed by ' ; date&time in arpa-format'
-             */
-            /*get the message number from the ID line - WG7J*/
-            if((cp=strstr(buf,"AA"))!= NULLCHAR)
-                /*what follows is the message-number*/
-                msgid = atoi(cp+2);
-            /*get the ARPA format date/time string*/
-            if((cp = strchr(buf,';')) != NULLCHAR){
-                strcpy(tb,cp+1); /* point to the date of receipt */
-            }
-            /*ALWAYS send the R: line */
-	    if (mbxRCall)
-		strcpy (buf, mbxRCall);
-	    else
-	        pax25(buf,Mycall);
-            if((cp = strchr(buf,'-')) != NULLCHAR)
-                *cp = '\0'; /* remove SSID */
-            /*If mbox header is off, don't send the R: line*/
-	    if (Mbfullsvc)	{
-	    	    if(!MbRSTYLE)	{
-		            sprintf(Rline,"R:%s @:%s%s%s ", mbxtime(tb), buf,
-				(Mbhaddress != NULLCHAR) ? "." : "",
-				(Mbhaddress != NULLCHAR) ? Mbhaddress : "");
-			    if (Mbfwdinfo)
-				sprintf(&Rline[strlen(Rline)], "[%s] ", Mbfwdinfo);
-	        	    if (Mbqth)
-				sprintf(&Rline[strlen(Rline)],"%s ", Mbqth);
-			    if (MbMID)
-				sprintf(&Rline[strlen(Rline)],"#:%u ", msgid);
-			    if (Mbzip)
-				sprintf(&Rline[strlen(Rline)],"Z:%s ", Mbzip);
-	        	    if (MbBID && (thebid[0] == '$'))
-	        	    	sprintf(&Rline[strlen(Rline)], "$:%s", &thebid[1]);
-		            strcat(Rline, "\n");
-		    } else
-			    sprintf(Rline, "R:%s %d@%s%s%s\n", mbxtime(tb), msgid, buf, (Mbhaddress) ? "." : "",
-				(Mbhaddress) ? Mbhaddress : "");
+
+	/* This loop is until we have read our internal MID */
+	for ( ; ; )	{
+		/* read a line */
+		if (fgets (buf, sizeof(buf), m->mfile) == NULLCHAR)
+			break;
+		pwait (NULL);
+
+		/* adjust message character count */
+		cnt -= strlen (buf);
+		if (rec == 1)	{	/* We are on the line with the MID */
+			/* look at the line following Received:
+			 * This has the ID followed by ' ; date&time in arpa-format'
+			 * Get the message number from the ID line - WG7J
+			 */
+			if ((cp = strstr (buf, "AA")) != NULLCHAR)
+				/* what follows is the message-number */
+				msgid = atoi (cp + 2);
+
+			/* get the ARPA format date/time string */
+			if ((cp = strchr (buf, ';')) != NULLCHAR)
+				strcpy (tb, cp + 1); /* point to the date of receipt */
+
+			/* Get the callsign for the R: line */
+			if (mbxRCall)
+				strcpy (buf, mbxRCall);
+			else
+				pax25 (buf, Mycall);
+			if ((cp = strpbrk (buf, DIGI_IDS)) != NULLCHAR)
+				*cp = '\0'; /* remove SSID */
+
+			/* If not a fullservice BBS, don't send the R: line */
+			if (Mbfullsvc)	{
+				if (!MbRSTYLE)	{
+					sprintf(Rline,"R:%s @:%s%s%s ", mbxtime (tb), buf,
+						(Mbhaddress != NULLCHAR) ? "." : "",
+						(Mbhaddress != NULLCHAR) ? Mbhaddress : "");
+					if (Mbfwdinfo)
+						sprintf (&Rline[strlen(Rline)], "[%s] ", Mbfwdinfo);
+					if (Mbqth)
+						sprintf (&Rline[strlen(Rline)],"%s ", Mbqth);
+					if (MbMID)
+						sprintf (&Rline[strlen(Rline)],"#:%u ", msgid);
+					if (Mbzip)
+						sprintf (&Rline[strlen(Rline)],"Z:%s ", Mbzip);
+					if (MbBID && (thebid[0] == '$'))
+						sprintf (&Rline[strlen(Rline)], "$:%s", &thebid[1]);
+					strcat (Rline, "\n");
+				} else
+					sprintf (Rline, "R:%s %d@%s%s%s\n", mbxtime(tb), msgid, buf,
+						(Mbhaddress) ? "." : "", (Mbhaddress) ? Mbhaddress : "");
 #ifdef BBSEXPORT
-		   if(m->quickfile)
-			    fputs(Rline, m->quickfile);
-                   else
+				if (m->quickfile)
+					sendwithcorrectNL (m, Rline);
+				else
 #endif
-                            usputs(m->user,Rline);
-            } /* Mbfullsvc */
-            break;
-        }
+					usputs(m->user,Rline);
+			} /* Mbfullsvc */
+			break;	/* done with this portion of the message */
+		} /* rec == 1 */
 		/* The first Received: line is the one that we have added */
-        if(!rec && htype(buf) == RECEIVED)
-		     ++rec;
-    }
-    /*Go past the SMTP headers to the data of the message.
-     *Check if we need to forward the SMTP headers!
-     *920114 - WG7J
-     */
-    for(;;) {
-        if(fgets(buf,sizeof(buf),m->mfile) == NULLCHAR)
-            break;
-        pwait (NULL);
-        cnt -= strlen(buf);
-        if(*buf == '\n')    /* last header line */
-            break;
-        if (adaptaddress (buf))	{
-#ifdef BBSEXPORT
-		if (m->quickfile)
-	       	        fputs(buf, m->quickfile);
-		else
-#endif
-	       	        usputs(m->user,buf);
-        } else if(Mbsmtptoo) { /*YES, forward SMTP headers TOO !*/
-            switch(htype(buf)) {
-                case XFORWARD: /* Do not forward the "X-Forwarded-To:" lines */
-                case STATUS:   /* Don't forward the "Status:" line either */
-                case BBSTYPE:
-                case SUBJECT:
-                case TO:
-                case DATE:
-                    break;
-                case FROM:
-                    /* Don't forward the "From: " line either.
-                     * make it ">From: "
-                     */
-                    cp = strdup(buf);
-                    strcpy(buf,">");
-                    strcat(buf,cp);
-                    free(cp);        /*note fall-through*/
-                default:
-#ifdef BBSEXPORT
-		    if (m->quickfile)
-			fputs (buf, m->quickfile);
-		    else
-#endif
-			usputs(m->user,buf);
-            }
-        }
-    }
-    /* If this is a message that originated locally,
-     * there are NO other R: headers
-     * in that case send a '\n',
-     * to separate the text from our R:-header - WG7J
-     */
-    if(fgets(buf,sizeof(buf),m->mfile) == NULLCHAR)
-        return; /* NO text ??? */
-    cnt -= strlen(buf);
-    if(strncmp(buf,"R:",2)) /* NO R: found! */
-        /*Now a blank line, separating our headers and body*/
-#ifdef BBSEXPORT
-	if (m->quickfile)
-		fputs ("\n", m->quickfile);
+		if (!rec && htype(buf) == RECEIVED)
+			++rec;
+	}
+
+
+	/* Go past the SMTP headers to the data of the message.
+	 * Check if we need to forward the SMTP headers! 920114 - WG7J
+	 */
+
+
+	/* first, save any current quickfile, and replace it with a tmpfile
+	 * for placing any smtp headers into.
+	 */
+	oldfile = m->quickfile;
+	newfile = tmpfile();
+	m->quickfile = newfile;
+
+	/* place the separating NL */
+#if defined(UNIX) && defined(FBBCMP)
+	if (m->msglst && Mfbbcmp && m->sid & MBX_FBBCMP)
+		fputs ("\r\n", m->quickfile);
 	else
 #endif
-	        usputs(m->user,"\n");
-    if (!strncmp (Hdrs[RRECEIPT], buf, strlen(Hdrs[RRECEIPT])))	{  /* return receipt line */
-	if (!isarea (m->area))	{	/* only send if not a bulletin */
+		fputs ("\n", m->quickfile);
+
+
+	/* This loop is to process the RFC headers and send any needed ones
+	 * to a TEMP file, to be inserted at the proper time.
+	 */
+	for (; ; )	{
+		if (fgets (buf, sizeof (buf), m->mfile) == NULLCHAR)
+			break;
+		pwait (NULL);
+		cnt -= strlen (buf);
+		if (*buf == '\n')    /* last header line */
+			break;
+		if (adaptaddress (buf))		{ /* check for headers always sent */
+			sendwithcorrectNL (m, buf);
+			sendthefile = 1;
+		} else if (Mbsmtptoo) {
+			/* YES, forward SMTP headers TOO !*/
+			switch (htype (buf))	{
+				case XFORWARD:	/* Do not forward the "X-Forwarded-To:" lines */
+				case STATUS:	/* Don't forward the "Status:" line either */
+				case BBSTYPE:
+				case SUBJECT:
+				case TO:
+				case DATE:
+					/* never send these headers */
+					break;
+				case FROM:	/* Don't forward the "From: " line either, make it ">From: " */
+					cp = strdup (buf);
+					strcpy (buf, ">");
+					strcat (buf, cp);
+					free (cp);
+					/* note fall-through */
+				default:
+					trimrightCR (buf);
+					sendwithcorrectNL (m, buf);
+					sendthefile = 1;
+			} /* switch */
+		} /* Mbsmtptoo */
+	} /* for */
+
+	/* Now reset the quickfile to it's previous state and rewind tempfile */
+	m->quickfile = oldfile;
+	rewind (newfile);
+
+	/* If there are other R: headers, process them first */
+	for ( ; ; )	{		/* do this while you have R: lines */
+		/* if there is no data, send the tempfile and you're done */
+		if (fgets (buf, sizeof (buf), m->mfile) == NULLCHAR)	{
+			sendtempfile (newfile, m, sendthefile);
+			return;		/* NO text ??? */
+		}
+
+		if (strncmp (buf, "R:", 2))		/* No more R: lines! */
+			break;
 #ifdef BBSEXPORT
 		if (m->quickfile)
-			fputs(buf, m->quickfile);
+			sendwithcorrectNL (m, buf);
 		else
 #endif
-			usputs(m->user,buf);
-	} else	{
-	    fgets(buf,sizeof(buf),m->mfile);  /* eat the blank line following */
-	    cnt -= strlen(buf);
+			usputs (m->user, buf);
+		cnt -= strlen (buf);
 	}
-    } else
+
+	/* Now add the smtp headers desired. */
+	sendtempfile (newfile, m, sendthefile);
+
+	if (!strncmp (Hdrs[RRECEIPT], buf, strlen(Hdrs[RRECEIPT])))	{  /* return receipt line */
+		if (!isarea (m->area))	{	/* only send if not a bulletin */
+#ifdef BBSEXPORT
+			if (m->quickfile)
+				sendwithcorrectNL (m, buf);
+			else
+#endif
+				usputs (m->user, buf);
+		}
+		fgets (buf, sizeof (buf), m->mfile);  /* eat the blank line following */
+		cnt -= strlen (buf);
+		if (*buf == '\n')
+			fgets (buf, sizeof (buf), m->mfile);  /* eat the blank line following */
+	}
+
+	/* place the separating NL */
+#ifdef BBSEXPORT
+#if defined(UNIX) && defined(FBBCMP)
+	if (m->quickfile)	{
+		if (m->msglst && Mfbbcmp && m->sid & MBX_FBBCMP)
+			fputs ("\r\n", m->quickfile);
+		else
+#else
+	if (m->quickfile)	{
+#endif
+			fputs ("\n", m->quickfile);
+	} else
+#endif
+	        usputs (m->user, "\n");
+
+	/* we now have the first data line in buf, so send it */
+	cnt -= strlen (buf);
 #ifdef BBSEXPORT
 	if (m->quickfile)
-	    fputs(buf, m->quickfile);
-	 else
+		sendwithcorrectNL (m, buf);
+	else
 #endif
-	    usputs(m->user,buf);
+		usputs(m->user,buf);
 
-    /* the rest of the message is treated below */
+
+
+	/* the rest of the message is treated below */
 	col = 0;
-	while (!feof(m->mfile) && cnt > 0) {
-		for (col = 0;  col < MAXBUF;) {
-			c = getc(m->mfile);
+	while (!feof (m->mfile) && cnt > 0)	{
+		for (col = 0;  col < MAXBUF; ) {
+			c = getc (m->mfile);
 			cnt--;
-			if (feof(m->mfile) || cnt == 0) /* end this line */
+			if (feof (m->mfile) || cnt == 0) /* end this line */
 				break;
 			if (c == '\t') {
 				ccnt = col + 8 - (col & 7);
@@ -453,19 +526,41 @@ char c;
 					break;
 				buf[col++] = c;
 			}
-		}
-		if(col < MAXBUF)
+		} /* for */
+		if (col < MAXBUF)
 			buf[col++] = '\n';
 		buf[col] = '\0';
 #ifdef BBSEXPORT
 		if (m->quickfile)
-			fputs(buf, m->quickfile);
+			sendwithcorrectNL (m, buf);
 		else
 #endif
-			usputs(m->user,buf);
+			usputs (m->user, buf);
 		pwait (NULL);
-	}
+	} /* while */
 }
+
+
+static void
+sendtempfile (newfile, m, sendit)
+FILE *newfile;
+struct mbx *m;
+int sendit;
+{
+int c;
+
+	if (sendit)	{
+#ifdef BBSEXPORT
+		if (m->quickfile)	{
+			while ((c = getc (newfile)) != EOF)
+				fputc (c, m->quickfile);
+		} else
+#endif
+			sendfile (newfile, m->user, ASCII_TYPE, 0);
+	}
+	fclose (newfile);
+}
+
 
 /* Parse a line for date and time in Arpanet format
  * (Day, day Month year hh:mm:ss Zone) and return it in mailbox format
@@ -604,6 +699,7 @@ int *bul;       /* True if message is in public message area */
          break; /* envelope finished */
       switch (htype(buf)) {
       case TO:
+            trimrightCR (buf);
 	    /* The following code tries to parse "To: " lines where the
 	     * address looks like any of the following: "to@atbbs",
 	     * "<to@atbbs>", "<to%atbbs@host>" and with possible spaces
@@ -659,6 +755,7 @@ int *bul;       /* True if message is in public message area */
 	    }
             break;
       case MSGID:
+	    trimrightCR (buf);
 	    /* The following code distinguishes between two different types
 	     * of Message-IDs: <abcde@callsign.bbs> and <abcde@host.domain>.
 	     * The first type is converted to $abcde and the second to
@@ -696,23 +793,26 @@ int *bul;       /* True if message is in public message area */
 			/* A trailing ".bbs" indicates that the Message-ID was generated
 			 * from a BBS style message, and not a RFC-822 message.
 		         */
-			if(cp != NULLCHAR && stricmp(&bid[strlen(bid) - 4], ".bbs") == 0) {
-				*cp = '\0'; /*retain the bid given by user*/
-	        		foundbid = 1; /* Indicate we found a 'real' bid - WG7J */
-        		} else {
-				/*This is a message with no bid, MSGID is <msg#@hostname>
-				 *make this BID style '$msg#_host'
-				 *ie. replace @ with _ and
-				 *cut off after first part of hostname	- WG7J
-				 */
-				*cp = '_';
-				if((cp = strchr(cp,'.')) != NULLCHAR)
-					*cp = '\0';
+			if(cp != NULLCHAR)	{
+				if (stricmp(&bid[strlen(bid) - 4], ".bbs") == 0) {
+					*cp = '\0'; /*retain the bid given by user*/
+		        		foundbid = 1; /* Indicate we found a 'real' bid - WG7J */
+        			} else {
+					/*This is a message with no bid, MSGID is <msg#@hostname>
+					 *make this BID style '$msg#_host'
+					 *ie. replace @ with _ and
+					 *cut off after first part of hostname	- WG7J
+					 */
+					*cp = '_';
+					if((cp = strchr(cp,'.')) != NULLCHAR)
+						*cp = '\0';
+				}
 			}
 	    }
 	    bid[13] = '\0';	/* BIDs should be no longer than 13 bytes */
       	    break;
       case SUBJECT:
+        trimrightCR (buf);
         if(subj != NULLCHAR) {
       		(void) grabtext(buf+9, subj, '\n');
             /* Make sure subject isn't empty - WG7J */
@@ -724,10 +824,11 @@ int *bul;       /* True if message is in public message area */
         }
             break;
       case FROM:
+            trimrightCR (buf);
 	    if((cp = getaddress(buf,0)) != NULLCHAR) {
 	    	if (!strnicmp (cp,"REQSVR",6) || !strnicmp (cp, "MAILER-DAEMON", 13))	{	/* MAILER-DAEMON going out->call sign */
 	    		pax25(buf,Mycall);
-	    		cp = strchr (buf, '-');
+	    		cp = strpbrk (buf, DIGI_IDS);
 	    		if (cp)
 	    			*cp = 0;
 	    		strcpy (from, buf);
@@ -782,7 +883,7 @@ int *bul;       /* True if message is in public message area */
 		   does NOT need to be the BBS name, so we look at
 		   the callsign, instead... */
 		pax25(tmp,m->call);
-		if ((cp = strchr (tmp, '-')) != NULLCHAR)
+		if ((cp = strpbrk (tmp, DIGI_IDS)) != NULLCHAR)
 			*cp = 0;
 	} else	{
 		strncpy (tmp, m->name, 6);
@@ -1146,7 +1247,10 @@ struct arealist *a;
 			rewind (fwd);
 			while(newsize = ftell (fwd), fgets(m->line,MBXLINE,fwd) != NULLCHAR) {
 				pwait (NULL);
-				if (*m->line == '!')	{
+				if (*m->line == '=')	{
+					mark_forwarded(fwd, newsize, '!');
+					err = 1;
+				} else if (*m->line == '!')	{
 					mark_forwarded(fwd, newsize, ' ');
 					err = 1;
 				} else	if (*m->line != '*')	{	/* if not already done */
@@ -1942,27 +2046,18 @@ int len;
 		/* no digipeaters for now, use the "ax25 route add" command */
 		/* this code attempts to correct this longstanding limitation */
 		if(argc > 3)	{
-			int didrose = 0, ndigis, i, setit;
+			int didrose = 0, i;
 			char tmp[AXBUF];
-			char digis[MAXDIGIS][AXALEN];
 
 			if (!strcmp(argv[3], "@"))	{
 				didrose = 1;
 				argv[3] = strdup(pax25(tmp,AXRosecall));
 			}
-			ndigis = argc - 3;
-			if(ndigis <= MAXDIGIS)	{
-				setit = 1;
-				for(i = 0; i < ndigis; i++)
-					if(setcall(digis[i],argv[i+3]) == -1)	{
-						setit = 0;
-						break;
-					}
-				if (setit)
-					ax_add(sp.ax->ax25_addr,AX_AUTO,digis,ndigis,if_lookup(argv[1]));
-			}
+			i = connect_filt(argc,argv,sp.ax->ax25_addr,if_lookup(argv[1]));
 			if (didrose)
 				free (argv[3]);
+			if (i == 0)
+				return -1;
 		}
 
 		len = sizeof(*sp.ax);

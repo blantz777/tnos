@@ -23,6 +23,8 @@
 #include "iface.h"
 #include "socket.h"
 
+extern long btol __ARGS((char *s));
+
 void dohelper __ARGS((const char *title,struct cmds *cmdp,const char *stopstr,const char *filename,const char *search));
 
 struct boolcmd {
@@ -49,16 +51,18 @@ static struct boolcmd Boolcmds[] = {
 	{ NULLCHAR,	0 }
 };
 
-static char *stringparse __ARGS((char *line));
+static char *stringparse __ARGS((char *line, int braced));
 
 static char *
-stringparse(line)
+stringparse(line, braced)
 char *line;
+int braced;
 {
 	register char *cp = line;
 	unsigned long num;
+	char check = (braced) ? '}' : '\"';
 
-	while ( *line != '\0' && *line != '\"' ) {
+	while ( *line != '\0' && *line != check ) {
 		if ( *line == '\\' ) {
 			line++;
 			switch ( *line++ ) {
@@ -97,6 +101,15 @@ char *line;
 			case '\'':
 				*cp++ = '\'';
 				break;
+			case ';':
+				*cp++ = ';';
+				break;
+			case '{':
+				*cp++ = '{';
+				break;
+			case '}':
+				*cp++ = '}';
+				break;
 			case '\"':
 				*cp++ = '\"';
 				break;
@@ -126,7 +139,7 @@ char *line;
 		}
 	}
 
-	if ( *line == '\"' )
+	if ( *line == check )
 		line++; 	/* skip final quote */
 	*cp = '\0';		/* terminate string */
 	return line;
@@ -145,18 +158,48 @@ void *p;
 {
 struct cmds *cmdp;
 char const *argv[NARG];
-char *cp;
+char *cp, c;
 char **pargv;
 int argc,i, isconv;
+char *nextline;
+int inbrace, indquote, done;
 
 	/* Remove cr/lf */
 	rip(line);
+
+loop:	/* this section handles multi-command lines, using a ';' */
+	nextline = NULLCHAR;
+	done = inbrace = indquote = 0;
+	for (cp = line; *cp && !done; cp++)	{
+		switch (*cp)	{
+			case '{':	if (!indquote)
+						inbrace += 1;
+					break;
+			case '}':	if (!indquote)
+						inbrace -= 1;
+					break;
+			case '\"':	if (!inbrace)
+						indquote ^= 1;
+					break;
+			case '\\':	c = *(cp+1);
+					if (c == '{' || c == '}' ||
+					    c == '\"' || c == ';')
+					    	cp++;
+					break;
+			case ';':	if (!inbrace && !indquote)	{
+						*cp++ = 0;
+						nextline = cp;
+						done = 1;
+					}
+		}
+	}
 
 	for(argc = 0;argc < NARG;argc++)
 		argv[argc] = NULLCHAR;
 
 	for(argc = 0;argc < NARG;){
 		register int qflag = FALSE;
+		register int qflag2 = FALSE;
 
 		/* Skip leading white space */
 		while(*line == ' ' || *line == '\t')
@@ -165,18 +208,22 @@ int argc,i, isconv;
 			break;
 		/* return if comment character first non-white */
 		if ( argc == 0  &&  *line == '#' )
-			return 0;
+			goto multichk;
 		/* Check for quoted token */
-		if(*line == '"'){
+		if(*line == '"' && strchr (line+1, '"')){
 			line++;	/* Suppress quote */
 			qflag = TRUE;
+		} else	/* Check for braced token */
+		if(*line == '{' && strchr (line+1, '}')){
+			line++;	/* Suppress quote */
+			qflag2 = TRUE;
 		}
 		argv[argc++] = line;	/* Beginning of token */
 
-		if(qflag){
+		if(qflag || qflag2){
 			/* Find terminating delimiter */
-			if((line = stringparse(line)) == NULLCHAR){
-				return -1;
+			if((line = stringparse(line, qflag2)) == NULLCHAR){
+				goto errret;
 			}
 		} else {
 			/* Find space or tab. If not present,
@@ -219,17 +266,30 @@ int argc,i, isconv;
 			break;
 	}
 	if(cmdp->name == NULLCHAR) {
+#ifdef SCRIPTING
+		if (Curproc->gotolabel)
+			goto multichk;
+#endif
 		if(cmdp->argc_errmsg != NULLCHAR)
 			tprintf("%s\n",cmdp->argc_errmsg);
-		return -1;
+		goto errret;
 	} else {
+#ifdef SCRIPTING
+		/* if we are in a goto command, and this is NOT a label
+		   command, skip it.... */
+		if (Curproc->gotolabel && strcmp ("label", cmdp->name))
+			goto multichk;
+#endif
 		if(argc < cmdp->argcmin) {
 			/* Insufficient arguments */
 			tprintf("Usage: %s\n",(cmdp->argc_errmsg) ? cmdp->argc_errmsg : "Try a '?' parameter for help");
-			return -1;
+			goto errret;
 		} else {
 			if(cmdp->stksize == 0){
-				return (*cmdp->func)(argc,(char **)argv,p);
+				i = (*cmdp->func)(argc,(char **)argv,p);
+				if (i)
+					return i;
+				goto multichk;
 			} else {
 				/* Make private copy of argv and args,
 				 * spawn off subprocess and return.
@@ -245,10 +305,23 @@ int argc,i, isconv;
 					pargv[i] = strdup(argv[i]);
 				newproc(cmdp->name,(unsigned)cmdp->stksize,
 				(void (*)__ARGS((int,void*,void*)))cmdp->func,(isconv) ? 3 : argc,pargv,p,1);
-				return(0);
+				goto multichk;
 			}
 		}
 	}
+
+multichk:
+	if (nextline != NULLCHAR)	{
+		line = nextline;
+		goto loop;
+	}
+	return 0;
+
+
+errret:
+	if (nextline != NULLCHAR)
+		tprintf ("*** Didn't execute: %s\n", nextline);
+	return -1;
 }
 
 /* Call a subcommand based on the first token in an already-parsed line */
@@ -366,10 +439,15 @@ int argc;
 char *argv[];
 {
 	if(argc < 2){
-		tprintf("%s: %ld\n",label,*var);
+		tprintf("%s: %ld (0x%08lx)\n",label,*var, *var);
 		return 1;
 	} else {
-		*var = atol(argv[1]);
+		if (!strncmp (argv[1], "0x", 2))
+			*var = htol(argv[1]);
+		else if (argv[1][0] == '%')
+			*var = btol(argv[1]);
+		else
+			*var = atol(argv[1]);
 		return 0;
 	}
 
@@ -383,10 +461,15 @@ int argc;
 char *argv[];
 {
 	if(argc < 2){
-		tprintf("%s: %u\n",label,*var);
+		tprintf("%s: %u (0x%04x)\n",label,*var, *var);
 		return 1;
 	} else {
-		*var = atoi(argv[1]);
+		if (!strncmp (argv[1], "0x", 2))
+			*var = htoi(argv[1]);
+		else if (argv[1][0] == '%')
+			*var = (unsigned short) btol(argv[1]);
+		else
+			*var = atoi(argv[1]);
 		return 0;
 	}
 }
@@ -399,10 +482,15 @@ int argc;
 char *argv[];
 {
 	if(argc < 2){
-		tprintf("%s: %i\n",label,*var);
+		tprintf("%s: %i (0x%04x)\n",label,*var, *var);
 		return 1;
 	} else {
-		*var = atoi(argv[1]);
+		if (!strncmp (argv[1], "0x", 2))
+			*var = htoi(argv[1]);
+		else if (argv[1][0] == '%')
+			*var = (int) btol(argv[1]);
+		else
+			*var = atoi(argv[1]);
 		return 0;
 	}
 
@@ -417,10 +505,15 @@ int argc;
 char *argv[];
 {
 	if(argc < 2){
-		tprintf("%s: %u\n",label,*var);
+		tprintf("%s: %u (0x%04x)\n",label,*var, *var);
 		return 1;
 	} else {
-		*var = atoi(argv[1]);
+		if (!strncmp (argv[1], "0x", 2))
+			*var = htoi(argv[1]);
+		else if (argv[1][0] == '%')
+			*var = (unsigned) btol(argv[1]);
+		else
+			*var = atoi(argv[1]);
 		return 0;
 	}
 }
@@ -438,9 +531,14 @@ int16 maxval;
 	int tmp;
 
 	if (argc < 2)
-		tprintf("%s: %u\n", label, *var);
+		tprintf("%s: %u (0x%04x)\n", label, *var, *var);
 	else {
-		tmp = atoi(argv[1]);
+		if (!strncmp (argv[1], "0x", 2))
+			tmp = htoi(argv[1]);
+		else if (argv[1][0] == '%')
+			tmp = (int) btol(argv[1]);
+		else
+			tmp = atoi(argv[1]);
 		if (isalpha(*argv[1]) || tmp < minval || tmp > maxval) {
 			tprintf("%s must be %i..%i\n", label, minval, maxval);
 			return 1;

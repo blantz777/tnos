@@ -22,6 +22,8 @@
 #include "sockaddr.h"
 #endif
 
+#include "ax_neg.h"
+
 
 /* AX.25 datagram (address) sub-layer definitions */
 
@@ -39,6 +41,10 @@
 #define	REPEATED	0x80	/* Has-been-repeated bit in repeater field */
 #define	E		0x01	/* Address extension bit */
 #define	C		0x80	/* Command/response designation */
+#define AXN		0x20	/* Supports AX25 L2 negotiations */
+#define Q		0x40	/* AX25 negotiation request/response */
+
+#define DIGI_IDS	"+?#-"
 
 /* Our AX.25 address */
 extern char Mycall[AXALEN];
@@ -248,6 +254,7 @@ void axnl3 __ARGS((struct iface *iface,struct ax25_cb *axp,char *src,
 void st_ax25 __ARGS((struct ax25_cb *axp));
 int axheard __ARGS((struct iface *ifp));
 void init_ifax25 __ARGS((struct ifax25 *));
+int connect_filt __ARGS((int argc,char *argv[],char target[],struct iface *ifp));
 
 /* In axhdr.c: */
 struct mbuf *htonax25 __ARGS((struct ax25 *hdr,struct mbuf *data));

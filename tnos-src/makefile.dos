@@ -8,7 +8,7 @@
 
 VERSION = 2
 RELEASE = 0
-LEVEL = 1
+LEVEL = 2
 
 # This defines whether this is a beta-test version or not. Make it blank
 # for release level compiles
@@ -91,7 +91,7 @@ ASM=tasm
 LIB=tlib
 RM=del
 PACK=c:\misc\pklite\pklite
-AR=zip
+AR=pkzip
 MKDIR=md
 
 
@@ -108,9 +108,9 @@ NOSDIR=c:/nos
 #Tdebug=  -y -v
 Tdebug=
 
-MISCEXE = ctlcheck.exe buildctl.exe deldep.exe cnvfwd.exe buildcat.c checkcat.c
+MISCEXE = ctlcheck.exe buildctl.exe deldep.exe cnvfwd.exe buildcat.exe checkcat.exe
 
-all:    hardware.h $(MISCEXE) basics
+all:    config.h hardware.h $(MISCEXE) basics
 	mkvers $(NOSDIR)
 	$(PACK) $(NOS).exe
 
@@ -156,6 +156,9 @@ hardware.h: pc.h
 
 catalog.h: catalog.dat
 	buildcat
+
+config.h: mkconfig.tcl config.in
+	tclsh
 
 .c.obj:
     $(CC) -c $(MODEL) $(Tdebug) $(CFLAGS) {$< }
@@ -211,8 +214,8 @@ INTERNET= tcpcmd.obj tcpuser.obj tcptimer.obj tcpout.obj tcpin.obj \
 	netuser.obj rspf.obj rspfcmd.obj rspfhdr.obj bldsaddr.obj
 
 AX25=   ax25cmd.obj ax25user.obj ax25.obj axheard.obj ax25aar.obj \
-	lapbtime.obj lapb.obj kiss.obj ax25subr.obj ax25hdr.obj ax25mail.obj \
-	axui.obj
+	lapbtime.obj lapb.obj ax_neg.obj kiss.obj ax25subr.obj \
+	ax25hdr.obj ax25mail.obj axui.obj kisspoll.obj
 
 NETROM=	nrcmd.obj nr4user.obj nr4timer.obj nr4.obj nr4subr.obj nr4hdr.obj \
 	nr3.obj nrs.obj nrhdr.obj nr4mail.obj
@@ -235,8 +238,8 @@ DUMP= 	trace.obj enetdump.obj arcdump.obj rspfdump.obj  \
 
 GPS=	position.obj gps.obj
 
-MISC=	at.obj xmodem.obj help.obj ssaver.obj merge.obj sort.obj \
-	search.obj color.obj translat.obj catalog.obj
+MISC=	at.obj xmodem.obj help.obj ssaver.obj merge.obj sort.obj crontab.obj \
+	search.obj color.obj translat.obj catalog.obj assoc.obj script.obj
 
 PCOBJS= pc.obj dirutil.obj eccmd.obj ec.obj pktdrvr.obj enet.obj hapn.obj \
 	hs.obj pc100.obj eagle.obj drsi.obj drsivec.obj pi.obj mkname.obj \
@@ -273,7 +276,13 @@ xref.out: main.obj config.obj version.obj session.obj tnos.obj clients.lib serve
 clean:
 	$(RM) *.obj
 	$(RM) *.lib
-	$(RM) $(MISCEXE) mkvers
+	$(RM) ctlcheck.exe
+	$(RM) buildctl.exe
+	$(RM) deldep.exe
+	$(RM) cnvfwd.exe
+	$(RM) buildcat.exe
+	$(RM) checkcat.exe
+	$(RM) mkvers
 
 realclean: clean
 	$(RM) hardware.h
@@ -351,11 +360,12 @@ initial:
 	$(MKDIR) $(NOSDIR)\spool
 	$(MKDIR) $(NOSDIR)\public
 	$(MKDIR) $(NOSDIR)\finger
+	$(MKDIR) $(NOSDIR)\etc
 	$(MKDIR) $(NOSDIR)\spool\mail
 	$(MKDIR) $(NOSDIR)\spool\mail\control
 	$(MKDIR) $(NOSDIR)\spool\mail\users
 	$(MKDIR) $(NOSDIR)\spool\mqueue
-	$(MKDIR) $(NOSDIR)\spool\help
+	$(MKDIR) $(NOSDIR)\etc\help
 	$(MKDIR) $(NOSDIR)\spool\info
 	$(MKDIR) $(NOSDIR)\spool\news
 	$(MKDIR) $(NOSDIR)\spool\signatur

@@ -19,6 +19,7 @@
 #ifdef UNIX
 #include <fcntl.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
 #include <errno.h>
 #endif
 #include "global.h"
@@ -64,11 +65,20 @@
 #endif
 #include "mailutil.h"
 #include "smtp.h"
+#include "assoc.h"
+#include "sql.h"
+
 
 #ifdef XSPAWN
 #include "xspawn.h"
 #endif
 
+
+#ifdef LOG_GMT_TZ
+#define TZTIME(x) asctime(gmtime(x))
+#else
+#define TZTIME(x) ctime(x)
+#endif
 
 #ifndef UNIX
 extern int getcolor __ARGS((unsigned char color));
@@ -112,8 +122,7 @@ char FromSysop[] = "*** Msg from SYSOP: %s\n";
 char SysMessage[] = "System message";
 char *Hostname = NULLCHAR;
 char *Motd = NULLCHAR;			/* Message Of The Day */
-extern MAttended;
-int Attended = TRUE;            /* default to attended mode */
+extern int Attended;
 int ThirdParty = TRUE;			/* Allows 3rd party mail by default */
 int main_exit = FALSE;			/* from main program (flag) */
 int Mprunning = 0;		/* flag for other parts (domain) to signal
@@ -126,9 +135,17 @@ int Lzwmode = LZWCOMPACT;
 int16 Lzwbits = LZWBITS;
 #endif
 
+#ifdef SCRIPTING
+extern AarrayPtr SetVariables;
+#endif
+
 #ifdef TRACE
 int Tracesession = 1;
 struct session *Trace = NULLSESSION;
+#endif
+
+#ifdef SOUNDS
+int dosounddefine __ARGS((int argc,char *argv[],void *p));
 #endif
 
 #ifdef AXIP
@@ -160,6 +177,9 @@ extern int BLOCKStatline, INStatline;
 static char const **origargv;
 #endif
 
+#ifdef NETROM
+extern int NR4MAXCIRC;
+#endif
 
 #ifdef UMB
 extern void getUMBs __ARGS((int verbose));
@@ -182,6 +202,8 @@ static void freehistory __ARGS((void));
 #ifdef UMB
 extern void putUMBs __ARGS((void));
 #endif
+void variable_expansion __ARGS((struct mbuf **bp));
+char * _variable_expansion __ARGS((char *cp));
 
 #ifdef MSDOS
 char cpuid[]={
@@ -208,16 +230,16 @@ char const *str;
 		default:	str = Prompt;
 	}
 	tprintf ("%s> ", str);
-	usflush(Command->output);
+	usflush(Curproc->output);
 }
 
 int
 #ifdef PROTOTYPES
-main(int argc, char **argv)
+main(int argc, char **argv, char **envp)
 #else
-main(argc,argv)
+main(argc, argv, envp)
 int argc;
-char **argv;
+char **argv, **envp;
 #endif
 {
 	char *inbuff,*intmp;
@@ -296,12 +318,39 @@ char **argv;
 #endif
     did_init = 0;
 #ifdef UNIX
-    while((c = getopt(argc,argv,"a:s:d:f:o:nbvVDS:T:")) != EOF){
+    while((c = getopt(argc,argv,"ED:r:a:s:d:f:o:nbvVtS:T:")) != EOF){
 #else
-    while((c = getopt(argc,argv,"a:k:g:s:f:x:d:o:nbvVecu")) != EOF){
+    while((c = getopt(argc,argv,"ED:r:a:k:g:s:f:x:d:o:nbvVecu")) != EOF){
 #endif
 		switch(c){
+#ifdef SCRIPTING
+		case 'D':	/* define new environment variables */
+			inbuff = strchr (optarg, '=');
+			if (inbuff)
+				*inbuff++ = 0;
+			else
+				inbuff = optarg;
+			assoc_addstr (&SetVariables, optarg, inbuff, 1);
+			break;
 
+		case 'E':	/* import environment variables */
+			for (i = 0; envp[i] && *envp[i]; i++)	{
+				intmp = strdup (envp[i]);
+				inbuff = strchr (intmp, '=');
+				if (inbuff)	{
+					*inbuff++ = 0;
+					assoc_addstr (&SetVariables, intmp, inbuff, 1);
+				}
+				free (intmp);
+			}
+			break;				
+#endif
+
+#ifdef NETROM
+		case 'r':	/* number of netrom open circuits */
+			NR4MAXCIRC = atoi(optarg);
+			break;
+#endif
 #ifdef AXIP
 		case 'a':	/* number of axip interfaces */
 			AXIPlinks = atoi(optarg);
@@ -371,7 +420,7 @@ char **argv;
 				Nsessions = 5;	/* but not less than 5 */
 			break;
 #ifdef UNIX
-	case 'D':
+	case 't':
 	    no_itimer = 1;	/* for debugging */
 	    break;
 	case 'S':
@@ -391,6 +440,9 @@ char **argv;
 	}
 #ifdef AXIP
 	axipaddr = malloc (AXIPlinks * sizeof(int32));
+#endif
+#ifdef NETROM
+	Nr4circuits = malloc (NR4MAXCIRC * sizeof (struct nr4circp));
 #endif
 
 #if defined(MSDOS)
@@ -421,6 +473,9 @@ char **argv;
 	ioinit(no_itimer);
 #else
 	ioinit();
+#endif
+#ifdef SQL
+	sql_init ();
 #endif
 #ifdef MAILBOX
 	{
@@ -493,6 +548,16 @@ char **argv;
 #endif
     ReadFwdBbs();
 
+#ifdef SOUNDS	/* pre-define the 'chat' sound */
+	{
+	char const *myargv[4];
+	myargv[1] = "chat";
+	myargv[2] = "";
+	myargv[3] = "used to indicate an incoming chat session";
+	dosounddefine (4, (char **)myargv, (void *)0);
+	}
+#endif
+    
 	rflush();
 
 	usercvt();
@@ -529,6 +594,7 @@ char **argv;
             tprintf(NoRead,Startup,sys_errlist[errno]);
 	}
 	if(fp != NULLFILE){
+		char *bptr;
 		inbuff = mallocw(BUFSIZ);
 		intmp = mallocw(BUFSIZ);
 		while(fgets(inbuff,BUFSIZ,fp) != NULLCHAR){
@@ -550,10 +616,12 @@ char **argv;
 				}
 				
 			}
-			if(cmdparse(Cmds,inbuff,NULL) != 0)	{
+			bptr = _variable_expansion (strdup(inbuff));
+			if(cmdparse(Cmds,bptr,NULL) != 0)	{
 				tprintf("input line: %s",intmp);
 				rflush();
 			}
+			free (bptr);
 		}
 		fclose(fp);
 		free(inbuff);
@@ -573,6 +641,7 @@ char **argv;
 		netPrompt ();
 		if(recv_mbuf(Command->input,&bp,0,NULLCHAR,0) != -1){
 			logcmd(bp->data);
+			variable_expansion (&bp);
 			(void)cmdparse(Cmds,bp->data,Lastcurr);
 			free_p(bp);
 
@@ -967,7 +1036,10 @@ char fname[128], fname2[128];
 		/* Now go copy */
 		count = 0;
 		while((ch = fgetc(old)) != EOF) {
-			fputc(ch,new);
+			if (fputc(ch,new) == EOF)	{
+				tputs("Copy failed!\n");
+				break;
+			}
 			if(!(++count))      /* be polite to other users */
 				pwait(NULL);
 		}
@@ -982,39 +1054,42 @@ char fname[128], fname2[128];
 
 /*this is also called from the remote-server for the 'exit' command - WG7J*/
 void
-where_outta_here(resetme)
+where_outta_here(resetme, where)
 int resetme;
+char const *where;
+/* resetme is 0=exit, 1=low memory, 2=reset, if possible (ko4ks) */
 {
-    int i;
-    time_t StopTime;
-    FILE *fp;
-    char *inbuff,*intmp;
+int i;
+time_t StopTime;
+FILE *fp;
+char *inbuff,*intmp;
 
-    if (NextCmd)
-    	NextCmd = 1;
-/*    inbuff = NextCmdMsg;
-      NextCmdMsg = NULLCHAR;
-      free (inbuff);		*/
+	if (NextCmd)
+		NextCmd = 1;
+/*	inbuff = NextCmdMsg;
+	NextCmdMsg = NULLCHAR;
+	free (inbuff);		*/
 
-    /* Execute sequence of commands taken from file "~/onexit.nos" */
-    /* From iw0cnb */
-    if((fp = fopen(Onexit,READ_TEXT)) != NULLFILE){
+	/* Execute sequence of commands taken from file "~/onexit.nos" */
+	/* From iw0cnb */
+	/* only if we got here for a reason OTHER than low memory!! ko4ks */
+	if(resetme != 1 && (fp = fopen(Onexit,READ_TEXT)) != NULLFILE)	{
 		inbuff = mallocw(BUFSIZ);
 		intmp = mallocw(BUFSIZ);
-		while(fgets(inbuff,BUFSIZ,fp) != NULLCHAR){
+		while(fgets(inbuff,BUFSIZ,fp) != NULLCHAR)	{
 			strcpy(intmp,inbuff);
-            if(Verbose){
+			if (Verbose)	{
 				tprintf("%s",intmp);
 				rflush();
-            }
-            if(cmdparse(Cmds,inbuff,NULL) != 0){
-				tprintf("input line: %s",intmp);
 			}
+			if(cmdparse(Cmds,inbuff,NULL) != 0)
+				tprintf("input line: %s",intmp);
 		}
 		fclose(fp);
 		free(inbuff);
 		free(intmp);
 	}
+
 	StopTime = time(&StopTime);
 	main_exit = TRUE;	/* let everyone know we're out of here */
 	reset_all();
@@ -1023,43 +1098,54 @@ int resetme;
 	for(i=0;i<100;i++)
 		pwait(NULL);	/* Allow tasks to complete */
 #ifdef TRACE
-    shuttrace();
+	shuttrace();
 #endif
 #if defined(MSDOS)
-    VMSterm ();
+	VMSterm ();
 #ifdef UMB
-    putUMBs();
+	putUMBs();
 #endif
 #endif
-    log(-1,"TNOS was stopped");
+#if 0
+	log(-1,"TNOS was stopped");
+#else
+	log(-1,"TNOS was stopped from '%s' with value %d", where, resetme);
+#endif
 #ifdef STATS
-	doSTATsave(0, (char **)0, (void *)0);
+	if (!resetme)
+		doSTATsave(0, (char **)0, (void *)0);
 #endif
-	if(Logfp){
+	if(Logfp)	{
 		fclose(Logfp);
 		Logfp = NULLFILE;
 	}
 #ifdef UNIX
-    detach_all_asy();		/* make sure everything is unlocked */
-    pwait(NULL);
+	detach_all_asy();		/* make sure everything is unlocked */
+	pwait(NULL);
 #endif
-    iostop();
-    freehistory ();
-    free_dirs(Command->curdirs);         
+	iostop();
+	freehistory ();
+	free_dirs(Command->curdirs);         
 #ifdef TNOS_68K
-    alm_delete (TNOS_68KAlarm);
+	alm_delete (TNOS_68KAlarm);
 #endif
-    if(resetme)
+
 #ifdef UNIX
-    {
-	if (fork() == 0)
-	    abort();
-	execvp(origargv[0], origargv); /* re-run NOS */
-    }
-#else
-        sysreset();
+#if 0
+	if(resetme && resetme != 1)	{
+		int pid;
+		if ((pid = fork()) == 0)
+			abort();
+		/* this SHOULD take care of clearing vombie processes */
+		waitpid (pid, NULL, WNOHANG);
+		execvp(origargv[0], origargv); /* re-run NOS */
+	}
 #endif
-    exit(0);
+#else
+	if(resetme)
+		sysreset();
+#endif
+	exit(0);
 }
 
 int
@@ -1074,7 +1160,7 @@ time_t nowtime, elapsedtime;
 unsigned int days,hrs,mins,secs;
 
     if (strnicmp(Curproc->name, "at ", 3) == 0)
-        where_outta_here(0);
+        where_outta_here(0, "doexit");
 
 	if(Curproc->input != Command->input)
 		return -2;  /*probably mailbox-sysop */
@@ -1102,7 +1188,7 @@ unsigned int days,hrs,mins,secs;
 	tprintf("TNOS Exiting - Runtime => %u days:%02u hours:%02u minutes:%02u seconds.\n",days,hrs,mins,secs);
 	tflush();
 	mspause(1500);
-	where_outta_here(0); /*No reset!*/
+	where_outta_here(0, "doexit"); /*No reset!*/
 	return 0;   /* To satisfy lint */
 }
 
@@ -1161,6 +1247,8 @@ char *cp;
 		}
 #endif
 	}
+ 	if (strchr(Hostname,'.') == NULLCHAR)
+ 		tprintf("Warning - hostname should include domain\n");
 	return 0;
 }
 
@@ -1191,7 +1279,7 @@ char fname[128];
 		strcpy(fname,make_fname(Command->curdirs->dir,argv[1]));
 		logname = strdup(fname);
 		Logfp = fopen(logname,APPEND_TEXT);
-		log(-1,"TNOS v%s was started at %s", Version, ctime(&StartTime));
+		log(-1,"TNOS v%s was started at %s", Version, TZTIME(&StartTime));
 #ifdef	MSDOS
         log(-1,NosLoadInfo, _CS, _DS);
 #endif
@@ -1304,7 +1392,7 @@ void *p OPTIONAL;
 	if(argc < 2)
 		tprintf("0x%x\n",Escape);
 	else 
-		Escape = *argv[1];
+		Escape = (char)htoi(argv[1]);
 	return 0;
 }
 #endif	MSDOS
@@ -1598,14 +1686,24 @@ int argc OPTIONAL;
 char *argv[] OPTIONAL;
 void *p OPTIONAL;
 {
-long t;
-
-    /* Get current time */
-    time(&t);
-
-    /* Print it */
-    tprintf("System time at %s: %s",Hostname, ctime(&t));
-    return 0;
+time_t t;
+struct tm *tmp;
+  
+	/* Get current time */
+	time (&t);
+	tmp = localtime (&t);
+  
+	/* Print it */
+	tprintf ("System time at %s (in %s): %s", Hostname,
+		tmp->tm_isdst ? tzname[1] : tzname[0],  asctime(tmp));
+	if (argc > 1)
+		if (timezone - (tmp->tm_isdst * 3600L))	{
+			tprintf ("   Local time is UTC%+ld minutes\n",
+				(timezone - (tmp->tm_isdst *3600L)) / -60L);
+			tmp = gmtime (&t);
+			tprintf ("   UTC time is %s", asctime (tmp));
+		}
+	return 0;
 }
 
 
@@ -1680,7 +1778,7 @@ char buf[256];
 		return;
 
 	time(&t);
-	cp = ctime(&t);
+	cp = TZTIME(&t);
 	rip(cp);
 	i = SOCKSIZE;
 	fprintf(Logfp,"%s",cp);
@@ -1717,7 +1815,7 @@ char buf[256];
 	if(Logfp == NULLFILE)
 		return;
 	time(&t);
-	cp = ctime(&t);
+	cp = TZTIME(&t);
 	rip(cp);
 	i = SOCKSIZE;
 	fprintf(Logfp,"%s",cp);
@@ -1742,7 +1840,7 @@ char *argv[];
 void *p OPTIONAL;
 {
 int linenum = 0;
-char *inbuff,*intmp;
+char *inbuff,*intmp, *bptr;
 FILE *fp;
 char fname[128];
 
@@ -1760,25 +1858,23 @@ char fname[128];
 		linenum++;
 		if(Verbose)
 			tprintf("%s",intmp);
-		if(cmdparse(Cmds,inbuff,NULL) != 0){
+		bptr = _variable_expansion (strdup(inbuff));
+		if(cmdparse(Cmds,bptr,NULL) != 0){
 			tprintf("*** file \"%s\", line %d: %s\n",
 				argv[1],linenum,intmp);
 		}
+		free (bptr);
 	}
+#ifdef SCRIPTING
+	if (Curproc->gotolabel)	{
+		free (Curproc->gotolabel);
+		Curproc->gotolabel = NULLCHAR;
+	}
+#endif
 	fclose(fp);
 	free(inbuff);
 	free(intmp);
 	return 0;
-}
-
-/* if unattended mode is set - restrict ax25, telnet and maybe other sessions */
-int
-doattended(argc,argv,p)
-int argc;
-char *argv[];
-void *p OPTIONAL;
-{
-	return setbool(&Attended,"Attended flag",argc,argv);
 }
 
 /* if ThirdParty is not set - restrict the mailbox (S)end command to local only */
@@ -1985,6 +2081,9 @@ void *p OPTIONAL;
 	tprintf("Sessions = %-d, Sockets = %-d", Nsessions, Nusock);
 #ifdef AXIP
 	tprintf(", AXIP interfaces = %-d", AXIPlinks);
+#endif
+#ifdef NETROM
+	tprintf(", NETROM circuits = %-d", NR4MAXCIRC);
 #endif
 	tputs ("\n\n");
 #ifdef ALLCMD
@@ -2458,97 +2557,6 @@ void *p;
     _setcursortype(_NORMALCURSOR);
     freesession(sp);
     return 0;
-}
-
-
-int
-dogone(argc,argv,p)
-int argc OPTIONAL;
-char *argv[] OPTIONAL;
-void *p OPTIONAL;
-{
-	Attended = FALSE;
-#ifdef MAILBOX
-	MAttended = FALSE;
-#endif
-	return 0;
-}
-
-
-int
-dohere(argc,argv,p)
-int argc OPTIONAL;
-char *argv[] OPTIONAL;
-void *p OPTIONAL;
-{
-	Attended = TRUE;
-#ifdef MAILBOX
-	MAttended = TRUE;
-#endif
-	return 0;
-}
-
-
-int
-dosleep(argc,argv,p)
-int argc;
-char *argv[];
-void *p OPTIONAL;
-{
-int32 len = 0;
-
-	if (argc > 1)
-		len = atol(argv[1]);
-	if (argc < 3 || tolower (*argv[2]) != 'm')
-		len = (!len) ? 1000 : (len * 1000);
-	mspause(len);
-	return 0;
-}
-
-int
-dopause(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
-{
-struct mbuf *bp;
-
-	if (argc == 2)	/* if a param given, use as a minimum delay */
-		dosleep(argc, argv, p);
-
-	tputs (hitEnter);
-	tflush ();
-	recv_mbuf(Curproc->input,&bp,0,NULLCHAR,0);
-	return 0;
-}
-
-
-int
-doecho(argc,argv,p)
-int argc;
-char *argv[];
-void *p OPTIONAL;
-{
-int k;
-int docr = 1;
-
-	for (k = 1; k < argc; k++)	{
-		if (k == 1 && !strcmp(argv[k], "-n"))	{
-			docr = 0;
-			continue;
-		}
-		if (!strncmp(argv[k], "$(", 2) && argv[k][strlen(argv[k]) - 1] == ')')	{	/* command substitution */
-			argv[k][strlen(argv[k]) - 1] = 0;
-			cmdparse(Cmds,&argv[k][2],NULL);
-		} else	{
-			tputs (argv[k]);
-			tputc (' ');
-		}
-	}
-	if (docr)
-		tputc ('\n');
-	tflush ();
-	return 0;
 }
 
 

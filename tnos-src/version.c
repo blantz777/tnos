@@ -26,6 +26,7 @@ char Version[] = "KO4KS-TNOS/Unix v"VERSION""ELF;
 char shortversion[] = "TNOS"VERSION"/U";
 char statversion[] = " TNOS/U v"VERSION" [%2d] ";
 #else
+#define OPTIONAL
 char Version[] = "KO4KS-TNOS v"VERSION;
 char shortversion[] = "TNOS"VERSION;
 char statversion[] = " TNOS v"VERSION" [%2d] ";
@@ -56,14 +57,10 @@ char DFAR Tnosversion[] = "               T  N  O  S    -  Tampa Network Operati
 
 #ifdef ALLCMD
 int
-#ifdef PROTOTYPES
-doversion(int argc,char *argv[],void *p OPTIONAL)
-#else
 doversion(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
-#endif
+void *p OPTIONAL;
 {
 #if defined(VERSION_ON_FILE) && !defined(VERSION_FILE_BUILD)
 	if (argc > 1 && tolower (argv[1][0]) == 's')	/* short version */
@@ -364,6 +361,25 @@ int k;
 	if (!(k % 2))
 		tputs("\n");
 	tputs("     Information/News/Tutorial Services");
+	k++;
+#endif
+#ifdef SCRIPTING
+	if (!(k % 2))
+		tputs("\n");
+	tputs("     Command Session Scripting Commands");
+	k++;
+#endif
+#ifdef CRONTAB
+	if (!(k % 2))
+		tputs("\n");
+	tputs("     Crontab daemon                    ");
+	k++;
+#endif
+#ifdef SQL
+	if (!(k % 2))
+		tputs("\n");
+	tputs("     SQL server support                ");
+	k++;
 #endif
 	tputs("\n");
 
@@ -397,6 +413,11 @@ int k;
 #ifdef KISS
 	tputs("  KISS TNC");
 #endif /* KISS */
+
+#ifdef POLLEDKISS
+	tputs ("  POLLED-KISS");
+#endif /* POLLEDKISS */
+
 
 #ifdef AX25
 	tputs("  AX.25");

@@ -117,6 +117,9 @@ struct route {
 #define	RTTRIG	0x2		/* Trigger is pending for this route */
 	struct timer timer;	/* Time until aging of this entry */
 	int32 uses;		/* Usage count */
+#ifdef RIP
+	int16 route_tag;    /* Tag used by RIP-2, N0POY 4/93 */
+#endif
 };
 #define	NULLROUTE	(struct route *)0
 extern struct route *Routes[32][HASHMOD];	/* Routing table */

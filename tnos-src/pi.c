@@ -1159,6 +1159,7 @@ char *argv[];
 	if_pcb->stop = if_pca->stop = pi_stop;
 	if_pcb->output = if_pca->output = ax_output;
 	if_pcb->raw = if_pca->raw = pi_raw;
+	if_pcb->iface_metric = if_pca->iface_metric = 1;
 
 	if(strcmp(argv[4],"ax25") == 0){
 		/* Must be true, was checked at top */

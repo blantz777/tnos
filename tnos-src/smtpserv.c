@@ -38,10 +38,16 @@
 #ifdef  NNTPS
 #include "nntp.h"
 #endif
+#include "x.h"
 
 const char *Days[7] = {  "Sun","Mon","Tue","Wed","Thu","Fri","Sat" };
 const char *Months[12] = { "Jan","Feb","Mar","Apr","May","Jun",
 		"Jul","Aug","Sep","Oct","Nov","Dec" };
+
+#ifdef HOLDMONITOR
+extern char *HOLDsound;
+extern int HOLDmode, HOLDindicator;
+#endif
 
 #ifdef STATS_USE
 extern long MiscUsers;
@@ -522,7 +528,7 @@ char *cp3;
 #endif
 int foundsender = 0;
 int firstfrom = 0;
-
+int newline = 1, nextnewline;
 
 	/* Add timestamp; ptime adds newline */
 	time(&t);
@@ -547,9 +553,10 @@ int firstfrom = 0;
 		pwait (NULL);
 		if(recvline(mp->s,p,sizeof(buf)) == -1)
 			return 1;
+		nextnewline = (p[strlen(p) - 1] == '\n');
 		rip(p);
-		/* check for end of message ie a . or escaped .. */
-		if (*p == '.')	{
+		/* check for end of message */
+		if (newline && *p == '.')	{
 			if (*++p == '\0')	{
 #ifdef MBFWD
 				/* Also sends appropriate response */
@@ -578,9 +585,9 @@ int firstfrom = 0;
 				mp->bid = NULL;
 #endif
 				return 0;
-			} else if (!(*p == '.' && *(p+1) == '\0'))
-				p--;
+			}
 		}
+		newline = nextnewline;
 		/* for UNIX mail compatiblity */
 		if (!strncmp(p,"From ",5))
 			(void) putc('>',mp->data);
@@ -816,6 +823,9 @@ long startedat;
 long endedat;
 #endif
 int MBholdingOverride = 0;
+#ifdef EDITHEADERS
+int padding = 0;
+#endif
 
 	if ((Smtpmode & QUEUE) != 0)
 		return(router_queue(data,from,tolist));
@@ -1047,6 +1057,11 @@ log(-1, "CC: found - now '%s'", origaddressee);
 						else
 							realnm = strdup (ap->orig);
 						fprintf (fp, "%s%s", Hdrs[TO], realnm);
+#ifdef EDITHEADERS
+						padding = 78 - strlen(realnm) - strlen(Hdrs[TO]);
+						if (padding < 0)
+							padding = 0;
+#endif
 						free (realnm);
 					} else if (htype(buf) == MSGID)	{
 						long nerf;
@@ -1073,6 +1088,9 @@ log(-1, "CC: found - now '%s'", origaddressee);
 #endif
 							fputs(buf, fp);
 						}
+#ifdef EDITHEADERS
+						padding = 20;
+#endif
 					} else
 						fputs(buf, fp);
 					pwait (NULL);
@@ -1121,6 +1139,14 @@ log(-1, "CC: found - now '%s'", origaddressee);
 					case TO:
 						++tocnt;
 						break;
+#ifdef EDITHEADERS
+					case SUBJECT:
+					case FROM:
+						padding = 78 - strlen(buf);
+						if (padding < 0)
+							padding = 0;
+						break;
+#endif
 					case RRECEIPT:
 						if((cp = getaddress(buf,0))
 						   != NULLCHAR){
@@ -1129,6 +1155,12 @@ log(-1, "CC: found - now '%s'", origaddressee);
 						}
 						break;
 					}
+#ifdef EDITHEADERS
+					while (padding)	{
+						fputc (' ', fp);
+						padding--;
+					}
+#endif
 					fputc('\n', fp);
 					pwait (NULL);
 				}
@@ -1162,6 +1194,9 @@ log(-1, "CC: found - now '%s'", origaddressee);
 #endif
 				fclose(fp);
 
+#ifdef ALERTMONITOR
+			alertarea (realarea);
+#endif
 #ifdef HOLDMODS
 			{
 			FILE *fpp;
@@ -1203,8 +1238,21 @@ log(-1, "CC: found - now '%s'", origaddressee);
 #endif
 				lt.status = 0;
 				if (enablehold)		/* if local smtp */
-					if ((isarea (realarea) && (MbHolding && !MBholdingOverride) && !wasForwarded) || Holdit || (MbHoldall && !MBholdingOverride))
+					if ((isarea (realarea) && (MbHolding && !MBholdingOverride) && !wasForwarded) || Holdit || (MbHoldall && !MBholdingOverride))	{
 						lt.status = BM_ONHOLD;
+#ifdef HOLDMONITOR
+						if (HOLDmode)	{
+#ifdef SOUNDS
+							if (HOLDsound)
+								playsound (HOLDsound);
+#endif
+							HOLDindicator = 1;
+#ifdef XSERVER
+							xnotify (X_HOLD);
+#endif
+						}
+#endif
+					}
 				lt.start = startedat;
 				lt.bid = msgid;
 				updateCtl (realarea, &lt);
@@ -1278,20 +1326,42 @@ long *t;
 	 *		"DAY day MONTH year hh:mm:ss ZONE"
 	 */
 	register struct tm *ltm;
-	static char tz[4];
 	static char str[40];
-	char *p;
+#ifdef USE_TZOFFSET
+	long offset;
+#endif
+
 	/* Read the system time */
 	ltm = localtime(t);
 
-	if (*tz == '\0')
-		if ((p = getenv("TZ")) == NULL)
-			strcpy(tz,"UTC");
-		else
-			strncpy(tz,p,3);
-
-	/* rfc 822 format */
-	sprintf(str,"%s, %.2d %s %02d %02d:%02d:%02d %.3s\n",
+	/* rfc 822 specifies several formats for the date (see Section 5).
+	 * Either a 2/3 letter zone name (from a specified, and USA biassed, list),
+	 * a single letter military code, or +/- followed by a 4 digit HHMM offset
+	 * from UTC.
+	 * The following code allows the use of either the timezone name or the
+	 * offset. The offset method is preferred, unless your timezone name is
+	 * explicitly mentioned in part 5 of RFC822.
+	 * Note that the offset from UTC may be a non-integral number of
+	 * hours (there's no charge for this, Newfoundland ). However, daylight
+	 * saving time is assumed to be always a change of 1 hour east.
+	 *
+	 * Note that, for DOS users, the TZ environmental variable needs to be set
+	 * correctly. With Borland C++, if TZ isn't set then it assumes TZ=EST5EDT.
+	 * Note that if you specify a daylight saving timezone, then Borland C++
+	 * uses the USA algorithm for the changeover date to/from daylight saving
+	 * time.
+	 *
+	 * G8FSL 951014
+	 *
+	 */
+#ifndef USE_TZOFFSET
+	sprintf(str,"%s, %.2d %s %02d %02d:%02d:%02d %s\n",
+#else
+	offset = (timezone - (ltm->tm_isdst * 3600L)) / ( -36L);
+	if (offset % 100L)
+		offset = (100L * (offset/100L)) + (60L * (offset % 100L))/100L;
+	sprintf(str,"%s, %.2d %s %02d %02d:%02d:%02d %+05ld\n",
+#endif
 		Days[ltm->tm_wday],
 		ltm->tm_mday,
 		Months[ltm->tm_mon],
@@ -1299,7 +1369,11 @@ long *t;
 		ltm->tm_hour,
 		ltm->tm_min,
 		ltm->tm_sec,
-		tz);
+#ifndef USE_TZOFFSET
+		ltm->tm_isdst ? tzname[1] : tzname[0] );
+#else
+		offset );
+#endif
 	return(str);
 }
 

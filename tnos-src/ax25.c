@@ -492,13 +492,6 @@ int To_us = 0;      /* Is this a link to us ? */
 		}
 	}
 
-#ifdef AXUISESSION    /* K5JB: treat other UI frames as above */
-	if(!mcast && Axui_sock != -1){        /* UI Session active? */
-		control = *bp->data & ~PF;
-		if(uchar(control) == UI)
-			mcast = 1;    /* will fake it */
-	}
-#endif
 
      /* Now check for any connection already in the AX.25 cb list
      * This allows netrom user connects (with inverted ssid's) ,
@@ -578,6 +571,14 @@ int To_us = 0;      /* Is this a link to us ? */
 		}
 		nomark = (int) cross;	/* if not found here, then == 0 */
 	}
+
+#ifdef AXUISESSION      /* K5JB: for axui, mustn't discard other UI frames */
+	if(Axui_sock != -1 && !mcast && !To_us){  /* UI Session active? */
+		control = *bp->data & ~PF;
+		if(uchar(control) == UI)
+			mcast = 1;    /* will fake it */
+	}
+#endif
 
     if(!To_us && !mcast && !cross){
         /* Not a broadcast, and not addressed to us. Inhibit
@@ -896,6 +897,7 @@ void *p OPTIONAL;
      ifp->dev = i;
      ifp->addr = Ip_addr;
      ifp->name = strdup(argv[1]);
+     ifp->iface_metric = 1;
      ifp->hwaddr = mallocw(AXALEN);
      memcpy(ifp->hwaddr,Mycall,AXALEN);
      ifp->ipcall = mallocw(AXALEN);

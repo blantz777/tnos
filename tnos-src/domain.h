@@ -31,6 +31,7 @@
 #define	TYPE_MINFO	14	/* Mailbox information (experimental)*/
 #define	TYPE_MX		15	/* Mail exchanger */
 #define	TYPE_TXT	16	/* Text strings */
+#define TYPE_INCLUDE	17	/* $include entries */
 #define	TYPE_AXFR	252	/* Transfer zone of athority */
 #define	TYPE_MAILB	253	/* Transfer mailbox records */
 #define	TYPE_MAILA	254	/* Transfer mail agent records */

@@ -15,8 +15,9 @@
 #include "smtp.h"
 #include "files.h"
 #include "hardware.h"
+#include "commands.h"
 
-extern char *skipwhite __ARGS((char const *str));
+extern int Rewritetrace;
 extern FILE *subdir_fopen __ARGS((char *name, const char *mode));
 extern char *nntp_name_expansion __ARGS((char *name));
 
@@ -25,49 +26,49 @@ extern char *nntp_name_expansion __ARGS((char *name));
  *		pop3cli.c and nntpcli.c
  */
 
+ 
 #ifdef POP3CLIENT
 
 /* Receive message from socket, copying to file.
  * Returns number of lines received, -1 indicates error
  */
 int
-recvmail(s,buf,len,fp,trace)
+recvmail (s, buf, len, fp, trace)
 int s;		/* Socket index */
 char *buf;	/* Line buffer */
 unsigned len;	/* Length of buffer */
 FILE *fp;	/* File to copy into */
 int trace;	/* to trace or not to trace */
 {
-	int lines = 0;
+int lines = 0;
 
-	while (recvline(s,buf,len) != -1) {
+	while (recvline (s, buf, len) != -1) {
 		register char *p = buf;
 
 		if (trace >= 4)
-			log(s,"<==%s", buf);
+			log (s, "<==%s", buf);
 
-		/* check for end of message . or escaped .. */
+		/* check for end of message */
 		if (*p == '.') {
 			if (*++p == '\n') {
 				if (trace >= 3)
-					log(s,"received %d lines", lines);
+					log (s, "received %d lines", lines);
 				return lines;
-			} else if ( *p != '.' ) {
-				p--;
 			}
-		} else if (strncmp(p,"From ",5) == 0) {
+		} else if (strncmp (p, "From ", 5) == 0) {
 			/* for UNIX mail compatiblity */
-			(void) putc('>',fp);
+			(void) putc ('>', fp);
 		}
 		/* Append to data file */
-		fputs(p,fp);
+		fputs (p, fp);
 		++lines;
 	}
-	if ( trace >= 1 )
-		log(s,"receive error after %d lines", lines);
+	if (trace >= 1)
+		log (s, "receive error after %d lines", lines);
 	return -1;
 }
 #endif
+
 
 #if (defined(POP2CLIENT) || defined(POP3CLIENT))
 
@@ -75,10 +76,11 @@ int trace;	/* to trace or not to trace */
  * -1 indicates error
  */
 int
-copymail(buf,len,wfp)
+copymail (buf, len, wfp, mail_to)
 char *buf;	/* Line buffer */
 unsigned len;	/* Length of buffer */
 FILE *wfp;	/* File to copy from */
+char *mail_to;	/* Address to queue to */
 {
 FILE *mfp = NULLFILE;
 char *cp;
@@ -89,24 +91,28 @@ char from[256], to[256];
 
 	rewind (wfp);
 	from[0] = 0;
-	to[0] = 0;
-	while(fgets(buf,(int)len,wfp) != NULLCHAR){
-		pwait(NULL);	/* give other processes time in long copy */
+	strcpy (to,mail_to);	
+	if (strchr (to, '@') == NULL)	{
+		strcat (to, "@");
+		strcat (to, Hostname);
+	}
+	while (fgets (buf, (int)len, wfp) != NULLCHAR)	{
+		pwait (NULL);	/* give other processes time in long copy */
 		if (!first)	{
 			mfp = tmpfile();
 			if (!mfp)
 				return -1;
 			putc ('>', mfp);
 			first = 1;
-		} else if (!strncmp(buf, "From ", 5))	{
-			addlist(&cclist,to,0,to);
-			fseek(mfp,0L,0);
+		} else if (!strncmp (buf, "From ", 5))	{
+			addlist (&cclist, to, 0, to);
+			fseek (mfp, 0L, 0);
 			pwait (NULL);		/* just to be nice to others */
 			if (to[0] && from[0])
 #if 0
-				mailit(mfp,from,cclist, NULLCHAR);
+				mailit (mfp, from, cclist, NULLCHAR);
 #else
-				queuejob(mfp,Hostname,cclist,from);
+				queuejob (mfp, Hostname, cclist, from);
 #endif
 			del_list (cclist);
 			cclist = NULLLIST;
@@ -118,7 +124,7 @@ char from[256], to[256];
 				return -1;
 			putc ('>', mfp);
 		}
-		fputs(buf,mfp);
+		fputs (buf, mfp);
 		
 
 		if (!from[0] && !strncmp ("From: ", buf, 6))	{
@@ -127,19 +133,13 @@ char from[256], to[256];
 			if ((cp = strchr (from, ' ')) != 0)
 				*cp = 0;
 		}
-		if (!to[0] && !strncmp ("To: ", buf, 4))	{
-			rip (buf);
-			strcpy (to, &buf[4]);
-			if ((cp = strchr (from, ' ')) != 0)
-				*cp = 0;
-		}
 	}
-	addlist(&cclist,to,0,to);
-	fseek(mfp,0L,0);
+	addlist (&cclist, to, 0, to);
+	fseek (mfp, 0L, 0);
 	pwait (NULL);		/* just to be nice to others */
 	if (to[0] && from[0])
-		queuejob(mfp,Hostname,cclist,from);
-	fclose(mfp);
+		queuejob (mfp, Hostname, cclist, from);
+	fclose (mfp);
 
 	return 0;
 }
@@ -153,33 +153,20 @@ char from[256], to[256];
 
 /* create mail lockfile */
 int
-mlock(dir,id)
+mlock (dir, id)
 const char *dir;
 char *id;
 {
-	char lockname[FILE_PATH_SIZE];
-	int fd;
-	FILE *fp;
-#ifdef notdef
-/* This is NOT a good idea ! This prevents all mailfiles in subdirs
- * to be accessed; thus no nntp access etc... - WG7J
- */
-
-#ifdef	MSDOS
-	if(strlen(id) > 8) {		/* truncate long filenames */
-		id[8] = '\0';
-		if(id[7] == '/')
-			id[7] = '\0';
-	}
-#endif
-#endif
+char lockname[FILE_PATH_SIZE];
+int fd;
+FILE *fp;
 
 	/* Try to create the lock file in an atomic operation */
-	sprintf(lockname,"%s/%s",dir,id);
+	sprintf (lockname, "%s/%s", dir, id);
 	nntp_name_expansion (lockname);
-	strcat(lockname,".lck");
+	strcat (lockname, ".lck");
 
-	if(access(lockname, 0) == 0)
+	if (access (lockname, 0) == 0)
 		return -1;
 
 	/* this is to create any needed directories for nntp-style areas */
@@ -189,36 +176,28 @@ char *id;
 		unlink (lockname);
 	}
 #ifndef TNOS_68K
-	if((fd = open(lockname, O_WRONLY|O_EXCL|O_CREAT,0600)) == -1)
+	if ((fd = open (lockname, O_WRONLY|O_EXCL|O_CREAT, 0600)) == -1)
 #else
-	if((fd = creat(lockname, S_ISHARE)) == -1)
+	if ((fd = creat (lockname, S_ISHARE)) == -1)
 #endif
 		return -1;
-	close(fd);
+	close (fd);
 	return 0;
 }
 
 
 /* remove mail lockfile */
 int
-rmlock(dir,id)
+rmlock (dir, id)
 const char *dir;
 char *id;
 {
-	char lockname[FILE_PATH_SIZE];
+char lockname[FILE_PATH_SIZE];
 
-#ifdef notdef /* See mlock() above - WG7J */
-#ifdef  MSDOS
-	if(strlen(id) > 8) {		/* truncate long filenames */
-		id[8] = '\0';
-		if(id[7] == '/')
-			id[7] = '\0';
-	}
-#endif
-#endif
-
-	sprintf(lockname,"%s/%s.lck",dir,id);
-	return(unlink(lockname));
+	sprintf (lockname, "%s/%s", dir, id);
+	nntp_name_expansion (lockname);
+	strcat (lockname, ".lck");
+	return (unlink (lockname));
 }
 
 
@@ -226,18 +205,18 @@ char *id;
  * angle brackets and return a pointer to it.
  */
 char *
-getname(cp)
+getname (cp)
 register char *cp;
 {
-	register char *cp1;
+register char *cp1;
 
-	if ((cp = strchr(cp,'<')) == NULLCHAR)
+	if ((cp = strchr (cp, '<')) == NULLCHAR)
 		return NULLCHAR;
-	cp++;	/* cp -> first char of name */
-	if ((cp1 = strchr(cp,'>')) == NULLCHAR)
+	cp++;			/* cp -> first char of name */
+	if ((cp1 = strchr (cp, '>')) == NULLCHAR)
 		return NULLCHAR;
 	*cp1 = '\0';
-	return (skipwhite(cp));
+	return (skipwhite (cp));
 }
 
 
@@ -251,38 +230,38 @@ register char *cp;
  * formats for the address user@host.
  */
 char *
-getaddress(string,cont)
+getaddress (string, cont)
 char *string;
 int cont;		/* true if string is a continued header line */
 {
-	char *cp, *ap = NULLCHAR;
-	int par = 0;
+char *cp, *ap = NULLCHAR;
+int par = 0;
 
-	if((cp = getname(string)) != NULLCHAR) /* Look for <> style address */
+	if ((cp = getname (string)) != NULLCHAR) /* Look for <> style address */
 		return cp;
 
 	cp = string;
-	if(!cont)
-		if((cp = strchr(string,':')) == NULLCHAR)	/* Skip the token */
+	if (!cont)
+		if ((cp = strchr (string, ':')) == NULLCHAR)	/* Skip the token */
 			return NULLCHAR;
 		else
 			++cp;
-	cp = skipwhite(cp);
+	cp = skipwhite (cp);
 	for(; *cp != '\0'; ++cp) {
-		if(par && *cp == ')') {
+		if (par && *cp == ')') {
 			--par;
 			continue;
 		}
-		if(*cp == '(')		/* Ignore text within parenthesis */
+		if (*cp == '(')		/* Ignore text within parenthesis */
 			++par;
-		if(par)
+		if (par)
 			continue;
-		if(*cp == ' ' || *cp == '\t' || *cp == '\n' || *cp == ',') {
-			if(ap != NULLCHAR)
+		if (*cp == ' ' || *cp == '\t' || *cp == '\n' || *cp == ',') {
+			if (ap != NULLCHAR)
 				break;
 			continue;
 		}
-		if(ap == NULLCHAR)
+		if (ap == NULLCHAR)
 			ap = cp;
 	}
 	*cp = '\0';
@@ -318,11 +297,11 @@ const char *Hdrs[] = {
 
 /* return the header type */
 int
-htype(s)
+htype (s)
 char *s;
 {
-	register char *p;
-	register int i;
+register char *p;
+register int i;
 
 	p = s;
 	/* check to see if there is a ':' before and white space */
@@ -332,7 +311,7 @@ char *s;
 		return NOHEADER;
 
 	for (i = 0; Hdrs[i] != NULLCHAR; i++) {
-		if (strnicmp(Hdrs[i],s,strlen(Hdrs[i]) - 1) == 0)
+		if (strnicmp (Hdrs[i], s, strlen (Hdrs[i]) - 1) == 0)
 			return i;
 	}
 	return UNKNOWN;
@@ -350,7 +329,7 @@ char *s;
  * will recurse with the new address.
  */
 char *
-rewrite_address(addr, recursionlevel)
+rewrite_address (addr, recursionlevel)
 register const char *addr;
 int recursionlevel;
 {
@@ -360,60 +339,60 @@ register int cnt;
 register FILE *fp;
 
 	if (recursionlevel > MAXREWRITERECURSION)	{
+		if (Rewritetrace)
+			tcmdprintf ("Rewrite[%d]: recursion maximum reached: %s\n", recursionlevel, addr);
 		log (-1, "Rewrite recursion maximum reached: %s", addr);
 		return NULLCHAR;
 	}
-	if ((fp = fopen(Rewritefile,READ_TEXT)) == NULLFILE)
+	if ((fp = fopen (Rewritefile, READ_TEXT)) == NULLFILE)
 		return NULLCHAR;
-	memset((char *)argv,0,10*sizeof(char *));
-	while(fgets(buf,sizeof(buf),fp) != NULLCHAR) {
+	memset ((char *)argv, 0, 10 * sizeof (char *));
+	while (fgets (buf, sizeof (buf), fp) != NULLCHAR) {
 		pwait (NULL);
 		if(*buf == '#')		/* skip commented lines */
 			continue;
-		if((cp = strpbrk(buf," \t")) == NULLCHAR) /* get the first word */
+		if((cp = strpbrk (buf," \t")) == NULLCHAR) /* get the first word */
 			continue;
 		*cp = '\0';
-#if 0
-		if((cp2 = strchr(buf,'\t')) != NULLCHAR){
-			*cp = ' ';
-			cp = cp2;
-			*cp = '\0';
-		}
-#endif
-		if(!wildmat(addr,buf,argv))
+
+		if (!wildmat (addr, buf, argv))
 			continue;		/* no match */
-		rip(++cp);
+		rip (++cp);
 		cp = skipwhite (cp);
-		cp2 = retstr = (char *) callocw(1,PLINELEN);
-		while(*cp != '\0' && *cp != ' ' && *cp != '\t')
-			if(*cp == '$') {
-				if(isdigit(*(++cp)))
-					if(argv[*cp - '0'-1] != '\0')
-						strcat(cp2,argv[*cp - '0'-1]);
-				if(*cp == 'h' || *cp == 'H') /* Our hostname */
-					strcat(cp2,Hostname);
-				if(*cp == '$')	/* Escaped $ character */
-					strcat(cp2,"$");
-				cp2 = retstr + strlen(retstr);
+		cp2 = retstr = (char *) callocw (1, PLINELEN);
+		while (*cp != '\0' && *cp != ' ' && *cp != '\t')
+			if (*cp == '$') {
+				if (isdigit (*(++cp)))
+					if (argv[*cp - '0'-1] != '\0')
+						strcat (cp2, argv[*cp - '0'-1]);
+				if (*cp == 'h' || *cp == 'H') /* Our hostname */
+					strcat (cp2,Hostname);
+				if (*cp == '$')	/* Escaped $ character */
+					strcat (cp2, "$");
+				cp2 = retstr + strlen (retstr);
 				cp++;
 			}
 			else
 				*cp2++ = *cp++;
-		for(cnt=0; argv[cnt] != NULLCHAR; ++cnt)
-			free(argv[cnt]);
-		fclose(fp);
+		for (cnt=0; argv[cnt] != NULLCHAR; ++cnt)
+			free (argv[cnt]);
+		fclose (fp);
+
+		if (Rewritetrace)
+			tcmdprintf ("Rewrite[%d]: %s->%s\n", recursionlevel, addr, retstr);
+
 		/* If there remains an 'r' character on the line, repeat
 		 * everything by recursing.
 		 */
-		if(strchr(cp,'r') != NULLCHAR || strchr(cp,'R') != NULLCHAR) {
-			if((cp2 = rewrite_address(retstr, recursionlevel + 1)) != NULLCHAR) {
-				free(retstr);
+		if (strchr (cp,'r') != NULLCHAR || strchr (cp, 'R') != NULLCHAR) {
+			if ((cp2 = rewrite_address (retstr, recursionlevel + 1)) != NULLCHAR) {
+				free (retstr);
 				return cp2;
 			}
 		}
 		return retstr;
 	}
-	fclose(fp);
+	fclose (fp);
 	return NULLCHAR;
 }
 

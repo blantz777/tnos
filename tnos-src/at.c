@@ -156,7 +156,9 @@ void *p;
 		cp[2]='\0';
 	
 		exp_date->da_year = 1900 + atoi(cp);
-		if(exp_date->da_year > 1999) goto error;
+		if (exp_date->da_year < 1970)
+			exp_date->da_year += 100;
+/*		if(exp_date->da_year > 1999) goto error;	*/
 
 		cp[0]=argv[1][2];
 		cp[1]=argv[1][3];

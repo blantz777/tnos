@@ -43,7 +43,11 @@ extern int strcasecmp __ARGS((char *s1, char *s2));
 extern void init_sys __ARGS((int));
 extern void deinit_sys __ARGS((void));
 extern void giveup __ARGS((void));
+#ifdef J_FREE_HACK
+extern void j_free __ARGS((void *));
+#else
 extern void j_free __ARGS((const void *));
+#endif
 extern int doshell __ARGS((int, char **, void *));
 
 /* from unixxasy.c */

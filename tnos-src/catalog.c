@@ -18,7 +18,7 @@ long seekto;
 	if (!strfp)	{
 		if ((strfp = fopen (CATALOGfile, READ_BINARY)) == NULLFILE)	{
 			printf ("Can't open catalog file '%s'!\n", CATALOGfile);
-			where_outta_here (0);
+			where_outta_here (0, "catalog");
 		}
 	}
 

@@ -15,9 +15,10 @@ int32 NonSecureAmpr;
 
 extern void usercvt __ARGS((void));
 int dosecurity __ARGS((int argc,char *argv[],void *p));
-#if 0
+#ifdef UNIX
 static int doftpgid __ARGS((int argc,char *argv[],void *p));
 static int doftpuid __ARGS((int argc,char *argv[],void *p));
+long SecureFTPgid, SecureFTPuid;
 #endif
 static int dononsecureampr __ARGS((int argc,char *argv[],void *p));
 static int dononamprsecurity __ARGS((int argc,char *argv[],void *p));
@@ -40,7 +41,7 @@ static struct cmds DFAR SECtab[] = {
 	{ "amprperms",		doamprsecurity,		0, 0, NULLCHAR },
 	{ "ax25perms",		doax25security,		0, 0, NULLCHAR },
 	{ "encode",		doencode,		0, 0, NULLCHAR },
-#if 0
+#ifdef UNIX
 	{ "ftpgid",		doftpgid,		0, 0, NULLCHAR },
 	{ "ftpuid",		doftpuid,		0, 0, NULLCHAR },
 #endif
@@ -212,14 +213,13 @@ void *p OPTIONAL;
 	return setlong(&MbNonAmprPerms,"Non-AMPR telnet security permission (for anonymous)",argc,argv);
 }
 
-#if 0
-long SecureFTPgid, SecureFTPuid;
+#ifdef UNIX
 
 static int
 doftpgid(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setlong(&SecureFTPgid,"Non-sysop FTP group ID",argc,argv);
 }
@@ -228,7 +228,7 @@ static int
 doftpuid(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	return setlong(&SecureFTPuid,"Non-sysop FTP user ID",argc,argv);
 }

@@ -7,6 +7,7 @@
 #else
 #include <errno.h>
 #endif
+#define SKIP_HACK 1	/* a quick hack to get around a compiler warning */
 #include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
@@ -25,6 +26,8 @@
 #include "pktdrvr.h"
 #include "commands.h"
 #include "color.h"
+#include "x.h"
+#include "sql.h"
 #ifdef MSDOS
 void *_malloc __ARGS((unsigned nb));
 #endif
@@ -60,6 +63,7 @@ struct world	{
 	int whichsocket;
 	int background;
 	int goback;
+	int lostconnection;
 	char Error[80];
 };
 
@@ -71,8 +75,6 @@ extern char Tcall[AXALEN], Icall[AXALEN], Ncall[AXALEN];
 
 extern int sockblock __ARGS((int s, int value));
 
-char *skipwhite __ARGS((char *cp));
-char *skipnonwhite __ARGS((char *cp));
 #ifdef TUTOR
 static void mycolorchange __ARGS((struct world *here,const char *input, char *last));
 static void mytprintf __ARGS((struct world *here,const unsigned char *str));
@@ -136,7 +138,7 @@ char *
 skipwhite (cp)
 char *cp;
 {
-	while (*cp && (*cp == ' ' || *cp == '\t'))
+	while (*cp && (*cp == ' ' || *cp == '\t' || *cp == '\n'))
 		cp++;
 	return (cp);
 }
@@ -146,9 +148,28 @@ char *
 skipnonwhite (cp)
 char *cp;
 {
-	while (*cp && *cp != ' ' && *cp != '\t')
+	while (*cp && *cp != ' ' && *cp != '\t' && *cp != '\n')
 		cp++;
 	return (cp);
+}
+
+
+void
+trimright (cp)
+char *cp;
+{
+	while (cp[strlen (cp) - 1] == ' ')
+		cp[strlen (cp) - 1] = 0;
+}
+
+
+void
+trimrightCR (cp)
+char *cp;
+{
+	rip (cp);
+	trimright (cp);
+	strcat (cp, "\n");
 }
 
 
@@ -170,6 +191,12 @@ int c, cnt = 0, opt, cl;
 	usflush(Curproc->output);
 
 	for ( ; ; )	{
+		if (nullsocket(s))	{
+			c = EOF;
+			cnt = 0;
+			break;
+		}
+
 		c = recvchar(s);
 		if (c == EOF){
 			if (errno == EWOULDBLOCK)
@@ -266,6 +293,7 @@ struct world *here;
 			Curproc->output = here->socket[0];
 		}
 		buf[0] = 0;
+		here->lostconnection = -1;
 	}
 	rip (buf);
 }
@@ -657,6 +685,8 @@ another:		case 'y':	/* on yes, goto label */
 			case 'm':	/* more prompt */
 					mytprintf (here, "\n---MORE (*y/n)---\n");
 					mygets (buf, 256, here);
+					if (here->lostconnection)
+						goto lost;
 					pwait (NULL);
 					if (tolower (buf[0]) != 'n')
 						break;
@@ -670,6 +700,8 @@ another:		case 'y':	/* on yes, goto label */
 					mytprintf (here, cp);
 					mytprintf (here, " (*y/n)\n");
 					mygets (buf, 256, here);
+					if (here->lostconnection)
+						goto lost;
 					pwait (NULL);
 					lastresponse = (tolower (buf[0]) == 'n') ? 'n' : 'y';
 					break;
@@ -766,6 +798,8 @@ another:		case 'y':	/* on yes, goto label */
 							mytprintf (here, "\n");
 						}
 						mygets (buf, 256, here);
+						if (here->lostconnection)
+							goto lost;
 						pwait (NULL);
 						here->variables[k] = strdup (buf);
 					}
@@ -829,7 +863,15 @@ another:		case 'y':	/* on yes, goto label */
 							goto another;
 					}
 					break;
-			case 's':	/* seek to start of io file */
+			case 's':	/* seek to start of io file or sql query */
+#ifdef SQL
+					if (tolower (*cp) == 'q')	{
+						/* sql query */
+						cp = skipnonwhite (cp);
+						cp = skipwhite (cp);
+						sql_query (cp);
+					} else
+#endif
 					if (here->out != NULLFILE)	{
 						switch (tolower (*cp))	{
 							case 'e':	fseek (here->out, 0L, 2);
@@ -986,7 +1028,7 @@ another:		case 'y':	/* on yes, goto label */
 			default:	break;
 		}
 	}
-	if (here->out != NULLFILE)	{
+lost:	if (here->out != NULLFILE)	{
 		fclose (here->out);
 		here->out = NULLFILE;
 	}
@@ -1086,6 +1128,9 @@ struct world here;
 char tmp[AXBUF];
 
 	Tutored++;
+#ifdef XSERVER
+	xnotify (X_TUT);
+#endif
 #ifdef STATS_USE
 	STATS_adduse(1);
 #endif
@@ -1107,6 +1152,7 @@ char tmp[AXBUF];
 	here.ipconnect = ip;
 	here.inescape = 0;
 	here.ischild = 0;
+	here.lostconnection = 0;
 	here.Error[0] = 0;
 	here.out = NULLFILE;
 	here.whichsocket = here.background = 0;
@@ -1126,6 +1172,8 @@ char tmp[AXBUF];
 			mycolorchange (&here, "0F", here.last);
 			tprintf ("\nEnter Selection:\n");
 			mygets (selection, 10, &here);
+			if (here.lostconnection)
+				goto lost;
 			pwait (NULL);
 			if (toupper (*selection) == 'E')	{
 				free (here.subdir);
@@ -1219,7 +1267,13 @@ char tmp[AXBUF];
 	usflush(Curproc->output);
 	sockblock(Curproc->output,SOCK_BLOCK);
 	free (here.socket);
+#endif
+lost:
+#ifndef STANDALONE
 	Tutored--;
+#ifdef XSERVER
+	xnotify (X_TUT);
+#endif
 #endif
 }
 
@@ -1311,6 +1365,7 @@ struct world here;
 	here.maxselect = 0;
 	here.subdir = NULLCHAR;
 	here.color = 0;
+	here.lostconnection = 0;
 	here.out = NULLFILE;
 	here.inescape = 0;
 	here.last[0] = 0;

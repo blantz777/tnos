@@ -483,7 +483,7 @@ void *p OPTIONAL;
 		} else /* this shouldn't happen */
 			quality = obsocnt = 0;
 	    } else {
-		strcpy(alias,"##TEMP");
+		strcpy(alias,"##temp");
 	    }
 
 	    /* print it all out */

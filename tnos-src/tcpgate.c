@@ -20,6 +20,8 @@ int tcpgate1(int argc, char *argv[], void *p);
 int tcpgate0(int argc, char *argv[], void *p);
 static void tcpgateserv(int s,void *ds,void *p);
 void gate_output(int s1,void *s2,void *p);
+extern unsigned short getnextport __ARGS((void));
+
 
 #ifdef STATS_USE
 extern long MiscUsers;
@@ -115,8 +117,8 @@ struct proc *rxproc;
 struct sockaddr_in lsocket;
 #if 0
 register struct usock *up;
-int datalen;
 #endif
+int datalen;
 
 	sockowner(s,Curproc);	/* We own it now */
 	/* Secede from the parent's sockets, and use the network socket that
@@ -132,7 +134,8 @@ int datalen;
 	log(s, "open TCPGATE server on port %d", dp->port);
 	lsocket.sin_family = AF_INET;
 	lsocket.sin_addr.s_addr = INADDR_ANY;
-	lsocket.sin_port = dp->port;
+	lsocket.sin_port = getnextport();
+
 	if (!(addr = build_sockaddr(dp->name, &addrlen)) ||
 		(rmtsock = socket(addr->sa_family, SOCK_STREAM, 0)) <= 0 ||
 		bind(rmtsock,(char *)&lsocket,sizeof(lsocket)) < 0 ||
@@ -148,13 +151,13 @@ int datalen;
 
 	/* Process input on the connection */
 	while(1)	{
-/*		if((datalen = socklen(s,0)) > 0)	{	*/
+		if((datalen = socklen(s,0)) > 0)	{
 			if (recv_mbuf(s,&bp,0,NULLCHAR,0) == -1)
 				break;
 			if (send_mbuf(rmtsock,bp,0,NULLCHAR,0) == -1)
 				break;
-/*		} else if(datalen < 0)
-			break;			*/
+		} else if(datalen < 0)
+			break;
 /*		if((up = itop(s)) == NULLUSOCK)
 			break;
 		if(up->cb.p == NULLCHAR)
@@ -164,10 +167,11 @@ int datalen;
 		if (up->cb.tcb->user == -1)
 			break;
 		if (up->cb.local->flags == LOC_SHUTDOWN)
-			break;
+			break;		*/
 		if (rxproc == NULLPROC)
 			break;
-		mspause (200);	*/
+		if (!datalen)
+			mspause (200);
 	}
 	killproc(rxproc);
 #ifdef STATS_USE
@@ -179,7 +183,6 @@ int datalen;
 }
 
 
-/* User rlogin output task, started by user rlogin command */
 void
 gate_output(s1,s2,rx)
 int s1;

@@ -32,7 +32,10 @@ static int doPOSkick __ARGS((int argc,char *argv[],void *p));
 
 /* Start Position agent listening at local GPS UDP port */
 int
-POSstart()
+POSstart(argc, argv, p)
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 struct socket lsock;
 
@@ -47,9 +50,9 @@ struct socket lsock;
 
 int
 POSstop(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	del_udp(GPS_cb);
 	GPS_cb = NULLUDP;
@@ -80,7 +83,7 @@ static int
 doposhostname(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if (argc > 1)
 		PosHost = resolve(argv[1]);
@@ -91,9 +94,9 @@ void *p;
 /* Display current position data string */
 int
 docurrent(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	tprintf ("Current GPS Position data:\n%s\n", (!CurrentPos || !*CurrentPos) ? "unknown!\n" : CurrentPos);
 	return 0;
@@ -101,9 +104,9 @@ void *p;
 
 static int
 doPOSkick(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 	POStick (NULL);
 	return 0;
@@ -111,9 +114,9 @@ void *p;
 
 static int
 dolist(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
 {
 char buf[GPSMAXLEN + 1], *cp;
 FILE *fp;
@@ -147,7 +150,7 @@ static int
 dotimer(argc,argv,p)
 int argc;
 char *argv[];
-void *p;
+void *p OPTIONAL;
 {
 	if(argc < 2){
 		tprintf("Outgoing Position timer: %lu/%lu\n",
@@ -165,7 +168,7 @@ void *p;
 
 void
 POStick (v)
-void *v;
+void *v OPTIONAL;
 {
 #ifdef nope
 	if (GPSactive != NULLIF)		{	/* GPS must be started */
@@ -181,9 +184,9 @@ void *v;
 /* Process GPS input received from 'interface'. */
 static void
 gps_rx(iface,sock,cnt)
-struct iface *iface;
+struct iface *iface OPTIONAL;
 struct udp_cb *sock;
-int cnt;
+int cnt OPTIONAL;
 {
 struct mbuf *bp;
 struct socket fsock;

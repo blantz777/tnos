@@ -416,6 +416,7 @@ void *p;
 	if_pcb->stop = if_pca->stop = pc_stop;
 	if_pcb->output = if_pca->output = ax_output;
 	if_pcb->raw = pc_raw;
+	if_pcb->iface_metric = if_pca->iface_metric = 1;
 
 	if(strcmp(argv[3],"ax25") == 0){
 		if(Mycall[0] == '\0'){

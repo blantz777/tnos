@@ -16,7 +16,8 @@
 
 /* compile-time limitations */
 
-#define	NR4MAXCIRC	20		/* maximum number of open circuits */
+#define	_NR4MAXCIRC	20		/* maximum number of open circuits */
+extern int NR4MAXCIRC;
 #define NR4MAXWIN	127		/* maximum window size, send and receive */
 
 /* protocol limitation: */
@@ -214,7 +215,7 @@ struct nr4circp {
 
 /* The circuit table: */
 
-extern struct nr4circp Nr4circuits[NR4MAXCIRC] ;
+extern struct nr4circp *Nr4circuits;
 
 /* Some globals */
 

@@ -8,7 +8,7 @@
 
 VERSION = 2
 RELEASE = 0
-LEVEL = 1
+LEVEL = 2
 
 # This defines whether this is a beta-test version or not. Make it blank
 # for release level compiles
@@ -134,6 +134,23 @@ LCURSES = -lncurses
 
 
 #######################
+#     SQL Library     #
+#######################
+
+#
+# Location of the needed SQL library, if you are using the SQL support.
+# If SQL is NOT defined for you compile, use the first two, blank lines. If
+# you ARE using SQL, then make sure that you edit the third line to
+# point to the location of your SQL library, and the fourth line to point
+# to the directory with any needed include files for you SQL library.
+# Only use ONE set of these lines...
+#LSQL =
+#ISQL =
+LSQL = -L/usr/local/Minerva/lib -lmsql
+ISQL = -I/usr/local/Minerva/include
+
+
+#######################
 # Warnings -- friends #
 #######################
 
@@ -170,10 +187,17 @@ OPTIONAL = "-DOPTIONAL=__attribute__ ((unused))"
 # Debugging Variables #
 #######################
 
+# The following definition can be used to compile in code to help profile
+# the performance of TNOS. I do NOT suggest it's use in real-world situations,
+# as it adds to the size of the executable, uses more memory, and slows down
+# the execution of the program.
+PROFILE = # -pg
+
+
 # I strongly advise leaving the debugging information in, because this is NOT
 # production-quality code.  -g1 instead of -g3 will make nos smaller, however,
 # and leaving off -g entirely will make it a LOT smaller.
-DEBUG =  -s # -g3
+DEBUG =  -s # $(PROFILE) -g3
 DBGLIB = # -lefence
 
 # This is for use in testing.  Don't worry about it unless you want to be
@@ -201,10 +225,10 @@ endif
 
 
 MISCEXE = ctlcheck buildctl deldep cnvfwd buildcat checkcat
-CFLAGS = $(LTYPE) -DUNIX -O2 $(DEBUG) $(PATCHES) $(WARNINGS) $(ICURSES) $(VERS)
+CFLAGS = $(LTYPE) -DUNIX -O2 $(DEBUG) $(PATCHES) $(WARNINGS) $(ICURSES) $(ISQL) $(VERS)
 CDEPFLAGS = -DUNIX $(PATCHES) $(ICURSES)
 
-all:    hardware.h $(MISCEXE) basics
+all:    config.h hardware.h $(MISCEXE) basics
 
 doeverything: initial most
 
@@ -247,14 +271,17 @@ cleanup: cleanup.c
 hardware.h: unix.h
 	cp unix.h hardware.h
 
+config.h: mkconfig.tcl config.in
+	mkconfig.tcl
+ 
 catalog.h: catalog.dat buildcat
 	buildcat
 
 REQUIRED= main.o config.o version.o session.o tnos.o $(SETSTACK)
 
 
-LIBS=	clients.a servers.a bootp.a stats.a internet.a ax25.a netrom.a \
-	ppp.a net.a dump.a misc.a unix.a # gps.a 
+LIBS=	clients.a servers.a bootp.a stats.a internet.a unix.a ax25.a \
+	netrom.a ppp.a net.a dump.a misc.a gps.a 
 
 CLIENTS= telnet.o ftpcli.o finger.o smtpcli.o hop.o \
         tip.o nntpcli.o popcli.o dialer.o rlogin.o callcli.o \
@@ -278,7 +305,7 @@ INTERNET= tcpcmd.o tcpuser.o tcptimer.o tcpout.o tcpin.o \
 	arpcmd.o arp.o arphdr.o rarp.o \
 	netuser.o rspf.o rspfcmd.o rspfhdr.o bldsaddr.o
 
-AX25=   ax25cmd.o ax25user.o ax25.o axheard.o ax25aar.o \
+AX25=   ax25cmd.o ax25user.o ax25.o axheard.o ax25aar.o kisspoll.o ax_neg.o\
 	lapbtime.o lapb.o kiss.o ax25subr.o ax25hdr.o ax25mail.o axui.o
 
 NETROM=	nrcmd.o nr4user.o nr4timer.o nr4.o nr4subr.o nr4hdr.o \
@@ -298,19 +325,19 @@ DUMP= 	trace.o rspfdump.o \
 	kissdump.o ax25dump.o arpdump.o nrdump.o rwhodump.o \
 	ipdump.o icmpdump.o udpdump.o tcpdump.o ripdump.o
 
-#GPS=	position.o gps.o
+GPS=	position.o gps.o
 
 MISC=	at.o xmodem.o help.o merge.o sort.o \
 	search.o color.o translat.o catalog.o \
-	# ssaver.o 
+	assoc.o script.o crontab.o sql.o # ssaver.o 
 
 UNIX=	unix.o unixasy.o dirutil.o lcsum.o curses.o glob.o \
-	sessmgr.o dumbcons.o rawcons.o # pipe.o
+	sessmgr.o dumbcons.o rawcons.o sounds.o x.o # pipe.o
 
 $(NOS): catalog.h $(REQUIRED) $(LIBS)
 	$(RANLIB) $(LIBS)
 	-$(MV) $(NOS) $(NOS).bak
-	$(CC) $(CFLAGS) -o $(NOS) $(REQUIRED) $(LIBS) $(LCURSES) $(DBGLIB)
+	$(CC) $(CFLAGS) -o $(NOS) $(REQUIRED) $(LIBS) $(LCURSES) $(DBGLIB) $(LSQL)
 	-./mkvers $(NOSDIR)
 	-@echo $(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL) >current-development
 
@@ -318,7 +345,7 @@ clean:
 	$(RM) *.[oa] $(MISCEXE) mkvers
 
 realclean: clean
-	$(RM) hardware.h .depend
+	$(RM) config.h hardware.h .depend
 	$(RM) $(NOS) $(NOS).bak
 
 clients.a: $(CLIENTS)
@@ -398,7 +425,7 @@ initial:
 	test -d $(NOSDIR) || \
 	  $(MKDIR) $(NOSDIR) && \
 	  $(CHMOD) $(DIRMODE) $(NOSDIR)
-	for d in spool public finger spool/mail spool/mqueue spool/help \
+	for d in etc spool public finger spool/mail spool/mqueue etc/help \
 		   spool/info spool/news spool/signatur spool/cmds ; do \
 	    test -d $(NOSDIR)/$$d || \
 	  	$(MKDIR) $(NOSDIR)/$$d && \
@@ -421,8 +448,8 @@ vertest:
 	@echo VERSION = $(VERS)
 
 tgz: 
-	tar cvf Tnos-$(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)-src.tar readme* *.[ch] \
-		*.*pp *.asm makefile.* *.tl config.* catalog.dat
+	tar cvf Tnos-$(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)-src.tar readme *.[ch] \
+		*.*pp *.asm makefile.* *.tl config.* catalog.dat *.in *.tcl
 	gzip Tnos-$(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)-src.tar
 	mv Tnos-$(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)-src.tar.gz Tnos-$(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)-src.tgz
 

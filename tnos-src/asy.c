@@ -30,21 +30,23 @@ static int asy_detach __ARGS((struct iface *ifp));
 /* Attach a serial interface to the system
  * argv[0]: hardware type, must be "asy"
  * argv[1]: I/O address, e.g., "0x3f8"
- * argv[2]: vector, e.g., "4"
+ * argv[2]: vector, e.g., "4"  In hex, 0x prefix optional.  
  * argv[3]: mode, may be:
  *		"slip" (point-to-point SLIP)
  *		"ax25" (AX.25 frame format in SLIP for raw TNC)
  *		"nrs" (NET/ROM format serial protocol)
  *		"ppp" (Point-to-Point Protocol, RFC1171, RFC1172)
+ *		"pkiss" (Polled KISS ala G8BPQ)
  * argv[4]: interface label, e.g., "sl0"
  * argv[5]: receiver ring buffer size in bytes
  * argv[6]: maximum transmission unit, bytes
  * argv[7]: interface speed, e.g, "9600"
  * argv[8]: optional flags,
+ *		'c' BPQ-style checksum used in kiss mode - WG7J
  *		'v' for Van Jacobson TCP header compression (SLIP only,
  *		    use ppp command for VJ compression with PPP);
- *      'f' for forced use of the 16550 fifo's - WG7J
- *      'nn' to set 16550 trigger level - WG7J
+ *		'f' for forced use of the 16550 fifo's - WG7J
+ *		'dd' to set 16550 trigger level to 'dd' (an integer) - WG7J
  */
 int
 asy_attach(argc,argv,p)
@@ -59,9 +61,10 @@ void *p OPTIONAL;
 	int xdev;
 	int trigchar = -1;
 	char monitor = FALSE;
-    int triglevel = 0;
-    int force = 0;
-    char *cp;
+	int polled = 0;
+	int triglevel = 0;
+	int force = 0;
+	char *cp;
 #if	defined(SLIP) || defined(AX25)
 	struct slip *sp;
 #endif
@@ -88,6 +91,7 @@ void *p OPTIONAL;
 	ifp = (struct iface *)callocw(1,sizeof(struct iface));
 	ifp->addr = Ip_addr;
 	ifp->name = strdup(argv[4]);
+	ifp->iface_metric = 1;
 	ifp->mtu = atoi(argv[6]);
 	ifp->dev = dev;
 	ifp->stop = asy_detach;
@@ -140,7 +144,11 @@ void *p OPTIONAL;
 	} else
 #endif
 #ifdef	AX25
-	if(stricmp(argv[3],"AX25") == 0) {
+	if(stricmp(argv[3],"AX25") == 0
+#ifdef POLLEDKISS
+	   || stricmp(argv[3],"PKISS") == 0
+#endif
+	) {
 		/* Set up a SLIP link to use AX.25 */
 		for(xdev = 0;xdev < SLIP_MAX;xdev++){
 			sp = &Slip[xdev];
@@ -148,7 +156,11 @@ void *p OPTIONAL;
 				break;
 		}
 		if(xdev >= SLIP_MAX) {
-			tputs("Too many ax25 devices\n");
+			tputs("Too many ax25"
+#ifdef POLLEDKISS
+				"or pkiss"
+#endif
+				" devices\n");
 			free(ifp->name);
 			free((char *)ifp);
 			return -1;
@@ -174,6 +186,14 @@ void *p OPTIONAL;
 		trigchar = FR_END;
 		ifp->rxproc = newproc( ifn = if_name( ifp, " rx" ),
 			256,asy_rx,xdev,NULL,NULL,0);
+#ifdef POLLEDKISS
+		if (*argv[3] == 'P') {
+			polled = 1;
+			sp->polled = sp->usecrc = 1;  /* PKISS => usecrc (for compatibility) */
+		}
+		if ((argc > 8) && (strchr(argv[8],'c') != NULLCHAR))
+			sp->usecrc = 1;
+#endif
 		free(ifn);
 	} else
 #endif
@@ -242,11 +262,11 @@ void *p OPTIONAL;
 	/* *ix version can fail (e.g. "device locked"). Detach if it does. */
 	if (asy_init(dev,ifp,argv[1],argv[2],(int16)atol(argv[5]),
 		     trigchar,monitor,(int16)atol(argv[7]),
-		     force,triglevel) == -1)
+		     force,triglevel,polled) == -1)
 		if_detach(ifp);
 #else
 	asy_init(dev,ifp,argv[1],argv[2],(int16)atol(argv[5]),
-        trigchar,monitor,(int16)atol(argv[7]),force,triglevel);
+        trigchar,monitor,(int16)atol(argv[7]),force,triglevel, polled);
 #endif
 	return 0;
 }

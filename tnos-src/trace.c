@@ -37,11 +37,12 @@ extern int Nokeys;
 extern int Tracesession;
 extern struct session *Trace;
 
+#include "slip.h"
+
 #ifdef MONITOR
 int Trace_compact_header = 0;
 static const char *kissname __ARGS((struct iface *ifp,struct mbuf *bp,unsigned type));
 
-#include "slip.h"
 
 static const char *
 #ifdef PROTOTYPES
@@ -125,6 +126,17 @@ struct mbuf *bp;
 	int16 size;
 	time_t timer;
 	char *cp;
+
+#ifdef KISS /* Let's straighten out this multiport tracing - K5JB */
+	if(type == CL_KISS){  /* I don't think we will see CL_AX25 */
+		int port;    /* don't need this but it improves readability */
+		struct iface *kifp;
+
+		port = (bp->data[0] & 0xF0) >> 4;
+		if((kifp = Slip[ifp->xdev].kiss[port]) != NULLIF)
+			ifp = kifp;
+    }
+#endif
 
     if(ifp == NULL || (ifp->trace & direction) == 0)
         return; /* Nothing to trace */
@@ -421,13 +433,15 @@ void *p OPTIONAL;
 		return 0;
 	}
 	if((ifp = if_lookup(argv[1])) == NULLIF){
-        tprintf(Badinterface,argv[1]);
+		tprintf(Badinterface,argv[1]);
 		return 1;
 	}
+#if 0
 	if(ifp->port){
 		tprintf("No trace on this interface - use master.\n");
 		return 1;
 	}
+#endif
 	if(argc == 2){
 		showtrace(ifp);
 		return 0;
@@ -477,10 +491,12 @@ register struct iface *ifp;
 	if(ifp == NULLIF)
 		return;
 	tprintf("%s:",ifp->name);
+#if 0
 	if(ifp->port){
 		tprintf(" trace on master interface only.\n");
 		return;
 	}
+#endif
 	if(ifp->trace & (IF_TRACE_IN | IF_TRACE_OUT | IF_TRACE_RAW)){
 		if(ifp->trace & IF_TRACE_IN)
 			tprintf(" input");

@@ -25,7 +25,7 @@ char file[256];
 		printf ("mkvers: syntax error - no TNOS root directory given\n");
 		exit (0);
 	}
-	sprintf (file, "%s/spool/help/version.hlp", argv[1]);
+	sprintf (file, "%s/etc/help/version.hlp", argv[1]);
 	if (freopen (file, "w", stdout) == NULL)	{
 		fprintf (stderr, "mkvers: can't open version file '%s'\n", file);
 		exit (errno);

@@ -22,13 +22,15 @@
 
 /* The circuit table */
 
-struct nr4circp Nr4circuits[NR4MAXCIRC];
+struct nr4circp *Nr4circuits;
 
 /* Various limits */
 
 unsigned short Nr4window = 4;           /* Max window to negotiate */
 unsigned short Nr4retries = 10; /* Max retries */
 unsigned short Nr4qlimit = 2048;        /* Max bytes on receive queue */
+
+int NR4MAXCIRC = _NR4MAXCIRC;		/* maximum number of open circuits */
 
 /* Timers */
 
@@ -113,16 +115,16 @@ nr4input(hdr,bp)
 struct nr4hdr *hdr;
 struct mbuf *bp;
 {
-	struct nr4hdr rhdr;
-	struct nr4cb *cb, *cb2;
-	int op;
-	unsigned window;
-	int acceptc;            /* indicates that connection should be accepted */
-	int newconn;            /* indicates that this is a new incoming */
+struct nr4hdr rhdr;
+struct nr4cb *cb, *cb2 = NULLNR4CB;
+int op;
+unsigned window;
+int acceptc;            /* indicates that connection should be accepted */
+int newconn;            /* indicates that this is a new incoming */
 						/* connection.  You'll see. */
-	int gotchoke;           /* The choke flag was set in this packet */
-	int i;
-	long t;
+int gotchoke;           /* The choke flag was set in this packet */
+int i;
+long t;
 	
 	op = hdr->opcode & NR4OPCODE;   /* Mask off flags */
 	
@@ -137,71 +139,66 @@ struct mbuf *bp;
 		/* Check to see if we have already received a connect */
 		/* request for this circuit. */
 		if((cb = match_n4circ(hdr->u.conreq.myindex,
-		 hdr->u.conreq.myid,hdr->u.conreq.user,hdr->u.conreq.node))
-		 == NULLNR4CB){ /* No existing circuit if NULL */
+		  hdr->u.conreq.myid,hdr->u.conreq.user,hdr->u.conreq.node))
+		   == NULLNR4CB)	{ /* No existing circuit if NULL */
 	    
-#ifndef UNIX
-	    /* If low on memory, don't accept - WG7J */
-	    if(availmem() < Memthresh)
-		acceptc = 0;
-	    else {
+		    /* If low on memory, don't accept - WG7J */
+		    /* Try to get a new circuit */
+#ifdef UNIX
+		    if((cb = new_n4circ()) == NULLNR4CB)
+#else
+		    if((availmem() < Memthresh) || ((cb = new_n4circ()) == NULLNR4CB))
 #endif
-		/* Try to get a new circuit */
-		if((cb = new_n4circ()) == NULLNR4CB)
-		    acceptc = 0;
-		/* See if we have any listening sockets */
-		for(i = 0; i < NR4MAXCIRC; i++){
-		    if((cb2 = Nr4circuits[i].ccb) == NULLNR4CB)
-			continue;/* not an open circuit */
-		    if(cb2->state == NR4STLISTEN)
-			/* A listener was found */
-			break;
-		}
-		if(i == NR4MAXCIRC){ /* We are refusing connects */
-		    acceptc = 0;
-		    free_n4circ(cb);
-		}
-		if(acceptc){
-		    /* Load the listeners settings */
-		    cb->clone = cb2->clone;
-		    cb->user = cb2->user;
-		    cb->t_upcall = cb2->t_upcall;
-		    cb->s_upcall = cb2->s_upcall;
-		    cb->r_upcall = cb2->r_upcall;
-		    ASSIGN(cb->local,cb2->local);
-
-		    /* Window is set to min of the offered
-		     * and local windows
-		     */
-		    window = hdr->u.conreq.window > Nr4window ?
-			    Nr4window : hdr->u.conreq.window;
-
-		    if(init_nr4window(cb, window) == -1){
-			free_n4circ(cb);
 			acceptc = 0;
-		    } else {
-			/* Set up control block */
-			cb->yournum = hdr->u.conreq.myindex;
-			cb->yourid = hdr->u.conreq.myid;
-			memcpy(cb->remote.user,
-			    hdr->u.conreq.user,AXALEN);
-			memcpy(cb->remote.node,
-			    hdr->u.conreq.node,AXALEN);
-			/* Default round trip time */
-			cb->srtt = Nr4irtt;
-			/* set up timers, window pointers */
-			nr4defaults(cb);
-			cb->state = NR4STDISC;
-			newconn = 1;
-		    } /* End if window successfully allocated */
-		}   /* End if new circuit available */
-#ifndef UNIX
-	    } /* End of memory-low else */
-#endif
-	 } /* End if no existing circuit matching parameters */
+		    else {
+			/* See if we have any listening sockets */
+			for(i = 0; i < NR4MAXCIRC; i++)	{
+				if((cb2 = Nr4circuits[i].ccb) == NULLNR4CB)
+					continue; /* not an open circuit */
+				if(cb2->state == NR4STLISTEN)
+					/* A listener was found */
+					break;
+			}
+			if(i == NR4MAXCIRC)	{ /* We are refusing connects */
+				acceptc = 0;
+				free_n4circ(cb);
+			}
+			if (acceptc)	{
+				/* Load the listeners settings */
+				cb->clone = cb2->clone;
+				cb->user = cb2->user;
+				cb->t_upcall = cb2->t_upcall;
+				cb->s_upcall = cb2->s_upcall;
+				cb->r_upcall = cb2->r_upcall;
+				ASSIGN(cb->local,cb2->local);
+
+				/* Window is set to min of the offered
+				 * and local windows */
+				window = hdr->u.conreq.window > Nr4window ?
+					Nr4window : hdr->u.conreq.window;
+
+				if(init_nr4window(cb, window) == -1)	{
+					free_n4circ(cb);
+					acceptc = 0;
+				} else {
+					/* Set up control block */
+					cb->yournum = hdr->u.conreq.myindex;
+					cb->yourid = hdr->u.conreq.myid;
+					memcpy(cb->remote.user, hdr->u.conreq.user,AXALEN);
+					memcpy(cb->remote.node, hdr->u.conreq.node,AXALEN);
+					/* Default round trip time */
+					cb->srtt = Nr4irtt;
+					/* set up timers, window pointers */
+					nr4defaults(cb);
+					cb->state = NR4STDISC;
+					newconn = 1;
+				} /* End if window successfully allocated */
+			}   /* End if new circuit available */
+		    } /* End of memory-low else */
+		} /* End if no existing circuit matching parameters */
 
 		/* Now set up response */
-		if(!acceptc){
+		if(!acceptc)	{
 			rhdr.opcode = NR4OPCONAK | NR4CHOKE;/* choke means reject */
 			rhdr.u.conack.myindex = 0;
 			rhdr.u.conack.myid = 0;
@@ -229,7 +226,7 @@ struct mbuf *bp;
 	} /* end connect request code */
 
 	/* validate circuit number */
-	if((cb = get_n4circ(hdr->yourindex, hdr->yourid)) == NULLNR4CB){
+	if((cb = get_n4circ(hdr->yourindex, hdr->yourid)) == NULLNR4CB)	{
 		free_p(bp);
 		return;
 	}
@@ -241,14 +238,14 @@ struct mbuf *bp;
 		gotchoke = 0;
 	
 	/* Here's where the interesting stuff gets done */
-	switch(cb->state){
+	switch(cb->state)	{
 	case NR4STCPEND:
-		switch(op){
+		switch(op)	{
 		case NR4OPCONAK:
 			/* Save the round trip time for later use */
 			t = dur_timer(&cb->tcd) - read_timer(&cb->tcd);
 			stop_timer(&cb->tcd);
-			if(gotchoke){           /* connect rejected */
+			if(gotchoke)	{           /* connect rejected */
 				cb->dreason = NR4RREFUSED;
 				nr4state(cb, NR4STDISC);
 				break;
@@ -258,7 +255,7 @@ struct mbuf *bp;
 			window = hdr->u.conack.window > Nr4window ?
 					 Nr4window : hdr->u.conack.window;
 
-			if(init_nr4window(cb, window) == -1){
+			if(init_nr4window(cb, window) == -1)	{
 				cb->dreason = NR4RRESET;
 				nr4state(cb, NR4STDISC);
 			} else {

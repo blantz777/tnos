@@ -316,6 +316,7 @@ void *p;
 	if_ec->output = enet_output;
 	if_ec->raw = ec_raw;
 	if_ec->stop = ec_stop;
+	if_ec->iface_metric = 1;
 	if_ec->dev = dev;
 
 	Ec[dev].base = htoi(argv[1]);

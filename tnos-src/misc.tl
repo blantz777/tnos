@@ -7,4 +7,7 @@
 +search.obj &
 +color.obj &
 +translat.obj &
-+catalog.obj
++catalog.obj &
++assoc.obj &
++script.obj &
++crontab.obj

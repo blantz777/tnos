@@ -17,7 +17,7 @@
 
 extern char *Callserver;  /* buckbook.c */
 
-static int Scallbook = -1;	/* Prototype socket for service */
+int Scallbook = -1;	/* Prototype socket for service */
 
 static void calldbd __ARGS((int s,void *unused,void *p));
 

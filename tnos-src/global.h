@@ -232,6 +232,9 @@ typedef unsigned char byte_t;	/*  8-bit unsigned integer */
 #define SRANDOM(n) srandom(n)
 #define RANDOM(n) ((int) (random() * (n)))
 #else
+#ifdef sun
+extern double drand48();
+#endif
 #define SRANDOM(n) srand48(n)
 #define RANDOM(n) ((int) (drand48() * (n)))
 #endif
@@ -253,7 +256,11 @@ typedef unsigned char byte_t;	/*  8-bit unsigned integer */
 #endif
 /* minimal malloc checking is done, so intercept free() */
 #define free j_free
+#ifdef J_FREE_HACK
+void j_free __ARGS((void *));
+#else
 void j_free __ARGS((const void *));
+#endif
 #endif
 int tputs __ARGS((const unsigned char *s));
 
@@ -495,7 +502,7 @@ extern void (*Gcollect[])__ARGS((int));
 #endif
 
 /* in main.c  */
-void where_outta_here __ARGS((int resetme));
+void where_outta_here __ARGS((int resetme, char const *where));
 
 					     
 #endif	/* _GLOBAL_H */

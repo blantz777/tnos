@@ -27,12 +27,12 @@ FILE *fp;
 
 	if(fp == NULLFILE)
 		return NULLCHAR;	/* just in case */
-	line = mallocw(256);		/* get buffer space */
+	line = mallocw(1024);		/* get buffer space */
 #ifdef __GNUC__
 	s1 = 0;			/* this one may be for real... */
 #endif
 	while(loop){
-		if(fgets(line,256,fp) == NULL){
+		if(fgets(line,1023,fp) == NULL){
 			free(line);
 			return NULLCHAR;
 		}
@@ -55,9 +55,9 @@ FILE *fp;
 		}
 		loop = 1;
 	}
-	contline = mallocw(256);	/* get buffer space */
+	contline = mallocw(1024);	/* get buffer space */
 	while(loop){
-		if(fgets(contline,256,fp) == NULL){
+		if(fgets(contline,1023,fp) == NULL){
 			free(line);
 			free(contline);
 			return NULLCHAR;

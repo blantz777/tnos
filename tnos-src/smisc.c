@@ -453,7 +453,7 @@ int outsave, insave;
 #endif /* TRACESERVER */
 
 
-extern void where_outta_here __ARGS((int resetme));
+extern void where_outta_here __ARGS((int resetme, char const *where));
 
 /* Start remote exit/reboot server */
 int
@@ -496,7 +496,7 @@ char temp[20];
 			 i == 0 ? passwdfail : "" );
 			if(i != 0){
                 /*Indicate a hardware reset*/
-                where_outta_here(1);
+                where_outta_here(2, "rem1");
 			}
 			break;
 #endif
@@ -506,7 +506,7 @@ char temp[20];
 			 i == 0 ? passwdfail : "" );
 			if(i != 0){
                 /*No reset*/
-                where_outta_here(0);
+                where_outta_here(0, "rem1");
 			}
 			break;
 		case KICK_ME:

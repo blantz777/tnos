@@ -40,6 +40,7 @@
 #endif
 #include "usock.h"
 #include "commands.h"
+#include "x.h"
 
 char stars[] = "*** ";
 
@@ -274,6 +275,7 @@ struct permlink {
 	int32 testnexttime;             /* Time of next test */
 	int32 rxtime;                   /* rtt by other side */
 	int32 txtime;                   /* rtt found out by me */
+	unsigned short port;		/* port number to connect to */
 	int fd;				/* socket descriptor */
 	struct permlink *next;		/* Linked list pointer */
 };
@@ -518,6 +520,8 @@ static int dociface __ARGS((int argc,char *argv[],void *p));
 static int doconfcall __ARGS((int argc,char *argv[],void *p));
 static int doconfalias __ARGS((int argc,char *argv[],void *p));
 static int doclink __ARGS((int argc,char *argv[],void *p));
+static int docunlink __ARGS((int argc,char *argv[],void *p));
+static int dodrop __ARGS((int argc,char *argv[],void *p));
 static int doct4 __ARGS((int argc,char *argv[],void *p));
 static int doentrychannel __ARGS((int argc,char *argv[],void *p));
 static int doconfmotd __ARGS((int argc,char *argv[],void *p));
@@ -536,6 +540,7 @@ static struct cmds DFAR Ccmds[] = {
 #endif
     { "console",	doconvconsole,	0, 0, NULLCHAR },
     { "cstat",		doconvcstat,	0, 0, NULLCHAR },
+    { "drop",		dodrop,		0, 0, NULLCHAR },
     { "entrychannel",	doentrychannel,	0, 0, NULLCHAR },
     { "filter",		docfilter,	0, 0, NULLCHAR },
     { "hmaxq",		dohmaxq,	0, 0, NULLCHAR },
@@ -558,6 +563,9 @@ static struct cmds DFAR Ccmds[] = {
     { "timestamp",	dotimestamp,	0, 0, NULLCHAR },
 #endif
     { "umaxq",		doumaxq,	0, 0, NULLCHAR },
+#ifdef LINK
+    { "unlink",		docunlink,	0, 0, NULLCHAR },
+#endif
     { NULLCHAR,		0,		0, 0, NULLCHAR }
 };
 
@@ -946,8 +954,9 @@ void *p OPTIONAL;
     pl->addr = addr;
     pl->next = permlinks;
     permlinks = pl;
-    if(argc > 2)
-        strncpy(pl->name,argv[2],NAMELEN);
+    pl->port = (argc > 2) ? atoi(argv[2]) : IPPORT_CONVERS;
+    if(argc > 3)
+        strncpy(pl->name,argv[3],NAMELEN);
     else
 	strncpy(pl->name,argv[1],NAMELEN);
 
@@ -960,7 +969,83 @@ void *p OPTIONAL;
 
     return 0;
 }
+
+static int
+docunlink(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+int32 addr;
+struct permlink *pl, *pls;
+
+    if(argc == 1) {
+        pl=permlinks;
+        permlinks=NULLPERMLINK;
+        while(pl) {
+            tprintf("Unlinking %s\n",inet_ntoa(pl->addr));
+            shutdown(pl->fd,2);
+            close_s(pl->fd);
+            pls=pl->next;
+            free(pl);
+            pl=pls;
+        }
+        return 0;
+    }
+#if 0
+    if((addr = resolve(argv[1])) == 0) {
+        tprintf(Badhost,argv[1]);
+        return 1;
+    }
+#else
+    addr = resolve(argv[1]);
 #endif
+
+    pls=NULLPERMLINK;
+    for(pl=permlinks;pl;pls=pl,pl=pl->next)
+        if((pl->addr == addr) || !stricmp(pl->name, argv[1])) {
+            if (pls)
+                pls->next = pl->next;
+            else
+                permlinks = pl->next;
+            tprintf("Unlinking %s: %s\n",inet_ntoa(pl->addr), pl->name);
+            shutdown(pl->fd,2);
+            close_s(pl->fd);
+            free(pl);
+            return 0;
+        }
+
+    tprintf("Not linked to %s\n",argv[1]);
+    return 0;
+}
+
+#endif
+
+static int
+dodrop(argc,argv,p)
+int argc OPTIONAL;
+char *argv[];
+void *p OPTIONAL;
+{
+struct convection *pl, *pls;
+
+	pls = NULLCONNECTION;
+	for(pl = convections; pl ; pls=pl,pl = pl->next)
+		if(!stricmp(pl->name, argv[1])) {
+			if (pls)
+				pls->next = pl->next;
+			else
+				convections = pl->next;
+			tprintf ("Droping %s\n", pl->name);
+			shutdown (pl->fd, 2);
+			close_s (pl->fd);
+			free (pl);
+			return 0;
+		}
+
+	tprintf("Cannot drop %s: not connected\n",argv[1]);
+	return 0;
+}
 
 
 #ifdef UNIXJNOS
@@ -1019,6 +1104,12 @@ int argc OPTIONAL;
 char *argv[] OPTIONAL;
 void *p OPTIONAL;
 {
+#ifdef LINK
+	if (Linker)	{
+		killproc (Linker);
+		Linker = 0;
+	}
+#endif
 	return (deleteserver (&Sconv));
 }
 
@@ -1029,13 +1120,18 @@ int argc;
 char *argv[];
 void *p OPTIONAL;
 {
-	if (!Chostname[0])
+int port;
+
+	if (!Chostname[0] && Hostname)
 		strncpy (Chostname, Hostname, CNAMELEN);
-	installserver (argc, argv, &Sconv, "Conference listener", IPPORT_CONVERS,
+	port = (argc > 1) ? atoi(argv[1]) : IPPORT_CONVERS;
+	installserver (argc, argv, &Sconv, "Conference listener", port,
 		conversd, conv_incom, 1024, NULL);
 #ifdef LINK
-	if (Linker)
+	if (Linker)	{
 		killproc (Linker);
+		Linker = 0;
+	}
 #endif
 	return 0;
 }
@@ -1192,21 +1288,21 @@ struct destination *d;
 	                if(p->waittime > CMaxwait)
             		    p->waittime = CMaxwait;
 			p->retrytime = p->waittime + currtime;
-            cport.sin_family = AF_INET;
-            cport.sin_port = IPPORT_CONVERS;
-            cport.sin_addr.s_addr = p->addr; /* we've resolved this earlier */
-            if((s = socket(AF_INET,SOCK_STREAM,0)) == -1)
-                continue;
-            if(connect(s,(char *)&cport,SOCKSIZE) == -1) {
-                shutdown(s,2);  /* to make sure it doesn't linger around */
-                close_s(s);     /* WG7J - 9207228 */
-                continue;
-            }
+			cport.sin_family = AF_INET;
+			cport.sin_port = p->port;
+			cport.sin_addr.s_addr = p->addr; /* we've resolved this earlier */
+			if((s = socket(AF_INET,SOCK_STREAM,0)) == -1)
+				continue;
+			if(connect(s,(char *)&cport,SOCKSIZE) == -1) {
+				shutdown(s,2);  /* to make sure it doesn't linger around */
+				close_s(s);     /* WG7J - 9207228 */
+				continue;
+			}
 			p->fd = s;
-            if(newproc("permlink",2048,conv_incom,s,0,NULL,0) == NULLPROC){
-                shutdown(s,2);  /* blow it out of the water :-) */
-                close_s(s);
-            }
+			if(newproc("permlink",2048,conv_incom,s,0,NULL,0) == NULLPROC){
+				shutdown(s,2);  /* blow it out of the water :-) */
+				close_s(s);
+			}
 		}
         check_buffer_overload();
 	}
@@ -1328,6 +1424,9 @@ register struct group *gold, *gnew;
 			p->locked = 1;
 		}
 	}
+#ifdef XSERVER
+	xnotify (X_CONF);
+#endif
 }
 
 static char *
@@ -1406,7 +1505,7 @@ register struct convection *p;
 			} else 		{
 				if(!p->locked) 		{
 					if(strcmp(fromname,conversd)) 	{
-						char buffer[14+NAMELEN];
+						char buffer[18+NAMELEN];
 						time_t currtime;
 						currtime = time(&currtime);
 						convcolorchange (p, INFOCOLORS);
@@ -1428,7 +1527,7 @@ const char  *fromname;
 int  channel;
 const char  *text;
 {
-char  buffer[7+NAMELEN];
+char  buffer[12+NAMELEN];
 register struct convection *p;
 register struct group *gp;
 time_t currtime;
@@ -1748,8 +1847,6 @@ int k;
 	}
 	return (cptr);
 }
-
-extern char *ConfNews;
 
 static void
 help_command(cp)
@@ -3908,8 +4005,6 @@ static const char DFAR *cards[] = {"Ace", "Deuce", "Three", "Four", "Five", "Six
 			"Seven", "Eight", "Nine", "Ten", "Jack", "Queen", "King"};
 
 
-extern char *SMILEYFile;
-
 static void
 smiley_command(cp)
 struct convection *cp;
@@ -4466,11 +4561,15 @@ int firstcmd = 1;
 char *ccp, *params;
 struct cmdtable *cmdp;
 char buf[(NAMELEN * 2) + 2];
+int prevblock;
 
 	Conflogins++;
 #ifdef STATS_USE
 	localConfUsers++;
 	STATS_adduse(1);
+#endif
+#ifdef XSERVER
+	xnotify (X_CONF);
 #endif
 	if (m)
 		firstcmd = 0;
@@ -4496,8 +4595,17 @@ loop:
 		if (cp->type == CT_CLOSED)
 			break;
 		memset (cp->ibuf, 0, INBUFLEN);
+		prevblock = getblock (cp->fd);
+#if 0
 		if((size = nb_recvline (cp->fd, cp->ibuf, INBUFLEN)) <= 0)
+#else
+		sockblock (cp->fd, prevblock & ~SOCK_NORXBLOCK);
+		if((size = recvline (cp->fd, cp->ibuf, INBUFLEN)) <= 0)
+#endif
 			break;
+#if 0
+		sockblock (cp->fd, prevblock);
+#endif
 		if (size == (INBUFLEN))
 			log(-1, "maximum sized convers line received");
 #if 1
@@ -4572,6 +4680,9 @@ loop:
 		setflush (cp->fd, -1);
 #ifdef STATS_USE
 	localConfUsers--;
+#endif
+#ifdef XSERVER
+	xnotify (X_CONF);
 #endif
 	bye_command (cp);
 	free_closed_connections ();

@@ -4,11 +4,23 @@ Building the source tree in either DOS or Unix is nearly identical.
 
 	DOS:	copy makefile.dos makefile
 		touch depend
+		(If the touch does NOT create an empty file named 'depend'
+		 then create one with your editor)
 
 	Unix:	ln -s makefile.unx Makefile
 
 
-2) Edit the config.h file for the features desired...
+2) Configure the config.h file for the features desired...
+
+	First edit the mkconfig.tcl file and change the line,
+        'set NOSDIR "/nos"' *IF* your root TNOS directory is not "/nos"
+
+	Note: this step can be left out, and it will be done
+	automatically from the make....
+
+		DOS:	tclsh
+
+		Unix:	mkconfig.tcl (or 'tclsh mkconfig.tcl')
 
 
 3) Make it....

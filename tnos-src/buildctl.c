@@ -81,13 +81,13 @@ void
 rebuild_one (str)
 char *str;
 {
-long msgid;
 char *cp;
 register FILE *fp, *cfp;
 int nextisBID, firstIDline;
 char buf[256], buf2[512];
-int public, status, lines;
-long last, start, size;
+int public, lines;
+long last;
+struct let l;
 
 	cp = strrchr (str, '/');
 	if (!cp)
@@ -127,23 +127,20 @@ long last, start, size;
 	cp = strstr(buf, ".");
 	*cp = 0;
 	public = isarea (buf);
-	start = last = 0;
+	l.start = last = 0;
 	lines = 0;
 	while(fgets(buf,sizeof(buf),fp) != NULLCHAR){
 		if (!strncmp(buf, "From ", 5))	{
 #ifdef MSDOS
-			size = last - start - lines; 
+			l.size = last - l.start - lines; 
 #else
-			size = last - start; 
+			l.size = last - l.start; 
 #endif
-			if (size)	{
-				fwrite (&start, sizeof(long), 1, cfp);
-				fwrite (&size, sizeof(long), 1, cfp);
-				fwrite (&msgid, sizeof(long), 1, cfp);
-				fwrite (&status, sizeof(int), 1, cfp);
-			}
-			lines = status = 0;
-			start = last;
+			if (l.size)
+				fwrite (&l, sizeof(struct let), 1, cfp);
+
+			lines = l.status = 0;
+			l.start = last;
 			firstIDline = 0;
 		}
 		lines++;
@@ -152,7 +149,7 @@ long last, start, size;
 		   messages SHOULD have a MSGID line */
 		if (!firstIDline && nextisBID && (cp=strstr(buf,"AA")) != NULLCHAR) {
 			/*what follows is the message-number*/
-			msgid = atol(cp+2);
+			l.bid = atol(cp+2);
 			nextisBID = 0;
 			firstIDline = 1;
 			}
@@ -165,25 +162,22 @@ long last, start, size;
 				cp++;
 			nerf = atol(cp);
 			if (nerf)
-				msgid = nerf;
+				l.bid = nerf;
 		}
 #endif
 		if (!strncmp ("Received: ", buf, 10))
 			nextisBID = 1;
 		if (!public && !strncmp ("Status: R", buf, 9))
-			status = BM_READ;
+			l.status = BM_READ;
 		last = ftell (fp);
 	}
 	fclose(fp);
 #ifdef MSDOS
-	size = last - start - lines; 
+	l.size = last - l.start - lines; 
 #else
-	size = last - start; 
+	l.size = last - l.start; 
 #endif
-	fwrite (&start, sizeof(long), 1, cfp);
-	fwrite (&size, sizeof(long), 1, cfp);
-	fwrite (&msgid, sizeof(long), 1, cfp);
-	fwrite (&status, sizeof(int), 1, cfp);
+	fwrite (&l, sizeof(struct let), 1, cfp);
 	fclose(cfp);
 }
 

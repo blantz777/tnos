@@ -68,7 +68,7 @@ void *p OPTIONAL;
 	int s,i_state;
 	struct mbuf *bp;
 	struct timer *t;
-	time_t rtime, raw_time;
+	time_t rtime, raw_time, ltime;
 #if defined(BSD) || defined(sun)
 	struct timeval tv;
 #endif
@@ -109,6 +109,7 @@ void *p OPTIONAL;
 	free(t);
 	/* Get time info sent by server */
 	if (recv_mbuf(s,&bp,0,NULLCHAR,(int *)0) > 0)	{
+		(void)time(&ltime);
 		rtime = (time_t)pull32(&bp);
 		/* Convert 1900 start date to 1970 start date */
 		rtime -= DIFFTIME;
@@ -124,9 +125,9 @@ void *p OPTIONAL;
 		stime(&rtime);
 #endif
 		restore(i_state);
-		log(s,"RDATE:Clock set to %s from %s\n",ctime(&rtime),argv[1]);
+		log(s,"RDATE:Clock set to %s from %s (delta %ld)\n",ctime(&rtime),argv[1],(rtime-ltime));
 		tcmdprintf("\nTime received from %s - %s",argv[1],ctime(&raw_time));
-		tcmdprintf("System time set to %s\n",ctime(&rtime));
+		tcmdprintf("System time set to %s (delta %ld)\n",ctime(&rtime),(rtime-ltime));
 		free_q(&bp);
 	}
 	close_s(s);

@@ -222,6 +222,7 @@ int port;
 		if_kiss->mtu = if_asy->mtu;
 	}
 
+	if_kiss->iface_metric = 1;
 	if_kiss->dev = if_asy->dev;
 	if_kiss->stop = kiss_stop;
 	setencap(if_kiss,"AX25");

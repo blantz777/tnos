@@ -51,9 +51,11 @@ static struct port_table DFAR tcp_port_table[] = {
   { "ttylink",  IPPORT_TTYLINK },
   { "tutor",	IPPORT_TUTOR },
   { "xconvers",	IPPORT_XCONVERS },
-  { 0,          0 }
+  { "xwindows", IPPORT_X },
+  { NULLCHAR,	0 }
 };
- 
+
+
 /* convert a tcp port number or name to integer - WG7J */
 int
 atoip(s)

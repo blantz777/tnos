@@ -6,6 +6,8 @@
 #include "ax25.h"
 #endif
 
+int domftimer __ARGS((int argc,char *argv[],void *p));
+
 /*List of bbses we forward to, to check the R: lines for */
 #define FWDBBSLEN 9 /* call + optional ssid, eg. "KB7BHF-15" */
 #define NUMFWDBBS 32 /* Check for 32 bbs's max (arbitrary !) */
@@ -24,5 +26,20 @@ struct no_mf {
 };
 #define NULLMF (struct no_mf *)0
 extern struct no_mf *No_mf;
+
+
+#ifdef ALERTMONITOR
+/* List of area names to monitor for incoming mail */
+struct mfalert {
+    struct mfalert 	*next;
+    char 		area[9];
+};
+
+#define NULLMFA (struct mfalert *)0
+extern struct mfalert *mf_alerts;
+
+void alertarea __ARGS((char *area));
+
+#endif
 
 #endif /*_MAILFOR_H*/

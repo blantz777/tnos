@@ -870,7 +870,7 @@ void
 rflush(void)
 {
     struct session *sp;
-    int i, c;
+    int i, c, statsize;
 
     if (!Sessions || !sesm_initted)
 	return;	/* timer could tick before we exist, or while suspended */
@@ -919,10 +919,15 @@ rflush(void)
 		if (c != '\r' || sockmode(sp->output, -1) != SOCK_ASCII)
 		    putc(c, sp->record);
 	    }
-	    if (sp->flowmode && c == '\n' && sp->row > 0 && --sp->row == 0)
+	    statsize = 0;
+	    if (sp->screen->statline)
+	    	statsize = ((sp == Command) ? 2 : 1);
+
+	    if (sp->flowmode && c == '\n' && sp->row > 0 && --sp->row == statsize)
 	    {
 		scputs(sp, "--More--");
 		sp->morewait = 1;
+		sp->row = 0;
 		break;
 	    }
 	}
