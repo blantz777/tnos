@@ -33,11 +33,11 @@
 
 VERSION = 3
 RELEASE = 0
-LEVEL = 0
+LEVEL = 1
 
 # This defines whether this is a beta-test version or not. Make it blank
 # for release level compiles
-BETA = # -DBETA
+BETA = -DBETA
 
 ifdef BETA
 # This is either 'a' for alpha, 'b' for beta, 'pl' for a interim patch
@@ -45,7 +45,7 @@ ifdef BETA
 SUBTYPE = a
 
 # This will be ignored for release level compiles
-SUBLEVEL = 3
+SUBLEVEL = 1
 endif
 
 VSTR = $(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)
@@ -131,7 +131,7 @@ POSTPROCESS	= true
 FTPBASE		= ~ftp/tnos
 RMTFTPBASE	= /nos/public/tnos
 FTPHOME		= /nos/ftp
-LINUX_STAGING   = /dos/nos.lnx
+LINUX_STAGING   = /tmp/nos.lnx
 LINUX_FTP	= ${FTPBASE}/unix
 MAN_FTP		= ${FTPBASE}/man
 FTPHOST		= gateway
@@ -145,17 +145,12 @@ CVSAUTH		= pserver
 CVSROOT		= :${CVSAUTH}:${CVSUSER}@${CVSHOME}:${CVSDIR}
 CVSPROJECT	= tnos-src
 
-CO		= co
-CI		= ci
-RCS		= rcs
-COFLAGS		= -q -M
-
 DIRMODE		= 777
 DIROWNER	= root
 DIRGROUP	= root
 CATALOGPADDING  = 0
 JOBS		= 1
-LDP_DSL		= /usr/share/sgml/docbook/dsssl-stylesheets-1.64/html/ldp.dsl
+LDP_DSL		= /usr/share/sgml/docbook/dsssl-stylesheets-1.78/html/ldp.dsl
 
 
 #######################
@@ -494,7 +489,7 @@ tgz: 	ftpdirs
 	echo --- Adding source files to TAR.GZ file
 	tar czf ${LINUX_FTP}/Tnos-$(VSTR)-src.tar.gz README* *.[ch] configure* \
 		makefile.[adu]* config.[chi]* catalog.dat *.in \
-		*.tcl build-make.inc make.inc-* makeinc.dos kbraw.s
+		*.tcl build-make.inc kbraw.s
 
 patch:	ftpdirs
 	if [ ! -f patch.kit ] ; \
@@ -512,6 +507,18 @@ applypatch:
 
 cleanpatch:
 	-rm *.orig
+
+
+#################################
+#                               #
+#  RCS targets - no longer used #
+#                               #
+#################################
+
+CO		= co
+CI		= ci
+RCS		= rcs
+COFLAGS		= -q -M
 
 rcs-co:
 	$(CO) $(COFLAGS) -l RCS/*.[ch],v RCS/*.in,v RCS/*.tcl,v \
@@ -539,6 +546,13 @@ rcs-base:
 
 unlock:
 	rcs -u *.[ch] *.dat *.in *.tcl *.chk makefile* makeinc.dos
+
+
+##########################################
+#                                        #
+#  CVS Targets to access Sourceforge CVS #
+#                                        #
+##########################################
 
 cvs-login:
 	# CVSROOT environment variable must already be set
@@ -583,6 +597,14 @@ cvs-patch:
 
 cvs-patch.gz: patch
 	gzip Tnos-$(VSTR)-src-diff
+
+
+########################################
+#                                      #
+#  Targets for producing distributions #
+#                                      #
+########################################
+
 
 makeman:
 	echo --- Creating MAN pages from the C files
@@ -631,35 +653,6 @@ release:
 	$(MAKE) tgz
 
 releasebase:	ftpdirs
-#	echo --- Preparing CONFIG.CFG, NODE/VERSION.HLP for DOS base files archive
-#	cp -f config.cfg.dos ${DOS_STAGING}/etc/config.cfg
-##	cp /nos/etc/help/version.hlp ${DOS_STAGING}/etc/help/version.hlp
-#	(cd ${DOS_STAGING}/etc/help; unix2dos version.hlp) 2>/dev/null
-#	cp /nos/etc/help/node.hlp ${DOS_STAGING}/etc/help/node.hlp
-#	(cd ${DOS_STAGING}/etc/help/; unix2dos node.hlp) 2>/dev/null
-#	echo --- Preparing APRS documents for DOS base files archive
-#	cp TNOSaprs.doc ${DOS_STAGING}/etc/help/TNOSaprs.doc
-#	cp TNOSaprs.txt ${DOS_STAGING}/etc/help/TNOSaprs.txt
-#	(cd ${DOS_STAGING}/etc/help/; unix2dos TNOSaprs.txt) 2>/dev/null
-#	echo --- Preparing FEATURES.NEW and NEW2TN$(VSTR) for DOS base files archive
-#	cp features.new ${DOS_STAGING}/features.new
-#	(cd ${DOS_STAGING}; unix2dos features.new) 2>/dev/null
-#	cp -f ${DOS_STAGING}/features.new ${DOS_FTP}/features.new
-#	cp new2tn$(VSTR) ${DOS_STAGING}/doc/new2tn$(VSTR)
-#	(cd ${DOS_STAGING}/doc; unix2dos new2tn$(VSTR)) 2>/dev/null
-#	cp -f ${DOS_STAGING}/doc/new2tn$(VSTR) ${DOS_FTP}/new2tn$(VSTR)
-#	echo --- Preparing SETUP.IN and MKSETUP.TCL for DOS base files archive
-#	cp setup.in ${DOS_STAGING}/setup.in
-#	(cd ${DOS_STAGING}; unix2dos setup.in) 2>/dev/null
-#	cp mksetup.tcl ${DOS_STAGING}/mksetup.tcl
-#	(cd ${DOS_STAGING}; unix2dos mksetup.tcl) 2>/dev/null
-#	echo --- Preparing DOS executable for DOS base files archive
-#	cp -f msdos/tnos ${DOS_STAGING}/tnos.exe
-#	cp -f msdos/tnos ${DOS_FTP}/tnos.exe
-#	echo --- Creating DOS base files archive
-#	cd ${DOS_STAGING} ; \
-#	rm -f ${DOS_FTP}/tnos$(DVSTR)b.zip ; \
-#	zip -krqz ${DOS_FTP}/tnos$(DVSTR)b.zip * <info.$(VERSION)$(RELEASE)$(LEVEL)
 	echo --- Preparing Linux executable for UNIX base files archive
 	cp -f tnos ${LINUX_STAGING}/tnos
 	strip ${LINUX_STAGING}/tnos
@@ -739,20 +732,8 @@ rn:	convert.class clearrn currentrn
 	db2rtf -o . -d ${LDP_DSL}#print Current.db >/dev/null ; \
 	echo "--- Creating  DVI version of current Release Notes" ; \
 	db2dvi -o . -d ${LDP_DSL}#print Current.db >/dev/null ; \
-	echo "--- Creating  TXT version of current Release Notes" ; \
-	pdftotext Current.pdf ; \
-	mv Current.txt Current.tmp; \
 	chmod 644 * ; \
 	chmod 654 *.html
-	${JAVA} -cp . convert ${FTPBASE}/TDP/ReleaseNotes/Current/Current.tmp \
-		${FTPBASE}/TDP/ReleaseNotes/Current/Current.txt
-	rm -f ${FTPBASE}/TDP/ReleaseNotes/Current/Current.tmp
-	echo --- Removing current releasenotes from ${FTPHOST} ftp site, if needed
-	${SSH} ${FTPHOST} "rm -rf ${RMTFTPBASE}/TDP/ReleaseNotes/Current/*"
-	echo --- Sending current releasenotes to ${FTPHOST} ftp site
-	${SCP} ${FTPBASE}/TDP/ReleaseNotes/Current/* ${FTPHOST}:${RMTFTPBASE}/TDP/ReleaseNotes/Current
-	echo --- Fixing the permissions on current releasenotes at ${FTPHOST} ftp site
-	${SSH} ${FTPHOST} "chmod 644 ${RMTFTPBASE}/TDP/ReleaseNotes/Current/*; chmod 654 ${RMTFTPBASE}/TDP/ReleaseNotes/Current/*.html"
 
 releasenotes: convert.class
 	echo --- Copying current Release Notes for Release $(VSTR)
@@ -774,56 +755,10 @@ releasenotes: convert.class
 	db2rtf -o . -d ${LDP_DSL}#print tn$(VERSION)_$(RELEASE)$(LEVEL).db >/dev/null ; \
 	echo "--- Creating  DVI version of Release Notes for Release $(VSTR)" ; \
 	db2dvi -o . -d ${LDP_DSL}#print tn$(VERSION)_$(RELEASE)$(LEVEL).db >/dev/null ; \
-	echo "--- Creating  TXT version of Release Notes for Release $(VSTR)" ; \
-	pdftotext tn$(VERSION)_$(RELEASE)$(LEVEL).pdf ; \
-	mv tn$(VERSION)_$(RELEASE)$(LEVEL).txt tn$(VERSION)_$(RELEASE)$(LEVEL).tmp; \
 	chmod 644 * ; \
 	chmod 654 *.html
-	${JAVA} -cp . convert ${FTPBASE}/TDP/ReleaseNotes/Release$(VSTR)/tn$(VERSION)_$(RELEASE)$(LEVEL).tmp \
-		${FTPBASE}/TDP/ReleaseNotes/Release$(VSTR)/tn$(VERSION)_$(RELEASE)$(LEVEL).txt
-	rm -f ${FTPBASE}/TDP/ReleaseNotes/Release$(VSTR)/tn$(VERSION)_$(RELEASE)$(LEVEL).tmp
-	echo --- Removing new releasenotes from ${FTPHOST} ftp site, if needed
-	${SSH} ${FTPHOST} "rm -rf ${RMTFTPBASE}/TDP/ReleaseNotes/Release$(VSTR);mkdir ${RMTFTPBASE}/TDP/ReleaseNotes/Release$(VSTR)"
-	echo --- Sending new releasenotes to ${FTPHOST} ftp site
-	${SCP} $(FTPBASE)/TDP/ReleaseNotes/Release$(VSTR)/* ${FTPHOST}:${RMTFTPBASE}/TDP/ReleaseNotes/Release$(VSTR)
-	echo --- Fixing the permissions on new releasenotes at ${FTPHOST} ftp site
-	${SSH} ${FTPHOST} "chmod 644 ${RMTFTPBASE}/TDP/ReleaseNotes/Release$(VSTR)/*; chmod 654 ${RMTFTPBASE}/TDP/ReleaseNotes/Release$(VSTR)/*.html"
 
 releaseall: cvs-set release Version new2tn manfiles releasebase releaseman releasedoc rpm
-
-installrelease: releaseall
-	echo --- Creating new release directory at ftp site
-	# create temp file to pass on to ssh
-	echo "rm -rf $(RMTFTPBASE)/release$(VSTR);" >tmpfile
-	echo "mkdir $(RMTFTPBASE)/release$(VSTR);" >>tmpfile
-	# creates with 600 permissions, initially
-	echo "cd $(RMTFTPBASE); ln -s release$(VSTR) new; chmod 600 release$(VSTR);" >>tmpfile
-	echo "sed -e s/${LASTVSTR}/${VSTR}/ release${LASTVSTR}/.message >new/.message;" >>tmpfile
-	echo "chmod 444 new/.message;" >>tmpfile
-	echo "cd new;" >>tmpfile
-	echo "ln -s ../TDP .;ln -s ../faq .;" >>tmpfile
-	echo "ln -s TDP/tnosfwd/tnosfwd.txt .;ln -s TDP/tscript/tscript.txt tscript.doc;" >>tmpfile
-	echo "ln -s ../misc/cnvfwd .;" >>tmpfile
-	echo "cp ${RMTFTPBASE}/current/unix/new2tn* .;" >>tmpfile
-	echo "sed -e s/${LASTVSTR}/$(VSTR)/ -e s/${LASTDVSTR}/$(DVSTR)/ ${RMTFTPBASE}/current/unix/README >README;" >>tmpfile
-	echo "sed -e s/${LASTVSTR}/$(VSTR)/ -e s/${LASTDVSTR}/$(DVSTR)/ ${RMTFTPBASE}/current/unix/tn-read.me >tn-read.me;" >>tmpfile
-	echo "rm -f ${RMTFTPBASE}/TDP/man/*" >>tmpfile
-	${SSH} ${FTPHOST} "`cat tmpfile`"
-	rm -f tmpfile
-	#
-	echo --- Installing current MAN files to ftp site
-	(cd ${MAN_FTP};${SCP} * ${FTPHOST}:${RMTFTPBASE}/TDP/man)
-	#
-	echo --- Installing source archives to ftp site
-	(cd ${LINUX_FTP};${SCP} * ${FTPHOST}:${RMTFTPBASE}/new)
-	#
-	echo --- Setting permissions on new FTP directories and new current dir	
-	${SSH} ${FTPHOST} "cd ${RMTFTPBASE};chmod 444 new/* TDP/man/*;rm current;ln -s release$(VSTR) current; rm new; chmod 755 release$(VSTR)"
-	echo --- You can modify the README and tn-read.me files, if needed.
-	echo --- Change the HTTP current-release number, now.
-	echo --- And, change the headline_news.html info...
-	echo --- ALSO, change the version info in the makefiles, at this time!
-
 
 rpm:	rpmbase rpmdoc rpmcore
 
@@ -870,6 +805,7 @@ ftpdirs:
 	then \
 		mkdir -p ${FTPBASE}/TDP/ReleaseNotes/Current; \
 	fi
+	if [ ! -d ${LINUX_STAGING} ]; then mkdir ${LINUX_STAGING}; fi
 
 #######################################
 #                                     #
