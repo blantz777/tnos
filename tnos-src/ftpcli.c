@@ -10,23 +10,17 @@
 #include "global.h"
 #include "commands.h"
 #include "files.h"
-#ifdef UNIX
 #include <sys/stat.h>
-#endif
 #include "mbuf.h"
 #include "session.h"
-#ifdef MSDOS
-#include "ctype.h"
-#else
 #include "socket.h"
-#endif
 #include "netuser.h"
 #ifdef LZW
 #include "lzw.h"
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ftpcli.c,v 1.29 2001/05/06 16:32:56 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: ftpcli.c,v 1.32 2002/07/12 12:15:55 brian Exp $";
 #endif
 
 #define	FTPDIRBUF	256
@@ -81,9 +75,6 @@ static void sendport (int s, struct sockaddr_in * thesocket);
 static char *ftpcli_login (struct ftpcli * ftp, char *host);
 #ifdef LZW
 static int synclzw (register struct ftpcli * ftp);
-#endif
-#ifdef MSDOS
-extern void strrev (char *str);
 #endif
 
 static char Notsess[] = "Not an FTP session!\n";
@@ -544,18 +535,20 @@ static int
 dolrename (int argc OPTIONAL, char *argv[], void *p)
 {
 register struct ftpcli *ftp;
-char fname1[128];
-char fname2[128];
+char *fname1;
+char *fname2;
 
 	ftp = (struct ftpcli *) p;
 	if (ftp == NULLFTP)
 		return -1;
-	strncpy (fname1, make_fname (ftp->curdirs->dir, argv[1]), 128);
-	strncpy (fname2, make_fname (ftp->curdirs->dir, argv[2]), 128);
+	fname1 = make_fname (ftp->curdirs->dir, argv[1]);
+	fname2 = make_fname (ftp->curdirs->dir, argv[2]);
 	if (rename (fname1, fname2) == -1)
 		tprintf ("Can't rename: %s\n", SYS_ERRLIST(errno));
 	else
 		tprintf ("Local file renamed to '%s'\n", fname2);
+	free (fname1);
+	free (fname2);
 	return 0;
 
 }
@@ -798,31 +791,26 @@ register struct ftpcli *ftp;
 FILE *files, *filel;
 char tmpname[80];
 char *buf, *local;
-#ifdef MSDOS
-char *c;
-#endif
 int i;
-#ifdef MSDOS
-int inlist;
-#endif
 long r;
+char *mfname;
 
 	if ((ftp = (struct ftpcli *) p) == NULLFTP) {
 		tputs (Notsess);
 		return 1;
 	}
-	(void) tmpnam (tmpname);
+	(void) tmp_filename (tmpname);
 	buf = mallocw (FTPDIRBUF);
 	ftp->state = RECEIVING_STATE;
 	for (i = 1; i < argc; i++) {
 		if (argv[i][0] == '@') {
-#ifdef MSDOS
-			inlist = 1;
-#endif
-			if ((filel = fopen (make_fname (ftp->curdirs->dir, &argv[i][1]), "r")) == NULLFILE) {
+			mfname = make_fname (ftp->curdirs->dir, &argv[i][1]);
+			if ((filel = fopen (mfname, "r")) == NULLFILE) {
 				tprintf ("Can't open listfile: %s\n", &argv[i][1]);
+				free (mfname);
 				continue;
 			}
+			free (mfname);
 			if ((files = fopen (tmpname, "w")) == NULLFILE) {
 				tprintf ("Can't open tempfile: %s\n", tmpname);
 				continue;
@@ -837,9 +825,6 @@ long r;
 				continue;
 			}
 		} else {
-#ifdef MSDOS
-			inlist = 0;
-#endif
 			r = getsub (ftp, "NLST", argv[i], tmpname);
 			if (ftp->abort)
 				break;	/* Aborted */
@@ -855,17 +840,6 @@ long r;
 		while (fgets (buf, FTPDIRBUF, files) != NULLCHAR) {
 			rip (buf);
 			local = strdup (buf);
-#ifdef	MSDOS
-			if (inlist) {
-				strrev (local);
-				(void) strtok (local, "\\/[]<>,?#~()&%");
-				strrev (local);
-			}
-			if ((c = strstr (local, ".")) != NULLCHAR) {
-				c++;
-				c = strtok (c, ".");	/* remove 2nd period if any*/
-			}
-#endif
 			if (!ftp->update || compsub (ftp, buf, buf) != 0)
 				(void) getsub (ftp, "RETR", buf, local);
 			usflush (ftp->control);
@@ -1046,7 +1020,7 @@ char tmpname[80];
 		tputs (Notsess);
 		return 1;
 	}
-	(void) tmpnam (tmpname);
+	(void) tmp_filename (tmpname);
 	buf = mallocw (FTPDIRBUF);
 	ftp->state = RECEIVING_STATE;
 	for (i = 1; i < argc; i++) {
@@ -1102,6 +1076,7 @@ int resp, i;
 int typewait = 0;
 char remhash[16];
 char lochash[16];
+char *mfname;
 
 	control = ftp->control;
 
@@ -1115,10 +1090,13 @@ char lochash[16];
 			mode = READ_TEXT;
 			break;
 	}
-	if ((fp = fopen (make_fname (ftp->curdirs->dir, localname), mode)) == NULLFILE) {
-		tprintf ("Can't read local file %s\n", make_fname (ftp->curdirs->dir, localname));
+	mfname = make_fname (ftp->curdirs->dir, localname);
+	if ((fp = fopen (mfname, mode)) == NULLFILE) {
+		tprintf ("Can't read local file %s\n", mfname);
+		free (mfname);
 		return 1;
 	}
+	free (mfname);
 	if (ftp->typesent != ftp->type) {
 		switch (ftp->type) {
 			case ASCII_TYPE:
@@ -1162,7 +1140,9 @@ char lochash[16];
 		tputs ("Loc ");
 		for (i = 0; i < (int) sizeof (lochash); i++)
 			tprintf ("%02x", lochash[i] & 0xff);
-		tprintf (" %s\n", make_fname (ftp->curdirs->dir, localname));
+		mfname = make_fname (ftp->curdirs->dir, localname);
+		tprintf (" %s\n", mfname);
+		free (mfname);
 	}
 	if (memcmp (lochash, remhash, sizeof (remhash)) == 0)
 		return 0;
@@ -1191,6 +1171,7 @@ int vsave;
 int typewait = 0;
 int prevstate;
 unsigned long starting;
+char *mfname;
 
 	if (ftp == NULLFTP)
 		return -1;
@@ -1219,9 +1200,14 @@ unsigned long starting;
 	/* Open the file */
 	if (localname == NULLCHAR) {
 		fp = NULLFILE;
-	} else if ((fp = fopen (make_fname (ftp->curdirs->dir, localname), mode)) == NULLFILE) {
-		tprintf ("Can't write %s: %s\n", localname, SYS_ERRLIST(errno));
-		return -1;
+	} else {
+		mfname = make_fname (ftp->curdirs->dir, localname);
+		if ((fp = fopen (mfname, mode)) == NULLFILE) {
+			free (mfname);
+			tprintf ("Can't write %s: %s\n", localname, SYS_ERRLIST(errno));
+			return -1;
+		}
+		free (mfname);
 	}
 	/* Open the data connection */
 	ftp->data = socket (AF_INET, SOCK_STREAM, 0);
@@ -1332,10 +1318,6 @@ unsigned long starting;
 	close_s (ftp->data);
 	ftp->data = -1;
 
-#ifdef	CPM
-	if (fp != NULLFILE && ftp->type == ASCII_TYPE)
-		putc (CTLZ, fp);
-#endif
 	if (fp != NULLFILE && fp != stdout)
 		(void) fclose (fp);
 	if (remotename == NULLCHAR)
@@ -1414,7 +1396,7 @@ char *buf, *file;
 		tputs (Notsess);
 		return 1;
 	}
-	(void) tmpnam (tmpname);
+	(void) tmp_filename (tmpname);
 	if ((files = fopen (tmpname, "w+")) == NULLFILE) {
 		tputs ("Can't list local files\n");
 		unlink (tmpname);
@@ -1425,11 +1407,6 @@ char *buf, *file;
 	         * a lcd command to change dir !
 	         */
 		file = pathname (ftp->curdirs->dir, argv[i]);
-#if 0				/* was #ifdef MSDOS */
-		/* Shift everything back one byte, pathname returns with a leading '/'! */
-		for (j = 1; j <= strlen (file); j++)
-			file[j - 1] = file[j];
-#endif
 		(void) getdir (file, 0, files);
 		free (file);
 	}
@@ -1497,6 +1474,7 @@ int prevstate;
 char *line;
 unsigned long starting;
 unsigned long check, local_check;
+char *mfname;
 
 	control = ftp->control;
 	if (ftp->type == IMAGE_TYPE)
@@ -1505,10 +1483,13 @@ unsigned long check, local_check;
 		mode = READ_TEXT;
 
 	/* Open the file */
-	if ((fp = fopen (make_fname (ftp->curdirs->dir, localname), mode)) == NULLFILE) {
+	mfname = make_fname (ftp->curdirs->dir, localname);
+	if ((fp = fopen (mfname, mode)) == NULLFILE) {
+		free (mfname);
 		tprintf ("Can't read %s: %s\n", localname, SYS_ERRLIST(errno));
 		return -1;
 	}
+	free (mfname);
 	if (ftp->type == ASCII_TYPE && isbinary (fp)) {
 		tprintf ("Warning: type is ASCII and %s appears to be binary\n", localname);
 	}

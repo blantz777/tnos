@@ -21,7 +21,7 @@
 #include "cmdparse.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pppcmd.c,v 1.15 1996/12/23 20:37:36 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: pppcmd.c,v 1.16 2004/01/22 23:16:37 brian Exp $";
 #endif
 
 
@@ -427,7 +427,7 @@ struct fsm_s *fsm_p = p;
 struct timer *t = &(fsm_p->timer);
 
 	if (argc < 2)
-		tprintf (longstr, dur_timer (t) / 1000L);
+		tprintf (longstr, (int) (dur_timer (t) / 1000L));
 	else {
 		int x = (int) strtol (argv[1], NULLCHARP, 0);
 

@@ -1,0 +1,22 @@
+
+*** NOTE ***
+
+There are MANY things in this file that you NEED to read!
+
+     keys         actions
+     ===========  ==============================
+     h,H,<        move to the top of file (HOME)
+     e,>          move to the end of file
+     ^D           move down the file 1/2 screen
+     ^U           move up the file 1/2 screen
+     d,^N,j       move down the file one line
+     D,^V         move down the file one page
+     u,^P,k       move up the file one line
+     U,v          move up the file one page
+     ^C,q,Q,ESC   exit VIEWER
+     other keys   redisplay screen
+
+This is the new features file, named 'features.new'. If you rename this
+file (or move it to another directory, you will not be prompted for viewing
+this on each startup.
+

@@ -33,15 +33,8 @@
 #include "global.h"
 #include "ctype.h"
 #include "commands.h"
-#ifdef MSDOS
-#include <dir.h>
-#include <dos.h>
-#else
 #include <time.h>
-#endif
-#ifdef  UNIX
 #include <sys/stat.h>
-#endif
 #include "timer.h"
 #include "proc.h"
 #include "socket.h"
@@ -54,7 +47,7 @@
 #include "help.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: mailbox2.c,v 1.34 2001/05/06 16:32:57 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: mailbox2.c,v 1.40 2004/01/23 21:24:59 brian Exp $";
 #endif
 
 #ifdef DELEGATE
@@ -62,7 +55,6 @@ static char rcsid[] OPTIONAL = "$Id: mailbox2.c,v 1.34 2001/05/06 16:32:57 brian
 extern int Mbdelegate;
 #endif
 
-#ifdef UNIX
 extern int ftpsecuritycheck (char *filename, int perms, int mode);
 extern long CREATEgid, CREATEuid;
 extern short CREATEmask;
@@ -73,7 +65,6 @@ extern int CREATEsecure;
 #endif
 #ifndef W_OK
 #define W_OK 2
-#endif
 #endif
 
 extern int AMPRonly;
@@ -91,7 +82,7 @@ extern void suspendTipMail (struct mbx *m);
 extern void tutorserv (const char *call, struct mbx *m, int mode, int color, int ip);
 
 #ifdef MBFWD
-extern void forwardingSummary (void);
+extern void forwardingSummary (char *bbsname);
 #endif
 
 extern int dombusers (int argc, char *argv[], void *p);
@@ -234,18 +225,12 @@ const char SysopBusy[] = "The system is unattended. Try again later.\n";
 #define unreadmessages		__STR(50)
 #define newmessages		__STR(51)
 #define nounreadmessages	__STR(52)
-#if 0
-#define systemtime		__STR(53)
-#endif
 #define inform_str		__STR(54)
 #define groupindex		__STR(55)
 #define newsdisabled		__STR(56)
 #define lognews			__STR(57)
 #define wp_syntax		__STR(58)
 #define notinwp			__STR(59)
-#if 0
-#define wplists			__STR(60)
-#endif
 #define wplists2		__STR(61)
 #define wp_sysopsyntax		__STR(62)
 #define updating		__STR(63)
@@ -317,22 +302,12 @@ static const char addressroutes[] = "Address '%s' routes to:";
 static const char unreadmessages[] = "%s ha%s unread messages, in the following message areas:\n";
 static const char newmessages[] = "As a new user, you will find messages in the following message areas:\n";
 static const char nounreadmessages[] = "No unread messages in the public areas! %s %s up-to-date!\n";
-
-#if 0
-static const char systemtime[] = "The system time at '%s' is now: %s\n";
-#endif
-
 static const char inform_str[] = "%s: SUBSCRIBED %s";
 static const char groupindex[] = "Index of mailing lists/groups\n\n";
 static const char newsdisabled[] = "News Center not enabled\n";
 static const char lognews[] = "PBBS NEWS: %s";
 static const char wp_syntax[] = "Syntax: WP user%s\n";
 static const char notinwp[] = "Sorry, user not in whitepages! If local user, try \"ML user\"...\n";
-
-#if 0
-static const char wplists[] = "White Pages lists this person as '%s@%s'\n";
-#endif
-
 static const char wplists2[] = "White Pages lists this person as '%s'\n";
 static const char wp_sysopsyntax[] = "Syntax: WP user @bbsname\n";
 static const char updating[] = "Updating database....\n";
@@ -350,13 +325,8 @@ static const char logupload[] = "PBBS upload: %s";
 short SecureTelnet = 1;
 
 
-#ifdef MSDOS
-#define WPAGEENTRYSIZE    30
-#define WPAGEBBSENTRYSIZE 49
-#else
 #define WPAGEENTRYSIZE    29
 #define WPAGEBBSENTRYSIZE 48
-#endif
 
 
 
@@ -370,9 +340,6 @@ char *file;
 char *cp, *nm, *ptr;
 char buf[50], buf2[80];
 int yep;
-#endif
-#ifdef DOS_GETFILEATTR
-unsigned attr;
 #endif
 
 	m = (struct mbx *) p;
@@ -404,14 +371,6 @@ unsigned attr;
 
 		/* check for index.dat file in that directory */
 		cp = strdup (file);
-#ifdef DOS_GETFILEATTR
-		(void) _dos_getfileattr (cp, &attr);
-		if (!(attr & FA_DIREC)) {
-			ptr = strrchr (cp, '/');
-			if (ptr)
-				*ptr = 0;
-		}
-#endif
 		nm = pathname (cp, index_dat);
 		free (cp);
 		in = fopen (nm, READ_TEXT);
@@ -489,7 +448,7 @@ char *file;
 		if (unlink (file))
 			tprintf (zapfailed, SYS_ERRLIST(errno));
 		else
-			log (m->user, logzap, file);
+			tnoslog (m->user, logzap, file);
 		free (file);
 	} else {
 		tputs (Noperm);
@@ -607,7 +566,7 @@ int len, pwdc[5], i, valid = 0;
 char *cp;
 
 	m = (struct mbx *) p;
-	log (m->user, attemptsysop, m->name);
+	tnoslog (m->user, attemptsysop, m->name);
 
 	/*If you want anyone with the password to go sysop-mode
 	 *comment out the next 4 line ! -WG7J
@@ -645,7 +604,7 @@ char *cp;
 		if (!valid)
 			return 0;
 	}
-	log (m->user, "PBBS: %s is now SYSOP", m->name);
+	tnoslog (m->user, "PBBS: %s is now SYSOP", m->name);
 	m->state = MBX_SYSOP;
 	tputs (sysopwarning);
 
@@ -654,7 +613,7 @@ char *cp;
 		usflush (Curproc->output);
 		if (mbxrecvline (m) < 0)
 			break;
-		log (m->user, logsysop, m->line);
+		tnoslog (m->user, logsysop, m->line);
 #ifdef MBXTDISC
 		stop_timer (&m->tdisc);
 #endif
@@ -685,7 +644,7 @@ char *cp;
 
 			valid = cmdparse (Cmds, m->line, NULL);
 #ifdef MBXTDISC
-		start_timer (&m->tdisc);
+		start_timer (__FILE__, __LINE__, &m->tdisc);
 #endif
 		if (valid == -2)
 			break;
@@ -722,12 +681,12 @@ char *cp;
 		if (m->privs & NO_LINKEDTO) {
 			puts (Noperm);
 #ifdef GWTRACE
-			log (m->user, loglinkdenied, m->name);
+			tnoslog (m->user, loglinkdenied, m->name);
 #endif
 			return 0;
 		}
 #ifdef GWTRACE
-		log (m->user, loglink, m->name, argv[3]);
+		tnoslog (m->user, loglink, m->name, argv[3]);
 #endif
 		strncpy (m->name, argv[3], MBXLINE);
 		oldprivs = m->privs;	/*Save this !*/
@@ -874,7 +833,7 @@ short wasSecureTelnet;
 		return 0;
 	}
 #ifdef GWTRACE
-	log (m->user, logtelnet, m->name, argv[1], fsocket.sin_port);
+	tnoslog (m->user, logtelnet, m->name, argv[1], fsocket.sin_port);
 #endif
 	if (fsocket.sin_port == IPPORT_TTYLINK) {
 		m->startmsg = mallocw (80);
@@ -959,7 +918,7 @@ struct session *sp;
 	if (argc != 1)
 		channel = atoi (argv[1]);
 #ifdef GWTRACE
-	log (m->user, logconf, m->name);
+	tnoslog (m->user, logconf, m->name);
 #endif
 	m->state = MBX_CONVERS;
 	usflush (Curproc->output);
@@ -997,7 +956,10 @@ struct mbx *m;
 
 #ifdef MBFWD
 	if ((m->stype == 'F') && (m->privs & SYSOP_CMD)) {
-		forwardingSummary ();
+		if (argc > 1)
+			forwardingSummary (argv[1]);
+		else
+			forwardingSummary (NULLCHAR);
 		return 0;
 	}
 #endif
@@ -1026,7 +988,7 @@ struct mbx *m;
 	}
 #ifdef TUTOR
 	if (Sinfo != -1) {
-		log (m->user, logtutor, m->name);
+		tnoslog (m->user, logtutor, m->name);
 		m->state = MBX_TUTOR;
 		tutorserv (m->name, m, 1, m->usecolor, 0);
 	} else {
@@ -1443,7 +1405,7 @@ int loopindex;
 	list = NULLLIST;
 	orig = strdup (arg);
 	/* rewrite address if possible */
-	if ((newaddr = rewrite_address (arg, 0)) != NULLCHAR)
+	if ((newaddr = rewrite_address (arg, 0)) != NULLCHAR) {
 		if (strcmp (newaddr, arg) == 0) {
 			free (newaddr);
 			newaddr = NULLCHAR;
@@ -1451,6 +1413,7 @@ int loopindex;
 			strncpy (buf, newaddr, LINELEN);
 			arg = buf;
 		}
+	}
 	list = NULLLIST;
 	(void) expandalias (&list, arg, orig);
 	free (orig);
@@ -1486,9 +1449,6 @@ int
 dombroute (int argc OPTIONAL, char *argv[], void *p OPTIONAL)
 {
 char *arg, *newaddr;
-#if 0
-char buf[LINELEN];
-#endif
 int k, loopindex;
 
 	arg = argv[1];
@@ -1929,7 +1889,7 @@ struct mbx *m;
 		tputs ("Tutorial server not enabled\n");
 		return 0;
 	}
-	log (m->user, logtutor, m->name);
+	tnoslog (m->user, logtutor, m->name);
 	m->state = MBX_TUTOR;
 	tutorserv (m->name, m, 0, m->usecolor, 0);
 	return 0;
@@ -1948,7 +1908,7 @@ struct mbx *m;
 		tputs (newsdisabled);
 		return 0;
 	}
-	log (m->user, lognews, m->name);
+	tnoslog (m->user, lognews, m->name);
 	m->state = MBX_TUTOR;
 	tutorserv (m->name, m, 2, m->usecolor, 0);
 	return 0;
@@ -2313,32 +2273,23 @@ struct mbx *m;
 char *file, *cp, *nm;
 FILE *fp;
 int k;
-#ifdef DOS_GETFILEATTR
-unsigned attr;
-char name[14];
-#endif
 
 	m = (struct mbx *) p;
 	if ((file = permtest (m->path, m->privs, argv[1], RETR_CMD, NULLCHAR, 0)) == NULLCHAR) {
 		tputs (Noperm);
 		return 0;
 	}
-#ifdef DOS_GETFILEATTR
-	(void) _dos_getfileattr (file, &attr);
-#endif
 	nm = strrchr (file, '/');
-	if (nm == NULLCHAR)
+	if (nm == NULLCHAR)	{
+		free (file);
 		return 0;
-	*nm++ = 0;
-#ifdef DOS_GETFILEATTR
-	if (attr & FA_DIREC) {
-		sprintf (name, "%s/", nm);
-		nm = name;
 	}
-#endif
+	*nm++ = 0;
 	cp = pathname (file, index_dat);
 	if ((fp = fopen (cp, APPEND_TEXT)) == NULLFILE) {
 		tputs ("Can't open description file!\n");
+		free (file);
+		free (cp);
 		return 0;
 	}
 	fprintf (fp, "%-12s", nm);
@@ -2380,13 +2331,12 @@ char *file;
 		mail_error (downloaddenied, m->name, cmd_line (argc, argv, m->stype));
 		return 0;
 	}
-#ifdef UNIX
 	if (!ftpsecuritycheck (file, m->privs, R_OK)) {
 		tputs (Noperm);
 		mail_error (downloaddenied, m->name, cmd_line (argc, argv, m->stype));
+		free (file);
 		return 0;
 	}
-#endif
 	m->state = MBX_DOWNLOAD;
 #ifdef TIPMAIL
 #ifdef XMODEM
@@ -2398,9 +2348,11 @@ char *file;
 			stop_timer (&m->tdisc);
 #endif
 			(void) doxmodem ('S', file, m);
+			free (file);
 			return 0;
 		} else {
 			tputs (xmodemtip);
+			free (file);
 			return 0;
 		}
 	}
@@ -2433,9 +2385,7 @@ dombupload (int argc, char *argv[], void *p)
 struct mbx *m;
 FILE *fp, *uufp = NULLFILE;
 char *file;
-#ifdef UNIX
 int mode = 0x7fff;
-#endif
 
 	m = (struct mbx *) p;
 	if (m->stype == 'S') {
@@ -2458,13 +2408,12 @@ int mode = 0x7fff;
 		mail_error (uploaddenied, m->name, cmd_line (argc, argv, m->stype));
 		return 0;
 	}
-#ifdef UNIX
 	if (!ftpsecuritycheck (file, m->privs, W_OK)) {
 		tputs (Noperm);
 		mail_error (uploaddenied, m->name, cmd_line (argc, argv, m->stype));
+		free (file);
 		return 0;
 	}
-#endif
 
 #if defined(FILECMDS) && defined(TIPMAIL) && defined(XMODEM)
 	if (m->stype == 'X') {
@@ -2478,6 +2427,7 @@ int mode = 0x7fff;
 			goto secureit;
 		} else {
 			tputs (xmodemtip);
+			free (file);
 			return 0;
 		}
 	}
@@ -2494,7 +2444,7 @@ int mode = 0x7fff;
 		fp = tmpfile ();
 	}
 
-	log (m->user, logupload, file);
+	tnoslog (m->user, logupload, file);
 	m->state = MBX_UPLOAD;
 	tprintf ("Send %s,  %s", (m->stype == 'F') ? "personal information" : (m->stype == 'S') ? "signature information" : (m->stype == 'M') ? "personal message" : "file", Howtoend);
 	for ( ; ; ) {
@@ -2510,24 +2460,11 @@ int mode = 0x7fff;
 		if (*m->line == CTLZ || !strnicmp ("/ex", m->line, 3) || !stricmp (m->line, "."))
 			break;
 		fputs (m->line, fp);
-#if !defined(UNIX) && !defined(__TURBOC__) && !defined(TNOS_68K)
-		/* Needed only if the OS uses a CR/LF
-		 * convention and putc doesn't do
-		 * an automatic translation
-		 */
-		if (putc ('\r', fp) == EOF)
-			break;
-#endif
 		if (putc ('\n', fp) == EOF)
 			break;
 	}
 	if (m->stype == 'U')	{
-#ifdef UNIX
-		mode =
-#else
-		(void)
-#endif
-			uudecode (fp, uufp);
+		mode = uudecode (fp, uufp);
 		(void) fclose (uufp);
 	}
 
@@ -2537,13 +2474,11 @@ int mode = 0x7fff;
 secureit:
 #endif
 
-#ifdef UNIX
 	if (CREATEsecure) {
 		(void) chown (file, (uid_t) CREATEuid, (gid_t) CREATEgid);
 		(void) chmod (file, (mode_t) (mode & CREATEmask));
 	} else if (m->stype == 'U')
 		(void) chmod (file, (mode_t) mode);	
-#endif
 	free (file);
 	return 0;
 }
@@ -2617,12 +2552,10 @@ uuencode (FILE *infile, int s, char *infilename)
 int n_read_so_far = 0, n_written_so_far = 0, in_chars, n, mode = 0755;
 unsigned long cnt = 0;
 unsigned char in[3], out[4], line[100];
-#ifdef UNIX
 struct stat stb;
 
 	if (stat (infilename, &stb) != -1)
 		mode = stb.st_mode & 0777;	/* get real file protection mode */
-#endif
 	usprintf (s, "begin %03o %s\n", mode, infilename);
 
 	/* do the encode */

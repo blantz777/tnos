@@ -3,15 +3,13 @@
 #endif
 #include "global.h"
 #include "commands.h"
-#ifndef MSDOS
 #include <time.h>
-#endif
 #include "mailbox.h"
 #include "files.h"
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: mbfilter.c,v 1.16 1997/08/19 01:19:22 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: mbfilter.c,v 1.19 2004/01/23 21:24:59 brian Exp $";
 #endif
 
 #ifdef MAILFILTER
@@ -150,7 +148,7 @@ int override = 0;
 						} else if (!strnicmp (&temp[1], "temp", 4))	{
 							strncpy (buf, &temp[6], 2);
 							strncpy (&buf[2], "XXXXXX", 254);
-							filename = strdup ((char *)mktemp (buf));
+							filename = strdup ((char *)tmp_filename (buf));
 						}
 						if (filename)	{
 							temp = strchr (filename, '@');
@@ -183,7 +181,7 @@ int override = 0;
 				temp2 = filename;
 
 			sprintf (buf, "uploadblind %s%s%s", (dirname) ? dirname : "", (dirname) ? "/" : "", temp2);
-			log(-1, "mbfilter: '%s' received", &buf[12]);
+			tnoslog(-1, "mbfilter: '%s' received", &buf[12]);
 #if 1
 			reqsvr_bypass_permissions = override;
 			reqsvr_filter_subject = buf;		/*lint !e789 */
@@ -191,7 +189,7 @@ int override = 0;
 #endif
 		}
 		if (!retval)
-			log(-1, "mbfilter: removed message from: %s, to: %s, bid: %s, subj: %s", realfrom, realto, bid, subject);
+			tnoslog(-1, "mbfilter: removed message from: %s, to: %s, bid: %s, subj: %s", realfrom, realto, bid, subject);
 		(void) fclose (fltfp);
 	}
 	if (dirname != NULLCHAR)

@@ -2,8 +2,6 @@
  * Copyright 1991 Phil Karn, KA9Q
  */
 
-#undef	PROCTRACE		/* kernel debugging */
-
 #include "global.h"
 #include "commands.h"
 #ifdef SETPSINFO
@@ -19,7 +17,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: kernel.c,v 1.24 1997/09/14 14:37:46 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: kernel.c,v 1.34 2002/07/14 19:49:45 brian Exp $";
 #endif
 
 struct proc *Curproc;		/* Currently running process */
@@ -39,6 +37,7 @@ extern char shortversion[];
 extern void stopalltimers (struct proc *pp);
 extern void tnosfcloseall (struct proc *p);
 int valid_proc (struct proc *pp);
+void kill_all_procs (void);
 static void addproc (struct proc * entry);
 static void delproc (struct proc * entry);
 static int procsigs (void);
@@ -54,7 +53,12 @@ struct proc *
 mainproc (const char *name)
 {
 register struct proc *pp;
+int i;
 
+	for (i = 0; i < PHASH; i++)	{
+		Waittab[i] = NULLPROC;
+		Waittail[i] = NULLPROC;
+	}
 	/* Create process descriptor */
 	pp = (struct proc *) callocw (1, sizeof (struct proc));
 
@@ -65,20 +69,8 @@ register struct proc *pp;
 	pp->magic1 = PROC_MAGIC1;
 	pp->magic2 = PROC_MAGIC2;
 
-#ifdef UNIX
 	pp->stksize = STACKBASE;
 	pp->stack = (void *) STACKBASE;
-#else	/* UNIX */
-
-#ifdef TNOS_68K
-	pp->stksize = _stklen / sizeof (int16);
-#endif
-#ifdef MSDOS
-	pp->stksize = 0;
-#endif
-	pp->stack = 0;
-
-#endif	/* UNIX */
 	/* Make current */
 	pp->state = READY;
 	Curproc = pp;
@@ -119,7 +111,7 @@ int i;
 		stksize *= 2;
 		stksize = (stksize < 1024) ? 1024 : stksize;
 	}
-	stksize += 3072;
+	stksize += STACKPADSIZE;
 
 	stksize = (stksize + 3) & ~3;
 	pp->stksize = stksize;
@@ -151,7 +143,6 @@ int i;
 	(void) usesock (Curproc->output);
 	pp->output = Curproc->output;
 
-#ifdef UNIX
 	/*
 	 * The old "curses" tty driver faked this, occasionally getting it
 	 * not quire right (IMHO, but the DOS version did the same implicitly).
@@ -163,7 +154,6 @@ int i;
 	 * are *always* "current".
 	 */
 	pp->session = Curproc->session;
-#endif
 
 	/* Add to ready process table */
 	pp->state = READY;
@@ -221,7 +211,8 @@ char **argv;
 		free (pp->parg2);
 	free (pp->name);
 	free (pp->stack);
-	free (pp->outbuf);
+	if (pp->outbuf)
+		free (pp->outbuf);
 	free ((char *) pp);
 }
 
@@ -237,11 +228,6 @@ register struct mbuf *bp;
 char *cp;
 
 	if (Curproc != NULLPROC) {
-#if 0
-		/* Stop alarm clock in case it's running (also done in killproc() */
-		stop_timer (&Curproc->alarm);
-		stopalltimers (Curproc);
-#endif
 		bp = pushdown (NULLBUF, sizeof (Curproc));
 		memcpy (bp->data, (char *) &Curproc, sizeof (Curproc));
 		enqueue (&Killq, bp);
@@ -413,6 +399,9 @@ int i_state;
 	}
 	/* Remove first entry from ready list */
 	oldprocptr = Curproc;
+#ifdef	PROCTRACE
+	tcmdprintf ("kwait old -> %s(%d)\n", Curproc->name, !!Curproc->i_state);
+#endif
 	Curproc = Rdytab;
 	delproc(Curproc);
 
@@ -427,7 +416,7 @@ int i_state;
 	 */
 #ifdef	PROCTRACE
 	if (strcmp (oldprocptr->name, Curproc->name) != 0)
-		tcmdprintf ("kwait -> %s(%d)\n", Curproc->name, !!Curproc->i_state);
+		tcmdprintf ("kwait new -> %s(%d)\n", Curproc->name, !!Curproc->i_state);
 #endif
 	/* Save old state */
 	if (oldprocptr)	{
@@ -444,6 +433,9 @@ int i_state;
 		longjmp(Curproc->env,1);
 	}
 	/* At this point, we're running in the newly dispatched task */
+#ifdef	PROCTRACE
+	tcmdprintf ("kwait resumed -> %s\n", Curproc->name);
+#endif
 	tmp = Curproc->retval;
 	Curproc->retval = 0;
 
@@ -452,12 +444,6 @@ int i_state;
 	 * This is the case with Turbo-C's setjmp/longjmp.
 	 */
 	restore(Curproc->i_state);
-
-#if 0
-	/* If an exception signal was sent and we're prepared, take it */
-	if((Curproc->flags.sset) && tmp == Curproc->signo)
-		longjmp(Curproc->sig,1);
-#endif
 
 	/* Otherwise return normally to the new task */
 	return tmp;
@@ -512,11 +498,6 @@ procsigs(void)
 int cnt = 0;
 int tmp;
 int i_state;
-#ifndef MSDOS
-static time_t nextsecond = 0;
-time_t thissecond;
-#endif
-
 	for ( ; ; )	{
 		/* Atomic read and decrement of entry count */
 		i_state = disable ();
@@ -536,30 +517,8 @@ time_t thissecond;
 	if (cnt > Ksig.maxentries)
 		Ksig.maxentries = cnt;	/* Record high water mark */
 
-#ifndef MSDOS
-	/* While this may NOT be the best place for these, this routine
-	   will NOT accidentally get killed or be omitted to be compiled
-	   in, so it makes the best place (for the time being). */
-	thissecond = time ((time_t *)0);
-	if (nextsecond < thissecond)	{
-#ifdef SOUNDS
-		/* this is to clean up zombie processes from playing sounds */
-		(void) waitpid (0, NULL, WNOHANG);
-#endif
-#ifdef SETPSINFO
-		{
-			char buf[64];
-
-			sprintf (buf, "%s (%sRegistered) - UP: %s", shortversion, (is_registered ())? "" : "Not ", tformat (secclock ()));
-			setprocname (buf);
-		}
-#endif
-		nextsecond = thissecond + 5;
-	}
-#endif
 	return cnt;
 }
-
 
 
 /* Make ready the first 'n' processes waiting for a given event. The ready
@@ -754,8 +713,8 @@ int i_state;
 		entry->next = NULLPROC;
 		i_state = disable ();
 		if (!valid_proc (*head)) {
-			if (*head && shall_we_crash())
-				crash_it_already ("corrupted process table");
+//			if (*head && shall_we_crash())
+//				crash_it_already ("corrupted process table");
 			/* Empty list, stick at beginning */
 			entry->prev = NULLPROC;
 			*head = entry;
@@ -774,7 +733,32 @@ int i_state;
 	}
 }
 
+#if defined(SOUNDS) || defined (SETPSINFO)
+void kcleanup (void)
+{
+static time_t nextsecond = 0;
+time_t thissecond;
 
-#ifdef MSDOS
-END_OF_FUNCTION(ksignal)
+	/* While this may NOT be the best place for these, this routine
+	   will NOT accidentally get killed or be omitted to be compiled
+	   in, so it makes the best place (for the time being). */
+	thissecond = time ((time_t *)0);
+	if (nextsecond < thissecond)	{
+#ifdef SOUNDS
+		/* this is to clean up zombie processes from playing sounds */
+		(void) waitpid (0, NULL, WNOHANG);
 #endif
+#ifdef SETPSINFO
+		{
+			char buf[64];
+
+			sprintf (buf, "%s (%sRegistered) - UP: %s", shortversion, (is_registered ())? "" : "Not ", tformat (secclock ()));
+			setprocname (buf);
+		}
+#endif
+		nextsecond = thissecond;
+	}
+}
+#endif
+
+

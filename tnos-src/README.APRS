@@ -1,0 +1,51 @@
+
+TNOSaprs 1.11.1 (January 30, 2002)
+==================================
+
+This TNOS release contains TNOSaprs 1.11.1, which is not necessarily the
+latest release. For latest documentation, release history, compile notes,
+and source code for the TNOSaprs features, please go to my website :
+
+   http://www.qsl.net/ve4klm
+
+Documentation Files
+===================
+
+1) TNOS110.doc - microsoft word document for release 1.10.1
+
+2) TNOSaprs.doc - microsoft word document for TNOSaprs 1.08.02
+
+3) TNOSaprs.txt - text only version of the TNOSaprs 1.07 user manual.
+
+Source and Header Files
+=======================
+
+1) aprs.h - definitions and function prototypes for TNOSaprs
+
+2) aprs.c - functions to determine whether or not incoming packets are
+            of the APRS type. If so, these functions hand the packets
+            off to the primary TNOSaprs server.
+
+3) aprssrv.c - primary TNOSaprs server code and support functions.
+
+4) aprsstat.c - some functions that display information when users issue
+                the 'finger@aprsstat', or 'http://ve4umr.ampr.org:14501'
+                command.
+
+5) aprsmice.c - functions to decode MIC-E packets. This particular module
+                can also be configured to be compiled as a standalone
+                program called 'aprsmice' for testing raw MIC-E data.
+
+6) aprsdupe.c - functions to track and catch duplicate APRS frames, some
+                what rudementary at this time, but it works. I use this
+                to prevent multiple emails being sent to the same person
+                from the new Email server feature of release 1.10
+
+7) aprsbc.c - broadcast functions formerly in aprssrv.c module have been
+              moved into their own module (this one). I have rewritten
+              the functions to be more flexibile to the sysop.
+
+That's all for now. Have fun using TNOSaprs
+
+73 de Maiko Langelaar / VE4KLM
+

@@ -23,7 +23,7 @@
 #include "proc.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pop2cli.c,v 1.11 1997/09/07 21:18:28 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: pop2cli.c,v 1.13 2004/01/23 21:24:59 brian Exp $";
 #endif
 
 extern char Badhost[];
@@ -52,8 +52,8 @@ int msg_num = 0;
 	if ((fsocket.sin_addr.s_addr = resolve (np->hostname)) == 0L) {
 		/* No IP address found */
 		if (Mailtrace >= 1)
-			log (-1, "POP2 can't resolve host '%s'", np->hostname);
-		start_detached_timer (&np->timer);
+			tnoslog (-1, "POP2 can't resolve host '%s'", np->hostname);
+		start_detached_timer (__FILE__, __LINE__, &np->timer);
 		return;
 	}
 
@@ -66,11 +66,11 @@ int msg_num = 0;
 	if (connect (s, (char *)&fsocket, SOCKSIZE) == -1) {
 		cp = sockerr (s);
 		if (Mailtrace >= 2)
-			log (s, "POP2 Connect failed: %s", (cp != NULLCHAR) ? cp : "");
+			tnoslog (s, "POP2 Connect failed: %s", (cp != NULLCHAR) ? cp : "");
 		goto quit;
 	}
 
-	log (s, "POP2 Connected to mailhost %s", np->hostname);
+	tnoslog (s, "POP2 Connected to mailhost %s", np->hostname);
 
 	if (mailresponse (s, buf, "banner") == -1)
 		goto quit;
@@ -93,7 +93,7 @@ int msg_num = 0;
 
 	if ((wfp = tmpfile()) == NULLFILE) {
 		if ( Mailtrace >= 1 )
-			log (s, "POP2 Cannot create tmp file");
+			tnoslog (s, "POP2 Cannot create tmp file");
 		goto quitcmd;
 	}
 
@@ -148,12 +148,12 @@ quitcmd:
 	(void)usputs (s, "QUIT\n");
 
 quit:
-	log (s, "POP2 daemon exiting");
+	tnoslog (s, "POP2 daemon exiting");
 	close_s (s);
 
 	if (wfp != NULLFILE)
 		fclose (wfp);
-	start_detached_timer (&np->timer);
+	start_detached_timer (__FILE__, __LINE__, &np->timer);
 }
 
 #endif

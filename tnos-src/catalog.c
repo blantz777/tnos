@@ -1,7 +1,7 @@
 #include "global.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: catalog.c,v 1.14 1997/09/07 00:31:16 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: catalog.c,v 1.15 2001/06/17 19:15:56 brian Exp $";
 #endif
 
 #ifdef CATALOG
@@ -26,7 +26,7 @@ long seekto;
 			if ((strfp = fopen (CATALOGfile, READ_BINARY)) == NULLFILE)	{
 				(void) fprintf (stderr, "\n\r\n\007Can't open catalog file '%s'!\n", CATALOGfile);
 				(void) fflush (stderr);
-				kpause (10000);
+				kpause (__FILE__, __LINE__, 10000);
 				where_outta_here (0, "catalog");
 			}
 		}

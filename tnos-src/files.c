@@ -1,9 +1,7 @@
 /* System-dependent definitions of various files, spool directories, etc */
 /* Mods by PA0GRI */
 #include "global.h"
-#ifndef MSDOS
 #include "ctype.h"
-#endif
 #include "commands.h"
 #include "netuser.h"
 #include "files.h"
@@ -11,7 +9,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: files.c,v 1.32 2000/05/09 16:48:25 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: files.c,v 1.36 2002/07/12 12:15:55 brian Exp $";
 #endif
 
 const char *Alias	  = "etc/alias";		/* the alias file */
@@ -50,6 +48,7 @@ const char *Routeqdir	  = "spool/rqueue";		/* queue for router */
 const char *SMILEYFile	  = "etc/help/smileys.txt";	/* conf smiley file */
 const char *Spool	  = "spool";			/* Spool directory */
 const char *Startup	  = "autoexec.nos";		/* Initialization file */
+const char *Tmpdir	  = "spool/tmp";		/* Directory for temporary files */
 const char *Userfile	  = "etc/security";		/* Authorized users and passwords */
 const char *VersionFile   = "etc/help/version.hlp";	/* Command Session version file */
 
@@ -117,11 +116,7 @@ const char *Cookiefile	  = "spool/cookie.cnt";		/* last cookie number assigned *
 const char *Cookiedata	  = "spool/cookies.dat";	/* cookies assigned */
 const char *HTTPdir	  = "http";			/* http root directory */
 const char *HTTPheadfile  = "wwwpre.cat";		/* http directory 'head' file */
-#ifdef UNIX
 const char *HTTPinclude	  = ".message";			/* http directory 'include' file */
-#else
-const char *HTTPinclude	  = "message.dat";		/* http directory 'include' file */
-#endif
 const char *HTTPtailfile  = "wwwpost.cat";		/* http directory 'tail' file */
 #endif
 
@@ -210,28 +205,12 @@ const char *WPUpdateFile  = "spool/update.wp";		/* White Pages update temp file 
 
 #define	SEPARATOR	'/'
 
-#ifdef UNIX
 #define ROOTDIR "."
-#else
-#define ROOTDIR "/"
-#endif
 
-#ifdef MSDOS
-const char System[] = "MSDOS";
-const char Eol[]	= "\r\n";
-#endif
-
-#ifdef TNOS_68K
-const char System[] = "OSK";
-const char Eol[]	= "\n";
-#endif
-
-#ifdef	UNIX
 const char System[] = "UNIX";
 const char Eol[]	= "\n";
 const char *Command_sessmgr = "";
 const char *Trace_sessmgr = "";
-#endif
 
 
 const char *rootdir = ROOTDIR;
@@ -287,9 +266,7 @@ static struct filenaming Files[] = {
 #ifdef BROWSER
 	{ "CheckedURLs",	1,	&CheckedURLs },
 #endif
-#ifdef UNIX
 	{ "Command_sessmgr",	0,	&Command_sessmgr },
-#endif
 	{ "CommandHelp",	1,	&CommandHelp },
 #ifdef  CONVERS
 	{ "ConfHlp",		1,	&ConfHlp },
@@ -429,9 +406,8 @@ static struct filenaming Files[] = {
 #ifdef STATS
 	{ "STATSDir",		1,	&STATSDir },
 #endif
-#ifdef UNIX
+	{ "Tmpdir",		1,	&Tmpdir },
 	{ "Trace_sessmgr",	0,	&Trace_sessmgr },
-#endif
 #ifdef TUTOR
 	{ "Tutor",		1,	&Tutor },
 	{ "UCmdsHelp",		1,	&UCmdsHelp },
@@ -475,9 +451,6 @@ int k;
 		firstMsg = strdup ("\007-f option used, -d ignored !\n");
 		return;
 	}
-#ifdef  MSDOS
-	undosify(root);
-#endif
 	if (root[strlen(root) - 1] == SEPARATOR)
 		root[strlen(root) - 1] = 0;
 	rootdir = strdup( root );
@@ -508,8 +481,9 @@ int k;
 	if (Files[k].name == NULLCHAR)
 		return NULLCHAR;
 
-	if (Initroot)
-		free (*(Files[k].value));
+	if (Initroot)	{
+		freeIfSet (*(Files[k].value));
+	}
 	*(Files[k].value) = strdup (file);
 
 	return (*(Files[k].value));
@@ -530,9 +504,6 @@ char buf[BUFLEN+1];
 char buf2[BUFLEN+1];
 
 	strncpy (buf, config, BUFLEN);
-#ifdef MSDOS
-	undosify (buf);
-#endif
 	if ((fp = fopen (buf, "r")) == NULL) {
 		if (verbose)	{
 			sprintf (buf2, "Cannot open '%s'\n", buf);
@@ -620,4 +591,26 @@ time_t nowtime;
 
 		(void) fclose (fp);
 	}
+}
+
+static long tmp_filename_index = 0;
+
+char *
+tmp_filename (char *template)
+{
+int ind;
+long value;
+
+	value = tmp_filename_index++;
+
+	/* if template is null, define as P_tmpdir/tnosXXXXXX  */
+	if (template == NULLCHAR)
+		template = (char *) calloc (strlen (P_tmpdir) + 12, 1);
+	if (strstr (template, "XXXXXX") == NULLCHAR)
+		sprintf (template, "%s/tnosXXXXXX", P_tmpdir);
+
+	ind = strlen (template) - 6;
+
+	sprintf (&template[ind], "%06ld", value);
+	return template;
 }

@@ -6,7 +6,7 @@
 #include "cmdparse.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: fwdcmd.c,v 1.22 2001/05/06 16:32:56 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: fwdcmd.c,v 1.23 2001/05/22 16:49:40 brian Exp $";
 #endif
 
 int UtcOffset = 0;
@@ -60,7 +60,7 @@ extern void ReadFwdBbs (void);
 extern void updateFwd (char *who, char *area,long bid,long size);
 extern int dostr (int argc,char *argv[],const char *cmdstr,const char *label, char **str);
 extern int forwardreset (int argc,char *argv[],void *p);
-extern void forwardingSummary (void);
+extern void forwardingSummary (char *bbsname);
 extern char *mbxtime (char *line);
 extern void fwdproc (int, void *, void *);
 extern void checkforALTs (void);
@@ -545,11 +545,16 @@ char tmp[AXBUF];
 
 static int
 dosummary(argc,argv,p)
-int argc OPTIONAL;
-char *argv[] OPTIONAL;
+int argc;
+char *argv[];
 void *p OPTIONAL;
 {
-	forwardingSummary();
+char *name = NULLCHAR;
+
+	if (argc > 1)
+		name = argv[1];
+
+	forwardingSummary(name);
 	return 0;
 }
 

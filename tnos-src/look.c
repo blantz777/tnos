@@ -13,7 +13,7 @@
 #include "mailbox.h"
   
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: look.c,v 1.18 2001/05/06 16:32:56 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: look.c,v 1.19 2001/06/17 19:15:59 brian Exp $";
 #endif
 
 static void look_input (int unused,void *p1,void *p2);
@@ -148,7 +148,7 @@ int i, block;
 					lk.sp->proc1 = NULLPROC;
 					up->look = Curproc; /* Enable echoing in socket layer */
 					(void) usputs (lk.user, "*** BACK in mailbox\n");
-					kpause (500);
+					kpause (__FILE__, __LINE__, 500);
 					kwait (NULL);	/* wait for the death of look_input */
 					chat = 0;
 #else
@@ -234,7 +234,7 @@ int done = 0;
 				done = 1;
 				break;
 			}
-			kpause (500);
+			kpause (__FILE__, __LINE__, 500);
 		}
 		if (!done)
 			tputc ((unsigned char)c);

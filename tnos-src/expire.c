@@ -26,21 +26,16 @@
 #include "global.h"
 #include "commands.h"
 #include "files.h"
-#ifdef MSDOS
-#include <dir.h>
-#include <dos.h>
-#else
 #include "ctype.h"
 #include <time.h>
 #include <sys/stat.h>
-#endif
 #include "timer.h"
 #include "proc.h"
 #include "bm.h"
 #include "delegate.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: expire.c,v 1.28 2000/05/09 16:48:25 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: expire.c,v 1.31 2004/01/23 21:24:58 brian Exp $";
 #endif
 
 int ExpireActive = 0;
@@ -124,7 +119,7 @@ doexpire (int argc, char **argv, void *p OPTIONAL)
 	Expiretimer.func = (void (*)(void *)) Expiretick;	/* what to call on timeout */
 	Expiretimer.arg = NULL;	/* dummy value */
 	set_timer (&Expiretimer, atol (argv[1]) * MSPHOUR);	/* set timer duration */
-	start_detached_timer (&Expiretimer);
+	start_detached_timer (__FILE__, __LINE__, &Expiretimer);
 	return 0;
 }
 
@@ -133,11 +128,11 @@ doexpire (int argc, char **argv, void *p OPTIONAL)
 void
 Expiretick (void *p OPTIONAL)
 {
-	start_detached_timer (&Expiretimer);
+	start_detached_timer (__FILE__, __LINE__, &Expiretimer);
 	/* Spawn off the process */
 	if (!ExpireActive)
 		if (newproc ("Expiry", 2048, Expireprocess, 0, NULL, NULL, 0) == NULLPROC)
-			log (-1, "Couldn't start Expiration process");
+			tnoslog (-1, "Couldn't start Expiration process");
 }
 
 
@@ -151,7 +146,7 @@ char *cp;
 FILE *ctl;
 
 	ExpireActive = 1;
-	log (-1, "EXPIRE process started");
+	tnoslog (-1, "EXPIRE process started");
 #ifdef DELEGATE
 	purge_delegate ();
 #endif
@@ -182,7 +177,7 @@ FILE *ctl;
 		(void) fclose (ctl);
 	}
 	clearMaintenance ();
-	log (-1, "EXPIRE process completed");
+	tnoslog (-1, "EXPIRE process completed");
 	ExpireActive = 0;
 }
 
@@ -245,7 +240,7 @@ int ctlfound = 0;
 		(void) fclose (old);
 		unlink (bckfile);
 		rmlock (Mailspool, filename);
-		log (-1, "Expire: removing empty file for area %s", filename);
+		tnoslog (-1, "Expire: removing empty file for area %s", filename);
 		return;
 	}
 	if ((new = fopen (file, WRITE_TEXT)) == NULLFILE) {
@@ -375,11 +370,11 @@ int ctlfound = 0;
 	unlink (bckctl);
 	rmlock (Mailspool, filename);
 	if (expired)
-		log (-1, "Expired: %d in %s", expired, filename);
+		tnoslog (-1, "Expired: %d in %s", expired, filename);
 
 
 	if (!kept)	{
-		log (-1, "Expire: removing empty file for area %s", filename);
+		tnoslog (-1, "Expire: removing empty file for area %s", filename);
 		sprintf (file, "%s/%s.txt", Mailspool, filename);
 		unlink (file);
 	}

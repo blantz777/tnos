@@ -34,14 +34,8 @@
 #include "global.h"
 #include "ctype.h"
 #include "commands.h"
-#ifdef MSDOS
-#include <dir.h>
-#else
 #include <time.h>
-#endif
-#ifdef  UNIX
 #include <sys/stat.h>
-#endif
 #include "ax25.h"
 #include "usock.h"
 #include "session.h"
@@ -60,7 +54,7 @@
 #include "reject.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: mailbox.c,v 1.61 2001/05/06 16:32:56 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: mailbox.c,v 1.70 2004/01/23 21:24:59 brian Exp $";
 #endif
 
 #ifdef MAILBOX
@@ -103,6 +97,8 @@ extern int BBSdump;
 extern char *Mbprompt;
 extern int Usenrid;
 extern int MBSecure;
+extern int SYSOPmustauth;
+extern int SYSOPonlyauth;
 extern int Mbsendquery;
 extern int Usehold, Usescan, Usearea, Usemore;
 extern int Mbaxpasswd;
@@ -205,14 +201,13 @@ extern int PBBSstrict;
 
 static int mbx_recvchar (struct mbx *m, int s);
 static int mbx_getname (struct mbx *m);
-static int dousermotd (int argc, char *argv[], void *p);
 
 #ifdef MAILCMDS
 static void statarea (register struct mbx *m, char *area, int *total, int *new, int *hold, int special);
 static int allareas (struct mbx *m, char *cp);
 #endif
 
-#if defined(SAMCALLB) || defined(CALLCLI)
+#if defined(CALLCLI)
 static int dombcallbook (int argc, char *argv[], void *p);
 #endif
 
@@ -274,9 +269,6 @@ char Only[] = "You are the only user currently on the BBS\n";
 #define nobid2		__STR(29)
 #define Alreadyhave	__STR(30)
 #define Alreadyhave2	__STR(31)
-#if 0
-#define permissionerror4 __STR(32)
-#endif
 #define permissionerror5 __STR(33)
 #define refused1	__STR(34)
 #define refused3	__STR(35)
@@ -338,11 +330,6 @@ static const char nobid[] = "NO - No BID!\n";
 static const char nobid2[] = "PBBS %s: SB without BID - %s";
 static const char Alreadyhave[] = "Already have %s\n";
 static const char Alreadyhave2[] = "import/fbbfwd: Already have %s\n";
-
-#if 0
-static const char permissionerror4[] = "Permission denied\n";
-#endif
-
 static const char permissionerror5[] = "%s: no mail permission - %s\n";
 static const char refused1[] = "NO - refused\n";
 static const char refused3[] = "PBBS DELEGATE mail loop attempted: %s";
@@ -529,7 +516,7 @@ struct mbx *m;
 					if (cp != NULLCHAR)	/* get rid of SSID */
 						*cp = '\0';
 					if (BBSlookup (name) >= 0) {
-						log (-1, "Allowing user '%s' to attempt to override mbxMaxUsers", name);
+						tnoslog (-1, "Allowing user '%s' to attempt to override mbxMaxUsers", name);
 						break;
 					}
 					/* else fall through */
@@ -566,7 +553,7 @@ int s;
 	p = m->ps;
 	s = m->user;
 
-	log (s, "login timeout");
+	tnoslog (s, "login timeout");
 	exitbbs (m);
 	close_s (s);
 	killproc (p);
@@ -650,13 +637,10 @@ struct usock *up;
 
 			if ((m->privs & WAS_ANONY) && Mbax25perms)
 				m->privs = (Mbax25perms | WAS_ANONY);
-#ifdef MSDOS
-			if ((strlen (m->name) > 8) && (m->privs & WAS_ANONY))
-				return -1;
-#endif
 			/* KF5MG - non-bbses get LOGIN: PASSWORD: prompts. */
 			if (m->privs & (IS_BBS + WAS_ANONY) || !ax_25 || !Mbaxpasswd)
-				return 0;
+				if (!SYSOPmustauth)
+					return 0;
 #endif
 			/* fall through */
 		case AF_LOCAL:
@@ -741,23 +725,19 @@ struct usock *up;
 					(void) recv_mbuf (m->user, NULL, 0, NULLCHAR, 0);
 				anony = 0;
 				if ((m->privs = userlogin (m->name, m->line, &m->path, MBXLINE, &anony)) != -1) {
-#ifdef MSDOS
-					if ((strlen (m->name) > 8) && (m->privs & WAS_ANONY))
-						return -1;
-#endif
 					if (m->privs & EXCLUDED_CMD)
 						return -1;
 					if (m->privs & WAS_ANONY) {
 						if (issysarea (m->name)) {
 							tprintf ("Permission denied!\n\n");
-							log (m->user, logfailedstr, m->name, m->line);
+							tnoslog (m->user, logfailedstr, m->name, m->line);
 							mail_error (logfailedstr, m->name, m->line);
 							return -1;
 						}
-						log (m->user, loganonystr, m->name, m->line);
+						tnoslog (m->user, loganonystr, m->name, m->line);
 					} else	{
 						m->authenticated = 1;
-						log (m->user, loguserstr, m->name);
+						tnoslog (m->user, loguserstr, m->name);
 					}
 #ifdef TIPMAIL
 					if (m->type == TIP && (m->privs & WAS_ANONY) && Mbtipperms)
@@ -816,7 +796,7 @@ struct usock *up;
 					return 0;
 				}
 				tputs (loginincorrect);
-				log (m->user, logfailedstr, m->name, m->line);
+				tnoslog (m->user, logfailedstr, m->name, m->line);
 				mail_error (logfailedstr, m->name, m->line);
 				*m->name = '\0';	/* wipe any garbage */
 			}
@@ -926,16 +906,6 @@ int inconf;
 static void
 mboxredundant (struct mbx *m)
 {
-#ifdef notdef
-struct usock *up;
-
-	/* After fix from Mark, ve3dte this is not needed anymore - WG7J */
-	/* nasty hack! we may have screwed up reference count */
-	/* by invoking newproc("smtp_send",....); Fudge it!   */
-	if ((up = itop (m->user)) != NULLUSOCK)
-		up->refcnt = 1;
-#endif
-
 	if ((m->state == MBX_LOGIN) || MbtdiscSysop || !(m->privs & SYSOP_CMD)) {	/* leave sysops alone */
 		if (m->state == MBX_GATEWAY)
 			m->privs = 0;
@@ -996,7 +966,7 @@ int sendX = MXfwd;
 #else
 		 "",
 #endif
-#ifdef HTTPPBBS
+#if defined(HTTPPBBS) && defined(BROWSER)
 		 "W",
 #else
 		 "",
@@ -1025,9 +995,6 @@ time_t newuser;
 struct tipcb *tip;
 #endif
 struct mbx *m;
-#ifdef notdef
-struct usock *up;
-#endif
 #ifdef MAILCMDS
 char *buf[3];
 #endif
@@ -1059,7 +1026,7 @@ char tmp1 [LINELEN];
 			if (MBXMaintStr) {
 				usprintf (s, "\n%s\n", MBXMaintStr);
 				usflush (s);
-				kpause (5000);
+				kpause (__FILE__, __LINE__, 5000);
 			}
 			return;
 		}
@@ -1075,7 +1042,7 @@ char tmp1 [LINELEN];
 		if ((m = newmbx (0)) == NULLMBX) {
 			usprintf (s, toomanymbx, Hostname);
 			usflush (s);
-			kpause (5000);
+			kpause (__FILE__, __LINE__, 5000);
 			return;
 		}
 
@@ -1093,28 +1060,26 @@ char tmp1 [LINELEN];
 	}
 #endif
 
-#ifndef UNIX
-	while (socklen (s, 0))	/* discard any remaining input */
-		(void) recv_mbuf (s, NULL, 0, NULLCHAR, 0);
-#endif
-
 #ifdef MBXTDISC
 	/* Start login inactivity timer */
 	set_timer (&m->tdisc, LoginTimer * 1000L);
 	m->tdisc.func = (void (*)(void *)) loginredundant;
 	m->tdisc.arg = m;
-	start_timer (&m->tdisc);
+	start_timer (__FILE__, __LINE__, &m->tdisc);
 #endif
 	chname (Curproc, "Authentication: waiting");
 	/* get the name of the remote station */
 	if (mbx_getname (m) == -1) {
 		exitbbs (m);
 		usflush (s);
-		kpause (5000);
+		kpause (__FILE__, __LINE__, 5000);
 		return;
 	}
 	Totallogins++;
 	newuser = loguser (m);
+
+	if (SYSOPonlyauth && !m->authenticated)
+		m->privs &= ~SYSOP_CMD;
 
 #ifdef MBXTDISC
 	/*Start inactivity timer - WG7J */
@@ -1122,7 +1087,7 @@ char tmp1 [LINELEN];
 	set_timer (&m->tdisc, Mbtdiscinit * 1000L);
 	m->tdisc.func = (void (*)(void *)) mboxredundant;
 	m->tdisc.arg = m;
-	start_timer (&m->tdisc);
+	start_timer (__FILE__, __LINE__, &m->tdisc);
 #endif
 	m->privs &= ~(ALL_AREAS | SYS_CHAT);	/* clear these bits */
 
@@ -1145,7 +1110,7 @@ char tmp1 [LINELEN];
 			m->state = MBX_CONVERS;
 			sprintf (m->line, "%s: user '%s'", conferencestr, m->name);
 			chname (Curproc, m->line);
-			log (s, openCONF);
+			tnoslog (s, openCONF);
 			{
 				int fd = m->user;
 				char name[20];
@@ -1173,13 +1138,13 @@ char tmp1 [LINELEN];
 		m->state = MBX_NODE;
 		sprintf (m->line, "%s: user '%s'", "node", m->name);
 		chname (Curproc, m->line);
-		log (s, "open node: '%s'", m->name);
+		tnoslog (s, "open node: '%s'", m->name);
 
 		(void) node_incom (0, NULLCHARP, (void *)m);
 		exitbbs (m);
 
 		usflush (Curproc->output);
-		kpause (500L);
+		kpause (__FILE__, __LINE__, 500L);
 		close_s (Curproc->output);
 		return;
 	}
@@ -1192,7 +1157,7 @@ char tmp1 [LINELEN];
 		m->state = MBX_CHAT;
 		sprintf (m->line, "%s: user '%s'", ttylinkstr, m->name);
 		chname (Curproc, m->line);
-		log (s, "open TTYLINK");
+		tnoslog (s, "open TTYLINK");
 		if (dochat (0, 0, m) == 2) {
 			exitbbs (m);
 			return;
@@ -1207,7 +1172,7 @@ char tmp1 [LINELEN];
 		m->state = MBX_TUTOR;
 		sprintf (m->line, "%s: user '%s'", tutorialstr, m->name);
 		chname (Curproc, m->line);
-		log (s, openTUTORIAL);
+		tnoslog (s, openTUTORIAL);
 		{
 			char name[20];
 
@@ -1223,7 +1188,7 @@ char tmp1 [LINELEN];
 #endif
 			/*			setflush(s,'\n');  *//* automatic flushing each line */
 			tutorserv (name, NULLMBX, ((int) t & INFO_LINK) ? 1 : ((int) t & NEWS_LINK) ? 2 : 0, m->usecolor, 0);
-			kpause (2000);
+			kpause (__FILE__, __LINE__, 2000);
 		}
 		close_s (Curproc->output);
 		return;
@@ -1232,7 +1197,7 @@ char tmp1 [LINELEN];
 
 	sprintf (m->line, "pbbs: user '%s'", m->name);
 	chname (Curproc, m->line);
-	log (s, openPBBS, m->name);
+	tnoslog (s, openPBBS, m->name);
 #ifdef STATS_USE
 	STATS_adduse (0);
 #endif
@@ -1364,17 +1329,8 @@ char tmp1 [LINELEN];
 #endif
 		if (!cp || (MMotd && *MMotd && strcmp (MMotd, cp)))
 			(void) dousermotd (0, NULLCHARP, (void *) 0);
-		free (cp);
+		freeIfSet (cp);
 		usflush (m->user);
-#ifdef oldway
-		/* Enable our local message area,
-	         * only if we're not a bbs - WG7J
-        	 */
-		buf[1] = m->name;
-		doarea (2, buf, m);
-	} else
-		m->mysize = 0;
-#else
 		m->special = ' ';
 	}
 #ifdef MAILCMDS
@@ -1394,7 +1350,6 @@ char tmp1 [LINELEN];
 	/* Enable our local message area */
 	buf[1] = m->name;
 	(void) doarea (2, buf, m);
-#endif
 #endif
 #ifdef TUTOR
 	if (!(m->privs & IS_BBS)) {
@@ -1473,7 +1428,7 @@ sane:
 				tputs (maxsession);
 				(void) domboxbye (0, (char **) 0, m);
 			}
-			log (Curproc->output, logmaxsession, m->name);
+			tnoslog (Curproc->output, logmaxsession, m->name);
 			break;
 		}
 		putprompt (m);
@@ -1482,7 +1437,7 @@ sane:
 	exitbbs (m);
 
 	usflush (Curproc->output);
-	kpause (500L);
+	kpause (__FILE__, __LINE__, 500L);
 	close_s (Curproc->output);
 }
 
@@ -1501,33 +1456,30 @@ exitbbs (struct mbx *m)
 			add_WPUpdate (m->name, m->home, m->realname, 'U');
 #endif
 	(void) closenotes (m, 1);
-	free (m->to);
-	free (m->tofrom);
-	free (m->origto);
-	free (m->origbbs);
-	free (m->subject);
-	free (m->date);
-	free (m->tomsgid);
+	freeIfSet (m->to);
+	freeIfSet (m->tofrom);
+	freeIfSet (m->origto);
+	freeIfSet (m->origbbs);
+	freeIfSet (m->subject);
+	freeIfSet (m->date);
+	freeIfSet (m->tomsgid);
+	freeIfSet (m->realname);
 #endif
-	free (m->path);
-	free (m->home);
+	freeIfSet (m->path);
+	freeIfSet (m->home);
 #ifdef MAILCMDS
 	/* Close the tempfiles if they are not nullpointers - WG7J */
 	if (m->tfile != (FILE *) 0)
 		(void) fclose (m->tfile);
 	if (m->tfp != (FILE *) 0)
 		(void) fclose (m->tfp);
-	if (m->stdinbuf != NULLCHAR)
-		free (m->stdinbuf);
-	if (m->stdoutbuf != NULLCHAR)
-		free (m->stdoutbuf);
 #endif
 #ifdef MBFWD
 	fwdfree (&m->fwdbbs);
 #endif
-	free ((char *) m->mbox);
+	freeIfSet ((char *) m->mbox);
 	if ((m->state != MBX_FORWARD) && m->name && *m->name)
-		log (Curproc->output, "close PBBS from '%s'", m->name);
+		tnoslog (Curproc->output, "close PBBS from '%s'", m->name);
 	Mbox[m->mbnum] = NULLMBX;
 	free ((char *) m);
 	if (BbsUsers) {
@@ -1582,8 +1534,9 @@ static int dombcall (int argc, char *argv[], void *p);
 static int dombsql (int argc, char *argv[], void *p);
 #endif
 
-#ifdef HTTPPBBS
+#if defined(HTTPPBBS) && defined(BROWSER)
 static int dombhttp (int argc, char *argv[], void *p);
+void dohttpTransaction (struct mbx *m, char *request);
 #endif
 
 
@@ -1644,7 +1597,10 @@ extern int donrneighbour (int argc, char *argv[], void *p);
 extern int dombscript (int argc, char *argv[], void *p);
 #endif
 
-
+/* 26Oct2001, Maiko, New APRS Message Center, TNOSaprs 1.09 */
+#ifdef  APRSD
+extern int dombaprs (int argc, char *argv[], void *p);
+#endif
 
 struct cmds Mbcmds[] =
 {
@@ -1654,6 +1610,10 @@ struct cmds Mbcmds[] =
 	{ "?",		dombhelp,		0, 0, NULLCHAR },
 #ifdef MAILCMDS
 	{ "Area",	doarea,			0, 0, NULLCHAR },
+#endif
+#ifdef  APRSD
+/* 18Oct2001, Maiko, Added APRS message center */
+    { "APRSC",  dombaprs,    0, 0, NULLCHAR },
 #endif
 	{ "Bye",	domboxbye,		0, 0, NULLCHAR },
 #ifdef MBFWD
@@ -1666,7 +1626,7 @@ struct cmds Mbcmds[] =
 #if defined(CALLBOOK) && defined(FOQ_CMDS)
 	{ "CAll",	dombcall,		0, 0, NULLCHAR },
 #endif
-#if defined(FOQ_CMDS) && (defined(CALLCLI) || defined(SAMCALLB))
+#if defined(FOQ_CMDS) && (defined(CALLCLI))
 	{ "CAll",	dombcallbook,		0, 0, NULLCHAR },
 #endif
 #ifdef FOQ_CMDS
@@ -1717,7 +1677,7 @@ struct cmds Mbcmds[] =
 #if (defined(ASKHOME) || defined(WPAGES))
 	{ "HOme",	dobbshome,		0, 0, NULLCHAR },
 #endif
-#ifdef HTTPPBBS
+#if defined(HTTPPBBS) && defined(BROWSER)
 	{ "HTtp",	dombhttp,		0, 0, NULLCHAR },
 #endif
 	{ "Info",	dombhelp,		0, 0, NULLCHAR },
@@ -1759,7 +1719,7 @@ struct cmds Mbcmds[] =
 #endif
 	{ "Quit",	domboxbye,		0, 0, NULLCHAR },
 /* next entry out of order DELIBERATELY, to make "Q" quit, not query! */
-#if defined(FOQ_CMDS) && (defined(CALLCLI) || defined(SAMCALLB))
+#if defined(FOQ_CMDS) && (defined(CALLCLI))
 	{ "QUEry",	dombcallbook,		0, 0, NULLCHAR },
 #endif
 #ifdef USERLOG
@@ -1888,6 +1848,11 @@ char *newargv[2];
 		return allareas (m, cp);
 #endif
 
+#if defined(HTTPPBBS) && defined(BROWSER)
+	if (!strnicmp (cp, "http://", 7))
+		cp[4] = cp[5] = ' ';
+#endif
+
 #ifdef FBBFWD
 	if (((m->sid & MBX_FBBFWD) && (m->line[0] == 'f'))) {
 		m->stype = (char) toupper (m->line[2]);
@@ -1972,7 +1937,7 @@ int c;
 			c = '\n';
 			break;
 		}
-		kpause (500);
+		kpause (__FILE__, __LINE__, 500);
 		if (m->state == MBX_SYSOP)	/* if possibly tracing socket */
 			usflush (s);
 	}
@@ -2009,13 +1974,13 @@ int c, cnt = 0, opt, cl;
 #endif
 	usflush (Curproc->output);
 #ifdef MBXTDISC
-	start_timer (&m->tdisc);
+	start_timer (__FILE__, __LINE__, &m->tdisc);
 #endif
 	kwait (NULL);
 	while ((c = mbx_recvchar (m, s)) != EOF) {
 #ifdef MBXTDISC
 		/* Restart the timeout-timer */
-		start_timer (&m->tdisc);
+		start_timer (__FILE__, __LINE__, &m->tdisc);
 #endif
 		kwait (NULL);
 		if ((m->type & (TELNET_LINK | RLOGIN_LINK)) && !m->inmessage && c == IAC) {	/* Telnet command escape */
@@ -2071,11 +2036,7 @@ int c, cnt = 0, opt, cl;
 				break;
 		}
 		/* ordinary character */
-#ifndef TNOS_68K
 		if (c == '\r' || c == '\n')
-#else
-		if (c == '\r' || c == '\l')
-#endif
 			break;
 		if (!m->inmessage && uchar (c) == escape) {
 			if (socklen (s, 0))	/* discard any remaining input */
@@ -2104,7 +2065,7 @@ int c, cnt = 0, opt, cl;
 	*buf = '\0';
 #ifdef MBXTDISC
 	/* Restart the timeout-timer - WG7J*/
-	start_timer (&m->tdisc);
+	start_timer (__FILE__, __LINE__, &m->tdisc);
 #endif
 	return cnt;
 }
@@ -2160,7 +2121,7 @@ char *cptr;
 #endif
 	if (m->sid & MBX_SID) {	/* if a BBS */
 		smtptick (NULL);/* clean up any unfiled mail */
-		kpause (500L);
+		kpause (__FILE__, __LINE__, 500L);
 		return -2;	/* for bbs's, just disconnect */
 	}
 	/* Now say goodbye */
@@ -2197,7 +2158,7 @@ char *cptr;
 char *
 addroot (const char *root, const char *name)
 {
-	return strdup (make_fname (root, (*name == '/') ? &name[1] : name));
+	return make_fname (root, (*name == '/') ? &name[1] : name);
 }
 
 
@@ -2269,7 +2230,7 @@ struct mbx *m;
 
 
 
-#if defined(FOQ_CMDS) && (defined(CALLCLI)  || defined(SAMCALLB) || defined(CALLSERVER))
+#if defined(FOQ_CMDS) && defined(CALLCLI)
 static int
 dombcallbook (int argc, char *argv[], void *p)
 {
@@ -2282,13 +2243,8 @@ int req, ret = 0;
 		return -1;
 	}
 	m = (struct mbx *) p;
-#ifndef newcode
 	sprintf (buf, "%d", IPPORT_CALLDB);
 	buf2[0] = 'C';
-#else /* to call KF5MG's callbook server, through FINGER */
-	sprintf (buf, "%d", IPPORT_FINGER);
-	buf2[0] = 't';
-#endif
 	buf2[1] = 0;
 	newargv[0] = buf2;
 	newargv[1] = Callserver;
@@ -2297,15 +2253,8 @@ int req, ret = 0;
 	for (req = 1; req < argc; req++) {
 		if (argv[req] == NULLCHAR)
 			return ret;
-		log (m->user, checkcallbook, m->name, argv[req]);
+		tnoslog (m->user, checkcallbook, m->name, argv[req]);
 		if (!Callserver || !*Callserver) {
-#if (defined(SAMCALLB) || defined(CALLSERVER))
-#ifdef SAMCALLB
-			cb_lookup (Curproc->output, argv[req], (FILE *) 0);
-#else
-			cb_lookup (Curproc->output, argv[req]);
-#endif
-#endif
 			tputs (callsvcnotconfig);
 			return 0;
 		} else {
@@ -2319,7 +2268,7 @@ int req, ret = 0;
 	}
 	return ret;		/* It looks like all possible returns are zero anyway!    */
 }
-#endif /* CALLCLI || SAMCALLB || CALLSERVER */
+#endif /* CALLCLI */
 
 
 
@@ -2359,9 +2308,6 @@ int rejecthold = 0;
 #endif
 #ifdef ALTERBID
 int bidbad = 0;
-#endif
-#ifdef notdef
-time_t now;
 #endif
 #ifdef HOLDMODS
 char *badwords[100];
@@ -2408,7 +2354,7 @@ char Me[15];
 		rejecthold = reject (bf, (m->sid & MBX_SID), 0);
 
 		if (rejecthold == REJ_REJECT) {
-			log (m->user, "Rejected message: '%s'\n", bf);
+			tnoslog (m->user, "Rejected message: '%s'\n", bf);
 			if (!m->quickfile)
 				tprintf (refused1);
 			return 0;
@@ -2454,32 +2400,24 @@ char Me[15];
 	/* if enabled, don't allow bulletins to be sent without '@host' portion */
 	if (m->stype == 'B' && enforceBhosts && !strchr (m->to, '@')) {
 		tputs (enforce);
-		log (m->user, enforce2, m->name, m->to);
+		tnoslog (m->user, enforce2, m->name, m->to);
 		mail_error (enforce2, m->name, m->to);
 		return 0;
 	}
 	bbscolorchange (m, "0D");
 
-	/*Check for send permission */
-	if (m->privs & NO_SENDCMD) {	/*is this to 'SYSOP' or 'sysop' ?*/
-		if (stricmp (m->to, "sysop")) {
-			tputs ((m->sid & MBX_SID) ? permissionerror : permissionerror2);
-			mail_error (permissionerror3, m->name, m->to);
-			return 0;
-		}
-	}
 	/* Check for a BID on bulletins from other bbs's - WG7J */
 	if ((m->sid & MBX_SID) && !NoBid &&
 	    (m->stype == 'B') && (m->tomsgid == NULLCHAR)) {
 		tputs (nobid);
-		log (m->user, nobid2, m->name, m->to);
+		tnoslog (m->user, nobid2, m->name, m->to);
 		mail_error (nobid2, m->name, m->to);
 		return 0;
 	}
 	kwait (NULL);		/* just to be nice to others */
 	if (m->stype != 'R' && msgidcheck (m->tomsgid)) {
 		if (m->quickfile && (m->sid & MBX_FBBFWD))
-			log (m->user, Alreadyhave2, m->tomsgid);
+			tnoslog (m->user, Alreadyhave2, m->tomsgid);
 		else {
 			if (m->sid & MBX_SID)
 				tputs ("NO - ");
@@ -2494,11 +2432,13 @@ char Me[15];
 
 	/* this section checks permission limits on mail messages */
 	if (dnsfound) {
-		char *cptmp;
+		char *cptmp, *cp2tmp;
 
 		cptmp = strchr (m->to, '@');
 		if (cptmp && !strchr (cptmp, '.')) {
-			isampr = (int) strstr (domainsuffix (cptmp), amprorg);
+			cp2tmp = domainsuffix (cptmp);
+			isampr = (int) strstr (cp2tmp, amprorg);
+			free (cp2tmp);
 		} else
 			isampr = (int) strstr (m->to, amprorg);
 	}
@@ -2524,6 +2464,14 @@ char Me[15];
 			check_r2 = 0;
 #endif
 	}
+	/*Check for send permission */
+	if (m->privs & NO_SENDCMD) {	/*is this to 'SYSOP' or 'sysop' ?*/
+		if (stricmp (m->to, "sysop")) {
+			tputs ((m->sid & MBX_SID) ? permissionerror : permissionerror2);
+			mail_error (permissionerror3, m->name, m->to);
+			return 0;
+		}
+	}
 #ifdef TUTOR
 	if (!(m->sid & MBX_SID)) {
 		char tmp[MBXLINE + 1];
@@ -2547,7 +2495,7 @@ char Me[15];
 		if (!(m->sid & MBX_SID))
 			sendbell ();
 		tputs ((m->sid & MBX_SID) ? refused1 : refused2);
-		log (m->user, refused3, m->name);
+		tnoslog (m->user, refused3, m->name);
 		mail_error (refused3, m->name);
 		free (rhdr);
 		return 0;
@@ -2753,17 +2701,6 @@ char Me[15];
 			}
 		}
 	}
-#if 0
-#ifdef RLINE
-	if (!check_r) {
-#endif
-		(void) mbx_data (m, cclist, rhdr, returnreceipt);
-#ifdef RLINE
-		wrotedata = 1;
-	}
-#endif
-	free (rhdr);
-#endif
 	m->state = MBX_DATA;
 	kwait (NULL);		/* just to be nice to others */
 
@@ -2778,17 +2715,6 @@ char Me[15];
 			fprintf (m->tfile, "%s%s", Hdrs[TO], (m->origto != NULLCHAR) ? m->origto : m->to);
 
 		for (ap = cclist; ap != NULLLIST; ap = ap->next) {
-#if 0
-			if (cccnt == 0) {
-				fprintf (m->tfile, "%s", Hdrs[TO]);
-				cccnt = 4;
-				cp2 = (m->origto) ? m->origto : m->to;
-				cp = strchr (cp2, '.');
-				i = (cp) ? (int) (cp - cp2) : strlen (cp2);
-				fwrite (cp2, 1, i, m->tfile);
-				cccnt += i;
-			}
-#endif
 			fprintf (m->tfile, ", ");
 			cccnt += 2;
 			fputs (ap->val, m->tfile);
@@ -2823,14 +2749,6 @@ char Me[15];
 			 (m->stype == 'F') ? " to precede the forwarded message.\n" : ".  ", Howtoend);
 		bbscolorchange (m, "07");
 	}
-#if 0				/* now in mbx_data() */
-	/* Add a return receipt line, if requested */
-	if (returnreceipt) {
-		fseek (m->tfile, -1, 1);
-		fprintf (m->tfile, "%s%s@%s\n\n", Hdrs[RRECEIPT], m->name, Hostname);
-		returnreceipt = 0;
-	}
-#endif
 	datastart = ftell (m->tfile);
 	m->inmessage = 1;
 #ifdef RLINE
@@ -3015,7 +2933,7 @@ char Me[15];
 				/* if we found an R: line and NOT a BBS, then an error */
 				if (!(m->sid & MBX_SID))	{
 					if (!rline_error)	/* only output one log line */
-						log (m->user, "Holding message with R: lines by NON-PBBS %s (%s < %s)\n",
+						tnoslog (m->user, "Holding message with R: lines by NON-PBBS %s (%s < %s)\n",
 							m->name, m->to, (m->tofrom) ? m->tofrom : m->name);
 					rline_error = 1;
 				}
@@ -3024,12 +2942,12 @@ char Me[15];
 				else if (m->tomsgid == NULLCHAR)	{
 					if (m->stype == 'B' || !strncmp (m->to, "sysop", 5))	{	/* bulletins always need a BID if R: lines */
 						if (!rline_error)	/* only output one log line */
-							log (m->user, "Holding message with no BID, but R: lines by %s (%s < %s)\n",
+							tnoslog (m->user, "Holding message with no BID, but R: lines by %s (%s < %s)\n",
 								m->name, m->to, (m->tofrom) ? m->tofrom : m->name);
 						rline_error = 1;
 					} else	{	/* all other types will log a warning, but allow it */
 						if (!rline_warning)	/* only output one log line */
-							log (m->user, "Non-bulletin received with no BID/MID, but R: lines by %s (%s < %s)\n",
+							tnoslog (m->user, "Non-bulletin received with no BID/MID, but R: lines by %s (%s < %s)\n",
 								m->name, m->to, (m->tofrom) ? m->tofrom : m->name);
 						rline_warning = 1;
 					}
@@ -3290,7 +3208,7 @@ char Me[15];
 	if (bidbad) {
 		if (!holdBidAltered) {
 			/* instead of holding it, we are to throw it away */
-			log (m->user, "Dropping message with altered BID: %s\n", m->tomsgid);
+			tnoslog (m->user, "Dropping message with altered BID: %s\n", m->tomsgid);
 			del_list (cclist);
 			MYfclose (m->tfile);
 			kwait (NULL);
@@ -3390,11 +3308,7 @@ char Me[15];
 		 * might speed up bbs forwarding a bit too... :-) - WG7J
 		 */
 		{
-#ifdef UNIX
 #define WAITTM 500L
-#else
-#define WAITTM 5000L
-#endif
 			long tt;
 			int32 old;
 
@@ -3407,12 +3321,9 @@ char Me[15];
 				Smtpcli_t.func = (void (*)(void *)) smtptick;	/* what to call on timeout */
 				Smtpcli_t.arg = NULL;	/* dummy value */
 			}
-			start_detached_timer (&Smtpcli_t);	/* and fire it up */
+			start_detached_timer (__FILE__, __LINE__, &Smtpcli_t);	/* and fire it up */
 			Smtpcli_t.duration = old;
 		}
-#ifdef nope
-		smtptick (NULL);/* wake SMTP to send that mail */
-#endif
 	}
 	kwait (NULL);
 	return 0;
@@ -3451,13 +3362,6 @@ struct usock *up;
 	if (argv[1][strlen (argv[1]) - 1] != ']')	/* must be an SID */
 		return 1;
 	m->usecolor = 0;
-#ifdef notdef
-	if (m->stype == 'Z' && strnicmp (argv[1], "cz", 2) == 0) {
-		/* LAN-LINK's [ZCZ] */
-		m->sid |= MBX_LL;
-		return 0;
-	}
-#endif
 	/* Other bbs's */
 	m->sid = MBX_SID;
 
@@ -3498,7 +3402,7 @@ struct usock *up;
 		m->sid |= MBX_TNOS;
 	}
 #endif
-#if 0				/* def HTTPPBBS */
+#if defined(HTTPPBBS) && defined(BROWSER)
 	/* Check to see if it supports the HTTP/PBBS extensions */
 	if (flags != NULLCHAR && (cp = strchr (flags + 1, 'w')) != NULLCHAR)
 		m->sid |= MBX_HTTP;
@@ -3728,9 +3632,6 @@ struct ffblk ff;
 						else
 							tprintf (MessageData, total,
 								 total == 1 ? " " : "s", new);
-#if 0
-						usflush (Curproc->output);
-#endif
 						xtotal += total;
 						xnew += new;
 						xhold += hold;
@@ -3761,9 +3662,6 @@ struct ffblk ff;
 								else
 									tprintf (MessageData, total,
 										 total == 1 ? " " : "s", new);
-#if 0
-								usflush (Curproc->output);
-#endif
 								xtotal += total;
 								xnew += new;
 								xhold += hold;
@@ -3881,12 +3779,10 @@ struct ffblk ff;
 char *
 nntp_name_expansion (char *name)
 {
-#if 1
 char *cp;
 
 	while ((cp = strpbrk (&name[1], ".\\")) != NULLCHAR)
 		*cp = '/';
-#endif
 	return name;
 }
 
@@ -4051,7 +3947,7 @@ struct nrroute_tab *rp;
 	set_timer (&gwa->t, 2 * 1000L);
 	gwa->t.func = gw_alarm;
 	gwa->t.arg = (void *) gwa;
-	start_timer (&gwa->t);
+	start_timer (__FILE__, __LINE__, &gwa->t);
 	if (m->privs & NO_ESCAPE) {
 		(void) seteol (s, "\r");
 		(void) seteol (Curproc->input, "\r");
@@ -4068,17 +3964,17 @@ struct nrroute_tab *rp;
 	m->inmessage = 1;
 #ifdef MBXTDISC
 	if (!m->quickfile)
-		start_timer (&m->tdisc);
+		start_timer (__FILE__, __LINE__, &m->tdisc);
 #endif
 	for ( ; ; ) {
 		if (m->quickfile) {
 			while (m->inmessage)
-				kpause (100);
+				kpause (__FILE__, __LINE__, 100);
 		} else
 			while ((c = recvchar (Curproc->input)) == EOF) {
 				if ((errno != EWOULDBLOCK) || !m->privs || !m->inmessage)
 					break;
-				kpause (100);
+				kpause (__FILE__, __LINE__, 100);
 			}
 		if (nullsocket (s) || nullsocket (Curproc->input) || (c == EOF) || !m->privs || !m->inmessage)
 			break;
@@ -4087,7 +3983,7 @@ struct nrroute_tab *rp;
 			break;
 #ifdef MBXTDISC
 		if (!m->quickfile)
-			start_timer (&m->tdisc);
+			start_timer (__FILE__, __LINE__, &m->tdisc);
 #endif
 		/* Only check ESCAPE char if that is currently turned on */
 		if (!(m->privs & NO_ESCAPE) && c == m->escape) {
@@ -4128,11 +4024,9 @@ struct mbx *m;
 char const *cp;
 char *cp1, *cp2;
 unsigned char response[4];
-#if 1
 struct proc *parent;
 
 	parent = (struct proc *) par;
-#endif
 	m = (struct mbx *) mb;
 
 	(void) sockblock (s, SOCK_NORXBLOCK);
@@ -4145,14 +4039,14 @@ struct proc *parent;
 		while ((c = recvchar (s)) == EOF) {
 			if ((errno != EWOULDBLOCK) || !m->privs || !m->inmessage)
 				break;
-			kpause (100);
+			kpause (__FILE__, __LINE__, 100);
 		}
 		if (nullsocket (s) || nullsocket (Curproc->input) || (c == EOF) || !m->privs || !m->inmessage)
 			break;
 
 #ifdef MBXTDISC
 		if (!m->quickfile)
-			start_timer (&m->tdisc);
+			start_timer (__FILE__, __LINE__, &m->tdisc);
 #endif
 		if ((m->privs & NO_ESCAPE) || (c != IAC)) {
 			if (m->quickfile)
@@ -4213,9 +4107,7 @@ struct proc *parent;
 	cp1 = NULLCHAR;
 
 	/* Tell the parent that we are no longer connected */
-#if 1
 	alert (parent, ENOTCONN);
-#endif
 	m->inmessage = 0;
 	kwait (Curproc);	/* Now wait to be killed */
 }
@@ -4252,36 +4144,18 @@ gw_alarm (void *p)
 {
 struct gwalarm *gwa = (struct gwalarm *) p;
 char oldbl;
-#if 0
-struct usock *up;
-#endif
 
 	/* Flush sockets s1 and s2, but first make sure that the socket
 	 * is set to non-blocking mode, to prevent the flush from blocking
 	 * if the high water mark has been reached.
 	 */
-#if 0
-	if ((up = itop (gwa->s1)) != NULLUSOCK) {
-		oldbl = up->noblock;
-		up->noblock = 1;
-		usflush (gwa->s1);
-		up->noblock = oldbl;
-	}
-	if ((up = itop (gwa->s2)) != NULLUSOCK) {
-		oldbl = up->noblock;
-		up->noblock = 1;
-		usflush (gwa->s2);
-		up->noblock = oldbl;
-	}
-#else
 	oldbl = (char) sockblock (gwa->s1, SOCK_NOTXBLOCK);
 	usflush (gwa->s1);
 	(void) sockblock (gwa->s1, oldbl);
 	oldbl = (char) sockblock (gwa->s2, SOCK_NOTXBLOCK);
 	usflush (gwa->s2);
 	(void) sockblock (gwa->s2, oldbl);
-#endif
-	start_timer (&gwa->t);
+	start_timer (__FILE__, __LINE__, &gwa->t);
 }
 #endif
 
@@ -4319,15 +4193,15 @@ int userlen = 0, hostlen = 0, fromlen = 0, msgidlen = 0;
 	/* Free anything that might be allocated
 	 * since the last call to mbx_to() or mbx_reply()
 	 */
-	free (m->to);
+	freeIfSet (m->to);
 	m->to = NULLCHAR;
-	free (m->tofrom);
+	freeIfSet (m->tofrom);
 	m->tofrom = NULLCHAR;
-	free (m->tomsgid);
+	freeIfSet (m->tomsgid);
 	m->tomsgid = NULLCHAR;
-	free (m->origto);
+	freeIfSet (m->origto);
 	m->origto = NULLCHAR;
-	free (m->origbbs);
+	freeIfSet (m->origbbs);
 	m->origbbs = NULLCHAR;
 #ifdef FBBCMP
 	/* if we're doing a compressed forwarded message.... we don't free the subject. */
@@ -4338,7 +4212,7 @@ int userlen = 0, hostlen = 0, fromlen = 0, msgidlen = 0;
 #ifdef FBBCMP
 	}
 #endif
-	free (m->date);
+	freeIfSet (m->date);
 	m->date = NULLCHAR;
 
 	if (argc == 1)
@@ -4350,11 +4224,7 @@ int userlen = 0, hostlen = 0, fromlen = 0, msgidlen = 0;
 	while (state < FINAL_STATE) {
 		switch (state) {
 			case LOOK_FOR_USER:
-#if 0
-				if (*cp == '@' || *cp == '<' || *cp == '$') {
-#else
 				if (*cp == '@') {
-#endif
 					state = ERROR_STATE;	/* no user */
 				} else {
 					user = cp;	/* point at start */
@@ -4370,14 +4240,6 @@ int userlen = 0, hostlen = 0, fromlen = 0, msgidlen = 0;
 					case '@':
 						state = LOOK_FOR_HOST;	/* hostname should follow */
 						break;
-#if 0
-					case '<':
-						state = LOOK_FOR_FROM;	/* from name should follow */
-						break;
-					case '$':
-						state = LOOK_FOR_MSGID;	/* message id should follow */
-						break;
-#endif
 					default:
 						userlen++;	/* part of username */
 				}
@@ -4398,11 +4260,7 @@ int userlen = 0, hostlen = 0, fromlen = 0, msgidlen = 0;
 				}
 				break;
 			case LOOK_FOR_HOST:
-#if 0
-				if (*cp == '@' || *cp == '<' || *cp == '$') {
-#else
 				if (*cp == '@') {
-#endif
 					state = ERROR_STATE;
 					break;
 				}
@@ -4420,14 +4278,6 @@ int userlen = 0, hostlen = 0, fromlen = 0, msgidlen = 0;
 					case '@':
 						state = ERROR_STATE;	/* user@host@? */
 						break;
-#if 0
-					case '<':
-						state = LOOK_FOR_FROM;	/* fromname follows */
-						break;
-					case '$':
-						state = LOOK_FOR_MSGID;	/* message id follows */
-						break;
-#endif
 					default:
 						hostlen++;
 				}
@@ -4463,14 +4313,6 @@ int userlen = 0, hostlen = 0, fromlen = 0, msgidlen = 0;
 					case '\0':
 						state = AFTER_FROM;	/* user@host <foo */
 						break;
-#if 0
-					case '<':
-						state = ERROR_STATE;	/* user@host <foo< */
-						break;
-					case '$':
-						state = LOOK_FOR_MSGID;	/* message id follows */
-						break;
-#endif
 					default:
 						fromlen++;
 				}
@@ -4645,11 +4487,6 @@ char stype, *cp = NULLCHAR;
 	if ((m->origto != NULLCHAR) && ((cp = strchr (m->origto, '(')) != 0))
 		*(cp - 1) = 0;
 	fprintf (m->tfile, "%s%s\n", Hdrs[TO], (m->origto != NULLCHAR) ? m->origto : m->to);
-#if 0
-#ifdef WPAGES
-	wpageAdd ((m->origto != NULLCHAR) ? m->origto : m->to, 0, 1, 'G');	/* update users file */
-#endif
-#endif
 
 	if (cp)
 		*(cp - 1) = ' ';
@@ -4828,7 +4665,7 @@ struct session *sp;
 			return 0;
 		}
 #ifdef GWTRACE
-		log (m->user, "PBBS CONFERENCE: %s", m->name);
+		tnoslog (m->user, "PBBS CONFERENCE: %s", m->name);
 #endif
 		m->state = MBX_CONVERS;
 		usflush (Curproc->output);
@@ -4899,7 +4736,7 @@ struct session *sp;
 			return 0;
 		}
 #ifdef GWTRACE
-		log (m->user, "PBBS NETROM: %s to %s", m->name, argv[1]);
+		tnoslog (m->user, "PBBS NETROM: %s to %s", m->name, argv[1]);
 #endif
 		lsocket.nr_family = AF_NETROM;
 
@@ -4960,7 +4797,7 @@ struct session *sp;
 			return 0;
 		}
 #ifdef GWTRACE
-		log (m->user, "PBBS AX25: %s to %s on %s %s %s %s", m->name, argv[2], argv[1], (argc > 3) ? "via" : "", (argc > 3) ? argv[3] : "", (argc > 4) ? argv[4] : "");
+		tnoslog (m->user, "PBBS AX25: %s to %s on %s %s %s %s", m->name, argv[2], argv[1], (argc > 3) ? "via" : "", (argc > 3) ? argv[3] : "", (argc > 4) ? argv[4] : "");
 #endif
 
 		if (didrose)
@@ -5020,7 +4857,7 @@ static struct perms {
 	{ "Sending Ampr mail",		0x00800000, 0 },
 	{ "Sending Non-ampr mail",	0x00400000, 0 },
 	{ "Email held for review",	0x01000000, 1 },
-#ifdef HTTPPBBS
+#if defined(HTTPPBBS) && defined(BROWSER)
 	{ "Access PBBS via HTTP/IP",	0x02000000, 0 },
 	{ "Access PBBS via HTTP/AX25",	0x04000000, 0 },
 	{ "Sending email via HTTP",	0x08000000, 0 },
@@ -5529,11 +5366,12 @@ struct mbx *m;
 
 
 
-#ifdef HTTPPBBS
+#if defined(HTTPPBBS) && defined(BROWSER)
 static int
 dombhttp (int argc OPTIONAL, char *argv[] OPTIONAL, void *p)
 {
 struct mbx *m;
+char *request = NULLCHAR;
 
 	m = (struct mbx *) p;
 	if (!(m->sid & MBX_HTTP)) {
@@ -5544,16 +5382,15 @@ struct mbx *m;
 		tputs ("NO - Sorry, but you do not have permission for http access.\n");
 		return 0;
 	}
-#if 0
-	dohttpTransaction (argv[1], argv[2], argv[3]);
-#endif
+	request = strdup (argv[1]);
+	dohttpTransaction (m, request);
 	return 0;
 }
 #endif
 
 
 
-static int
+int
 dousermotd (int argc OPTIONAL, char *argv[]OPTIONAL, void *p OPTIONAL)
 {
 	if (MMotd != NULLCHAR && *MMotd)
@@ -5584,9 +5421,6 @@ char buf[MBXLINE];
 		return 0;
 
 	changearea (m, area, 0);
-#if 0
-	do_a_command (m, "lh");
-#endif
 	for (cmsg = &m->mbox[1], i = 1; i <= m->nmsgs; i++, cmsg++)	{
 		if ((cmsg->status & (BM_ONHOLD | BM_DELETE)) == (BM_ONHOLD | BM_DELETE))
 			cmsg->status &= ~BM_ONHOLD;

@@ -14,7 +14,7 @@
 #include "commands.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ip.c,v 1.18 1997/09/07 21:18:28 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: ip.c,v 1.20 2002/07/12 12:15:57 brian Exp $";
 #endif
 
 static struct mbuf *fraghandle (struct ip * ip, struct mbuf * bp);
@@ -261,7 +261,7 @@ int16 last;		/* Index of first byte beyond fragment */
 		}
 	}
 	/* Keep restarting timer as long as we keep getting fragments */
-	start_detached_timer (&rp->timer);
+	start_detached_timer (__FILE__, __LINE__, &rp->timer);
 
 	/* If this is the last fragment, we now know how long the
 	 * entire datagram is; record it
@@ -553,29 +553,3 @@ freefrag (struct frag *fp)
 
 
 
-#ifdef MSDOS
-/* In red alert mode, blow away the whole reassembly queue. Otherwise crunch
- * each fragment on each reassembly descriptor
- */
-void
-ip_garbage (int red)
-{
-struct reasm *rp, *rp1;
-struct frag *fp;
-struct raw_ip *rwp;
-
-	/* Run through the reassembly queue */
-	for (rp = Reasmq; rp != NULLREASM; rp = rp1) {
-		rp1 = rp->next;
-		if (red)
-			free_reasm (rp);
-		else {
-			for (fp = rp->fraglist; fp != NULLFRAG; fp = fp->next)
-				mbuf_crunch (&fp->buf);
-		}
-	}
-	/* Run through the raw IP queue */
-	for (rwp = Raw_ip; rwp != NULLRIP; rwp = rwp->next)
-		mbuf_crunch (&rwp->rcvq);
-}
-#endif

@@ -1,0 +1,474 @@
+<!DOCTYPE article PUBLIC "-//OASIS//DTD DocBook V4.1//EN">
+<!-- Used to generate the New2tnx.xx file -- >
+
+<article lang="en">
+<articleInfo>
+	<title>TNOS Release Notes - Next Release</title>
+	<author>
+		<firstname>Brian</firstname>
+		<othername role="mi">A.</othername>
+		<surname>Lantz</surname>
+		<affiliation>
+			<address>
+				<email>brian@lantz.com</email>
+			</address>
+		</affiliation>
+	</author>
+	<revhistory>
+		<revision>
+			<revnumber>v0.01</revnumber>
+			<date>DATE GOES HERE</date>
+			<authorinitials>bal</authorinitials>
+		</revision>
+	</revhistory>
+	<abstract>
+	<para>
+	These are the Release Notes for the next public
+	release of TNOS, to be released sometime before the formation of
+	the United Federation of Planets. Hopefully, this list of changes will
+	give you an idea of the scope of work that has occured since the release of
+	TNOS 2.40.
+	These Release Notes are updated as the work progresses, so it is a
+	dynamically changing document.
+	</para>
+	</abstract>
+</articleInfo>
+
+<!-- ********************************************************************** -->
+
+<sect1 id="notes"><Title> Important Notes</Title>
+<Para>
+The following are important notes that you <Emphasis remap="bf">CANNOT</Emphasis> afford to ignore:</Para>
+<Para>
+<ItemizedList>
+<ListItem><Para> TNOS for Windows REQUIRES the Cygwin environment to properly work!</Para><Para>
+  If you are planning to run TNOS under Windows and you haven't already installed Cygwin, then you
+  need to do that FIRST! Go to the following site to install Cygwin:
+<screen>
+      http://www.cygwin.com/
+</screen></Para><Para>
+</ListItem>
+<ListItem><Para> None others, yet ;-)</Para></ListItem>
+</ItemizedList></Para>
+</sect1>
+
+<!-- ********************************************************************** -->
+
+<sect1 id="bugfixes"><Title> Bug Fixes</Title>
+<Para>
+The following bugs have been squashed.</Para>
+<Para><ItemizedList>
+<ListItem><Para> Fixed typo with BROKE_SPRINTF in build-make.inc</Para></ListItem>
+<ListItem><Para> Changed EWOULDBLOCK in unixasy.c to EAGAIN</Para><Para>
+  Since ALL OS's were aliasing EWOULDBLOCK to EAGAIN (and some, such as early
+  Sun releases, didn't have EWOULDBLOCK), this just cleans up the code and
+  makes it a tad more portable.</Para></ListItem>
+<ListItem><Para> Fixed an obscure incoming X-FWDing buglet</Para><Para>
+  An incoming X-FWDing session to a TNOS that had no outgoing data for that
+  station would end before transferring data. This is now fixed.</Para></ListItem>
+<ListItem><Para> Fixed a small forwarding buglet that always set 'TRY = 1'</Para><Para>
+  If multiple conditional were set to act differently if the first (second, etc)
+  forwarding attempts failed, this was broken. It always returned 'TRY = 1'.</Para></ListItem>
+<ListItem><Para> Fixed browser's help screen for 25 line displays</Para></ListItem>
+<ListItem><Para> Fixed a bug when changing a user's passwd in PBBS as sysop</Para></ListItem>
+<ListItem><Para> Fixed incomplete checking of command line parameters in 'tcp access'</Para></ListItem>
+<LIstItem><Para> Fixed bug with AX25 disc not properly being handled in all cases</Para></ListItem>
+<ListItem><Para> Fixed bug where 'ip routesame' value was improperly analyzed</Para></ListItem>
+<ListItem><Para> Changed timer call in tcpout.c to eliminate hanging TCP connections</Para></ListItem>
+<ListItem><Para> Fixed improper parsing of PBBS 'MO' as 'M'</Para></ListItem>
+<ListItem><Para> Fixed the 'ls' command's representation of disk&sol;free sizes for LARGE disks</Para><Para>
+  If you have a file system with more than 4,194,303 blocks (a disk partition
+  greater that 4 GIG), then the 'ls' numbers for disk size and free size
+  would NOT be correct previously. This has been fixed by outputting
+  these sizes as 'K&sol;bytes' instead of 'bytes'. Larger disks have sizes
+  that overflow the capabilities of a 32 bit 'long' integer, if you report
+  the number of bytes. Change that to number if K&sol;bytes, and it is fine.</Para></ListItem>
+<ListItem><Para> Fixed several memory leaks.</Para></ListItem>
+<ListItem><Para> Removed all 'setbuf' and 'setvbuf' calls, to workaround GLIBC bug.</Para><Para>
+  The newest versions of the GLIBC library have a BAD bug with the 'setbuf'
+  and 'setvbuf' methods, if you are making a file unbuffered. The result is
+  writing to random memory. So, the code using those methods was rewritten
+  to eliminate the need for unbuffered output.</Para></ListItem>
+<ListItem><Para>Fix for mailrelay code when adding hosts that TNOS is a mail exchanger for</Para></ListItem>
+<ListItem><Para>Fixed minor bugs with 'SM_CURSES' (the old 'PATCURSES' code)
+  and the status line</Para><Para>
+  These bugs would only pop up if you used the '3' parameter to the 'statmode'
+  command. There were several assumptions that a statline was always 2 lines
+  long.</Para></ListItem>
+<ListItem><Para> Found a LONG-STANDING bug in the DNS code</Para><Para>
+  Nearly all DNS looks called one routine, which passed a NULL to the strdup
+  method. This could cause crashes, memory corruption, etc.</Para></ListItem>
+<ListItem><Para> Found a bug in the base64 code, used by the HTTP server.</Para><Para>
+  This would (at times) not allocate a large enough working buffer, causing
+  memory corruption.</Para></ListItem>
+<ListItem><Para> One of Gareth's 'essential' patches from 2.30 didn't make
+  it into 2.40, the one fixing tcp timers. Now included.</Para></ListItem>
+<ListItem><Para> Fixed a race condition where the timer list would be corrupted</Para></ListItem>
+<ListItem><Para> Fixed many memory leaks in BBS, SMTP and NNTP servers</Para></ListItem>
+<ListItem><Para> Fixed problem in AX25 code where multiple connection blocks
+  would sometimes be allocated for the same connection</Para></ListItem>
+<ListItem><Para> Fixed a bug which caused a crash with 'SR' if user doesn't
+  have SEND permission.</Para><Para>
+Thanks to Tihomir&sol;9a4gl for this one. GREAT bug report!</Para></ListItem>
+<ListItem><Para> Fixed a bug where a X-BID might overwrite the Subject of a
+  message (Thanks, Gareth).</Para></ListItem>
+<ListItem><Para> Fixed a bug where a crash could occur when going into
+  Maintenance Mode, and clearing off all users.</Para></ListItem>
+<ListItem><Para> Fixed a bug in the SMTP server, where local messages were having an MX lookup.</Para><Para>
+  Thanks to Tihomir, 9a4gl for pointing out this one to me</Para></ListItem>
+<ListItem><Para> Fixed a bug in the HTTP Browser, where tags within 'script' tags weren't being
+ properly ignored.</Para></ListItem>
+</ItemizedList></Para>
+</sect1>
+
+
+<!-- ********************************************************************** -->
+
+<sect1 id="enhancements"><Title>Improvements and Enhancements</Title>
+<Para>
+The following optimizations and improvements have occurred.</Para>
+<Para><ItemizedList>
+<ListItem><Para> Optimized FBB&sol;XFWD forwarding proposals - removed area restrictions</Para><Para>
+  Previously a proposal for FBB or X-FWD forwarding was restricted in TNOS
+  to not spanning an area. That is, if (using FBB as the example) there were
+  five or more messages in a USA area, then a full negotiation of five
+  messages could be sent in a proposal. If, though, the USA area only had
+  2 messages, then only 2 messages would be sent in that proposal, regardless
+  of whether or not there were other messages in other areas.</Para><Para>
+  This 'area' restriction is now removed. A proposal is no longer 'flushed'
+  at the end of an area.</Para></ListItem>
+<ListItem><Para> Added ability to get 'forward summary' on a single PBBS</Para><Para>
+  Added an optional parameter (a PBBS name) to the 'forward summary' Command
+  Session command and the PBBS 'if' command. If this parameter is NOT
+  given, then the command lists all PBBSs in the forward.bbs file, as it
+  previously did. If the PBBS name parameter IS given, then only that PBBS
+  will be listed, with no output if that PBBS is NOT in the forward.bbs
+  file.</Para></ListItem>
+<ListItem><Para> Removed error messages generated by smtp duplication of 'bid's</Para><Para>
+  Now, if 'smtp bidcheck' is on, it will prevent (silently) any 'duplicates'
+  from being processed, but without a reject error message to the smtp
+  remote station, or a bounced message. Those duplicates WILL be dropped,
+  though. Unless there is a need, the 'smtp bidcheck' command should be
+  left 'off', the default value.</Para></ListItem>
+<ListItem><Para> Added a new command, 'profile userremovepasswd'</Para><Para>
+  This command (which defaults to 'off') can be used to restrict whether
+  or not a user can remove their own password or not. If this command is
+  set to on, then a user can remove password protection from their own
+  login name.</Para></ListItem>
+<ListItem><Para> Added code to the 'passwd' command to allow removing passwords</Para><Para>
+  If both of the password prompts in the passwd command are answered with
+  only a &lt;CR&gt;, then the password will be removed for that user. If
+  this is not being done by a sysop, then the above
+  mentioned 'profile userremovepasswd' command can deny the removal of the
+  password.</Para></ListItem>
+<ListItem><Para> Added code to allow passwords to be changed in 'included'
+  security files.</Para><Para>
+  The 'etc&sol;security' file has (for some time) allowed you to include
+  other security files within it, using '#include &lt;filename&gt;'. With
+  the recent additions of code to allow setting of passwords from the PBBS,
+  I noticed that this code DIDN'T allow setting (or even finding) users
+  that were in 'included' security files. I added the code to allow users
+  to be found and modified in any security file included from the main
+  one.</Para><Para>
+  One note: the 'profile add' command will ALWAYS add to the main security
+  file. If you add a user that you would PREFER to have in an included
+  security file, you must MANUALLY move them, sometime later.</Para></ListItem>
+<ListItem><Para> Added a 'security sysoponlyauth' command</Para><Para>
+  This command (if on, which is the default value) removes sysop permissions
+  during a session, if the connection was made without the benefit of a
+  password authentication. If this command is on and a user normally with
+  sysop permissions is connecting via ax25 or netrom, then their sysop
+  benefits will be removed for that session, unless you have either one
+  of these commands on; 'security mbsecure' or 'security sysopmustauth',
+  which is described next.</Para></ListItem>
+<ListItem><Para> Added a 'security sysopmustauth' command</Para><Para>
+  This command (if on, which is the default value) forces all users with
+  sysop permissions to authenticate with a password, if connecting via
+  ax25 or netrom. This is a separate command from the 'security mbsecure'
+  command, which requires ALL users to  authenticate.</Para></ListItem>
+<ListItem><Para> Compiling for Cygwin</Para><Para>
+  In addition to MSDOS support (with DJGPP) and Unix support (with GCC),
+  this release supports compiling executables to run on Win32 machines
+  (Win95, Win98, WinME, WinNT, Win2000) with the GCC compiler (and tools)
+  supplied with Cygwin. To compile with Cygwin, read the README file. Works
+  like a Unix compile.</Para><Para>
+  This is NOT complete yet! It compiles fine, but there is still one (or
+  more) problems to work out to complete the port.</Para></ListItem>
+<ListItem><Para> Added separate Unix malloc library</Para><Para>
+  This malloc library (used by default) replaces the system memory
+  functions. It can be used to debug memory problems, also.</Para><Para>
+  This was added due to the memory problems found with Glibc-2, where
+  there SEEMS to be bugs. Now TNOS can blame NO ONE else for memory
+  issues ;-)</Para></ListItem>
+<ListItem><Para> The 'build-make.inc' script should now properly configure for older systems.</Para></ListItem>
+<ListItem><Para> Thomas Lucaw's color patches (previously only included with
+  the 'PATCURSES' flag, are now in the baseline code.</Para><Para>
+  The 'PATCURSES' flag has disappeared.</Para></ListItem>
+<ListItem><Para> Enhanced the 'color' command to allow changing colors of the
+  status line and the split screen sessions.</Para><Para>
+  The color command now takes an additional parameter to specify if the color
+  change is for the 'main', 'stat', or 'split' colorset.
+  </Para></ListItem>
+<ListItem><Para> Added intelligence to the Converse Server in regards to idle
+  links</Para><Para>
+  One item on the 'To-Do' list for a long time was this,
+  the idea being that if there are no incoming links, and no local users,
+  that the remote outgoing link would be brought down until either a user
+  connects or an incoming link connects.</Para><Para>
+  This is done with a new 'convers idlemode &lt;on|off&gt;' command. When
+  the last user (or incoming link) disconnect it will wait a certain amount
+  of time before bringing the outgoing link down. This delay time is set
+  with the 'convers idletimer &lt;val&gt;' command. The default delay time
+  10 seconds. You might want to make this longer if your outgoing link
+  is over a slow bandwidth connection.</Para><Para>
+  This functionality ONLY works with setups that have one outgoing link.
+  If more that one outgoing link exists, the link will never be brought
+  down.</Para><Para>
+  So, in summary, the 'convers idlemode' command allows you to have a 'idle
+  mode' for your convers server. For it to go into 'idle mode', there has
+  to be only one outgoing link, no incoming links, and no local users. If
+  this criteria is met, then a timer will be set (using the value of the
+  'convers idletimer' command) which (if it expires before the 'idle mode'
+  is cleared) will bring down the sole outgoing link.</Para><Para>
+  This allows you to minimumize bandwidth used by convers 'chatter' to only
+  when it will benefit your users (or incoming links). If there is any
+  other outgoing links (or any incoming links) then we cannot know WHEN
+  the link is really idle, so 'idle mode' cannot be set.</Para><Para>
+  If 'idle mode' is set and a user connects (or an incoming link connects)
+  then the configured outgoing link immediately starts a re-connect.
+  </Para></ListItem>
+<ListItem><Para> Now export a complete set of CGI environment variables when 'exec cmd'
+  and 'exec cgi' are used</Para><Para>
+  You previously could execute a program and pass in explicit parameters (which
+  could be dynamically assigned using server-side includes), but it was not
+  (previously) a complete CGI-compatible interface. Now it is.</Para></ListItem>
+<ListItem><Para> A 'NON-FEATURE' - to allow a TIP socket type, for use with
+  LL Modems</Para><Para>
+  This is a NON-FEATURE, since it can be handled by an Open Source external
+  solution, called 'termpkg'. This package can allow serial ports on any
+  machine to be accessed via a TCP port, and TCP ports to be accessed via
+  serial ports. While this is NOT a part of TNOS and NOT supported by me,
+  you can find a copy of in on my web site at:
+<screen>
+      http://www.lantz.com/tnos/misc/termpkg-3.1.tar.gz
+</screen></Para></ListItem>
+<ListItem><Para> Replaced old 'shell' capability (for Unix) with new code,
+  based on the old PIPECMD code.</Para><Para>
+  The old PIPECMD flag has been removed. The code that used to be associated
+  with this flag is now the new version of the 'shell' (and '!') command. Now
+  there is the ability to see all of the shell'ed command's output. You can
+  also (now) call executables that take interaction, and run them correctly
+  (such as telnet, etc.).</Para><Para>
+  If you don't give a command then a 'TNOS Shell' is started. Each line you
+  input in that shell is passed (one at a time) to '/bin/sh' (or if you have
+  the 'SHELL' environment variable set, that shell is used). To exit the
+  TNOS Shell, type 'exit' (or 'ex').</Para><Para>
+  One note: The new sessions that are created for shell interactions have
+  the 'statline' on, whether or not the Command session does. There was an
+  screen updating problem without the statline on, and I took the quicker
+  way out, and just made sure it was on ;-)
+  </Para></ListItem>
+<ListItem><Para> Added diagnostic info in the 'timers' listing</Para><Para>
+  When trying to debug problems in the timers code, I added diagnostic info
+  which tells the source file that the timer was started in, and the line
+  number in the source file. This info is remaining in the code. This is
+  in addition to the process' name, which was already available.</Para></ListItem>
+<ListItem><Para> Completed support for HTML over PBBS.</Para><Para>
+  The PBBS 'http' command is complete! While there is NOT (at this time) an
+  application already in place available to use this, the basic functionality
+  is here, and someone CAN now write a browsing application to use TNOS
+  (via AX25) as a proxy HTTP engine.</Para><Para>
+  The basic info on doing this is simple. First, connect to TNOS. Then send
+  a properly configured SID, including the 'W' letter in the SID. After this
+  you will NOT receive any prompt or output. Then you can do PBBS commands,
+  and SOME of them (not all, though) will preceed their output with a
+  &lt;PRE&gt; tag.</Para><Para>
+  You will also, now, be able to use the 'http' command. The command takes
+  a complete URL (like 'http://www.lantz.com:80/index.html'). You can include
+  a port number, or use the default port of '80'. The output from the remote
+  HTTP server is sent back to you, unmodified.</Para><Para>
+  You end an HTTPPBBS session the same way you do a normal PBBS session, with
+  the 'bye', 'exit' or 'quit' commands.</Para><Para>
+  Note, there is no support, yet, for POSTing forms, or for accessing any
+  URL that requires authentication, but these may be added later.</Para><Para>
+  If anyone starts using this functionality, please send a message to the
+  Tnos-Topics@lantz.com mailing list.
+  </Para></ListItem>
+<ListItem><Para>Enhanced 'include' usage in 'forward.bbs' file processing</Para><Para>
+  Previously, the 'include' directives in the 'forward.bbs' file were only
+  allowed and expanded WITHIN the section of a specific BBS, but not at the
+  outer file level. Now 'include' can be used to pull in entire BBS definitions.
+  </Para><Para>
+  Also added the ability to nest include files (up to 10 levels deep).
+  </Para></ListItem>
+<ListItem><Para>Removed support for MSDOS, TNOS68K, CPM, etc</Para><Para>
+  MSDOS compiles are no longer supported.
+  Before anyone freaks out, read the next item...</Para><Para>
+  Also removed old, unused defines, like those of CPM, etc.
+  </Para></ListItem>
+<ListItem><Para>Added support for Windows, console mode</Para><Para>
+  This support is via the Cygwin environment. For more info on Cygwin, see
+<screen>
+      http://www.cygwin.com/
+</screen></Para><Para>
+  For information on running and compiling under Windows, see the file
+  named 'README.win32'.
+</Para></ListItem>
+<ListItem><Para>Added support for Windows native networking, via the new Winsock device</Para><Para>
+  This support is made possible with a Windows driver and library, the WinPcap Library.
+  For more info on WinPcap, see
+<screen>
+      http://winpcap.polito.it/
+</screen></Para><Para>
+  For information on running under Windows with the Winsock device, see the file
+  named 'README.win32'.
+</Para></ListItem>
+<ListItem><Para>Windows release will use an InstallShield installer</Para><Para>
+  For those wishing to run the Windows release of TNOS, this installer will install
+  the binaries and (optionally) the WinPCap driver needed for Winsock support.
+  </Para></ListItem>
+<ListItem><Para>Added new functionality - AutoRun</Para><Para>
+  This new feature allows automatic running of a specified script (etc/autorun.sh)
+  when TNOS is started. If the script is found, then it is run, and afterward the
+  script is renamed '_autorun.sh'.</Para><Para>
+  This is used in the Window release of TNOS for automatically running the installer for the
+  WinPCap driver, if installed.
+  </Para></ListItem>
+<ListItem><Para>Added new functionality - AutoConfigure</Para><Para>
+  This new functionality could very well be the most desired feature in a long time.
+  Now, when TNOS is run without specifying a different config file to run (other than
+  the default 'autoexec.nos' file) and the 'autoexec.nos' file is not found, the 'etc/autoconf.sh'
+  script will create a 'functional' autoexec by asking about 10 questions.</Para><Para>
+  This uses some functionality of TNOS that some users may have never known existed, so you
+  just might want to NOT install your old 'autoexec.nos' file, initially, and see what it
+  makes for you....
+  </Para></ListItem>
+<ListItem><Para>Added support for DISTCC</Para></ListItem>
+</ItemizedList></Para>
+</sect1>
+
+
+<!-- ********************************************************************** -->
+
+<sect1 id="changes"><Title>Minor Changes</Title>
+<Para>The following minor changes have occurred.</Para>
+<Para><ItemizedList>
+<ListItem><Para> Added 5 finger 'pseudo' users for HTTP statistics</Para><Para>
+  Like the other statistics information, the HTTP general, daily, weekly,
+  monthly, and yearly statistics are available via finger. The pseudo user
+  names are daily_http, general_http, monthly_http, weekly_http, and
+  yearly_http.</Para></ListItem>
+<ListItem><Para> Default for 'smtp bidcheck' turned to off - Read this!</Para><Para>
+  Unless you have a DARN GOOD reason (debugging, etc), DO NOT turn
+  the 'smtp bidcheck' on! There will be false bounce messages generated, when
+  you have two PBBSs sending you traffic at the same time, and the same
+  message gets queued twice before it&sol;they are processed. Leave this OFF...
+  Don't make me disable it ;-)</Para></ListItem>
+<ListItem><Para> Added 'ax25 maxwait' checking to ackours()</Para><Para>
+  This prevents the potential for some retries to exceed the setting of
+  the 'ax25 maxwait' setting on an interface.</Para></ListItem>
+<ListItem><Para> Added 5 finger 'pseudo' users for Forwarding statistics</Para><Para>
+  Like the other statistics information, the Forwarding general, daily, weekly,
+  monthly, and yearly statistics are available via finger. Also, the
+  list of available forwarding sites can be retrieved. The pseudo user
+  names are daily_fwd, general_fwd, list_fwd, monthly_fwd, weekly_fwd, and
+  yearly_fwd.</Para></ListItem>
+<ListItem><Para> Added 5 finger 'pseudo' users for Area statistics</Para><Para>
+  Like the other statistics information, the Area general, daily, weekly,
+  monthly, and yearly statistics are available via finger.  Also, the
+  list of available areas can be retrieved. The pseudo user
+  names are daily_area, general_area, list_area, monthly_area, weekly_area, and
+  yearly_area.</Para></ListItem>
+<ListItem><Para> Modified 'build-make.inc' script to preserve old 'make.inc' and 'system.h' files</Para><Para>
+  If you already have either of these files when you run this script
+  (run from the 'configure' script),
+  it will now first rename the original 'make.inc' to 'make.inc.orig'
+  and the original 'system.h' to 'system.h.orig'. This allows you
+  to retain previous customizations, if needed.</Para><Para>
+  Note: these files are NOT preserved for MSDOS compiles with
+  the 'configure.bat' script.</Para></ListItem>
+<ListItem><Para>Modified the default colors for the main screen to make compatible
+  with previous releases of TNOS</Para><Para>
+  If you wish some other colors for the background or foreground of the main screen,
+  you can use the '-k' and '-g' command line options, respectively.</Para></ListItem>
+<ListItem><Para>Modified the default colors for the statline to make compatible
+  with previous releases of TNOS</Para><Para>
+  If you wish some other colors for the background or foreground of the statline,
+  you can use the '-w' and '-x' command line options, respectively.</Para></ListItem>
+<ListItem><Para> The proc updating (if the 'SETPSINFO' flag is set) is now
+  updated every second.</Para><Para>
+  Initially I made this only update about every 5 seconds, but there is no
+  reason not to have the accurate uptime.</Para></ListItem>
+<ListItem><Para> Changed initial delay at startup before convers link connects.</Para><Para>
+  Checks for connections are still made every 15 seconds, but the initial
+  delay before trying the first time is now 5 seconds.</Para></ListItem>
+<ListItem><Para> Fixed default hostname for 'conference' command.</Para><Para>
+  This command erroneously assumed that all hostnames of TNOS boxes were like
+  ko4ks.ampr.org, and NOT like dev.ko4ks.ampr.org. The routine would connect
+  to 'ko4ks' and 'dev' respectively, which was not correct. Now the entire
+  hostname is used.</Para></ListItem>
+<ListItem><Para> Wrote a custom function to replace tmpnam and mktemp function
+  calls</Para></ListItem>
+<ListItem><Para> Added a '-f &lt;exefile&gt;' option to tnosmap executable</Para></ListItem>
+<ListItem><Para> Added non-MSDOS compile of buildwp executable</Para></ListItem>
+</ItemizedList></Para>
+</sect1>
+
+
+<!-- ********************************************************************** -->
+
+<sect1 id="knownbugs"><Title>Remaining Known Bugs</Title>
+<Para>The following are known bugs that will be addressed in the near future.
+These may or may not be fixed before the next release is made available.</Para>
+<Para><OrderedList>
+<ListItem><Para> The proxy server scripts do not seem to work properly</Para><Para>
+  There is a problem, that is being looked into, which seems to
+  be related to calling scripts from within scripts (which proxy.scr DOES).
+  </Para></ListItem>
+<ListItem><Para> Browser bug exists with dropping successive NBSP characters</Para></ListItem>
+<ListItem><Para> Browser bug exists with rendering certain tables, primarily nested tables</Para></ListItem>
+<ListItem><Para> None other at this time.... ;-)</Para></ListItem>
+</OrderedList></Para>
+</sect1>
+
+
+<!-- ********************************************************************** -->
+
+<sect1 id="todo"><Title>To-Do List</Title>
+<Para>The following are things on the author's 'to-do' list that
+are being considered for this or a future release of TNOS. These
+<Emphasis remap="bf">may eventually</Emphasis>
+be done, but not necessarily by the next release.</Para>
+<Para><OrderedList>
+<ListItem><Para> Consider adding to the browser support for the 'select'
+  and 'textarea' tags</Para></ListItem>
+<ListItem><Para> Consider adding to the browser better rendering of tables within
+  tables</Para></ListItem>
+<ListItem><Para> Consider added to browser ability to handle IMG tags in table cells</Para></ListItem>
+<ListItem><Para> Consider adding better support for PBBS&lt;-&gt;Internet mail
+  address translation</Para><Para>
+  The 'translate' file and improved handling of aliases is a START, but more
+  work needs to be done here. Maybe a 'translate.out' file...</Para></ListItem>
+<ListItem><Para> Tweek the WPages code a bit</Para><Para>
+  Need to improve the code that insures
+  that the wpagebbs entries are correct, of the proper length, and actually
+  look like hier addresses. Also, make the expiring of WPages files less
+  fragile if the file has become corrupted.</Para></ListItem>
+<ListItem><Para> Check into duplicate entries in the WP files</Para><Para>
+  While not harmful, the WPages routines SHOULD be overwriting existing
+  entries, NOT creating new ones.</Para></ListItem>
+</OrderedList></Para>
+</sect1>
+
+
+<!-- ********************************************************************** -->
+
+<sect1 id="quirks"><Title>Known Quirks</Title>
+<Para>The following are known minor quirks that have no workaround...</Para>
+<Para><OrderedList>
+<ListItem><Para> None at this time.... ;-)</Para></ListItem>
+</OrderedList></Para>
+</sect1>
+
+
+</Article>

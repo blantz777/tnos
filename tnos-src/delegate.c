@@ -2,16 +2,14 @@
 #ifdef DELEGATE
 #include "ctype.h"
 #include "commands.h"
-#ifndef MSDOS
 #include <time.h>
-#endif
 #include "mailbox.h"
 #include "files.h"
 #include "delegate.h"
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: delegate.c,v 1.18 1997/08/19 01:19:22 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: delegate.c,v 1.20 2004/01/23 21:24:58 brian Exp $";
 #endif
 
 static void send_delegate_log (char *name);
@@ -40,7 +38,7 @@ int notified = 0;
 	if ((del.date && (t > del.date)) || (t < del.start))
 		return (1);
 	
-	log(-1, "Delegating message to '%s' from '%s'", to, from);
+	tnoslog(-1, "Delegating message to '%s' from '%s'", to, from);
 	sprintf (buf, "%s/%s.del", Mailspool, to);
 	reply = fopen (buf, READ_TEXT);
 	if (reply)	{
@@ -102,10 +100,10 @@ int notified = 0;
 				rewind(reply);
 				(void) rdaemon (reply, NULLCHAR, to, realfrom, subject, 'P', 0);
 				(void) fclose(reply);
-				log(-1, "Sending delegation notify message to '%s'", realfrom);
+				tnoslog(-1, "Sending delegation notify message to '%s'", realfrom);
 			}
 		} else
-			log(-1, "Skipping delegation notify message to '%s'", realfrom);
+			tnoslog(-1, "Skipping delegation notify message to '%s'", realfrom);
 	}
 	if (del.forward)	{
 		fseek (fp, startat, SEEK_SET);

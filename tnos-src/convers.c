@@ -10,15 +10,9 @@
 #ifdef CONVERS
 #include "commands.h"
 #include "ctype.h"
-#ifdef	UNIX
 #include <sys/stat.h>
-#endif
-#ifdef MSDOS
-#include <io.h>
-#else
 #include <time.h>
 #include "session.h"
-#endif
 #ifdef MAILBOX
 #include "mailbox.h"
 #endif
@@ -30,7 +24,7 @@
 #include "domain.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: convers.c,v 1.36 2001/05/06 16:32:55 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: convers.c,v 1.43 2004/01/23 21:24:58 brian Exp $";
 #endif
 
 extern char stars[];
@@ -39,7 +33,6 @@ static int conv_rand (void);
 
 /* #pragma option -zEMYFAR */
 
-#define	LINK	1
 #define space
 
 
@@ -55,6 +48,11 @@ static int UMaxQ = 3 * 1024L;
 int Sconv = -1;
 static int ConvNet0 = 0;
 static int ConvHeader = 0;
+static int ConvIdleLink = 0;
+static int ConvInIdleLink = 0;
+static struct timer idleDisc;
+#define IdleTimer 10
+static long CIdlewait = IdleTimer;
 static int TimeStamp = 0;
 extern char shortversion[];
 extern char *Months[];		/*lint !e15 * in smtpserv.c */
@@ -134,9 +132,11 @@ static char refuse[] = "Refuse";
 static char redun[] = "Conf. redundancy timer (sec)";
 static char entrystr[] = "Conf. entry channel";
 static char givehead[] = "Display login header on connect";
+static char idlelink[] = "Disconnect link while idle (no users)";
 static char allownets[] = "Allow Nets on Channel 0";
 static char timestampstr[] = "Timestamp all user messages";
 static char maxwaitstr[] = "Re-link max wait (sec)";
+static char idlewaitstr[] = "Idle mode delay before killing link (sec)";
 static char hostqueuestr[] = "Max. Host Queue (bytes)";
 static char userqueuestr[] = "Max. User Queue (bytes)";
 static char motdstr[] = "Conference MOTD: %s\n";
@@ -192,9 +192,6 @@ static char cmsgstr[] = "/\377\200CMSG %s %d %s\n";
 static char hhoststr[] = "/\377\200HOST %s %s %s\n";
 static char huserstr[] = "/\377\200USER %s %s %ld %d %d %s\n";
 static char loopstr[] = "/\377\200LOOP %s %s %s\n";
-static char SYSCOLORS[] = "0C";
-static char TEXTCOLORS[] = "09";
-static char INFOCOLORS[] = "0B";
 
 #if 0
 static char INPUTCOLORS[] = "0F";
@@ -224,6 +221,7 @@ struct convection {
 #define CT_USER         1
 #define CT_HOST         2
 #define CT_CLOSED       3
+#define CT_NONPERMLINK	4	/* special case, type never set to this */
 	char name[NAMELEN + 1];	/* Name of user or host */
 	char host[NAMELEN + 1];	/* Name of host where user is logged on */
 	char nickname[NAMELEN + 1];	/* Nickname of user */
@@ -260,6 +258,7 @@ struct convection {
 	int received;		/* Number of bytes received */
 	int xmitted;		/* Number of bytes transmitted */
 	int paged;		/* Last channel invited to (paged) */
+	int isPermLink;		/* is this a permlink host? */
 	struct convection *next;/* Linked list pointer */
 };
 
@@ -291,6 +290,7 @@ struct permlink {
 	time_t txtime;		/* rtt found out by me */
 	unsigned short port;	/* port number to connect to */
 	int fd;			/* socket descriptor */
+	struct timer tdisc;	/* timer to disconnect if idle */
 	struct permlink *next;	/* Linked list pointer */
 };
 
@@ -313,11 +313,10 @@ static struct filter_link *Filterlinks;
 static int FilterMode;
 
 
-#ifdef LINK
 static struct proc *Linker;
 static void connect_permlinks (int a, void *b, void *c);
 static void update_permlinks (char *name, struct convection * cp);
-#endif
+static void checkIdleMode (void);
 
 
 #if 0
@@ -343,9 +342,6 @@ static struct destination *destinations;
 
 extern void statlog (const char *buf);
 extern const char *displayMBstatus (int state, int issysop);
-#ifndef UNIX
-extern int colorchange (register const char *input, register char *last);
-#endif
 static int ShowConfDest (int s, const char *dest, const char *name);
 static void update_destinations (struct permlink * p, char *name, long rtt, const char *rev);
 
@@ -366,7 +362,6 @@ static void imsg_command (struct convection * cp);
 static void version_command (struct convection * cp);
 static void hosts_command (struct convection * cp);
 static void nickname_command (struct convection * cp);
-static void convcolorchange (struct convection * p, char *str);
 static void roll_command (struct convection * cp);
 static void cut_command (struct convection * cp);
 static void save_personal (struct convection * cp);
@@ -412,6 +407,7 @@ static void password_command (struct convection * cp);
 static int isrosedigit (char c);
 static char *getVia (char *call);
 int CountConfUsers (void);
+static int _CountConf (int usertype, int localonly);
 static int CountConfGroups (void);
 #ifdef ALLSERV
 static void quote_command (struct convection * cp);
@@ -450,10 +446,6 @@ static void gpassword_command (struct convection * cp, char *cptr, int disableit
 static void gprivate_command (struct convection * cp, char *cptr);
 static void group_command (struct convection * cp);
 static void smiley_command (struct convection * cp);
-
-#ifdef SAMCALLB
-static void call_command (struct convection * cp);
-#endif
 
 static void glog_command (struct convection * cp);
 static void net_command (struct convection * cp);
@@ -534,6 +526,7 @@ static char *getparamline (struct convection *cp);
 static int docfilter (int argc, char *argv[], void *p);
 static int doconvconsole (int argc, char *argv[], void *p);
 static int dochostname (int argc, char *argv[], void *p);
+static int docidlelink (int argc, char *argv[], void *p);
 static int doconvstat (int argc, char *argv[], void *p);
 static int doconvcstat (int argc, char *argv[], void *p);
 static int dociface (int argc, char *argv[], void *p);
@@ -549,6 +542,7 @@ static int dosysinfo (int argc, char *argv[], void *p);
 static int doconvnet0 (int argc, char *argv[], void *p);
 static int dotimestamp (int argc, char *argv[], void *p);
 static int docmaxwait (int argc, char *argv[], void *p);
+static int docidlewait (int argc, char *argv[], void *p);
 static int dohmaxq (int argc, char *argv[], void *p);
 static int doumaxq (int argc, char *argv[], void *p);
 static int doheader (int argc, char *argv[], void *p);
@@ -566,10 +560,10 @@ static struct cmds Ccmds[] =
 	{ "hmaxq",		dohmaxq,	0, 0, NULLCHAR },
 	{ "header",		doheader,	0, 0, NULLCHAR },
 	{ "hostname",		dochostname,	0, 0, NULLCHAR },
+	{ "idlemode",		docidlelink,	0, 0, NULLCHAR },
+	{ "idletimer",		docidlewait,	0, 0, NULLCHAR },
 	{ "interface",		dociface,	0, 0, NULLCHAR },
-#ifdef LINK
 	{ "link",		doclink,	0, 0, NULLCHAR },
-#endif
 	{ "maxwait",		docmaxwait,	0, 0, NULLCHAR },
 #ifdef AX25
 	{ "motd",		doconfmotd,	0, 0, NULLCHAR },
@@ -583,9 +577,7 @@ static struct cmds Ccmds[] =
 	{ "timestamp",		dotimestamp,	0, 0, NULLCHAR },
 #endif
 	{ "umaxq",		doumaxq,	0, 0, NULLCHAR },
-#ifdef LINK
 	{ "unlink",		docunlink,	0, 0, NULLCHAR },
-#endif
 	{ NULLCHAR,		0,		0, 0, NULLCHAR }
 };
 
@@ -731,6 +723,23 @@ doheader (int argc, char *argv[], void *p OPTIONAL)
 
 
 
+/* Set IdleLink mode */
+static int
+docidlelink (int argc, char *argv[], void *p OPTIONAL)
+{
+int retval;
+int origmode = ConvIdleLink;
+
+	retval = setbool (&ConvIdleLink, idlelink, argc, argv);
+	if (ConvIdleLink != origmode)	{	/* only if state changes */
+		/* if we are already running, allow it to disconnect idle link */
+		checkIdleMode ();
+	}
+	return retval;
+}
+
+
+
 /* Allow broadcasts to be timestamped */
 static int
 dotimestamp (int argc, char *argv[], void *p OPTIONAL)
@@ -744,6 +753,20 @@ static int
 dociface (int argc, char *argv[], void *p)
 {
 	return (dosetflag (argc, argv, p, IS_CONV_IFACE, 1));
+}
+
+
+
+/* Set idle mode delay time for bringing down idle links */
+static int
+docidlewait (int argc, char *argv[], void *p OPTIONAL)
+{
+int retval;
+
+	retval = setlong (&CIdlewait, idlewaitstr, argc, argv);
+	if (idleDisc.state == TIMER_RUN)
+		reset_timer (&idleDisc, CIdlewait * 1000L);
+	return retval;
 }
 
 
@@ -882,7 +905,6 @@ struct filter_link *fl;
 
 
 
-#ifdef LINK
 static int
 doclink (int argc, char *argv[], void *p OPTIONAL)
 {
@@ -918,9 +940,11 @@ struct permlink *pl;
 		strncpy (pl->name, argv[1], NAMELEN);
 
 	update_permlinks (pl->name, NULLCONNECTION);
-	pl->retrytime -= 55;	/* 1st start in 5 seconds */
+	pl->retrytime -= 56;	/* 1st start in 4 seconds */
 	pl->waittime = 30;	/* 2nd after 1 minute */
 
+	if (ConvIdleLink && ConvInIdleLink)
+		ConvInIdleLink = 0;		/* must be secondary permlink */
 	if (!Linker)
 		Linker = newproc ("Converse linker", 1024, connect_permlinks, 0, 0, NULL, 0);
 
@@ -973,7 +997,6 @@ struct permlink *pl, *pls;
 	tprintf ("Not linked to %s\n", argv[1]);
 	return 0;
 }
-#endif
 
 
 
@@ -1005,12 +1028,12 @@ struct convection *pl, *pls;
 int
 conv0 (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 {
-#ifdef LINK
 	if (Linker) {
 		killproc (Linker);
 		Linker = 0;
 	}
-#endif
+	if (ConvIdleLink && ConvInIdleLink)
+		stop_timer (&idleDisc);
 	return (deleteserver (&Sconv));
 }
 
@@ -1031,14 +1054,14 @@ int port;
 			strcpy (Chostname, "localhost");
 	}
 	port = (argc > 1) ? atoi (argv[1]) : IPPORT_CONVERS;
+	if (ConvIdleLink)
+		ConvInIdleLink = 1;
 	(void) installserver (argc, argv, &Sconv, "Conference listener", port,
 		INADDR_ANY, conversd, conv_incom, 1024, NULL);
-#ifdef LINK
 	if (Linker) {
 		killproc (Linker);
 		Linker = 0;
 	}
-#endif
 	return 0;
 }
 
@@ -1052,12 +1075,77 @@ register struct permlink *p;
 	for (p = permlinks; p; p = p->next)
 		if (p->convection == cp)
 			p->convection = NULLCONNECTION;
-	free (cp->ibuf);
+	freeIfSet (cp->ibuf);
 	if (cp->flags & CLOSE_SOCK)
 		close_s (cp->fd);
 	free ((char *) cp);
 }
 
+
+static void
+idleDisconnect (struct permlink *plink)
+{
+	stop_timer (&idleDisc);
+
+	/* link is now active, so kill it */
+	(void) shutdown (plink->fd, 2);
+	close_s (plink->fd);
+
+	/* and set up retry timer for immediate connection with new user */
+	update_permlinks (plink->name, NULLCONNECTION);
+	plink->retrytime = plink->statetime + 1;
+}
+
+static void
+checkIdleMode (void)
+{
+	/* is idle checking turned off? */
+	if (!ConvIdleLink)	{
+		if (ConvInIdleLink)	{
+			/* turn off idle mode indicator, just in case */
+			stop_timer (&idleDisc);
+			ConvInIdleLink = 0;
+		}
+		return;
+	}
+	/* else, idle checking is on */
+	
+	/* are we to turn on idle mode? */
+	if (!ConvInIdleLink)	{
+		if (permlinks != NULLPERMLINK &&		/* at least one link */
+		    permlinks->next == NULLPERMLINK &&		/* and only one link */
+		    permlinks->convection != NULLCONNECTION &&	/* and it is connected */
+		    (_CountConf (CT_USER, 1) == 0) &&		/* with no local users */
+		    (_CountConf (CT_NONPERMLINK, 0) == 0))	/* and no incoming linkers */
+		{	
+			ConvInIdleLink = 1;
+			/* do we need to stop the permlink? */
+			if (permlinks->convection)	{
+				set_timer (&idleDisc, CIdlewait * 1000L);
+				idleDisc.func = (void (*)(void *)) idleDisconnect;
+				idleDisc.arg = (void *)permlinks;
+				start_detached_timer (__FILE__, __LINE__, &idleDisc);
+			}
+			return;
+		}
+	}
+	
+#if 0
+	/* otherwise, we are idle checking, and already in idle mode */
+	if ((permlinks != NULLPERMLINK &&
+	    permlinks->next != NULLPERMLINK) ||		/* more than one link */
+	    (_CountConf (CT_USER, 1) > 0) ||		/* or with local users */
+	    (_CountConf (CT_NONPERMLINK, 0) > 0))	/* or incoming linkers */
+#else
+	if (convections != NULLCONNECTION)
+#endif
+	{
+		ConvInIdleLink = 0;
+		stop_timer (&idleDisc);
+		/* allow link to start re-connecting */
+		kpause (__FILE__, __LINE__, 500L);
+	}
+}
 
 
 static void
@@ -1068,7 +1156,7 @@ time_t currtime;
 
 	currtime = time (&currtime);
 
-	for (p = NULLCONNECTION, cp = convections; cp;)
+	for (p = NULLCONNECTION, cp = convections; cp;)	{
 		if (cp->type == CT_CLOSED || (cp->type == CT_UNKNOWN && cp->time + 300 < currtime)) {
 			if (p) {
 				p->next = cp->next;
@@ -1083,6 +1171,8 @@ time_t currtime;
 			p = cp;
 			cp = cp->next;
 		}
+	}
+	checkIdleMode ();
 }
 
 
@@ -1134,6 +1224,7 @@ time_t currtime;
 	cp->paged = -1;
 	cp->net = -1;
 	cp->features = 0;
+	cp->isPermLink = 0;
 	kmutex_lock (&Conv_mutex);
 	cp->next = convections;
 	convections = cp;
@@ -1143,7 +1234,6 @@ time_t currtime;
 
 
 
-#ifdef LINK
 /* check the host links for backlogged data.
  * If larger then set threshold, kill the link.
  * WG7J, 930208
@@ -1167,16 +1257,18 @@ struct convection *p;
 static void
 connect_permlinks (int a OPTIONAL, void *b OPTIONAL, void *c OPTIONAL)
 {
-int s;
+int s, k;
 register struct permlink *p;
 struct sockaddr_in cport;
 time_t currtime;
 struct destination *d;
 char buffer[256];
+int wasInIdleMode;
+
 
 	server_disconnect_io ();
+	kpause (__FILE__, __LINE__, 5000L);
 	for ( ; ; ) {
-		kpause (15000L);
 		currtime = time (&currtime);
 		for (p = permlinks; p; p = p->next) {
 			/* Update our existing connections */
@@ -1200,6 +1292,9 @@ char buffer[256];
 		for (p = permlinks; p; p = p->next) {
 			if (p->convection || p->retrytime > currtime)
 				continue;
+			if (ConvIdleLink && ConvInIdleLink)
+				continue;
+				
 			p->tries++;
 			p->waittime <<= 1;	/*lint !e703 */
 			if (p->waittime > (time_t) CMaxwait)
@@ -1223,9 +1318,16 @@ char buffer[256];
 			}
 		}
 		check_buffer_overload ();
+		for (k = 0; k < 30; k++)	{
+			/* sleep for 1/2 second, and check for idle mode change */
+			wasInIdleMode = ConvInIdleLink;
+			kpause (__FILE__, __LINE__, 500L);
+			/* if not now in idle mode, but we were, abort early */
+			if (!ConvInIdleLink && wasInIdleMode)
+				break;
+		}
 	}
 }
-#endif
 
 
 
@@ -1325,7 +1427,6 @@ register struct group *gold, *gnew;
 				}
 			} else {
 				if (p->channel == oldchannel) {
-					convcolorchange (p, SYSCOLORS);
 					if (newchannel >= 0)
 						p->xmitted += usprintf (p->fd, theyswitched, stars,
 							name, newchannel, timestring (currtime));
@@ -1335,7 +1436,6 @@ register struct group *gold, *gnew;
 					p->locked = 1;
 				}
 				if (p->channel == newchannel) {
-					convcolorchange (p, SYSCOLORS);
 					send_sounds (p);
 					p->xmitted += usprintf (p->fd,
 						theysigned, stars, name, n_str, timestring (currtime));
@@ -1435,11 +1535,9 @@ char buff2[INBUFLEN];
 						time_t currtime;
 
 						currtime = time (&currtime);
-						convcolorchange (p, INFOCOLORS);
 						sprintf (buffer, (TimeStamp) ? timestampfmt : nontimestampfmt, fromname, timestring (currtime));
 						p->xmitted += usprintf (p->fd, fullstr, formatline (buffer, buff2));
 					} else {
-						convcolorchange (p, SYSCOLORS);
 						p->xmitted += usprintf (p->fd, fullstrcr, buff2);
 					}
 					p->locked = 1;
@@ -1496,7 +1594,6 @@ char buff2[INBUFLEN];
 				}
 			} else {
 				if (!p->locked) {
-					convcolorchange (p, TEXTCOLORS);
 					if (!strcmp (fromname, conversd))
 						p->xmitted += usprintf (p->fd, fullstrcr, buff2);
 					else
@@ -1556,7 +1653,6 @@ struct mbx *m = 0;
 				return;
 			}
 			if (!p->via && !p->locked) {
-				convcolorchange (p, INFOCOLORS);
 				p->paged = channel;
 				p->xmitted += usprintf (p->fd, invitetext, amessage, fromname, \
 					timestring (currtime), stars, channel);
@@ -1666,7 +1762,6 @@ register struct permlink *pp;
 			break;
 		case CT_USER:
 			cp->type = CT_CLOSED;
-			convcolorchange (cp, SYSCOLORS);
 			cp->xmitted += usprintf (cp->fd, exitingstr, conferencestr, Chostname);
 			clear_locks ();
 			send_user_change_msg (cp->name, cp->host, cp->time, cp->channel, -1, cp->data);
@@ -1704,7 +1799,6 @@ struct group *gp;
 	cp->xmitted += usprintf (cp->fd, nowchannel, stars, channelstr, cp->channel, now, (now > 1) ? "s" : empty);
 	gp = find_group (cp->channel);
 	if (gp != NULLGROUP) {
-		convcolorchange (cp, SYSCOLORS);
 		cp->xmitted += usprintf (cp->fd, welcome, stars, (gp->private) ? privatestr : empty,
 				     (gp->private) ? " " : empty, gp->name);
 		if (*gp->moderator)
@@ -1724,19 +1818,16 @@ int newchannel, oldchannel;
 
 	s = getparam (cp);
 	if (*s == '\0') {
-		convcolorchange (cp, SYSCOLORS);
 		cp->xmitted += usprintf (cp->fd, youare, stars, empty, cp->channel);
 		return;
 	}
 	newchannel = atoi (s);
 	/*	if(newchannel < 0 || newchannel > MAXCHANNEL) {		*/
 	if (newchannel < 0) {
-		convcolorchange (cp, SYSCOLORS);
 		cp->xmitted += usprintf (cp->fd, cnumber, MAXCHANNEL);
 		return;
 	}
 	if (newchannel == cp->channel) {
-		convcolorchange (cp, SYSCOLORS);
 		cp->xmitted += usprintf (cp->fd, youare, stars, "already ", cp->channel);
 		return;
 	}
@@ -1755,7 +1846,6 @@ static void
 accept_command (struct convection *cp)
 {
 	if (cp->paged == -1) {
-		convcolorchange (cp, SYSCOLORS);
 		cp->xmitted += usprintf (cp->fd, "??? %s\n", channelstr);
 	} else {
 		sprintf (cp->ibuf, "/c %d", cp->paged);
@@ -1777,12 +1867,10 @@ char const *file2open = 0;
 	cptr = getparam (cp);
 
 	file2open = (tolower (*cptr) != 'n') ? ConfHlp : (tolower (cptr[2]) == 'w') ? ConfNews : NetControlHlp;
-	convcolorchange (cp, INFOCOLORS);
 	k = DisplayFile (file2open, cp->fd);
 	if (k)
 		cp->xmitted += k;
 	else {
-		convcolorchange (cp, SYSCOLORS);
 		cp->xmitted += usprintf (cp->fd, noopenstr, file2open);
 	}
 	cp->xmitted += usprintf (cp->fd, trailer);
@@ -1817,7 +1905,6 @@ char *toname, *chk, *cp2;
 			*cp2 = '\0';
 		gp = find_group (cp->channel);
 		if (gp && gp->private && cp->net != cp->channel) {
-			convcolorchange (cp, SYSCOLORS);
 			cp->xmitted += usprintf (cp->fd, noinvite, stars, privatestr, netcontrolstr);
 		} else
 			send_invite_msg (cp->name, toname, cp->channel, chk);
@@ -2023,7 +2110,6 @@ char buf[(NAMELEN * 2) + 2];
 			send_msg_to_user (buf, toname, text);
 			return;
 		}
-	convcolorchange (cp, SYSCOLORS);
 	cp->xmitted += usprintf (cp->fd, nosuchuser, stars, toname);
 }
 
@@ -2063,7 +2149,6 @@ char *dummy;
 			cp->flags &= ~USE_COLOR;
 	}
 	cp->colorset[0] = '\0';
-	convcolorchange (cp, SYSCOLORS);
 	cp->xmitted += usprintf (cp->fd, colorstatus, stars, (cp->flags & USE_COLOR) ? n_str : ff_str);
 	cp->flags |= CHANGED_INFO;
 }
@@ -2227,7 +2312,6 @@ struct usock *up;
 
 		}
 	}
-	convcolorchange (cp, SYSCOLORS);
 	usprintf (cp->fd, "%sStream compression o%s\n", stars, (cp->flags & USE_LZW) ? n_str : ff_str);
 	return;
 }
@@ -2251,7 +2335,6 @@ char *cp2;
 				cp->flags |= USE_SOUND;
 		}
 	}
-	convcolorchange (cp, SYSCOLORS);
 	usprintf (cp->fd, "%sSounds o%s\n", stars, (cp->flags & USE_SOUND) ? n_str : ff_str);
 	return;
 }
@@ -2370,7 +2453,6 @@ char *cptr;
 		update_user_data (cp, 1);
 		cp->flags |= CHANGED_INFO;
 	}
-	convcolorchange (cp, SYSCOLORS);
 	cp->xmitted += usprintf (cp->fd, personalset, stars, (cp->data) ? cp->data : empty);
 }
 
@@ -2381,20 +2463,20 @@ nickname_command (struct convection *cp)
 {
 int nonick = 0, err = 0;
 
-	convcolorchange (cp, SYSCOLORS);
 	if (tolower (cp->ibuf[2]) == 'o') {
 		nonick = 1;
 		strncpy (cp->nickname, cp->name, NAMELEN);
 	} else {
 		char *new;
 		new = getparam (cp);
-		if (*new)
+		if (*new)	{
 			if (strcmp (new, systemstr))
 				strncpy (cp->nickname, new, NAMELEN);
 			else {
 				cp->xmitted += usprintf (cp->fd, nicknamestr, stars, nicknmstr, "can't be ", new);
 				err = 1;
 			}
+		}
 	}
 	cp->xmitted += usprintf (cp->fd, nicknamestr, stars, nicknmstr, (nonick) ? "re" : empty, cp->nickname);
 	if (!err)
@@ -2409,7 +2491,6 @@ password_command (struct convection *cp)
 {
 char *new;
 
-	convcolorchange (cp, SYSCOLORS);
 	if (tolower (cp->ibuf[2]) == 'o') {
 		cp->password[0] = '\0';
 		cp->xmitted += usprintf (cp->fd, "%s %s!\n", passwordstr, clearedstr);
@@ -2526,12 +2607,28 @@ int next_channel, channel = 0;
 int 
 CountConfUsers (void)
 {
+	return _CountConf (CT_USER, 0);
+}
+
+
+static int
+_CountConf (int usertype, int localonly)
+{
 struct convection *p;
 int cnt = 0;
 
-	for (p = convections; p; p = p->next)
-		if (p->type == CT_USER)
-			cnt++;
+	for (p = convections; p; p = p->next)	{
+		if (usertype == CT_NONPERMLINK)	{
+			/* special pseudo-user type, used to search for incoming linkers */
+			if (p->type == CT_HOST && !p->isPermLink)
+				cnt++;
+			continue;
+		}
+		if (p->type == usertype)	{
+			if (!localonly || p->via == NULLCONNECTION)
+				cnt++;
+		}
+	}
 	return (cnt);
 }
 
@@ -2639,7 +2736,6 @@ int i;
 struct mbx *m = 0;
 #endif
 
-	convcolorchange (cp, INFOCOLORS);
 	buffer = getparam (cp);
 	whois = getparam (cp);
 	switch (tolower (buffer[0])) {
@@ -3110,7 +3206,7 @@ h_loop_command (struct convection *cp)
 char *host;
 
 	host = getparam (cp);
-	log (cp->fd, "conversd rx: LOOP %s", host);
+	tnoslog (cp->fd, "conversd rx: LOOP %s", host);
 	bye_command (cp);
 }
 
@@ -3195,7 +3291,7 @@ int channel;
 	rip (name);
 	if (strlen (name) > TOPICLEN) {
 		name[TOPICLEN] = 0;
-		log (-1, "Truncated a long convers topic name");
+		tnoslog (-1, "Truncated a long convers topic name");
 	}
 	name = strdup (name);
 	sprintf (cp->ibuf, ndatstr, channel, 0, 0, 0, 0, name, "", "");
@@ -3379,7 +3475,7 @@ time_t currtime;
 #ifdef MAILBOX
 		mail_error ("Tried to eliminate a convers loop from %s - user: '%s'", cp->name, name);
 #endif
-		log (-1, "Tried to eliminate a convers loop from %s - user: '%s'", cp->name, name);
+		tnoslog (-1, "Tried to eliminate a convers loop from %s - user: '%s'", cp->name, name);
 		return;
 	}
 	pers = getparamline (cp);
@@ -3399,7 +3495,7 @@ time_t currtime;
 			 */
 			if (oldchannel < 0 && p->via != cp && !stricmp (p->host, host)) {
 				usprintf (cp->fd, loopstr, Chostname, host, (p->via) ? p->via->name : Chostname);
-				log (cp->fd, "conversd sent: LOOP %s", host);
+				tnoslog (cp->fd, "conversd sent: LOOP %s", host);
 				bye_command (cp);
 				return;
 			}
@@ -3475,7 +3571,6 @@ static struct group *
 can_gcontrol (struct convection *cp)
 {
 	if (cp->net != cp->channel) {
-		convcolorchange (cp, SYSCOLORS);
 		cp->xmitted += usprintf (cp->fd, urnotstr, stars, netcontrolstr);
 		return (NOCONTROL);
 	}
@@ -3490,7 +3585,6 @@ gname_command (struct convection *cp, char *cptr)
 {
 register struct group *gp;
 
-	convcolorchange (cp, SYSCOLORS);
 	gp = can_gcontrol (cp);
 	if (gp == NOCONTROL || gp == NULLGROUP)
 		return;
@@ -3516,7 +3610,6 @@ register struct group *gp;
 char buf2[(NAMELEN * 2) + 2];
 char *cptr;
 
-	convcolorchange (cp, SYSCOLORS);
 	cptr = getparamline (cp);
 	if (cp->net == -1) {
 		cp->xmitted += usprintf (cp->fd, urnotstr, stars, netcontrolstr);
@@ -3570,7 +3663,6 @@ char *dummy;
 int thischannel = 0;
 char *cptr;
 
-	convcolorchange (cp, SYSCOLORS);
 	dummy = getparam (cp);
 	cptr = getparam (cp);
 	gp = can_gcontrol (cp);
@@ -3626,7 +3718,8 @@ time_t currtime;
 	if (type == 'a') {
 		if (!gp->totalq && !gp->qfile) {
 			gp->qfile = tmpfile ();
-			setbuf (gp->qfile, (char *) 0);
+//			setbuf (gp->qfile, NULL);
+
 		}
 		if (gp->qfile) {
 			gp->totalq++;
@@ -3641,6 +3734,7 @@ time_t currtime;
 			fputc ('\n', gp->qfile);
 			fputs (cptr, gp->qfile);
 			fputc (0, gp->qfile);
+			fflush (gp->qfile);
 			fseek (gp->qfile, here, SEEK_SET);
 			sprintf (buf, "%s from '%s'", questionstr, name);
 			send_msg_to_user (conversd, gp->moderator, buf);
@@ -3728,7 +3822,6 @@ int changed = 0;
 time_t currtime;
 char tempname[256];
 
-	convcolorchange (cp, SYSCOLORS);
 	currtime = time (&currtime);
 	gp = can_gcontrol (cp);
 	if (gp == NOCONTROL || gp == NULLGROUP)
@@ -3804,7 +3897,6 @@ gpassword_command (struct convection *cp, char *cptr, int disableit)
 {
 register struct group *gp;
 
-	convcolorchange (cp, SYSCOLORS);
 	gp = can_gcontrol (cp);
 	if (gp == NOCONTROL || gp == NULLGROUP)
 		return;
@@ -3834,7 +3926,6 @@ gprivate_command (struct convection *cp, char *cptr)
 {
 struct group *gp;
 
-	convcolorchange (cp, SYSCOLORS);
 	gp = can_gcontrol (cp);
 	if (gp != NOCONTROL && gp != NULLGROUP) {
 		gp->private = (tolower (*cptr) == 'c') ? 1 : 0;
@@ -3863,7 +3954,6 @@ group_command (struct convection *cp)
 struct group *p;
 int channel;
 
-	convcolorchange (cp, SYSCOLORS);
 	if (groups == NULLGROUP)
 		cp->xmitted += usprintf (cp->fd, "%sNo Active Nets!\n", stars);
 	else {
@@ -3899,31 +3989,6 @@ FILE *fp;
 	clear_locks ();
 	send_msg_to_channel (conversd, cp->channel, buff);
 }
-
-
-
-#ifdef SAMCALLB
-extern int SAMoutbytes;
-
-static void
-call_command (struct convection *cp)
-{
-char *buff;
-int k;
-
-	buff = getparam (cp);
-	if (*buff) {
-		k = cb_lookup (cp->fd, buff, (FILE *) 0);
-		if (SAMoutbytes) {
-			cp->xmitted += SAMoutbytes;
-			if (k != 2)
-				cp->xmitted += usprintf (cp->fd, trailer);
-		} else
-			cp->xmitted += usprintf (cp->fd, "%sCallbook server not active at %s\n", stars, Hostname);
-	} else
-		cp->xmitted += usprintf (cp->fd, "%sNo callsign given\n", stars);
-}
-#endif
 
 
 
@@ -3999,7 +4064,6 @@ register struct group *gp;
 char buf[4];
 char buf2[(NAMELEN * 2) + 2];
 
-	convcolorchange (cp, SYSCOLORS);
 	cptr = getparam (cp);
 	if (!cp->channel && !ConvNet0 && (tolower (*cptr) == 's')) {
 		cp->xmitted += usprintf (cp->fd, "%sNo nets on %s 0\n", stars, channelstr);
@@ -4365,9 +4429,6 @@ static struct cmdtable {
 	{ "beep",		sounds_command,		CM_USER },
 	{ "bell",		sounds_command,		CM_USER },
 	{ "channel",		channel_command,	CM_USER },
-#ifdef SAMCALLB
-	{ "call",		call_command,		CM_USER },
-#endif
 	{ "color",		color_command,		CM_USER },
 #ifdef LZW
 	{ "compressed",		compressed_command,	CM_USER },
@@ -4474,7 +4535,7 @@ int prevblock;
 	      loop:
 #ifdef MBXTDISC
 		if (m)		/* Restart the inactivity timer - WG7J */
-			start_timer (&m->tdisc);
+			start_timer (__FILE__, __LINE__, &m->tdisc);
 #endif
 #if 0
 		conv_usflush (cp->fd);
@@ -4496,7 +4557,7 @@ int prevblock;
 		sockblock (cp->fd, prevblock);
 #endif
 		if (size == (INBUFLEN))
-			log (-1, "maximum sized convers line received");
+			tnoslog (-1, "maximum sized convers line received");
 #if 1
 		usflush (cp->fd);	/* might not be neccesary */
 		(void) setflush (cp->fd, -1);	/* let command output queue */
@@ -4549,11 +4610,7 @@ int prevblock;
 				cp->xmitted += usprintf (cp->fd, namecmdstr, stars);
 			goto loop;
 		}
-#ifndef TNOS_68K
 		if ((ccp = strpbrk (cp->ibuf, "\r\n")) != NULLCHAR)
-#else
-		if ((ccp = strpbrk (cp->ibuf, "\r\l")) != NULLCHAR)
-#endif
 			*ccp = '\0';
 #ifdef NOCTLCHARS
 		if (isprint (cp->ibuf[0]) != 0 && cp->type == CT_USER) {
@@ -4593,7 +4650,9 @@ char *cptr, *cptr2;
 	(void) sockblock (s, SOCK_NOTXBLOCK);	/* prevent backlogs ! */
 	cp = alloc_connection (s);
 
+	/* if NOT a permlink connection */
 	if (strncmp (Curproc->name, "permlink: ", 10))	{
+		checkIdleMode ();
 		trans = DTranslate;
 		DTranslate = 0;		/* force output to be numeric IP addr */
 		if (getpeername (s, (char *) &fsocket, &i) != -1)	{
@@ -4605,7 +4664,8 @@ char *cptr, *cptr2;
 		} else
 			sprintf (cp->ibuf, "conversd: from (unknown host)");
 		chname (Curproc, cp->ibuf);
-	}
+	} else
+		cp->isPermLink = 1;
 
 	cp->channel = CChannel;
 	statlog ("CONFERENCE - New Telnet User");
@@ -4695,23 +4755,6 @@ struct convection *p;
 			p->xmitted += usprintf (p->fd, "%s SYSOP: %s\n", amessage, str);
 			usflush (p->fd);
 		}
-}
-
-
-
-static void
-convcolorchange (struct convection *p OPTIONAL, char *str OPTIONAL)
-{
-#ifndef UNIX
-	int old;
-
-	if (p->flags & USE_COLOR) {
-		old = Curproc->output;
-		Curproc->output = p->fd;
-		p->xmitted += colorchange (str, p->colorset);
-		Curproc->output = old;
-	}
-#endif
 }
 
 

@@ -12,7 +12,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ax25subr.c,v 1.14 1997/09/14 14:37:46 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: ax25subr.c,v 1.16 2002/07/12 12:15:51 brian Exp $";
 #endif
 
 struct ax25_cb *Ax25_cb;
@@ -124,6 +124,9 @@ struct ax_route *axr;
 
 	if ((theremote == NULLCHAR) || (local == NULLCHAR))
 		return NULLAX25;
+
+	if ((axp = find_ax25 (local, theremote, iface)) != NULLAX25)
+		return axp;
 
 	/* Create an entry and insert it at the head of the chain */
 	axp = (struct ax25_cb *) callocw (1, sizeof (struct ax25_cb));
@@ -291,20 +294,5 @@ register int control;
 		return (int16) (uchar (control) & 0xf);
 }
 
-
-#ifdef MSDOS
-void
-lapb_garbage (red)
-int red;
-{
-register struct ax25_cb *axp;
-
-	for (axp = Ax25_cb; axp != NULLAX25; axp = axp->next) {
-		mbuf_crunch (&axp->rxq);
-		mbuf_crunch (&axp->rxasm);
-	}
-}
-
-#endif
 
 #endif /* AX25 */

@@ -1,0 +1,73 @@
+Windows Pre-installation Step
+
+This release of TNOS for Windows assumes that you have the Cygwin
+environment installed on your Windows machine. You can download
+the current release of Cygwin from:
+    http://www.cygwin.com/
+
+When installing TNOS, you should pick a directory within your Cygwin
+installation. For example, if you have Cygwin installed at the default
+location of 'C:\Cygwin', you should install TNOS at 'C:\Cygwin\nos'.
+
+
+
+Installing Winsock Support
+
+Full support of the Windows networking devices is available. For you to have
+that functionality, you need to install the 'Winsock Support' project
+within the Windows Installer, or have the WinPCAP Library, described below.
+
+If you wish to only use TNC's with TNOS, you do not need to install this.
+
+If at a later time you wish to add Winsock support, you need to install
+the WinPCAP Library, which can be obtained at the following URL:
+
+    http://winpcap.polito.it/install/bin/WPdpack_2_3.zip
+
+Versions more recent that 2.3 of WinPCap *may* work, but have not been tested.
+
+More info about WinPCAP can be found at http://winpcap.polito.it/
+
+If you install you own WinPCAP and are building TNOS from source, unzip the
+WinPCAP installer file somewhere on your computer. Within its 'Drivers'
+subdirectory,you will find the installer for WinPCAP. Install like any normal
+Windows application. Then create a directory within your TNOS source directory
+named 'pcap' and move the WinPCAP's 'Include' and 'Lib' directories to your
+'pcap' directory.
+
+You should do all of this before running 'configure'. Then, when asked about
+features to enable/disable, when asked about 'Winsock' support, say 'yes'.
+
+
+
+Auto Installation
+
+TNOS will automatically install the WinPCap driver, if you installed
+the 'Winsock' support from this installer. The first time you run
+TNOS, it will start up the installer for WinPCap.
+
+
+
+Auto Configuration
+
+This release of TNOS provides functionality to automatically create
+for you an initial 'autoexec.nos' file. This will include scanning
+of your system for a guess about which Winsock networking device(s) are
+available. After starting TNOS for the first time and getting to a 'nos>'
+prompt, you may wish to examine the created 'autoexec/winsock.nos' file
+to see if there is only one 'attach' command in there. If there are
+more than one, you will probably want to determine which one you
+really want, and edit the file appropriately.
+
+
+
+Compiling TNOS on Windows
+
+All you need is to install the source for TNOS on your computer. All
+Winsock and Windows specific files needed for compilation are in the
+TNOS source tree. Follow the instructions in the 'README' file.
+
+If you wish to compile with Winsock support, make sure that when you are
+asked about the features that you want compiled into TNOS, that when
+asked about 'Winsock' support, say 'yes'.
+

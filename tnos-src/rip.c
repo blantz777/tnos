@@ -38,7 +38,7 @@
 #include "rip.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: rip.c,v 1.27 2001/05/06 16:32:58 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: rip.c,v 1.28 2001/06/17 19:16:03 brian Exp $";
 #endif
 
 struct rip_stat Rip_stat = {{{0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}}, 0, 0, 0, 0, 0, 0};
@@ -87,7 +87,7 @@ register struct rip_list *rl;
 	stop_timer (&rl->rip_time);
 	send_routes (rl->dest, RIP_PORT, 0, rl->flags, (unsigned char) rl->rip_version, rl);
 	set_timer (&rl->rip_time, rl->interval * 1000L);
-	start_detached_timer (&rl->rip_time);
+	start_detached_timer (__FILE__, __LINE__, &rl->rip_time);
 }
 
 
@@ -339,7 +339,7 @@ struct route *rp;
 	set_timer (&rl->rip_time, interval * 1000L);
 	rl->rip_time.func = rip_shout;
 	rl->rip_time.arg = rl;
-	start_detached_timer (&rl->rip_time);
+	start_detached_timer (__FILE__, __LINE__, &rl->rip_time);
 	return 1;
 }
 
@@ -683,7 +683,7 @@ struct rip_list *rl;
 			 */
 			if ((rp = rt_blookup (fsock.address, 32)) != NULLROUTE)
 				/* Host-specific route already exists, refresh it */
-				start_detached_timer (&rp->timer);
+				start_detached_timer (__FILE__, __LINE__, &rp->timer);
 			else if ((rp = rt_lookup (fsock.address)) == NULLROUTE
 				 || rp->iface != iface) {
 				entry.rip_family = RIP_AF_INET;
@@ -894,7 +894,7 @@ int trigger = 0;
 			   inet_ntoa (target), bits, ep->rip_metric);
 	} else if (rp->gateway == gateway && rp->iface == iface) {
 		/* This is the gateway for the entry we already have, restart the timer */
-		start_detached_timer (&rp->timer);
+		start_detached_timer (__FILE__, __LINE__, &rp->timer);
 		if (rp->metric != ep->rip_metric) {
 			/* Metric has changed. Update it and trigger an
 			 * update. If route has become unavailable, start
@@ -1168,7 +1168,7 @@ register struct route *rp = (struct route *) s;
 		set_timer (&rp->timer, dur_timer (&rp->timer) * 2 / 3);
 		rp->timer.func = rt_timeout;
 		rp->timer.arg = (void *) rp;
-		start_detached_timer (&rp->timer);
+		start_detached_timer (__FILE__, __LINE__, &rp->timer);
 		/* Route changed; mark it for triggered update */
 		rp->flags |= RTTRIG;
 		rip_trigger ();

@@ -8,7 +8,7 @@
 #include "kisspoll.h"
   
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: kisspoll.c,v 1.10 1997/08/19 01:19:22 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: kisspoll.c,v 1.11 2001/06/17 19:15:59 brian Exp $";
 #endif
 
 #ifdef POLLEDKISS
@@ -50,11 +50,11 @@ struct slip *sp = &Slip[xdev];
 			/* slip_raw also increments sndrawcnt */
 			(void) slip_raw (master, bp);
   
-			(void) kpause (WAITTIME);    /* give time to start sending frame */
+			(void) kpause (__FILE__, __LINE__, WAITTIME);    /* give time to start sending frame */
   
 			if (sp->rx) {
 				/* if frame busy, wait for a full frame (max) */
-				kalarm (interval);
+				kalarm (__FILE__, __LINE__, interval);
 				kwait (&sp->rx);
 			}
 		}

@@ -25,11 +25,7 @@
 #include "timer.h"
 #include "proc.h"
 #include "iface.h"
-#ifdef UNIX
 #include "unixasy.h"
-#else
-#include "n8250.h"
-#endif
 #include "asy.h"
 #include "tty.h"
 #include "devparam.h"
@@ -39,7 +35,7 @@
 #include "trace.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: dialer.c,v 1.22 1997/08/19 01:19:22 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: dialer.c,v 1.26 2004/01/23 21:24:58 brian Exp $";
 #endif
 
 #define MIN_INTERVAL	5L
@@ -97,9 +93,6 @@ int
 dodialer (int argc, char **argv, void *p OPTIONAL)
 {
 struct iface *ifp;
-#ifndef UNIX
-struct asy *ap;
-#endif
 int32 interval = 0L;	/* in seconds */
 int32 last_wait = 0L;
 uint32 target = 0L;
@@ -131,32 +124,36 @@ int s;
 	}
 	chname (Curproc, ifn = if_name (ifp, " dialer"));
 	free (ifn);
-	filename = argv[2];
-	if ((argv[2][0] != '/') && (argv[2][0] != '\\'))
+	filename = strdup (argv[2]);
+	if ((argv[2][0] != '/') && (argv[2][0] != '\\'))	{
 		rootdircat (&filename);
+		RM_RETAG((char *)filename);
+	}
 
 	/* handle minimal command (just thru filename) */
 	if (argc < 4) {
 		/* just dialing */
 		result = redial (ifp, filename);
 
-		if (filename != argv[2])
-			free (filename);
+		free (filename);
 		return result;
 
 		/* get polling interval (arg 3) */
 	} else if ((interval = atol (argv[3])) <= MIN_INTERVAL) {
 		tprintf ("interval must be > %ld seconds\n", MIN_INTERVAL);
+		free (filename);
 		return 1;
 	}
 	/* get the number of pings before redialing (arg 4) */
 	if (argc >= 5 && (pings = atoi (argv[4])) <= 0) {
 		tputs ("pings must be > 0\n");
+		free (filename);
 		return 1;
 	}
 	/* retrieve the host name (arg 5) */
 	if (argc >= 6 && (target = resolve (argv[5])) == 0L) {
 		tprintf (Badhost, argv[5]);
+		free (filename);
 		return 1;
 	}
 	countdown = pings;
@@ -169,15 +166,6 @@ int s;
 		 * look into supporting DTR and RTS.  For now, it's enough to
 		 * just have the code work.
 		 */
-#ifndef UNIX
-		ap = &Asy[ifp->dev];
-		if (ap->dtr_usage == FOUND_DOWN || ap->dtr_usage == MOVED_DOWN
-		    || ap->rlsd_line_control == MOVED_DOWN) {
-			/* definitely down */
-			if (redial (ifp, filename) < 0)
-				break;
-		} else
-#endif
 		if (ifp->lastrecv >= last_wait) {
 			/* got something recently */
 			wait_for -= secclock () - ifp->lastrecv;
@@ -197,15 +185,14 @@ int s;
 		}
 		last_wait = secclock ();
 		if (wait_for != 0L) {
-			kalarm (wait_for * 1000L);
+			kalarm (__FILE__, __LINE__, wait_for * 1000L);
 			if (kwait (&(ifp->supv)) == EABORT)
 				break;
-			kalarm (0L);	/* clear alarm */
+			kalarm (__FILE__, __LINE__, 0L);	/* clear alarm */
 		}
 	}
 
-	if (filename != argv[2])
-		free (filename);
+	free (filename);
 	ifp->supv = NULLPROC;	/* We're being terminated */
 	return 0;
 }
@@ -272,7 +259,7 @@ int save_output = Curproc->output;
 		strncpy (intmp, inbuff, BUFSIZ);
 		rip (intmp);
 #ifdef DIALDEBUG
-		log (-1, "%s dialer: %s", ifp->name, intmp);
+		tnoslog (-1, "%s dialer: %s", ifp->name, intmp);
 #endif
 		if ((result = cmdparse (dial_cmds, inbuff, ifp)) != 0) {
 			if (Failmode)
@@ -280,7 +267,7 @@ int save_output = Curproc->output;
 			else {
 				tprintf ("input line #%d: %s", LineCounter, intmp);
 #ifndef DIALDEBUG
-				log (-1, "%s dialer: Failure at line %d: %s", ifp->name, LineCounter, intmp);
+				tnoslog (-1, "%s dialer: Failure at line %d: %s", ifp->name, LineCounter, intmp);
 #endif
 				break;
 			}
@@ -309,7 +296,7 @@ int save_output = Curproc->output;
 	/* Wait for awhile, so the user can read the screen,
 	 * AND to give it time to send some packets on the new connection!
 	 */
-	(void) kpause (10000L);
+	(void) kpause (__FILE__, __LINE__, 10000L);
 	freesession (sp);
 	Curproc->input = save_input;
 	Curproc->output = save_output;
@@ -366,7 +353,7 @@ struct mbuf *bp;
 		for (cp = argv[1]; *cp != '\0'; cp++) {
 			bp = qdata ((unsigned char *) cp, 1);
 			(void) asy_send (ifp->dev, bp);
-			(void) kpause (cdelay);
+			(void) kpause (__FILE__, __LINE__, cdelay);
 		}
 	} else {
 		bp = qdata ((unsigned char *) argv[1], (int16) strlen (argv[1]));
@@ -436,7 +423,7 @@ register int c = -1;
 	if (Skip[(int) Depth])
 		return 0;
 
-	kalarm (atol (argv[1]));
+	kalarm (__FILE__, __LINE__, atol (argv[1]));
 
 	if (argc == 2) {
 		tprintf ("wait %ld\nimsg <", atol (argv[1]));
@@ -444,7 +431,7 @@ register int c = -1;
 			tputc (c &= 0x7F);
 			tflush ();
 		}
-		kalarm (0L);
+		kalarm (__FILE__, __LINE__, 0L);
 		tputs (">\n");
 		return 0;
 	} else {
@@ -473,7 +460,7 @@ register int c = -1;
 						speed *= 10;
 						speed += (int16) (c - '0');
 					} else {
-						kalarm (0L);
+						kalarm (__FILE__, __LINE__, 0L);
 						tputs ("> ok\n");
 						return asy_speed (ifp->dev, speed);
 					}
@@ -484,7 +471,7 @@ register int c = -1;
 			}
 		}
 	}
-	kalarm (0L);
+	kalarm (__FILE__, __LINE__, 0L);
 	tprintf ("> %s\n", (c == -1 ? "failed" : "ok"));
 	return (c == -1);
 }

@@ -2,16 +2,12 @@
 #include <time.h>
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: lscookie.c,v 1.1 1997/02/01 16:56:31 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: lscookie.c,v 1.2 2002/07/12 12:15:57 brian Exp $";
 #endif
 
 
 #define COOKIEFILE	"/spool/cookies.dat"
-#ifdef MSDOS
-#define	READ_TEXT	"rt"
-#else
 #define	READ_TEXT	"r"
-#endif
 #define NULLFILE	((FILE *)0)
 #define NULLCHAR	((char *)0)
 

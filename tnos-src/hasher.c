@@ -14,7 +14,7 @@
 
 
 #if !defined(_lint)
-static char hashrcsid[] OPTIONAL = "$Id: hasher.c,v 1.11 1997/07/31 00:44:20 root Exp $";
+static char hashrcsid[] OPTIONAL = "$Id: hasher.c,v 1.12 2002/07/12 16:39:36 brian Exp $";
 #endif
 
 char *savedbasename;
@@ -58,7 +58,7 @@ int len, k;
 		MD5Init(&md);
 
 		while((len = fread(buf,1,BUFSIZ,fp)) != 0)
-			MD5Update(&md,(unsigned char *)buf,len);
+			MD5Update(&md,(unsigned char *)buf,(unsigned int)len);
 		fclose (fp);
 		MD5Final(&md);
 		printf ("%-16s\t", argv[k]);

@@ -10,18 +10,13 @@
 #include "ctype.h"
 #include <string.h>
 #include <stdlib.h>
-#ifdef MSDOS
-#include <dir.h>
-#include <io.h>
-#else
 #define stricmp strcasecmp
-#endif
 #define NULLFILE (FILE *) 0
 #define NULLCHAR (char *) 0
 #define	BM_READ		2
 
 #ifndef _lint
-static char rcsid[] OPTIONAL = "$Id: buildctl.c,v 1.17 2000/05/09 14:18:53 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: buildctl.c,v 1.19 2002/07/12 16:39:35 brian Exp $";
 #endif
 
 static char const *dirname = NOSDIR;
@@ -76,7 +71,7 @@ FILE *fp;
 
 
 /*lint -save -e550 */
-void
+static void
 rebuild_one (char *str)
 {
 char *cp;
@@ -124,11 +119,7 @@ struct let l;
 	lines = 0;
 	while(fgets(buf,sizeof(buf),fp) != NULLCHAR){
 		if (!strncmp(buf, "From ", 5))	{
-#ifdef MSDOS
-			l.size = last - l.start - lines; 
-#else
 			l.size = last - l.start; 
-#endif
 			if (l.size)
 				fwrite (&l, sizeof(struct let), 1, cfp);
 
@@ -154,11 +145,7 @@ struct let l;
 		last = ftell (fp);
 	}
 	fclose(fp);
-#ifdef MSDOS
-	l.size = last - l.start - lines; 
-#else
 	l.size = last - l.start; 
-#endif
 	fwrite (&l, sizeof(struct let), 1, cfp);
 	fclose(cfp);
 }

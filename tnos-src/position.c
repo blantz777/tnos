@@ -14,7 +14,7 @@
 #include "files.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: position.c,v 1.18 2001/05/06 16:32:58 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: position.c,v 1.20 2002/07/12 12:16:02 brian Exp $";
 #endif
 
 static uint32 PosHost = 0xffffffffU;
@@ -131,14 +131,6 @@ FILE *fp;
 			(void) fread (buf, 1, GPSMAXLEN, fp);
 			if (feof (fp))
 				continue;
-#ifdef nope
-#ifdef TNOS_68K
-			cp = strpbrk (buf, "\n\l");	/* no error chk */
-#else
-			cp = strpbrk (buf, "\r\n");	/* no error chk */
-#endif
-			*(++cp) = 0;
-#endif
 			cp = strchr (buf, '*'); /* find beginning of checksum */
 			if (cp != NULLCHAR)
 				*cp = 0;
@@ -165,7 +157,7 @@ void *p OPTIONAL;
 	POStimer.func = (void (*)(void *))POStick;/* what to call on timeout */
 	POStimer.arg = NULL;		/* dummy value */
 	set_timer(&POStimer,atol(argv[1])*1000L); /* set timer duration */
-	start_detached_timer(&POStimer);     /* fire it up */
+	start_detached_timer(__FILE__, __LINE__, &POStimer);     /* fire it up */
 	return 0;
 }
 
@@ -173,15 +165,9 @@ static void
 POStick (v)
 void *v OPTIONAL;
 {
-#ifdef nope
-	if (GPSactive != NULLIF)		{	/* GPS must be started */
-		ksignal (GPSactive, 0);	/* wake up the GPS daemon */
-		kwait (CurrentPos);	/* wait until it's update is complete */
-	}
-#endif
 	if (CurrentPos && *CurrentPos)	/* not if nothing there */
 		(void) gps_tx();
-	start_detached_timer(&POStimer);     /* fire it up */
+	start_detached_timer(__FILE__, __LINE__, &POStimer);     /* fire it up */
 }
 
 /* Process GPS input received from 'interface'. */

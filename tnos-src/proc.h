@@ -38,6 +38,9 @@ struct proc {
 	volatile void *event;	/* Wait event */
 	int16 *stack;		/* Process stack */
 	unsigned stksize;	/* Size of same */
+#ifdef __CYGWIN__
+	int16 *stkptr;		/* Process stack pointer */
+#endif
 	char *name;		/* Arbitrary user-assigned name */
 	int retval;		/* Return value from next kwait() */
 	struct timer alarm;	/* Alarm clock timer */
@@ -48,9 +51,7 @@ struct proc {
 	void *parg1;		/* Copy of parg1 */
 	void *parg2;		/* Copy of parg2 */
 	int freeargs;		/* Free args on termination if set */
-#ifdef UNIX
 	struct session *session; /* for session manager - sigh */
-#endif
 /* #ifdef USE_SETSTACK */
 				/* Scratch pointer for process function */
 	void (*func)(int, void*, void*);
@@ -99,11 +100,9 @@ struct ksig {
 	uint32 kwaits;		/* Count of kwait calls */
 	uint32 kwaitnops;	/* kwait calls that didn't block */
 	uint32 kwaitints;	/* kwait calls from interrupt context (error) */
-#ifdef UNIX
 	uint32 krestarts;	/* # times daemon processes restarted from SIGSEGV */
 	uint32 kresumes;	/* # times daemon resumed from SIGSEGV */
 	uint32 kfreesegvs;	/* # times a free() ignored a SIGSEGV */
-#endif
 };
 extern struct ksig Ksig;
 
@@ -138,9 +137,6 @@ void suspend (struct proc *pp);
 void kinit (void);
 unsigned phash (volatile void *event);
 void psetup (struct proc *pp);
-#ifdef	AMIGA
-void init_psetup (struct proc *pp);
-#endif
 
 /* Stack background fill value for high water mark checking */
 #define	STACKPAT	0x55aa

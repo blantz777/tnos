@@ -7,12 +7,10 @@
 #include "global.h"
 #include "commands.h"
 #endif
-#ifndef MSDOS
 #include <time.h>
-#endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: fwdparse.c,v 1.18 1997/08/19 01:19:22 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: fwdparse.c,v 1.22 2002/07/12 12:15:56 brian Exp $";
 #endif
 
 
@@ -25,6 +23,9 @@ static char rcsid[] OPTIONAL = "$Id: fwdparse.c,v 1.18 1997/08/19 01:19:22 root 
 extern int FWDmode, FWDminidle, FWDlimittime;
 
 #ifdef TEST
+#undef calloc
+#define callocw calloc
+#define freeIfSet(x) if (x) free (x);
 #include "fwdparse.h"
 #define Forwardfile "new.bbs"
 #define NULLFILE ((FILE *)0)
@@ -172,7 +173,9 @@ struct fwdbbs *
 fwdread (char *name OPTIONAL, int try OPTIONAL)
 {
 struct fwdbbs *f;
-FILE *fp, *fpsave = NULLFILE;
+FILE *fp;
+FILE *fpsaves[10];
+int fpsavelevel = 0;
 char buffer[81], *cp, *tp, *next;
 int thestate = OUTSIDE_BBS;
 struct fscript *s, *lasts = NULLFSCRIPT;
@@ -190,7 +193,25 @@ int cnt = 0;
 	if (f == NULLFWDBBS)
 		return f;
 
-	while (fgets (buffer, 80, fp))	{
+	while (1)	{
+		if (fgets (buffer, 80, fp) == NULLCHAR)	{
+			if (fpsavelevel)	{
+				(void) fclose (fp);
+				fp = fpsaves[--fpsavelevel];
+				continue;
+			}
+			break;
+		}
+		rip (buffer);
+		cp = skipwhite (buffer);
+		if (!strnicmp (cp, "include", 7)) {
+			cp = skipwhite (&cp[7]);
+			fpsaves[fpsavelevel++] = fp;
+			if((fp = fopen (cp, READ_TEXT)) == NULLFILE)	{
+				fp = fpsaves[--fpsavelevel];
+			}
+			continue;
+		}
 		if (*buffer != '[')
 			continue;
 		if ((cp = strchr (buffer, ']')) == NULLCHAR)
@@ -199,7 +220,7 @@ int cnt = 0;
 		if ((!name && cnt++ == try) || (name && !stricmp (&buffer[1], name)))	{
 			f->name = strdup (&buffer[1]);
 			(void) strlwr (f->name);
-			try = 1;
+//			try = 1;
 			break;
 		}
 	}
@@ -221,10 +242,9 @@ int cnt = 0;
 
 	while (1)	{			/*lint !e716 !e774 */
 		if (fgets (buffer, 80, fp) == NULLCHAR)	{
-			if (fpsave)	{
+			if (fpsavelevel)	{
 				(void) fclose (fp);
-				fp = fpsave;
-				fpsave = NULLFILE;
+				fp = fpsaves[--fpsavelevel];
 				continue;
 			}
 			break;
@@ -241,10 +261,9 @@ int cnt = 0;
 		}
 		if (!strnicmp (cp, "include", 7)) {
 			cp = skipwhite (&cp[7]);
-			fpsave = fp;
+			fpsaves[fpsavelevel++] = fp;
 			if((fp = fopen (cp, READ_TEXT)) == NULLFILE)	{
-				fp = fpsave;
-				fpsave = NULLFILE;
+				fp = fpsaves[--fpsavelevel];
 			}
 			continue;
 		}
@@ -465,7 +484,7 @@ struct altlist *alt, *alttmp;
 	a = (*f)->areas;
 	while (a)	{
 		free (a->name);
-		free (a->forceaddr);
+		freeIfSet (a->forceaddr);
 		alt = a->alternates;
 		while (alt)	{
 			free (alt->name);

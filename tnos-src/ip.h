@@ -207,9 +207,6 @@ struct iph {
 #define MAXIPHEARD 16
 
 /* In ip.c: */
-#ifdef MSDOS
-void ip_garbage (int drastic);
-#endif
 void ip_recv (struct iface *iface,struct ip *ip,struct mbuf *bp,
 	int rxbroadcast);
 void ipip_recv (struct iface *iface,struct ip *ip,struct mbuf *bp,

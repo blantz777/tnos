@@ -56,7 +56,7 @@ char ch;
 
 	if (FIFOtrace)
 		tcmdprintf ("FIFO: started\n");
-	log (-1, "FIFO: started");
+	tnoslog (-1, "FIFO: started");
 
 	oldout = Curproc->output;
 	oldin = Curproc->input;
@@ -79,7 +79,7 @@ char ch;
 		offset = 0;
 		if (FIFOtrace)
 			tcmdprintf ("FIFO: %s", buf);
-		log (-1, "FIFO: %s", buf);
+		tnoslog (-1, "FIFO: %s", buf);
 
 		bptr = _variable_expansion (strdup (buf));
 		(void) cmdparse (Cmds, bptr, NULL);
@@ -88,7 +88,7 @@ char ch;
 	}
 	if (FIFOtrace)
 		tcmdprintf ("FIFO: stopped\n");
-	log (-1, "FIFO: stopped");
+	tnoslog (-1, "FIFO: stopped");
 
 	Curproc->output = oldout;
 	Curproc->input = oldin;

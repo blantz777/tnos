@@ -10,14 +10,10 @@
 #include "global.h"
 #include "ctype.h"
 #include "commands.h"
-#ifdef MSDOS
-#include "hardware.h"
-#else
 #include <time.h>
 #include "mbuf.h"
 #include "socket.h"
 #include "session.h"
-#endif
 #if defined(HTTP) || defined(BROWSER)
 #include <sys/stat.h>
 #include "files.h"
@@ -38,7 +34,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: http.c,v 1.36 2001/05/06 16:32:56 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: http.c,v 1.47 2004/01/23 21:24:59 brian Exp $";
 #endif
 
 #ifdef NO_SETENV
@@ -55,6 +51,12 @@ char *setenv (char const *, char const *, int);
 static char entry[] = "<IMG SRC=\"/icons/%s.xbm\" ALT=\"%s\"> ";
 static char entry1[] = "<A HREF=\"/%s%s%s\">%-s</a>";
 static char entry2[] = "%2d-%s-%02d %02d:%02d %6dK\n";
+static char authFailed[] = "<HTML><HEAD><TITLE>Authorization Failed</TITLE></HEAD>\n"
+	"<BODY><H1>Authorization Failed</H1>\n"
+	"The TNOS server requires proper authorization for this URL. "
+	"Either your browser does not perform authorization, or your "
+	"authorization has failed.\n</BODY></HTML>";
+
 int HttpUsers = 0;
 static int Httpmax = 10;
 static int Httpsimc = 5;
@@ -90,11 +92,7 @@ static FILE * HTTPsavedfp;
 static char *HTTPHostname;
 static char *HTTPFtpdir = NULLCHAR;
 
-#ifdef MSDOS
-#define HTMLEXT	"htm"
-#else
 #define HTMLEXT "html"
-#endif
 
 struct reqInfo {
 	int		port;
@@ -181,6 +179,7 @@ static int dohttpsim (int argc,char *argv[],void *p);
 static int dohttpstatus (int argc,char *argv[],void *p);
 static int dohttptdisc (int argc,char *argv[],void *p);
 static int dohttpftpdir (int argc,char *argv[],void *p);
+int opcode_lookup (struct opcodes *op, char *opcode);
 
 #ifdef STRICT_HTTPCALL
 static int dohttpstrict (int argc,char *argv[],void *p);
@@ -221,6 +220,51 @@ extern char *base64ToStr (char *b64);
 #ifdef ALLSERV
 extern char *getquote (void);
 #endif
+
+
+struct opcodes supported_opcodes[] = {
+	{ "!--",	OP_IGNORE },	/* not a real tag, used by HTML comments */
+	{ "a", 		OP_A },
+	{ "br",		OP_BR },
+	{ "caption",	OP_CAPTION },
+	{ "center",	OP_CENTER },
+	{ "comment",	OP_CONSUME },
+	{ "dd",		OP_DD },
+	{ "dl",		OP_DL },
+	{ "dt",		OP_DT },
+	{ "dir",	OP_UL },
+	{ "form",	OP_FORM },
+	{ "frame",	OP_FRAME },
+	{ "h1",		OP_H1 },
+	{ "h2",		OP_HEADER },
+	{ "h3",		OP_HEADER },
+	{ "h4",		OP_HEADER },
+	{ "h5",		OP_HEADER },
+	{ "h6",		OP_HEADER },
+	{ "hr",		OP_HR },
+	{ "img",	OP_IMAGE },
+ 	{ "input",	OP_INPUT },
+	{ "isindex",	OP_ISINDEX },
+	{ "li",		OP_LI },
+	{ "marquee",	OP_MARQUEE },
+	{ "menu",	OP_UL },
+	{ "meta",	OP_META },
+	{ "noscript",	OP_IGNORE },
+	{ "ol",		OP_OL },
+	{ "p", 		OP_P },
+	{ "pre",	OP_PRE },
+	{ "script",	OP_CONSUME },
+	{ "table",	OP_TABLE },
+	{ "td",		OP_TD },
+	{ "th",		OP_TH },
+	{ "title",	OP_TITLE },
+	{ "tr",		OP_TR },
+	{ "ul",		OP_UL },
+	{ NULLCHAR,	OP_UNKNOWN }
+};
+
+
+
 
 /* HTTP Header lines sent or processed */
 #define HDR_TYPE		0
@@ -356,13 +400,8 @@ struct portsused {
 static struct portsused ports[MAXHTTPPORTS];
 
 
-#ifdef UNIX
 #define OS "Unix"
 #define WILDCARD "*"
-#else
-#define OS "MS-DOS"
-#define WILDCARD "*.*"
-#endif
 
 
 
@@ -986,18 +1025,18 @@ time_t nowtime;
 
 	/* only allow Httpsimc connections to be active at a time */
 	while (HttpSessions >= Httpsimc)	{
-		kalarm (5000L);
+		kalarm (__FILE__, __LINE__, 5000L);
 		kwait(&HttpSessions);
-		kalarm (0L);
+		kalarm (__FILE__, __LINE__, 0L);
 		if((up = itop(s)) == NULLUSOCK || up->cb.p == NULLCHAR)
 			break;
 	}
 	HttpSessions++;
 
-	kalarm (Httptdisc * 1000L);
+	kalarm (__FILE__, __LINE__, Httptdisc * 1000L);
 	if (recvline (s, (unsigned char *) command, PLINELEN) == -1)
 		goto quit;
-	kalarm (0L);
+	kalarm (__FILE__, __LINE__, 0L);
 
 	sprintf (poststr, "HTTP Server - Processing (%s)", rq->rmthost);
 	chname (Curproc, poststr);
@@ -1063,8 +1102,8 @@ time_t nowtime;
 			simple_log (s, command);
 			closeHTTPlog();
 		}
-		while (kalarm (Httptdisc * 1000L),recvline (s, (unsigned char *) rq->buf, sizeof(rq->buf)) != -1) {
-			kalarm (0L);
+		while (kalarm (__FILE__, __LINE__, Httptdisc * 1000L),recvline (s, (unsigned char *) rq->buf, sizeof(rq->buf)) != -1) {
+			kalarm (__FILE__, __LINE__, 0L);
 			if (headersdone)
 				postsize -= (int) strlen(rq->buf);
 			rip (rq->buf);
@@ -1114,7 +1153,7 @@ time_t nowtime;
 			strncpy (poststr, rq->buf, PLINELEN + 16);
 			break;
 		}
-		kalarm (0L);
+		kalarm (__FILE__, __LINE__, 0L);
 
 		if (posted_message)
 			goto http_bbs_entry;
@@ -1132,8 +1171,8 @@ post_response:
 
 	if (version != NULLCHAR && !strnicmp (version, "HTTP/", 5)) {
 		/* we must wait to receive header lines, until a blank line */
-		while (kalarm (Httptdisc * 1000L), recvline (s, (unsigned char *) rq->buf, sizeof(rq->buf)) != -1) {
-			kalarm (0L);
+		while (kalarm (__FILE__, __LINE__, Httptdisc * 1000L), recvline (s, (unsigned char *) rq->buf, sizeof(rq->buf)) != -1) {
+			kalarm (__FILE__, __LINE__, 0L);
 			rip (rq->buf);
 			if (!*rq->buf)
 				break;
@@ -1183,7 +1222,7 @@ post_response:
 			simple_log (s, rq->buf);
 			closeHTTPlog();
 		}
-		kalarm (0L);
+		kalarm (__FILE__, __LINE__, 0L);
 	}
 	
 	if (!head && strncmp (command, "GET", 3))	{
@@ -1255,7 +1294,7 @@ http_bbs_entry:
 			if ((tmp64 = base64ToStr(rq->passwd)) == NULLCHAR)
 				goto failauthorize;
 #if 0
-			log (-1, "HTTP Authentication Test: '%s' - '%s'", rq->passwd, (tmp64) ? tmp64 : "unknown");
+			tnoslog (-1, "HTTP Authentication Test: '%s' - '%s'", rq->passwd, (tmp64) ? tmp64 : "unknown");
 #endif
 			if (tmp64[0] == ':' || (cp2 = strchr (tmp64, ':')) == NULLCHAR)
 				goto failauthorize0;
@@ -1266,7 +1305,7 @@ http_bbs_entry:
 failauthorize0:			free (tmp64);
 failauthorize:			retval = 401;
 				httpHeaders (HTTPhtml, "401 Unauthorized", rq, 0, "the TNOS PBBS");
-				usputs (s, "<HEAD><TITLE>Authorization Failed</TITLE></HEAD>\n<BODY><H1>Authorization Failed</H1>\nThe TNOS server requires proper authorization for this URL. Either your browser does not perform authorization, or your authorization has failed.</BODY>\n");
+				usputs (s, authFailed);
 				goto quit0;
 			}
 #ifdef STRICT_HTTPCALL
@@ -1567,7 +1606,7 @@ failauthorize:			retval = 401;
 		/* this url is protected and proper authentication wasn't given */
 		retval = 401;
 		httpHeaders (HTTPhtml, "401 Unauthorized", rq, 0, rq->realm);
-		usputs (s, "<HEAD><TITLE>Authorization Failed</TITLE></HEAD>\n<BODY><H1>Authorization Failed</H1>\nThe TNOS server requires proper authorization for this URL. Either your browser does not perform authorization, or your authorization has failed.</BODY>\n");
+		usputs (s, authFailed);
 		goto quit0;
 	}
 
@@ -1665,35 +1704,35 @@ failauthorize:			retval = 401;
 quit0:
 	free (tmp);
 	openHTTPlog ("http");
-	log (s, "port #%u: \"%s\" %d", port, command, retval);
+	tnoslog (s, "port #%u: \"%s\" %d", port, command, retval);
 	closeHTTPlog();
 	(void) countusage ("tcount.dat", rq->dirname, 0, 1);
  
 quit:
         usflush(Curproc->output);
-	kpause (1000);
+	kpause (__FILE__, __LINE__, 1000);
 	close_s (Curproc->output);
 
 	doPBBScmd_exit (rq);
-	free (rq->url);
-	free (rq->method);
-	free (rq->version);
-	free (rq->newcheck);
-	free (rq->from);
-	free (rq->referer);
-	free (rq->agent);
-	free (rq->passwd);
-	free (rq->usetime);
-	free (rq->useerror);
-	free (rq->realm);
-	free (rq->cookie);
-	free (rq->rmtaddr);
-	free (rq->rmthost);
+	freeIfSet (rq->url);
+	freeIfSet (rq->method);
+	freeIfSet (rq->version);
+	freeIfSet (rq->newcheck);
+	freeIfSet (rq->from);
+	freeIfSet (rq->referer);
+	freeIfSet (rq->agent);
+	freeIfSet (rq->passwd);
+	freeIfSet (rq->usetime);
+	freeIfSet (rq->useerror);
+	freeIfSet (rq->realm);
+	freeIfSet (rq->cookie);
+	freeIfSet (rq->rmtaddr);
+	freeIfSet (rq->rmthost);
 	
 #ifdef HTTPPBBS
-	free (rq->areaname);
-	free (rq->username);
-	free (rq->bbspath);
+	freeIfSet (rq->areaname);
+	freeIfSet (rq->username);
+	freeIfSet (rq->bbspath);
 #endif
 	free (rq);
 
@@ -1798,7 +1837,7 @@ unsigned long address = INADDR_ANY;
 			(void) fclose (fp);
 		} else	{
 			/* if we can't save them, log an error, and disable creating more */
-			log (-1, "Cannot write data to Cookiefile: '%s'", Cookiefile);
+			tnoslog (-1, "Cannot write data to Cookiefile: '%s'", Cookiefile);
 			HTTPusecookies = 0;
 		}
 
@@ -1942,19 +1981,11 @@ int isadir;
 			for (k = (int) strlen (ffblk.ff_name); k < 22; k++)
 				tputc (' ');
 			tprintf (entry2,
-#ifdef MSDOS
-				(ffblk.ff_fdate) & 0x1f,	/* day */
-				Months[((ffblk.ff_fdate >> 5) & 0xf)-1], /* month */
-				(ffblk.ff_fdate >> 9) + 80,	/* year */
-				(ffblk.ff_ftime >> 11) & 0x1f,	/* hour */
-				(ffblk.ff_ftime >> 5) & 0x3f,	/* minutes */
-#else
 				ffblk.ff_ftime.tm_mday,		/* day */
 				Months[ffblk.ff_ftime.tm_mon],	/* month */
 				ffblk.ff_ftime.tm_year,		/* year */
 				ffblk.ff_ftime.tm_hour,		/* hour */
 				ffblk.ff_ftime.tm_min,		/* minute */
-#endif
 				(int)((ffblk.ff_fsize + 1023L) / 1024L));
 		}
 		kwait (NULL);
@@ -2048,7 +2079,7 @@ time_t new;
 struct tm t, *ltm;
 char *cp, *cp2;
 int format = 0;
-time_t offset;
+time_t offset = 0;
 
 	/* the string should be in one of these three formats:
 	 * (a) RFC 822 (preferred) - Sun, 06 Nov 1994 08:49:37 GMT
@@ -2091,8 +2122,8 @@ time_t offset;
 #endif
 	new = mktime (&t);
 	ltm = localtime(&new);		/* to get timezone info */
-#if defined(HAVE_TM_ISDST) && !defined(MSDOS)
-	offset = ((timezone - (ltm->tm_isdst * 3600L)) * -1);
+#if defined(HAVE_TM_ISDST)
+	offset = ((TNOS_TIMEZONE - (ltm->tm_isdst * 3600L)) * -1);
 #else
 	offset = (ltm->tm_gmtoff * -1);
 #endif
@@ -2537,7 +2568,7 @@ FILE *fp;
 int retval = FALSE;
 
 	if ((fp = fopen (filename, "r")) == NULLFILE)	/* Authorization file doesn't exist */
-		log (-1, "Authorization file %s not found\n", filename);
+		tnoslog (-1, "Authorization file %s not found\n", filename);
 	else	{
 		while ((void) fgets (buf, sizeof(buf), fp), !feof (fp)) {
 			if (buf[0] == '#')
@@ -2574,7 +2605,7 @@ parse_tag (FILE *fp)
 struct tag *tag;
 struct options *opt;
 int c, theindex = 0;
-char buf[128];
+char buf[4096];
 int endquote;
 int lookfor;
 
@@ -2606,6 +2637,7 @@ int lookfor;
 				c = fgetc (fp);
 			break;
 		}
+            tag->opcode = opcode_lookup (supported_opcodes, tag->name);
 		return tag;
 	}
 	if (c == '/')	{
@@ -2619,7 +2651,8 @@ int lookfor;
 	}
 	buf[theindex] = 0;
 	(void) strlwr (buf);
-	tag->name = strdup (buf);
+    tag->name = strdup (buf);
+    tag->opcode = opcode_lookup (supported_opcodes, tag->name);
 	while (c != '>')	{
 		theindex = 0;
 		opt = (struct options *) callocw (1, sizeof (struct options));
@@ -2657,7 +2690,7 @@ int lookfor;
 		rip (buf);		/* just in case */
 		opt->value = strdup (buf);
 	}
-	return tag;
+    return tag;
 }
 
 
@@ -2673,7 +2706,7 @@ struct options *opt, *last;
 	free (tag->name);
 	for (opt = tag->opts; opt != NULLOPTIONS; opt = last)	{
 		free (opt->name);
-		free (opt->value);
+		freeIfSet (opt->value);
 		last = opt->next;
 		free (opt);
 	}
@@ -2711,6 +2744,18 @@ char *temp;
 	return NULLCHAR;
 }
 #endif
+
+
+int
+opcode_lookup (struct opcodes *op, char *opcode)
+{
+	for ( ; op->opcode; op++)	{
+		if (!strcasecmp (op->opcode, opcode))
+			return op->value;
+	}
+	return OP_UNKNOWN;
+}
+
 
 
 #endif

@@ -8,9 +8,7 @@
 #include "commands.h"
 #include "mbuf.h"
 #include "proc.h"
-#ifndef MSDOS
 #include "iface.h"
-#endif
 #ifdef ETHER
 #include "enet.h"
 #endif
@@ -20,7 +18,7 @@
 #include "mailbox.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: iface.c,v 1.25 1997/09/07 00:31:16 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: iface.c,v 1.27 2002/07/12 12:15:56 brian Exp $";
 #endif
 
 #ifdef NETROM
@@ -213,10 +211,6 @@ struct iface Encap =
 #endif /*ENCAP*/
 
 
-
-#if defined(DRSI) || defined(EAGLE) || defined(PC_EC) || defined(HAPN) || defined(PC100)
-char Noipaddr[] = "IP address field missing, and ip address not set\n";
-#endif
 
 static struct cmds Ifcmds[] =
 {
@@ -737,7 +731,7 @@ struct arp_tab *ap, *ap1;
 		free (ifp->ax25);
 	}
 #endif
-	free (ifp->descr);
+	freeIfSet (ifp->descr);
 
 	/* Remove from interface list */
 	if (ifp == Ifaces)

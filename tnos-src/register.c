@@ -4,7 +4,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: register.c,v 1.12 2000/05/21 22:55:19 gareth Exp $";
+static char rcsid[] OPTIONAL = "$Id: register.c,v 1.14 2002/01/30 16:52:31 brian Exp $";
 #endif
 
 static char *registration;
@@ -119,16 +119,26 @@ char *argv[];
 void *p OPTIONAL;
 {
 	if (argc == 1)	{	/* viewing registration info */
-		if (!registration)
+		if (!registration)	{
 			registration = strdup (REGISTRATION);
+#ifdef RM_SET
+			RM_SET(registration, RM_STATIC);
+#endif
+		}
+		
 		tprintf ("Registration: %s\n", registration);
 		if (strcmp (registration, "unregistered"))	{
 			tputs ("This ");
 			reg_info ();
 			return 0;
 		}
-	} else 			/* setting registartion info */
+	} else	{ 		/* setting registartion info */
 		registration = strdup (argv[1]);
+#ifdef RM_SET
+		RM_SET(registration, RM_STATIC);
+#endif
+	}
+	
 	return 0;
 }
 

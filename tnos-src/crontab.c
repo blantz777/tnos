@@ -3,14 +3,12 @@
 #include "commands.h"
 #include "mbuf.h"
 #include "netuser.h"
-#ifndef MSDOS
 #include "tcp.h"
 #include "usock.h"
-#endif
 #include "files.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: crontab.c,v 1.18 1997/08/19 01:19:22 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: crontab.c,v 1.20 2002/07/12 12:15:54 brian Exp $";
 #endif
 
 #ifdef CRONTAB
@@ -200,7 +198,7 @@ void *p OPTIONAL;
 
 	server_disconnect_io ();
 	while (CRONactive != -1)	{
-		(void) kpause (60000);
+		(void) kpause (__FILE__, __LINE__, 60000);
 		processcrontab ();
 	}
 	return 0;

@@ -169,8 +169,6 @@ struct mbx {
         long mysize;            /* size of my private mailbox */
         struct let *mbox;
 	struct timer tdisc;	/* Inactivity timeout timer - WG7J */
-        char *stdinbuf;         /* the stdio buffer for the mail file */
-        char *stdoutbuf;        /* the stdio file io buffer for the temp file */
         char *home;             /* the HOME BBS for this user */
         time_t logontime;	/* time of this login */
         struct tipcb *tip;	/* tip structure if tip mail incoming */

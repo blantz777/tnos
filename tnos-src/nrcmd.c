@@ -14,12 +14,10 @@
 #include "netrom.h"
 #include "pktdrvr.h"
 #include "files.h"
-#ifndef MSDOS
 #include "session.h"
-#endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: nrcmd.c,v 1.24 2001/05/06 16:32:58 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: nrcmd.c,v 1.27 2004/01/23 21:24:59 brian Exp $";
 #endif
 
 /*lint -esym(534,pax25) */
@@ -748,7 +746,7 @@ donodetimer (int argc, char *argv[], void *p OPTIONAL)
 	Nodetimer.func = (void (*)(void *)) donodetick;	/* what to call on timeout */
 	Nodetimer.arg = NULLCHAR;	/* dummy value */
 	set_timer (&Nodetimer, atoi (argv[1]) * 1000L);	/* set timer duration */
-	start_detached_timer (&Nodetimer);	/* and fire it up */
+	start_detached_timer (__FILE__, __LINE__, &Nodetimer);	/* and fire it up */
 	return 0;
 }
 
@@ -760,7 +758,7 @@ void
 donodetick ()
 {
 	if (newproc ("NETROM broadcast", 2048, nodetickproc, 0, NULL, NULL, 0) == NULLPROC)
-		log (-1, "Couldn't start NETROM broadcast process");
+		tnoslog (-1, "Couldn't start NETROM broadcast process");
 
 }
 
@@ -774,11 +772,11 @@ struct iface *ifp;
 			nr_bcnodes (ifp);
 		/* we want to delay after VERBOSE NETROM interfaces (except the last one) */
 		if ((ifp->flags & NR_VERBOSE) && (ifp->next))
-			(void) kpause (5000);	/* this is needed to keep things hopping */
+			(void) kpause (__FILE__, __LINE__, 5000);	/* this is needed to keep things hopping */
 	}
 
 	/* Restart timer */
-	start_detached_timer (&Nodetimer);
+	start_detached_timer (__FILE__, __LINE__, &Nodetimer);
 }
 
 
@@ -796,7 +794,7 @@ doobsotimer (int argc, char *argv[], void *p OPTIONAL)
 	Obsotimer.func = (void (*)(void *)) doobsotick;	/* what to call on timeout */
 	Obsotimer.arg = NULLCHAR;	/* dummy value */
 	set_timer (&Obsotimer, atoi (argv[1]) * 1000L);	/* set timer duration */
-	start_detached_timer (&Obsotimer);	/* and fire it up */
+	start_detached_timer (__FILE__, __LINE__, &Obsotimer);	/* and fire it up */
 	return 0;
 }
 
@@ -860,7 +858,7 @@ int i;
 		}
 	}
 
-	start_detached_timer (&Obsotimer);
+	start_detached_timer (__FILE__, __LINE__, &Obsotimer);
 }
 
 
@@ -1219,22 +1217,14 @@ struct nr4cb *cb;
 char luser[AXBUF], ruser[AXBUF], node[AXBUF];
 
 	if (argc < 2) {
-#ifdef UNIX
 		tputs ("&NCB     Snd-W Snd-Q Rcv-Q     LUser      RUser @Node     State\n");
-#else
-		tputs ("&NCB Snd-W Snd-Q Rcv-Q     LUser      RUser @Node     State\n");
-#endif
 		for (i = 0; i < NR4MAXCIRC; i++) {
 			if ((cb = Nr4circuits[i].ccb) == NULLNR4CB)
 				continue;
 			pax25 (luser, cb->local.user);
 			pax25 (ruser, cb->remote.user);
 			pax25 (node, cb->remote.node);
-#ifdef UNIX
 			if (tprintf ("%8.8lx   %3d %5d %5d %9s  %9s %-9s %s\n",
-#else
-			if (tprintf ("%4.4x   %3d %5d %5d %9s  %9s %-9s %s\n",
-#endif
 				(uint32) cb, cb->nbuffered, len_q (cb->txq),
 				     len_p (cb->rxq), luser, ruser, node,
 				     Nr4states[cb->state]) == EOF)

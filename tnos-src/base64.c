@@ -1,4 +1,4 @@
-#include "config.h"
+#include "global.h"
 
 #include <sys/types.h>
 #include <stdio.h>
@@ -6,7 +6,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: base64.c,v 1.8 1997/01/18 16:13:20 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: base64.c,v 1.11 2001/06/05 14:11:12 brian Exp $";
 #endif
 
 #if defined(HTTP) || defined(BROWSER) || defined(TEST)
@@ -14,8 +14,11 @@ static char rcsid[] OPTIONAL = "$Id: base64.c,v 1.8 1997/01/18 16:13:20 root Exp
 char *strToBase64 (char *str);
 char *base64ToStr (char *b64);
 static int findBase64 (char c);
-extern void *mallocw (unsigned nb);
+/* extern void *mallocw (unsigned nb); */
 
+#ifdef NULLCHAR
+#undef NULLCHAR
+#endif
 #define NULLCHAR ((char *)0)
 
 static char lkBase64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -106,7 +109,7 @@ int val, temp;
 	}
 	if (pad)
 		multiple--;
-	out = str = mallocw ((unsigned int)((multiple * 3) + 1));
+	out = str = mallocw ((unsigned int)((multiple * 3) + 2));
 	if (out == NULLCHAR)
 		return out;
 

@@ -13,13 +13,7 @@ commentlocal "If you are unsure of an option and the prompt contains a '?',"
 commentlocal "typing '?' will get you a brief description of the option."
 commentlocal ""
 #
-global FORCEDOS
-if {$FORCEDOS == 0 && [file exists /dev/null]}	{
-	setbool 0 "Compiling on a Unix-based machine" ISUNIX y
-} else {
-	setbool 0 "Compiling on a Unix-based machine" ISUNIX n
-}
-#
+global CYGWIN
 #
 comment "Options related to assorted servers"
 bool 0 "Include TCP Servers" SERVERS y
@@ -35,18 +29,12 @@ if {$HTTP == "y"} {
   bool 0 "Enforce valid calls for HTTP PBBS access" STRICT_HTTPCALL y
 }
 bool 0 "Include Cron Server" CRONTAB y
-if {$ISUNIX == "y"} {
-  bool 0 "Include TCP gateway server" TCPGATE y
-  if {[file exists /usr/local/Minerva/lib] == "1"} {
-    bool 0 "Include SQL server support" SQL n
-  } else {
-    setbool 0 "Include SQL server support" SQL n
-  }
-  bool 0 "Include FIFO server support" FIFOSERVER y
-}
+bool 0 "Include TCP gateway server" TCPGATE y
+#
+bool 0 "Include FIFO server support" FIFOSERVER y
 bool 0 "Include trace server" TRACESERVER y
 bool 0 "Include GPS position support" GPS y
-bool 0 "Include enhanced Conference Server" CONVERS y
+bool 0 "Include enhanced Conference Client/Server" CONVERS y
 bool 0 "Include NNTP Server and client" NNTPS y
 if {$NNTPS == "n"} {
   bool 1 "Include NNTP Client only" NNTP n
@@ -57,8 +45,8 @@ bool 0 "Include Rlogin server" RLOGINSERV y
 if {$RLOGINSERV == "n"} {
   bool 1 "Include Rlogin client" RLOGINCLI n
 }
-bool 0 "Include BOOTP server" BOOTPSERVER n
-bool 0 "Include BOOTP client" BOOTPCLIENT n
+bool 0 "Include BOOTP server" BOOTPSERVER y
+bool 0 "Include BOOTP client" BOOTPCLIENT y
 bool 0 "Include the generic MESSAGE server" MESSAGESERVER y
 bool 0 "Include the generic TSCRIPT message server" TSCRIPTSERVER y
 bool 0 "Include the APRS server" APRSD y
@@ -222,10 +210,6 @@ if {$CALLCLI == "n"} {
   bool 1 "Simple (obsolete) IP callbook server" CALLBOOK n
 }
 bool 0 "Include QRZ callbook support" QRZCALLB y
-if {$ISUNIX == "n"} {
-  bool 0 "Include SAM callbook support" SAMCALLB n
-  bool 0 "Include BuckMaster CDROM server support" CALLSERVER n
-}
 #
 #
 comment "Generic Hardware driver options"
@@ -234,49 +218,41 @@ if {$KISS == "y"} {
   bool 1 "Include G8BPQ Polled Multidrop support" POLLEDKISS y
 }
 bool 0 "Include Asynch driver support" ASY y
-if {$ISUNIX == "y"} {
-  bool 0 "Include Linux kernel interface support" KERNEL_IF y
-}
 #
 #
 commentstart "Operating System Specific Options"
-if {$ISUNIX == "n"} {
-  commentend "MSDOS Specific Hardware driver options - do not use with Linux!"
-  bool 0 "Include FTP Software's Packet Driver interface" PACKET y
-  commentstart "The following device drivers have NOT been ported to DJGPP,"
-  commentmiddle "and probably won't even compile, at the present."
-  commentend "Feel free to port them, and submit the changes!"
-  bool 0 "Include ARCnet via PACKET driver" ARCNET n
-  bool 0 "Include 3-Com 3C501 Ethernet controller driver" PC_EC n
-  bool 0 "Include High speed (56kbps) modem driver" HS n
-  bool 0 "Include Hamilton Area Packet Network driver" HAPN n
-  bool 0 "Include Eagle card driver" EAGLE n
-  bool 0 "Include PAC-COMM PC-100 driver" PC100 n
-  bool 0 "Include DRSI PCPA slow-speed driver" DRSI n
-  bool 0 "Include PE1CHL generic scc driver" SCC n
-  bool 0 "Include VE3IFB pi dma card scc driver" PI n
-  bool 0 "Include SLFP packet driver class support" SLFP n
-} else {
-  commentend "Unix Specific options - do not use with MSDOS!"
-  bool 0 "Include dumb session manager" SM_DUMB y
-  setbool 0 "Include raw terminfo session manager" SM_RAW n
-  if {$SM_DUMB == "n" && $SM_RAW == "n"} {
-    setbool 0 "Include curses session manager" SM_CURSES y
-    bool 1 "Include curses and trace patches" PATCURSES n
-  } else {
-    bool 0 "Include curses session manager" SM_CURSES y
-    if {$SM_CURSES == "y"} {
-    	bool 1 "Include curses and trace patches" PATCURSES n
-    }
-  }
-  bool 0 "Allow using remote TCP port as async dev" UNIX_SOCKETS y
-  bool 0 "Enable PIPE command support (incomplete!)" PIPECMD n
+commentend "Unix Specific options"
+bool 0 "Include Linux kernel interface support" KERNEL_IF n
+if {$CYGWIN == "n"} {
   bool 0 "Include Unix sound support" SOUNDS y
   bool 0 "Update 'ps' info with uptime" SETPSINFO y
+  if {[file exists /usr/local/Minerva/lib] == "1"} {
+    bool 0 "Include SQL server support" SQL n
+  } else {
+    setbool 0 "Include SQL server support" SQL n
+  }
+} else {
+  setbool 0 "Include SQL server support" SQL n
+  setbool 0 "Include Unix sound support" SOUNDS n
+  setbool 0 "Update 'ps' info with uptime" SETPSINFO n
+}
+comment "Cygwin Specific options"
+if {$CYGWIN == "y"} {
+  bool 0 "Include WINSOCK interface support" WINSOCK y
+} else {
+  setbool 0 "Include WINSOCK interface support" WINSOCK n
 }
 #
 #
 comment "Assorted Software options"
+bool 0 "Include dumb session manager" SM_DUMB y
+setbool 0 "Include raw terminfo session manager" SM_RAW n
+if {$SM_DUMB == "n" && $SM_RAW == "n"} {
+  setbool 0 "Include curses session manager" SM_CURSES y
+} else {
+  bool 0 "Include curses session manager" SM_CURSES y
+}
+bool 0 "Allow using remote TCP port as async dev" UNIX_SOCKETS y
 bool 0 "Include local screen saver support" SCREENSAVER y
 bool 0 "Include HTTP Browser client" BROWSER y
 bool 0 "Include FORTH interpreter" FORTH n
@@ -288,9 +264,6 @@ bool 0 "Include timed 'at' execution support" ATCMD y
 bool 0 "Include keyboard locking support" LOCK y
 bool 0 "Include Unix style escape support" ESCAPE y
 bool 0 "Include shell command support" SHELL y
-if {$ISUNIX == "n"} {
-  setbool 0 "Include _dos_getfileattr() support" DOS_GETFILEATTR y
-}
 bool 0 "Use GMT time for logfiles, not localtime" LOG_GMT_TZ n
 bool 0 "Use a timezone offset timezone name" USE_TZOFFSET y
 bool 0 "Enforce valid calls for login & PBBS fwd" STRICT_CALL n
@@ -320,10 +293,6 @@ bool 0 "Include these commands" ALLCMD y
 commentstart "Software tuning parameters"
 commentlocal "Almost done, now......."
 commentend "These should be left alone, unless you know what you're doing"
-number 0 "Default memory threshold" MTHRESH 16384
-number 0 "Number of rows on screen" NROWS 25
-number 0 "Number of interrupt buffers" NIBUFS 10
-number 0 "Size of interrupt buffers" IBUFSIZE 1024
 number 0 "Number of interactive clients" NSESSIONS 20
 number 0 "Default number of sockets" DEFNSOCK 40
 

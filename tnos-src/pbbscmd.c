@@ -32,12 +32,8 @@
 #include "global.h"
 #include "ctype.h"
 #include "commands.h"
-#ifndef MSDOS
 #include <time.h>
-#endif
-#ifdef  UNIX
 #include <sys/stat.h>
-#endif
 #include "timer.h"
 #include "proc.h"
 #include "socket.h"
@@ -51,14 +47,10 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pbbscmd.c,v 1.30 2001/05/06 16:32:58 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: pbbscmd.c,v 1.35 2004/01/23 21:24:59 brian Exp $";
 #endif
 
 #ifdef MAILBOX
-
-#ifdef MSDOS
-extern void mbmemory (void);
-#endif
 
 #ifdef EXPIRY
 extern void Expiretick (void *);
@@ -1134,6 +1126,7 @@ dostr (int argc, char *argv[], const char *cmdstr, const char *label, char **str
 		if (!strlen (argv[1]))
 			return 0;	/* clearing the buffer */
 		*str = mallocw (strlen (argv[1]) + 5);	/* allow for the EOL char */
+		RM_SET(*str, RM_STATIC);
 		strcpy (*str, argv[1]);
 		strcat (*str, "\n");	/* add the EOL char */
 	}
@@ -1893,11 +1886,6 @@ douptime (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 int
 dombmailstats (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 {
-#ifndef UNIX
-	tputs ("Mem: ");
-	mbmemory ();
-#endif
-
 	tprintf (ms_logins, Totallogins, BBSlogins);
 #ifdef CONVERS
 	tprintf (" - CONF: %d", Conflogins);
@@ -2108,6 +2096,8 @@ char temp[AXBUF], *cp2, *cp3;
 	if (caller->stype == 'H' || caller->stype == 'P' || caller->stype == 'T' || caller->stype == 'A')
 		return dodelmsg (argc, argv, p);
 #endif
+	if (caller->stype == 'O')
+		return dousermotd (argc, argv, p);
 
 	if (caller->privs & ALL_AREAS)
 		return 0;	/* can't do this in all areas */
@@ -2573,15 +2563,18 @@ int i;
 						if (MBXMaintStr) {
 							usprintf (Mbox[i]->user, "\n%s\n", MBXMaintStr);
 							usflush (Mbox[i]->user);
-							kpause (5000);
+							kpause (__FILE__, __LINE__, 5000);
 						}
-						close_s (Mbox[i]->user);
+						/* a 2nd check, as during the pause, the user could have
+						   been removed. */
+						if (Mbox[i] != NULLMBX)
+							close_s (Mbox[i]->user);
 					}
 				}
 				break;
 			default:
 				while (BbsUsers)
-					kpause (1000);
+					kpause (__FILE__, __LINE__, 1000);
 				break;
 		}
 	}
@@ -2602,7 +2595,7 @@ static int
 dombprune (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 {
 	if (newproc ("Pruning", 2048, mbpruning, 0, NULL, NULL, 0) == NULLPROC)
-		log (-1, "Couldn't start Pruning process");
+		tnoslog (-1, "Couldn't start Pruning process");
 	return 0;
 }
 
@@ -2621,7 +2614,7 @@ char buf[MBXLINE];
 struct ffblk ff;
 char *tmp;
 
-	log (-1, "BBS Pruning process started");
+	tnoslog (-1, "BBS Pruning process started");
 	setMaintenance ();
 	sprintf (buf, "%s/*.txt", Mailspool);
 	if (findfirst (buf, &ff, 0) == 0) {
@@ -2634,7 +2627,7 @@ char *tmp;
 		} while (findnext (&ff) == 0);
 	}
 	clearMaintenance ();
-	log (-1, "BBS Pruning process completed");
+	tnoslog (-1, "BBS Pruning process completed");
 }
 #endif
 

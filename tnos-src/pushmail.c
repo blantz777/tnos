@@ -3,10 +3,6 @@
  * host but want your mail delivered by your "buddy"):
  */
 #include <stdio.h>
-#ifdef MSDOS
-#include <dir.h>
-#include <dos.h>
-#endif
 #ifndef _lint
 #include <stdlib.h>
 #endif
@@ -15,7 +11,7 @@
 #define MAXLINE 256
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pushmail.c,v 1.9 1997/07/31 00:44:20 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: pushmail.c,v 1.10 2002/07/12 12:16:02 brian Exp $";
 #endif
 
 main(int argc,char *argv[])

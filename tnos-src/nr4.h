@@ -244,9 +244,6 @@ struct nr4cb *match_n4circ (int, int,char *,char *);
 struct nr4cb *new_n4circ (void);
 void nr4defaults (struct nr4cb *);
 int nr4valcb (struct nr4cb *);
-#ifdef MSDOS
-void nr_garbage (int red);
-#endif
 
 /* In nr4.c: */
 void nr4input (struct nr4hdr *hdr,struct mbuf *bp);

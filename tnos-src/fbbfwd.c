@@ -1,9 +1,7 @@
 #include "global.h"
 #include "ctype.h"
 #include "commands.h"
-#ifndef MSDOS
 #include <time.h>
-#endif
 #include "bm.h"
 #include "reject.h"
 #ifdef FBBFWD
@@ -12,7 +10,7 @@ extern int FWDpersonal, FWDbulletins, FWDpmulti;
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: fbbfwd.c,v 1.28 2000/05/09 16:48:25 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: fbbfwd.c,v 1.33 2004/01/23 21:24:58 brian Exp $";
 #endif
 
 extern int indexFwdBbs (char *name);
@@ -24,7 +22,7 @@ static int dofbbrecv (struct fwd * f);
 static int dofbbsend (struct fwd * f, int firstsend);
 extern int msgidcheck (char *string);
 static int fbbfwdthisarea (struct fwd *, char *, int *, int *);
-static void sendEndOfFbBlock (struct fwd *, int, int *, int *, int);
+static void sendEndOfFbBlock (struct fwd *, int *, int *);
 static int nonascii (char *str);
 
 extern int SYSOPprotect;
@@ -153,7 +151,7 @@ void
 FBBerror (int x, int y, struct mbx *m)
 {
 	tprintf ("*** Protocole Error (%d)\n", x);
-	log (y, "Sent: *** Protocole Error (%d)", x);
+	tnoslog (y, "Sent: *** Protocole Error (%d)", x);
 	if (FBBtrace)
 		tcmdprintf ("FBBFWD: Receive Protocol Error %d: %s\n", x, fwd_bbsname (m));
 }
@@ -165,7 +163,7 @@ void
 exitfwd (struct mbx *m)
 {
 	if (m->state != MBX_TRYING)
-		log (m->user, fwdexitstr, fwd_bbsname (m));	/* N5KNX: log exits */
+		tnoslog (m->user, fwdexitstr, fwd_bbsname (m));	/* N5KNX: log exits */
 	if (FBBtrace) {
 		tcmdprintf (fwdexitstr, fwd_bbsname (m));
 		tcmdprintf ("\n");
@@ -222,7 +220,7 @@ unsigned int len;
 
 	/* From id ( Userid only ) */
 	cp = strtok (NULLCHAR, " ");
-	free (msglst->from);
+	freeIfSet (msglst->from);
 	msglst->from = (cp) ? strdup (cp) : cp;
 	if (nonascii (cp))
 		msglst->reject = REJ_REJECT;
@@ -245,7 +243,7 @@ unsigned int len;
 		to = cp;
 
 	/* set msglst->to equal to the 'to id' '@' 'hostname' */
-	free (msglst->to);
+	freeIfSet (msglst->to);
 
 	if (to && atbbs)	{
 		msglst->to = mallocw (len);
@@ -260,7 +258,7 @@ unsigned int len;
 
 	/* Bid ( Lame - aka standard - ax.25 PBBS message id ) */
 	cp = strtok (NULLCHAR, " ");
-	free (msglst->messageid);
+	freeIfSet (msglst->messageid);
 	msglst->messageid = (cp) ? strdup (cp) : cp;
 	if (nonascii (msglst->messageid))
 		msglst->reject = REJ_REJECT;
@@ -355,16 +353,16 @@ eatprompt:
 		} else {
 			/* Zero out and free rest of the FS structure. */
 			msglst[i].accept = 0;
-			free (msglst[i].to);
+			freeIfSet (msglst[i].to);
 			msglst[i].to = NULLCHAR;
-			free (msglst[i].from);
+			freeIfSet (msglst[i].from);
 			msglst[i].from = NULLCHAR;
-			free (msglst[i].messageid);
+			freeIfSet (msglst[i].messageid);
 			msglst[i].messageid = NULLCHAR;
-			free (msglst[i].sline);
+			freeIfSet (msglst[i].sline);
 			msglst[i].sline = NULLCHAR;
 #ifdef FBBCMP
-			free (msglst[i].rewrite_to);
+			freeIfSet (msglst[i].rewrite_to);
 			msglst[i].rewrite_to = NULLCHAR;
 #endif
 		}
@@ -396,12 +394,12 @@ eatprompt:
 #ifdef FBBCMP
 			if (f->m->sid & MBX_FBBCMP) {
 				/* Open a tmpfile for sendmbmsg to place       */
-				(void) tmpnam (txtfile);
+				(void) tmp_filename (txtfile);
 
 				if ((m->quickfile = fopen (txtfile, "w+b")) == NULLFILE) {
 					tcmdprintf (errorgettingtemp, txtfile);
 					if (FBBtrace)
-						log (m->user, errorfbbdofscode, txtfile);
+						tnoslog (m->user, errorfbbdofscode, txtfile);
 					return 0;
 				}
 				/* Prepare the text of the message. */
@@ -445,7 +443,7 @@ eatprompt:
 			mark_forwarded (msglst[i].fwdfile, msglst[i].fwdfileindex, '*');
 			m->change |= CHG_READ;
 
-			log (m->user, mailrefused, msglst[i].sline, fwd_bbsname (m));
+			tnoslog (m->user, mailrefused, msglst[i].sline, fwd_bbsname (m));
 		} else if (m->line[3 + i] == '=') {
 			if (FBBtrace)
 				tcmdprintf (deferring, fwd_bbsname (m));
@@ -481,7 +479,7 @@ eatprompt:
 				mark_forwarded (msglst[i].fwdfile, msglst[i].fwdfileindex, '*');
 				m->change |= CHG_READ;
 
-				log (m->user, mailsent, msglst[i].sline);
+				tnoslog (m->user, mailsent, msglst[i].sline);
 #ifdef STATS_MSG
 				STATS_addmsg (1, 1);
 #endif
@@ -499,16 +497,16 @@ eatprompt:
 					m->change |= CHG_DELETE;
 				}
 			}
-			free (msglst[i].to);
+			freeIfSet (msglst[i].to);
 			msglst[i].to = NULLCHAR;
-			free (msglst[i].from);
+			freeIfSet (msglst[i].from);
 			msglst[i].from = NULLCHAR;
-			free (msglst[i].messageid);
+			freeIfSet (msglst[i].messageid);
 			msglst[i].messageid = NULLCHAR;
-			free (msglst[i].sline);
+			freeIfSet (msglst[i].sline);
 			msglst[i].sline = NULLCHAR;
 #ifdef FBBCMP
-			free (msglst[i].rewrite_to);
+			freeIfSet (msglst[i].rewrite_to);
 			msglst[i].rewrite_to = NULLCHAR;
 #endif
 		}
@@ -645,7 +643,7 @@ char tempname[80];
 					tcmdprintf (toomanyerr2, fwd_bbsname (m));
 				break;
 			} else {
-				log (m->user, "PBBS %s: %s", fwd_bbsname(m), m->line);
+				tnoslog (m->user, "PBBS %s: %s", fwd_bbsname(m), m->line);
 				if (fbbparse (&msglst[msgcnt], m->line, m->area))	{
 					msgcnt++;
 					FBBok = TRUE;
@@ -697,7 +695,7 @@ char tempname[80];
 				msglst[i].accept = fbbDEFER;
 				if (FBBtrace)
 					tcmdprintf ("FBBFWD: Deferring message\n");
-				log (m->user, "FBBFWD: Deferring message\n");
+				tnoslog (m->user, "FBBFWD: Deferring message\n");
 			} else if ((cp = rewrite_address (msglst[i].to, 0)) != NULLCHAR) {
 				/* See if this is on the reject list. */
 				if (!strcmp (cp, "refuse")) {
@@ -712,7 +710,7 @@ char tempname[80];
 					msglst[i].accept = fbbDEFER;
 					if (FBBtrace)
 						tcmdprintf ("FBBFWD: Deferring message\n");
-					log (m->user, "FBBFWD: Deferring message\n");
+					tnoslog (m->user, "FBBFWD: Deferring message\n");
 				}
 				free (cp);
 			}
@@ -729,7 +727,7 @@ char tempname[80];
 								msglst[i].accept = fbbDEFER;
 								if (FBBtrace)
 									tcmdprintf (deferincoming, fwd_bbsname (m), msglst[i].to, Mbox[ii]->name);
-								log (m->user, deferincoming, fwd_bbsname (m), msglst[i].to, Mbox[ii]->name);
+								tnoslog (m->user, deferincoming, fwd_bbsname (m), msglst[i].to, Mbox[ii]->name);
 								break;
 							}
 						if (msglst[i].accept == fbbDEFER)
@@ -781,14 +779,14 @@ char tempname[80];
 #ifdef FBBCMP
 			if (f->m->sid & MBX_FBBCMP) {
 #if 0
-				log (m->user, "FBBFWD: Processing new FBB Compressed Message.");
+				tnoslog (m->user, "FBBFWD: Processing new FBB Compressed Message.");
 #endif
 
 				/* Set up a temp name to receive the file. */
-				(void) tmpnam (tempname);
+				(void) tmp_filename (tempname);
 
 				/* Receive the message and uncompress it. */
-				strncpy (f->iFile, tmpnam (NULL), FWDFILELEN);
+				strncpy (f->iFile, tmp_filename (NULL), FWDFILELEN);
 				strncpy (f->oFile, tempname, FWDFILELEN);
 				if (recv_yapp (f) == 0)
 					return 0;
@@ -796,7 +794,7 @@ char tempname[80];
 				if ((m->quickfile = fopen (f->oFile, "rb")) == NULLFILE) {
 					if (FBBtrace)
 						tcmdprintf (erroropeningtemp, f->oFile);
-					log (m->user, erroropeningtemp, f->oFile);
+					tnoslog (m->user, erroropeningtemp, f->oFile);
 					return 0;
 				}
 			}
@@ -844,7 +842,7 @@ char tempname[80];
 /* messages to send.                                                                    */
 /****************************************************************************************/
 static void 
-sendEndOfFbBlock (struct fwd *f, int msgcnt, int *FBBok, int *FBBdone, int thechecksum)
+sendEndOfFbBlock (struct fwd *f, int *FBBok, int *FBBdone)
 {
 int rc;
 struct mbx *m;
@@ -857,13 +855,13 @@ struct fbbpacket *msglst;
 	if (FBBtrace)
 		tcmdprintf (sendingFto, fwd_bbsname (m));
 	/* Send a end-of FB Block flag */
-	thechecksum %= 256;
-	if (thechecksum)
-		thechecksum = 256 - thechecksum;
-	tprintf ("F> %02X\n", thechecksum);
+	f->thechecksum %= 256;
+	if (f->thechecksum)
+		f->thechecksum = 256 - f->thechecksum;
+	tprintf ("F> %02X\n", f->thechecksum);
 
 	/* Process an incoming FS and receive messages. */
-	rc = fbbdofs (msglst, f, msgcnt);
+	rc = fbbdofs (msglst, f, f->msgcnt);
 	if (!rc) {
 		*FBBok = FALSE;
 		*FBBdone = TRUE;
@@ -886,16 +884,13 @@ fbbfwdthisarea (struct fwd *f, char *area, int *FBBok, int *FBBdone)
 {
 char line[MBXLINE + 1];
 int err = 0;
-int msgcnt = 0;
 int Tmsgcnt = 0;
 int theindex = 0;
 int rc, i;
 long bid;
 long curpos;
 long tempsize;
-int thechecksum = 0;
 char *pszBid;
-long msgsize = 0;
 struct let *cmsg;
 struct mbx *m;
 struct fbbpacket *msglst;
@@ -992,24 +987,24 @@ struct arealist *a;
 							}
 						} else if (rc != -1) {	/* If FB line ok, send it. */
 							/* Copy FB line for message log. */
-							free (msglst[msgcnt].sline);
-							(void) strupr (msglst[msgcnt].sline = strdup (line2));
-							msglst[msgcnt].fwdfileindex = curpos;
-							msglst[msgcnt].fwdfile = f->fwdfile;
+							freeIfSet (msglst[f->msgcnt].sline);
+							(void) strupr (msglst[f->msgcnt].sline = strdup (line2));
+							msglst[f->msgcnt].fwdfileindex = curpos;
+							msglst[f->msgcnt].fwdfile = f->fwdfile;
 
 							/* Keep track of the subject.    */
-							free (msglst[msgcnt].subject);
-							msglst[msgcnt].subject = strdup (subject);
+							freeIfSet (msglst[f->msgcnt].subject);
+							msglst[f->msgcnt].subject = strdup (subject);
 
 							/* Keep track of the message area */
-							free (msglst[msgcnt].area);
-							msglst[msgcnt].area = strdup (area);
+							freeIfSet (msglst[f->msgcnt].area);
+							msglst[f->msgcnt].area = strdup (area);
 
 							/* Keep track of message number in area. */
-							msglst[msgcnt].number = i;
+							msglst[f->msgcnt].number = i;
 
 							/* Keep track of makecl() modified bid. */
-							strncpy (msglst[msgcnt].bid, &thebid[1], 15);
+							strncpy (msglst[f->msgcnt].bid, &thebid[1], 15);
 
 							/* uppercase the FB line and send it. */
 							(void) strupr (line2);
@@ -1018,23 +1013,23 @@ struct arealist *a;
 								char *cpp = line2;
 
 								while (*cpp != '\n')
-									thechecksum += *cpp++;
-								thechecksum += 13;
+									f->thechecksum += *cpp++;
+								f->thechecksum += 13;
 							}
 							if (FBBtrace)
 								tcmdprintf (sendingto, fwd_bbsname (m), line2);
 
-							if (fbbparse (&msglst[msgcnt], line2, m->area))	{
-								msgcnt++;
-								msgsize += m->mbox[theindex].size;
+							if (fbbparse (&msglst[f->msgcnt], line2, m->area))	{
+								f->msgcnt++;
+								f->msgsize += m->mbox[theindex].size;
 							}
 							/* If we have filled our FB Block */
-							if (msgcnt >= FBBMAXMSGS || (m->fwdbbs && m->fwdbbs->fbbsize && msgsize > m->fwdbbs->fbbsize)) {
-								sendEndOfFbBlock (f, msgcnt, FBBok, FBBdone, thechecksum);
-								thechecksum = 0;
-								Tmsgcnt += msgcnt;
-								msgcnt = 0;
-								msgsize = 0;
+							if (f->msgcnt >= FBBMAXMSGS || (m->fwdbbs && m->fwdbbs->fbbsize && f->msgsize > m->fwdbbs->fbbsize)) {
+								sendEndOfFbBlock (f, FBBok, FBBdone);
+								f->thechecksum = 0;
+								Tmsgcnt += f->msgcnt;
+								f->msgcnt = 0;
+								f->msgsize = 0;
 							}
 						}
 					}
@@ -1056,11 +1051,6 @@ struct arealist *a;
 		}
 	}			/* end while() */
 
-	/* If we have any left over FB messages... send them now. */
-	if (msgcnt) {
-		sendEndOfFbBlock (f, msgcnt, FBBok, FBBdone, thechecksum);
-		Tmsgcnt += msgcnt;
-	}
 	return Tmsgcnt;
 }
 
@@ -1125,6 +1115,10 @@ struct mbx *m;
 	/* restore data. */
 	strncpy (m->line, f->savefsline, MBXLINE);
 
+	f->thechecksum = 0;
+	f->msgcnt = 0;
+	f->msgsize = 0;
+
 checkloop:
 	kwait (NULL);
 	/* Initialize the fwdarea pointer. This is the list of areas we forward to. */
@@ -1135,6 +1129,7 @@ checkloop:
 	Tmsgcnt = 0;
 	areasused = 0;
 	(void) isnewprivmail (m, "fwd");	/* first time, just sets m->mysize */
+
 	while (!err && fwdarea) {
 		kwait (NULL);
 		if (cutofffwding (m)) {
@@ -1143,7 +1138,7 @@ checkloop:
 		}
 		f->sentThisArea = 0;
 		Tmsgcnt += fbbfwdthisarea (f, fwdarea->name, &FBBok, &FBBdone);
-		if (FBBdone || Tmsgcnt)
+		if (FBBdone /* || Tmsgcnt */)
 			break;
 		if (isnewprivmail (m, "fwd") > 0)
 			goto checkloop;
@@ -1162,6 +1157,15 @@ checkloop:
 	   prevents us from disconnecting if some new info JUST came in. */
 	if (areasused)
 		goto checkloop;
+
+	/* check for any partial negotiation */
+	if (f->msgcnt > 0) {
+		sendEndOfFbBlock (f, &FBBok, &FBBdone);
+		f->thechecksum = 0;
+		Tmsgcnt += f->msgcnt;
+		f->msgcnt = 0;
+		f->msgsize = 0;
+	}
 
 	if (FBBtrace)
 		tcmdprintf (closingfwdfile, fwd_bbsname (m));
@@ -1239,7 +1243,7 @@ int sendFQ = 0;
 	f.m = (struct mbx *) p;
 	m = f.m;
 
-	log (f.m->user, forwardingto, (argc) ? "Incom" : "Outgo", m->name);
+	tnoslog (f.m->user, forwardingto, (argc) ? "Incom" : "Outgo", m->name);
 
 	/* First verify that this is a FBB type system. */
 	if (!(f.m->sid & MBX_FBBFWD)) {
@@ -1339,12 +1343,14 @@ int sendFQ = 0;
 
 	/* free anything in the msglst array. */
 	for (i = 0; i < FBBMAXMSGS; i++) {
-		free (msglst[i].to);
-		free (msglst[i].from);
-		free (msglst[i].messageid);
-		free (msglst[i].sline);
+		freeIfSet (msglst[i].sline);
+		freeIfSet (msglst[i].to);
+		freeIfSet (msglst[i].from);
+		freeIfSet (msglst[i].messageid);
+		freeIfSet (msglst[i].area);
+		freeIfSet (msglst[i].subject);
 #ifdef FBBCMP
-		free (msglst[i].rewrite_to);
+		freeIfSet (msglst[i].rewrite_to);
 		msglst[i].rewrite_to = NULLCHAR;
 #endif
 		msglst[i].to = msglst[i].from = msglst[i].messageid = msglst[i].sline = NULLCHAR;

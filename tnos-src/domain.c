@@ -22,9 +22,7 @@
 #include "global.h"
 #include "ctype.h"
 #include "commands.h"
-#ifndef MSDOS
 #include <time.h>
-#endif
 #include <sys/stat.h>
 #include "mbuf.h"
 #include "netuser.h"
@@ -34,16 +32,14 @@
 #include "session.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: domain.c,v 1.36 2001/05/06 16:32:55 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: domain.c,v 1.42 2004/01/23 21:24:58 brian Exp $";
 #endif
 
-#ifdef UNIX
 /*lint -esym(534, tfprintf) -esym(652, fprintf, printf) */
 #undef  fprintf
 #define fprintf tfprintf
 #undef  printf
 #define printf tprintf
-#endif
 
 #undef  DEBUG			/* for certain trace messages */
 #undef  DEBUG_PAIN		/* for painful debugging */
@@ -142,11 +138,7 @@ static const char *Dtypes1[] =
 
 #define NDTYPES1    40
 
-#ifndef TNOS_68K
 static const char delim[] = " \t\r\n";
-#else
-static const char delim[] = " \t\r\l";
-#endif
 
 #ifdef DSERVER
 static int dodomresolve (int argc, char *argv[], void *p);
@@ -400,13 +392,10 @@ int count = 0;
 
 	margv = (char **) callocw (2, sizeof (char *));
 
-	(void) tmpnam (tmpname);
+	(void) tmp_filename (tmpname);
 	fp = fopen (tmpname, WRITE_TEXT);
 	if (fp)	{
 		(void) dcache_search (NULLRR);	/* update ttl */
-#ifndef UNIX
-		rflush ();
-#endif
 		for (rrp = Dcache; rrp != NULLRR; rrp = rrp->next) {
 			++count;
 			put_rr (fp, rrp);
@@ -795,9 +784,9 @@ register struct rr *rrp;
 	while ((rrp = rrlp) != NULLRR) {
 		rrlp = rrlp->next;
 
-		free (rrp->comment);
-		free (rrp->suffix);
-		free (rrp->name);
+		freeIfSet (rrp->comment);
+		freeIfSet (rrp->suffix);
+		freeIfSet (rrp->name);
 		if (rrp->rdlength > 0) {
 			switch (rrp->type) {
 				case TYPE_A:
@@ -840,7 +829,8 @@ register struct rr *newrr;
 	newrr = (struct rr *) callocw (1, sizeof (struct rr));
 
 	newrr->source = (char) source;
-	newrr->name = strdup (dname);
+	if (dname)
+		newrr->name = strdup (dname);
 	newrr->class = dclass;
 	newrr->type = dtype;
 	newrr->ttl = ttl;
@@ -1034,7 +1024,7 @@ corrupted:
 			if (data != NULLCHAR)
 				rrp->suffix = strdup (data);
 			else {	/* this is a corrupted domain.txt file */
-				log (-1, "The domain.txt file seems corrupted! Check for '$origin' lines");
+				tnoslog (-1, "The domain.txt file seems corrupted! Check for '$origin' lines");
 				goto corrupted;
 			}
 			line[strlen (line)] = ' ';
@@ -1048,7 +1038,7 @@ corrupted:
 			if (data != NULLCHAR)
 				rrp->suffix = strdup (data);
 			else {	/* this is a corrupted domain.txt file */
-				log (-1, "The domain.txt file seems corrupted! Check for '$include' lines");
+				tnoslog (-1, "The domain.txt file seems corrupted! Check for '$include' lines");
 				goto corrupted;
 			}
 			line[strlen (line)] = ' ';
@@ -1086,7 +1076,7 @@ corrupted:
 		rrp->suffix = strdup (Dsuffix);
 
 	if (name == NULLCHAR)	{
-		log (-1, "The domain.txt file seems corrupted! Check for lines with missing hostnames");
+		tnoslog (-1, "The domain.txt file seems corrupted! Check for lines with missing hostnames");
 		goto corrupted;
 	}
 	i = (int) strlen (name);
@@ -1240,7 +1230,7 @@ corrupted:
 				else
 					corrupt = 1;
 				if (corrupt) {	/* this is a corrupted domain.txt file */
-					log (-1, "The domain.txt file seems corrupted! Check for '$soa' lines");
+					tnoslog (-1, "The domain.txt file seems corrupted! Check for '$soa' lines");
 					goto corrupted;
 				}
 			}
@@ -1480,7 +1470,7 @@ char *newname;
 FILE *old_fp, *new_fp;
 struct stat old_stat, new_stat;
 
-	log (-1, "update DOMAIN.TXT initiated");
+	tnoslog (-1, "update DOMAIN.TXT initiated");
 
 	close_s (Curproc->input);
 	Curproc->input = -1;
@@ -1498,13 +1488,13 @@ struct stat old_stat, new_stat;
 			elapsed = Dfile_wait_absolute - secclock ();
 			Dfile_wait_absolute = 0L;
 			if (elapsed > 0L && !main_exit) {
-				kalarm (elapsed * 1000L);
+				kalarm (__FILE__, __LINE__, elapsed * 1000L);
 				kwait (&Dfile_wait_absolute);
-				kalarm (0L);
+				kalarm (__FILE__, __LINE__, 0L);
 			}
 		}
 
-		log (-1, "update DOMAIN.TXT");
+		tnoslog (-1, "update DOMAIN.TXT");
 
 		/* create new file for copy */
 		if ((new_fp = fopen (newname, WRITE_TEXT)) == NULLFILE) {
@@ -1598,7 +1588,7 @@ struct stat old_stat, new_stat;
 	}
 	free (newname);
 
-	log (-1, "update DOMAIN.TXT finished");
+	tnoslog (-1, "update DOMAIN.TXT finished");
 	Dfile_updater = NULLPROC;
 }
 
@@ -1628,9 +1618,6 @@ struct rr *rrp;
 	tcmdprintf ("%u additional:\n", dhp->arcount);
 	for (rrp = dhp->additional; rrp != NULLRR; rrp = rrp->next)
 		put_rr (stdout, rrp);
-#ifndef UNIX
-	(void) fflush (stdout);
-#endif
 }
 
 
@@ -1722,11 +1709,6 @@ int tried = 0;		/* server list has been retried (count) */
 		server_in.sin_addr.s_addr = dp->address;
 
 		if (Dtrace) {
-#if 0
-			/* Make sure this only goes to the command screen
-			 * - K2MF */
-			if (Current->output == Command->output)
-#endif
 				tcmdprintf ("DNS_Query: Querying server (%s) for \"%s\"\n",
 				       inet_ntoa (dp->address), rrlp->name);
 		}
@@ -1734,18 +1716,13 @@ int tried = 0;		/* server list has been retried (count) */
 		len = dns_makequery (0, rrlp, buf, 512);
 		(void) sendto (s, buf, len, 0, (char *) &server_in, sizeof (server_in));
 		free (buf);
-		kalarm (max (dp->timeout, 100));
+		kalarm (__FILE__, __LINE__, max (dp->timeout, 100));
 		/* Wait for something to happen */
 		rval = recv_mbuf (s, &bp, 0, NULLCHAR, 0);
-		kalarm (0L);
+		kalarm (__FILE__, __LINE__, 0L);
 		close_s (s);
 
 		if (Dtrace) {
-#if 0
-			/* Make sure this only goes to the command screen
-			 * - K2MF */
-			if (Current->output == Command->output)
-#endif
 				tcmdprintf ("DNS_Query: Received message length %d, errno %d\n", rval, errno);
 		}
 		if (rval > 0)
@@ -1788,10 +1765,6 @@ int tried = 0;		/* server list has been retried (count) */
 		dlist_add (dp);
 	}
 	if (Dtrace) {
-#if 0
-		/* Make sure this only goes to the command screen - K2MF */
-		if (Current->output == Command->output)
-#endif
 			dumpdomain (dhp, rtt);
 	}
 	/* Add negative reply to answers.  This assumes that there was
@@ -2753,11 +2726,11 @@ FILE *fp;
 	for (x = 0; x < maxtries; x++) {
 		(void) sendto (s, buf, len, 0, (char *) &server_in, sizeof (server_in));
 
-		kalarm (timeout);
+		kalarm (__FILE__, __LINE__, timeout);
 
 		/* Wait for something to happen */
 		rval = recv_mbuf (s, &bp, 0, NULLCHAR, 0);
-		kalarm (0L);
+		kalarm (__FILE__, __LINE__, 0L);
 
 		if (Dtrace)
 			tcmdprintf ("DNS_Query: Received message length %d, errno %d\n", rval, errno);
@@ -2776,7 +2749,7 @@ FILE *fp;
 		tprintf ("Rtt to host %s = %ldms\n\n", argv[1], rtt);
 		margv = (char **) callocw (2, sizeof (char *));
 
-		(void) tmpnam (tmpname);
+		(void) tmp_filename (tmpname);
 		fp = fopen (tmpname, WRITE_TEXT);
 		if (fp != NULLFILE)	{
 			for (rrp = dhp->answers; rrp != NULLRR; rrp = rrp->next) {

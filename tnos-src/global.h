@@ -1,11 +1,9 @@
 #ifndef _GLOBAL_H
 #define	_GLOBAL_H
 
-/* While GNU C (DJGPP on MSDOS) is the supported compiler for TNOS,
-   other compilers MAY work. They MUST be ANSI C compatible, that is,
-   they must support prototypes...
- */
-
+#ifdef TNOS_MALLOC
+#define MALLOC_DEBUG
+#endif
 
 #ifdef _lint
 #define NDEBUG
@@ -18,24 +16,21 @@
 
 #include <assert.h>
 
-#ifndef UNIX
-# ifndef OPTIONAL
-#  define OPTIONAL __attribute__ ((unused))
-# endif
-# define HAVE_UNISTD_H		1
-# define HAVE_TM_ISDST		1
-# define IS_LITTLE_ENDIAN	1
-# define TNOS_PC(p)		(p->env[0].__eip)
-# define TNOS_SP(p)		(p->env[0].__esp)
-# define TNOS_EBP(p)		(p->env[0].__ebp)
-#else
-# ifndef _SYSTEM_H
-# include "system.h"
-# endif
+#ifndef _SYSTEM_H
+#include "system.h"
+#endif
+
+#if defined(USE_ALT_SYS_ERRLIST)
+extern char * sys_errlist (int x);
+#define SYS_ERRLIST(x)  	sys_errlist(x)
 #endif
 
 #ifndef SYS_ERRLIST
 #define SYS_ERRLIST(x)		sys_errlist[x]
+#endif
+
+#ifndef STACKPADSIZE
+#define STACKPADSIZE 3072
 #endif
 
 #ifdef _lint
@@ -55,7 +50,7 @@
 #undef  _STDIO_H_
 #define _STDIO_H_	1
 
-#if !defined(_STDLIB_H) && !defined(__dj_include_stdlib_h_)
+#if !defined(_STDLIB_H)
 # include <stdlib.h>
 #endif
 #undef  _STDLIB_H_
@@ -67,13 +62,17 @@
 #undef  _STRING_H_
 #define _STRING_H_	1
 
-#ifdef UNIX
+#ifndef __CYGWIN__		// not Cygwin
 # define O_BINARY 0
-# ifndef _SYS_TYPES_H
+#endif
+#ifndef _SYS_TYPES_H
    /*lint -save -e10 -e19 */
-#  include <sys/types.h>
+# include <sys/types.h>
    /*lint -restore */
-# endif
+#endif
+
+#ifndef TNOS_TIMEZONE
+#define TNOS_TIMEZONE timezone
 #endif
 
 
@@ -94,13 +93,6 @@ struct session;
 #define	READ_BINARY	"rb"
 #define	WRITE_BINARY	"wb"
 #define	APPEND_BINARY	"ab+"
-#ifdef MSDOS
-#define	READ_TEXT	"rt"
-#define	WRITE_TEXT	"wt"
-#define	APPEND_TEXT	"at+"
-#define UPDATE_TEXT	"rt+"
-#define CREATE_TEXT	"wt+"
-#else
 /* DON'T change these! Using ones with 't' make UPDATE_TEXT and
    CREATE_TEXT *NOT* be able to write on some OSs! */
 #define	READ_TEXT	"r"
@@ -108,22 +100,14 @@ struct session;
 #define	APPEND_TEXT	"a+"
 #define UPDATE_TEXT	"r+"
 #define CREATE_TEXT	"w+"
-#endif
 
 
 /* These two lines assume that your compiler's longs are 32 bits and
  * shorts are 16 bits. It is already assumed that chars are 8 bits,
  * but it doesn't matter if they're signed or unsigned.
  */
-#ifdef MSDOS
- typedef unsigned int uint;	/* either 16 or 32-bit unsigned integer */
-#endif
-
 typedef long int32;		/* 32-bit signed integer */
 typedef unsigned long uint32;	/* 32-bit unsigned integer */
-#ifdef MSDOS
-typedef unsigned long long uint64; /* 64-bit unsigned integer */
-#endif
 typedef unsigned short int16;	/* 16-bit unsigned integer */
 typedef unsigned char byte_t;	/*  8-bit unsigned integer */
 typedef unsigned char uint8;	/*  8-bit unsigned integer */
@@ -163,6 +147,7 @@ typedef unsigned char uint8;	/*  8-bit unsigned integer */
 #define NULLVFP(x)	(void (*)x)0
 #define	NULLVIFP	(void (*)())0
 #define	NULLFILE	(FILE *)0	/* Null file pointer */
+#define	NULLFILEPTR	(FILE **)0	/* pointer to Null file pointer */
 
 /* standard boolean constants */
 #define FALSE 0
@@ -210,53 +195,31 @@ typedef unsigned char uint8;	/*  8-bit unsigned integer */
 #define TNOS_MUTEX_LOCKED	911
 #define TNOS_MUTEX_UNLOCKED	7373
 
-#ifdef UNIX
- void textattr (int color);
- void textbackground (int color);
- void textcolor (int color);
- void textrefresh (void);
-# ifdef BSD_RANDOM
-#  define SRANDOM(n) srandom(n)
-#  define RANDOM(n) ((int) (random() * (n)))
-# else
-#  ifdef sun
-    extern double drand48(void);
-#  endif
-#  define SRANDOM(n) srand48(n)
-#  define RANDOM(n) ((int) (drand48() * (n)))
-# endif
-  /* !@#$%&* DOS quote-C-unquote dialects! ++bsa */
-# define strcmpi strcasecmp
-# define stricmp strcasecmp
-# define strncmpi strncasecmp
-# define strnicmp strncasecmp
-  /* and work around a collision which is currently making me drop core... */
-# undef tputs
-# define tputs j_tputs
-  /* some older systems lack strtoul(); we'll just have to hope this is okay */
-# ifdef NO_STRTOUL
-#  define strtoul(s,cp,b) ((unsigned long) strtol((s),(cp),(b)))
-# endif
-  /* minimal malloc checking is done, so intercept free() */
-# undef free
-  /*lint -save -e652 */
-# define free j_free
-  /*lint -restore */
-# ifdef J_FREE_HACK
-   void j_free (void *);
-# else
-   void j_free (const void *);
-# endif
+void textattr (int color);
+void textbackground (int color);
+void textcolor (int color);
+void textrefresh (void);
+#ifdef BSD_RANDOM
+# define SRANDOM(n) srandom(n)
+# define RANDOM(n) ((int) (random() * (n)))
 #else
-# define SRANDOM(n) srandom (n)
-# define RANDOM(n) ((int) (random() % (n)))
-  void *j_malloc (unsigned nb);
-# define malloc j_malloc
-  void j_free (const void *);
-# define free j_free
-# define strncmpi strnicmp
-# define strcmpi stricmp
-# define tnos_getdate getdate
+# ifdef sun
+   extern double drand48(void);
+# endif
+# define SRANDOM(n) srand48(n)
+# define RANDOM(n) ((int) (drand48() * (n)))
+#endif
+  /* !@#$%&* DOS quote-C-unquote dialects! ++bsa */
+#define strcmpi strcasecmp
+#define stricmp strcasecmp
+#define strncmpi strncasecmp
+#define strnicmp strncasecmp
+  /* and work around a collision which is currently making me drop core... */
+#undef tputs
+#define tputs j_tputs
+  /* some older systems lack strtoul(); we'll just have to hope this is okay */
+#ifdef NO_STRTOUL
+# define strtoul(s,cp,b) ((unsigned long) strtol((s),(cp),(b)))
 #endif
 
 
@@ -305,22 +268,17 @@ int tputs (const char *s);
 
 
 /* Various low-level and miscellaneous functions */
-int kpause (int32 ms);
+int kpause (const char *filename, int lineno, int32 ms);
 void *callocw (unsigned nelem,unsigned size);
 int disable (void);
-#ifdef UNIX
 int enable (void);
-#endif
 int atoip (char *);
 int htoi (const char *);
 long htol (char *);
 int16 hash_ip (uint32 addr);
 int istate (void);
-void log (int s,const char *fmt, ...);
+void tnoslog (int s,const char *fmt, ...);
 void simple_log (int s,const char *str);
-#ifdef MSDOS
-int log2 (int16 x);
-#endif
 void *mallocw (unsigned nb);
 void restore (int);
 void rflush (void);
@@ -333,22 +291,9 @@ int tprintf (const char *fmt,...)
 #endif
     ;
 
-#ifdef TNOS_68K
-# include "osk.h"
-#endif
-
-#ifdef UNIX
   /* not sure how NOS will work with the GNU one... */
-# define ptol(p) ((long)(p))
-  /* can't do this above, GNU libc defines malloc to gnu_malloc in stdlib.h */
-# undef malloc
-  /*lint -save -e652 */
-# define malloc mallocw
-  /*lint -restore */
-#else
-  long ptol (void *);
-#endif
-
+#define ptol(p) ((long)(p))
+#include <unistd.h>
 
 /* General purpose function macros already defined in turbo C */
 #ifndef	min
@@ -382,18 +327,12 @@ int tprintf (const char *fmt,...)
 # define VSPRINTF(x) vsprintf x
 #endif
 
+#if 0
 /* Externals used by getopt */
 extern int optind;
 extern char *optarg;
-
-
-#ifndef UNIX
-  /* Threshold setting on available memory */
-  extern int32 Memthresh;
-# ifndef OPTIONAL
-#  define OPTIONAL __attribute__ ((unused))
-# endif
 #endif
+
 
 /* System clock - count of ticks since startup */
 extern volatile int32 Clock;
@@ -411,27 +350,11 @@ extern char *Hostname;
 /* Your system's end-of-line convention */
 extern const char Eol[];
 
-#ifdef UNIX
   /* PCs have a few pseudo-"standard" library functions used by NOS */
   extern char *stpcpy (char *, const char *);		/*lint !e762 */
   extern char *strlwr (char *);
   extern char *strupr (char *);
   extern char *itoa (int, char *, int);
-#else
-  extern void (*Gcollect[]) (int);
-#endif
-
-
-#ifdef M_UNIX
-/*
- * I am unsure of these; the i386 contents are not documented in 3.2.2.  I
- * guessed at them by comparing "info regs" with the contents of a jmp_buf
- * immediately after a setjmp().
- */
-#define TNOS_PC(p) (p->env[5])
-#define TNOS_SP(p) (p->env[4])
-#define TNOS_BP(p) (p->env[3])
-#endif
 
 
 /* Your system OS - set in files.c */
@@ -444,11 +367,9 @@ extern const char System[];
 # include "config.h"
 #endif
 
-#ifdef UNIX
-# ifndef _UNIXTM_H
+#ifndef _UNIXTM_H
   /* this is separate so unix.c can load it without global.h */
-#  include "unixtm.h"
-# endif
+# include "unixtm.h"
 #endif
 
 int getopt (int argc,char * const *argv,const char *opts);
@@ -456,5 +377,29 @@ int getopt (int argc,char * const *argv,const char *opts);
 /* in main.c  */
 void where_outta_here (int resetme, char const *where);
 
-					     
+#ifndef MALLOC_DEBUG
+  /* can't do this above, GNU libc defines malloc to gnu_malloc in stdlib.h */
+# undef malloc
+  /*lint -save -e652 */
+# define malloc mallocw
+  /*lint -restore */
+  /* minimal malloc checking is done, so intercept free() */
+# undef free
+  /*lint -save -e652 */
+# define free j_free
+  /*lint -restore */
+# ifdef J_FREE_HACK
+   void j_free (void *);
+# else
+   void j_free (const void *);
+# endif
+#else
+# define mallocw malloc
+# define callocw calloc
+# define j_free free
+#endif
+
+#include "rmalloc.h"
+#define freeIfSet(x) if (x) free (x);
+
 #endif	/* _GLOBAL_H */

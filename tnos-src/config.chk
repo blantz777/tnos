@@ -13,16 +13,11 @@
 # undef  NNTP
 #endif
 
-#if (defined(ARCNET) || defined(SLFP))
-# undef	 PACKET
-# define PACKET		1	/* FTP Software's Packet Driver interface */
-#endif
-
 #if defined(TSCRIPTSERVER) && !defined(TUTOR)
 # define TUTOR		1
 #endif
 
-#if (defined(PC_EC) || defined(PACKET))
+#if defined(WINSOCK)
 # undef  ETHER
 # define ETHER		1	/* Generic Ethernet code */
 #endif
@@ -33,11 +28,6 @@
 #else
 # undef  NETROM
 # undef  NR4TDISC
-#endif
-
-#if defined(CALLSERVER)
-# undef  CALLCLI
-# define CALLCLI	1
 #endif
 
 #ifdef RLOGINSERV
@@ -58,7 +48,7 @@
 # undef  POLLEDKISS
 #endif
 
-#if (defined(AXUDP)||defined(AXIP)||defined(HS)||defined(NETROM)||defined(KISS)||defined(HAPN)||defined(EAGLE)||defined(PC100)||defined(PI))
+#if (defined(AXUDP)||defined(AXIP)||defined(NETROM)||defined(KISS))
 # undef  AX25
 # define AX25		1	/* AX.25 subnet code */
 #endif
@@ -115,42 +105,15 @@
 # undef  XMODEM
 #endif
 
-#ifdef ISUNIX
-# undef  DOS_GETFILEATTR
-# undef  ARCNET
-# undef  PC_EC
-# undef  HS
-# undef  HAPN
-# undef  EAGLE
-# undef  PACKET
-# undef  PC100
-# undef  DRSI
-# undef  SCC
-# undef  PI
-# undef  SLFP
-# undef  SAMCALLB
-# undef  CALLSERVER
-# undef  USEXMS
-# undef  SM_RAW
-# ifndef SM_CURSES
-#  ifndef SM_DUMB
-#   ifndef SM_RAW
-#    undef  SM_CURSES
-#    define SM_CURSES 1
-#   endif
+#undef  SM_RAW
+#ifndef SM_CURSES
+# ifndef SM_DUMB
+#  ifndef SM_RAW
+#   undef  SM_CURSES
+#   define SM_CURSES 1
 #  endif
 # endif
-#else
-# undef  SM_CURSES
-# undef  SM_DUMB
-# undef  SM_RAW
-# undef  UNIX_SOCKETS
-# undef  SOUNDS
-# undef  TCPGATE
-# undef  SQL
-# undef  FIFOSERVER
 #endif
-
 
 #ifndef USERLOG
 # undef  ASKHOME
@@ -173,20 +136,9 @@
 #endif
 
 
-#ifdef MSDOS
-# undef  TCPGATE
-# undef  SETPSINFO
-# undef  USE_SETSTACK
-# undef  PIPECMD
-# undef  USEXMS
-#endif
-
-
 #if defined(QRZCALLB)
 # undef  CALLCLI
 # define CALLCLI   1
-# undef  CALLSERVER
-# undef  SAMCALLB
 #endif
 
 #if defined(FBBCMP)
@@ -234,9 +186,5 @@
 #ifdef sun
 # undef  UNIX_SOCKETS
 # undef  TCPGATE
-# undef  PIPECMD
 #endif
 
-#ifdef linux
-# define ETHER
-#endif

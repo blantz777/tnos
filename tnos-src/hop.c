@@ -19,7 +19,7 @@
 #include "icmp.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: hop.c,v 1.20 1997/08/19 01:19:22 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: hop.c,v 1.22 2004/01/23 21:24:59 brian Exp $";
 #endif
 
 #define HOPMAXQUERY	5		/* Max# queries each TTL value */
@@ -228,7 +228,7 @@ char *sname;		/* Used in resolve_a() call */
 
 	/* Send queries with increasing TTL; start with TTL=1 */
 	if (Hoptrace)
-		log (sp->s, "HOPCHECK start trace to %s\n", sp->name);
+		tnoslog (sp->s, "HOPCHECK start trace to %s\n", sp->name);
 	for (sndttl = 1; (sndttl < Hopmaxttl); ++sndttl, sinp->sin_port++) {
 		/* Increment funny UDP port number each round */
 		rsocket.port = sinp->sin_port;
@@ -238,12 +238,12 @@ char *sname;		/* Used in resolve_a() call */
 		for (q = 0; (q < Hopquery); ++q) {
 			(void) send_udp (&lsocket, &rsocket, 0, (char) sndttl, NULLBUF, 0, 0, 0);
 			cticks = msclock ();
-			kalarm (((long) Hopmaxwait) * 1000L);
+			kalarm (__FILE__, __LINE__, ((long) Hopmaxwait) * 1000L);
 
 			/* Wait for a reply to our query */
 			if (geticmp (s1, lsocket.port, rsocket.port, &icsource, &ictype, &iccode) == -1) {
 				if (errno != EALARM) {
-					kalarm (0L);	/* cancel alarm */
+					kalarm (__FILE__, __LINE__, 0L);	/* cancel alarm */
 					goto done;	/* User reset */
 				}
 				/* Alarm rang, give up waiting for replies */
@@ -298,7 +298,7 @@ char *sname;		/* Used in resolve_a() call */
 			tprintf (" (%ld ms)", cticks);
 #ifdef HOPTRACE
 			if (Hoptrace)
-				log (sp->s, "(hopcheck) ICMP from %s (%ldms) %s %s",
+				tnoslog (sp->s, "(hopcheck) ICMP from %s (%ldms) %s %s",
 				     inet_ntoa (icsource), cticks, Icmptypes[(int) ictype],
 				     ((ictype == ICMP_TIME_EXCEED) ? Exceed[(int) iccode] : Unreach[(int) iccode]));
 #endif
@@ -333,7 +333,7 @@ char *sname;		/* Used in resolve_a() call */
 			}
 		}
 		/* Done with this round of queries */
-		kalarm (0L);
+		kalarm (__FILE__, __LINE__, 0L);
 		tputc ('\n');
 		/* Check if we reached remote host this round */
 		if (tracedone != 0)
@@ -355,7 +355,7 @@ done:	close_s (s);
 
 #ifdef HOPTRACE
 	if (Hoptrace)
-		log (sp->s, "HOPCHECK to %s done", sp->name);
+		tnoslog (sp->s, "HOPCHECK to %s done", sp->name);
 #endif
 	(void) keywait (NULLCHAR, 1);
 	freesession (sp);

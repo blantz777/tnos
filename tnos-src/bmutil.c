@@ -19,11 +19,7 @@
 #include "ctype.h"
 #include "commands.h"
 #include "files.h"
-#ifdef MSDOS
-#include <io.h>
-#else
 #include <time.h>
-#endif
 #include "ftpserv.h"
 #include "smtp.h"
 #include "proc.h"
@@ -34,14 +30,10 @@
 #include "color.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: bmutil.c,v 1.41 2000/05/09 16:48:24 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: bmutil.c,v 1.47 2004/01/23 21:24:58 brian Exp $";
 #endif
 
-#ifndef UNIX
-#define		SETVBUF
-#else
 #include <sys/stat.h>
-#endif
 
 
 #ifdef SETVBUF
@@ -56,10 +48,6 @@ extern int mbx_data (struct mbx * m, struct list * cclist, char *extra, int retu
 extern int dombroute (int argc, char *argv[], void *p);
 extern void updateCtl (const char *who, struct let * info);
 extern int makeBBSbid (char *bid, int bidlen, char *line);
-
-#ifdef SAMCALLB
-extern char *cb_lookname (char *);
-#endif
 
 #ifdef MAILCMDS
 char Badmsg[] = "Invalid Message number %d\n";
@@ -82,9 +70,6 @@ static int is_area (const char *name, const char *listfile);
 char *mblookname (struct mbx * m, char *str);
 void notifynewmail (struct mbx * m);
 void backEmUp (int len);
-#ifdef SAMCALLB
-void leadingCaps (char *str, int others);
-#endif
 
 static char logdelmsg[] = "Msg %d in area '%s' made %s by '%s'";
 
@@ -189,10 +174,6 @@ struct let *new;
 	m->newmsgs = m->hmsgs = 0;
 	sprintf (mailbox, "%s/control/%s.ctl", Mailspool, m->area);
 	if ((fp = subdir_fopen (mailbox, READ_BINARY)) != NULLFILE) {
-#if !defined(TNOS_68K)
-		m->stdoutbuf = mallocw (MYBUF);
-		(void) setvbuf (fp, m->stdoutbuf, _IOFBF, MYBUF);
-#endif
 		size = (long) filelength (fileno (fp));
 		new = (struct let *) mallocw ((unsigned long) size + sizeof (struct let));
 
@@ -201,11 +182,7 @@ struct let *new;
 		if (already && !strcmp (m->area, m->name))
 			memcpy (new, m->mbox, (unsigned) (already + 1) * sizeof (struct let));
 
-#if !defined(TNOS_68K)
-		free (m->stdoutbuf);
-		m->stdoutbuf = 0;
-#endif
-		free (m->mbox);
+		freeIfSet (m->mbox);
 		m->mbox = new;
 		m->nmsgs = (int) (size / (long) sizeof (struct let));
 
@@ -275,9 +252,6 @@ long size;
 int c, usemore = 0, lin;
 int usebid = 0;
 int headerseen = 0;
-#if 0
-char *area;
-#endif
 #ifdef USERLOG
 long msgid;
 #endif
@@ -309,10 +283,6 @@ long msgid;
 	if ((lin = m->morerows) != 0)
 		usemore = 1;	/* Display More prompt */
 
-#if 0
-	noteheader (m, usebid);
-#endif
-
 	stop = m->nmsgs;
 	if (m->stype == 'L') {	/* LL (List Latest) command */
 		if (argc > 1)
@@ -333,11 +303,7 @@ long msgid;
 				start = atoi (argv[1]);
 			else
 #ifdef USERLOG
-#if 0
-				start = m->nmsgs - m->newmsgsonentry + 1;
-#else
 				start = (m->newmsgsonentry) ? m->current : (m->nmsgs - m->newmsgsonentry + 1);
-#endif
 #else
 				start = 1;
 #endif
@@ -377,9 +343,6 @@ long msgid;
 		 * These are thes line added by our smtp server.
 		 * following the 'AA' is the number that we want ! - WG7J
 		 */
-#if 0
-		if (start == stop) {
-#endif
 			/*The 'From ' line*/
 			(void) fgets (tstring, sizeof (tstring), m->mfile);
 			size -= (long) strlen (tstring);
@@ -390,20 +353,12 @@ long msgid;
 			(void) fgets (tstring, sizeof (tstring), m->mfile);
 			size -= (long) strlen (tstring);
 			/* find id number */
-#ifdef nope
-			if ((cmsg->bid > m->lastread) && (cmsg->bid > m->newlastread))
-				m->newlastread = cmsg->bid;
-#else
 			if ((cp = strstr (tstring, "AA")) != NULLCHAR) {
 				/*what follows is the message-number*/
 				msgid = atol (cp + 2);
 				if ((msgid > m->lastread) && (msgid > m->newlastread))
 					m->newlastread = msgid;
 			}
-#endif
-#if 0
-		}
-#endif
 #endif
 
 		while (size > 0 && fgets (tstring, sizeof (tstring), m->mfile) != NULLCHAR) {
@@ -539,15 +494,11 @@ long msgid;
 			else	/* For AX.25 and NET/ROM connects - WG7J */
 				c = mykeywait (anymore, m);
 #ifdef MBXTDISC
-			start_timer (&m->tdisc);
+			start_timer (__FILE__, __LINE__, &m->tdisc);
 #endif
 			if (c == -1 || c == 'q' || c == 'Q' || c == 'n' || c == 'N')
 				break;
-#ifdef TNOS_68K
-			if (c == '\l' || c == '\r')
-#else
 			if (c == '\n' || c == '\r')
-#endif
 				lin = 1;
 			else
 				lin = m->morerows;
@@ -619,22 +570,22 @@ dodeleting (struct mbx *m, int msg)
 		case 'A':
 			m->mbox[msg].status &= ~BM_ONHOLD;
 			tprintf ("Msg %d Available.\n", msg);
-			log (m->user, logdelmsg, msg, m->area, "available", m->name);
+			tnoslog (m->user, logdelmsg, msg, m->area, "available", m->name);
 			break;
 		case 'H':
 			m->mbox[msg].status |= BM_ONHOLD;
 			tprintf ("Msg %d Held.\n", msg);
-			log (m->user, logdelmsg, msg, m->area, "held", m->name);
+			tnoslog (m->user, logdelmsg, msg, m->area, "held", m->name);
 			break;
 		case 'T':
 			m->mbox[msg].status &= ~BM_PERMANENT;
 			tprintf ("Msg %d Temporary.\n", msg);
-			log (m->user, logdelmsg, msg, m->area, "temporary", m->name);
+			tnoslog (m->user, logdelmsg, msg, m->area, "temporary", m->name);
 			break;
 		case 'P':
 			m->mbox[msg].status |= BM_PERMANENT;
 			tprintf ("Msg %d Permanent.\n", msg);
-			log (m->user, logdelmsg, msg, m->area, "permanent", m->name);
+			tnoslog (m->user, logdelmsg, msg, m->area, "permanent", m->name);
 			break;
 		default:
 			if (m->mbox[msg].status & BM_PERMANENT)
@@ -655,7 +606,7 @@ dodeleting (struct mbx *m, int msg)
 
 /* dodelmsg - delete message in current notesfile */
 /* Modified to allow the 'KM' command. 920307 -  WG7J */
-/* also handles holsing/releasing messages - KO4KS */
+/* also handles holding/releasing messages - KO4KS */
 int
 dodelmsg (int argc, char *argv[], void *p)
 {
@@ -865,13 +816,7 @@ long msgid;
 		/* copy the header */
 		while (size > 0 && fgets (line, LINELEN, cl->mfile) != NULLCHAR) {
 			kwait (NULL);	/* can cause problems if exiting NOS */
-#if 0
-			if (!firstIDline && nextisBID && (cp = strstr (line, "AA")) != NULLCHAR) {
-				/*what follows is the message-number*/
-				msgid = atol (cp + 2);
-#else
 			if (!firstIDline && nextisBID && strstr (line, "AA") != NULLCHAR) {
-#endif
 				nextisBID = 0;
 				firstIDline = 1;
 			}
@@ -979,7 +924,7 @@ struct clparms *cl;
 	/* If not a SYSOP, not an "nts" area, not our area, AND deletions, must be BBS forward */
 	if (m->change & CHG_DELETE) {
 		nodelete = 0;
-		log (-1, "PBBS forwarding rewrite of personal area '%s' by %s ", m->area, m->name);
+		tnoslog (-1, "PBBS forwarding rewrite of personal area '%s' by %s ", m->area, m->name);
 	}
 	if (nostatus && nodelete) {
 		mfclose (m);
@@ -1070,7 +1015,7 @@ lockit (struct mbx *m)
 int c, cnt = 0;
 
 	while (mlock (Mailspool, m->area)) {
-		(void) kpause (1000L);	/* Wait one second */
+		(void) kpause (__FILE__, __LINE__, 1000L);	/* Wait one second */
 		if (++cnt == 10) {
 			char buf[80];
 
@@ -1119,30 +1064,6 @@ char buf[14], *newargv[2], buf2[6];
 
 
 
-#ifdef SAMCALLB
-void
-leadingCaps (char *str, int others)
-{
-char *cp;
-
-	cp = str;
-	(void) strlwr (cp);
-	if (!others) {
-		if ((cp = strchr (cp, ' ')) != 0)
-			(void) strupr (cp);
-		return;
-	}
-	do {
-		cp = strchr (cp, ' ');
-		if (cp != NULL) {
-			cp = skipwhite (cp);
-			*cp = (char) toupper (*cp);
-		}
-	} while (cp);
-}
-#endif
-
-
 char *
 mblookname (struct mbx *m, char *str)
 {
@@ -1151,11 +1072,7 @@ mblookname (struct mbx *m, char *str)
 
 	if (strchr (str, '('))
 		return (0);	/* already has a name */
-#ifdef SAMCALLB
-	return (cb_lookname (str));
-#else
 	return (0);
-#endif
 }
 
 
@@ -1258,10 +1175,6 @@ long msgid;
 				m->newlastread = msgid;
 		}
 		fseek (m->mfile, m->mbox[msg].start, 0);
-#endif
-#ifdef nope			/* was USERLOG */
-		if ((m->mbox[msg].bid > m->lastread) && (m->mbox[msg].bid > m->newlastread))
-			m->newlastread = m->mbox[msg].bid;
 #endif
 
 		m->anyread = 1;
@@ -1434,16 +1347,12 @@ long msgid;
 				else	/* For AX.25 and NET/ROM connects - WG7J */
 					c = mykeywait (anymore, m);
 #ifdef MBXTDISC
-				start_timer (&m->tdisc);
+				start_timer (__FILE__, __LINE__, &m->tdisc);
 #endif
 				lin = m->morerows;
 				if (c == -1 || c == 'q' || c == 'Q')
 					break;
-#ifdef TNOS_68K
-				if (c == '\l' || c == '\r')
-#else
 				if (c == '\n' || c == '\r')
-#endif
 					lin = 1;
 			}
 		}		/* while !eof */
@@ -1498,8 +1407,8 @@ long msgid;
 			free (mm);
 			free (returnreceipt);
 		}
-		free (subj);
-		free (theto);
+		freeIfSet (subj);
+		freeIfSet (theto);
 		m->inmessage = 0;
 #ifdef STATS_AREA
 		STATS_addarea (1, 1, m->area);
@@ -1539,13 +1448,13 @@ long size;
 	/* Free anything that might be allocated
 	 * since the last call to mbx_to() or mbx_reply()
 	 */
-	free (m->to);
+	freeIfSet (m->to);
 	m->to = NULLCHAR;
-	free (m->tofrom);
+	freeIfSet (m->tofrom);
 	m->tofrom = NULLCHAR;
-	free (m->tomsgid);
+	freeIfSet (m->tomsgid);
 	m->tomsgid = NULLCHAR;
-	free (m->origto);
+	freeIfSet (m->origto);
 	m->origto = NULLCHAR;
 	subject[0] = '\0';
 
@@ -1602,11 +1511,11 @@ long size;
 				break;
 			case MSGID:
 				trimright (m->line);
-				free (msgid);
+				freeIfSet (msgid);
 				msgid = strdup (&m->line[12]);
 				break;
 			case DATE:
-				free (date);
+				freeIfSet (date);
 				date = strdup (&m->line[6]);
 				break;
 #ifdef notdef
@@ -1745,12 +1654,8 @@ int doit = 0;
 		sprintf (buf, "%s/users/%s.usr", Mailspool, m->area);
 
 		/* Rename the USR file to a tempfile */
-#ifdef UNIX
 		strncpy (tmpname, buf, 75);
 		strcat (tmpname, ".bak");
-#else
-		(void) tmpnam (tmpname);
-#endif
 		if (rename (buf, tmpname))
 			/* Can't rename ??? */
 			return;
@@ -1871,10 +1776,6 @@ mfclose (struct mbx *m)
 	if (m->mfile != NULLFILE)
 		(void) fclose (m->mfile);
 	m->mfile = NULLFILE;
-#ifdef SETVBUF
-	free (m->stdoutbuf);
-	m->stdoutbuf = NULLCHAR;
-#endif
 }
 
 #endif

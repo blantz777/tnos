@@ -12,7 +12,7 @@
 #include "netrom.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: nr4subr.c,v 1.12 1996/12/23 20:37:36 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: nr4subr.c,v 1.13 2002/07/12 12:16:00 brian Exp $";
 #endif
 
 
@@ -220,20 +220,4 @@ int i;
 }
 
 
-#ifdef MSDOS
-
-void
-nr_garbage (int red)
-{
-int i;
-struct nr4cb *ncp;
-
-	for (i = 0; i < NR4MAXCIRC; i++) {
-		ncp = Nr4circuits[i].ccb;
-		if (ncp != NULLNR4CB)
-			mbuf_crunch (&ncp->rxq);
-	}
-}
-
-#endif
 #endif /* NETROM */

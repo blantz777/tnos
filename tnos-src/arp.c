@@ -36,7 +36,7 @@
 #include "pktdrvr.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: arp.c,v 1.16 1997/09/07 21:18:28 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: arp.c,v 1.18 2002/07/12 12:15:51 brian Exp $";
 #endif
 
 extern int Maxarpq;
@@ -185,12 +185,16 @@ int i;
 			if ((bp = htonarp (&arp)) == NULLBUF)
 				return;
 
-			if (iface->forw != NULLIF)
+                    if (iface->forw != NULLIF) {
+                        if (iface->type == CL_AX25)
 				(void) (*iface->forw->output) (iface->forw,
 							arp.thwaddr, iface->forw->ipcall, at->arptype, bp);
-			else
+                        else
+				(void) (*iface->forw->output) (iface->forw,
+							arp.thwaddr, iface->forw->hwaddr, at->arptype, bp);
+			} else
 				(void) (*iface->output) (iface, arp.thwaddr,
-					    iface->ipcall, at->arptype, bp);
+					    arp.shwaddr, at->arptype, bp);
 			Arp_stat.inreq++;
 #ifdef  RSPF
 			/* Do an RSPF upcall */
@@ -299,7 +303,7 @@ unsigned hashval;
 		while ((bp = dequeue (&ap->pending)) != NULLBUF)
 			(void) ip_route (NULLIF, bp, 0);
 	}
-	start_detached_timer (&ap->timer);
+	start_detached_timer (__FILE__, __LINE__, &ap->timer);
 	return ap;
 }
 
@@ -323,6 +327,7 @@ register struct arp_tab *ap;
 		Arp_tab[hash_ip (ap->ip_addr)] = ap->next;
 	free_q (&ap->pending);
 	free (ap->hw_addr);
+	freeIfSet (ap->timer.filename);
 	free ((char *) ap);
 }
 
@@ -427,7 +432,7 @@ struct arp_tab *ap = (struct arp_tab *) p;
 			arp_output (ap->iface, ap->hardware, ap->ip_addr, hwaddr);
 			free (hwaddr);	/* clean up */
 		}
-		start_detached_timer (&ap->timer);
+		start_detached_timer (__FILE__, __LINE__, &ap->timer);
 	} else
 		arp_drop (ap);
 }

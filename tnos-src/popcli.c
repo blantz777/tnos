@@ -22,13 +22,11 @@
  */
 #include "global.h"
 #ifdef POP
-#ifndef MSDOS
 #include <setjmp.h>
 #include <stdarg.h>
 #include "mbuf.h"
 #include "proc.h"
 #include "socket.h"
-#endif
 #include "hardware.h"
 #include "cmdparse.h"
 #include "netuser.h"
@@ -36,7 +34,7 @@
 #include "mailutil.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: popcli.c,v 1.17 1997/09/07 21:18:28 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: popcli.c,v 1.20 2004/01/23 21:25:00 brian Exp $";
 #endif
 
 #define BUF_LEN		257
@@ -197,7 +195,7 @@ dotimer (int argc, char *argv[], void *p OPTIONAL)
 	popcli_t.func = (void (*)(void *)) poptick;	/* what to call on timeout */
 	popcli_t.arg = NULL;	/* dummy value */
 	set_timer (&popcli_t, atol (argv[1]) * 1000L);	/* set timer duration */
-	start_detached_timer (&popcli_t);/* and fire it up */
+	start_detached_timer (__FILE__, __LINE__, &popcli_t);/* and fire it up */
 	return 0;
 }
 
@@ -242,7 +240,7 @@ poptick ()
 	}
 	/* Restart timer */
 
-	start_detached_timer (&popcli_t);
+	start_detached_timer (__FILE__, __LINE__, &popcli_t);
 	return 0;
 }
 
@@ -268,10 +266,10 @@ struct pop_ccb *theccb;
 	theccb->state = CALL;
 
 	if (connect (theccb->socket, (char *) &fsocket, SOCKSIZE) == 0)
-		log (theccb->socket, "Connected to mailhost %s", inet_ntoa (mailhost));
+		tnoslog (theccb->socket, "Connected to mailhost %s", inet_ntoa (mailhost));
 	else {
 		cp = sockerr (theccb->socket);
-		log (theccb->socket, "Connect to mailhost %s failed: %s", inet_ntoa (mailhost),
+		tnoslog (theccb->socket, "Connect to mailhost %s failed: %s", inet_ntoa (mailhost),
 		     (cp != NULLCHAR) ? cp : "");
 	}
 
@@ -285,7 +283,7 @@ struct pop_ccb *theccb;
 			break;
 	}
 
-	log (theccb->socket, "Connection closed to mailhost %s", inet_ntoa (mailhost));
+	tnoslog (theccb->socket, "Connection closed to mailhost %s", inet_ntoa (mailhost));
 	close_s (theccb->socket);
 	if (fd != NULLFILE)
 		fclose (fd);
@@ -373,7 +371,7 @@ FILE *mf;
 					(void) usprintf (theccb->socket, retr_cmd);
 					theccb->state = XFER;
 				} else {
-					log (theccb->socket, "POP client retrieved %d messages",
+					tnoslog (theccb->socket, "POP client retrieved %d messages",
 					     theccb->folder_len);
 
 					/* All done, so do local cleanup */

@@ -22,11 +22,7 @@ extern int Net_error;	/* Error return code */
 #define	INVALID		7	/* Invalid arguments */
 #define NOROUTE         8       /* No route exists */
 
-#ifndef TNOS_68K
 #define	INET_EOL	"\r\n"	/* Standard Internet end-of-line sequence */
-#else
-#define	INET_EOL	"\r\l"	/* Standard Internet end-of-line sequence */
-#endif
 
 /* Codes for the tcp_open call */
 #define	TCP_PASSIVE	0
@@ -39,10 +35,8 @@ extern int Net_error;	/* Error return code */
 #endif
 #define	INADDR_ANY	0x0L
 
-#if 1		/* was def UNIX */
 #ifndef socket
 #include "socket.h"
-#endif
 #endif
 /* Socket structure */
 struct socket {

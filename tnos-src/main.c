@@ -10,15 +10,9 @@
 #include <fcntl.h>
 #include "ctype.h"
 #include "commands.h"
-#if defined(MSDOS)
-#include <conio.h>
-#else
 #include <time.h>
-#endif
-#ifdef UNIX
 #include <sys/stat.h>
 #include <signal.h>
-#endif
 #include <stdarg.h>
 #include "mbuf.h"
 #include "timer.h"
@@ -50,11 +44,7 @@
 #include "catalog.h"
 #endif
 #include "asy.h"
-#ifdef MSDOS
-#include "n8250.h"
-#else
 #include "unixasy.h"
-#endif
 #include "slip.h"
 #include "nrs.h"
 
@@ -63,14 +53,9 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: main.c,v 1.60 2001/05/14 17:49:53 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: main.c,v 1.74 2004/01/23 21:24:59 brian Exp $";
 #endif
 
-
-#ifdef MSDOS
-#undef  FA_DIREC
-#define FA_DIREC 0x10
-#endif
 
 #ifdef SCREENSAVER
 extern int32 LastIO;
@@ -102,28 +87,23 @@ static int UpdateTimeout = 30;
 
 extern int getcolor (char *color);
 extern int SYSback, SYSfore;
-
-#ifdef PATCURSES
 extern short STATback, STATfore, SPLITfore, SPLITback;
-#endif
 
 #ifdef RLINE
 extern void ReadFwdBbs (void);
 #endif
 extern struct cmds Cmds[], Attab[];
-#ifdef MSDOS
-char vgaDesired = 0;
-#endif
 extern unsigned char SCREENlength, SCREENwidth;
 extern void display_map (void);
 
 extern short NextCmd;
 extern struct session *ScreenOwner;	/* Session currently displayed */
 
-#if	(!defined(MSDOS) || defined(ESCAPE))	/* PC uses F-10 key always */
+#if	defined(ESCAPE) 	/* PC uses F-10 key always */
 static char Escape = 0x1d;	/* default escape character is ^] */
 #endif
 
+char AutoInstall[] = "autorun.sh";		/* A script automatically run on startup, if exists */
 char NoRead[] = "Can't read %s: %s\n";
 char Badhost[] = "Host '%s' unknown\n";
 char Badinterface[] = "Interface \"%s\" unknown\n";
@@ -138,19 +118,13 @@ static char MPRUNNINGerr[] = "\007*** Cannot resolve hostnames in the startup fi
 	"*** The following command could NOT be completed:\n"
 	"***     %s***\n\n";
 
-#ifdef UNIX
 static char LockName[] = "tnos.lock";
 extern char const *LOCKDIR;
-#endif
 
 char Compiled[] = "Compiled"
 #ifdef __GNUC__
 	" with "
-#ifdef MSDOS
-	"DJGPP "
-#else
 	"GCC "
-#endif
 	 __VERSION__
 #endif
 	" on " __DATE__ " at " __TIME__ "\n";
@@ -169,9 +143,6 @@ int Mprunning = -1;		/* flag for other parts (domain) to signal
 				 * that we are fully configured running. */
 int Mprunning_err;
 struct proc *Cmdpp;
-#ifndef UNIX
-struct proc *Display;
-#endif
 
 #ifdef	LZW
 int Lzwmode = LZWCOMPACT;
@@ -211,10 +182,6 @@ extern int mbxMaxUsers;
 static char PromptType;
 static char *Customprompt;
 
-#if defined(ALLCMD) && !defined(UNIX)
-static char *DumpAddr = NULL;	/* Memory dump pointer */
-#endif
-
 FILE *Logfp;
 time_t StartTime;		/* Time that NOS was started */
 static int Verbose;
@@ -224,16 +191,9 @@ struct hist *Histry;		/* command recall stuff */
 static int Histrysize = 0;
 static int Maxhistory = 10;
 
-#ifdef TNOS_68K
-extern int Initroot;
-extern int TNOS_68KAlarm;
-extern short UseCurses;
-#endif
-
 extern int INStatline;
 extern int BLOCKStatline;
 
-#ifdef UNIX
 static char **origargv;
 
 #ifdef SETPSINFO
@@ -241,43 +201,23 @@ static char *LastArgv = NULL;          /* end of argv */
 extern void fix_env (void);
 extern int tnos_putenv (const char *envstr);
 #endif
-#endif
 
 int chksession (struct session * sp);
 extern void usercvt (void);
 extern void setscreens (int back, int fore, int clr);
 
-#if defined(ALLCMD) && !defined(UNIX)
-static void ctohex (char *buf, int16 c);
-static void fmtline (uint32 addr, char *buf, int16 len);
-#endif
-
-#ifdef MSDOS
-extern void DOSinit (void);
-extern void DOSterm (void);
-#endif
 extern void statLineToggle (int clearmarquee);
 extern void statlog (const char *buf);
 static void logcmd (char *);
 static void freehistory (void);
 static int _dowriteall (char *str);
-
+extern void kill_all_procs (void);
 void variable_expansion (struct mbuf ** bp);
 
-#ifdef UNIX
-# ifdef PATCURSES
-#  define VALIDOPTS "A:a:B:D:d:Ef:g:k:l:mno:P:r:S:s:T:tU:u:Vv?w:x:y:z:"
-# else
-#  define VALIDOPTS "A:a:B:D:d:Ef:g:k:l:mno:P:r:S:s:T:tU:u:Vv?"
-# endif
-#endif
+void setenvfrommain (char **frommain);
 
-#ifdef MSDOS
-#define VALIDOPTS "A:a:B:D:d:Eef:g:h:k:mno:P:r:s:U:u:Vv?"
-#endif
-#ifdef TNOS68K
-#define VALIDOPTS "A:a:B:cD:d:Ef:g:k:mno:P:r:s:U:u:Vv?"
-#endif
+#define VALIDOPTS "A:a:B:D:d:Ef:g:k:l:mno:P:r:S:s:T:tU:u:Vv?w:x:y:z:"
+
 
 
 void
@@ -315,20 +255,14 @@ struct mbuf *bp;
 int i;
 int c;
 int did_init;
-#ifdef UNIX
 int setlockdir = 0;
 int no_itimer = 0;
 const char *trace_sm = 0;
 const char *def_sm = 0;
 static int oops = 0;
-#else
-long hinit = 102400;
-struct text_info ti;
-#endif
 struct cur_dirs dirs;
 int32 cmdcounter = 0;
 
-#ifdef UNIX
 	if (oops++) {
 		iostop ();
 		fprintf (stderr, "NOS PANIC: NOS main re-entered.\n");
@@ -337,6 +271,7 @@ int32 cmdcounter = 0;
 		(void) kill (getpid (), 11);
 	}
 	origargv = argv;
+	setenvfrommain (envp);
 #ifdef SETPSINFO
 	while (*envp)	{
 		(void) tnos_putenv (*envp);
@@ -346,35 +281,13 @@ int32 cmdcounter = 0;
 
 	fix_env ();
 #endif
-#endif
 	StartTime = time ((time_t *)0);	/* NOS Start_Up time */
-#ifdef MSDOS
-	(void)
-#endif
 	SRANDOM ((long)((((unsigned int)getpid ()) << 16) ^ (unsigned long) StartTime));
-
-#ifdef MSDOS
-	/* Borland's library calls int10. Some vga mode utilities do not
-	 * report the screen sizes correctly into the internal _video structure.
-	 * This can cause the screen size to be faulty in the gettextinfo call.
-	 * Instead, read the BIOS data area to get the correct screen info,
-	 * and update the _video structure for later calls to
-	 * gettextinfo(), clrscr(), etc... - WG7J
-	 *
-	 * If this doesn't work, you can now overwrite the values with
-	 * the -r and -c command line options - WG7J
-	 */
-	gettextinfo (&ti);
-	Numcols = ti.screenwidth;
-	Numrows = ti.screenheight;
-
-	if (Numrows == 1)
-		Numrows = 25;
-#endif
+    
 	list_filenames (1);
 	did_init = 0;
 	while ((c = getopt (argc, argv, VALIDOPTS)) != EOF) {
-		switch (c) {
+            switch (c) {
 			case '?':	/* only display version info */
 				printf (Nosversion, Version, Compiled);
 				puts (Version2);
@@ -416,7 +329,6 @@ int32 cmdcounter = 0;
 				ASY_MAX = atoi (optarg);
 				break;
 
-#ifdef UNIX
 			case 'S':
 				if (sm_lookup (optarg, 0))
 					def_sm = optarg;
@@ -430,7 +342,6 @@ int32 cmdcounter = 0;
 				else
 					printf ("Session manager for trace not found, using default\n");
 				break;
-#endif
 
 #ifdef BROWSER
 			case 'U':	/* Auto update timeout */
@@ -448,21 +359,9 @@ int32 cmdcounter = 0;
 				break;
 #endif
 
-#ifdef TNOS_68K
-			case 'c':	/* curses mode */
-				UseCurses = 1;
-				break;
-#endif
-
 			case 'd':	/* Root directory for various files */
 				initroot (optarg);
 				break;
-
-#ifdef MSDOS
-			case 'e':	/* EGA/VGA 43/50 mode desired */
-				vgaDesired = 1;
-				break;
-#endif
 
 			case 'f':	/* read a filename config file */
 				assign_filenames (optarg, 1);
@@ -475,27 +374,17 @@ int32 cmdcounter = 0;
 					SYSfore = i;
 				break;
 
-#ifdef MSDOS
-			case 'h':	/* Heap initialization */
-				hinit = atol(optarg);
-				break;
-#endif
-
 			case 'k':	/* background color */
 				i = getcolor (optarg);
-#ifdef MSDOS
-				i += 10;
-#endif
 				if (i != -1)
 					SYSback = i;
 				break;
 
-#ifdef UNIX
 			case 'l':	/* set LOCKDIR path */
 				findUnixLockdir(optarg);
 				setlockdir = 1;
-				break;
-#endif
+                                break;
+                    
 			case 'm':	/* only display TNOS MAP info */
 				display_map ();
 				exit (0);
@@ -523,11 +412,9 @@ int32 cmdcounter = 0;
 				Nusock = atoi (optarg);
 				break;
 
-#ifdef UNIX
 			case 't':
 				no_itimer = 1;	/* for debugging */
 				break;
-#endif
 
 #ifdef AXUDP
 			case 'u':	/* number of axudp interfaces */
@@ -539,7 +426,7 @@ int32 cmdcounter = 0;
 				Verbose = 1;
 				break;
 
-#if defined(UNIX) && defined(PATCURSES)	/* _ve1ttl - w, x, y, z */
+#if defined(SM_CURSES)	/* _ve1ttl - w, x, y, z */
 			case 'w':
 				i = getcolor (optarg);
 				if (i != -1)
@@ -569,8 +456,42 @@ int32 cmdcounter = 0;
 				break;
 		}
 	}
-#ifdef UNIX
-	if (!setlockdir)
+#ifdef OPERATING_SYSTEM
+    (void) assoc_addstr (&SetVariables, (char *)"OS", (char *)OPERATING_SYSTEM, 1);
+#endif
+    
+    
+    /* auto install code is here */
+    {
+        char *tmp_name;
+        char *autoname;
+        
+        autoname = malloc (strlen (AutoInstall) + strlen (rootdir) + 6);
+        sprintf (autoname, "%s/etc/%s", rootdir, AutoInstall);
+        
+        if (!access(autoname, 0)) {
+            tmp_name = malloc (strlen (autoname) + strlen (rootdir) + 3);
+            sprintf (tmp_name, "%s %s", autoname, rootdir);
+            system (tmp_name);
+            sprintf (tmp_name, "%s/etc/_%s", rootdir, AutoInstall);
+            unlink (tmp_name);
+            rename (autoname, tmp_name);
+            free (tmp_name);
+        }
+        free (autoname);
+    }
+    
+    
+    /* auto config code is here */
+    if (optind >= argc && access (Startup, 0)) {
+        char sysbuf[256];
+        
+        sprintf (sysbuf, "%s/etc/autoconf.sh %s", rootdir, rootdir);
+        system (sysbuf);
+    }
+    
+    
+    if (!setlockdir)
 		findUnixLockdir (NULLCHAR);
 	{
 		char *rp = mallocw (sizeof (rootdir) + 2 + sizeof (LockName));
@@ -583,67 +504,45 @@ int32 cmdcounter = 0;
 		}
 		free (rp);
 	}
-#endif
 	if (SLIP_MAX > ASY_MAX)
 		ASY_MAX = SLIP_MAX;
 
-	Asy = (struct asy *) calloc ((unsigned) ASY_MAX, sizeof (struct asy));
-	Slip = (struct slip *) calloc ((unsigned) SLIP_MAX, sizeof (struct slip));
+	Asy = (struct asy *) callocw ((unsigned) ASY_MAX, sizeof (struct asy));
+	Slip = (struct slip *) callocw ((unsigned) SLIP_MAX, sizeof (struct slip));
 #ifdef TIPMAIL
-	Tipsuspended = (struct suspended *) calloc ((unsigned) ASY_MAX, sizeof (struct suspended));
+	Tipsuspended = (struct suspended *) callocw ((unsigned) ASY_MAX, sizeof (struct suspended));
 #endif
 #if defined(NETROM) && defined(NRS)
-	Nrs = (struct nrs *) calloc ((unsigned) ASY_MAX, sizeof (struct nrs));
+	Nrs = (struct nrs *) callocw ((unsigned) ASY_MAX, sizeof (struct nrs));
 #endif
 #ifdef AXIP
-	axipaddr = calloc ((unsigned) AXIPlinks, sizeof (int32));
+	axipaddr = callocw ((unsigned) AXIPlinks, sizeof (int32));
 #endif
 #ifdef AXUDP
-	axudpcfg = calloc ((unsigned) AXUDPlinks, sizeof (AXUDPCFG));
+	axudpcfg = callocw ((unsigned) AXUDPlinks, sizeof (AXUDPCFG));
 #endif
-	Mbox = (struct mbx **) calloc ((unsigned) NUMMBX, sizeof (struct mbx *));
+	Mbox = (struct mbx **) callocw ((unsigned) NUMMBX, sizeof (struct mbx *));
 
 	mbxMaxUsers = NUMMBX;
 #ifdef MBFWD
-	subchannels = (struct subchan *) calloc ((unsigned) NUMMBX, sizeof (struct subchan));
+	subchannels = (struct subchan *) callocw ((unsigned) NUMMBX, sizeof (struct subchan));
 
 #endif
 #ifdef NETROM
-	Nr4circuits = calloc ((unsigned) NR4MAXCIRC, sizeof (struct nr4circp));
+	Nr4circuits = callocw ((unsigned) NR4MAXCIRC, sizeof (struct nr4circp));
 
 #endif
 
-#if defined(MSDOS)
-	DOSinit ();
-#endif
-#ifdef TNOS_68K
-	if (!Initroot)
-		initroot ("/dd/nos");
-	oskinit ();
-#ifdef TRACE
-	Tracesession = UseCurses;	/* no session trace if dumb terminal mode */
-#endif
-#endif
 	intmp = firstMsg;	/* we won't report an error here, if it occurs */
 	firstMsg = (char *) 0;
 	if (!did_init)
-#ifdef UNIX
 		assign_filenames (".nosrc", 1);
-#else
-		assign_filenames ("config.nos", 0);	/* automatically look for users config */
-#endif
 	if (firstMsg)
 		free (firstMsg);
 	firstMsg = intmp;
 	kinit ();
 	ipinit ();
-#ifdef UNIX
 	ioinit (no_itimer);
-#else
-#ifdef MSDOS
-	ioinit (hinit);
-#endif
-#endif
 #ifdef SQL
 	sql_init ();
 #endif
@@ -658,6 +557,7 @@ int32 cmdcounter = 0;
 		(void) mkdir (tmpbuf, 0777);
 	}
 #endif
+	mkdir (Tmpdir, 0777);
 #ifdef AX25
 	memcpy (Mycall, NOCALL, AXALEN);
 	memcpy (AXuser, NOCALL, AXALEN);
@@ -672,29 +572,18 @@ int32 cmdcounter = 0;
 
 #ifdef TRACE
 	if (Tracesession)
-#ifdef UNIX
 	{
 		if (!trace_sm)
 			trace_sm = Trace_sessmgr;
 		Trace = sm_newsession (trace_sm, NULLCHAR, TRACESESSION, 0);
 	}
-#else
-		Trace = newsession (NULLCHAR, TRACESESSION, 0);
 #endif
-#endif
-#ifdef UNIX
 	if (!def_sm)
 		def_sm = Command_sessmgr;
 	ScreenOwner = Command = Lastcurr = sm_newsession (def_sm, NULLCHAR, COMMAND, 0);
-#else
-	ScreenOwner = Command = Lastcurr = newsession (NULLCHAR, COMMAND, 0);	/*"command int" not needed*/
-#endif
 	/* Flow mode is set AFTER we've read the autoexec file !
 	 * this keeps systems from locking up if the reboot is unattended - WG7J
 	 */
-#ifndef UNIX
-	Display = newproc ("display", 1024, display, 0, NULLCHAR, NULL, 0);
-#endif
 	setscreens (0, 0, 1);
 	if (firstMsg) {
 		tputs (firstMsg);
@@ -703,10 +592,6 @@ int32 cmdcounter = 0;
 	tputs (Tnosversion);
 	tputs (Version2);
 	tputs ("Copyright 1991 by Phil Karn (KA9Q), Brian A. Lantz (KO4KS) and contributors.\n");
-#ifdef MSDOS
-	(void) _get_dos_version (1);
-	tprintf ("Running under %s - Version %d.%d\n", _os_flavor, _osmajor, _osminor);
-#endif
 #ifdef RLINE
 	ReadFwdBbs ();
 #endif
@@ -763,10 +648,8 @@ int32 cmdcounter = 0;
 
 	rflush ();
 
-#ifdef UNIX
 	SCREENlength = uchar(Numrows);
 	SCREENwidth = uchar(Numcols);
-#endif
 
 	usercvt ();
 	/* Start background Daemons */
@@ -794,14 +677,14 @@ int32 cmdcounter = 0;
 			(void) doview (2, args, 0);
 		tputc ('\n');
 	}
-	if (optind < argc) {
+    if (optind < argc) {
 		/* Read startup file named on command line */
 		if ((fp = fopen (argv[optind], READ_TEXT)) == NULLFILE)
-			tprintf (NoRead, argv[optind], sys_errlist[errno]);
-	} else {
+			tprintf (NoRead, argv[optind], SYS_ERRLIST(errno));
+    } else {
 		/* Read default startup file named in files.c (autoexec.nos) */
 		if ((fp = fopen (Startup, READ_TEXT)) == NULLFILE)
-			tprintf (NoRead, Startup, sys_errlist[errno]);
+			tprintf (NoRead, Startup, SYS_ERRLIST(errno));
 	}
 	if (fp != NULLFILE) {
 		char *bptr;
@@ -840,7 +723,7 @@ int32 cmdcounter = 0;
 		free (inbuff);
 		free (intmp);
 	}
-	Mprunning = 1;		/* we are on speed now */
+        Mprunning = 1;		/* we are on speed now */
 #if 0
 	Command->flowmode = 1;	/* set 'more' paging on command screen */
 #endif
@@ -913,17 +796,13 @@ int got = 0;
 	/* Keyboard process loop */
 	for (;;) {
 		c = kbread ();
-#ifdef MSDOS
-		if (c == -1)
-			continue;
-#endif
 #ifdef SCREENSAVER
 		LastIO = secclock();
 		if (ssenabled())
 			screensaver ();
 #endif
 		
-#if (!defined(MSDOS) || defined(ESCAPE))
+#if defined(ESCAPE)
 		if (c == Escape && Escape != 0)
 			c = -2;
 #endif
@@ -1037,10 +916,8 @@ int got = 0;
 		Current->row = SCREENlength - 1 - (Current->split * 2);
 		ksignal (&Current->row, 1);
 		if (c >= 0) {
-#ifdef UNIX
 			if (Current->morewait)	/* end display pause, if any */
 				Current->morewait = 2;
-#endif
 			/* If the screen driver was in morewait state, this char
 			 * has woken him up. Toss it so it doesn't also get taken
 			 * as normal input. If the char was a command escape,
@@ -1169,24 +1046,11 @@ dodelete (int argc, char *argv[], void *p OPTIONAL)
 int i;
 char filenm[13], *cp, fullname[128];
 char fname[128];
-#ifdef DOS_GETFILEATTR
-unsigned attr;
-#endif
 
 	for (i = 1; i < argc; i++) {
-		strncpy (fname, make_fname (Command->curdirs->dir, argv[i]), 128);
-#ifdef DOS_GETFILEATTR
-		if (!_dos_getfileattr (fname, &attr) && (attr & FA_DIREC)) {
-			strcat (fname, "/*.*");
-			tputs ("All files in directory will be deleted!\nAre you sure (Y/N)? ");
-			usflush (Curproc->output);
-			if (recvline (Curproc->input, (unsigned char *) filenm, 13) == -1)
-				break;
-			if (toupper (*filenm) != 'Y')
-				continue;
-			cp = (char *) 1;
-		}
-#endif
+		cp = make_fname (Command->curdirs->dir, argv[i]);
+		strncpy (fname, cp, 128);
+		free (cp);
 		(void) filedir (fname, 0, filenm);
 		if ((cp = strrchr (fname, '/')) != NULLCHAR)
 			*cp = 0;
@@ -1195,7 +1059,7 @@ unsigned attr;
 				continue;
 			sprintf (fullname, "%s%s%s", (cp) ? fname : "", (cp) ? "/" : "", filenm);
 			if (unlink (fullname) == -1)
-				tprintf ("Can't delete %s: %s\n", fullname, sys_errlist[errno]);
+				tprintf ("Can't delete %s: %s\n", fullname, SYS_ERRLIST(errno));
 		}
 	}
 	return 0;
@@ -1206,13 +1070,15 @@ unsigned attr;
 int
 dorename (int argc OPTIONAL, char *argv[], void *p OPTIONAL)
 {
-char fname1[128];
-char fname2[128];
+char *fname1;
+char *fname2;
 
-	strncpy (fname1, make_fname (Command->curdirs->dir, argv[1]), 128);
-	strncpy (fname2, make_fname (Command->curdirs->dir, argv[2]), 128);
+	fname1 = make_fname (Command->curdirs->dir, argv[1]);
+	fname2 = make_fname (Command->curdirs->dir, argv[2]);
 	if (rename (fname1, fname2) == -1)
-		tprintf ("Can't rename: %s\n", sys_errlist[errno]);
+		tprintf ("Can't rename: %s\n", SYS_ERRLIST(errno));
+	free (fname1);
+	free (fname2);
 	return 0;
 }
 
@@ -1227,28 +1093,17 @@ register unsigned char count;
 char filenm[13], *dirnam = NULL, *cp, fullname[512];
 int usedir = 0;
 char fname[128], fname2[128];
-#ifdef DOS_GETFILEATTR
-unsigned attr;
-#endif
+char *mfname;
 
 	if (argc > 2) {
-		strncpy (fname2, make_fname (Command->curdirs->dir, argv[2]), 128);
-#ifdef DOS_GETFILEATTR
-		(void) _dos_getfileattr (fname2, &attr);
-		if (attr & FA_DIREC) {
-			usedir = 1;
-			dirnam = fname2;
-		}
-#endif
+		mfname = make_fname (Command->curdirs->dir, argv[2]);
+		strncpy (fname2, mfname, 128);
+		free (mfname);
 	} else
 		usedir = 1;
-	strncpy (fname, make_fname (Command->curdirs->dir, argv[1]), 128);
-#ifdef DOS_GETFILEATTR
-	if (!_dos_getfileattr (fname, &attr) && (attr & FA_DIREC)) {
-		strcat (fname, "/*.*");
-		cp = (char *) 1;
-	}
-#endif
+	mfname = make_fname (Command->curdirs->dir, argv[1]);
+	strncpy (fname, mfname, 128);
+	free (mfname);
 	(void) filedir (fname, 0, filenm);
 	if ((cp = strrchr (fname, '/')) != NULLCHAR)
 		*cp = 0;
@@ -1257,12 +1112,12 @@ unsigned attr;
 			continue;
 		sprintf (fullname, "%s%s%s", (cp) ? fname : "", (cp) ? "/" : "", filenm);
 		if ((old = fopen (fullname, READ_BINARY)) == NULL) {
-			tprintf ("Can't open %s: %s\n", fullname, sys_errlist[errno]);
+			tprintf ("Can't open %s: %s\n", fullname, SYS_ERRLIST(errno));
 			continue;
 		}
 		sprintf (fullname, "%s%s%s", (dirnam) ? dirnam : "", (dirnam) ? "/" : "", (usedir) ? filenm : fname2);
 		if ((new = fopen (fullname, WRITE_BINARY)) == NULL) {
-			tprintf ("Can't open %s: %s\n", fullname, sys_errlist[errno]);
+			tprintf ("Can't open %s: %s\n", fullname, SYS_ERRLIST(errno));
 			(void) fclose (old);
 			continue;
 		}
@@ -1304,11 +1159,6 @@ char *bptr;
 	tcmdprintf ("*** Exiting TNOS...\n");
 	if (NextCmd)
 		NextCmd = 1;
-#if 0
-	inbuff = NextCmdMsg;
-	NextCmdMsg = NULLCHAR;
-	free (inbuff);
-#endif
 
 	/* Execute sequence of commands taken from file "~/onexit.nos" */
 	/* From iw0cnb */
@@ -1341,21 +1191,19 @@ char *bptr;
 #endif
 	if (resetme != 3 && resetme != 5)	{
 		reset_all_ax25 ();
-		kpause (2000);
+		kpause (__FILE__, __LINE__, 2000);
 	}
 #endif
 	reset_all ();
 	if (Dfile_updater != NULLPROC)
 		alert (Dfile_updater, 0);	/* don't wait for timeout */
 
-	kpause (1000);	/* Allow tasks some time to complete */
+//	kill_all_procs ();
+	(void) sleep (1);	/* Allow tasks some time to complete */
 #ifdef TRACE
 	shuttrace ();
 #endif
-#if defined(MSDOS)
-	DOSterm ();
-#endif
-	log (-1, "TNOS was stopped from '%s' with value %d", where, resetme);
+	tnoslog (-1, "TNOS was stopped from '%s' with value %d", where, resetme);
 #ifdef STATS
 	if (!resetme)
 		(void) doSTATsave (0, (char **) 0, (void *) 0);
@@ -1364,18 +1212,12 @@ char *bptr;
 		(void) fclose (Logfp);
 		Logfp = NULLFILE;
 	}
-#ifdef UNIX
 	detach_all_asy ();	/* make sure everything is unlocked */
 	kwait (NULL);
-#endif
 	iostop ();
 	freehistory ();
 	free_dirs (Command->curdirs);
-#ifdef TNOS_68K
-	alm_delete (TNOS_68KAlarm);
-#endif
 
-#ifdef UNIX
 #if 0
 	if (resetme && resetme != 1) {
 		int pid;
@@ -1393,10 +1235,6 @@ char *bptr;
 		(void) unlink (rp);
 		free (rp);
 	}
-#else
-	if (resetme)
-		sysreset ();
-#endif
 	exit (0);
 }
 
@@ -1439,7 +1277,7 @@ unsigned int days, hrs, mins, secs;
 	days = (unsigned int) (long) elapsedtime;
 	tprintf ("TNOS Exiting - Runtime => %u days:%02u hours:%02u minutes:%02u seconds.\n", days, hrs, mins, secs);
 	tflush ();
-	kpause (1500);
+	kpause (__FILE__, __LINE__, 1500);
 	where_outta_here (0, "doexit");	/*No reset!*/
 #if !defined(_lint)
 	return 0;	/* to silence compiler warning */
@@ -1513,7 +1351,6 @@ int
 dolog (int argc, char *argv[], void *p OPTIONAL)
 {
 static char *logname = NULLCHAR;
-char fname[128];
 
 	if (argc < 2) {
 		if (Logfp && logname != NULLCHAR)
@@ -1523,17 +1360,18 @@ char fname[128];
 		return 0;
 	}
 	if (Logfp) {
-		log (-1, "TNOS log closed");
+		tnoslog (-1, "TNOS log closed");
 		(void) fclose (Logfp);
 		Logfp = NULLFILE;
 		free (logname);
 		logname = NULLCHAR;
 	}
 	if (strcmp (argv[1], "stop") && strcmp (argv[1], "off")) {
-		strncpy (fname, make_fname (Command->curdirs->dir, argv[1]), 128);
-		logname = strdup (fname);
+		logname = make_fname (Command->curdirs->dir, argv[1]);
+		RM_RETAG(logname);
+		RM_SET(logname, RM_STATIC);
 		Logfp = fopen (logname, APPEND_TEXT);
-		log (-1, "TNOS v%s was started at %s", Version, TZTIME (&StartTime));
+		tnoslog (-1, "TNOS v%s was started at %s", Version, TZTIME (&StartTime));
 	}
 	return 0;
 }
@@ -1632,7 +1470,7 @@ register struct iface *ifp;
 
 
 
-#if	(!defined(MSDOS) || defined(ESCAPE))
+#if	defined(ESCAPE)
 int
 doescape (int argc, char *argv[], void *p OPTIONAL)
 {
@@ -1642,7 +1480,7 @@ doescape (int argc, char *argv[], void *p OPTIONAL)
 		Escape = (char) htoi (argv[1]);
 	return 0;
 }
-#endif /* MSDOS */
+#endif /* ESCAPE */
 
 
 
@@ -1766,7 +1604,7 @@ char *route = NULLCHAR;
 
 	/* Form the command packet and send it */
 	if (sendto (s, data, len, 0, (char *) &fsock, sizeof (fsock)) == -1) {
-		tprintf ("sendto failed: %s\n", sys_errlist[errno]);
+		tprintf ("sendto failed: %s\n", SYS_ERRLIST(errno));
 		goto cleanup;
 	}
 cleanup:
@@ -1785,7 +1623,7 @@ morecmd (int argc, char *argv[], void *p OPTIONAL)
 struct session *sp = 0;
 FILE *fp;
 char buf[81];
-char fname[256];
+char *fname;
 int row = 0;
 int usesession = 0;
 
@@ -1797,21 +1635,19 @@ int usesession = 0;
 		}
 		/* Put tty into raw mode so single-char responses will work */
 		sp->ttystate.echo = sp->ttystate.edit = 0;
-#ifdef UNIX
 		row = Numrows - 1;
-#else
-		row = SCREENlength;
-#endif
 	}
-	strncpy (fname, make_fname (Command->curdirs->dir, argv[1]), 256);
+	fname = make_fname (Command->curdirs->dir, argv[1]);
 	if ((fp = fopen (fname, READ_TEXT)) == NULLFILE) {
-		tprintf (NoRead, fname, sys_errlist[errno]);
+		tprintf (NoRead, fname, SYS_ERRLIST(errno));
 		if (usesession) {
 			(void) keywait (NULLCHAR, 1);
 			freesession (sp);
 		}
+		free (fname);
 		return 1;
 	}
+	free (fname);
 	while ((void) fgets (buf, sizeof (buf), fp), !feof (fp)) {
 		if ((argc < 3) || (strstr (buf, argv[2]) != NULLCHAR)) {
 			tprintf ("%s", buf);
@@ -1825,21 +1661,13 @@ int usesession = 0;
 						case 'n':
 						case 'N':
 							goto done;
-#ifndef TNOS_68K
 						case '\n':
-#else
-						case '\l':
-#endif
 						case '\r':
 							row = 1;
 							break;
 						case ' ':
 						default:
-#ifdef UNIX
 							row = Numrows - 1;
-#else
-							row = SCREENlength;
-#endif
 					}
 				}
 			}
@@ -1884,7 +1712,7 @@ dotail (int argc, char *argv[], void *p OPTIONAL)
 register int handle, i;
 register unsigned line = 0, rdsize = 2000;
 off_t length;
-char *buffer, fname[128];
+char *buffer, *fname;
 register int numlines = 18;
 
 	if (argc == 3) {
@@ -1896,10 +1724,11 @@ register int numlines = 18;
 	}
 	buffer = callocw (rdsize, sizeof (char));
 
-	strncpy (fname, make_fname (Command->curdirs->dir, argv[1]), 128);
+	fname = make_fname (Command->curdirs->dir, argv[1]);
 	if ((handle = open (fname, O_BINARY | O_RDONLY)) == -1) {	/* lint !e718 !e746 */
-		tprintf (NoRead, fname, sys_errlist[errno]);
+		tprintf (NoRead, fname, SYS_ERRLIST(errno));
 		free (buffer);
+		free (fname);
 		return -1;
 	}
 	length = (long) filelength (handle);
@@ -1913,11 +1742,13 @@ register int numlines = 18;
 
 	lseek (handle, length, SEEK_SET);
 	if (read (handle, buffer, rdsize) == -1) {
-		tprintf (NoRead, fname, sys_errlist[errno]);
+		tprintf (NoRead, fname, SYS_ERRLIST(errno));
 		close (handle);
 		free (buffer);
+		free (fname);
 		return -1;
 	}
+	free (fname);
 	for (i = (int) rdsize - 1; i > 0; i--) {
 		if (buffer[i] == '\n')
 			line++;
@@ -1991,7 +1822,7 @@ dosystime (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 {
 time_t t;
 struct tm *tmp;
-long minutes;
+long minutes = 0;
 
 	/* Get current time */
 	(void) time (&t);
@@ -2002,18 +1833,14 @@ long minutes;
 #ifdef sun
 		 tmp->tm_zone,
 #else
-#ifdef MSDOS
-		 tmp->__tm_zone,
-#else
 		 tmp->tm_isdst ? tzname[1] : tzname[0],
-#endif
 #endif
 		 asctime (tmp));
 	if (argc > 1) {
-#if defined(sun) || defined(__bsdi__) || defined(__FreeBSD__) || defined(MSDOS)
+#if defined(sun) || defined(__bsdi__) || defined(__FreeBSD__)
 		minutes = tmp->tm_gmtoff / 60L;
 #else
-		minutes = (timezone - (tmp->tm_isdst * 3600L)) / -60L;
+		minutes = (TNOS_TIMEZONE - (tmp->tm_isdst * 3600L)) / -60L;
 #endif
 		tprintf ("   Local time is UTC%+ld minutes\n", minutes);
 		tmp = gmtime (&t);
@@ -2085,7 +1912,7 @@ time_t t;
  * Tue Jan 31 00:00:00 1987 44.64.0.7:1003 open FTP
  */
 void
-log (int s, const char *fmt,...)
+tnoslog (int s, const char *fmt,...)
 {
 va_list ap;
 char *cp;
@@ -2093,9 +1920,6 @@ time_t t;
 int i;
 struct sockaddr fsocket;
 char buf[SOBUF];
-#ifdef	MSDOS
-int fd;
-#endif
 
 	va_start (ap, fmt);		/*lint !e718 !e746 */
 	(void) vsprintf (buf, fmt, ap);
@@ -2115,13 +1939,6 @@ int fd;
 
 	fprintf (Logfp, " - %s\n", buf);
 	(void) fflush (Logfp);
-#ifdef	MSDOS
-	/* MS-DOS doesn't really flush files until they're closed */
-	fd = fileno (Logfp);
-	if ((fd = dup (fd)) != -1)
-		close (fd);
-#endif
-
 }
 
 
@@ -2136,9 +1953,6 @@ char *cp;
 time_t t;
 int i;
 struct sockaddr fsocket;
-#ifdef	MSDOS
-int fd;
-#endif
 
 	statlog (str);
 
@@ -2157,13 +1971,6 @@ int fd;
 	fputs (str, Logfp);
 	fputc ('\n', Logfp);
 	(void) fflush (Logfp);
-#ifdef	MSDOS
-	/* MS-DOS doesn't really flush files until they're closed */
-	fd = fileno (Logfp);
-	if ((fd = dup (fd)) != -1)
-		close (fd);
-#endif
-
 }
 
 
@@ -2174,14 +1981,16 @@ dosource (int argc OPTIONAL, char *argv[], void *p OPTIONAL)
 int linenum = 0;
 char *inbuff, *intmp, *bptr;
 FILE *fp;
-char fname[128];
+char *fname;
 
 	/* Read command source file */
-	strncpy (fname, make_fname (Command->curdirs->dir, argv[1]), 128);
+	fname = make_fname (Command->curdirs->dir, argv[1]);
 	if ((fp = fopen (fname, READ_TEXT)) == NULLFILE) {
-		tprintf (NoRead, fname, sys_errlist[errno]);
+		tprintf (NoRead, fname, SYS_ERRLIST(errno));
+		free (fname);
 		return 1;
 	}
+	free (fname);
 	inbuff = (char *) mallocw (BUFSIZ);
 	intmp = (char *) mallocw (BUFSIZ);
 	while (fgets (inbuff, BUFSIZ, fp) != NULLCHAR) {
@@ -2223,90 +2032,6 @@ dothirdparty (int argc, char *argv[], void *p OPTIONAL)
 }
 
 
-
-#if defined(ALLCMD) && !defined(UNIX)
-int
-domdump (int argc, char *argv[], void *p OPTIONAL)
-{
-unsigned int i;
-char *addr;
-unsigned int len = 8 * 16;	/* default is 8 lines of hex dump */
-
-	if (argc < 2 || argc > 3) {
-		tputs ("Usage:- dump <hex-address | .> [decimal-range] \n");
-		return 0;
-	}
-	if (argv[1][0] == '.')
-		addr = DumpAddr;/* Use last end address */
-	else
-		addr = (char *) htol (argv[1]);	/* get address of item being dumped */
-	addr = (char *) ((((unsigned long) addr + 15) >> 4) << 4);	/* round up to modulo 16 */
-
-	if (argc == 3) {
-		len = atoi (argv[2]);
-		len = ((len + 15) >> 4) << 4;	/* round up to modulo 16 */
-	}
-	if (len < 1 || len > 256) {
-		tputs ("Invalid dump range. Valid is 1 to 256\n");
-		return 0;
-	}
-	tprintf ("            Main Memory Dump Of Location %08lx\n", (long) addr);
-	tputs ("Addr (offset)           Hexadecimal                         Ascii\n");
-	tputs ("----                    -----------                         -----\n");
-
-	for (i = 0; i < len; i += 16)
-		fmtline ((uint32) (i + addr), (char *) (addr + i), 16);
-	DumpAddr = (char *) (addr + i);	/* update address */
-	return 0;
-}
-
-
-
-/* Print a buffer up to 16 bytes long in formatted hex with ascii
- * translation, e.g.,
- * 00000000: 30 31 32 33 34 35 36 37 38 39 3a 3b 3c 3d 3e 3f  0123456789:;<=>?
- */
-static void
-fmtline (uint32 addr, char *buf, int16 len)
-{
-char line[81];
-register char *aptr, *cptr;
-register char c;
-
-	memset (line, ' ', sizeof (line));
-	ctohex (line, (int16) hibyte (addr >> 16));
-	ctohex (line + 2, (int16) lobyte (addr >> 16));
-	ctohex (line, (int16) hibyte (addr & 0x0000ffff));
-	ctohex (line + 2, (int16) lobyte (addr & 0x0000ffff));
-	aptr = &line[6];
-	cptr = &line[55];
-	while (len-- != 0) {
-		c = *buf++;
-		ctohex (aptr, (int16) uchar (c));
-		aptr += 3;
-		c &= 0x7f;
-		if ((c > 0x1f) && (c < 0x7f))
-			*cptr++ = c;
-		else
-			*cptr++ = '.';
-	}
-	*cptr++ = '\0';
-	tprintf ("%s\n", line);
-}
-
-
-
-/* Convert byte to two ascii-hex characters */
-static void
-ctohex (register char *buf, register int16 c)
-{
-static char hex[] = "0123456789abcdef";
-
-	*buf++ = hex[hinibble (c)];
-	*buf = hex[lonibble (c)];
-}
-
-#endif
 
 extern void conversWrite (char *str, char *user);
 
@@ -2366,7 +2091,7 @@ char buffer[1024];
 			(str != NULLCHAR) ? str : "");
 		tcmdprintf (FromSysop, buffer);
 		(void) _dowriteall (buffer);
-		kpause (delayval * 1000L);
+		kpause (__FILE__, __LINE__, delayval * 1000L);
 	}
 
 	sprintf (buffer, "System now being shutdown%s%s",
@@ -2375,7 +2100,7 @@ char buffer[1024];
 	tcmdprintf ("\n");
 	tcmdprintf (FromSysop, buffer);
 	(void) _dowriteall (buffer);
-	kpause (5000L);
+	kpause (__FILE__, __LINE__, 5000L);
 	where_outta_here (0, "doshutdown");
 	return 0;			/*lint !e527 */
 }
@@ -2435,15 +2160,8 @@ char buf[80];
 		buf[strlen (buf) - 2] = 0;
 		tprintf ("Symbolic RCS Name for this Executable: '%s'\n", buf);
 	}
-#ifdef MSDOS
-	tprintf ("Running under %s - Version %d.%d\n", _os_flavor, _osmajor, _osminor);
-#endif
 	tprintf ("Tty: %d rows, %d columns\n",
-#ifdef UNIX
 		 Numrows, Numcols);
-#else
-		 (int) SCREENlength, (int) SCREENwidth);
-#endif
 
 	tprintf ("\nThe system time is %s", ctime (&nowtime));
 	tprintf ("TNOS was started on %s\n", ctime (&StartTime));
@@ -2468,9 +2186,7 @@ char buf[80];
 	tprintf (", NETROM circuits = %-d", NR4MAXCIRC);
 #endif
 	tputs ("\n");
-#ifdef UNIX
 	tprintf ("Location of the LOCKDIR: %s\n", LOCKDIR);
-#endif
 	tputs ("\n");
 #ifdef ALLCMD
 	tprintf ("The station is currently %sttended.\n", Attended ? "A" : "Una");
@@ -2606,54 +2322,6 @@ int num;
 
 
 
-#if 0
-#ifndef UNIX
-
-/* This adds some additional checks to the fopen()
- * in the Borland C++ Run Time Library.
- * It fixes problem with users trying to open system devices like
- * CON, AUX etc and hang a system.
- * WG7J, 930205
- */
-#undef fopen
-FILE *fopen (const char * __path, const char * __mode);
-
-static char *InvalidName[] =
-{
-	"NUL",
-	"CON",
-	"AUX",
-	"PRN",
-	"LPT1",
-	"LPT2",
-	"LPT3",
-	"COM1",
-	"COM2",
-	"COM3",
-	"COM4",
-	"MOUSE$",
-	"CLOCK$",
-	NULLCHAR,
-};
-
-
-FILE *
-newfopen (const char *filename, const char *type)
-{
-int i;
-
-	for (i = 0; InvalidName[i] != NULLCHAR; i++)
-		if (stricmp (InvalidName[i], filename) == 0)
-			return NULL;
-
-	return fopen (filename, type);
-}
-
-#endif /* UNIX */
-#endif
-
-
-
 /* Repeat a command - taken from 930104 KA9Q NOS
    WA3DSP 1/93
 */
@@ -2681,7 +2349,7 @@ struct session *sp;
 		/* gotoxy seems to work better (but doen't clear screen - turn cursor off?? */
 		/* gotoxy (1, 1); */
 		ret = subcmd (Cmds, argc, argv, p);
-		if (ret != 0 || kpause (interval) == -1)
+		if (ret != 0 || kpause (__FILE__, __LINE__, interval) == -1)
 			break;
 	}
 	_setcursortype (_NORMALCURSOR);
@@ -2739,7 +2407,7 @@ void
 crash_it_already (char const *where)
 {
 	/* TRY a log */
-	log (-1, "A 'crashprotect'-preventable restart occurred from a %s", where);
+	tnoslog (-1, "A 'crashprotect'-preventable restart occurred from a %s", where);
 	exit (1);
 }
 

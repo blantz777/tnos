@@ -202,9 +202,6 @@ struct qhdr {
 };
 #endif
    
-#if defined(DRSI) || defined(EAGLE) || defined(PC_EC) || defined(HAPN) || defined(PC100)
-extern char Noipaddr[];
-#endif
 extern struct mbuf *Hopper;
 
 /* In iface.c: */

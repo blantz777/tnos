@@ -60,10 +60,6 @@ uint32 get32 (char *cp);
 unsigned char *put16 (unsigned char *cp,int16 x);
 unsigned char *put32 (unsigned char *cp,uint32 x);
 
-#ifndef UNIX
-void mbuf_crunch (struct mbuf **bpp);
-#endif
-
 #define AUDIT(bp)       audit(bp,__FILE__,__LINE__)
 
 #endif	/* _MBUF_H */

@@ -10,8 +10,6 @@
 #define ALTERBID_VAL		0x04
 #define APRSD_OFF		10
 #define APRSD_VAL		0x80
-#define ARCNET_OFF		13
-#define ARCNET_VAL		0x08
 #define ASKHOME_OFF		4
 #define ASKHOME_VAL		0x20
 #define ASY_OFF			12
@@ -42,8 +40,6 @@
 #define CALLBOOK_VAL		0x80
 #define CALLCLI_OFF		12
 #define CALLCLI_VAL		0x40
-#define CALLSERVER_OFF		12
-#define CALLSERVER_VAL		0x08
 #define CATALOG_OFF		15
 #define CATALOG_VAL		0x02
 #define CONVERS_OFF		2
@@ -54,14 +50,8 @@
 #define DELEGATE_VAL		0x80
 #define DIALER_OFF		6
 #define DIALER_VAL		0x01
-#define DOS_GETFILEATTR_OFF	16
-#define DOS_GETFILEATTR_VAL	0x04
-#define DRSI_OFF		14
-#define DRSI_VAL		0x10
 #define DSERVER_OFF		0
 #define DSERVER_VAL		0x20
-#define EAGLE_OFF		14
-#define EAGLE_VAL		0x80
 #define EDITHEADERS_OFF		6
 #define EDITHEADERS_VAL		0x40
 #define ENCAP_OFF		9
@@ -88,8 +78,6 @@
 #define GATECMDS_VAL		0x20
 #define GPS_OFF			2
 #define GPS_VAL			0x10
-#define HAPN_OFF		13
-#define HAPN_VAL		0x01
 #define HOLDMODS_OFF		8
 #define HOLDMODS_VAL		0x08
 #define HOLDMONITOR_OFF		8
@@ -98,16 +86,16 @@
 #define HOPCHECK_VAL		0x04
 #define HOPPER_OFF		8
 #define HOPPER_VAL		0x04
-#define HS_OFF			13
-#define HS_VAL			0x02
+#define HTTPCGI_OFF		13
+#define HTTPCGI_VAL		0x01
 #define HTTPPBBS_OFF		1
 #define HTTPPBBS_VAL		0x40
 #define HTTP_OFF		1
 #define HTTP_VAL		0x80
 #define IPACCESS_OFF		7
 #define IPACCESS_VAL		0x02
-#define ISUNIX_OFF		0
-#define ISUNIX_VAL		0x80
+#define KERNEL_IF_OFF		0
+#define KERNEL_IF_VAL		0x80
 #define KISS_OFF		12
 #define KISS_VAL		0x04
 #define LOCK_OFF		16
@@ -148,20 +136,8 @@
 #define NRS_VAL			0x08
 #define NODECALL_OFF		17
 #define NODECALL_VAL		0x04
-#define PACKET_OFF		14
-#define PACKET_VAL		0x40
-#define PATCURSES_OFF   	18
-#define PATCURSES_VAL   	0x10
-#define PC100_OFF		14
-#define PC100_VAL		0x20
-#define PC_EC_OFF		13
-#define PC_EC_VAL		0x04
-#define PI_OFF			14
-#define PI_VAL			0x04
 #define PING_SECURE_OFF		3
 #define PING_SECURE_VAL		0x10
-#define PIPECMD_OFF		6
-#define PIPECMD_VAL		0x80
 #define POLLEDKISS_OFF		12
 #define POLLEDKISS_VAL		0x02
 #define POOLED_OFF		16
@@ -204,10 +180,6 @@
 #define RSPF_VAL		0x40
 #define RXECHO_OFF		9
 #define RXECHO_VAL		0x01
-#define SAMCALLB_OFF		12
-#define SAMCALLB_VAL		0x10
-#define SCC_OFF			14
-#define SCC_VAL			0x08
 #define SCREENSAVER_OFF		13
 #define SCREENSAVER_VAL		0x10
 #define SCRIPTING_OFF		15
@@ -218,8 +190,6 @@
 #define SETPSINFO_VAL		0x08
 #define SHELL_OFF		16
 #define SHELL_VAL		0x08
-#define SLFP_OFF		14
-#define SLFP_VAL		0x02
 #define SLIP_OFF		6
 #define SLIP_VAL		0x04
 #define SM_CURSES_OFF		15
@@ -288,6 +258,8 @@
 #define VERSION_ON_FILE_VAL	0x01
 #define VJCOMPRESS_OFF		6
 #define VJCOMPRESS_VAL		0x02
+#define WINSOCK_OFF		6
+#define WINSOCK_VAL		0x80
 #define WPAGES_OFF		4
 #define WPAGES_VAL		0x10
 #define XFWD_OFF		5
@@ -301,4 +273,34 @@
 #define MAPLENGTH 19
 
 
+#define UNUSED1_OFF		18
+#define UNUSED1_VAL		0x10
+#define UNUSED2_OFF		13
+#define UNUSED2_VAL		0x08
+#define UNUSED3_OFF 	        16
+#define UNUSED3_VAL	        0x04
+#define UNUSED4_OFF		14
+#define UNUSED4_VAL		0x10
+#define UNUSED5_OFF		14
+#define UNUSED5_VAL		0x80
+#define UNUSED6_OFF		14
+#define UNUSED6_VAL		0x02
+#define UNUSED7_OFF		14
+#define UNUSED7_VAL		0x40
+#define UNUSED8_OFF		14
+#define UNUSED8_VAL		0x20
+#define UNUSED9_OFF		13
+#define UNUSED9_VAL		0x04
+#define UNUSED10_OFF		14
+#define UNUSED10_VAL		0x04
+#define UNUSED11_OFF		14
+#define UNUSED11_VAL		0x08
+#define UNUSED12_OFF		12
+#define UNUSED12_VAL		0x10
+#define UNUSED13_OFF		12
+#define UNUSED13_VAL		0x08
+#define UNUSED14_OFF		13
+#define UNUSED14_VAL		0x02
+
 /* next to be assigned, offset 18, value 0x04 */
+

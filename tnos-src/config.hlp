@@ -1,7 +1,3 @@
-set help(ISUNIX) \
-"> This flag should be set to YES if you are compiling on any kind of a Unix
-> compatible system. This should be set to NO if you are compiling for MS-DOS."
-
 set help(SERVERS) \
 "> To include any of the assorted TCP/IP TNOS servers, this option must be
 > set to YES. Unless you have a reason NOT to, answer YES to this."
@@ -412,12 +408,6 @@ set help(CALLBOOK) \
 set help(QRZCALLB) \
 "> If you have the QRZ CD, this supports it."
 
-set help(SAMCALLB) \
-"> If you have the SAM CD, this supports it."
-
-set help(CALLSERVER) \
-"> If you have the BuckMaster CD, this supports it."
-
 set help(KISS) \
 "> To use TNC's in KISS mode (or Polled Multidrop KISS mode), you need this."
 
@@ -429,55 +419,6 @@ set help(ASY) \
 "> This allows you to use your serial ports in TNOS. Required for KISS TNC's,
 > TIP dialup access, GPS, etc. Unless you KNOW you don't need it, say YES."
 
-#
-# Operating System-specific options go here...
-#
-
-#
-# MS-DOS options
-#
-
-set help(PACKET) \
-"> Includes support for the FTP Software specification for generic device
-> drivers accessable via a standard interface. Safe to say NO, unless you
-> know you need it."
-
-set help(ARCNET) \
-"> Old code (pre DJGPP) which *MAY* work and it *MAY* not. Not officially
-> supported at this time. Suggest you say NO."
-
-set help(PC_EC) \
-"> Old code (pre DJGPP) which *MAY* work and it *MAY* not. Not officially
-> supported at this time. Suggest you say NO."
-
-set help(HS) \
-"> Old code (pre DJGPP) which *MAY* work and it *MAY* not. Not officially
-> supported at this time. Suggest you say NO."
-
-set help(HAPN) \
-"> Old code (pre DJGPP) which *MAY* work and it *MAY* not. Not officially
-> supported at this time. Suggest you say NO."
-
-set help(EAGLE) \
-"> Old code (pre DJGPP) which *MAY* work and it *MAY* not. Not officially
-> supported at this time. Suggest you say NO."
-
-set help(PC100) \
-"> If you want to use a PC-100 card with TNOS, say YES."
-
-set help(DRSI) \
-"> If you want to use a DRSI card with TNOS, say YES."
-
-set help(SCC) \
-"> Old code (pre DJGPP) which *MAY* work and it *MAY* not. Not officially
-> supported at this time. Suggest you say NO."
-
-set help(PI) \
-"> If you want to use a PI card with TNOS, say YES."
-
-set help(SLFP) \
-"> Old code (pre DJGPP) which *MAY* work and it *MAY* not. Not officially
-> supported at this time. Suggest you say NO."
 
 #
 # Unix options
@@ -552,9 +493,6 @@ set help(ESCAPE) \
 set help(SHELL) \
 "> Allows you to go out to a command prompt for the OS from the TNOS console."
 
-set help(DOS_GETFILEATTR) \
-"> Some old code that probably SHOULD be removed. For now, say YES."
-
 set help(LOG_GMT_TZ) \
 "> If you want local time in your logfiles, say NO."
 
@@ -582,3 +520,8 @@ set help(FTPTDISC) \
 set help(ALLCMD) \
 "> If you want ANY of the above commands, say YES. Unless you know you
 > won't want them, say YES."
+
+set help(WINSOCK) \
+"> If you wish to be able to use Window's networking devices within
+> TNOS, you should say YES. You also need to have the WinPCAP library
+> installed, as described in the README file."

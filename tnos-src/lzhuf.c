@@ -8,9 +8,7 @@
  comments translated by Haruhiko Okumura 4/7/1989
  ************************************************************
  */
-#ifndef MSDOS
 #include "ctype.h"
-#endif
 #ifndef STANDALONE
 #include "global.h"
 #include <time.h>
@@ -22,17 +20,16 @@
 #define LZHUF 1
 #define mallocw malloc
 #endif
+#include "files.h"
 
 #if defined(LZHUF) || defined(FBBCMP)
-#ifndef MSDOS
 #include "session.h"
-#endif
 
 #undef  DEBUG
 #undef  DEBUG2
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: lzhuf.c,v 1.17 2001/05/06 16:32:56 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: lzhuf.c,v 1.21 2004/01/23 21:24:59 brian Exp $";
 #endif
 
 #if defined(CATALOG) && !defined(STANDALONE)
@@ -878,7 +875,7 @@ FILE *debug;
 	usock = f->m->user;
 
 	/* Encode code. */
-	(void) tmpnam (binFileName);
+	(void) tmp_filename (binFileName);
 
 	Error = FALSE;
 
@@ -890,7 +887,7 @@ FILE *debug;
 	if (!rc) {
 		if (FBBtrace)
 			tcmdprintf (ErrorEncode, rc);
-		log (f->m->user, ErrorEncode, rc);
+		tnoslog (f->m->user, ErrorEncode, rc);
 		Error = TRUE;
 		unlink (binFileName);	/* just in case */
 	}
@@ -1071,11 +1068,13 @@ int usock;
 					tcmdprintf (lostremote);
 					tcmdprintf ("\n");
 				}
-				log (f->m->user, lostremote);
+				tnoslog (f->m->user, lostremote);
 				/* We've lost the connection.... */
 				NoteDone = NoteError = TRUE;
-			} else
+			} else	{
+				freeIfSet (f->m->subject);
 				f->m->subject = strdup (packet_data);
+			}
 		}
 		/* endif */ 
 		else if (packet_type == STX) {
@@ -1087,7 +1086,7 @@ int usock;
 					tcmdprintf (lostremote);
 					tcmdprintf ("\n");
 				}
-				log (f->m->user, lostremote);
+				tnoslog (f->m->user, lostremote);
 				/* We've lost the connection.... */
 				NoteDone = NoteError = TRUE;
 			} else {
@@ -1114,7 +1113,7 @@ int usock;
 				usputs (usock, "*** CHECKSUM ERROR\n");
 				if (FBBtrace)
 					tcmdprintf ("FBBCMP: Checksum Error in message data\n");
-				log (f->m->user, "Checksum Error in message data");
+				tnoslog (f->m->user, "Checksum Error in message data");
 			} else if (FBBtrace)
 				tcmdprintf ("FBBCMP: YAPP Message Checksum verified\n");
 			/* Close the data file. */
@@ -1136,7 +1135,7 @@ int usock;
 		if (!rc) {
 			if (FBBtrace)
 				tcmdprintf (ErrorDecode, rc);
-			log (f->m->user, ErrorDecode, rc);
+			tnoslog (f->m->user, ErrorDecode, rc);
 			NoteError = TRUE;
 		}
 	}
@@ -1195,7 +1194,7 @@ int16 newchecksum = 0;
 	usock = f->m->user;
 
 	/* Encode code. */
-	(void) tmpnam (binFileName);
+	(void) tmp_filename (binFileName);
 
 	Error = FALSE;
 
@@ -1207,7 +1206,7 @@ int16 newchecksum = 0;
 	if (!rc) {
 		if (Xtrace)
 			tcmdprintf (ErrorEncode, rc);
-		log (f->m->user, ErrorEncode, rc);
+		tnoslog (f->m->user, ErrorEncode, rc);
 		Error = TRUE;
 		unlink (binFileName);	/* just in case */
 	}
@@ -1295,7 +1294,7 @@ int usock;
 	if (!rc) {
 		if (Xtrace)
 			tcmdprintf (ErrorDecode, rc);
-		log (f->m->user, ErrorDecode, rc);
+		tnoslog (f->m->user, ErrorDecode, rc);
 		Error = TRUE;
 	}
 	/* delete compressed file. */

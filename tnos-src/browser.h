@@ -81,7 +81,8 @@ struct browser	{
 	struct realms
 		*myrealms;		/* the realms know during this session */
 	struct form
-		*form;			/* the active form information */
+              *form;			/* the active form information */
+    time_t reloadtime;
 };
 #define NULLBROWSER ((struct browser *)0)
 
@@ -95,10 +96,49 @@ struct options	{
 
 struct tag	{
 	char		*name;
-	int		endtag;
+    int		endtag;
+    int opcode;
 	struct options	*opts;
 };
 #define NULLTAG ((struct tag *)0)
+
+
+struct opcodes	{
+	const char *opcode;
+	int value;
+};
+
+
+#define OP_UNKNOWN	-1
+#define OP_A		1
+#define OP_BR		2
+#define OP_CAPTION	3
+#define OP_CENTER	4
+#define OP_CONSUME	5
+#define OP_DD		6
+#define OP_DL		7
+#define OP_DT		8
+#define OP_FORM		9
+#define OP_FRAME	10
+#define OP_HEADER	11
+#define OP_H1		12
+#define OP_HR		13
+#define OP_IGNORE	14
+#define OP_IMAGE	15
+#define OP_INPUT	16
+#define OP_ISINDEX	17
+#define OP_LI		18
+#define OP_MARQUEE	19
+#define OP_OL		20
+#define OP_P		21
+#define OP_PRE		22
+#define OP_TABLE	23
+#define OP_TD		24
+#define OP_TH		25
+#define OP_TITLE	26
+#define OP_TR		27
+#define OP_UL		28
+#define OP_META         29
 
 
 

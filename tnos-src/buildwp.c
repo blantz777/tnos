@@ -1,26 +1,42 @@
-#ifdef MSDOS
 #include <stdio.h>
-#include <dir.h>
-#include <dos.h>
 #include <time.h>
 #include <fcntl.h>
 #include <sys/stat.h>
+#include <string.h>
+#include <stdlib.h>
+#include <dirent.h>
+#undef TNOS_MALLOC
+#include "dirutil.h"
 
-#ifndef _lint
-static char rcsid[] OPTIONAL = "$Id: buildwp.c,v 1.6 1996/08/29 12:11:16 root Exp $";
+#undef fopen
+#undef fclose
+
+char *WhitePages = (char *) "spool/wpagebbs";
+#define LINELEN 128
+#define	READ_TEXT	"r"
+#define	APPEND_TEXT	"a+"
+
+
+void wpageUpdate (FILE *fp, char *entry);
+char * wpageCheck (char *string);
+void wpageAdd (char *entry);
+#ifndef mallocw
+void *mallocw(unsigned size);
+
+void j_free (const void *p)
+{
+    free (p);
+}
+
+void *
+mallocw(unsigned size) {
+    return (malloc (size));
+}
 #endif
 
-char *WhitePages = "spool/wpagebbs";
-#define NULLFILE (FILE *) 0
-#define NULLCHAR (char *) 0
-#define LINELEN 128
-#define	READ_TEXT	"rt"
-#define	APPEND_TEXT	"at+"
 
 void
-wpageUpdate(fp, string, entry, oldtime)
-FILE *fp;
-char *string, *entry, *oldtime;
+wpageUpdate(FILE *fp, char *entry)
 {
 time_t now;
 
@@ -31,8 +47,7 @@ time_t now;
 
 /* Returns a copy (strdup'ed) of existing entry if string is in whitepages file */
 char *
-wpageCheck(string)
-char *string;
+wpageCheck(char *string)
 {
 char buf[LINELEN], *cp, *retval = NULLCHAR;
 FILE *fp;
@@ -48,7 +63,7 @@ FILE *fp;
 			if(!strnicmp(string,buf, strlen(string)))	{
 				retval = strdup (buf);
 				fseek (fp, (long) -49, SEEK_CUR);
-				wpageUpdate (fp, string, buf, &buf[33]);
+				wpageUpdate (fp, buf);
 				break;
 			}
 		}
@@ -59,8 +74,7 @@ FILE *fp;
      
 
 void
-wpageAdd (entry)
-char *entry;
+wpageAdd (char *entry)
 {
 time_t now;
 FILE *fp;
@@ -81,9 +95,9 @@ char *last;
 }
 
 
-main ()
+int main (int argc OPTIONAL, char *argv[] OPTIONAL)
 {
-FILE *tmpfile;
+FILE *tmp_file;
 struct ffblk ff;
 char buf[LINELEN], *cp, *cp2;
 char fname[32];
@@ -92,8 +106,8 @@ char fname[32];
 	if (findfirst(buf, &ff, 0) == 0) {
 		do	{
 			sprintf (fname, "spool/mail/%s", ff.ff_name);
-			if ((tmpfile = fopen (fname,READ_TEXT)) != NULLFILE)	{
-				while(fgets(buf,LINELEN,tmpfile) != NULLCHAR)	{
+			if ((tmp_file = fopen (fname,READ_TEXT)) != NULLFILE)	{
+				while(fgets(buf,LINELEN,tmp_file) != NULLCHAR)	{
 					if(!strnicmp(buf,"R:",2)) { /*found one*/
 						/* Find the '@[:]CALL.STATE.COUNTRY'or
 						 * or the '?[:]CALL.STATE.COUNTRY' string
@@ -115,11 +129,13 @@ char fname[32];
 							}
 					}
 				}
-				fclose (tmpfile);
+				fclose (tmp_file);
 			}
 
 		} while (findnext(&ff) == 0);
 	}
+    return 0;
 }
-#endif /* MSDOS */
+
+
 

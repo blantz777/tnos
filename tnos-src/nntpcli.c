@@ -34,9 +34,6 @@
 #include "files.h"
 #include "ctype.h"
 #include <time.h>
-#ifdef MSDOS
-#include <sys/timeb.h>
-#endif
 #include "timer.h"
 #include "socket.h"
 #include "usock.h"
@@ -46,7 +43,7 @@
 #include "hardware.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: nntpcli.c,v 1.21 1997/09/07 21:18:28 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: nntpcli.c,v 1.24 2004/01/23 21:24:59 brian Exp $";
 #endif
 
 #define NNTPMAXLEN	512
@@ -183,7 +180,7 @@ struct nntpservers *np;
 	}
 	/* set timer duration */
 	set_timer (&np->nntpcli_t, atol (argv[2]) * 1000L);
-	start_detached_timer (&np->nntpcli_t);	/* and fire it up */
+	start_detached_timer (__FILE__, __LINE__, &np->nntpcli_t);	/* and fire it up */
 	return 0;
 }
 
@@ -394,14 +391,14 @@ char tbuf[NNTPMAXLEN], buf[NNTPMAXLEN], *cp, *lastdate = NULLCHAR;
 		if (now < np->lowtime || now >= np->hightime) {
 			if (nntptrace >= 3)
 				tcmdprintf ("NNTP window to '%s' not open\n", np->name);
-			start_detached_timer (&np->nntpcli_t);
+			start_detached_timer (__FILE__, __LINE__, &np->nntpcli_t);
 			return;
 		}
 	} else {
 		if (now < np->lowtime && now >= np->hightime) {
 			if (nntptrace >= 3)
 				tcmdprintf ("NNTP window to '%s' not open\n", np->name);
-			start_detached_timer (&np->nntpcli_t);
+			start_detached_timer (__FILE__, __LINE__, &np->nntpcli_t);
 			return;
 		}
 	}
@@ -411,7 +408,7 @@ char tbuf[NNTPMAXLEN], buf[NNTPMAXLEN], *cp, *lastdate = NULLCHAR;
 		if (nntptrace >= 2)
 			tcmdprintf ("NNTP can't resolve host '%s'\n", np->name);
 		/* Try again later */
-		start_detached_timer (&np->nntpcli_t);
+		start_detached_timer (__FILE__, __LINE__, &np->nntpcli_t);
 		return;
 	}
 	fsocket.sin_family = AF_INET;
@@ -423,7 +420,7 @@ char tbuf[NNTPMAXLEN], buf[NNTPMAXLEN], *cp, *lastdate = NULLCHAR;
 		const char *cp2;
 
 		cp2 = sockerr (s);
-		log (s, "NNTP %s Connect failed: %s", psocket (&fsocket),
+		tnoslog (s, "NNTP %s Connect failed: %s", psocket (&fsocket),
 		     cp2 != NULLCHAR ? cp2 : "");
 		if (nntptrace >= 2)
 			tcmdprintf ("NNTP %s Connect failed: %s\n", psocket (&fsocket),
@@ -433,7 +430,7 @@ char tbuf[NNTPMAXLEN], buf[NNTPMAXLEN], *cp, *lastdate = NULLCHAR;
 	/* Eat the banner */
 	i = getreply (s);
 	if (i == -1 || i >= 400) {
-		log (s, "NNTP %s bad reply on banner (response was %d)", psocket (&fsocket), i);
+		tnoslog (s, "NNTP %s bad reply on banner (response was %d)", psocket (&fsocket), i);
 		if (nntptrace >= 1)
 			tcmdprintf ("NNTP %s bad reply on banner (response was %d)\n", psocket (&fsocket), i);
 		goto quit;
@@ -445,7 +442,7 @@ char tbuf[NNTPMAXLEN], buf[NNTPMAXLEN], *cp, *lastdate = NULLCHAR;
 	}
 	sprintf (buf, "%s/nntp.dat", NNTPdir);
 	if ((fp = fopen (buf, UPDATE_TEXT)) == NULLFILE) {
-		log (s, "NNTP %s Connect failed: Cannot open %s", psocket (&fsocket),
+		tnoslog (s, "NNTP %s Connect failed: Cannot open %s", psocket (&fsocket),
 		     buf);
 		if (nntptrace >= 1)
 			tcmdprintf ("NNTP %s Connect failed: Cannot open %s\n", psocket (&fsocket), buf);
@@ -486,7 +483,7 @@ char tbuf[NNTPMAXLEN], buf[NNTPMAXLEN], *cp, *lastdate = NULLCHAR;
 	free (lastdate);
 	/* Get the response */
 	if ((i = getreply (s)) != 230) {	/* protocol error */
-		log (s, "NNTP %s protocol error (response was %d)", psocket (&fsocket), i);
+		tnoslog (s, "NNTP %s protocol error (response was %d)", psocket (&fsocket), i);
 		if (nntptrace >= 1)
 			tcmdprintf ("NNTP %s protocol error (response was %d)\n", psocket (&fsocket), i);
 		goto quit;
@@ -497,7 +494,7 @@ char tbuf[NNTPMAXLEN], buf[NNTPMAXLEN], *cp, *lastdate = NULLCHAR;
 		goto quit;
 	}
 	if (gettxt (s, tmpf) == -1) {
-		log (s, "NNTP %s giving up: gettxt() failure", psocket (&fsocket));
+		tnoslog (s, "NNTP %s giving up: gettxt() failure", psocket (&fsocket));
 		if (nntptrace >= 1)
 			tcmdprintf ("NNTP %s giving up: gettxt() failure\n", psocket (&fsocket));
 		fclose (tmpf);
@@ -512,7 +509,7 @@ char tbuf[NNTPMAXLEN], buf[NNTPMAXLEN], *cp, *lastdate = NULLCHAR;
 	}
 	sprintf (buf, "%s/history", NNTPdir);
 	if ((fp = fopen (buf, APPEND_TEXT)) == NULLFILE) {
-		log (s, "NNTP %s Connect failed: Cannot open %s", psocket (&fsocket), buf);
+		tnoslog (s, "NNTP %s Connect failed: Cannot open %s", psocket (&fsocket), buf);
 		if (nntptrace >= 1)
 			tcmdprintf ("NNTP %s Connect failed: Cannot open %s\n", psocket (&fsocket), buf);
 		fclose (tmpf);
@@ -532,7 +529,7 @@ char tbuf[NNTPMAXLEN], buf[NNTPMAXLEN], *cp, *lastdate = NULLCHAR;
 		}
 		if (i == 0) {	/* not found, get the article */
 			if (getarticle (s, tbuf) == -1) {
-				log (s, "NNTP %s Giving up: could not get article", psocket (&fsocket));
+				tnoslog (s, "NNTP %s Giving up: could not get article", psocket (&fsocket));
 				if (nntptrace >= 2)
 					tcmdprintf ("NNTP %s Giving up: could not get article\n", psocket (&fsocket));
 				fclose (fp);
@@ -564,7 +561,7 @@ char tbuf[NNTPMAXLEN], buf[NNTPMAXLEN], *cp, *lastdate = NULLCHAR;
 		if (nntptrace >= 1)
 			tcmdprintf ("NNTP %s Cannot create temp file '%s'\n", psocket (&fsocket), buf);
 	if (fp == NULLFILE || tmpf == NULLFILE) {
-		log (s, "NNTP %s Could not update %s", psocket (&fsocket), buf);
+		tnoslog (s, "NNTP %s Could not update %s", psocket (&fsocket), buf);
 		if (nntptrace >= 2)
 			tcmdprintf ("NNTP %s Could not update %s\n", psocket (&fsocket), buf);
 		if (fp)
@@ -591,7 +588,7 @@ quit:
 		tcmdprintf ("NNTP daemon exiting\n");
 	close_s (s);
 	/* Restart timer */
-	start_detached_timer (&np->nntpcli_t);
+	start_detached_timer (__FILE__, __LINE__, &np->nntpcli_t);
 	return;
 }
 

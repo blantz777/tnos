@@ -17,7 +17,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: lzw.c,v 1.13 1996/12/23 22:44:37 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: lzw.c,v 1.15 2001/07/01 12:34:54 brian Exp $";
 #endif
 
 static void fastencode (struct usock * up, char data);
@@ -236,8 +236,10 @@ register int16 cnt, h;
 	h ^= hibyte (code);		/*lint !e704 */
 	h ^= data;
 	h = h % ZHASH;
-	if (lzw->tu.bpp[h] == NULLBUF)
+	if (lzw->tu.bpp[h] == NULLBUF) {
 		lzw->tu.bpp[h] = ambufw (LZWBLK);
+		RM_RETAG(lzw->tu.bpp[h]);
+	}
 	bp = lzw->tu.bpp[h];
 	cnt = bp->cnt / sizeof (struct zfast);
 
@@ -262,6 +264,7 @@ register int16 cnt, h;
 		bp->cnt += sizeof (struct zfast);
 	} else {
 		bp->next = ambufw (LZWBLK);
+		RM_RETAG(bp->next);
 		z = (struct zfast *) bp->next->data;
 		bp->next->cnt = sizeof (struct zfast);
 	}
@@ -324,8 +327,9 @@ int32 pagelim, i;
 	if (lzw->tu.p == NULL)
 		return;
 	if (lzw->mode == LZWCOMPACT)
-		for (i = 0; i < pagelim; ++i)
-			free ((char *) lzw->tu.tbl[i]);
+		for (i = 0; i < pagelim; ++i)	{
+			freeIfSet ((char *) lzw->tu.tbl[i]);
+		}
 	else
 		for (i = 0; i < ZHASH; ++i)
 			free_p (lzw->tu.bpp[i]);
@@ -497,6 +501,7 @@ int32 pagelim;
 	}
 	if (lzw->buf == NULLBUF) {
 		lzw->buf = ambufw (512);
+		RM_RETAG(lzw->buf);
 		/* allow us to use pushdown() later */
 		lzw->buf->data += lzw->buf->size;
 	}

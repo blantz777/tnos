@@ -1,5 +1,5 @@
 #include "global.h"
-#if defined(CALLCLI) || defined(SAMCALLB) || defined(QRZCALLB)
+#if defined(CALLCLI) || defined(QRZCALLB)
 #include "commands.h"
 #include "mbuf.h"
 #include "socket.h"
@@ -7,7 +7,7 @@
 #include "netuser.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: callcli.c,v 1.13 1997/06/28 16:46:13 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: callcli.c,v 1.14 2002/07/12 12:15:52 brian Exp $";
 #endif
 
 extern char *Callserver;

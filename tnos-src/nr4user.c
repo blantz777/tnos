@@ -11,7 +11,7 @@
 #include "netrom.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: nr4user.c,v 1.10 2000/05/09 16:48:28 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: nr4user.c,v 1.12 2001/06/17 19:16:02 brian Exp $";
 #endif
 
 #undef NR4DEBUG
@@ -84,7 +84,7 @@ struct nr4_addr nr4tmp;
 	set_timer (&cb->tcd, 2 * cb->srtt);
 	cb->tcd.func = nr4cdtimeout;
 	cb->tcd.arg = cb;
-	start_timer (&cb->tcd);
+	start_timer (__FILE__, __LINE__, &cb->tcd);
 
 	/* Send connect request packet */
 
@@ -153,6 +153,7 @@ struct mbuf *bp;
 		cb->rxq = NULLBUF;
 	} else {
 		bp = ambufw (cnt);
+		RM_RETAG(bp);
 		bp->cnt = pullup (&cb->rxq, bp->data, cnt);
 	}
 	/* If this has un-choked us, reopen the window */
@@ -189,7 +190,7 @@ struct nr4hdr hdr;
 	set_timer (&cb->tcd, 2 * cb->srtt);
 	cb->tcd.func = nr4cdtimeout;
 	cb->tcd.arg = cb;
-	start_detached_timer (&cb->tcd);
+	start_detached_timer (__FILE__, __LINE__, &cb->tcd);
 
 	/* Send packet */
 

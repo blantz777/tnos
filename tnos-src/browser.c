@@ -17,16 +17,13 @@ void kwait (void *);
 #include "commands.h"
 #include "session.h"
 #include "files.h"
-#ifdef MSDOS
-#include <conio.h>
-#include "ctype.h"
-#endif
 #endif
 #include "browser.h"
+#include "mailbox.h"
 
 
 #if !defined(_lint) && !defined(TEST)
-static char rcsid[] OPTIONAL = "$Id: browser.c,v 1.12 1997/09/07 00:31:16 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: browser.c,v 1.21 2004/01/23 21:24:58 brian Exp $";
 #endif
 
 #ifdef BROWSER
@@ -37,7 +34,7 @@ struct parseparams {
 	int	marquee_input;
 	int	marqueeindex;
 	char	marquee[1024];
-	char	buf[512];
+	char	buf[2048];
 	int	inword;
 	int	index;
 	int	lastwhite;
@@ -52,79 +49,7 @@ struct parseparams {
 };
 
 
-#define OP_UNKNOWN	-1
-#define OP_A		1
-#define OP_BR		2
-#define OP_CAPTION	3
-#define OP_CENTER	4
-#define OP_CONSUME	5
-#define OP_DD		6
-#define OP_DL		7
-#define OP_DT		8
-#define OP_FORM		9
-#define OP_FRAME	10
-#define OP_HEADER	11
-#define OP_H1		12
-#define OP_HR		13
-#define OP_IGNORE	14
-#define OP_IMAGE	15
-#define OP_INPUT	16
-#define OP_ISINDEX	17
-#define OP_LI		18
-#define OP_MARQUEE	19
-#define OP_OL		20
-#define OP_P		21
-#define OP_PRE		22
-#define OP_TABLE	23
-#define OP_TD		24
-#define OP_TH		25
-#define OP_TITLE	26
-#define OP_TR		27
-#define OP_UL		28
-
-
-static struct opcodes	{
-	const char *opcode;
-	int value;
-} supported_opcodes[] = {
-	{ "!--",	OP_IGNORE },	/* not a real tag, used by HTML comments */
-	{ "a", 		OP_A },
-	{ "br",		OP_BR },
-	{ "caption",	OP_CAPTION },
-	{ "center",	OP_CENTER },
-	{ "comment",	OP_CONSUME },
-	{ "dd",		OP_DD },
-	{ "dl",		OP_DL },
-	{ "dt",		OP_DT },
-	{ "dir",	OP_UL },
-	{ "form",	OP_FORM },
-	{ "frame",	OP_FRAME },
-	{ "h1",		OP_H1 },
-	{ "h2",		OP_HEADER },
-	{ "h3",		OP_HEADER },
-	{ "h4",		OP_HEADER },
-	{ "h5",		OP_HEADER },
-	{ "h6",		OP_HEADER },
-	{ "hr",		OP_HR },
-	{ "img",	OP_IMAGE },
- 	{ "input",	OP_INPUT },
-	{ "isindex",	OP_ISINDEX },
-	{ "li",		OP_LI },
-	{ "marquee",	OP_MARQUEE },
-	{ "menu",	OP_UL },
-	{ "ol",		OP_OL },
-	{ "p", 		OP_P },
-	{ "pre",	OP_PRE },
-	{ "script",	OP_CONSUME },
-	{ "table",	OP_TABLE },
-	{ "td",		OP_TD },
-	{ "th",		OP_TH },
-	{ "title",	OP_TITLE },
-	{ "tr",		OP_TR },
-	{ "ul",		OP_UL },
-	{ NULLCHAR,	OP_UNKNOWN }
-};
-
+extern struct opcodes supported_opcodes[];
 
 #define INPUT_UNKNOWN	-1
 #define INPUT_CHECKBOX	1
@@ -168,7 +93,7 @@ static void trim_trailing_white (char *str);
 static int disect_url (char *url, char *type, char *host, int *port, char *component);
 static char *build_url (struct browser *br, char *type, char *host, int port, char *component);
 static void parse_url (struct browser *br, FILE *fp, int headersexist);
-static int opcode_lookup (struct opcodes *op, char *opcode);
+extern int opcode_lookup (struct opcodes *op, char *opcode);
 static void add_char (struct parseparams *p, struct browser *br, int c);
 static void break_line (struct browser *br, struct parseparams *p);
 static void carryover_check (struct browser *br, struct parseparams *p);
@@ -177,6 +102,7 @@ static char *alloc_string (struct browser *br, const char *str, int centerit);
 static int http_connect (char const *host, int port, struct sockaddr_in *fsocket);
 static void share_cookies (int s, char const *host, char const *component);
 static void add_cookie (char *host, char *path, time_t expires, char *name, char *value);
+static void addToLinkback (struct browser *br, const char *url);
 static int get_url (struct browser *br, const char *url, const char *post, int postmode, char *enctype, int storeit);
 static void blank_status (struct browser *br);
 static void send_blank_lines (int count);
@@ -191,6 +117,7 @@ static void add_string (struct parseparams *p, struct browser *br, const char *s
 static void end_link (struct parseparams *p, struct browser *br, int c);
 static void start_link (struct parseparams *p, struct browser *br, char *url, struct formlink *fl, int c);
 static char *encode_post (char *str);
+void dohttpTransaction (struct mbx *m, char *request);
 
 extern unsigned char SCREENlength, SCREENwidth;
 extern char shortversion[];
@@ -202,29 +129,39 @@ static char *BrowserEmail = NULLCHAR;
 
 #define STATUS_LINES	3
 
-#ifdef MSDOS
-#define SCREENLENGTH (SCREENlength + 1)
-#else
 #define SCREENLENGTH (SCREENlength)
-#endif
 
 #endif
-
-
-
-static int
-opcode_lookup (struct opcodes *op, char *opcode)
-{
-	for ( ; op->opcode; op++)	{
-		if (!strcasecmp (op->opcode, opcode))
-			return op->value;
-	}
-	return OP_UNKNOWN;
-}
 
 
 
 #ifndef TEST
+
+static void
+addToLinkback (struct browser *br, const char *url)
+{
+    int k;
+    
+    /* add this link to the linkback buffer */
+    if (br->current_linkback == (LINKBACKS - 1))	{
+	/* roll one off the top */
+	free (br->linkback[0]);
+	for (k = 1; k < LINKBACKS; k++)
+            br->linkback[k - 1] = br->linkback[k];
+	br->total_in_linkback--;
+	br->current_linkback--;
+    }
+    if ((br->current_linkback || br->total_in_linkback) && br->current_linkback != (br->total_in_linkback - 1))	{
+	/* overwritting a previous entry - clear all that follow */
+	for (k = br->current_linkback + 1; k < br->total_in_linkback; k++)	{
+            free (br->linkback[k]);
+            br->linkback[k] = NULLCHAR;
+	}
+	br->total_in_linkback = br->current_linkback + 1;
+    }
+    br->linkback[br->total_in_linkback++] = strdup (url);
+    br->current_linkback = br->total_in_linkback - 1;
+}
 
 /* fetch the specified URL
    returns -1 if cannot retrieve URL, 0 if no error, 1 if spawned other handler */
@@ -233,7 +170,7 @@ get_url (struct browser *br, const char *url, const char *post, int postmode, ch
 {
 FILE *fp;
 char type[12], host[100], component[512];
-int port, k;
+int port;
 int retval = 0;
 char *tmp;
 char *refered = NULLCHAR;
@@ -283,27 +220,8 @@ redirection:
 	}
 	free (tmp);
 
-	if (storeit)	{
-		/* add this link to the linkback buffer */
-		if (br->current_linkback == (LINKBACKS - 1))	{
-			/* roll one off the top */
-			free (br->linkback[0]);
-			for (k = 1; k < LINKBACKS; k++)
-				br->linkback[k - 1] = br->linkback[k];
-			br->total_in_linkback--;
-			br->current_linkback--;
-		}
-		if ((br->current_linkback || br->total_in_linkback) && br->current_linkback != (br->total_in_linkback - 1))	{
-			/* overwritting a previous entry - clear all that follow */
-			for (k = br->current_linkback + 1; k < br->total_in_linkback; k++)	{
-				free (br->linkback[k]);
-				br->linkback[k] = NULLCHAR;
-			}
-			br->total_in_linkback = br->current_linkback + 1;
-		}
-		br->linkback[br->total_in_linkback++] = strdup (url);
-		br->current_linkback = br->total_in_linkback - 1;
-	}
+    if (storeit)
+        addToLinkback (br, url);
 
 
 	if (!strcasecmp (type, "telnet"))	{
@@ -332,7 +250,8 @@ redirection:
 		return 1;
 	}
 
-	refered = strdup (br->current_url);
+	if (br->current_url)
+		refered = strdup (br->current_url);
 	clear_browser (br);
 	br->current_url = build_url (br, type, host, port, component);
 
@@ -344,7 +263,7 @@ redirection:
 		parse_url (br, fp, 1);
 
 	(void) fclose (fp);
-	free (refered);
+	freeIfSet (refered);
 
 	/* check to see if there was a redirection to a new URL */
 	if (br->redirect)	{
@@ -495,19 +414,19 @@ struct formlink *fl, *last;
 		br->display_lines[k] = NULLCHAR;
 	}
 
-	free (br->current_url);
+	freeIfSet (br->current_url);
 	br->current_url = NULLCHAR;
 
-	free (br->redirect);
+	freeIfSet (br->redirect);
 	br->redirect = NULLCHAR;
 
-	free (br->host);
+	freeIfSet (br->host);
 	br->host = NULLCHAR;
 
-	free (br->title);
+	freeIfSet (br->title);
 	br->title = NULLCHAR;
 
-	free (br->marquee);
+	freeIfSet (br->marquee);
 	br->marquee = NULLCHAR;
 	br->marquee_position = 0;
 
@@ -960,7 +879,9 @@ int saveinstead = 0;
 #ifndef TEST
 FILE *savefp = NULLFILE;
 #endif
-
+char *cp1, *cp2, *cp3;
+time_t now;
+    
 	p = (struct parseparams *) callocw (1, sizeof (struct parseparams));
 
 	if (headersexist)	{
@@ -1139,7 +1060,7 @@ FILE *savefp = NULLFILE;
 #endif
 	}
 
-	free (br->auth);
+	freeIfSet (br->auth);
 	br->auth = NULLCHAR;
 
 #ifndef TEST
@@ -1206,10 +1127,34 @@ FILE *savefp = NULLFILE;
 				}
 				break;
 			case '<':
-				tag = parse_tag (fp);
-				switch (opcode_lookup (supported_opcodes, tag->name))	{
+                    tag = parse_tag (fp);
+                    if (br->consume && (tag->opcode != OP_CONSUME || !tag->endtag))
+                        continue;
+                    switch (tag->opcode)	{
+                        case OP_META:
+                        cp1 = find_option (tag, "http-equiv", NULL);
+                        if (cp1 != NULLCHAR && !strcasecmp (cp1, "refresh")) {
+                            cp2 = find_option (tag, "content", NULL);
+                            if (cp2 != NULLCHAR) {
+                                cp3 = strchr (cp2, ';');
+                                *cp3 = 0;
+                                br->reloadtime = atoi (cp2);
+                                time (&now);
+                                br->reloadtime += now;
+                                *cp3 = ';';
+                                cp3 = strchr (cp2, '=');
+                                if (cp3 != NULLCHAR)
+                                    cp3++;
+                                else
+                                    cp3 = strchr (cp2, ';');
+                                addToLinkback (br, cp3);
+                                free (cp1);
+                                free (cp2);
+                            }
+                        }
+                            break;
 					case OP_CONSUME:	/* used for SCRIPT tag */
-						br->consume = (!tag->endtag) ? 1 : 0;
+                                    br->consume = (!tag->endtag) ? 1 : 0;
 						break;
 					case OP_IGNORE:		/* used when a HTML comment is skipped */
 						break;
@@ -1334,7 +1279,7 @@ do_a_p:						break_line (br, p);
 						} else	{
 							p->title_input = 0;
 							p->title[p->titleindex] = 0;
-							free (br->title);
+							freeIfSet (br->title);
 							br->title = strdup (p->title);
 						}
 						break;
@@ -1347,7 +1292,7 @@ do_a_p:						break_line (br, p);
 							for (c = 0; c < SCREENwidth; c++)
 								p->marquee[p->marqueeindex++] = ' ';
 							p->marquee[p->marqueeindex] = 0;
-							free (br->marquee);
+							freeIfSet (br->marquee);
 							br->marquee = strdup (p->marquee);
 						}
 						break;
@@ -1524,6 +1469,7 @@ do_a_p:						break_line (br, p);
 		free (br->marquee);
 		br->marquee = NULLCHAR;
 	}
+	freeIfSet (p);
 }
 
 
@@ -1532,7 +1478,7 @@ static char *
 get_tag_data (struct browser *br, FILE *fp, char **cur_url, struct tag **cur_tag)
 {
 int theindex, c;
-char buf[1024], *cp;
+char buf[256 * 1024], *cp;
 struct tag *tag;
 int done = 0;
 int eat_semicolon = 0;
@@ -1541,7 +1487,11 @@ int eat_semicolon = 0;
 	buf[0] = 0;
 
 	do	{
-		while ((c = fgetc (fp)) != '<')	{
+            while ((c = fgetc (fp)) != '<')	{
+                if (c == EOF) {
+                    done = 1;
+                    break;
+                }
 #if 0
 			if (c != '\n')
 				buf[theindex++] = (char) c;
@@ -1586,9 +1536,11 @@ int eat_semicolon = 0;
 					eat_semicolon = 0;
 			}
 #endif
-		}
+            }
+            if (done)
+                break;
 		tag = parse_tag (fp);
-		switch (opcode_lookup (supported_opcodes, tag->name))	{
+		switch (tag->opcode)	{
 			case OP_A:	/* do 'A' tags here */
 				if (!tag->endtag)	{
 					cp = find_option (tag, "href", 0);
@@ -1613,6 +1565,11 @@ int eat_semicolon = 0;
 				delete_tag (*cur_tag);
 				*cur_tag = tag;
 				done = 1;
+				break;
+			case OP_CONSUME:	/* used for SCRIPT tag */
+                                br->consume = (!tag->endtag) ? 1 : 0;
+				break;
+			case OP_IGNORE:		/* used when a HTML comment is skipped */
 				break;
 			default:	/* ignore it */
 				delete_tag (tag);
@@ -1647,11 +1604,16 @@ int foundimbedded = 0;
 
 	/* first we must parse the entire table tag (and sub-tags) */
 	while (!done && (c = fgetc (fp)) != EOF)	{
-		if (c != '<')
+		if (c != '<' || feof (fp))
 			continue;
 		tag = parse_tag (fp);
 loop:		reloop = 0;
-		switch (opcode_lookup (supported_opcodes, tag->name))	{
+		switch (tag->opcode)	{
+			case OP_CONSUME:	/* used for SCRIPT tag */
+                                br->consume = (!tag->endtag) ? 1 : 0;
+				break;
+			case OP_IGNORE:		/* used when a HTML comment is skipped */
+				break;
 			case OP_CAPTION:
 				if (!tag->endtag)	{
 					if (tbl->caption)
@@ -1697,7 +1659,7 @@ loop:		reloop = 0;
 				if (!usecols)
 					usecols = 1;
 				col->colspan = usecols;
-				free (cp);
+				freeIfSet (cp);
 
 				userows = 1;
 				cp = find_option (tag, "rowspan", 0);
@@ -1705,7 +1667,7 @@ loop:		reloop = 0;
 					userows = atoi (cp);
 				if (!userows)
 					userows = 1;
-				free (cp);
+				freeIfSet (cp);
 
 				col->align = row->align;
 				cp = find_option (tag, "align", 0);
@@ -1774,7 +1736,6 @@ loop:		reloop = 0;
 	}
 	if (in_a_row)
 		tbl->numrows++;
-
 
 	if (foundimbedded)	{
 		break_line (br, p);
@@ -1949,12 +1910,13 @@ loop:		reloop = 0;
 	}
 
 	/* finally, we delete the table structure */
-	free (tbl->caption);
+	freeIfSet (tbl->caption);
 	for (c = 0, row = tbl->rows; c < tbl->numrows; c++, row++)	{
 		int l;
 		for (l = 0, col = row->cols; l < row->cols_in_row; l++, col++)
 			free (col->value);
 	}
+	freeIfSet (tbl);
 }
 
 
@@ -2237,7 +2199,7 @@ FILE *fp;
 	fname = strdup (file);
 
 	/* create a temp file for using ftp non-interactively */
-	tempname = strdup (tmpnam (NULLCHAR));
+	tempname = strdup (tmp_filename (NULLCHAR));
 	if ((fp = fopen (tempname, "w")) != NULLFILE)	{
 		if ((cp = strrchr (file, '/')) != NULLCHAR)
 			*cp++ = 0;
@@ -2288,7 +2250,7 @@ char buf[128];
 char subject[128];
 
 	/* create a temp file for the email message */
-	sprintf (buf, "<%s", tmpnam (NULLCHAR));
+	sprintf (buf, "<%s", tmp_filename (NULLCHAR));
 	tempname = strdup (buf);
 
 	if ((fp = fopen (&tempname[1], "w")) != NULLFILE)	{
@@ -2461,7 +2423,7 @@ char buf[256];
 	if (argc < 2)
 		tprintf ("%s\n", BrowserEmail);
 	else	{
-		free (BrowserEmail);
+		freeIfSet (BrowserEmail);
 		strcpy (buf, argv[1]);
 		if (!strchr (buf, '@'))	{
 			strcat (buf, "@");
@@ -2497,9 +2459,9 @@ char *bareurl, *origurl;
 		*cp = 0;
 	timeout = atoi (argv[1]);
 	if (timeout)	{
-		kalarm (timeout * 1000);
+		kalarm (__FILE__, __LINE__, timeout * 1000);
 		retval = gethead (bareurl, NULLCHAR, modified, NULLCHAR);
-		kalarm (0);
+		kalarm (__FILE__, __LINE__, 0);
 		if (retval == -1)
 			tprintf ("Couldn't obtain url: %s\n", bareurl);
 		else	{
@@ -2583,6 +2545,59 @@ char *bareurl, *origurl;
 }
 
 
+void
+dohttpTransaction (struct mbx *m, char *request)
+{
+struct browser *br;
+char referer[200], *cp;
+char url[200];
+char host[200];
+char buf[256];
+FILE *fp;
+int port = 80;
+
+/* output using tputs */
+	br = (struct browser *) callocw (1, sizeof (struct browser));
+	fp = tmpfile ();
+	if (fp == NULLFILE || br == NULLBROWSER)	{
+		tprintf("HTTP/1.0 400 Bad Request\n\n<html><head><TITLE>Unknown error</TITLE></head><body>\n<H1>Unknown error</H1>\nTry again later.\n</body></html>");
+		return ;	/* shouldn't happen */
+	}
+
+	tnoslog (-1, "Retrieving URL 'http:/%s' for %s", request, m->name);
+	sprintf (referer, "http://%s/pbbs_user", Hostname);
+	cp = strchr (&request[1], '/');
+	if (cp == NULLCHAR)
+		strcpy (url, "/");
+	else {
+		strcpy (url, cp);
+		*cp = 0;
+	}
+	cp = strchr (request, ':');
+	if (cp != NULLCHAR)	{
+		*cp++ = 0;
+		port = atoi (cp);
+	}
+	strcpy (host, &request[1]);
+
+	kalarm (__FILE__, __LINE__, 120 * 1000);
+	if (http_url_to_file (br, referer, host, port, url,
+		NULLCHAR, fp, NULLCHAR, 0, NULLCHAR, 1) == 0)	{
+			kalarm (__FILE__, __LINE__, 0);
+			fflush (fp);
+			rewind (fp);
+			while (fgets (buf, 256, fp))
+				tputs (buf);
+			tputs ("\n");
+	}
+	kalarm (__FILE__, __LINE__, 0);
+
+//	(void) fclose (fp);
+	clear_browser (br);
+	freeIfSet (br);
+}
+
+
 
 char *
 obtain_statline_marquee (void)
@@ -2596,17 +2611,19 @@ FILE *fp;
 	if (fp == NULLFILE || br == NULLBROWSER)
 		return NULLCHAR;	/* shouldn't happen */
 
-	log (-1, "Updating Statusline News Service from %s", HEADLINENewsHost);
-	kalarm (120 * 1000);
+	tnoslog (-1, "Updating Statusline News Service from %s", HEADLINENewsHost);
+	kalarm (__FILE__, __LINE__, 120 * 1000);
 	sprintf (buf, "http://%s/headline_news_retrieval_service", Hostname);
 	if (http_url_to_file (br, buf, HEADLINENewsHost, 80, HEADLINENewsUrl, NULLCHAR, fp, NULLCHAR, 0, NULLCHAR, 1) == 0)
 		parse_url (br, fp, 1);
-	kalarm (0);
+	kalarm (__FILE__, __LINE__, 0);
 
 	(void) fclose (fp);
 	cp = br->marquee;
+	RM_RETAG(cp);
 	br->marquee = NULLCHAR;
 	clear_browser (br);
+	freeIfSet (br);
 	return (cp);
 }
 
@@ -2640,7 +2657,8 @@ char *cp, *cp2;
 int len;
 struct url_links *lk;
 int godown;
-
+int use50line;
+time_t now;
 	/* Make sure this comes from console */
 	if (Curproc->input != Command->input)
 		return 0;
@@ -2681,10 +2699,17 @@ int godown;
 			render_screen (br);
 			renderit = 0;
 		}
-		kalarm (100);
+		kalarm (__FILE__, __LINE__, 100);
 		c = rrecvchar (Curproc->input);
-		kalarm (0);
-		if (c == -1)	{
+            kalarm (__FILE__, __LINE__, 0);
+                if (br->reloadtime != 0) {
+                    time (&now);
+                    if (now >= br->reloadtime) {
+                        br->reloadtime = 0;
+                        goto reload_link;
+                    }
+                }
+            if (c == -1)	{
 			scroll_marquee (br);
 			continue;
 		}
@@ -2759,7 +2784,8 @@ adj_check:						/* also, adjust the screen window, if needed */
 					/* need to complete this */
 					clrscr ();
 
-					send_blank_lines (3);
+					use50line = (br->current_screen_lines > 25) ? 1 : 0;
+					send_blank_lines (use50line ? 3 : 1);
 					cputs ("\t\t'n'\tMoves the screen to the next line");
 					cputs (Eol);
 					cputs ("\t\t'p'\tMoves the screen to the previous line");
@@ -2771,12 +2797,12 @@ adj_check:						/* also, adjust the screen window, if needed */
 					cputs ("\t\t'>'\tShifts screen right one half page (if needed)");
 					cputs (Eol);
 					cputs ("\t\t'<'\tShifts screen left one half page (if needed)");
-					send_blank_lines (2);
+					send_blank_lines (use50line ? 2 : 1);
 
 					cputs ("\t\t'd'\tActivates the next link down on page (<TAB> also)");
 					cputs (Eol);
 					cputs ("\t\t'u'\tActivates the next link up on page");
-					send_blank_lines (2);
+					send_blank_lines (use50line ? 2 : 1);
 
 					cputs ("\t\t'g'\tGo to a new URL");
 					cputs (Eol);
@@ -2787,18 +2813,18 @@ adj_check:						/* also, adjust the screen window, if needed */
 					cputs ("\t\t'f'\tSelects the link one forward from here");
 					cputs (Eol);
 					cputs ("\t\t'b'\tSelects the link one backward from here");
-					send_blank_lines (2);
+					send_blank_lines (use50line ? 2 : 1);
 
 					cputs ("\t\t's'\tSearches an index (if present on the page)");
-					send_blank_lines (2);
+					send_blank_lines (use50line ? 2 : 1);
 
 					cputs ("\t\t'q'\tQuits the browser session");
 					cputs (Eol);
 					cputs ("\t\t'?'\tDisplays this help summary");
-					send_blank_lines (2);
+					send_blank_lines (use50line ? 2 : 1);
 
 					cputs ("\t\t\t<CR> selects the active link or form component");
-					send_blank_lines (3);
+					send_blank_lines (use50line ? 3 : 2);
 
 					cputs ("\t\tPress any key to return to the active page");
 
@@ -3112,7 +3138,7 @@ FILE *fp;
 int k;
 struct formlink *fl;
 
-	setbuf (stdout, NULL);
+//	setbuf (stdout, NULL);
 	brow.host = strdup ("www.lantz.com");
 	brow.current_url = strdup ("/index.html");
 	fp = fopen ("/tmp/index.html", "r");

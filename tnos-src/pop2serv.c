@@ -17,9 +17,7 @@
 #include "global.h"
 #ifdef POP2SERVER
 #include <time.h>
-#ifndef MSDOS
 #include <sys/stat.h>
-#endif
 #include "mbuf.h"
 #include "socket.h"
 #include "smtp.h"
@@ -28,7 +26,7 @@
 #include "stats.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pop2serv.c,v 1.19 1997/09/07 21:18:28 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: pop2serv.c,v 1.21 2004/01/23 21:25:00 brian Exp $";
 #endif
 
 
@@ -129,11 +127,11 @@ void *p;
 struct pop_scb *scb;
 
 	sockowner(s,Curproc);		/* We own it now */
-	log(s,"open POP2");
+	tnoslog(s,"open POP2");
 
 	if((scb = create_scb()) == NULLSCB) {
 		tputs(Nospace);
-		log(s,"close POP2 - no space");
+		tnoslog(s,"close POP2 - no space");
 		close_s(s);
 		return;
 	}
@@ -178,7 +176,7 @@ quit:
 #ifdef STATS_USE
 	MiscUsers--;
 #endif
-	log(scb->socket,"close POP2");
+	tnoslog(scb->socket,"close POP2");
 	close_s(scb->socket);
 	delete_scb(scb);
 }
@@ -271,13 +269,13 @@ char password[30];
 #endif /* DEBUG */
 
 			if (!poplogin(scb->username,password)) {
-				log(scb->socket,"POP2 access DENIED to %s",
+				tnoslog(scb->socket,"POP2 access DENIED to %s",
 					    scb->username);
 				state_error(scb,"Access DENIED!!");
 				return;
 			}
 
-			log(scb->socket,"POP2 access granted to %s",
+			tnoslog(scb->socket,"POP2 access granted to %s",
 				    scb->username);
 			open_folder(scb);
 		} else if (strncmp(scb->buf,quit_cmd,strlen(quit_cmd)) == 0){

@@ -1,18 +1,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#ifdef MSDOS
-const char *dirname = ".";
-#ifndef OPTIONAL
-#define OPTIONAL
-#endif
-#else
 const char *dirname = NOSDIR;
-#endif
 #define NULLFILE (FILE *) 0
 
 #ifndef _lint
-static char rcsid[] OPTIONAL = "$Id: ctlcheck.c,v 1.11 2000/05/09 14:18:54 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: ctlcheck.c,v 1.12 2002/07/12 12:15:54 brian Exp $";
 #endif
 
 typedef unsigned short int16;

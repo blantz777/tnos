@@ -14,7 +14,7 @@
 #include "cmdparse.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: nr4.c,v 1.14 1997/01/19 21:13:05 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: nr4.c,v 1.16 2001/06/17 19:16:02 brian Exp $";
 #endif
 
 #undef NR4DEBUG
@@ -87,7 +87,7 @@ struct nr4hdr hdr;
 			set_timer (&cb->tcd, 2 * cb->srtt);
 			cb->tcd.func = nr4cdtimeout;
 			cb->tcd.arg = cb;
-			start_timer (&cb->tcd);
+			start_timer (__FILE__, __LINE__, &cb->tcd);
 
 			/* Send packet */
 			nr4sframe (cb->remote.node, &hdr, NULLBUF);
@@ -392,14 +392,14 @@ unsigned newdata = 0;	/* whether to upcall */
 
 #ifdef NR4TDISC
 	/* We received data, reset the inactivity timer - WG7J */
-	start_timer (&cb->tdisc);
+	start_timer (__FILE__, __LINE__, &cb->tdisc);
 #endif
 
 	/* If we're choked, just reset the ACK timer to blast out
 	 * another CHOKE indication after the ackdelay
 	 */
 	if (cb->qfull) {
-		start_timer (&cb->tack);
+		start_timer (__FILE__, __LINE__, &cb->tack);
 		return;
 	}
 	/* If frame is out of sequence, it is either due to a lost frame
@@ -423,7 +423,7 @@ unsigned newdata = 0;	/* whether to upcall */
 			/* just a repeat of old frame -- queue ack for
 			 * expected frame
 			 */
-			start_timer (&cb->tack);
+			start_timer (__FILE__, __LINE__, &cb->tack);
 		else {		/* really bogus -- a NAKable frame */
 			rhdr.opcode = NR4OPACK | NR4NAK;
 			rhdr.yourindex = uchar(cb->yournum);
@@ -475,7 +475,7 @@ unsigned newdata = 0;	/* whether to upcall */
 				cb->qfull = 1;
 				nr4ackit ((void *) cb);	/* Tell `em right away */
 			} else
-				start_timer (&cb->tack);
+				start_timer (__FILE__, __LINE__, &cb->tack);
 		}
 	} else			/* It's out of the window or we've seen it already */
 		free_p (bp);
@@ -532,7 +532,7 @@ struct timer *t;
 
 	t = &cb->txbufs[bufnum].tretry;
 	set_timer (t, (1 << cb->blevel) * (4 * cb->mdev + cb->srtt));
-	start_timer (t);
+	start_timer (__FILE__, __LINE__, t);
 }
 
 
@@ -688,6 +688,8 @@ nr4state (struct nr4cb *cb, int newstate)
 int i;
 int oldstate = cb->state;
 
+	if (cb->state == newstate)
+		return;
 	cb->state = newstate;
 
 	switch (cb->state) {
@@ -704,13 +706,13 @@ int oldstate = cb->state;
 			 */
 			cb->tdisc.func = (void (*)(void *)) reset_nr4;
 			cb->tdisc.arg = cb;
-			start_timer (&cb->tdisc);
+			start_timer (__FILE__, __LINE__, &cb->tdisc);
 			break;
 #endif
 		case NR4STDPEND:
 			stop_timer (&cb->tchoke);
 #ifdef NR4TDISC
-			start_timer (&cb->tdisc);
+			start_timer (__FILE__, __LINE__, &cb->tdisc);
 #endif
 
 			/* When we request a disconnect, we lose the contents of
@@ -822,7 +824,7 @@ struct nr4txbuf *t;
 	/* the purged packets prepended */
 	cb->choked = 1;		/* Set the choked flag */
 
-	start_timer (&cb->tchoke);
+	start_timer (__FILE__, __LINE__, &cb->tchoke);
 }
 
 #endif /* NETROM */

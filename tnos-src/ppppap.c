@@ -25,7 +25,7 @@
 #include "main.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ppppap.c,v 1.17 2001/05/06 16:32:58 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: ppppap.c,v 1.18 2001/06/17 19:16:03 brian Exp $";
 #endif
 
 #ifdef PPP
@@ -189,7 +189,7 @@ int wait_code = 0;
 
 	/* clean up */
 	if (wait_code != EABORT)
-		(void) kpause (10000L);
+		(void) kpause (__FILE__, __LINE__, 10000L);
 
 	freesession (sp);
 	pap_p->pp = NULLPROC;

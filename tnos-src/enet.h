@@ -19,7 +19,7 @@
 struct ether {
 	uint8 dest[EADDR_LEN];
 	uint8 source[EADDR_LEN];
-	uint type;
+	int16 type;
 };
 #define	ETHERLEN	14
 

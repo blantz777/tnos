@@ -15,23 +15,19 @@
  */
 #include "global.h"
 #include "commands.h"
-#ifdef MSDOS
-#include <dos.h>
-#include "hardware.h"
-#else
 #include <time.h>
 #include "timer.h"
 #include "proc.h"
-#endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: at.c,v 1.18 1997/09/07 21:18:28 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: at.c,v 1.22 2004/01/23 21:24:58 brian Exp $";
 #endif
 
 
 static void atcmd (char *command);
 static void atproc (int i, void *p1, void *p2);
 extern struct timer *Timers;
+extern int Timer_mutex;
 extern struct cmds Cmds[];
 
 
@@ -70,6 +66,7 @@ const char *Errmsg = "Usage:\nat yymmddhhmm <cmd>\nat hhmm <cmd>\nat mm <cmd>\na
 	if (argc < 2) {		/* Print list of pending at commands */
 		tputs ("List of events:\n");
 
+		kmutex_lock (&Timer_mutex);
 		for (t = Timers; t != NULLTIMER; t = t->next) {
 			if (t->func == (void (*)(void *)) atcmd) {
 				loe = Head_loe;
@@ -90,6 +87,7 @@ const char *Errmsg = "Usage:\nat yymmddhhmm <cmd>\nat hhmm <cmd>\nat mm <cmd>\na
 					*dp = '|';
 			}
 		}
+		kmutex_unlock (&Timer_mutex);
 		return 0;
 	}
 	if (argc < 3) {
@@ -302,7 +300,7 @@ const char *Errmsg = "Usage:\nat yymmddhhmm <cmd>\nat hhmm <cmd>\nat mm <cmd>\na
 	/*
 	 * start the timer
 	 */
-	start_detached_timer (t);
+	start_detached_timer (__FILE__, __LINE__, t);
 	/*
 	 * an id of 0 is invalid
 	 */
@@ -329,7 +327,7 @@ char cmd[80];
 	if (!command)
 		return;
 
-	log (-1, "AT command: %s", command);
+	tnoslog (-1, "AT command: %s", command);
 	/* check for recursion */
 	if (command[strlen (command) - 1] == '+')
 		recur = 1;

@@ -18,7 +18,7 @@
 #include "trace.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pppfsm.c,v 1.10 1997/01/19 21:13:05 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: pppfsm.c,v 1.11 2001/06/17 19:16:03 brian Exp $";
 #endif
 
 #ifdef PPP
@@ -165,7 +165,7 @@ fsm_timer (struct fsm_s *fsm_p)
 {
 	PPP_DEBUG_ROUTINES ("fsm_timer()");
 
-	start_timer (&(fsm_p->timer));
+	start_timer (__FILE__, __LINE__, &(fsm_p->timer));
 }
 
 

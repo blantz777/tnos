@@ -152,9 +152,6 @@ void redundant (void *p);
 
 /* In ax25subr.c: */
 int16 ftype (int control);
-#ifdef MSDOS
-void lapb_garbage (int drastic);
-#endif
 
 /* In nr3.c: */
 void nr_derate ( struct ax25_cb *axp);

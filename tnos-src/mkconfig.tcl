@@ -2,7 +2,7 @@
 
 set NOSDIR "/nos"
 
-set RELEASE "2.40"
+set RELEASE "*unknown*"
 set TAB1 16
 set TAB2 8
 set AUTONOSDIR 0
@@ -130,7 +130,9 @@ proc commentend {description} {
 
 proc readln {indent prompt {default ""}} {
 	upvar ans ans
+	upvar flag flag
 	global AUTOMATIC
+	global $flag
 	doindent $indent
 	if {[info tclversion] > "7.4"} {
 		puts "$prompt"
@@ -143,7 +145,11 @@ proc readln {indent prompt {default ""}} {
 			set ans $default
 		}
 	} else {
-		set ans $default
+	        if {[info exists $flag]} {
+	            eval set ans $$flag
+	        } else {
+	            set ans $default
+	        }
 		puts "$ans"
 	}
 }
@@ -190,7 +196,6 @@ proc label {indent description flag {default ""}} {
 }
 
 set AUTOMATIC 0
-set FORCEDOS 0
 if [info exists argv] {
 	set findauto [lsearch $argv auto]
 	if {$findauto != -1} {
@@ -201,9 +206,12 @@ if [info exists argv] {
 			puts "Autoconfig using: $AUTOCONFIG"
 		}
 	}
-	if {[lsearch $argv dos] != -1} {
-		set FORCEDOS 1
-	}
+}
+
+if {[string first "Windows" $tcl_platform(os)] != -1} {
+	set CYGWIN y
+} else {
+	set CYGWIN n
 }
 
 if [info exists env(NOSDIR)]	{
@@ -211,11 +219,8 @@ if [info exists env(NOSDIR)]	{
 	set AUTONOSDIR 1
 }
 
-if [file exists nosdir]	{
-	set fd [open nosdir r]
-	set NOSDIR [gets $fd]
-	close $fd
-	set AUTONOSDIR 1
+if [info exists env(RELEASE)]	{
+	set RELEASE $env(RELEASE)
 }
 
 if {$AUTOMATIC == 0 && [file exists $NOSDIR/etc/config.cfg] } {
@@ -248,6 +253,16 @@ set TMPCONFIG_H tmpconf.h
 set CONFIG_IN config.in
 set CONFIG_HLP config.hlp
 
+if {[info exists AUTOCONFIG] && [file exists $AUTOCONFIG]}	{
+	catch {exec cp $AUTOCONFIG $TMPCONFIG}
+} elseif [file exists $CONFIG] {
+	catch {exec cp $CONFIG $TMPCONFIG}
+}
+if {[ file exists $TMPCONFIG ]} {
+    catch {source $TMPCONFIG}
+    exec rm $TMPCONFIG
+}
+
 #
 # Open the output files
 #
@@ -258,42 +273,17 @@ set fdh [open $TMPCONFIG_H w]
 puts $fdh "#ifndef _CONFIG_H\n#define _CONFIG_H\n"
 puts $fdh "/*\n * Automatically generated C config file: don't edit\n */"
 
-if {[info exists AUTOCONFIG] && [file exists $AUTOCONFIG]}	{
-	catch {source $AUTOCONFIG}
-} elseif [file exists $CONFIG] {
-	catch {source $CONFIG}
-}
-
 catch {source $CONFIG_HLP}
 source $CONFIG_IN
-
-if {$FORCEDOS == 1}	{
-	set ISUNIX y
-}
 
 puts $fdc "\n# configuration complete..."
 close $fdc
 puts $fdh "\n\n#include \"config.chk\"\n\n#endif\t/* _CONFIG_H */"
 close $fdh
 
-if {[info exists ISUNIX] == 1 && $ISUNIX == "y"} {
-	catch {exec mv -f $CONFIG $CONFIG_OLD}
-	exec mv -f $TMPCONFIG $CONFIG
-	exec mv -f $TMPCONFIG_H $CONFIG_H
-} else {
-	regsub -all "/" $CONFIG "\\" temp
-	set CONFIG "$temp"
-	regsub -all "/" $CONFIG_OLD "\\" temp
-	set CONFIG_OLD "$temp"
-	if [file exists $CONFIG]	{
-		catch {exec "copy $CONFIG $CONFIG_OLD"}
-	}
-	exec "copy $TMPCONFIG $CONFIG"
-	if [file exists $CONFIG_H]	{
-	        catch {exec "del $CONFIG_H"}
-	}
-        exec "rename $TMPCONFIG_H $CONFIG_H"
-}
+catch {exec mv -f $CONFIG $CONFIG_OLD}
+exec mv -f $TMPCONFIG $CONFIG
+exec mv -f $TMPCONFIG_H $CONFIG_H
 
 puts " "
 puts "The building of config.h is complete!"

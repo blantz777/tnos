@@ -9,9 +9,6 @@
 #include "smtp.h"
 #endif
 
-#if defined(MSDOS) && !defined(_DOS_H) && !defined(__dj_include_dos_h_)
-#include <dos.h>
-#endif
 
 struct nntpsv {
 	int		 s;

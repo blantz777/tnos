@@ -1,4 +1,3 @@
-#ifdef UNIX
 /*
  * A "raw console" session manager.  This is sort of a high-speed version of
  * "curses" --- but uses the current terminal type, instead of either a dumb
@@ -21,7 +20,7 @@
 #undef tputs
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: rawcons.c,v 1.18 1997/08/19 01:19:22 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: rawcons.c,v 1.20 2002/07/12 12:16:02 brian Exp $";
 #endif
 
 #ifdef SM_RAW
@@ -338,14 +337,14 @@ kbchar(int ir)
     int i;
 
     if (ir)
-	kalarm(500);
+	kalarm(__FILE__, __LINE__, 500);
     do
     {
 	if (kwait(&Keyboard) != 0 && ir)
 	    return -1;
     }
     while ((i = read(0, &ch, 1)) == 0 || (i == -1 && errno == EWOULDBLOCK));
-    kalarm(0);
+    kalarm(__FILE__, __LINE__, 0);
     if (i < 0)
     {
 	tputs("NOS PANIC: Lost keyboard\n");
@@ -437,4 +436,3 @@ struct sessmgr_sw raw_sessmgr =
 
 #endif
 
-#endif		/* UNIX */

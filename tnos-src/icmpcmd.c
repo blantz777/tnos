@@ -4,13 +4,11 @@
 /* Mods by PA0GRI */
 #include "global.h"
 #include "commands.h"
-#ifndef MSDOS
 #include <time.h>
-#endif
 #include "icmp.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: icmpcmd.c,v 1.20 1997/08/19 01:19:22 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: icmpcmd.c,v 1.23 2002/07/12 12:15:56 brian Exp $";
 #endif
 
 static int pingcmd (int argc, char *argv[], void *p);
@@ -243,7 +241,7 @@ int usesession = 0;
 					tprintf (pingaborted, argv[1], k);
 					break;
 				}
-				(void) kpause (1000L);
+				(void) kpause (__FILE__, __LINE__, 1000L);
 			}
 			currentPing = 0;
 			if (k == 120)
@@ -377,12 +375,12 @@ struct ping *ping;
 		for (;;) {
 			pingem (s, ping->target++, 0, MAXINT16, ping->len);
 			ping->sent++;
-			(void) kpause (ping->interval);
+			(void) kpause (__FILE__, __LINE__, ping->interval);
 		}
 	} else {
 		for (;;) {
 			pingem (s, ping->target, (int16) ping->sent++, (int16) s, ping->len);
-			(void) kpause (ping->interval);
+			(void) kpause (__FILE__, __LINE__, ping->interval);
 		}
 	}
 }
@@ -405,6 +403,7 @@ int32 theclock;
 
 	theclock = msclock ();
 	data = ambufw ((int16) (len + sizeof (theclock)));
+	RM_RETAG(data);
 	data->cnt = len + sizeof (theclock);
 	/* Set optional data field, if any, to all 55's */
 	if (len != 0)

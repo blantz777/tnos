@@ -48,6 +48,7 @@ int dolistnotes (int argc,char *argv[],void *p);
 #ifndef _COMMANDS_H
 int isarea (const char *name);
 #endif
+int dousermotd (int argc,char *argv[],void *p);
 int dodelmsg (int argc,char *argv[],void *p);
 int doreadmsg (int argc,char *argv[],void *p);
 int doreadnext (int argc,char *argv[],void *p);

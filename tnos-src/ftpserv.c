@@ -6,11 +6,9 @@
 #include "global.h"
 #include "ctype.h"
 #include "commands.h"
-#ifdef UNIX
 #include <time.h>
 #include <sys/stat.h>
 #include <fcntl.h>
-#endif
 #include "mbuf.h"
 #include "socket.h"
 #include "ftp.h"
@@ -19,11 +17,6 @@
 #include "files.h"
 #include "session.h"
 #include "smtp.h"
-#ifdef CALLSERVER
-/* CD-ROM code by Fred Peachman KB7YW */
-extern char *CDROM;		/* buckbook.c: defines CDROM drive letter e.g. "s:"  */
-
-#endif /* #ifdef CALLSERVER  */
 #ifdef LZW
 #include "lzw.h"
 #endif
@@ -31,10 +24,9 @@ extern char *CDROM;		/* buckbook.c: defines CDROM drive letter e.g. "s:"  */
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ftpserv.c,v 1.31 1997/09/14 14:37:46 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: ftpserv.c,v 1.38 2004/01/23 21:24:59 brian Exp $";
 #endif
 
-#ifdef UNIX
 int ftpsecuritycheck (char *filename, int perms, int mode);
 extern long ACCESSgid, ACCESSuid;
 extern long CREATEgid, CREATEuid;
@@ -46,7 +38,6 @@ extern int CREATEsecure;
 #endif
 #ifndef W_OK
 #define W_OK 2
-#endif
 #endif
 
 static int isanonymous (char *name);
@@ -364,7 +355,7 @@ char *cp1;
 	set_timer (&ftp.tdisc, Ftptdiscinit * 1000L);
 	ftp.tdisc.func = (void (*)(void *)) ftp_redundant;
 	ftp.tdisc.arg = &ftp;
-	start_timer (&ftp.tdisc);
+	start_timer (__FILE__, __LINE__, &ftp.tdisc);
 #endif
 
 #ifdef STATS_USE
@@ -373,7 +364,7 @@ char *cp1;
 #ifdef XSERVER
 	xnotify (X_FTP);
 #endif
-	log (s, "open FTP");
+	tnoslog (s, "open FTP");
 	strcpy (buf, ETCdir);
 	if ((fpm = fopen (strcat (buf, "/banner.ftp"), "r")) != NULL) {
 		sendmsgfile (s, 220, buf, sizeof (buf), fpm);
@@ -397,7 +388,7 @@ loop:
 	}
 #ifdef FTPTDISC
 	/* Reset the timeout timer - WG7J */
-	start_timer (&ftp.tdisc);
+	start_timer (__FILE__, __LINE__, &ftp.tdisc);
 #endif
 	if (cnt == 0) {
 		/* Can't be a legal FTP command */
@@ -530,21 +521,17 @@ loop:
 			}
 			if (!permcheck (ftp.path, ftp.perms, RETR_CMD, file))
 				usprintf (ftp.control, noperm);
-#ifdef UNIX
 			else if (!ftpsecuritycheck (file, ftp.perms, R_OK) || (ftp.fp = fopen (file, mode)) == NULLFILE)
-#else
-			else if ((ftp.fp = fopen (file, mode)) == NULLFILE)
-#endif
 				usprintf (ftp.control, cantopen, file, SYS_ERRLIST(errno));
 			else {
 				if ((cmdp - commands) == RSME_CMD) {
-					log (ftp.control, "RSME %s", file);
+					tnoslog (ftp.control, "RSME %s", file);
 					if (ftp.type == ASCII_TYPE && isbinary (ftp.fp))
 						usprintf (ftp.control, binwarn, file);
 
 					(void) sendit (&ftp, "RSME", file);
 				} else {
-					log (ftp.control, "RETR %s", file);
+					tnoslog (ftp.control, "RETR %s", file);
 					if (ftp.type == ASCII_TYPE && isbinary (ftp.fp))
 						usprintf (ftp.control, binwarn, file);
 
@@ -595,21 +582,15 @@ store2:
 			}
 			if (!permcheck (ftp.path, ftp.perms, cmdp - commands, file))
 				usprintf (ftp.control, noperm);
-#ifdef UNIX
 			else if (!ftpsecuritycheck (file, ftp.perms, W_OK) || (ftp.fp = fopen (file, mode)) == NULLFILE)
-#else
-			else if ((ftp.fp = fopen (file, mode)) == NULLFILE)
-#endif
 				usprintf (ftp.control, cantmake, file, SYS_ERRLIST(errno));
 			else {
-				log (ftp.control, "%s %s", cp, file);
+				tnoslog (ftp.control, "%s %s", cp, file);
 				(void) recvit (&ftp, cp, file);
-#ifdef UNIX
 				if (CREATEsecure) {
 					(void) chown (file, (uid_t) CREATEuid, (gid_t) CREATEgid);
 					(void) chmod (file, (mode_t) CREATEmask);
 				}
-#endif
 			}
 			free (file);
 			break;
@@ -620,17 +601,14 @@ store2:
 				usprintf (ftp.control, portok);
 
 			break;
-#ifndef CPM
 		case LIST_CMD:
 		case NLST_CMD:
 			file = addroot (ftp.curdirs->dir, defpath (ftp.curdirs, arg));
 			if (!permcheck (ftp.path, ftp.perms, RETR_CMD, file))
 				usprintf (ftp.control, noperm);
 			else {
-#ifdef UNIX
 				if (ftpsecuritycheck (file, ftp.perms, R_OK))	{
 
-#endif
 					cp = Command->curdirs->dir;
 					Command->curdirs->dir = ftp.curdirs->dir;
 					if ((ftp.fp = dir (file, ((cmdp - commands) == LIST_CMD) ? 2 : 0)) == NULLFILE)
@@ -638,53 +616,14 @@ store2:
 					else
 						(void) sendit (&ftp, ((cmdp - commands) == LIST_CMD) ? "LIST" : "NLST", file);
 					Command->curdirs->dir = cp;
-#ifdef UNIX
 				} else
 					usprintf (ftp.control, noperm);
-#endif
 			}
 			free (file);
 			break;
 		case CDUP_CMD:
 			sprintf (arg, "..");	/* and fall through */
 		case CWD_CMD:
-#ifdef old_CALLSERVER
-			/* if the requested path contains the CROM drive letter:  */
-			if (CDROM != NULLCHAR && strnicmp (CDROM, arg, 2) == 0) {
-				if (strchr (arg, '/') == NULLCHAR) {
-					file = (char *) mallocw (strlen (arg) + 2);
-					sprintf (file, "%s/", arg);
-				} else
-					file = strdup (arg);
-				if (!permcheck (ftp.path, ftp.perms, RETR_CMD, file)) {
-					usprintf (ftp.control, noperm);
-					free (file);
-#ifdef MSDOS
-					/* Don'tcha just LOVE %%$#@!! MS-DOS? - which is what we are running */
-				} else if (file[2] == '/' || access (file, 0) == 0) {
-#else
-				} else if (access (file, 0) == 0) {	/* See if it exists */
-#endif
-					/* Succeeded, record in control block */
-					free (ftp.cd);
-					ftp.cd = file;
-					usprintf (ftp.control, "You may return to your default drive & directory by entering:\n\t\t\"cd %s\"\n\n", ftp.path);
-					usprintf (ftp.control, pwdmsg, file);
-				} else {
-					/* Failed, don't change anything */
-					usprintf (ftp.control, nodir, file, SYS_ERRLIST(errno));
-					free (file);
-				}
-				break;
-			}
-			/* requested path does not contain CDROM drive letter:                      */
-			/* if current dir is in CDROM - and a "off-root" is requested:
-			   go back to default path.		*/
-			if ((CDROM != NULLCHAR && strnicmp (ftp.cd, CDROM, 2) == 0) && (arg[0] == '/')) {
-				free (ftp.cd);
-				ftp.cd = strdup (ftp.path);	/* go back to default path            */
-			}
-#endif /* #ifdef CALLSERVER  */
 			if (*arg == '/' || *arg == '\\')
 				file = addroot (ftp.path, &arg[1]);
 			else
@@ -701,7 +640,6 @@ store2:
 					sendmsgfile (ftp.control, 257, buf, sizeof (buf), fpm);
 					(void) fclose (fpm);
 				}
-#ifndef MSDOS
 				/* If exists, send the contents of '.message' in the new
 				 * directory...
 				 */
@@ -710,7 +648,6 @@ store2:
 					sendmsgfile (ftp.control, 257, buf, sizeof (buf), fpm);
 					(void) fclose (fpm);
 				}
-#endif
 
 				usprintf (ftp.control, pwdmsg,
 					(!strcmp (ftp.root, ftp.curdirs->dir)) ? "/"
@@ -730,13 +667,6 @@ store2:
 				? &ftp.curdirs->dir[strlen (ftp.root)]
 				: ftp.curdirs->dir);
 			break;
-#else
-		case LIST_CMD:
-		case NLST_CMD:
-		case CWD_CMD:
-		case XPWD_CMD:
-		case PWD_CMD:
-#endif
 		case ACCT_CMD:
 			usprintf (ftp.control, unimp);
 			break;
@@ -767,7 +697,7 @@ store2:
 			if (!permcheck (ftp.path, ftp.perms, DELE_CMD, file))
 				usprintf (ftp.control, noperm);
 			else if (unlink (file) == 0) {
-				log (ftp.control, "DELE %s", file);
+				tnoslog (ftp.control, "DELE %s", file);
 				usprintf (ftp.control, deleok);
 			} else
 				usprintf (ftp.control, delefail, SYS_ERRLIST(errno));
@@ -780,14 +710,13 @@ store2:
 			else
 				ftplogin (&ftp, arg);
 			break;
-#ifndef	CPM
 		case XMKD_CMD:
 		case MKD_CMD:
 			file = addroot (ftp.curdirs->dir, arg);
 			if (!permcheck (ftp.path, ftp.perms, MKD_CMD, file))
 				usprintf (ftp.control, noperm);
 			else if (mkdir (file, (mode_t) 0777) == 0) {
-				log (ftp.control, "MKD %s", file);
+				tnoslog (ftp.control, "MKD %s", file);
 				usprintf (ftp.control, mkdok);
 			} else
 				usprintf (ftp.control, cantmake, file, SYS_ERRLIST(errno));
@@ -800,7 +729,7 @@ store2:
 			if (!permcheck (ftp.path, ftp.perms, RMD_CMD, file))
 				usprintf (ftp.control, noperm);
 			else if (rmdir (file) == 0) {
-				log (ftp.control, "RMD %s", file);
+				tnoslog (ftp.control, "RMD %s", file);
 				usprintf (ftp.control, deleok);
 			} else
 				usprintf (ftp.control, delefail, SYS_ERRLIST(errno));
@@ -856,16 +785,12 @@ store2:
 			}
 			if (!permcheck (ftp.path, ftp.perms, RETR_CMD, file))
 				usprintf (ftp.control, noperm);
-#ifdef UNIX
 			else if (!ftpsecuritycheck (file, ftp.perms, R_OK) || (ftp.fp = fopen (file, mode)) == NULLFILE)
-#else
-			else if ((ftp.fp = fopen (file, mode)) == NULLFILE)
-#endif
 				usprintf (ftp.control, cantopen, file, SYS_ERRLIST(errno));
 			else {
 				char hash[16];
 
-				log (ftp.control, "XMD5 %s", file);
+				tnoslog (ftp.control, "XMD5 %s", file);
 				if (ftp.type == ASCII_TYPE && isbinary (ftp.fp))
 					usprintf (ftp.control, binwarn, file);
 
@@ -893,7 +818,6 @@ store2:
 			break;
 #endif
 	}
-#endif
 	goto loop;
 
 finish:
@@ -902,7 +826,7 @@ finish:
 	stop_timer (&ftp.tdisc);
 #endif
 
-	log (ftp.control, "close FTP from '%s'", ftp.username);
+	tnoslog (ftp.control, "close FTP from '%s'", ftp.username);
 	FtpUsers--;
 #ifdef XSERVER
 	xnotify (X_FTP);
@@ -970,7 +894,7 @@ int anony = 0;
 
 	path = mallocw (200);
 	if ((ftp->perms = userlogin (ftp->username, pass, &path, 200, &anony)) == -1) {
-		log (ftp->control, "FTP login refused - '%s'", ftp->username);
+		tnoslog (ftp->control, "FTP login refused - '%s'", ftp->username);
 		usprintf (ftp->control, noperm);
 		free (path);
 		return;
@@ -982,12 +906,6 @@ int anony = 0;
 		*cp1 = '\0';
 	if ((cp1 = strchr (cp, '=')) != NULLCHAR)
 		*cp1 = '\0';
-#ifdef MSDOS
-	if (*cp == '/' || *cp == '\\')	{
-		sprintf (buf, "%c:%s", ftp->curdirs->drv + '`', cp);
-		ftp->root = strdup (buf);
-	} else
-#endif
 		ftp->root = strdup (cp);	/*lint !e539 */
 	free (cp);
 
@@ -1035,21 +953,14 @@ int anony = 0;
 	free (path);
 	if (!anony) {
 		usprintf (ftp->control, logged);
-		log (ftp->control, "FTP login - '%s'", ftp->username);
+		tnoslog (ftp->control, "FTP login - '%s'", ftp->username);
 	} else {
 		usprintf (ftp->control, loggeda);
-		log (ftp->control, "FTP anonymous login - '%s' (%s)", ftp->username, pass);
+		tnoslog (ftp->control, "FTP anonymous login - '%s' (%s)", ftp->username, pass);
 	}
 	usflush (ftp->control);
 	kwait (NULL);
 }
-
-
-
-#ifdef	MSDOS
-/* Illegal characters in a DOS filename */
-static char badchars[] = "\"[]|<>+=;,";
-#endif
 
 
 
@@ -1068,29 +979,6 @@ int notabove = FALSE;
 	/* To get to the CDROM - EVERYBODY gets read privs, regardless of what
 	   /ftpusers has to say about it!!! - kb7yw */
 
-#ifdef CALLSERVER
-	if (CDROM != NULLCHAR && strnicmp (file, CDROM, 2) == 0) {
-		/* Check for characters illegal in MS-DOS file names */
-		for (cp = badchars; *cp != '\0'; cp++) {
-			if (strchr (&file[2], *cp) != NULLCHAR)
-				return 0;
-		}
-
-		switch (op) {	/* What to do when the user is on the cd-rom drive      */
-			case RETR_CMD:	/* Everybody gets read privs regardless of ftpusers  */
-				/* User has permission to read files */
-				return 1;
-			case DELE_CMD:
-			case RMD_CMD:
-				/* User must not have permission to (over)write files */
-			case STOR_CMD:
-			case MKD_CMD:
-				/* User must NOT have permission to (over)write files */
-				return 0;
-		}		/* switch(op) */
-	}			/* if strncmp(....  */
-# endif				/* #ifdef CALLSERVER  */
-#ifndef MAC
 	/* The target file must be under the user's allowed search path */
 	/* We let them specify multiple paths using path;path... -russ */
 	/* Allow /nos/public;/nos/public/incoming=3 style path statements -bruce */
@@ -1112,11 +1000,7 @@ int notabove = FALSE;
 		*/
 		if ((int) strlen (file) >= (cp2 - cp))
 			notabove = TRUE;
-		if (!strnicmp (file, cp, (unsigned) (cp2 - cp))
-#ifdef MSDOS
-		    || !strnicmp (file + 2, cp, cp2 - cp)
-#endif
-		    ) {
+		if (!strnicmp (file, cp, (unsigned) (cp2 - cp))) {
 			match = TRUE;
 			perms = newperms;
 		}
@@ -1125,15 +1009,6 @@ int notabove = FALSE;
 	   continue */
 	if (!match || !notabove)
 		return 0;
-#endif
-
-#ifdef	MSDOS
-	/* Check for characters illegal in MS-DOS file names */
-	for (cp = badchars; *cp != '\0'; cp++) {
-		if (strchr (file, *cp) != NULLCHAR)
-			return 0;
-	}
-#endif
 
 	switch (op) {
 		case RETR_CMD:
@@ -1251,7 +1126,7 @@ int pasv = 0;
 
 #ifdef FTPTDISC
 	/* And turn it back on now */
-	start_timer (&ftp->tdisc);
+	start_timer (__FILE__, __LINE__, &ftp->tdisc);
 #endif
 
 	if (total == -1) {
@@ -1335,16 +1210,12 @@ int pasv = 0;
 
 #ifdef FTPTDISC
 	/* And turn it back on now */
-	start_timer (&ftp->tdisc);
+	start_timer (__FILE__, __LINE__, &ftp->tdisc);
 #endif
 
-#ifdef	CPM
-	if (ftp->type == ASCII_TYPE)
-		putc (CTLZ, ftp->fp);
-#endif
 	if (total == -1) {
 		/* An error occurred while writing the file */
-		usprintf (ftp->control, writerr, SYS_ERRLIST(errno));
+	usprintf (ftp->control, writerr, SYS_ERRLIST(errno));
 		(void) shutdown (ftp->data, 2);	/* Blow it away */
 	} else
 		usprintf (ftp->control, rxok);
@@ -1363,7 +1234,6 @@ int pasv = 0;
 
 
 
-#ifdef UNIX
 #if 0
 extern uid_t geteuid (void);
 extern gid_t getegid (void);
@@ -1376,8 +1246,10 @@ int accval;		/*lint -esym(550, accval) */
 int retval;
 int fd;
 char *buf, *cp;
+#ifndef __CYGWIN__
 uid_t ruid = getuid ();
 gid_t rgid = getgid ();
+#endif
 #if 0
 uid_t euid = geteuid ();
 gid_t egid = getegid ();
@@ -1386,22 +1258,24 @@ gid_t egid = getegid ();
 	if (perms & SYSOP_CMD)
 		return (1);
 #if 0
-	log (-1, "ftpsecuritycheck: file - %s", filename);
-	log (-1, "ftpsecuritycheck: mode - %d", mode);
-	log (-1, "ftpsecuritycheck: ftpgid - %d", ACCESSgid);
-	log (-1, "ftpsecuritycheck: ftpuid - %d", ACCESSuid);
-	log (-1, "ftpsecuritycheck: ruid - %d", ruid);
-	log (-1, "ftpsecuritycheck: rgid - %d", rgid);
-	log (-1, "ftpsecuritycheck: euid - %d", euid);
-	log (-1, "ftpsecuritycheck: egid - %d", egid);
+	tnoslog (-1, "ftpsecuritycheck: file - %s", filename);
+	tnoslog (-1, "ftpsecuritycheck: mode - %d", mode);
+	tnoslog (-1, "ftpsecuritycheck: ftpgid - %d", ACCESSgid);
+	tnoslog (-1, "ftpsecuritycheck: ftpuid - %d", ACCESSuid);
+	tnoslog (-1, "ftpsecuritycheck: ruid - %d", ruid);
+	tnoslog (-1, "ftpsecuritycheck: rgid - %d", rgid);
+	tnoslog (-1, "ftpsecuritycheck: euid - %d", euid);
+	tnoslog (-1, "ftpsecuritycheck: egid - %d", egid);
 #endif
+#ifndef __CYGWIN__
 	(void) setregid ((int16) ACCESSgid, (unsigned short) -1);
 	(void) setreuid ((int16) ACCESSuid, (unsigned short) -1);
+#endif
 #if 0
-	log (-1, "ftpsecuritycheck: uid - %d", getuid ());
-	log (-1, "ftpsecuritycheck: gid - %d", getgid ());
-	log (-1, "ftpsecuritycheck: euid - %d", geteuid ());
-	log (-1, "ftpsecuritycheck: egid - %d", getegid ());
+	tnoslog (-1, "ftpsecuritycheck: uid - %d", getuid ());
+	tnoslog (-1, "ftpsecuritycheck: gid - %d", getgid ());
+	tnoslog (-1, "ftpsecuritycheck: euid - %d", geteuid ());
+	tnoslog (-1, "ftpsecuritycheck: egid - %d", getegid ());
 #endif
 	retval = ((accval = access (filename, mode)) == 0);
 
@@ -1435,22 +1309,23 @@ gid_t egid = getegid ();
 			retval = 0;
 		free (buf);
 	}
+#ifndef __CYGWIN__
 	(void) setreuid (ruid, (unsigned short) -1);
 	(void) setregid (rgid, (unsigned short) -1);
+#endif
 #if 0
-	log (-1, "ftpsecuritycheck: neweuid - %d", geteuid ());
-	log (-1, "ftpsecuritycheck: newegid - %d", getegid ());
-	log (-1, "ftpsecuritycheck: newuid - %d", getuid ());
-	log (-1, "ftpsecuritycheck: newgid - %d", getgid ());
-	log (-1, "ftpsecuritycheck: accval = %d", accval);
-	log (-1, "ftpsecuritycheck: retval = %d", retval);
-	log (-1, "ftpsecuritycheck: errno = %d", errno);
+	tnoslog (-1, "ftpsecuritycheck: neweuid - %d", geteuid ());
+	tnoslog (-1, "ftpsecuritycheck: newegid - %d", getegid ());
+	tnoslog (-1, "ftpsecuritycheck: newuid - %d", getuid ());
+	tnoslog (-1, "ftpsecuritycheck: newgid - %d", getgid ());
+	tnoslog (-1, "ftpsecuritycheck: accval = %d", accval);
+	tnoslog (-1, "ftpsecuritycheck: retval = %d", retval);
+	tnoslog (-1, "ftpsecuritycheck: errno = %d", errno);
 #endif
 	if (!retval)
 		errno = EACCES;
 	return (retval);
 }
-#endif
 
 
 

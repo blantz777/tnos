@@ -21,7 +21,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ax25.c,v 1.28 2001/05/06 16:32:54 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: ax25.c,v 1.30 2001/11/02 20:50:57 ve4klm Exp $";
 #endif
 
 static int axsend (struct iface * iface, const char *dest, char *source,
@@ -447,6 +447,9 @@ int mcast;
 char *isrc, *idest;	/* "immediate" source and destination */
 int To_us = 0;		/* Is this a link to us ? */
 int send2axui = 0;
+#ifdef  APRSD
+int isaprs = 0;
+#endif
 
 	/* Pull header off packet and convert to host structure */
 	if (ntohax25 (&hdr, &bp) < 0) {
@@ -499,11 +502,14 @@ int send2axui = 0;
 	 */	
 		if ((bp->data[0] & ~PF) == UI && bp->data[1] == PID_NO_L3)
 		{
-			if (aprs_processing (&hdr, bp))
-			{
-				free_p (bp);
-				return;
-			}
+			/* 16Aug2001, Maiko, Added 'iface' parameter between hdr and bp */
+            /* 31Oct2001, Maiko, No need to exit ax_recv() at this
+             * point. What if someone wants to use us as a digipeater
+             * or something ? Let the frame pass, like it would have
+             * before any of this aprs server stuff ever came by.
+             */
+
+            isaprs = aprs_processing (&hdr, iface, bp);
 		}
 #endif
 

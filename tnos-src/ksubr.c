@@ -7,7 +7,7 @@
 #include "proc.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ksubr.c,v 1.31 2001/05/14 19:08:40 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: ksubr.c,v 1.32 2002/07/12 12:15:57 brian Exp $";
 #endif
 
 void proc_launch (void);
@@ -44,13 +44,11 @@ dokstat (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 		Ksig.ksignops, Ksig.duksigs, Ksig.lostsigs);
 	tprintf ("kwaits %lu nops %lu from int %lu\n",
 		Ksig.kwaits, Ksig.kwaitnops, Ksig.kwaitints);
-#ifdef UNIX
 #ifdef ALPHATEST
 	tprintf ("kresumes %lu, allowresumes %d daemon/server restarts %lu\n",
 		Ksig.kresumes, RESTART_COUNT, Ksig.krestarts);
 #endif
 	tprintf ("kfreesegvs %lu\n", Ksig.kfreesegvs);
-#endif
 	tputs ("\n");
 	Ksig.maxentries = 0;
 	return 0;
@@ -121,10 +119,8 @@ register int16 *sp;
 
 	if (pp->stack == (int16 *) 0LU)
 		return (0);
-#ifdef UNIX
 	if (pp->stack == (int16 *) STACKBASE)
 		return ((int) pp->stksize);
-#endif
 	i = pp->stksize;
 	for (sp = pp->stack; *sp == STACKPAT && sp < pp->stack + pp->stksize; sp++)
 		i--;
@@ -157,13 +153,8 @@ char *cp;
 	cp = (char *)pp->stack;
 	cp += (pp->stksize * sizeof (int16));
 
-#ifdef MSDOS	/* this conditional section is SOLELY to silent MSDOS warnings */
-	TNOS_SP(pp) = (long) cp;
-	TNOS_PC(pp) = (long) proc_launch;
-#else
 	TNOS_SP(pp) = (int) cp;
 	TNOS_PC(pp) = (int) proc_launch;
-#endif
 #ifdef TNOS_EBP
 	TNOS_EBP(pp) = 0;		/* Anchor stack traces */
 #endif

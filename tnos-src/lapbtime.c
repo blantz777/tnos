@@ -12,7 +12,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: lapbtime.c,v 1.11 2000/05/09 16:48:26 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: lapbtime.c,v 1.12 2001/06/17 19:15:59 brian Exp $";
 #endif
 
 static void tx_enq (struct ax25_cb * axp);
@@ -79,7 +79,7 @@ long maxwait;
 				lapbstate (axp, LAPB_DISCONNECTED);
 			} else {
 				(void) sendctl (axp, LAPB_COMMAND, SABM | PF);
-				start_timer (&axp->t1);
+				start_timer (__FILE__, __LINE__, &axp->t1);
 			}
 			break;
 		case LAPB_DISCPENDING:
@@ -91,7 +91,7 @@ long maxwait;
 				lapbstate (axp, LAPB_DISCONNECTED);
 			} else {
 				(void) sendctl (axp, LAPB_COMMAND, DISC | PF);
-				start_timer (&axp->t1);
+				start_timer (__FILE__, __LINE__, &axp->t1);
 			}
 			break;
 		case LAPB_CONNECTED:
@@ -153,7 +153,7 @@ register struct ax25_cb *axp;
 		case LAPB_RECOVERY:
 			axp->retries = 0;
 			(void) sendctl (axp, LAPB_COMMAND, DISC | PF);
-			start_timer (&axp->t1);
+			start_timer (__FILE__, __LINE__, &axp->t1);
 			free_q (&axp->txq);
 			lapbstate (axp, LAPB_DISCPENDING);
 			break;
@@ -188,7 +188,7 @@ struct mbuf *bp;
 	}
 	axp->response = 0;
 	stop_timer (&axp->t3);
-	start_timer (&axp->t1);
+	start_timer (__FILE__, __LINE__, &axp->t1);
 }
 
 #endif /* AX25 */

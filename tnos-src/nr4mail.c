@@ -6,9 +6,7 @@
  */
 #include "global.h"
 #ifdef NETROM
-#ifndef MSDOS
 #include "ctype.h"
-#endif
 #include "commands.h"
 #include "proc.h"
 #include "netrom.h"
@@ -17,7 +15,7 @@
 #include "nr4mail.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: nr4mail.c,v 1.13 1997/07/31 00:44:20 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: nr4mail.c,v 1.14 2002/07/12 12:16:00 brian Exp $";
 #endif
 
 static int Nrsocket = -1;

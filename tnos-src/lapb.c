@@ -11,7 +11,7 @@
 #include "netrom.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: lapb.c,v 1.17 1997/09/14 14:37:46 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: lapb.c,v 1.21 2001/06/17 19:15:59 brian Exp $";
 #endif
 
 /* This forces data sent by jumpstarting a mailbox connect to
@@ -126,8 +126,8 @@ struct no_js *ep;	/*scan the 'exclude-calls' list */
 					axp->srt = axp->iface->ax25->irtt;
 					axp->mdev = 0;
 					set_timer (&axp->t1, 2 * axp->srt);
-					start_timer (&axp->t3);
-					start_timer (&axp->t4);
+					start_timer (__FILE__, __LINE__, &axp->t3);
+					start_timer (__FILE__, __LINE__, &axp->t4);
 #ifdef SABM_HOLDOFF
 					axp->flags.rxd_I_frame = 0;	/* nothing received yet */
 #endif
@@ -210,10 +210,10 @@ struct no_js *ep;	/*scan the 'exclude-calls' list */
 				case UA:	/* Connection accepted */
 					/* Note: xmit queue not cleared */
 					stop_timer (&axp->t1);
-					start_timer (&axp->t3);
+					start_timer (__FILE__, __LINE__, &axp->t3);
 					axp->unack = axp->vr = axp->vs = 0;
 					lapbstate (axp, LAPB_CONNECTED);
-					start_timer (&axp->t4);
+					start_timer (__FILE__, __LINE__, &axp->t4);
 					break;
 				case DM:	/* Connection refused */
 					free_q (&axp->txq);
@@ -269,11 +269,11 @@ struct no_js *ep;	/*scan the 'exclude-calls' list */
 						if (!recovery)
 							free_q (&axp->txq);
 						stop_timer (&axp->t1);
-						start_timer (&axp->t3);
+						start_timer (__FILE__, __LINE__, &axp->t3);
 						axp->unack = axp->vr = axp->vs = 0;
 						lapbstate (axp, LAPB_CONNECTED);	/* Purge queues */
 						if (recovery && !run_timer (&axp->t4))
-							start_timer (&axp->t4);
+							start_timer (__FILE__, __LINE__, &axp->t4);
 #ifdef SABM_HOLDOFF
 					}
 #endif
@@ -326,13 +326,13 @@ struct no_js *ep;	/*scan the 'exclude-calls' list */
 								inv_rex (axp);
 							else {
 								stop_timer (&axp->t1);
-								start_timer (&axp->t3);
+								start_timer (__FILE__, __LINE__, &axp->t3);
 							}
 						} else {
-							start_timer (&axp->t3);
+							start_timer (__FILE__, __LINE__, &axp->t3);
 							lapbstate (axp, LAPB_CONNECTED);
 							if (!run_timer (&axp->t4))
-								start_timer (&axp->t4);
+								start_timer (__FILE__, __LINE__, &axp->t4);
 						}
 					} else {
 						if (poll)
@@ -344,11 +344,11 @@ struct no_js *ep;	/*scan the 'exclude-calls' list */
 #if 1
 						if ((type == RNR) && axp->pthresh == 65535) {
 							stop_timer (&axp->t1);
-							start_timer (&axp->t3);
+							start_timer (__FILE__, __LINE__, &axp->t3);
 						} else if (recovery) {
 #endif
 							if (!run_timer (&axp->t1))
-								start_timer (&axp->t1);
+								start_timer (__FILE__, __LINE__, &axp->t1);
 						}
 					}
 					break;
@@ -366,10 +366,10 @@ struct no_js *ep;	/*scan the 'exclude-calls' list */
 							if (axp->unack != 0) {
 								inv_rex (axp);
 							} else {
-								start_timer (&axp->t3);
+								start_timer (__FILE__, __LINE__, &axp->t3);
 								lapbstate (axp, LAPB_CONNECTED);
 								if (!run_timer (&axp->t4))
-									start_timer (&axp->t4);
+									start_timer (__FILE__, __LINE__, &axp->t4);
 							}
 						} else {
 							if (poll)
@@ -384,14 +384,14 @@ struct no_js *ep;	/*scan the 'exclude-calls' list */
 							 * So make sure the timer is running.
 							 */
 							if (!run_timer (&axp->t1))
-								start_timer (&axp->t1);
+								start_timer (__FILE__, __LINE__, &axp->t1);
 						}
 					} else {
 						if (poll)
 							enq_resp (axp);
 						(void) ackours (axp, nr);
 						stop_timer (&axp->t1);
-						start_timer (&axp->t3);
+						start_timer (__FILE__, __LINE__, &axp->t3);
 						/* This may or may not actually invoke transmission,
 						 * depending on whether this REJ was caused by
 						 * our losing his prior ACK.
@@ -412,9 +412,9 @@ struct no_js *ep;	/*scan the 'exclude-calls' list */
 						 * cannot satisfy a poll
 						 */
 						if (!run_timer (&axp->t1))
-							start_timer (&axp->t1);
+							start_timer (__FILE__, __LINE__, &axp->t1);
 					} else
-						start_timer (&axp->t4);
+						start_timer (__FILE__, __LINE__, &axp->t4);
 					if (len_p (axp->rxq) >= axp->window) {
 						/* Too bad he didn't listen to us; he'll
 						 * have to resend the frame later. This
@@ -498,6 +498,7 @@ struct mbuf *bp;
 int acked = 0;		/* Count of frames acked by this ACK */
 int16 oldest;		/* Seq number of oldest unacked I-frame */
 int32 rtt, abserr;
+int32 waittime, maxwait;
 
 	/* Free up acknowledged frames by purging frames from the I-frame
 	 * transmit queue. Start at the remote end's last reported V(r)
@@ -527,7 +528,13 @@ int32 rtt, abserr;
 				axp->srt = ((axp->srt * 7) + rtt + 4) >> 3;		/*lint !e704 */
 				axp->mdev = ((axp->mdev * 3) + abserr + 2) >> 2;	/*lint !e704 */
 				/* Update timeout */
-				set_timer (&axp->t1, 4 * axp->mdev + axp->srt);
+				waittime = 4 * axp->mdev + axp->srt;
+				maxwait = axp->iface->ax25->maxwait;
+
+				if (maxwait && (waittime > maxwait))
+					waittime = maxwait;
+
+				set_timer (&axp->t1, waittime);
 			}
 		}
 		axp->flags.retrans = 0;
@@ -537,9 +544,9 @@ int32 rtt, abserr;
 	if (axp->unack == 0) {
 		/* All frames acked, stop timeout */
 		stop_timer (&axp->t1);
-		start_timer (&axp->t3);
+		start_timer (__FILE__, __LINE__, &axp->t3);
 	} else if (acked != 0) 		/* Partial ACK; restart timer */
-		start_timer (&axp->t1);
+		start_timer (__FILE__, __LINE__, &axp->t1);
 
 	if (acked != 0) {
 		/* If user has set a transmit upcall, indicate how many frames
@@ -561,7 +568,7 @@ est_link (struct ax25_cb *axp)
 	axp->retries = 0;
 	(void) sendctl (axp, LAPB_COMMAND, SABM | PF);
 	stop_timer (&axp->t3);
-	start_timer (&axp->t1);
+	start_timer (__FILE__, __LINE__, &axp->t1);
 }
 
 
@@ -655,7 +662,7 @@ int i;
 		if (tbp == NULLBUF)
 			return sent;	/* Probably out of memory */
 		(void) sendframe (axp, LAPB_COMMAND, control, tbp);
-		start_timer (&axp->t4);
+		start_timer (__FILE__, __LINE__, &axp->t4);
 		axp->unack++;
 		/* We're implicitly acking any data he's sent, so stop any
 		 * delayed ack
@@ -663,7 +670,7 @@ int i;
 		axp->response = 0;
 		if (!run_timer (&axp->t1)) {
 			stop_timer (&axp->t3);
-			start_timer (&axp->t1);
+			start_timer (__FILE__, __LINE__, &axp->t1);
 		}
 		sent++;
 

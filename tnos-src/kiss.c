@@ -17,7 +17,7 @@
 #include "kisspoll.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: kiss.c,v 1.17 1997/01/19 21:13:05 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: kiss.c,v 1.18 2002/07/12 12:15:57 brian Exp $";
 #endif
 
 static int kiss_stop (struct iface * iface);
@@ -142,9 +142,7 @@ int32 rval = 0L;
 		case PARAM_RTS:
 		case PARAM_UP:
 		case PARAM_DOWN:
-#ifdef UNIX
 		case PARAM_MIN:/* almost certainly not its intended use... */
-#endif
 			rval = asy_ioctl (iface, cmd, set, val);
 			break;
 		default:	/* Not implemented */

@@ -16,15 +16,13 @@
 #include "ctype.h"
 #include "commands.h"
 #include <sys/stat.h>
-#ifndef MSDOS
 #include <time.h>
 #include <stdarg.h>
-#endif
 #include "bootpd.h"
 #include "udp.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: bootpcmd.c,v 1.19 1997/07/31 00:44:20 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: bootpcmd.c,v 1.20 2002/07/12 12:15:52 brian Exp $";
 #endif
 
 #define BP_DEFAULT_TAB "bootptab"
@@ -539,11 +537,7 @@ struct stat st;
 		}
 	}
 	/* Only reread if modified */
-#ifdef MSDOS
-	(void) stat ((char *) bootptab, &st);
-#else
 	(void) stat (bootptab, &st);
-#endif
 	if (st.st_mtime == modtime && st.st_nlink)
 		return (0);	/* hasnt been modified or deleted yet */
 

@@ -17,10 +17,9 @@ int dofstat (int argc,char *argv[],void *p);
 #endif
 #include <sys/stat.h>
 
-#ifndef MSDOS
 #include <unistd.h>
 #include <time.h>
-#endif
+#include "files.h"
 
 
 #undef DEBUG
@@ -31,19 +30,21 @@ struct fileTable {
 	int  active;
 #define INACTIVE	0
 #define ACTIVE		1
+	int  tmpfile;
+#define NOTTEMP		0
+#define ISTEMP		1
 	char *name;
 	char *mode;
 #ifndef TEST
 	struct proc *proc;
 #endif
-	char *buf;
 	time_t when;
 	FILE *fp;
 };
 
 static struct fileTable files[MAXOPENFILES];
 
-static void register_fopen (FILE *fp, const char *fname, const char *mode);
+static void register_fopen (int tempfile, FILE *fp, const char *fname, const char *mode);
 void tnosfcloseall (struct proc *p);
 
 
@@ -67,7 +68,7 @@ int k;
 
 
 static void
-register_fopen (FILE *fp, const char *fname, const char *mode)
+register_fopen (int tempfile, FILE *fp, const char *fname, const char *mode)
 {
 int k;
 
@@ -84,12 +85,11 @@ int k;
 		files[k].active = ACTIVE;
 		files[k].name = strdup (fname);
 		files[k].mode = strdup (mode);
+		files[k].tmpfile = tempfile;
 		files[k].fp = fp;
 #ifndef TEST
 		files[k].proc = Curproc;
 #endif
-		files[k].buf = (char *) mallocw (BUFSIZ);
-		(void) setvbuf (fp, files[k].buf, _IOFBF, BUFSIZ);
 		files[k].when = time ((time_t *)0);
 		numOpenFiles++;
 	}
@@ -97,14 +97,20 @@ int k;
 
 
 
+static long tmpfilecounter = 0;
+
 FILE *
 tnostmpfile (void)
 {
 FILE *fp;
-
-	fp = tmpfile();
+char buf[100];
+	
+	sprintf (buf, "%s/tmpfile_%ld", Tmpdir, tmpfilecounter);
+	if (++tmpfilecounter > 0x7ffffffe)
+		tmpfilecounter = 0;
+	fp = fopen (buf, "w+b");
 	if (fp != NULLFILE)
-		register_fopen (fp, "tmpfile", "w+b");
+		register_fopen (ISTEMP, fp, buf, "w+b");
 	return fp;
 }
 
@@ -116,7 +122,7 @@ FILE *fp;
 
 	fp = fopen (fname, mode);
 	if (fp != NULLFILE)
-		register_fopen (fp, fname, mode);
+		register_fopen (NOTTEMP, fp, fname, mode);
 	return fp;
 }
 
@@ -124,6 +130,7 @@ int
 tnosfclose (FILE *stream)
 {
 int k;
+char * delname = NULLCHAR;
 int retval;
 
 	for (k = 0; k < MAXOPENFILES; k++) {
@@ -136,8 +143,12 @@ int retval;
 		tcmdprintf ("Proc = %s (%08lx)\n", Curproc->name, (long) stream);
 #endif
 	} else	{
+		if (files[k].tmpfile == ISTEMP)	{
+			delname = files[k].name;
+			files[k].name = NULLCHAR;
+		}
 		files[k].active = INACTIVE;
-		free (files[k].name);
+		freeIfSet (files[k].name);
 		files[k].name = NULLCHAR;
 		free (files[k].mode);
 		files[k].mode = NULLCHAR;
@@ -148,9 +159,9 @@ int retval;
 		numOpenFiles--;
 	}
 	retval = fclose (stream);
-	if (k != MAXOPENFILES)	{
-		free (files[k].buf);
-		files[k].buf = NULLCHAR;
+	if (delname != NULLCHAR)	{
+		unlink (delname);
+		free (delname);
 	}
 	return (retval);
 }
@@ -186,7 +197,7 @@ char *cp;
 #else
 			files[k].proc->name,
 #endif
-			&cp[4],	fs.st_size, ftell(files[k].fp),
+			&cp[4],	(long) fs.st_size, ftell(files[k].fp),
 			files[k].mode, files[k].name);
 	}
 	tputs ("\n");

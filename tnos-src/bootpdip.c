@@ -31,7 +31,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: bootpdip.c,v 1.18 2001/05/06 16:32:54 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: bootpdip.c,v 1.19 2001/06/17 19:15:56 brian Exp $";
 #endif
 
 #define E_NOMEM 3101
@@ -332,7 +332,7 @@ da_runtask (void *p OPTIONAL)
 	stop_timer(&da_timer);
 	da_task();
 	set_timer(&da_timer,TIME_RWAIT*1000L);
-	start_detached_timer(&da_timer);
+	start_detached_timer(__FILE__, __LINE__, &da_timer);
 }
 
 /*
@@ -859,7 +859,7 @@ uint32 rend			/* Last address in range. */
 		set_timer(&da_timer,TIME_RWAIT*1000L);
        		da_timer.func = da_runtask;
 	       	da_timer.arg = (void *) 0;
-		start_detached_timer(&da_timer);
+		start_detached_timer(__FILE__, __LINE__, &da_timer);
 	}
 	q_enqueue(&rtabq,(struct q_elt *)dr);
 	da_enter_critical(dr);	/* Start reclaiming some of these addresses. */

@@ -9,10 +9,10 @@
 #include "mailbox.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: calldbd.c,v 1.17 1997/08/19 01:19:22 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: calldbd.c,v 1.19 2004/01/23 21:24:58 brian Exp $";
 #endif
 
-#if defined(CALLBOOK) || defined(CALLSERVER) || defined(SAMCALLB) || defined(QRZCALLB)
+#if defined(CALLBOOK) || defined(QRZCALLB)
 
 extern char *Callserver;	/* buckbook.c */
 
@@ -21,7 +21,7 @@ int Scallbook = -1;		/* Prototype socket for service */
 static void calldbd (int s, void *unused, void *p);
 
 
-#if defined(SAMCALLB) || defined(QRZCALLB)
+#if defined(QRZCALLB)
 extern int cb_lookup (int s, char *call, FILE * fp);
 #else
 extern void cb_lookup (int s, char *call);	/* in buckbook.c  */
@@ -47,7 +47,7 @@ void *unused OPTIONAL;
 void *p OPTIONAL;
 {
 char user[80];
-#if defined(SAMCALLB) || defined(QRZCALLB)
+#if defined(QRZCALLB)
 int err;
 #endif
 
@@ -56,11 +56,11 @@ int err;
 	if (recvline (s, (unsigned char *) user, 80) == -1)
 		return;
 	rip (user);
-	log (s, "Callbook lookup: %s", user);
+	tnoslog (s, "Callbook lookup: %s", user);
 	if (strlen (user) == 0)
 		usputs (s, "No Callbook information available\n");
 	else {
-#if defined(SAMCALLB) || defined(QRZCALLB)
+#if defined(QRZCALLB)
 		if ((err = cb_lookup (s, user, (FILE *) 0)) != 0)
 			usputs (s, (err == 2) ? "No Callbook information available\n" : "Callbook not active\n");
 #else
@@ -87,7 +87,7 @@ void *p OPTIONAL;
 /* This routine has been expanded upon, and is now located in buckbook.c
   - kb7yw Mon  01-27-1992   - except if using the SAM database - ko4ks */
 
-#if defined(CALLCLI) || defined(SAMCALLB) || defined(QRZCALLB)
+#if defined(CALLCLI) || defined(QRZCALLB)
 char *Callserver;
 
 int

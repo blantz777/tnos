@@ -17,45 +17,31 @@
 #include "hardware.h"
 #include <sys/stat.h>
 
-#ifndef UNIX
-# ifndef S_ISDIR
-#  define S_ISDIR(m)      (((m) & S_IFMT) == S_IFDIR)
-# endif
+#ifdef HAVE_SYS_STATFS_H
+# include <sys/statfs.h>
 #else
-# ifdef HAVE_SYS_STATFS_H
-#  include <sys/statfs.h>
-#  define f_bavail f_bfree
-# else
-#  if defined(HAVE_SYS_PARAM_H) && !defined(_lint)
-#   include <sys/param.h>
-#  endif
-#  if defined(HAVE_SYS_MOUNT_H) && !defined(_lint)
-#   include <sys/mount.h>
-#  endif
-#  ifdef HAVE_SYS_VFS_H
-#   include <sys/vfs.h>
-#  endif
+# if defined(HAVE_SYS_PARAM_H) && !defined(_lint)
+#  include <sys/param.h>
 # endif
-#endif	/* UNIX */
+# if defined(HAVE_SYS_MOUNT_H) && !defined(_lint)
+#  include <sys/mount.h>
+# endif
+# ifdef HAVE_SYS_VFS_H
+#  include <sys/vfs.h>
+# endif
+#endif
 
 #ifndef _lint
 #include <time.h>
 #endif
-#if !defined (_lint) || !defined(MSDOS)
+#if !defined (_lint)
 #include "proc.h"
 #include "session.h"
 #endif
 #include "smtp.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: dirutil.c,v 1.34 2000/05/09 16:48:25 brian Exp $";
-#endif
-
-
-#ifdef CALLSERVER
-#include <string.h>
-#include <alloc.h>
-extern char *CDROM;		/* buckbook.c: defines CDROM drive letter e.g. "s:"  */
+static char rcsid[] OPTIONAL = "$Id: dirutil.c,v 1.37 2002/07/12 12:15:54 brian Exp $";
 #endif
 
 
@@ -78,18 +64,8 @@ static void print_free_space (const char *path, FILE * file, int n);
 char *defpath (struct cur_dirs * curdirs, char *path);
 extern void crunch (char *buf, const char *path);
 
-#ifdef TNOS_68K
-#define REGFILE	(FA_DIREC)
-#define ALLFILES "*"
-#include <modes.h>
-#else
 #define REGFILE	(FA_HIDDEN|FA_SYSTEM|FA_DIREC)
-#ifdef UNIX
 #define ALLFILES "*"
-#else
-#define ALLFILES "*.*"
-#endif
-#endif
 
 #define	insert_ptr(list,new)	(new->next = list,list = new)
 
@@ -110,7 +86,7 @@ char *path2;
 		path1 = strdup ((!path) ? Command->curdirs->dir : path);
 		if (full == 1)
 			fprintf (fp, "Directory of %s at %s\n\n", path1, Hostname);
-		path2 = strdup (make_dir_path (2, path1, Command->curdirs->dir));
+		path2 = make_dir_path (2, path1, Command->curdirs->dir);
 		(void) getdir (path2, full, fp);
 		free (path1);
 		free (path2);
@@ -135,10 +111,6 @@ int found;
 			found = findnext (sbuf);
 	}
 	found = (found == 0);
-#ifndef UNIX
-	if (found)
-		(void) strlwr (sbuf->ff_name);
-#endif
 
 	return found;
 }
@@ -188,10 +160,6 @@ struct dirsort *head, *here, *new;
 		if (!nextname (command, path, &sbuf))
 			break;
 		command = 1;	/* Got first one already... */
-#ifdef MSDOS
-		if (sbuf.ff_name[0] == '.')	/* drop "." and ".." */
-			continue;
-#endif
 
 		new = (struct dirsort *) mallocw (sizeof (struct dirsort));
 
@@ -233,12 +201,6 @@ fncmp (register char *a, register char *b)
 int i;
 
 	for (;;) {
-#ifdef MSDOS
-		if (*a == '.')
-			return -1;
-		if (*b == '.')
-			return 1;
-#endif
 		if ((i = *a - *b++) != 0)
 			return i;
 		if (!*a++)
@@ -262,26 +224,6 @@ docd (int argc, char *argv[], void *p OPTIONAL)
 	tprintf ("Local Directory - %s\n", Command->curdirs->dir);
 	return 0;
 }
-
-
-
-#ifdef MSDOS
-/* Change working drive */
-int
-dodrive (int argc, char *argv[], void *p)
-{
-char **margv;
-
-	margv = (char **) callocw (2, sizeof (char *));
-
-	margv[1] = strdup (argv[0]);
-	(void) docd (2, margv, p);
-	free (margv[1]);
-	free (margv);
-	return 0;
-}
-
-#endif /* MSDOS*/
 #endif /* ALLCMD */
 
 
@@ -289,15 +231,7 @@ char **margv;
 char *
 defpath (struct cur_dirs *curdirs OPTIONAL, char *path)
 {
-#ifdef MSDOS
-int drive;
-
-	drive = tolower (path[0]) - '`';
-	if (strlen (path) == 2 && path[1] == ':' && curdirs->curdir[drive] != NULLCHAR)
-		return curdirs->curdir[drive];
-	else
-#endif
-		return path;
+    return path;
 }
 
 
@@ -313,20 +247,20 @@ char tmpname[80];
 char **margv;
 
 	if (argc > 1) {
-		file = strdup (make_fname (Command->curdirs->dir, defpath (Command->curdirs, argv[1])));
-		path = strdup (make_dir_path (argc, file, Command->curdirs->dir));
+		file = make_fname (Command->curdirs->dir, defpath (Command->curdirs, argv[1]));
+		path = make_dir_path (argc, file, Command->curdirs->dir);
 		free (file);
 	} else
 		path = strdup (Command->curdirs->dir);
 	margv = (char **) callocw (2, sizeof (char *));
 
-	(void) tmpnam (tmpname);
+	(void) tmp_filename (tmpname);
 	fp = fopen (tmpname, WRITE_TEXT);
 	if (fp) {
 		(void) getdir (path, 1, fp);
-		free (path);
 		(void) fclose (fp);
 	}
+	free (path);
 	margv[1] = strdup (tmpname);
 	(void) morecmd (2, margv, p);
 	free (margv[1]);
@@ -367,12 +301,13 @@ int i;
 int
 domkd (int argc OPTIONAL, char *argv[], void *p OPTIONAL)
 {
-char path[128];
+char *path;
 
-	strncpy (path, make_fname (Command->curdirs->dir, argv[1]), 128);
+	path = make_fname (Command->curdirs->dir, argv[1]);
 
 	if (mkdir (path, 0777) == -1)
 		tprintf ("Can't make %s: %s\n", path, SYS_ERRLIST(errno));
+ 	free (path);
 	return 0;
 }
 
@@ -382,11 +317,12 @@ char path[128];
 int
 dormd (int argc OPTIONAL, char *argv[], void *p OPTIONAL)
 {
-char path[128];
+char *path;
 
-	strncpy (path, make_fname (Command->curdirs->dir, argv[1]), 128);
+	path = make_fname (Command->curdirs->dir, argv[1]);
 	if (rmdir (path) == -1)
 		tprintf ("Can't remove %s: %s\n", path, SYS_ERRLIST(errno));
+ 	free (path);
 	return 0;
 }
 
@@ -436,49 +372,18 @@ unsigned len;
 static char const *
 wildcardize (char const *path)
 {
-#ifndef TNOS_68K
 #define THISSIZE 64
-#else
-#ifdef UNIX
-#define THISSIZE 1024
-#else
-#define THISSIZE 128
-#endif
-#endif
 struct ffblk sbuf;
 static char ourpath[THISSIZE];
 
 	/* Root directory is a special case */
 	if (path == NULLCHAR || *path == '\0' ||
 	    strcmp (path, "\\") == 0 || strcmp (path, "/") == 0) {
-#ifdef MSDOS
-		path = "\\*.*";
-#else
 		path = "/*";
-#endif
 		return path;
 	}
-#ifdef MSDOS
-	/* MSDOS Root directory can also have a drive letter prefix */
-	if (isalpha (*path) &&
-	  (strcmp (path + 1, ":\\") == 0 || strcmp (path + 1, ":/") == 0)) {
-		sprintf (ourpath, "%c:/*.*", *path);
-		return ourpath;
-	}
-#endif
-
-#ifdef CALLSERVER
-	if (CDROM != NULLCHAR && strcmp (path, CDROM) == 0) {
-		path = (char *) mallocw (7);	/* THIS causes a memory leak ! - WG7J */
-		sprintf (path, "%s/*.*", CDROM);
-	}
-#endif
-
 	/* if they gave the name of a subdirectory, append \*.* to it */
 	if (
-#ifdef TNOS_68K
-		   (*path == '/' && !(strchr (path + 1, '/'))) ||
-#endif
 		   (nextname (0, path, &sbuf) &&
 		    (sbuf.ff_attrib & FA_DIREC) &&
 		    !nextname (1, path, &sbuf))) {
@@ -487,18 +392,12 @@ static char ourpath[THISSIZE];
 		if (strlen (path) + 4 > (THISSIZE - 1))
 			return path;
 		strncpy (ourpath, path, THISSIZE - 4);
-#ifndef MSDOS
 		strcat (ourpath, "/*");
-#else
-		strcat (ourpath, "\\*.*");
-#endif
 		return ourpath;
 	}
 	return path;
 }
 
-
-#if defined(TNOS_68K) || defined(UNIX)
 
 static void
 format_fname_full (FILE *file, struct ffblk *sbuf, int full, int n, const char *path)
@@ -580,75 +479,18 @@ char *tcbuf;
 }
 
 
-#else		/* MSDOS */
-
-
-static void
-format_fname_full (FILE *file, struct ffblk *sbuf, int full, int n, const char *path)
-{
-char line_buf[80];	/* for long dirlist */
-char cbuf[20];		/* for making line_buf */
-char which;
-
-	strncpy (cbuf, sbuf->ff_name, 20);
-	if (sbuf->ff_attrib & FA_DIREC)
-		strcat (cbuf, "/");
-	if (full == 1) {
-		/* Long form, give other info too */
-		sprintf (line_buf, "%-13s", cbuf);
-		if (sbuf->ff_attrib & FA_DIREC)
-			strcat (line_buf, "           ");	/* 11 spaces */
-		else {
-			sprintf (cbuf, "%ld", sbuf->ff_fsize);
-			commas (cbuf);
-			sprintf (line_buf + strlen (line_buf), "%10s ", cbuf);
-		}
-		sprintf (line_buf + strlen (line_buf), "%2d:%02d %2d/%02d/%02d%s",
-			 (sbuf->ff_ftime >> 11) & 0x1f,	/* hour */
-			 (sbuf->ff_ftime >> 5) & 0x3f,	/* minute */
-			 (sbuf->ff_fdate >> 5) & 0xf,	/* month */
-			 (sbuf->ff_fdate) & 0x1f,	/* day */
-			 (sbuf->ff_fdate >> 9) + 80,	/* year */
-			 (full == 2) ? " | \n" : (n & 1) ? "   " : "\n");
-		fputs (line_buf, file);
-	} else if (full == 2) {
-		if (sbuf->ff_attrib & FA_DIREC)
-			cbuf[strlen (cbuf) - 1] = 0;	/* strip off the '/' */
-		which = (sbuf->ff_attrib & FA_RDONLY) ? '-' : 'w';
-		sprintf (line_buf, "%cr%c-r%c-r%c-   1 tnos     tnos     %8ld %3.3s %2d %2d:%02d %s\n",
-			 (sbuf->ff_attrib & FA_DIREC) ? 'd' : '-', which, which, which,
-			 sbuf->ff_fsize,
-			 Months[(sbuf->ff_fdate >> 5) & 0xf],
-			 (sbuf->ff_fdate) & 0x1f,	/* day */
-			 (sbuf->ff_ftime >> 11) & 0x1f,	/* hour */
-			 (sbuf->ff_ftime >> 5) & 0x3f,	/* minute */
-			 cbuf);
-		fputs (line_buf, file);
-	} else {
-		if (!full) {
-			fputs (cbuf, file);
-			fputs ("\n", file);
-		} else {
-			fprintf (file, "%-37.37s", cbuf);
-			fputs ((n & 1) ? "   " : "\n", file);
-		}
-	}
-}
-#endif
-
-
 
 /* Provide additional information only on DIR */
 static void
 print_free_space (const char *path, FILE *file, int n)
 {
 unsigned long free_bytes, total_bytes;
-char s_free[20], s_total[20];
+char s_free[40], s_total[40];
 char cbuf[20];
-#ifdef UNIX
 char *pbuf;
 struct statfs vfsb;
 char *cp;
+long multiple;
 
 	pbuf = mallocw (1024);
 	strncpy (pbuf, path, 1024 - 2);
@@ -658,36 +500,14 @@ char *cp;
 		*++cp = '.';
 		*++cp = '\0';
 	}
-#if defined(HAVE_SYS_STATFS_H) && !defined(linux)
+#if defined(HAVE_SYS_STATFS_H) && !defined(linux) && !defined(__CYGWIN__)
 	statfs (pbuf, &vfsb, sizeof vfsb, 0);
 #else
 	(void) statfs (pbuf, &vfsb);
 #endif
-	free_bytes = (unsigned long) (vfsb.f_bsize * vfsb.f_bavail);
-	total_bytes = (unsigned long) (vfsb.f_bsize * vfsb.f_blocks);
-#else	/* MSDOS or TNOS_68K */
-struct dfree dtable;
-unsigned long bpcl;
-
-#ifdef MSDOS
-int drive;
-
-	if (path[1] == ':')
-		drive = toupper(path[0]) - '@';
-	else
-		drive = 0;
-#endif
-	/* Find disk free space */
-#ifndef TNOS_68K
-	getdfree (uchar(drive), &dtable);
-#else
-	getdfree (path, &dtable);
-#endif
-
-	bpcl = dtable.df_bsec * dtable.df_sclus;
-	free_bytes = dtable.df_avail * bpcl;
-	total_bytes = dtable.df_total * bpcl;
-#endif
+	multiple = (vfsb.f_bsize / 1024);
+	free_bytes = (unsigned long) (multiple * vfsb.f_bavail);
+	total_bytes = (unsigned long) (multiple * vfsb.f_blocks);
 
 	if (n & 1)
 		fputs ("\n", file);
@@ -702,7 +522,7 @@ int drive;
 	else
 		strcpy (cbuf, "No");
 
-	fprintf (file, "%s file%s. %s bytes free. Disk size %s bytes.\n",
+	fprintf (file, "%s file%s. %s K/bytes free. Disk size %s K/bytes.\n",
 		 cbuf, (n == 1 ? "" : "s"), s_free, s_total);
 }
 
@@ -749,11 +569,7 @@ char path[1024], *q;
 	if (count >= 2) {
 		q = arg;
 		q += strlen (arg) - 1;
-#ifndef TNOS_68K
 		if (*q == '/' || *q == ':')
-#else
-		if (*q == '/')
-#endif
 		{
 			strncpy (path, arg, 1024 - strlen (ALLFILES));
 			strcat (path, ALLFILES);
@@ -763,6 +579,7 @@ char path[1024], *q;
 		strncpy (path, ALLFILES, 1024);
 
 	retval = make_fname (tmpdir, path);
+	RM_RETAG(retval);
 	free (tmpdir);
 	return (retval);
 }
@@ -772,11 +589,11 @@ char path[1024], *q;
 char *
 make_fname (const char *curdir, const char *fname0)
 {
-char *p, *fname;
+char *p, *fname, *fnameorig;
 static char new_name[1024];
 
 	strncpy (new_name, curdir, 1024);
-	fname = strdup (fname0);
+	fnameorig = fname = strdup (fname0);
 	if (fname)
 		undosify (fname);
 	if (fname && *fname) {
@@ -791,25 +608,22 @@ static char new_name[1024];
 					fname++;
 			}
 		}
-#ifdef MSDOS
-		if (fname[0] == '/' || (strchr (fname, ':') != NULLCHAR))
-#else
-		if (fname[0] == '/')
-#endif
+		if (fname[0] == '/')	{
+			fname = strdup (fname);
+			free (fnameorig);
 			return fname;
-		else {
+		} else {
 			p = new_name;
 			p += strlen (p) - 1;
 			if (*p == '/')
 				*p = '\0';
 			crunch (new_name, fname);
-#ifdef MSDOS
-			if (new_name[strlen (new_name) - 1] == ':')
-				strcat (new_name, "/");
-#endif
 		}
 	}
-	return new_name;
+	free (fnameorig);
+	fname = strdup (new_name);
+	RM_RETAG(fname);
+	return fname;
 }
 
 
@@ -820,27 +634,9 @@ dir_ok (char *newpath, struct cur_dirs *dirs)
 {
 int result;
 char fullpath[1024];
-#ifdef TNOS_68K
-int new = 0;
-
-	undosify (newpath);
-	strlwr (newpath);
-	result = ((access (newpath, S_IFDIR) == -1) ? 0 : 1);
-	if (result) {
-		/*		chdir (newpath);	*/
-		new = (*newpath == '/');
-		sprintf (fullpath, "%s%s%s", !new ? dirs->dir : "", !new ? "/" : "", newpath);
-		free (dirs->dir);
-		dirs->dir = strdup (fullpath);
-	}
-	return (result);
-#else	/* either MSDOS or UNIX */
 char curpath[1024];
 char buf[128];
 
-#ifdef MSDOS
-int drive = dirs->drv;
-#endif
 struct stat sbuf;
 
 
@@ -848,40 +644,22 @@ struct stat sbuf;
 	strncpy (buf, newpath, 128);
 	strncpy (curpath, dirs->dir, 1024);
 
-#ifdef MSDOS
-	if (buf[1] == ':')	{
-		strncpy (fullpath, buf, 1024);
-	} else
-#endif
 	{
 		if (*buf != '/')
 			crunch (curpath, buf);
 		else
 			strncpy (curpath, buf + 1, 1024);
 
-#ifdef UNIX
 		sprintf (fullpath, "%s%s", (*curpath != '/' ? "/" : ""), curpath);
-#else
-		strncpy (fullpath, curpath, 1024);
-#endif
 	}
 
 	if (stat (fullpath, &sbuf) == -1 || !S_ISDIR (sbuf.st_mode))
 		result = 0;
 	else if ((result = access (fullpath, 0) + 1) == 1) {
-#ifdef UNIX
 		free (dirs->dir);
 		dirs->dir = strdup (fullpath);
-#else
-		if (dirs->curdir[drive])
-			free (dirs->curdir[drive]);
-		dirs->curdir[drive] = strdup (fullpath);
-		dirs->drv = drive;
-		dirs->dir = dirs->curdir[drive];
-#endif
 	}
 	return result;
-#endif
 }
 
 
@@ -889,33 +667,8 @@ struct stat sbuf;
 const char *
 init_dirs (struct cur_dirs *dirs)
 {
-#ifdef UNIX
 	dirs->dir = strdup (getcwd (NULL, 1024));
 	return dirs->dir;
-#endif
-#ifdef TNOS_68K
-char fullpath[1024];
-
-	dirs->dir = strdup (getcwd (fullpath, 1024));
-	return (dirs->dir);
-#endif
-#ifdef MSDOS
-char buf[128], fullpath[128];
-int x, drive;
-
-	for (x = 0; x <= 26; x++)
-		dirs->curdir[x] = 0;
-
-	drive = getdisk () + 1;
-	(void) getcwd (buf, 128);
-	undosify (buf);
-	(void) strlwr (buf);
-	sprintf (fullpath, "%c:/%s", drive + '`', &buf[3]);
-	dirs->curdir[drive] = strdup (fullpath);
-	dirs->drv = drive;
-	dirs->dir = dirs->curdir[drive];
-	return dirs->curdir[drive];
-#endif
 }
 
 
@@ -923,18 +676,5 @@ int x, drive;
 void
 free_dirs (struct cur_dirs *dirs)
 {
-#ifdef UNIX
 	free (dirs->dir);
-#else
-#ifdef TNOS_68K
-	free (dirs->dir);
-#else
-int x;
-
-	for (x = 0; x <= 26; x++) {
-		if (dirs->curdir[x])
-			free (dirs->curdir[x]);
-	}
-#endif
-#endif
 }

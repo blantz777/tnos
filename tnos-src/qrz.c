@@ -13,14 +13,10 @@
 #define RECLEN 200
 #include "mbuf.h"
 #include "socket.h"
-#ifndef MSDOS
 #include "session.h"
-#else
-#include "hardware.h"
-#endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: qrz.c,v 1.15 1997/07/31 00:44:20 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: qrz.c,v 1.16 2002/07/12 12:16:02 brian Exp $";
 #endif
 
 int cb_lookup (int s,char *,FILE *);
@@ -148,20 +144,12 @@ char         call[8];
    /* Get path info. Use defaults if not available. */
    if (qrzdir == NULLCHAR) {
       if((qrzdir = getenv("QRZPATH")) == NULLCHAR) {
-         #ifdef UNIX
          qrzdir =  strdup("/callbk");
-         #else
-         qrzdir =  strdup("\\callbk");
-         #endif
       }
    } /* endif */
    if (qrzdrv == NULLCHAR) {
       if((qrzdrv = getenv("QRZDRV")) == NULLCHAR) {
-         #ifdef UNIX
          qrzdrv =  strdup("/nos");
-         #else
-         qrzdrv =  strdup("D:");
-         #endif
       }
    } /* endif */
 
@@ -169,11 +157,7 @@ char         call[8];
    /* database file. We'll also find the database version and some      */
    /* other useful info.                                                */
    /*                                                                   */
-   #ifdef UNIX
    sprintf(temp,"%s%s/%s",qrzdrv,qrzdir,IndexFile);
-   #else
-   sprintf(temp,"%s%s\\%s",qrzdrv,qrzdir,IndexFile);
-   #endif
    if((fp = fopen(temp,"rt"))==NULLFILE) {
       usprintf(s,"Error opening Index: %s\n",temp);
       return 0;
@@ -282,11 +266,7 @@ char         call[8];
    /* If we found a match, the calculate the offset and read the data. */
    if(found == 1) {
       buf      = bufptr;
-      #ifdef UNIX
       sprintf(temp,"%s%s/%s",qrzdrv,qrzdir,idxhdr.dataname);
-      #else
-      sprintf(temp,"%s%s\\%s",qrzdrv,qrzdir,idxhdr.dataname);
-      #endif
       if((fp = fopen(temp,"rt"))==NULLFILE) {
          usprintf(s,"Error opening Database: %s\n",temp);
          free(bufptr);

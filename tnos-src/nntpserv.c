@@ -38,12 +38,8 @@
 #include "ctype.h"
 #include "commands.h"
 #include <stdarg.h>
-#ifdef MSDOS
-#include <dir.h>
-#else
 #include <setjmp.h>
 #include <time.h>
-#endif
 #include <sys/stat.h>
 #include <fcntl.h>
 #ifdef NNTPS
@@ -71,7 +67,7 @@
 #include "mailutil.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: nntpserv.c,v 1.35 2001/05/08 12:26:45 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: nntpserv.c,v 1.39 2004/01/23 21:24:59 brian Exp $";
 #endif
 
 static FILE *open_file (const char *name, const char *mode, int s, int t);
@@ -135,6 +131,7 @@ extern void updateCtl (const char *who, struct let * info);
 void mail2news (FILE *data, const char *from, const char *to, const char *area);
 static void news2mail (FILE *f, char *group);
 int holdscan (char *buf, char *badbuf, char *badwords[]);
+static void free_nntpsv (struct nntpsv *n);
 
 
 /***************************************************************************/
@@ -154,11 +151,7 @@ static char *NNdefdist = NULLCHAR;
 static char *NNdefgroup = NULLCHAR;
 static const char usedefaultdist[] = "bbs.www";
 
-#ifdef UNIX
 extern int Numrows;
-#else
-extern unsigned char SCREENlength;
-#endif
 extern long UtcOffset;		/*lint !e15 *  UTC - localtime, in secs */
 static int16 Nntpquiet = 0;
 static int16 NnIhave = 0;
@@ -338,11 +331,7 @@ rip2 (register char *s)
 {
 register char *cp;
 
-#ifndef TNOS_68K
 	if ((cp = strpbrk (s, "\r\n")) != NULLCHAR)
-#else
-	if ((cp = strpbrk (s, "\r\l")) != NULLCHAR)
-#endif
 		*cp = '\0';
 }
 
@@ -355,24 +344,11 @@ register char *cp;
 static int
 make_dir (const char *path, int s)
 {
-#ifdef MSDOS
-register char *cp;
-#endif
-
 	if (path == NULLCHAR)
 		return -1;
 
-#ifdef MSDOS
-	while ((cp = strchr (path, '\\')) != NULLCHAR)
-		*cp = '/';
-#endif
 
-#ifndef TNOS_68K
 	if (access (path, 0)) {
-#else
-	if (access (path, 0x80)) {
-#endif
-
 		if (mkdir (path, 0755)) {	/* 0755 is drwxr-xr-x */
 			tcmdprintf ("Can't create %s: %s\n", path, SYS_ERRLIST(errno));
 			if (s)
@@ -494,11 +470,7 @@ check_file (const char *path)
 	if (path == NULLCHAR)
 		return -1;
 	if (access (path, 0))
-#ifdef UNIX
 		return close (creat (path, 0644));	/* 0644 is -rw-r--r-- */
-#else
-		return close (creat (path, S_IWRITE));
-#endif
 	return 0;
 }
 
@@ -627,8 +599,7 @@ char line[NNLINELEN], *cp, *cp1;
 			if ((cp1 = strchr (++cp, ' ')) != NULLCHAR)
 				*cp1 = '\0';	/* drop date created */
 
-			if (mp->path != NULLCHAR)
-				free (mp->path);
+			freeIfSet (mp->path);
 
 			mp->path = strdup (cp);
 			rip (mp->path);
@@ -672,8 +643,7 @@ char line[NNLINELEN], *p, *cp1;
 			if ((cp1 = strchr (++p, ' ')) != NULLCHAR)
 				*cp1 = '\0';	/* drop date created */
 
-			if (art->path != NULLCHAR)
-				free (art->path);
+			freeIfSet (art->path);
 
 			art->path = strdup (p);
 			rip (art->path);
@@ -975,17 +945,10 @@ struct head *h;
 		if (strncmp (h->subject, "Subject: sendme ", 16) == 0)
 			dosendme (h);
 
-	if (h->subject != NULLCHAR)
-		free (h->subject);
-
-	if (h->from != NULLCHAR)
-		free (h->from);
-
-	if (h->reply_to != NULLCHAR)
-		free (h->reply_to);
-
-	if (h->id != NULLCHAR)
-		free (h->id);
+	freeIfSet (h->subject);
+	freeIfSet (h->from);
+	freeIfSet (h->reply_to);
+	freeIfSet (h->id);
 
 	free ((char *) h);
 	return 0;
@@ -999,9 +962,6 @@ xfer_article2 (FILE *f, struct nntpsv *mp)
 {
 char line[NNLINELEN], *p, *group = NULLCHAR, *p1, *from = NULLCHAR;
 FILE *fptr, *history;
-#if 0
-struct tm *stm;
-#endif
 int x = 0, got = 0;
 time_t currtime;
 int retval;
@@ -1018,9 +978,9 @@ int theindex = 0, k;
 		return -1;
 
 	while (mlock (NNTPhistory, NULLCHAR)) {
-		kpause (1000L);
+		kpause (__FILE__, __LINE__, 1000L);
 		if (++x == 60) {
-			log (-1, "NNTP: NEWS REJECTED due to history lock");
+			tnoslog (-1, "NNTP: NEWS REJECTED due to history lock");
 			return -1;	/* can't lock, so reject (what else? n5knx) */
 		}
 
@@ -1052,26 +1012,18 @@ int theindex = 0, k;
 				if (!p)
 					continue;
 				from = strdup (++p);
-#if 0
-				if (group != NULLCHAR)
-					break;
-#endif
 			} else	if (strnicmp (line, Hdrs[NEWSGROUPS], 12) == 0) {
 				p = strchr (line, ' ');
 				if (!p)
 					continue;
 				group = strdup (++p);
-#if 0
-				if (from != NULLCHAR)
-					break;
-#endif
 		        }
 		}
 #ifdef NNTPFILTER
 		if (holdscan (line, badbuf, badwords))	{
 			if (group && strlen (group) > 50)
 				strcpy (&group[50], "...");
-			log (-1, "NNTP: Rejected mail for %s from <%s>\n",
+			tnoslog (-1, "NNTP: Rejected mail for %s from <%s>\n",
 				(group) ? group : "???", (from) ? from : "???");
 			if (NNTPTrace)
 				tcmdprintf ("NNTP: Rejected mail for %s from <%s>\n",
@@ -1212,19 +1164,19 @@ char open_time[20];
 	if (sp->lowtime < sp->hightime) {
 		/* doesn't cross midnight */
 		if (now < sp->lowtime || now >= sp->hightime) {
-			start_detached_timer (&sp->nntpt);
+			start_detached_timer (__FILE__, __LINE__, &sp->nntpt);
 			return;
 		}
 	} else {
 		if (now < sp->lowtime && now >= sp->hightime) {
-			start_detached_timer (&sp->nntpt);
+			start_detached_timer (__FILE__, __LINE__, &sp->nntpt);
 			return;
 		}
 	}
 
 	if ((pf = open_file (NNTPpoll, "r+", 0, 1)) == NULLFILE ||
 	    (cb = (struct nntpsv *) callocw (1, sizeof (struct nntpsv))) == NULLNNTPSV) {
-		start_detached_timer (&sp->nntpt);
+		start_detached_timer (__FILE__, __LINE__, &sp->nntpt);
 		return;
 	}
 
@@ -1276,13 +1228,13 @@ char open_time[20];
 		goto quit;
 	}
 
-	log (cb->s, "NNTP(%s): Connect", sp->name);
+	tnoslog (cb->s, "NNTP(%s): Connect", sp->name);
 	if (NNTPTrace)
 		tcmdprintf ("NNTP(%s): Connect\n", sp->name);
 
 	if (Nntpmax <= NntpUsers)	{
 		usprintf (cb->s, "Too many users - try later!\n");
-		log (cb->s, "Too many NNTP users - connection refused!\n");
+		tnoslog (cb->s, "Too many NNTP users - connection refused!\n");
 	        NntpUsers++;     /* Because we decrement on quit */
 		goto quit;
 	}
@@ -1430,6 +1382,7 @@ char open_time[20];
 			rewind (f1);
 			(void) xfer_article2 (f1, cb);
 			free (cb->id);
+			cb->id = NULLCHAR;
 		}
 
 		(void) fclose (f1);
@@ -1490,14 +1443,13 @@ quit0:
 quit:
 	if (pf != NULLFILE)
 		(void) fclose (pf);
-	log (cb->s, "NNTP(%s): Disconnect", sp->name);	/* KA1NNN 4/95 */
+	tnoslog (cb->s, "NNTP(%s): Disconnect", sp->name);	/* KA1NNN 4/95 */
 	if (NNTPTrace)
 		tcmdprintf ("NNTP(%s): Disconnect\n", sp->name);
 	close_s (cb->s);
 	NntpUsers--;		/* KA1NNN 4/95 */
-	free (cb->newnews);
-	free ((char *) cb);
-	start_detached_timer (&sp->nntpt);
+	free_nntpsv (cb);
+	start_detached_timer (__FILE__, __LINE__, &sp->nntpt);
 }
 
 
@@ -2768,7 +2720,7 @@ static void
 poll (void *p)
 {
 	if (newproc ("NNTP Client", 2048, nntppoll, 0, p, NULL, 0) == NULLPROC)
-		start_detached_timer (&((struct Servers *) p)->nntpt);	/* N5KNX: retry later */
+		start_detached_timer (__FILE__, __LINE__, &((struct Servers *) p)->nntpt);	/* N5KNX: retry later */
 
 }
 
@@ -2845,16 +2797,12 @@ int lbits, lmode;
 
 	(void) sockmode (s, SOCK_ASCII);
 	(void) sockowner (s, Curproc);		/* We own it now */
-	log (s, "open NNTP");
+	tnoslog (s, "open NNTP");
 
 	if (Nntpmax <= NntpUsers)	{
 		usprintf (s, "Too many users - try later!\n");
-		log (s, "Too many NNTP users - connection refused!\n");
-#if 0
-		NntpUsers--;   /* But we haven't incremented the counter ! */
-#else
+		tnoslog (s, "Too many NNTP users - connection refused!\n");
 	        close_s (s);   /* Close the connection before returning */
-#endif
 		return;
 	}
 	NntpUsers++;
@@ -2865,7 +2813,7 @@ int lbits, lmode;
 	if (!Filecheck)
 		if  (check_system ()) {
 			usprintf (s, fatal, "STRUCTURE");
-			log (s, "NNTP error - FILE STRU");
+			tnoslog (s, "NNTP error - FILE STRU");
 			close_s (s);
 			NntpUsers--;
 			return;
@@ -3144,24 +3092,12 @@ loop:
 
 quit:
 	usputs (mp->s, closing);
-	log (mp->s, "close NNTP");
+	tnoslog (mp->s, "close NNTP");
 	close_s (mp->s);
 
 	NntpUsers--;
 
-	if (mp->path != NULLCHAR)
-		free (mp->path);
-
-	if (mp->newnews != NULLCHAR)
-		free (mp->newnews);
-
-	if (mp->fname != NULLCHAR)
-		free (mp->fname);
-
-	if (mp->id != NULLCHAR)
-		free (mp->id);
-
-	free ((char *) mp);
+	free_nntpsv (mp);
 }
 
 
@@ -3375,7 +3311,7 @@ time_t currtime;
 	(void) xfer_article2 (f, mp);
 
 #if 0
-	log(-1,"NNGT: transfer: Msg %s",mp->id);
+	tnoslog(-1,"NNGT: transfer: Msg %s",mp->id);
 #endif
 
 quit:
@@ -3576,7 +3512,7 @@ struct Servers *np;
 	}
 	/* set timer duration */
 	set_timer (&np->nntpt, atol (argv[2]) * 1000L);
-	start_detached_timer (&np->nntpt);	/* and fire it up */
+	start_detached_timer (__FILE__, __LINE__, &np->nntpt);	/* and fire it up */
 	return 0;
 }
 
@@ -3658,8 +3594,7 @@ struct Servers *np, *npprev = NULLSERVER;
 		if (stricmp (np->name, argv[1]) == 0) {
 			stop_timer (&np->nntpt);
 			free (np->name);
-			if (np->newsgroups)
-				free (np->newsgroups);
+			freeIfSet (np->newsgroups);
 			if (npprev != NULLSERVER)
 				npprev->next = np->next;
 			else
@@ -3729,11 +3664,7 @@ struct ffblk blk;
 	*cp1 = '\0';
 
 	strncpy (line, path, NNLINELEN);
-#ifdef UNIX
 	strcat (line, "/*");
-#else
-	strcat (line, "/*.*");
-#endif
 	if (findfirst (line, &blk, 0)) {
 		tputs ("No files in newsgroup\n");
 		goto error;
@@ -4071,7 +4002,7 @@ donnuser (int argc, char **argv, void *p OPTIONAL)
 	if (argc < 2 && Post->user != NULLCHAR)
 		tprintf ("%s\n", Post->user);
 	else {
-		free (Post->user);
+		freeIfSet (Post->user);
 		Post->user = strdup (argv[1]);
 	}
 	return 0;
@@ -4086,7 +4017,7 @@ donnsig (int argc, char **argv, void *p OPTIONAL)
 		tprintf ("%s\n", Post->sig);
 	else {
 		if (access (argv[1], 0) == 0) {
-			free (Post->sig);
+			freeIfSet (Post->sig);
 			Post->sig = strdup (argv[1]);
 		} else {
 			tputs ("No such signature file\n");
@@ -4104,7 +4035,7 @@ donnfull (int argc, char **argv, void *p OPTIONAL)
 	if (argc < 2 && Post->fullname != NULLCHAR)
 		tprintf ("%s\n", Post->fullname);
 	else {
-		free (Post->fullname);
+		freeIfSet (Post->fullname);
 		Post->fullname = strdup (argv[1]);
 	}
 	return 0;
@@ -4118,7 +4049,7 @@ donnhost (int argc, char **argv, void *p OPTIONAL)
 	if (argc < 2 && Host != NULLCHAR)
 		tprintf ("%s\n", Host);
 	else {
-		free (Host);
+		freeIfSet (Host);
 		Host = strdup (argv[1]);
 	}
 	return 0;
@@ -4140,7 +4071,7 @@ donnorgan (int argc, char **argv, void *p OPTIONAL)
 	if (argc < 2 && Post->organ != NULLCHAR)
 		tprintf ("%s\n", Post->organ);
 	else {
-		free (Post->organ);
+		freeIfSet (Post->organ);
 		Post->organ = strdup (argv[1]);
 	}
 	return 0;
@@ -4154,7 +4085,7 @@ donndefdist (int argc, char **argv, void *p OPTIONAL)
 	if (argc < 2)
 		tprintf ("%s\n", (NNdefdist) ? NNdefdist : usedefaultdist);
 	else {
-		free (NNdefdist);
+		freeIfSet (NNdefdist);
 		NNdefdist = strdup (argv[1]);
 	}
 	return 0;
@@ -4166,7 +4097,7 @@ donndefgroup (int argc, char **argv, void *p OPTIONAL)
 	if (argc < 2)
 		tprintf ("%s\n", (NNdefgroup) ? NNdefgroup : "Not set: Using ampr.bbs.*");
 	else {
-		free (NNdefgroup);
+		freeIfSet (NNdefgroup);
 		NNdefgroup = strdup (argv[1]);
 	}
 	return 0;
@@ -4182,11 +4113,7 @@ struct article *art;
 char cp[NNLINELEN], buf[81];
 int number, row, Nrows, flag = argc;
 
-#ifdef UNIX
 	Nrows = Numrows - 1;
-#else
-	Nrows = SCREENlength;
-#endif
 	if  ((art = (struct article *) mallocw (sizeof (struct article))) == NULLARTICLE)
 		        return -1;
 
@@ -4283,7 +4210,7 @@ donnreply (int argc, char **argv, void *p OPTIONAL)
 	if (argc < 2 && Post->reply != NULLCHAR)
 		tprintf ("%s\n", Post->reply);
 	else {
-		free (Post->reply);
+		freeIfSet (Post->reply);
 		Post->reply = strdup (argv[1]);
 	}
 	return 0;
@@ -4373,16 +4300,9 @@ static FILE *
 open_file (const char *name, const char *mode, int s, int t)
 {
 FILE *f;
-#ifdef MSDOS
-register char *cp;
-#endif
 
 	if (name == NULLCHAR || mode == NULLCHAR)
 		return NULLFILE;
-#ifdef MSDOS
-	while ((cp = strchr (name, '\\')) != NULLCHAR)
-		*cp = '/';
-#endif
 	if ((f = fopen (name, mode)) == NULLFILE) {
 		if (s)
 			usprintf (s, fatal, name);
@@ -4491,7 +4411,7 @@ time_t tbids;
 struct tm *tblock;
 
 	/* Always make a note in the log just in case something nasty happens */
-	log (-1, "NNTP : Expiry commenced");
+	tnoslog (-1, "NNTP : Expiry commenced");
 
 	/* Don't let bids expire before the articles ! */
 	if (nnexptime_bid < nnexptime_art)
@@ -4501,9 +4421,9 @@ struct tm *tblock;
 	/* then wait a little while before retrying.                    */
 
 	while(mlock (NNTPhistory, NULLCHAR)) {
-		kpause (500L);
+		kpause (__FILE__, __LINE__, 500L);
 		if (++x == 4) {
-			log (-1, "NNTP: Cannot expire due to history lock");
+			tnoslog (-1, "NNTP: Cannot expire due to history lock");
 			return -1;
 		}
 	}
@@ -4526,7 +4446,7 @@ struct tm *tblock;
 	/* artexpt and bidexpt are now strings in the form "951131 235959" */
 	/* Open History File, and file for New History */
 	if ((fp = fopen (NNTPhistory, "r")) == NULLFILE || (mp = (struct nntpsv *) callocw (1, sizeof (struct nntpsv))) == NULLNNTPSV) {
-		log (-1, "NNTP: Unable to expire - Duff history file or low memory");
+		tnoslog (-1, "NNTP: Unable to expire - Duff history file or low memory");
 		rmlock (NNTPhistory, NULLCHAR);
 		return -1;
 	}
@@ -4535,7 +4455,7 @@ struct tm *tblock;
 	if ((fpn = fopen (nHistory, "w")) == NULLFILE)  {
 		(void) fclose (fp);
 		free ((char *) mp);
-		log (-1, "NNTP: Unable to Expire - Can't open new history file"); 
+		tnoslog (-1, "NNTP: Unable to Expire - Can't open new history file"); 
 		rmlock (NNTPhistory, NULLCHAR);
 		return -1;
 	}
@@ -4545,7 +4465,7 @@ struct tm *tblock;
 		(void) fclose (fp);
 		(void) fclose (fpn);
 		free ((char *) mp);
-		log (-1, "NNTP: Unable to Expire - Can't open Active file");
+		tnoslog (-1, "NNTP: Unable to Expire - Can't open Active file");
 		rmlock (NNTPhistory, NULLCHAR);
 		return -1;
 	}
@@ -4592,7 +4512,7 @@ struct tm *tblock;
 	(void) merge (NNTPhistory);
 	free ((char *) mp);
 	rmlock (NNTPhistory, NULLCHAR);
-	log (-1, "NNTP: Expiry Finished");
+	tnoslog (-1, "NNTP: Expiry Finished");
 	return 0;
 }
 
@@ -4655,9 +4575,6 @@ long int pointer;
 			pointer = ftell (fq);
 			if (fgets (line, LINELEN, fq) == NULL)
 				break;
-#if 0
-			kwait (NULL);        /* Give the rest of TNOS a turn */
-#endif
 
 			/* Find the appropriate line and get the "lowest" number*/
 			if (strnicmp ((buf), line, strlen (buf)) == 0) {
@@ -4721,10 +4638,8 @@ char *toaddr, *hostaddr = NULLCHAR;
 	if (look_for_header_line (buf, sizeof(buf), data, XNNTPGATE) == 0)    {
 		rip (buf);
 		if (stricmp (&buf[13], Hostname))	{
-#if 1
 			if (NNTPTrace)
 				tcmdprintf ("PBBS->NNTP: '%s' - skipped (came from NNTP already)\n", to);
-#endif
 			return;
 		}
 	}
@@ -4744,11 +4659,9 @@ char *toaddr, *hostaddr = NULLCHAR;
 	fprintf (f, "%s\n", cp);
 	free ((char *) cp);
 
-#if 1
 	if (look_for_header_line (buf, sizeof (buf), data, FROM) == 0)
 		fputs (buf, f);
 	else
-#endif
 		fprintf (f, "%s%s\n", Hdrs[FROM], from);
 
 	
@@ -4757,10 +4670,6 @@ char *toaddr, *hostaddr = NULLCHAR;
 	if ((cp = strpbrk (toaddr, "%@")) != NULLCHAR)
 		*cp++ = 0;
 	if (cp)	{
-#if 0
-		if (stricmp (cp, Hostname))	/* if xxx@Hostname, skip it */
-			return;
-#endif
 		hostaddr = strdup (cp);
 		if ((cp = strpbrk (hostaddr, "@%")) != NULLCHAR)
 			*cp = 0;
@@ -4872,6 +4781,9 @@ char *toaddr, *hostaddr = NULLCHAR;
 			free (distribution);
 			if (NNTPTrace)
 				tcmdprintf ("PBBS->NNTP: Message is not a bulletin - rejecting\n");
+			free_nntpsv (mp);
+			free (toaddr);
+			freeIfSet (hostaddr);
 			return;        /* Not a bulletin */           
 		}
 	}
@@ -4885,7 +4797,9 @@ char *toaddr, *hostaddr = NULLCHAR;
 				free (distribution);
 				if (NNTPTrace)
 					tcmdprintf ("PBBS->NNTP: Not for a public message area - rejecting\n");
-
+				free_nntpsv (mp);
+				free (toaddr);
+				freeIfSet (hostaddr);
 				return;		/* personal area */
 			}
 		}
@@ -4916,7 +4830,9 @@ char *toaddr, *hostaddr = NULLCHAR;
 #endif
 	        if (hostaddr == NULLCHAR) {
 		        if (NNTPTrace)
-	                tcmdprintf ("PBBS->NNTP: No 'Hostname' - Rejecting\n");
+		                tcmdprintf ("PBBS->NNTP: No 'Hostname' - Rejecting\n");
+			free_nntpsv (mp);
+			free (toaddr);
 			return;
 		}
 	/*	distribution = mallocw (strlen (hostaddr) + 5); */
@@ -4964,7 +4880,7 @@ char *toaddr, *hostaddr = NULLCHAR;
 	 *-----------------------------------------------------------------*/
 
 	fprintf (f, "%s%s\n", Hdrs[DISTRIBUTION], distribution);
-	free (distribution);
+	freeIfSet (distribution);
 
 	/*-----------------------------------------------------------------*
 	 * find the subject
@@ -5081,7 +4997,7 @@ char *toaddr, *hostaddr = NULLCHAR;
 
 quit:
 	(void) fclose (f);
-	free (mp);
+	free_nntpsv (mp);
 	return;
 }
 
@@ -5370,4 +5286,15 @@ char *msg_id = NULLCHAR;
 	return;
 }
 
+
+static void
+free_nntpsv (struct nntpsv *n)
+{
+	freeIfSet (n->path);
+	freeIfSet (n->newnews);
+	freeIfSet (n->fname);
+	freeIfSet (n->id);
+
+	free ((char *) n);
+}
 #endif /* NNTPS */

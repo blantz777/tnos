@@ -1,14 +1,5 @@
-#ifdef UNIX
-#ifdef _lint
-int
-dopipe (int argc, char *argv[], void *p OPTIONAL)
-{
-	return 0;
-}
-#else
-
 #include "global.h"
-#ifdef PIPECMD
+#ifdef SHELL
 #include <signal.h>
 #include "proc.h"
 #include "hardware.h"
@@ -16,15 +7,18 @@ dopipe (int argc, char *argv[], void *p OPTIONAL)
 extern int keywait (const char *prompt,int flush);
 extern int sockblock (int s,int value);
 extern int recvchar (int s);
+extern int recvline (int s,unsigned char *buf,unsigned len);
+extern void tflush (void);
 #define setflush j_setflush
 extern int setflush (int s,int c);
 extern int socketalive (int s);
 extern int dup (int oldfd);
+extern void displayStatLine (int offset, int phase, int onlymarquee);
 #include <sys/wait.h>
 #include <sys/time.h>
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pipe.c,v 1.17 1997/07/31 00:44:20 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: pipe.c,v 1.21 2002/07/13 11:24:11 brian Exp $";
 #endif
 
 #ifdef SOCK_STREAM
@@ -36,17 +30,17 @@ static char rcsid[] OPTIONAL = "$Id: pipe.c,v 1.17 1997/07/31 00:44:20 root Exp 
 #undef socketpair
 #endif
 
-static void sig_pipe(int);
 static int s_pipe(int fd[2]);
-int dopipe (int argc,char *argv[],void *p);
-static void pipe_io(int fd, FILE *fpin, FILE *fpout);
+static void doshell_interactive (int argc, char *argv[], void *p);
+int doshell (int argc,char *argv[],void *p);
+static void shell_io(int fd, pid_t pid);
 extern int dup2(int oldfd, int newfd);
+
+extern unsigned char SCREENwidth, SCREENlength;
 
 #define STDIN_FILENO 0
 #define STDOUT_FILENO 1
-#ifndef _lint
 #define STDERR_FILENO 2
-#endif
 #define MAXLINE 512
 
 #define SOCK_NOTXBLOCK  1
@@ -55,187 +49,114 @@ extern int dup2(int oldfd, int newfd);
 #define SOCK_BINARY 0
 #endif
 
-static const char strCR[] = "pipe: %s\n";
-static int Aborted = 0;
+static const char strCR[] = "shell: %s\n";
 
 
 static void
-pipe_io (int fd, FILE *fpin, FILE *fpout)
+shell_io (int fd, pid_t pid)
 {
 int n;
 char line[MAXLINE];
 int retval;
-int done = 0;
 int oldblock = 0;
 int oldblock2 = 0;
 int oldflush = 0;
 int oldflush2 = 0;
-#if 0
-int oldmode = 0;
-int oldmode2 = 0;
-int edit, echo;
-#endif
-static fd_set fdr;
-static struct timeval tv;
+fd_set fdr;
+struct timeval tv;
 struct timeval *tvp;
 int fd2;
 
-	if (fpin == stdin)	{
-#if 0
-		if (Current->s == -1)
-			Current->s = Curproc->input;
-#endif
-		oldblock = sockblock(Curproc->input,SOCK_NORXBLOCK);
-		oldblock2 = sockblock(Curproc->output,SOCK_NOTXBLOCK);
-		oldflush = setflush (Curproc->input, -1);
-		oldflush2 = setflush (Curproc->output, -1);
-#if 0
-		oldmode = sockmode(Curproc->input,SOCK_BINARY);
-		oldmode2 = sockmode(Curproc->output,SOCK_BINARY);
-		echo = Current->ttystate.echo;
-		edit = Current->ttystate.edit;
-	        Current->ttystate.echo = Current->ttystate.edit = 0;
-#endif
-	}
-
+	tflush ();
+	oldblock = sockblock(Curproc->input,SOCK_NORXBLOCK);
+	oldblock2 = sockblock(Curproc->output,SOCK_NOTXBLOCK);
+	oldflush = setflush (Curproc->input, -1);
+	oldflush2 = setflush (Curproc->output, -1);
 
 	fd2 = dup (fd);
 	tvp = &tv;
 
+	kwait (NULL);
 	do	{
-		if (fpin == stdin)	{
-			retval = 0;
-			line[1] = 0;
-#if 1
-			retval = recvchar(Curproc->input);
-#else
-			retval = rrecvchar(Curproc->input);
-#endif
-			if (retval == EOF)	{
-				if (errno == EWOULDBLOCK)	{
-					line[0] = 0;
-					retval = 0;
-				} else
-					Aborted = retval;
-			} else
-				line[0] = (char) retval;
-		} else
-			retval = (int) fgets (line, MAXLINE, fpin);
-		if (Aborted || (fpin == stdin && retval == EOF) || (fpin != stdin && !retval)) {
-			done = 1;
-			continue;
-		}
+		if (!socketalive (Curproc->input))
+			break;
 
-#if 0
-		if (!socketalive (Current->s))	{
-#else
-		if (!socketalive (Curproc->input))	{
-#endif
-			done = 1;
-			continue;
+		kwait (NULL);
+		retval = recvchar(Curproc->input);
+		if (retval == EOF && errno != EWOULDBLOCK)
+			break;
+		else	if (retval != EOF)	{
+				line[0] = (char) retval;
+				kwait (NULL);
+				if (write (fd, line, 1) != 1)	{
+					tprintf (strCR, "write error");
+					break;
+				}
 		}
 
 		kwait (NULL);
-
-		n = (int) strlen (line);
-		if (n && write (fd, line, (unsigned int) n) != n)	{
-			tprintf (strCR, "write error");
-			break;
-		}
-		if (Aborted)
-			continue;
-
-		kpause (20);
-
 		tv.tv_sec = tv.tv_usec = 0;
-#ifndef _lint
 		FD_ZERO(&fdr);
 		FD_SET(fd2, &fdr);
-#endif
 		if (select(fd2 + 1, &fdr, 0, 0, tvp))	{
-			if ((n = read (fd2, line, MAXLINE)) < 0)	{
-				tprintf (strCR, "read error");
-				break;
-			}
-			if (Aborted)
-				continue;
-			if (!n)
-				continue;
-			line[n] = 0;
-			if (fpout == stdout)
+			n = read (fd2, line, MAXLINE);
+			if (n > 0) {
+				line[n] = 0;
 				tputs(line);
-			else
-				fputs (line, fpout);
+			}
 		}
 		kwait (NULL);
-	} while (!done && !Aborted);
+		if (waitpid (pid, NULL, WNOHANG))
+			break;
 
-	close (fd2);
+		kwait (NULL);
+	} while (1);
 
-	if (fpin == stdin)	{
-		(void) sockblock(Curproc->input,oldblock);
-		(void) sockblock(Curproc->output,oldblock2);
-		(void) setflush(Curproc->input,oldflush);
-		(void) setflush(Curproc->output,oldflush2);
-#if 0
-		sockmode(Curproc->input,oldmode);
-		sockmode(Curproc->output,oldmode2);
-		Current->ttystate.echo = echo;
-		Current->ttystate.edit = edit;
-#endif
+	while ((n = read (fd2, line, MAXLINE)) > 0)	{
+		line[n] = 0;
+		tputs (line);
+		kwait (NULL);
 	}
+	close (fd2);
+	tputs("\n");
+
+	(void) sockblock(Curproc->input,oldblock);
+	(void) sockblock(Curproc->output,oldblock2);
+	(void) setflush(Curproc->input,oldflush);
+	(void) setflush(Curproc->output,oldflush2);
 }
 
 
 static void
-pipe_cmd (int argc OPTIONAL, char *argv[], void *p OPTIONAL)
+shell_cmd (int argc OPTIONAL, char *argv[], void *p OPTIONAL)
 {
 int fd[2];
-FILE *fpin;
-FILE *fpout;
 struct session *sp = NULLSESSION;
 int usesession = 0;
-#if 0
 pid_t pid;
-#endif
+int manage_session = (int) p;
+
 	/* Use a session if this comes from console */
-	if(Curproc->input == Command->input) {
+	if(manage_session && Curproc->input == Command->input) {
 		usesession = 1;
-		if((sp = newsession(argv[1],MORE,0)) == NULLSESSION)	{
+		if((sp = newsession(argv[2],SHSESSION,0)) == NULLSESSION)	{
+			tputs (TooManySessions);
 			return;
 		}
+		if (sp->screen->statline == 0)	{
+			sp->screen->statline = 1;
+			displayStatLine (0, 0, 0);
+		}
+		chname (Curproc, "Shell command");
 	}
 
-	if (signal (SIGPIPE, sig_pipe) == SIG_ERR)	{
-		tprintf (strCR,"signal error");
-		return;
-	}
-
+	(void) signal (SIGPIPE, SIG_IGN);
 	if (s_pipe (fd) < 0)	{
-		tprintf (strCR, "pipe error");
+		tprintf (strCR, "shell error");
 		return;
 	}
 
-/*	fpin = (FILE *)p;	*/
-#if 0
-	if (p)	{
-		fpin =  ((FILE **)p)[0];
-		fpout = ((FILE **)p)[1];
-	} else	{
-#endif
-	fpin = stdin;
-	fpout = stdout;
-#if 0
-	}
-#endif
-	
-	Aborted = 0;
-
-#if 0
 	switch (pid = fork())	{
-#else
-	switch (fork())	{
-#endif
 		case -1:	tprintf (strCR,"fork error");
 				return;
 
@@ -253,6 +174,12 @@ pid_t pid;
 					return;
 				}
 			}
+			if (fd[1] != STDERR_FILENO)	{
+				if (dup2 (fd[1], STDERR_FILENO) != STDERR_FILENO)	{
+					tprintf(strCR, "dup2 error to stderr");
+					return;
+				}
+			}
 			if (execvp (argv[0], (char * const *) argv) < 0)	{
 				tprintf(strCR, "execvp error");
 				return;
@@ -261,9 +188,9 @@ pid_t pid;
 
 		default:	/* parent */
 			close (fd[1]);
-			pipe_io(fd[0], fpin, fpout);
+			shell_io(fd[0], pid);
 			close (fd[0]);
-			(void) wait (NULL);
+			(void) waitpid (pid, NULL, 0);
 			(void) signal (SIGPIPE, SIG_DFL);
 
 			if (usesession)	{
@@ -275,13 +202,6 @@ pid_t pid;
 }
 
 
-static void
-sig_pipe (int signo OPTIONAL)
-{
-	Aborted = 1;
-}
-
-
 static int
 s_pipe (int fd[2])
 {
@@ -289,56 +209,103 @@ s_pipe (int fd[2])
 }
 
 
+static void
+doshell_interactive (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
+{
+int usesession = 0;
+struct session *sp = NULLSESSION;
+char line[256];
+char *newargv[4];
+int newargc = 3;
+int n;
+
+	/* Use a session if this comes from console */
+	if(Curproc->input == Command->input) {
+		usesession = 1;
+		if((sp = newsession("shell",SHSESSION,0)) == NULLSESSION)	{
+			tputs (TooManySessions);
+			return;
+		}
+		if (sp->screen->statline == 0)	{
+			sp->screen->statline = 1;
+			displayStatLine (0, 0, 0);
+		}
+		chname (Curproc, "Shell interpretter");
+	}
+
+	newargv[0] = (char *) "/bin/sh";
+	newargv[1] = (char *) "-c";
+	newargv[2] = line;
+	newargv[3] = NULLCHAR;
+	
+	while (1)	{
+		tputs ("\nTNOS> ");
+		tflush ();
+		n = recvline (Curproc->input, line, 256);
+		if (n > 0)	{
+			rip (line);
+			if (!strcmp (line, "exit") || !strncmp (line, "ex", 2))
+				break;
+			shell_cmd (newargc, newargv, 0);
+		} else
+			break;
+	}
+
+
+	tputs("\n");
+	if (usesession)	{
+		(void) keywait(NULLCHAR,1);
+		freesession(sp);
+	}
+}
+
+
 int
-dopipe (argc, argv, p)
+doshell (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
 {
-char **pargv;
+char **newargv;
 int i;
-FILE *fps[2];
+int newargc = 3;
+char line[256];
 
-	fps[0] = stdin;
-	fps[1] = stdout;
-	if (!--argc)
+	if (!--argc)	{
+		if(Curproc->input == Command->input)	/* spawn off subprocess and return */
+		        (void) newproc("shell",512,(void (*)(int,void *,void *))doshell_interactive,0,NULLCHARP,0,0);
+		else
+			doshell_interactive (0, NULLCHARP, 0);
 		return 0;
+	}
+
 	argv++;				/*lint !e608 */
-	if (!strnicmp(argv[0], "-f", 2))	{
-		fps[0] = fopen (&argv[0][2], "r");
-		if (fps[0] == NULLFILE)	{
-			tprintf ("Sorry, can't open file '%s'\n", &argv[0][2]);
-			return 0;
-		}
-		if (!--argc)
-			return 0;
-		argv++;			/*lint !e608 */
+
+	/* Make private copy of argv and args, modifying */
+	newargv = (char **)callocw((size_t)(newargc + 1),sizeof(char *));
+	if ((newargv[0] = getenv ("SHELL")) == NULLCHAR)
+		newargv[0] = strdup ("/bin/sh");
+
+	newargv[1] = strdup ("-c");
+	line[0] = 0;
+
+	for(i = 0; i < argc; i++)	{
+		if (*line)
+			strcat (line, " ");
+		strcat (line, argv[i]);
 	}
-	if (!strnicmp(argv[0], "-t", 2))	{
-		fps[1] = fopen (&argv[0][2], "w");
-		if (fps[1] == NULLFILE)	{
-			tprintf ("Sorry, can't open file '%s'\n", &argv[0][2]);
-			return 0;
-		}
-		if (!--argc)
-			return 0;
-		argv++;			/*lint !e608 */
+	newargv[2] = strdup (line);
+	newargv[3] = NULL;
+
+	if(Curproc->input == Command->input)	/* spawn off subprocess and return */
+	        (void) newproc("pipe",512,(void (*)(int,void *,void *))shell_cmd,newargc,(void *)newargv,(void *)1,1);
+	else	{
+		shell_cmd (newargc, newargv, (void *)1);
+		for (i = 0; i < newargc; i++)
+			free (newargv[i]);
 	}
-	if(Curproc->input == Command->input) {
-		/* Make private copy of argv and args,
-		 * spawn off subprocess and return.
-		 */
-		pargv = (char **)callocw((size_t)argc,sizeof(char *));
-		for(i = 0; i < argc; i++)
-			pargv[i] = strdup(argv[i]);
-		pargv[i] = NULL;
-	        (void) newproc("pipe",512,(void (*)(int,void *,void *))pipe_cmd,argc,(void *)pargv,(void *)fps,1);
-	} else
-		pipe_cmd (argc, argv, (void *)fps);
 	return 0;
 }
 
-#endif	/* PIPECMD */
-#endif  /* _lint */
-#endif 	/* UNIX */
+#endif	/* SHELL */
 

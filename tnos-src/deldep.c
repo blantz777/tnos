@@ -1,11 +1,12 @@
 #define NO_TNOSFOPEN
+#define R_MALLOC_H
 #include "global.h"
 #include "hardware.h"
 #undef fopen
 #undef fclose
 
 #ifndef _lint
-static char rcsid[] OPTIONAL = "$Id: deldep.c,v 1.10 1997/07/31 00:44:20 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: deldep.c,v 1.11 2001/05/24 17:47:58 brian Exp $";
 #endif
 
 #define OBJ "o"

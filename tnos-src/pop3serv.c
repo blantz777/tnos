@@ -20,11 +20,9 @@
 #ifdef POP3SERVER
 #include "ctype.h"
 #include "commands.h"
-#ifndef MSDOS
 #include <time.h>
 #include <setjmp.h>
 #include "dirutil.h"
-#endif
 #include <sys/stat.h>
 #include <stdarg.h>
 #include "mbuf.h"
@@ -46,7 +44,7 @@ static int poplzw = TRUE;	/* no way yet to reset this */
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pop3serv.c,v 1.25 1997/09/07 21:18:28 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: pop3serv.c,v 1.27 2004/01/23 21:25:00 brian Exp $";
 #endif
 
 
@@ -172,11 +170,11 @@ char challenge[80];
 time_t now;
 
 	(void) sockowner (s, Curproc);	/* We own it now */
-	log (s, "open POP3");
+	tnoslog (s, "open POP3");
 
 	if ((scb = create_scb ()) == NULLSCB) {
 		tputs (Nospace);
-		log (s, "close POP3 - no space");
+		tnoslog (s, "close POP3 - no space");
 		close_s (s);
 		return;
 	}
@@ -216,7 +214,7 @@ quit:
 #ifdef STATS_USE
 	MiscUsers--;
 #endif
-	log (scb->socket, "close POP3");
+	tnoslog (scb->socket, "close POP3");
 	close_s (scb->socket);
 	delete_scb (scb);
 }
@@ -346,11 +344,11 @@ int lzwmode, lzwbits;
 				strncpy (password, &scb->buf[strlen(pass_cmd)], 40);
 
 				if (!poplogin (scb->username, password)) {
-					log (scb->socket, "POP3 access DENIED to %s", scb->username);
+					tnoslog (scb->socket, "POP3 access DENIED to %s", scb->username);
 					state_error (scb, "Access DENIED!!");
 					return;
 				}
-				log (scb->socket, "POP3 access granted to %s", scb->username);
+				tnoslog (scb->socket, "POP3 access granted to %s", scb->username);
 				open_folder (scb);
 			} else if (strncmp (scb->buf, apop_cmd, strlen (apop_cmd)) == 0) {
 				if (strlen (scb->buf) > strlen (apop_cmd) + sizeof (password)) {
@@ -360,11 +358,11 @@ int lzwmode, lzwbits;
 				sscanf (scb->buf, "APOP %64s %40s", scb->username, password);
 
 				if (!apoplogin (scb->username, scb->challenge, password)) {
-					log (scb->socket, "POP3 apop access DENIED to %s", scb->username);
+					tnoslog (scb->socket, "POP3 apop access DENIED to %s", scb->username);
 					state_error (scb, "Access DENIED!!");
 					return;
 				}
-				log (scb->socket, "POP3 access granted to %s", scb->username);
+				tnoslog (scb->socket, "POP3 access granted to %s", scb->username);
 				open_folder (scb);
 			} else if (strncmp (scb->buf, quit_cmd, strlen (quit_cmd)) == 0)
 				do_cleanup (scb);

@@ -13,15 +13,15 @@
 ####################################################
 
 
-MISCEXE1 = buildcat buildctl checkcat ctlcheck lscookie
+MISCEXE1 = buildcat buildctl buildwp checkcat ctlcheck lscookie
 MISCEXE2 = deldep cnvfwd tnosmap hasher statconv
-MISCEXE  = $(MISCEXE1) $(MISCEXE2)
-CFLAGS = $(CDEPFLAGS) $(OPTIMIZE) $(DEBUG) $(PATCHES) $(WARNINGS) $(VERS)
+MISCEXE  = $(MISCEXE1) $(MISCEXE2) $(WSOCKLIST)
+CFLAGS = $(TNOS_MALLOC) $(CDEPFLAGS) $(OPTIMIZE) $(DEBUG) $(PATCHES) $(WARNINGS) $(VERS)
 
 
 all:    make.inc config.h chk4headers hardware.h $(MISCEXE) basics
 
-REQUIRED= main.o config.o $(SETSTACK) $(KBRAW)
+REQUIRED= main.o config.o $(SETSTACK) $(MALLOC) $(KBRAW)
 
 doeverything: initial most
 
@@ -31,8 +31,8 @@ new: initial realclean dep
 
 basics: mkvers $(NOS)
 
-LIBS=	ax25.a bootp.a clients.a device.a dump.a fwding.a gps.a internet.a \
-	net.a netrom.a pc.a ppp.a servers.a sesmgr.a stats.a unix.a various.a 
+LIBS=	ax25.a bootp.a clients.a dump.a fwding.a gps.a internet.a \
+	net.a netrom.a ppp.a servers.a sesmgr.a stats.a unix.a various.a 
 
 
 ###################################
@@ -50,10 +50,12 @@ mkvers: mkvers.c version.c config.h
 
 buildctl: buildctl.c
 buildcat: buildcat.c
+buildwp:  buildwp.c glob_ndebug.c wildmat_ndebug.c
 lscookie: lscookie.c
 checkcat: checkcat.c
 ctlcheck: ctlcheck.c
 cleanup : cleanup.c
+winsock_list: winsock_list.c
 
 $(MISCEXE1) cleanup:
 	echo --- Compiling: $@
@@ -74,6 +76,14 @@ $(MISCEXE2) nos_remote:
 	$(CC) $(CFLAGS) $^ -o $@ $(DBGLIB)
 	$(STRIP) $@
 	$(COFF2EXE) $@
+
+
+winsock_list:
+	echo --- Compiling: $@
+	$(CC) $(CPPFLAGS) $^ -o $@ $(DBGLIB) $(SYSLIBS)
+	$(STRIP) $@
+	$(COFF2EXE) $@
+
 
 lzhuf: lzhuf.c lzhuf.h
 	echo --- Compiling: $@
@@ -101,7 +111,8 @@ endif
 
 AX25=   ax25.o ax25aar.o ax25cmd.o ax25hdr.o ax25mail.o ax25subr.o \
 	axudp.o ax25user.o axheard.o axui.o kiss.o kisspoll.o lapb.o \
-	lapbtime.o aprs.o aprssrv.o
+	lapbtime.o aprs.o aprssrv.o aprsstat.o aprsmice.o aprsdupe.o \
+    aprsbc.o
 
 BOOTP=	bootp.o bootpcmd.o bootpd.o bootpdip.o
 
@@ -109,9 +120,7 @@ CLIENT= browser.o callcli.o dialer.o export.o finger.o ftpcli.o hop.o \
 	import.o look.o mailcli.o nntpcli.o pop2cli.o pop3cli.o popcli.o \
 	rdate.o rdate.o rlogin.o rtcli.o smtpcli.o telnet.o tip.o
 
-DEVICE= arcnet.o enet.o n8250.o pktdrvr.o
-
-DUMP= 	arcdump.o arpdump.o ax25dump.o enetdump.o icmpdump.o ipdump.o \
+DUMP= 	arpdump.o ax25dump.o enetdump.o icmpdump.o ipdump.o \
 	kissdump.o nrdump.o ripdump.o rspfdump.o rwhodump.o tcpdump.o \
 	trace.o udpdump.o 
 
@@ -133,12 +142,10 @@ NET=	auth.o cmdparse.o devparam.o ftpsubr.o getline.o \
 NETROM=	nr3.o nr4.o nr4hdr.o nr4mail.o nr4subr.o  nr4timer.o nr4user.o\
 	nrcmd.o nrhdr.o nrs.o 
 
-PC=	gopint.o gormcb.o pc.o 
-
 PPP=	asy.o ppp.o pppcmd.o pppdump.o pppfsm.o pppipcp.o \
 	ppplcp.o ppppap.o slhc.o slhcdump.o slip.o
 
-SERVER= base64.o bid_wp.o bmutil.o buckbook.o calldbd.o convers.o \
+SERVER= base64.o bid_wp.o bmutil.o calldbd.o convers.o \
 	delegate.o expire.o fingerd.o forth.o ftpserv.o http.o mailbox.o \
 	mailbox2.o mailfor.o mailutil.o mbfilter.o message.o node.o \
 	nntpserv.o pbbscmd.o pop2serv.o pop3serv.o popserv.o qrz.o reject.o \
@@ -149,9 +156,9 @@ SESMGR=	curses.o dumbcons.o rawcons.o sessmgr.o
 
 STATS=	stats.o stats_a.o stats_f.o stats_h.o stats_m.o stats_t.o stats_u.o
 
-UNIX=	krnlif.o lcsum.o unix.o unixasy.o
+UNIX=	krnlif.o lcsum.o unix.o unixasy.o winsock.o enet.o
 
-VARIOUS=alloc.o assoc.o at.o catalog.o color.o crontab.o dirutil.o fifo.o \
+VARIOUS=assoc.o at.o catalog.o color.o crontab.o dirutil.o fifo.o \
 	files.o fopen.o glob.o help.o map.o merge.o pipe.o profile.o \
 	register.o script.o search.o sort.o sounds.o sql.o ssaver.o \
 	statline.o translat.o version.o warnings.o wildmat.o xmodem.o
@@ -161,14 +168,12 @@ VARIOUS=alloc.o assoc.o at.o catalog.o color.o crontab.o dirutil.o fifo.o \
 ax25.a	  : $(AX25)
 bootp.a	  : $(BOOTP)
 clients.a : $(CLIENT)
-device.a  : $(DEVICE)
 dump.a	  : $(DUMP)
 fwding.a  : $(FWDING)
 gps.a	  : $(GPS)
 internet.a: $(INET)
 net.a	  : $(NET)
 netrom.a  : $(NETROM)
-pc.a	  : $(PC)
 ppp.a	  : $(PPP)
 sesmgr.a  : $(SESMGR)
 servers.a : $(SERVER)

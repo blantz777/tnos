@@ -1,7 +1,7 @@
 #include "assoc.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: assoc.c,v 1.11 1997/08/19 01:19:22 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: assoc.c,v 1.12 2001/05/24 17:47:56 brian Exp $";
 #endif
 
 #ifdef TEST
@@ -205,7 +205,7 @@ AarrayPtr Home = NULLASSOC;
 void
 main (void)
 {
-	setbuf (stdout, NULL);
+//	setbuf (stdout, NULL);
 	printf ("Initial listing:\n");
 	assoc_list (Home, llen, NULLCHAR);
 	putchar ('\n');

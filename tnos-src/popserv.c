@@ -20,7 +20,7 @@
 #include "commands.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: popserv.c,v 1.20 1997/09/07 21:18:28 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: popserv.c,v 1.21 2004/01/23 21:25:00 brian Exp $";
 #endif
 
 extern char Nospace[];
@@ -93,11 +93,11 @@ void *p OPTIONAL;
 	struct pop_scb *scb;
 
 	sockowner(s,Curproc);		/* We own it now */
-	log(s,"open POP");
+	tnoslog(s,"open POP");
 
 	if((scb = create_scb()) == NULLSCB) {
 		tputs(Nospace);
-		log(s,"close POP - no space");
+		tnoslog(s,"close POP - no space");
 		close_s(s);
 		return;
 	}
@@ -123,7 +123,7 @@ loop:	if ((scb->count = recvline(s,scb->buf,BUF_LEN)) == -1){
 	goto loop;
 
 quit:
-	log(scb->socket,"close POP");
+	tnoslog(scb->socket,"close POP");
 	close_s(scb->socket);
 	delete_scb(scb);
 }
@@ -201,13 +201,13 @@ struct pop_scb *scb;
 			sscanf(scb->buf,"HELO %s%s",scb->username,password);
 
 			if (!poplogin(scb->username,password)) {
-				log(scb->socket,"POP access DENIED to %s",
+				tnoslog(scb->socket,"POP access DENIED to %s",
 					    scb->username);
 				state_error(scb,"Access DENIED!!");
 				return;
 			}
 
-			log(scb->socket,"POP access granted to %s",
+			tnoslog(scb->socket,"POP access granted to %s",
 				    scb->username);
 			open_folder(scb);
 		} else if (strncmp(scb->buf,quit_cmd,strlen(quit_cmd)) == 0){

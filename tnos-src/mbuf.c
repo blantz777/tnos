@@ -9,7 +9,7 @@
 #include "proc.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: mbuf.c,v 1.13 1997/08/19 01:19:22 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: mbuf.c,v 1.15 2002/07/12 12:15:59 brian Exp $";
 #endif
 
 
@@ -336,6 +336,7 @@ register struct mbuf *nbp;
 		bp->cnt += size;
 	} else {
 		nbp = ambufw (size);
+		RM_RETAG(nbp);
 		nbp->next = bp;
 		nbp->cnt = size;
 		bp = nbp;
@@ -392,6 +393,7 @@ qdata (const unsigned char *data, int16 cnt)
 register struct mbuf *bp;
 
 	bp = ambufw (cnt);
+	RM_RETAG(bp);
 	memcpy (bp->data, data, (size_t) cnt);
 	bp->cnt = cnt;
 	return bp;
@@ -476,38 +478,3 @@ write_p (FILE *fp, struct mbuf *bp)
 }
 
 
-#ifndef UNIX
-/* Reclaim unused space in a mbuf chain. If the argument is a chain of mbufs
- * and/or it appears to have wasted space, copy it to a single new mbuf and
- * free the old mbuf(s). But refuse to move mbufs that merely
- * reference other mbufs, or that have other headers referencing them.
- *
- * Be extremely careful that there aren't any other pointers to
- * (or into) this mbuf, since we have no way of detecting them here.
- * This function is meant to be called only when free memory is in
- * short supply.
- */
-void
-mbuf_crunch (struct mbuf **bpp)
-{
-register struct mbuf *bp = *bpp;
-struct mbuf *nbp;
-
-	if (bp->refcnt > 1 || bp->dup != NULLBUF)
-		/* Can't crunch, there are other refs */
-		return;
-
-	if (bp->next == NULLBUF && bp->cnt == bp->size)
-		/* Nothing to be gained by crunching */
-		return;
-
-	if ((nbp = copy_p (bp, len_p (bp))) == NULLBUF)
-		/* Copy failed due to lack of (contiguous) space */
-		return;
-
-	nbp->anext = bp->anext;
-	free_p (bp);
-	*bpp = nbp;
-}
-
-#endif

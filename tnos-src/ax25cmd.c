@@ -26,16 +26,14 @@
 #include "proc.h"
 #include "iface.h"
 #include "mailbox.h"
-#ifndef MSDOS
 #include "session.h"
-#endif
 #include "nr4.h"
 #include "pktdrvr.h"
 #include "netrom.h"
 #include "pool.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ax25cmd.c,v 1.29 2001/05/06 16:32:54 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: ax25cmd.c,v 1.32 2004/01/22 23:16:37 brian Exp $";
 #endif
 
 static int doaxdest (int argc,char *argv[],void *p);
@@ -232,32 +230,16 @@ static const char heardfmt[] = "%-9s  %-9s   %12s    %7lu\n";
 static const char str17[] = "%-17s";
 
 static const char axstatheader[] =
-#if defined(UNIX) || defined(TNOS_68K)
 	"&AXB     Snd-Q   Rcv-Q   Remote    Local     Iface  State\n";
-#else
-	"&AXB Snd-Q   Rcv-Q   Remote    Local     Iface  State\n";
-#endif
 
 static const char axstatfmt[] =
-#if defined(UNIX) || defined(TNOS_68K)
 	"%8.8lx %-8d%-8d%-10s%-10s%-7s%s\n";
-#else
-	"%4.4x %-8d%-8d%-10s%-10s%-7s%s\n";
-#endif
 
 static const char axcbheader[] =
-#if defined(UNIX) || defined(TNOS_68K)
 	"&AXB     Local     Remote    Iface  RB V(S) V(R) Unack P Retry State\n";
-#else
-	"&AXB Local     Remote    Iface  RB V(S) V(R) Unack P Retry State\n";
-#endif
 
 static const char axcbfmt[] =
-#if defined(UNIX) || defined(TNOS_68K)
 	"%8.8lx %-9s %-9s %-6s %c%c";
-#else
-	"%4.4x %-9s %-9s %-6s %c%c";
-#endif
 
 
 
@@ -412,7 +394,7 @@ struct iface *ifa;
 #else
 		ax_bc (ifa);
 #endif
-		start_detached_timer (&Broadtimer);	/* stops if running and fire it up */
+		start_detached_timer (__FILE__, __LINE__, &Broadtimer);	/* stops if running and fire it up */
 	}
 	return 0;
 }
@@ -461,7 +443,7 @@ dobcint (int argc, char *argv[], void *p OPTIONAL)
 	Broadtimer.func = (void (*)(void *)) dobroadtick;	/* what to call on timeout */
 	Broadtimer.arg = NULLCHAR;	/* dummy value */
 	set_timer (&Broadtimer, atoi (argv[1]) * 1000L);	/* set timer duration */
-	start_detached_timer (&Broadtimer);	/* and fire it up */
+	start_detached_timer (__FILE__, __LINE__, &Broadtimer);	/* and fire it up */
 	return 0;
 }
 
@@ -513,7 +495,7 @@ struct iface *ifa;
 	}
 
 	/* Restart timer */
-	start_detached_timer (&Broadtimer);
+	start_detached_timer (__FILE__, __LINE__, &Broadtimer);
 }
 
 
@@ -761,7 +743,7 @@ char tmp2[AXBUF];
 	if (argc < 2) {
 		tputs (axstatheader);
 		for (axp = Ax25_cb; axp != NULLAX25; axp = axp->next) {
-			if (tprintf (axstatfmt, axp, len_q (axp->txq), len_p (axp->rxq),
+			if (tprintf (axstatfmt, (unsigned long) axp, len_q (axp->txq), len_p (axp->rxq),
 			   pax25 (tmp, axp->remote), pax25 (tmp2, axp->local),
 			   (axp->iface) ? axp->iface->name : "", Ax25states[axp->state]) == EOF)
 				return 0;
@@ -856,7 +838,7 @@ char target[AXALEN];
 	if (axp == NULLAX25)
 		return;
 	tputs (axcbheader);
-	tprintf (axcbfmt, axp, pax25 (tmp, axp->local),
+	tprintf (axcbfmt, (unsigned long) axp, pax25 (tmp, axp->local),
 		 pax25 (tmp2, axp->remote), (axp->iface) ? axp->iface->name : "",
 		 axp->flags.rejsent ? 'R' : ' ', axp->flags.remotebusy ? 'B' : ' ');
 	tprintf (" %4d %4d", axp->vs, axp->vr);
@@ -1375,9 +1357,6 @@ const char *typestr;
 
 				for (i = 0; i < axr->ndigis; i++) {
 					memcpy (target, axr->digis[i], AXALEN);
-#if 0					/* shouldn't be needed */
-					target[AXALEN - 1] |= (AXN | Q);
-#endif
 					tprintf (" %s", pax25 (tmp, target));
 				}
 				if (tputc ('\n') == EOF)

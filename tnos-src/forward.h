@@ -84,6 +84,9 @@ struct fwd {
     char                iFile[FWDFILELEN];
     char                oFile[FWDFILELEN];
     struct lzhufstruct  *lzhuf;
+    int			msgcnt;
+    int			thechecksum;
+    long		msgsize;
 #endif
 #ifdef XFWD
     char		numtrans;

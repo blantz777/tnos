@@ -1,16 +1,14 @@
 #include "global.h"
 #include "commands.h"
 #include "netuser.h"
-#ifndef MSDOS
 #include <time.h>
 #include "ctype.h"
 #include "session.h"
-#endif
 #ifdef MESSAGESERVER
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: message.c,v 1.2 1997/05/24 22:13:02 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: message.c,v 1.4 2002/07/12 12:15:59 brian Exp $";
 #endif
 
 #define MAXMESSAGEPORTS 10
@@ -115,7 +113,7 @@ int theindex;
 
 	usprintf (s, "%s\n", ports[theindex].message);
         usflush (s);
-	kpause (1000);
+	kpause (__FILE__, __LINE__, 1000);
 	close_s (s);
 }
 

@@ -1,0 +1,739 @@
+<html>
+<!-- #subject label="C Malloc Debugging" -->
+  <head>
+    <title>Malloc Debug Library</title>
+  </head>
+  <body>
+    <bodytext>
+      <DIV ALIGN=right><I><FONT SIZE=-1>Latest change on May 14th, 2000.</FONT></I></DIV>
+      <h1 align="center">Malloc Debug Library for C on Unix</h1>
+      <h4 align="center">by <a href="mailto:rammi@quincunx.escape.de">Rammi</a></h4>
+      <h4 align="center"><tt>Version 2.00beta3</tt></h4>
+
+      <h1>Content</h1>
+      <ul>
+	<li><a href="#new">What's new?</a></li>
+	<li><a href="#intro">What for?</a></li>
+	<li><a href="#work">How it works</a></li>
+	<li><a href="#install">Installation Guide</a></li>
+	<li><a href="#details">Detailed Information</a></li>
+	<li><a href="#rely">Reliability</a></li>
+	<li><a href="#trix">Tips and Tricks</a></li>
+	<li><a href="#others">Other malloc debug libraries</a></li>
+	<li><a href="#more">Further Information</a></li>
+      </ul>
+
+      <h1><a name="new">What's new?</a></h1>
+      <p>
+        This section is for people who already use an older version of
+	the malloc debug library and want to have a quick glance whether
+	it's useful to update.
+      </p>
+
+      <h2>Version 2.00beta3 (thanx to Ben Baril=</h2>
+      <p>
+        Compiling with <tt><a href="#test_depth">RM_TEST_DEPTH</a></tt>
+	set to <tt>0</tt> resulted in compiling errors. This is fixed
+	in this version.
+      </p>
+
+      <h2>Version 2.00beta2 (thanx to Stephan Springl)</h2>
+      <p>
+	This version adopts a patch by <name>Stephan Springl</name> who 
+        had problems debugging a program using <code>calloc</code> which
+        is not explicitely wrapped in the library. I considered it not
+        necessary because calloc <b>should</b> use malloc internally.
+        But he´s right, one cannot be sure and should not rely on internal
+        features!
+      </p>
+      <p>
+	He also proposed to add the standard <code>external "C"</code>
+        wrapping for C++ in the header. I wasn´t sure at first because I never 
+	planned this library to be used for C++ projects (it´s not perfectly
+	useful for that purpose). But who am I to tell you what to do?
+	So it´s added, too.
+      </p>
+
+      <h2>Version 2.00beta1</h2>
+      <p>
+        One disadvantage of previous releases was that only the calls of
+	functions from the malloc library in prepared files (i.e. files
+	which include <tt>rmalloc.h</tt>) were tracked. This could result
+	in subtle errors when memory was released in a prepared file which
+	was allocated elsewhere (resulting in a <em>double or false 
+	delete</em> error) and especially vice versa. This made it
+	necessary to write wrappers for library functions returning 
+	malloced space (you can still find an example for getcwd in the 
+	source).
+      </p>
+      <p>
+        Version 2.00beta1 is able to track every call to functions from the 
+	malloc library. To achieve this it uses a special malloc library 
+	provided by <name><a href="#thanx">Doug Lea</a></name> and hides 
+	the malloc functions from the system library with own versions. 
+	This makes it necessary to link the file <tt>rmalloc.o</tt> as very 
+	last library just before the standard c library <tt>libc</tt> (which 
+	is normally added by the <tt>cc</tt> link call automatically).
+      </p>
+      <p>
+        As always there is a little disadvantage. You cannot switch the
+	malloc debugging off as easily as before by just removing the
+	definition of the preprocessor macro <code>MALLOC_DEBUG</tt>. Now
+	you have to remove the <tt>rmalloc.o</tt> from the linkage line, too.
+      </p>
+      <p>
+        I have tested this version of the malloc debug library with different 
+	projects under Linux and OSF1 (DEC Alpha) for some time but still
+	consider it <em>beta</em>. There weren't any problems yet but because
+	it's a critical library I would like to give it some more testing
+	before giving it my ok.
+      </p>
+      <p>
+        The previous version (1.14) is very well-tested by me and several
+	other users on a bunch of different unix systems. Therefore it is
+	still available in the <a href="#download">download area</a>. See the file
+	<tt>rmdebug.html</tt> in the packet for the correct information
+	of that version.
+      </p>
+      <p>
+        You can switch off the new feature by removing the definition
+	of <code>TRACK_EXTERNAL_CALLS</code> from the file 
+	<tt>rmalloc.c</tt>.
+      </p>  
+
+      <h1><a name="intro">What for?</a></h1>
+      <p>
+	When writing <b>C</b> programs many of the bugs are memory related. 
+	They may result in strange behaviour which can arouse far away
+	from the erroneous position.
+      </p>
+      <p>
+	I once spent about thirty hours hunting for an annoying bug. The setting 
+	was bad. In a big project where a program (for which we don't had the 
+	source) read in libraries (written by us) at runtime and then used them 
+	a segmentation fault occured in my part when allocating memory. I had 
+	just written some arcane stuff concerning binary file i/o and wasn't 
+	surprised that much. Of course it was not possible to use a debugger 
+	and we had to switch to good old <code>printf</code> and visual trace 
+	(step the code in wetware memory line by line) debugging. But I did 
+	not find nothing, everything seemed wonderful -- except that the program 
+	still kept crashing.
+      </p>
+      <p>
+	It was a weekend and I hadn't had Internet access that time (it's
+	seems so long ago that I remember dinosaurs stamping by my window).
+	So I wrote the first version of the <em>malloc debug library</em> to 
+	see what happened. I linked it to my library and -- did not find 
+	anything. So at	last I linked it to the libraries of my coworkers	
+	and indeed there was an off-by-one error in someone else's library. 
+	We love <b>C</b>, don't we?
+      </p>
+      <p>
+	Since then I always use it in my projects from the very beginning and
+	do only switch it off for release versions. It's an unrenouncable
+	improvement to find memory bugs as early as possible without doing
+	any more extra work than including a header and setting a command
+	line switch and adding an object file in the <tt>Makefile</tt>.
+      </p>
+
+      <h1><a name="work">How it works</a></h1>
+      <p>
+	It's a simple thing. The <em>malloc debug library</em> implements 
+	wrappers for the normal heap handling functions:
+      </p>
+      <ul>
+	<li><code>malloc</code></li>
+	<li><code>calloc</code></li>
+	<li><code>realloc</code></li>
+	<li><code>free</code></li>
+	<li><code>strdup</code></li>
+	<li><code>getcwd</code> 
+	  (this is thought as an example how to wrap other library functions 
+	  returning malloc'd memory which is not longer really necessary since 
+	  version 2.00 -- see the <a href="#trix">Tips and Tricks</a> section
+	  on how to wrap special functions instead)
+	</li>
+      </ul>
+      <p>
+	When allocating memory the wrapper functions demand some more memory
+	from the system and use this extra space to write some special 
+	bytefields before and after the buffer they finally return to the user.
+	Some of the extra space before the buffer is used for extra information
+	e.g. about the file position where the allocation took place. When 
+	freeing the buffer (and maybe more often) the bytefields are controlled
+	whether they are unchanged. If there is a change the program is aborted
+	immediately with an error message indicating the position where the
+	erroneous buffer was allocated and where the error was detected. E.g. a
+	common error:
+      </p>
+      <pre>
+&lt;MALLOC_DEBUG&gt;  Corrupted block end (possibly written past the end)
+        should be: a5a5a5a5 5b5b5b5b abababab aa55aa55
+        is:        00a5a5a5 5b5b5b5b abababab aa55aa55
+        block was allocated in rtest.c:141 [4 Bytes]
+        error was detected in  rtest.c:143
+        Looks like string allocated one byte too short
+                (missing the closing zero)
+      </pre>
+      <p>
+	The abort allows you to switch on your debugger and inspect things more
+	closely.
+      </p>
+
+      <h1><a label="download">Getting it</a></h1>
+
+      <p><font color="#800000">DISCLAIMER:<br>This tool is released to
+          the public domain. You may download/use/change/redistribute this
+	  utility as you like but you do this at your own risk without any 
+	  warranty.<br>
+	  This tool is only intended to work on Unix-like operation
+	  systems using ANSI-C. Other systems (e.g. MS Windows) or not ANSI
+	  compatible compilers (esp. preprocessors) are not supported.</font>
+      </p>
+
+      <h2>Version 2.00beta2</h2>
+      <p>
+        Better but beta...
+      </p>
+      <p>
+	The archive <tt>rmalloc200beta.tgz</tt> is a gzipped tar archive, 
+	has about 50k and contains the files:
+      </p>
+      <ul>
+	<li><tt>rmalloc.c</tt> (malloc debug code)</li>
+	<li><tt>rmalloc.h</tt> (malloc debug header)</li>
+	<li><tt>malloc.c</tt> (Doug Lea's malloc)</li>
+	<li><tt>rtest.c</tt> (test cases)</li>
+	<li><tt>Makefile</tt> (test cases build)</li>
+	<li><tt>rmdebug.html</tt> (this file)</li>
+      </ul>
+      <p>
+	Get <a href="rmalloc200beta.tgz"><tt>rmalloc200beta.tgz</tt> over HTTP</a>
+      </p>
+      <p>
+	Get <a href="ftp:rmalloc200beta.tgz"><tt>rmalloc200beta.tgz</tt> over ftp</a>
+      </p>	
+
+      <h2>Version 1.14</h2>
+      <p>
+        Less features but as stable as could be.
+      </p>
+      <p>
+	The archive <tt>rmalloc.tgz</tt> is a gzipped tar archive, 
+	has about 15k and contains the files:
+      </p>
+      <ul>
+	<li><tt>rmalloc.c</tt> (malloc debug code)</li>
+	<li><tt>rmalloc.h</tt> (malloc debug header)</li>
+	<li><tt>rtest.c</tt> (test cases)</li>
+	<li><tt>Makefile</tt> (test cases build)</li>
+	<li><tt>rmdebug.html</tt> (this file)</li>
+      </ul>
+      <p>
+	Get <a href="rmalloc.tgz"><tt>rmalloc.tgz</tt> over HTTP</a>
+      </p>
+      <p>
+	Get <a href="ftp:rmalloc.tgz"><tt>rmalloc.tgz</tt> over ftp</a>
+      </p>	
+
+      
+      <h1><a name="install">Installation Guide</a></h1>
+      <p>
+	Get <tt>rmalloc.c</tt> and <tt>rmalloc.h</tt> from downloading 
+	<tt>rmalloc.tgz</tt> from above. Compile <tt>rmalloc.c</tt> to 
+	<tt>rmalloc.o</tt> and include <tt>rmalloc.h</tt> in each of your 
+	files <it>after</it> the standard includes. Recompile your stuff with 
+	<code>MALLOC_DEBUG</code> defined and link <tt>rmalloc.o</tt> after
+	all other libraries (i.e. just before libc) to it. 
+	That's all to use it. 
+      </p>
+
+      <h1><a name="details">Detailed Information</a></h1>
+      <p>
+	First follow the <em>Installation Guide</em>.
+      </p>
+      <h2>Switching it on/off</h2>
+      <p>
+	If your sources are compiled with <code>MALLOC_DEBUG</code> the calls
+	to the standard malloc library are exchanged by the debug malloc library
+	functions. If you don't define <code>MALLOC_DEBUG</code> the calls stay
+	as they are. Be sure that you have included <tt>rmalloc.h</tt> everywhere!
+	Also be sure that you recompile everything after adding or removing
+	<code>MALLOC_DEBUG</code> in your <tt>Makefile</tt>.
+      </p>
+      <p>
+        If using the <tt><a href="#track_ext">TRACK_EXTERNAL_CALLS</a></tt> 
+	feature (which is new since version 2.00 and on by default), the system's 
+	malloc library ist overlayed by a special version donated by 
+	<name>Doug Lea</name>.
+      </p>
+      <h2>Testing it</h2>
+      <p>
+	The package includes a <tt>Makefile</tt> and a file <tt>rtest.c</tt>. Just
+	say <tt>make</tt> and you can run <tt>rtest</tt> which should give you some
+	output similar to this:
+      </p>
+      <pre>
+
+&lt;MALLOC_STATS&gt;	============ STATISTICS (rtest.c:339) =============
+&lt;MALLOC_STATS&gt;	Nothing allocated.
+&lt;MALLOC_STATS&gt;	============= END OF STATISTICS =============
+
+
+------------------
+Running test  0...
+------------------
+&lt;MALLOC_DEBUG&gt;	rmalloc -- malloc wrapper V 2.00beta1
+	by Rammi &lt;mailto:rammi@quincunx.escape.de&gt;
+	Info on http://www.escape.de/user/quincunx/rmdebug.html
+	Compiled with following options:
+		testing:	only actual block
+		external calls:	tracked
+		   ext. errors:	don't abort
+		eloquence:	OFF
+		realloc(0):	NOT ALLOWED
+		free(0):	NOT ALLOWED
+		flags:  	USED
+		alignment:	8
+		pre space:	32
+		post space:	16
+		hash tab size:	257
+
+&lt;MALLOC_STATS&gt;	============ STATISTICS (rtest.c:88) =============
+&lt;MALLOC_STATS&gt;	  1000 x        8 Bytes in rtest.c:82
+&lt;MALLOC_STATS&gt;	*Variable*	        8000 Bytes
+&lt;MALLOC_STATS&gt;	*Static*  	           0 Bytes
+&lt;MALLOC_STATS&gt;	*External*	           0 Bytes
+&lt;MALLOC_STATS&gt;	---------------------------------------------
+&lt;MALLOC_STATS&gt;	*TOTAL*   	        8000 Bytes
+&lt;MALLOC_STATS&gt;	=============================================
+&lt;MALLOC_STATS&gt;	*Internal*	        1000 traced Blocks
+&lt;MALLOC_STATS&gt;	         =	       48000 surplus Bytes
+&lt;MALLOC_STATS&gt;	============= END OF STATISTICS =============
+&lt;MALLOC_STATS&gt;	============ STATISTICS (rtest.c:94) =============
+&lt;MALLOC_STATS&gt;	  1000 x        8 Bytes in rtest.c:82
+&lt;MALLOC_STATS&gt;	    20 x        8 Bytes in rtest.c:91
+&lt;MALLOC_STATS&gt;	*Variable*	        8160 Bytes
+&lt;MALLOC_STATS&gt;	*Static*  	           0 Bytes
+&lt;MALLOC_STATS&gt;	*External*	           0 Bytes
+&lt;MALLOC_STATS&gt;	---------------------------------------------
+&lt;MALLOC_STATS&gt;	*TOTAL*   	        8160 Bytes
+&lt;MALLOC_STATS&gt;	=============================================
+&lt;MALLOC_STATS&gt;	*Internal*	        1020 traced Blocks
+&lt;MALLOC_STATS&gt;	         =	       48960 surplus Bytes
+&lt;MALLOC_STATS&gt;	============= END OF STATISTICS =============
+&lt;MALLOC_STATS&gt;	============ STATISTICS (rtest.c:103) =============
+&lt;MALLOC_STATS&gt;	    20 x        8 Bytes in rtest.c:91
+&lt;MALLOC_STATS&gt;	  1000 x       16 Bytes in rtest.c:98
+&lt;MALLOC_STATS&gt;	*Variable*	       16160 Bytes
+&lt;MALLOC_STATS&gt;	*Static*  	           0 Bytes
+&lt;MALLOC_STATS&gt;	*External*	           0 Bytes
+&lt;MALLOC_STATS&gt;	---------------------------------------------
+&lt;MALLOC_STATS&gt;	*TOTAL*   	       16160 Bytes
+&lt;MALLOC_STATS&gt;	=============================================
+&lt;MALLOC_STATS&gt;	*Internal*	        1020 traced Blocks
+&lt;MALLOC_STATS&gt;	         =	       48960 surplus Bytes
+&lt;MALLOC_STATS&gt;	============= END OF STATISTICS =============
+&lt;MALLOC_DEBUG&gt;	Corrupted block end (possibly written past the end)
+	should be: a5a5a5a5 5b5b5b5b abababab aa55aa55
+	is:        a5a5a53f 5b5b5b5b abababab aa55aa55
+	block was allocated in rtest.c:98 [16 Bytes]
+	error was detected in  rtest.c:117
+
+
+------------------
+Running test  1...
+------------------
+&lt;MALLOC_DEBUG&gt;	Corrupted block end (possibly written past the end)
+	should be: a5a5a5a5 5b5b5b5b abababab aa55aa55
+	is:        00a5a5a5 5b5b5b5b abababab aa55aa55
+	block was allocated in rtest.c:142 [3 Bytes]
+	error was detected in  rtest.c:144
+	Looks like string allocated one byte too short
+		(missing the null byte)
+
+
+------------------
+Running test  2...
+------------------
+&lt;MALLOC_DEBUG&gt;	Corrupted block end (possibly written past the end)
+	should be: a5a5a5a5 5b5b5b5b abababab aa55aa55
+	is:        326c6f6e 67005b5b abababab aa55aa55
+	block was allocated in rtest.c:161 [2 Bytes]
+	error was detected in  rtest.c:163
+	Looks somewhat like a too long string,
+		ending with "2long"
+
+
+------------------
+Running test  3...
+------------------
+&lt;MALLOC_DEBUG&gt;	Corrupted block end (possibly written past the end)
+	should be: a5a5a5a5 5b5b5b5b abababab aa55aa55
+	is:        786a0608 5b5b5b5b abababab aa55aa55
+	block was allocated in rtest.c:181 [4 Bytes]
+	error was detected in  rtest.c:185
+	First 4 bytes of overwritten memory can be interpreted
+		as a pointer to a block allocated in:
+		rtest.c:182 [8 Bytes]
+
+
+------------------
+Running test  4...
+------------------
+&lt;MALLOC_DEBUG&gt;	Double or false delete
+	Heap adress of block: 0x8056710
+	Detected in rtest.c:240
+	Trying identification (may be incorrect!):
+		Allocated in rtest.c:225 [2 Bytes]
+
+
+------------------
+Running test  5...
+------------------
+&lt;MALLOC_DEBUG&gt;	Double or false delete
+	Heap adress of block: 0x12345678
+	Detected in rtest.c:258
+
+
+------------------------------
+All tests passed successfully.
+------------------------------
+
+      </pre>
+
+      <h2>Changing the behaviour</h2>
+      <p>
+	You can tweak the behaviour of the library in two ways:
+      </p>
+      <ol>
+	<li>Change some switches in <tt>rmalloc.c</tt></li>
+	<li>Add some macros to your code</li>
+      </ol>
+
+      <h3>Switches in <tt>rmalloc.c</tt></h3>
+      <p>
+	You can change the overall behaviour by setting different switches in
+	<tt>rmalloc.c</tt>. Doing this has the advantage that you only have to
+	recompile and relink <tt>rmalloc.c</tt> without touching anything else.
+      </p>
+
+      <h4><tt><a name="test_depth">RM_TEST_DEPTH</a></tt></h4>
+      <p>
+	Set this to one of the following three values: 0, 1, or 2.
+      </p>
+      <p> 
+	With <b>0</b> only a minimum type of malloc debugging is included. Each 
+	allocated block is only tested when you free it, there is no statistics
+	available. Even if this uses the least memory overhead I never use it.
+      </p>
+      <p>
+	With <b>1</b> you will get a statistic of memory in use when you leave
+	your program or when you use a special macro in your code. Each block is
+	only tested automatically when you free it. You can test every block by
+	using special macros. For me this is the optimum of performance deterioration
+	versus available information. This is the default.
+      </p>
+      <p>
+	<b>2</b> is the same as 1 with the addition that every allocated block 
+	will be checked on every access of any of the malloc functions. This will
+	really slow down your program. I sometimes use this when I cannot get
+	a grip on an error and want to reduce the place to look for the error.
+      </p>
+
+      <h4><tt><a name="track_ext">TRACK_EXTERNAL_CALLS</a></tt></h4>
+      <p>
+        If defined every call to the malloc library functions is tracked and
+	controlled. In this case <tt>rmalloc.o</tt> <b>must</b> be the last
+	object to be linked after all libraries (but just before libc which
+	is normally appended by the C compiler). Of course the file position 
+	is only supported for files where you included <tt>rmalloc.h</tt>
+	with <code>MALLOC_DEBUG</code> set.<br>
+	For a release version you have to remove the <tt>rmalloc.o</tt> file
+	from the link line. (You will be reminded if you have forgotten to do
+	so when the first malloc results in the startup text to be printed).
+      </p>
+      <p>
+        If undefined, only the malloc library calls from the files where you
+	included <tt>rmalloc.h</tt> with <code>MALLOC_DEBUG</code> set are 
+	tracked. This can result in problems if memory is allocated in a
+	prepared and released in a non-prepared file or vice versa.
+      </p>  
+
+      <h4><tt><a name="abort_ext">ABORT_ON_EXTERNAL_ERRORS</a></tt></h4>
+      <p>
+        This option only makes sense if 
+	<tt><a href="#track_ext">TRACK_EXTERNAL_CALLS</a></tt> is set.
+      </p>
+      <p>
+	If this option is not set, errors occuring in memory allocated by 
+	libraries do not abort the program. You will get an error message but 
+	the program will run forth (and the error will occur and maybe destroy 
+	the malloc arena). So use with care.
+      </p>
+      <p>
+        If set all errors will abort the program.
+      </p>
+
+      <h4><tt><a name="eloquent">ELOQUENT</a></tt></h4>
+      <p>
+	If defined every action of the library (allocating, freeing) will be 
+	outputtet. This can really get a lot. When I have a 
+	<em>Double or false delete</em> error I pipe the output into a file
+	and look if (and where) the given pointer is already freed before.
+      </p>
+
+      <h4><tt><a name="with_flags">WITH_FLAGS</a></tt></h4>
+      <p>
+	Defining this allows the setting of special flags for every allocated
+	block. I always use it but it needs extra heap space. See 
+	<a href="#flags"><tt>RM_SET</tt> section below</a> for details.
+      </p>
+
+      <h4><tt>ALLOW_REALLOC_NULL</tt></h4>
+      <p>
+	Define this to allow <code>realloc(NULL, ...)</code>.
+	To achieve high portability of my programs I don't allow 
+	this in my programs. 
+      </p>
+
+      <h4><tt>ALLOW_FREE_NULL</tt></h4>
+      <p>
+	Define this if you don't consider <code>free(NULL)</code> an error.
+	I have this undefined because I use <code>NULL</code> always as a special
+	value.
+      </p>
+
+      <h3>Additional macros</h3>
+      <p>
+	To use this macros you have to make changes to your code. I agree that this
+	is ugly but you will get something for it. All these macros expand to nothing
+	when <code>MALLOC_DEBUG</code> is undefined.
+      </p>
+
+      <h4><tt>RM_TEST</tt></h4>
+      <p>
+	Invokes a complete test of all allocated blocks. It has only effect when
+	<code><a href="#test_depth">RM_TEST_DEPTH</a></code> is at least set to 1.<br>
+	Example:
+      </p>
+      <pre>
+    <b>RM_TEST</b>;    /* tests ALL memory chunks on heap */
+      </pre>
+
+      <h4><tt>RM_STAT</tt></h4>
+      <p>
+	Invokes a complete test of all allocated blocks. Prints out a statistic 
+	of allocated blocks to <code>stderr</code>. It has only effect when
+	<code><a href="#test_depth">RM_TEST_DEPTH</a></code> is at least set to 1.<br>
+	Example:
+      </p>
+      <pre>
+    <b>RM_STAT</b>;    /* shows allocated memory */
+      </pre>
+
+      <h4><tt><a name="rm_retag">RM_RETAG</a></tt></h4>
+      <p>
+	Sometimes you have a functions which gets a chunk of memory, initializes
+	it to some default values and returns this to the user. For the malloc
+	debug library only the place of the allocation counts which makes it 
+	difficult to track down memory leaks becasue all the structures allocated 
+	in a function like that will have the same file position. With this macro 
+	you can set the file position to the position where the macro was invoked.<br>
+	Example:
+      </p>
+      <pre>
+    struct complicated *cpointer = get_new_complicated_struct();
+    <b>RM_RETAG</b>(cpointer);    /* file pos is now set to here */
+      </pre>
+
+      <h4><tt><a name="flags">RM_SET</a></tt></h4>
+      <p>
+	Set a special flag for the allocated memory. You have to define 
+	<code>WITH_FLAGS</code> in <tt>rmalloc.c</tt> or this macro will
+	have no effect. For the moment there are two flags defined:
+      </p>
+      <dd>
+	<b><tt>RM_STATIC</tt></b>
+	<dd>
+	  Used for memory which is not meant to be freed. Static memory will be reported
+	  in the statistics only as a sum. Example:
+	  <pre>
+        static char *buffer = NULL;
+        static int   length = 0;
+
+        [...]
+        if (newlength > length) {
+            if (buffer == NULL) {
+                buffer = malloc(length = newlength);
+                <b>RM_SET</b>(buffer, <b>RM_STATIC</b>);    /* this is never freed */
+            }
+            else {
+                buffer = realloc(buffer, length = newlength); 
+                /* RM_SET(buffer, RM_STATIC); not necessary because flags are kept! */
+            }
+            if (buffer == NULL) {
+                error(NOMEM);
+            }
+        }
+	  </pre>
+	</dd>
+      </dd>
+      <dd>
+	<b><tt>RM_STRING</tt></b>
+	<dd>
+	  Used for memory which is meant to hold a string. The strings will be shown 
+	  in <code><a href="#eloquent">ELOQUENT</a></code> mode. 
+	  <code>strdup</code> sets this flag automatically. Example:
+	  <pre>
+        struct numstr {
+            int    number;
+            char  *name;
+        };
+
+        [...]
+        struct numstr *foo = malloc(sizeof(struct numstr));
+        foo->name    = calloc(1, 2);
+        foo->name[0] = 'X';    /* sheer nonsense */
+        <b>RM_SET</b>(foo->name, <b>RM_STRING</b>);
+	  </pre>
+	</dd>
+      </dd>
+
+      <h1><a name="rely">Reliability</a></h1>
+      <p>
+	This library was used on several platforms (at least Irix, Solaris, HPUX,
+	Digital Unix, and Linux) by different users. It can help you find common
+	errors like (moderate) overwriting of memory bounds or memory leaks. 
+      </p>
+      <p>
+	It is by no means perfect. Writing to dangling pointers may or may not 
+	be found. Long overwrites (more than 16 bytes) will probably  cause a 
+	crash of the library itself or the underlying malloc routines.	
+      </p>
+      <p>
+	Despite of the warnings above I use it always (except for release versions) 
+	and haven't had these problems. But of course I know what I am doing.
+      </p>
+
+      <h1><a name="trix">Tips and Tricks</a></h1>
+      <h2>Usage with programs which already wrap malloc</h2>
+      <p>
+        Some programs already wrap the malloc library functions with own
+	routines (e.g. Xt uses XtMalloc, XtFree etc.). This is normally to allow
+	easier error handling. It has the disadvantage that the position 
+	information given by the library is not very useful because all memory 
+	is allocated in the same function. 
+      </p>
+      <p>
+        The following preprocessor trick which needs at least version 2.00 sets
+	the file position transparently (i.e. without any changes to your code), 
+	the example is given for <code>XtMalloc</code>:
+      </p>
+      <ol>
+        <li>
+          Include all header files which defines the prototype for the given
+	  functions in <tt>rmalloc.h</tt>.
+        </li>
+        <li>
+	  Add the following lines to rmalloc.h just before the closing 
+	  <code>#endif /* !R_MALLOC_H */</code> line:
+	  <pre>
+#ifdef MALLOC_DEBUG
+
+#ifndef XtMalloc
+/*
+ * This works only if XtMalloc is not a macro itself
+ */
+# define XtMalloc(x)      RM_RETAG(XtMalloc_WRAPPER(x))
+# define XtMalloc_WRAPPER XtMalloc
+
+#else /* XtMalloc is defined */
+/*
+ * When XtMalloc is a macro look it up. If it is defined in terms of malloc
+ * there's nothing to do. If it's defined with another function like
+ * #define XtMalloc(size) _XtMalloc(size, __FILE__, __LINE__)
+ * you undefine it and take the above line with the RM_RETAG wrap:
+ */
+# undef  XtMalloc
+# define XtMalloc(size) RM_RETAG(_XtMalloc(size, __FILE__, __LINE__))
+
+#endif /* XtMalloc */
+
+#endif /* MALLOC_DEBUG */
+          </pre>	  
+        </li>
+      </ol>
+      <p>
+        This will wrap every <code>XtMalloc</code> call in your code with a 
+	<code><a href="#rm_retag">RM_RETAG</a></code> call which sets the 
+	correct file position for the allocated block.
+      </p>
+
+      <h1><a name="others">Other malloc debug libraries</a></h1>
+      <p>
+	There are lots of other libraries which do a similar thing (it's a common
+	problem). If you have already used another library and you are content with
+	it, there is possibly no need to switch. If this is your first encounter
+	with something like this you should give it a try.
+      </p>
+      <p>
+        <name>Ben Zorn</name> maintains a list of malloc debugging tools (commercial and 
+	non-commercial) with short descriptions of each tool which can be found under 
+	<a href="http://www.cs.colorado.edu/homes/zorn/public_html/MallocDebug.html">
+	http://www.cs.colorado.edu/homes/zorn/public_html/MallocDebug.html</a>.
+      </p>
+      <p>
+	I haven't had much need to use other malloc debug libraries, of course. I used
+	a very early release of <b>Purify</b> and I have tested <b>electric fence</b>
+	some time ago.
+      </p>
+      <h2>Purify</h2>
+      <p>
+	I liked Purify a lot but it is incredible expensive and makes your program 
+	slow because every memory access is monitored. So it is probably only used
+	if you really <em>know</em> that you have problems. So if the problems don't
+	show during test phase it's not used. But as we all know the problem <em>will</em> 
+	show when we present our program to the customer.
+      </p>
+      <p>
+	If your boss listens to you tell him to buy Purify anyway (it's not 
+	your money and you will be glad to have	it when you need it). But until 
+	then you should use something else.
+      </p>
+      <h2>Electric Fence</h2>
+      <p>
+	Electric fence is freeware, too, but it uses a different concept compared 
+	to my stuff. It is programming your machine's MMU to protect the space behind 
+	the allocated blocks. If you access that space you will immediately get a 
+	segmentation fault. This is neat because you are really lead to the place where 
+	you actually write over the bounds. It will even react on <em>reading</em> 
+	beyond bounds. And it is fast because it uses hardware. But it uses more 
+	heap space (which tends to make it slower on big programs) and it doesn't 
+	find all errors when writing over the bounds because of alignment problems. 
+	Especially the problem of Test 1 of <tt>rtest</tt> is not always found. 
+      </p>
+
+      <h1><a name="more">Further Information</a></h1>
+      <p>
+	If you need further information feel free to ask       
+	<a href="mailto:rammi@quincunx.escape.de">me</a>.
+      </p>
+      <p>
+        This file is a copy of <a href="http://www.escape.de/user/quincunx/rmdebug.html">http://www.escape.de/user/quincunx/rmdebug.html</a>. 
+	You will find the latest information there (It is <b>really</b> a copy so maybe
+	you <b>are</b> already there).
+      </p>
+      <p>
+        <a name="thanx">A thousand thanks </a>are going to 
+	<a href="mailto:dl@cs.oswego.edu">Doug Lea</a> for
+	releasing his malloc library to the public domain. 
+        This tool uses a slightly modified version of his library V2.6.5.
+	See his article 
+	<a href="http://gee.cs.oswego.edu/dl/html/malloc.html">A Memory Allocator</a> 
+	for more information about the arcane science of memory allocation.
+      </p>  
+    </bodytext>
+  </body>
+</html>
+

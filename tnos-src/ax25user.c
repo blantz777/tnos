@@ -8,7 +8,7 @@
 #include "iface.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ax25user.c,v 1.13 2000/05/09 16:48:24 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: ax25user.c,v 1.17 2001/06/17 19:15:56 brian Exp $";
 #endif
 
 void reset_all_ax25 (void);
@@ -141,6 +141,7 @@ struct mbuf *bp;
 		axp->rxq = NULLBUF;
 	} else {
 		bp = ambufw (cnt);
+		RM_RETAG(bp);
 		bp->cnt = pullup (&axp->rxq, bp->data, cnt);
 	}
 	/* If this has un-busied us, send a RR to reopen the window */
@@ -172,7 +173,7 @@ struct ax25_cb *axp;
 			axp->retries = 0;
 			(void) sendctl (axp, LAPB_COMMAND, DISC | PF);
 			stop_timer (&axp->t3);
-		    start_detached_timer (&axp->t1);
+			start_detached_timer (__FILE__, __LINE__, &axp->t1);
 			lapbstate (axp, LAPB_DISCPENDING);
 			break;
 		case LAPB_DISCONNECTED:
@@ -220,13 +221,17 @@ struct ax25_cb *axp;
 
 	if (axp == NULLAX25)
 		return -1;
-	/* Be nice and send a DM - WG7J */
-	(void) disc_ax25 (axp);
-	upcall = (void (*)(struct ax25_cb *, int)) axp->s_upcall;
-	lapbstate (axp, LAPB_DISCONNECTED);
-	/* Clean up if the standard upcall isn't in use */
-	if (upcall != (void (*)(struct ax25_cb *, int)) s_ascall)
+	if (axp->iface == NULLIF)	{
 		del_ax25 (axp);
+	} else {
+		/* Be nice and send a DM - WG7J */
+		(void) disc_ax25 (axp);
+		upcall = (void (*)(struct ax25_cb *, int)) axp->s_upcall;
+		lapbstate (axp, LAPB_DISCONNECTED);
+		/* Clean up if the standard upcall isn't in use */
+		if (upcall != (void (*)(struct ax25_cb *, int)) s_ascall)
+			del_ax25 (axp);
+	}
 	return 0;
 }
 

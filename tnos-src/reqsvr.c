@@ -7,16 +7,11 @@
 #include "ctype.h"
 #include "commands.h"
 #include "bm.h"
-#ifdef MSDOS
-#undef FA_DIREC
-#define FA_DIREC 0x10
-#else
 #include "dirutil.h"
-#endif
 #include "ftpserv.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: reqsvr.c,v 1.26 1997/08/19 01:19:22 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: reqsvr.c,v 1.27 2002/07/12 12:16:02 brian Exp $";
 #endif
 
 extern int mailuser (FILE *data,const char *from,const char *to,const char *origto);
@@ -353,10 +348,7 @@ FILE *out, *out2;
 long prev, msgdata, privs;
 unsigned attr = 0;
 int overrideperm = 0;
-#ifdef SAMCALLB
-int err;
-#endif
-#if defined(SAMCALLB) || defined(CALLCLI)
+#if defined(CALLCLI)
 struct mbx *mb;
 #endif
 
@@ -432,9 +424,6 @@ struct mbx *mb;
 		*cp2 = '\0';
 	file = pathname (cp1, file);
 	free (cp1);
-#ifdef DOS_GETFILEATTR
-	(void) _dos_getfileattr (file, &attr);
-#endif
 	if (!strnicmp (subject, "infor", 5))
 		cmd = 'f';	/* inform */
 	if (!strnicmp (subject, "uni", 3))
@@ -490,14 +479,10 @@ struct mbx *mb;
 							goto confuzed;
 				}
 		case 'q':	/* return callbook server data */
-#if defined(SAMCALLB) || defined(CALLCLI)
+#if defined(CALLCLI)
 				ptr = skipnonwhite (&subject[1]);
 				ptr = skipwhite (ptr);
 				if((out = tmpfile()) != NULLFILE){
-#ifdef SAMCALLB
-					if ((err = cb_lookup (0, ptr, out)) != 0)	{
-						if (err == 1)	{
-#endif
 							if (Callserver && *Callserver)	{
 								char *newargv[3], bufport[8], cmdbuf[4];
 
@@ -517,11 +502,6 @@ struct mbx *mb;
 								free (mb);
 							} else
 								goto confuzed;
-#ifdef SAMCALLB
-						} else
-							fprintf (out, "Amateur callsign '%s' not found or invalid\n", ptr);
-					}
-#endif
 					goto okay;
 				}
 #endif

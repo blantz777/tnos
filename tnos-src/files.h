@@ -54,6 +54,7 @@ extern const char *Routeqdir;		/* queue for router */
 extern const char *SMILEYFile;		/* conf smiley file */
 extern const char *Spool;		/* Spool directory */
 extern const char *Startup;		/* Initialization file */
+extern const char *Tmpdir;		/* Directory for temporary files */
 extern const char *Userfile;		/* Authorized FTP users and passwords */
 extern const char *VersionFile;		/* Command Session version file */
 
@@ -210,11 +211,9 @@ extern const char *WPUpdateFile;	/* White Pages update temp file */
 
 
 
-#ifdef UNIX
 /* Session manager defaults */
 extern const char *Trace_sessmgr;	/* Session manager for Trace session */
 extern const char *Command_sessmgr;	/* Session manager for Command session */
-#endif
 
 extern const char *rootdir;
 
@@ -227,6 +226,7 @@ char *userlookup (const char *username,char **password,char **directory,
 			long *permission,uint32 *ip_address);
 int permcheck (char *path,long perms,int op,char *file);
 void list_filenames (int create);
+char * tmp_filename (char *template);
 
 #endif	/* _FILES_H */
 

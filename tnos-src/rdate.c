@@ -13,15 +13,13 @@
 #include "mbuf.h"
 #include "socket.h"
 #include "netuser.h"
-#ifndef MSDOS
 #ifndef NO_SETTOD
 #include <sys/time.h>
 #endif
 #include "session.h"
-#endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: rdate.c,v 1.18 1997/07/31 00:44:20 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: rdate.c,v 1.21 2004/01/23 21:25:00 brian Exp $";
 #endif
 
 #ifdef __GNUC__
@@ -67,12 +65,12 @@ int s, i_state;
 struct mbuf *bp;
 struct timer *t;
 time_t rtime, raw_time, ltime;
-#if !defined(MSDOS) && !defined(NO_SETTOD)
+#if !defined(NO_SETTOD)
 struct timeval tv;
 #endif
 
 	if ((sock.sin_addr.s_addr = resolve (argv[1])) == 0) {
-		log (-1, "RDATE:Host %s unknown\n", argv[1]);
+		tnoslog (-1, "RDATE:Host %s unknown\n", argv[1]);
 		return 1;
 	}
 	sock.sin_family = AF_INET;
@@ -80,7 +78,7 @@ struct timeval tv;
 
 	/* Open connection to time server */
 	if ((s = socket (AF_INET, SOCK_STREAM, 0)) == -1) {
-		log (-1, "RDATE:Can't create socket");
+		tnoslog (-1, "RDATE:Can't create socket");
 		return 1;
 	}
 	(void) sockmode (s, SOCK_BINARY);
@@ -91,14 +89,14 @@ struct timeval tv;
 	t->func = rdate_timeout;
 	t->arg = (void *) &s;
 	set_timer (t, RDATETIMEOUT * 1000L);
-	start_timer (t);
+	start_timer (__FILE__, __LINE__, t);
 
 	/* Connect to time server */
 	if (connect (s, (char *) &sock, sizeof (sock)) == -1) {
 		/* Connect failed */
 		stop_timer (t);
 		free (t);
-		log (s, "RDATE: Connect failed");
+		tnoslog (s, "RDATE: Connect failed");
 		(void) shutdown (s, 2);
 		close_s (s);
 		return 1;
@@ -116,7 +114,6 @@ struct timeval tv;
 		rtime += (rdate_offset * 3600L);
 		/* Set the system time */
 		i_state = disable ();
-#ifndef MSDOS
 #ifdef NO_SETTOD
 		(void) stime (&rtime);
 #else
@@ -124,9 +121,8 @@ struct timeval tv;
 		tv.tv_usec = 0;
 		(void) settimeofday (&tv, NULL);
 #endif
-#endif
 		restore (i_state);
-		log (s, "RDATE:Clock set to %s from %s (delta %ld)\n", ctime (&rtime), argv[1], (rtime - ltime));
+		tnoslog (s, "RDATE:Clock set to %s from %s (delta %ld)\n", ctime (&rtime), argv[1], (rtime - ltime));
 		tcmdprintf ("\nTime received from %s - %s", argv[1], ctime (&raw_time));
 		tcmdprintf ("System time set to %s (delta %ld)\n", ctime (&rtime), (rtime - ltime));
 		free_q (&bp);

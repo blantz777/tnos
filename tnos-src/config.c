@@ -10,13 +10,7 @@
 
 #include "global.h"
 #include "commands.h"
-#ifdef MSDOS
-#include <conio.h>
-#endif
 #include "usock.h"
-#ifdef	ARCNET
-#include "arcnet.h"
-#endif
 #ifdef ETHER
 #include "enet.h"
 #endif
@@ -26,9 +20,7 @@
 #include "slip.h"
 #include "arp.h"
 #include "icmp.h"
-#ifndef MSDOS
 #define _TIPMAIL_H
-#endif
 #include "mailbox.h"
 #include "mailcli.h"
 #include "ax25mail.h"
@@ -52,7 +44,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: config.c,v 1.48 2001/05/06 16:32:55 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: config.c,v 1.58 2002/07/14 19:49:45 brian Exp $";
 #endif
 
 #ifndef TRACE
@@ -83,14 +75,6 @@ static void axnr (struct iface * iface, struct ax25_cb * axp, char *src,
 struct mbuf *Hopper;
 unsigned Nsessions = NSESSIONS;
 extern int cmdparse_newproc_type;
-
-#ifndef UNIX
-/* Free memory threshold, below which things start to happen to conserve
- * memory, like garbage collection, and refusing connects
- */
-int32 Memthresh = MTHRESH;
-
-#endif
 
 /* these next few of lines are to keep from missing resources if
    MBFWD is not defined. It brings certain items in from the fwding.a
@@ -163,13 +147,7 @@ struct arp_type Arp_type[NHWTYPES] =
 	{ 0, 0, 0, 0, 0, NULLCHAR, NULL, NULL },/* ARP_PRONET */
 	{ 0, 0, 0, 0, 0, NULLCHAR, NULL, NULL },/* ARP_CHAOS */
 	{ 0, 0, 0, 0, 0, NULLCHAR, NULL, NULL },/* ARP_IEEE802 */
-
-#ifdef	ARCNET					/* ARP_ARCNET */
-	{ AADDR_LEN, ARC_IP, ARC_ARP, 0, 1, ARC_bdcst, parc, garc },
-#else
-	{ 0, 0, 0, 0, 0, NULLCHAR, NULL, NULL },
-#endif
-
+	{ 0, 0, 0, 0, 0, NULLCHAR, NULL, NULL },/* ARP_ARCNET */
 	{ 0, 0, 0, 0, 0, NULLCHAR, NULL, NULL },/* ARP_APPLETALK */
 };
 
@@ -237,9 +215,6 @@ struct daemon Daemons[] =
 #ifdef STATS
 	{ "statsdaemon",	768,	statsdaemon },
 #endif
-#if !defined(TNOS_68K) && !defined(UNIX)
-	{ "gcollect",		512,	gcollect },
-#endif
 	{ NULLCHAR, 		0,	NULLVFP ((int, void *, void *)) }
 };
 
@@ -270,10 +245,6 @@ struct iftype Iftypes[] =
 	{ "NETROM", nr_send, NULL, pax25, setcall, CL_NETROM, AXALEN },
 #endif
 
-#ifdef	SLFP
-	{ "SLFP", pk_send, NULL, NULL, NULL, CL_NONE, 0 },
-#endif
-
 #ifdef	PPP
 	{ "PPP", ppp_send, ppp_output, NULL, NULL, CL_PPP, 0 },
 #endif
@@ -301,14 +272,14 @@ struct cmds Cmds[] =
 #endif
 #ifdef	APRSD
 	{ "aprs",	doaprs,		0,	0,	NULLCHAR },
+/* 26Oct2001, Maiko, Added APRS Message Center */
+    { "aprsc",  dombaprs,   0,  0,  NULLCHAR },
 #endif
 #if defined(AX25) || defined(ETHER)
 	{ "arp",	doarp,		0,	0,	NULLCHAR },
 #endif
 #ifdef ASY
-#ifdef UNIX
 	{ "asyconfig",	doasyconfig,	0,	2,	"asyconfig <iface> <parameter>" },
-#endif
 	{ "asystat",	doasystat,	0,	0,	NULLCHAR },
 #endif
 #ifdef ATCMD
@@ -351,26 +322,20 @@ struct cmds Cmds[] =
 #ifdef CALLBOOK
 	{ "callserver",	doinetcallserver,0,	0,	NULLCHAR },
 #endif
-#if defined(CALLCLI) || defined(SAMCALLB) || defined(QRZCALLB)
+#if defined(CALLCLI) || defined(QRZCALLB)
 	{ "callbook",	docallbook,	1024,	2,	"callbook CALLSIGN" },
 	{ "callserver2",docallserver,	0,	0,	NULLCHAR },
 #endif
 #ifdef ALLCMD
 	{ "cd",		docd,		0,	0,	NULLCHAR },
 #endif
-#ifdef CALLSERVER
-	{ "cdrom",	docdrom,	0,	0,	NULLCHAR },
-#endif
 #ifdef ALLSERV
 	{ "chat",	chatcmd,	0,	0,	NULLCHAR },
-#endif
-#if defined(ALLCMD) && defined(TNOS_68K)
-	{ "chd",	docd,		0,	0,	NULLCHAR },
 #endif
 	{ "close",	doclose,	0,	0,	NULLCHAR },
 	{ "cls",	(int (*)(int, char **, void *)) clrscr,
 					0,	0,	NULLCHAR },
-	{ "color",	docolor,	0,	3,	"color <background> <foreground>" },
+	{ "color",	docolor,	0,	3,	"color <background> <foreground> [main|stat|split]" },
 #ifdef ASY
 	{ "comm",	doasycomm,	0,	3,	"comm <interface> <text-string>" },
 #endif
@@ -394,9 +359,6 @@ struct cmds Cmds[] =
 #ifdef SCRIPTING
 	{ "decr",	dodecr,		0,	2,	"decr <variable> [offset]" },
 #endif
-#if defined(ALLCMD) && defined(TNOS_68K)
-	{ "deldir",	dormd,		0,	2,	"deldir <directory>" },
-#endif
 #ifdef ALLCMD
 	{ "delete",	dodelete,	0,	2,	"delete <file>" },
 #endif
@@ -408,17 +370,8 @@ struct cmds Cmds[] =
 	{ "dir",	dodir,		0,	0,	NULLCHAR },
 #endif
 	{ "domain",	dodomain,	0,	0,	NULLCHAR },
-#ifdef	DRSI
-	{ "drsistat",	dodrstat,	0,	0,	NULLCHAR },
-#endif
-#if defined(ALLCMD) && !defined(UNIX)
-	{ "dump",	domdump,	0,	0,	NULLCHAR },
-#endif
 #ifdef SCRIPTING
 	{ "echo",	doecho,		0,	0,	NULLCHAR },
-#endif
-#ifdef	EAGLE
-	{ "eaglestat",	doegstat,	0,	0,	NULLCHAR },
 #endif
 	{ "echomode",	doechomode,	0,	0,	NULLCHAR },
 #ifdef SCRIPTING
@@ -429,9 +382,6 @@ struct cmds Cmds[] =
 #ifdef ESCAPE
 	{ "escape",	doescape,	0,	0,	NULLCHAR },
 #endif
-#ifdef	PC_EC
-	{ "etherstat",	doetherstat,	0,	0,	NULLCHAR },
-#endif
 	{ "exit",	doexit,		0,	0,	NULLCHAR },
 #ifdef EXPIRY
 	{ "expire",	doexpire,	0,	0,	NULLCHAR },
@@ -441,9 +391,6 @@ struct cmds Cmds[] =
 #endif
 #ifdef ALLCMD
 	{ "finger",	dofinger,	1024,	2,	"finger name@host" },
-#ifdef MSDOS
-	{ "fkey",	dofkey,		0,	0,	NULLCHAR },
-#endif
 #ifdef MBFWD
 	{ "forward",	doforward,	0,	0,	NULLCHAR },
 #endif
@@ -470,9 +417,6 @@ struct cmds Cmds[] =
 #ifdef GPS
 	{ "gps",	dogps,		0,	0,	NULLCHAR },
 #endif
-#ifdef HAPN
-	{ "hapnstat",	dohapnstat,	0,	0,	NULLCHAR },
-#endif
 	{ "help",	dohelp,		0,	0,	NULLCHAR },
 #ifdef SCRIPTING
 	{ "here",	dohere,		0,	0,	NULLCHAR },
@@ -482,9 +426,6 @@ struct cmds Cmds[] =
 	{ "hop",	dohop,		0,	0,	NULLCHAR },
 #endif
 	{ "hostname",	dohostname,	0,	0,	NULLCHAR },
-#ifdef	HS
-	{ "hs",		dohs,		0,	0,	NULLCHAR },
-#endif
 #ifdef HTTP
 	{ "http",	dohttp,		0,	0,	NULLCHAR },
 #endif
@@ -524,18 +465,9 @@ struct cmds Cmds[] =
 #ifdef LZW
 	{ "lzw",	dolzw,		0,	2,	"lzw <mode|bits>" },
 #endif
-#if defined(ALLCMD) && !defined(UNIX)
-	{ "mail",	dobmail,	0,	0,	NULLCHAR },
-#endif
-#if defined(ALLCMD) && defined(TNOS_68K)
-	{ "makdir",	domkd,		0,	2,	"makdir <directory>" },
-#endif
 	{ "man",	doman,		0,	2,	"man [section] topic" },
 #ifdef ALLCMD
 	{ "md",		domkd,		0,	2,	"md <directory>" },
-#endif
-#ifdef MSDOS
-	{ "memory",	domem,		0,	0,	NULLCHAR },
 #endif
 #ifdef ALLCMD
 	{ "mkdir",	domkd,		0,	2,	"mkdir <directory>" },
@@ -572,12 +504,6 @@ struct cmds Cmds[] =
 #endif
 	{ "ping",	doping,		0,	2,
 	 "ping <hostid> [<length> [<interval> [incflag]]]" },
-#ifdef PIPECMD
-	{ "pipe",	dopipe,		0,	2,	"pipe cmdname" },
-#endif
-#ifdef	PI
-	{ "pistatus",	dopistat,	0,	0,	NULLCHAR },
-#endif
 #ifdef	POP
 	{ "pop",	dopop,		0,	0,	NULLCHAR },
 #endif
@@ -593,11 +519,6 @@ struct cmds Cmds[] =
 	{ "profile",	doprofile,	0,	0,	NULLCHAR },
 	{ "prompt",	doprompt,	0,	0,	NULLCHAR },
 	{ "ps",		ps,		0,	0,	NULLCHAR },
-#ifndef UNIX
-#ifdef ALLCMD
-	{ "pwd",	docd,		0,	0,	NULLCHAR },
-#endif
-#endif
 	{ "quit",	doexit,		0,	0,	NULLCHAR },
 	{ "quote",	doquote,	1024,	0,	NULLCHAR },
 #if defined(AX25) || defined(ETHER)
@@ -642,14 +563,9 @@ struct cmds Cmds[] =
 	{ "sendmail",	dosendmail,	0,	4,	"sendmail <toaddr> [<fromaddr>] subj data\n\twhere 'data' is a string or <filename" },
 	{ "session",	dosession,	0,	0,	NULLCHAR },
 	{ "security",	dosecurity,	0,	0,	NULLCHAR },
-#ifdef UNIX
 	{ "sessmgr",	dosessmgr,	0,	0,	NULLCHAR },
-#endif
 #ifdef SCRIPTING
 	{ "set",	doset,		0,	0,	NULLCHAR },
-#endif
-#ifdef	SCC
-	{ "sccstat",	dosccstat,	0,	0,	NULLCHAR },
 #endif
 #ifdef TUTOR
 	{ "script",	doscript,	0,	2,	"script <filename>" },
@@ -751,17 +667,6 @@ struct cmds Cmds[] =
 #ifdef XSERVER
 	{ "xwindows",	doxwindows,	0,	0,	NULLCHAR },
 #endif
-#ifdef MSDOS
-/* All commands from here to the end aren't displayed in help screen */
-	{ "a:",		dodrive,	0,	0,	NULLCHAR },
-	{ "b:",		dodrive,	0,	0,	NULLCHAR },
-	{ "c:",		dodrive,	0,	0,	NULLCHAR },
-	{ "d:",		dodrive,	0,	0,	NULLCHAR },
-	{ "e:",		dodrive,	0,	0,	NULLCHAR },
-	{ "f:",		dodrive,	0,	0,	NULLCHAR },
-	{ "g:",		dodrive,	0,	0,	NULLCHAR },
-/* other drive can be added also.... */
-#endif
 	{ NULLCHAR,	NULLFP ((int, char **, void *)),
 					0,	0,	"Unknown command; type \"?\" for list" }
 };
@@ -772,10 +677,6 @@ struct cmds Cmds[] =
 /* List of supported hardware devices */
 struct cmds Attab[] =
 {
-#ifdef	PC_EC
-/* 3-Com Ethernet interface */
-	{ "3c500", ec_attach, 0, 7, "attach 3c500 <address> <vector> arpa <label> <buffers> <mtu> [ip_addr]" },
-#endif
 #ifdef	ASY
 /* Ordinary PC asynchronous adaptor */
 	{ "asy", asy_attach, 0, 8, "attach asy <address> <vector> "
@@ -824,29 +725,10 @@ struct cmds Attab[] =
 	{ "axudp", axudp_attach, 0, 4, "attach axudp <name> <mtu> <remote-hostid> [callsign] [rmtcall] [UDP src port] [UDP dest port]" },
 #endif
 
-#ifdef	DRSI
-/* DRSI PCPA card in low speed mode */
-	{ "drsi", dr_attach, 0, 8, "attach drsi <address> <vector> ax25 <label> <bufsize> <mtu> <chan a speed> <chan b speed> [ip addr a] [ip addr b]" },
-#endif
-
 /* dummy interfaces */
 	{ "dummy", dummy_attach, 0, 3, "attach dummy <label> <ip_addr>" },
 
-#ifdef	EAGLE
-/* EAGLE RS-232C 8530 HDLC adaptor */
-	{ "eagle", eg_attach, 0, 8, "attach eagle <address> <vector> ax25 <label> <buffers> <mtu> <speed> [ip_addra] [ip_addrb]" },
-#endif
-#ifdef	HAPN
-/* Hamilton Area Packet Radio (HAPN) 8273 HDLC adaptor */
-	{ "hapn", hapn_attach, 0, 8, "attach hapn <address> <vector> ax25 <label> <rx bufsize> <mtu> csma|full [ip_addr]" },
-#endif
-
-#ifdef	HS
-/* Special high speed driver for DRSI PCPA or Eagle cards */
-	{ "hs", hs_attach, 0, 7, "attach hs <address> <vector> ax25 <label> <buffers> <mtu> <txdelay> <persistence> [ip_addra] [ip_addrb]" },
-#endif
-
-#if defined(linux) && defined(KERNEL_IF)
+#if defined(KERNEL_IF)
 	{ "kernel", krnlif_attach, 0, 2, "attach kernel <iface> [nopromisc]" },
 #endif
 
@@ -860,25 +742,10 @@ struct cmds Attab[] =
 	{ "netrom", nr_attach, 0, 1, "attach netrom [ip_addr]" },
 #endif
 
-#ifdef	PACKET
-/* FTP Software's packet driver spec */
-	{ "packet", pk_attach, 0, 4, "attach packet <int#> <label> <buffers_in_kb> <mtu> [ip_addr]" },
+#ifdef WINSOCK
+	{ "winsock", winsock_attach, 0, 3, "attach winsock <iface> <devname>" },
 #endif
 
-#ifdef	PC100
-/* PACCOMM PC-100 8530 HDLC adaptor */
-	{ "pc100", pc_attach, 0, 8, "attach pc100 <address> <vector> ax25 <label> <buffers> <mtu> <speed> [ip_addra] [ip_addrb]" },
-#endif
-
-#ifdef	PI
-/* Special high speed driver for PI 8530 HDLC adapter */
-	{ "pi", pi_attach, 0, 8, "attach pi <address> <vector> <dmachannel> ax25 <label> <buffers> <mtu> <speed a> <speed b> [ip_addra] [ip_addrb]" },
-#endif
-
-#ifdef SCC
-	{ "scc", scc_attach, 0, 7, "attach scc <devices> init <addr> <spacing> <Aoff> <Boff> <Dataoff>\n   <intack> <vec> [p]<clock> [hdwe] [param]\n"
-		"attach scc <chan> slip|kiss|nrs|ax25 <label> <mtu> <speed> <bufsize> [call]" },
-#endif
 	{ NULLCHAR, NULL, 0, 4, NULLCHAR }
 };
 /*lint -restore */
@@ -887,50 +754,13 @@ struct cmds Attab[] =
 
 /* Functions to be called on each clock tick */
 void (*Cfunc[]) (void) = {
-#ifndef UNIX
-	pctick,			/* Call PC-specific stuff to keep time */
-	kbint,			/* Necessary because there's no hardware keyboard interrupt */
-#ifdef ASY
-	asytimer,
-#endif
-#ifdef	SCC
-	scctimer,
-#endif
-#endif
 	axsetupflush,
 	sesflush,
+#if defined(SOUNDS) || defined (SETPSINFO)
+        kcleanup,
+#endif
 	NULL,
 };
-
-
-
-#ifdef MSDOS
-/* Entry points for garbage collection */
-void (*Gcollect[]) (int) = {
-	tcp_garbage,
-	ip_garbage,
-	udp_garbage,
-	st_garbage,
-#ifdef	AX25
-	lapb_garbage,
-#endif
-#ifdef	NETROM
-	nr_garbage,
-#endif
-	NULL
-};
-#endif
-
-
-#ifndef UNIX
-/* Functions to be called at shutdown */
-void (*Shutdown[]) (void) = {
-#ifdef SCC
-	sccstop,
-#endif
-	NULLVFP ((void)),
-};
-#endif
 
 
 
@@ -969,11 +799,7 @@ struct trace Tracef[] =
 #endif
 	{ NULLFP ((struct iface *, struct mbuf *)), NULLMONFP },/* CL_STARLAN */
 
-#ifdef	ARCNET
-	{ arc_forus, arc_dump },				/* CL_ARCNET */
-#else
-	{NULLFP ((struct iface *, struct mbuf *)), NULLMONFP},
-#endif /* ARCNET */
+	{NULLFP ((struct iface *, struct mbuf *)), NULLMONFP}, /* CL_ARCNET */
 
 #ifdef	AX25							/* CL_AX25 */
 	{ ax_forus, ax25_dump },
@@ -991,11 +817,7 @@ struct trace Tracef[] =
 	{ NULLFP ((struct iface *, struct mbuf *)), NULLMONFP },/* CL_FDDI */
 	{ NULLFP ((struct iface *, struct mbuf *)), NULLMONFP },/* CL_INTERNET_X25 */
 	{ NULLFP ((struct iface *, struct mbuf *)), NULLMONFP },/* CL_LANSTAR */
-#ifdef	SLFP							/* CL_SLFP */
-	{ NULLFP ((struct iface *, struct mbuf *)), ip_dump },
-#else
-	{ NULLFP ((struct iface *, struct mbuf *)), NULLMONFP },
-#endif /* SLFP */
+	{ NULLFP ((struct iface *, struct mbuf *)), NULLMONFP }, /* CL_SLFP */
 
 #ifdef	NETROM							/* CL_NETROM */
 	{ NULLFP ((struct iface *, struct mbuf *)), ip_dump },
@@ -1105,10 +927,14 @@ struct route *stale = (struct route *) s;
 /* "start" and "stop" subcommands */
 static struct cmds Startcmds[] =
 {
+#ifdef  APRSD
+        { "14501",      t14501on,   256,    0, NULLCHAR },
+        { "44825",      t44825on,   256,    0, NULLCHAR },
+#endif
 #if     defined(AX25) && defined(MAILBOX)
         { "ax25",       ax25start,      256,    0, NULLCHAR },
 #endif
-#if defined(CALLSERVER) || defined(SAMCALLB) || defined(QRZCALLB)
+#if defined(QRZCALLB)
         { "callbook",   cdbstart,       256,    0, NULLCHAR },
 #endif
 #ifdef  CONVERS
@@ -1220,10 +1046,14 @@ static struct cmds Startcmds[] =
 
 static struct cmds Stopcmds[] =
 {
+#ifdef  APRSD
+        { "14501",      t14501off,  0,  0, NULLCHAR },
+        { "44825",      t44825off,  0,  0, NULLCHAR },
+#endif
 #if	defined(AX25) && defined(MAILBOX)
 	{ "ax25",	ax250,		0, 0, NULLCHAR },
 #endif
-#if defined(CALLSERVER) || defined(SAMCALLB) || defined(QRZCALLB)
+#if defined(QRZCALLB)
 	{ "callbook",	cdb0,		0, 0, NULLCHAR },
 #endif
 #ifdef  CONVERS
@@ -1432,8 +1262,8 @@ loop:
 	(void) pullup (&bp, (unsigned char *) &phdr, sizeof (phdr));
 	if (phdr.iface != NULLIF) {
 		phdr.iface->rawrecvcnt++;
-		phdr.iface->lastrecv = secclock ();
-	}
+                phdr.iface->lastrecv = secclock ();
+        }
 #ifdef TRACE
 	dump (phdr.iface, IF_TRACE_IN, (unsigned) phdr.type, bp);
 #endif
@@ -1466,11 +1296,6 @@ loop:
 #ifdef	ETHER
 		case CL_ETHERNET:
 			eproc (phdr.iface, bp);
-			break;
-#endif
-#ifdef ARCNET
-		case CL_ARCNET:
-			aproc (phdr.iface, bp);
 			break;
 #endif
 #ifdef PPP

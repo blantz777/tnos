@@ -392,7 +392,7 @@ static int
 donodebye (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 {
 	tputs ("Goodbye\n");
-	kpause (500L);
+	kpause (__FILE__, __LINE__, 500L);
 	return -2;
 }
 

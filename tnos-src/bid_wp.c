@@ -1,13 +1,9 @@
 #include "global.h"
 #include "commands.h"
 #include "files.h"
-#ifndef MSDOS
 #include "ctype.h"
 #include <sys/stat.h>
-#endif
-#ifdef UNIX
 #include <unistd.h>
-#endif
 #include "timer.h"
 #include "proc.h"
 #include "bm.h"
@@ -15,7 +11,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: bid_wp.c,v 1.26 2000/05/09 16:48:24 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: bid_wp.c,v 1.29 2004/01/23 21:24:58 brian Exp $";
 #endif
 
 extern char *wpageCheck (char *string, int bbs, int updateit, char which);
@@ -207,7 +203,7 @@ time_t age;
 int didit;
 
 	stop_timer (thetimer);
-	log (-1, "%s: processing", funcname);
+	tnoslog (-1, "%s: processing", funcname);
 	kwait (NULL);
 
 	didit = merge (filename);	/* add in contents of '.new' file */
@@ -217,8 +213,8 @@ int didit;
 	sortit (filename, strsize + 17, sortsize, strsize, age);	/* sort entire file */
 
 	if (expired)
-		log (-1, "%s: %d expired", funcname, expired);
-	start_detached_timer (thetimer);
+		tnoslog (-1, "%s: %d expired", funcname, expired);
+	start_detached_timer (__FILE__, __LINE__, thetimer);
 	return;
 }
 #endif /* WPAGES */
@@ -268,7 +264,7 @@ char buf[LEN];
 
 
 	stop_timer (&Oldbidtimer);
-	log (-1, "Oldbid: processing");
+	tnoslog (-1, "Oldbid: processing");
 	age = (time_t) (Oldbid_age * 86400L);
 	kwait (NULL);
 
@@ -277,12 +273,12 @@ char buf[LEN];
 	sprintf (newfile, "%s.new", Historyfile);
 	unlink (newfile);
 	if ((old = fopen (Historyfile, READ_TEXT)) == NULLFILE) {
-		log (-1, OpenErr, errno, Historyfile);
+		tnoslog (-1, OpenErr, errno, Historyfile);
 		return;
 	}
 	if ((new = fopen (newfile, WRITE_TEXT)) == NULLFILE) {
 		(void) fclose (old);
-		log (-1, OpenErr, errno, newfile);
+		tnoslog (-1, OpenErr, errno, newfile);
 		free (newfile);
 		return;
 	}
@@ -325,14 +321,14 @@ char buf[LEN];
 	if (!i) {
 		unlink (Historyfile);
 		if (rename (newfile, Historyfile) == -1)
-			log (-1, RenErr, errno, newfile, Historyfile);
+			tnoslog (-1, RenErr, errno, newfile, Historyfile);
 	} else
-		log (-1, WriteErr, errno, newfile);
+		tnoslog (-1, WriteErr, errno, newfile);
 
 	free (newfile);
 	if (hasexpired)
-		log (-1, "Oldbid: %d expired", hasexpired);
-	start_detached_timer (&Oldbidtimer);
+		tnoslog (-1, "Oldbid: %d expired", hasexpired);
+	start_detached_timer (__FILE__, __LINE__, &Oldbidtimer);
 	return;
 }
 
@@ -342,7 +338,7 @@ static void
 Oldbidtick (void *p OPTIONAL)
 {
 	if (newproc ("Oldbid", 2048, Oldbidprocess, 0, NULL, NULL, 0) == NULLPROC)
-		log (-1, "Couldn't start Oldbid process");
+		tnoslog (-1, "Couldn't start Oldbid process");
 }
 
 
@@ -425,7 +421,7 @@ static void
 Oldwpagestick (void *p OPTIONAL)
 {
 	if (newproc ("Oldwpages", 2048, Oldwpagesprocess, 0, NULL, NULL, 0) == NULLPROC)
-		log (-1, "Couldn't start Oldwpages process");
+		tnoslog (-1, "Couldn't start Oldwpages process");
 }
 
 #endif /* WPAGES */
@@ -459,7 +455,7 @@ void (*thefunc) (void *);	/* Function to call at expiration */
 	thetimer->arg = NULL;	/* dummy value */
 	set_timer (thetimer, atol (argv[1]) * MSPMINUTE);	/* set timer duration */
 	/*	(*thefunc)(NULL);    *//*  Do one now and start it all!*/
-	start_detached_timer (thetimer);	/* fire it up */
+	start_detached_timer (__FILE__, __LINE__, thetimer);	/* fire it up */
 	return 0;
 }
 
@@ -495,7 +491,7 @@ struct membid *mb;
 		return (doexpkick (argc, argv, p));
 #ifdef POOLED
 	stop_timer (&Oldbidtimer);
-	log (-1, "Oldbid: processing");
+	tnoslog (-1, "Oldbid: processing");
 	age = (time_t) (Oldbid_age * 86400L);
 	kwait (NULL);
 
@@ -513,9 +509,9 @@ struct membid *mb;
 	}
 
 	if (hasexpired)
-		log (-1, "Oldbid: %d expired", hasexpired);
+		tnoslog (-1, "Oldbid: %d expired", hasexpired);
 	bid_load (0);
-	start_detached_timer (&Oldbidtimer);
+	start_detached_timer (__FILE__, __LINE__, &Oldbidtimer);
 	return 0;
 #endif
 }
@@ -819,7 +815,7 @@ dowpupdate (int argc, char *argv[], void *p OPTIONAL)
 	WPUpdatetimer.func = (void (*)(void *)) WPUpdatetick;	/* what to call on timeout */
 	WPUpdatetimer.arg = NULL;	/* dummy value */
 	set_timer (&WPUpdatetimer, atol (argv[1]) * MSPHOUR);	/* set timer duration */
-	start_detached_timer (&WPUpdatetimer);
+	start_detached_timer (__FILE__, __LINE__, &WPUpdatetimer);
 	return 0;
 }
 
@@ -833,7 +829,7 @@ FILE *fp;
 char here[128];
 char there[128];
 
-	start_detached_timer (&WPUpdatetimer);
+	start_detached_timer (__FILE__, __LINE__, &WPUpdatetimer);
 
 	if (WPClient) {
 		fp = fopen (WPUpdateFile, READ_TEXT);
@@ -842,7 +838,7 @@ char there[128];
 		sprintf (here, "%s@%s", (WPcall) ? WPcall : "WP", Hostname);
 		for (k = 0; k < WPDEST; k++) {
 			if (WPdestinations[k]) {
-				log (-1, "WP Update sent to: %s", WPdestinations[k]);
+				tnoslog (-1, "WP Update sent to: %s", WPdestinations[k]);
 				rewind (fp);
 				sprintf (there, "WP@%s", WPdestinations[k]);
 				(void) rdaemon (fp, NULLCHAR, here, there, "WP Update", 'P', 0);
@@ -926,7 +922,7 @@ int k;
 	cp = strchr (realfrom, '@');
 	if (cp)
 		*cp++ = 0;
-	log (-1, "WP Updates received from %s", (cp) ? cp : "unknown source");
+	tnoslog (-1, "WP Updates received from %s", (cp) ? cp : "unknown source");
 	fseek (fp, startat, SEEK_SET);
 	if (realfrom[0] && subject[0]) {
 		while (fgets (buf, 512, fp) != NULLCHAR) {

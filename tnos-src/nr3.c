@@ -15,7 +15,7 @@
 #include "trace.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: nr3.c,v 1.22 2000/05/09 16:48:27 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: nr3.c,v 1.23 2001/06/17 19:16:01 brian Exp $";
 #endif
 
 /* IF the following is defined,
@@ -508,13 +508,13 @@ void *p OPTIONAL;
 	Nodetimer.func = (void (*)(void *)) donodetick;	/* what to call on timeout */
 	Nodetimer.arg = NULLCHAR;	/* dummy value */
 	set_timer (&Nodetimer, 1800000L);	/* 'standard netrom' 30 minutes*/
-	start_detached_timer (&Nodetimer);	/* and fire it up */
+	start_detached_timer (__FILE__, __LINE__, &Nodetimer);	/* and fire it up */
 
 	stop_timer (&Obsotimer);
 	Obsotimer.func = (void (*)(void *)) doobsotick;	/* what to call on timeout */
 	Obsotimer.arg = NULLCHAR;	/* dummy value */
 	set_timer (&Obsotimer, 2100000L);	/* 35 minutes */
-	start_detached_timer (&Obsotimer);	/* and fire it up */
+	start_detached_timer (__FILE__, __LINE__, &Obsotimer);	/* and fire it up */
 
 	return 0;
 }

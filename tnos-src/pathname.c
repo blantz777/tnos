@@ -4,12 +4,9 @@
 #include "global.h"
 #include "commands.h"
 #include "dirutil.h"
-#ifdef CALLSERVER
-extern char *CDROM; /* buckbook.c: defines CDROM drive letter e.g. "s:"  */
-#endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pathname.c,v 1.12 1996/09/04 01:34:13 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: pathname.c,v 1.13 2002/07/12 12:16:01 brian Exp $";
 #endif
 
 void crunch (char *buf,const char *path);
@@ -24,49 +21,15 @@ const char *cd;	/* Current working directory */
 const char *path;	/* Pathname argument */
 {
 register char *buf;
-#ifdef	MSDOS
-char *cp,c;
-char *tbuf = NULLCHAR;
-int tflag = 0;
-#endif
-#ifdef CALLSERVER
-int drive = 0;  /* is there a drive spec to preserve? */
-#endif
 
 	if(cd == NULLCHAR || path == NULLCHAR)
 		return NULLCHAR;
 
-#ifdef	MSDOS
-	/* If path has any backslashes, make a local copy with them
-	 * translated into forward slashes
-	 */
-	if (strchr (path, '\\') != NULLCHAR){
-		tflag = 1;
-		cp = tbuf = strdup (path);
-		while ((c = *path++) != '\0'){
-			if(c == '\\')
-				*cp++ = '/';
-			else
-				*cp++ = c;
-		}
-		*cp = '\0';
-		path = tbuf;
-	}
-#endif
 
 	/* Strip any leading white space on args */
 	cd = skipwhite (cd);
 	path = skipwhite (path);
 
-#ifdef CALLSERVER
-	if (CDROM != NULLCHAR && strncmp (path, CDROM, 2) == 0)  {
-		buf = strdup (path);
-		return buf;
-	}
-	if (CDROM != NULLCHAR &&  strncmp(cd, CDROM, 2) == 0)
-		drive = 1;
-                                                            /* make a note  */
-#endif
     /* Allocate and initialize output buffer; user must free */
 	buf = mallocw ((unsigned)strlen (cd) + strlen (path) + 10);	/* fudge factor */
 	buf[0] = '\0';
@@ -78,10 +41,6 @@ int drive = 0;  /* is there a drive spec to preserve? */
 		crunch (buf, cd);
 	}
 
-#ifdef CALLSERVER
-	else
-		drive = 0;
-#endif
 	crunch (buf, path);
 
 	/* Special case: null final path means the root directory */
@@ -89,17 +48,6 @@ int drive = 0;  /* is there a drive spec to preserve? */
 		buf[0] = '/';
 		buf[1] = '\0';
 	}
-#ifdef	MSDOS
-	if (tflag && tbuf)
-		free (tbuf);
-#endif
-#ifdef CALLSERVER
-	if (drive)  {
-		cp = buf;
-		while (*cp != '\0')
-			*cp = *(cp++ + 1);
-	}
-#endif
 	return buf;
 }
 

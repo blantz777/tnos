@@ -2,17 +2,17 @@
 #ifdef TCPGATE
 #include "ctype.h"
 
-#ifdef UNIX
 #include <netdb.h>
-#include <netinet/in.h>
 #include "mbuf.h"
-#else
-#include "socket.h"
-#endif
 #include "bldsaddr.h"
+#ifdef __CYGWIN__
+#include "socket.h"
+#else
+#include <netinet/in.h>
+#endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: bldsaddr.c,v 1.12 2000/05/09 16:48:24 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: bldsaddr.c,v 1.13 2002/07/12 12:15:51 brian Exp $";
 #endif
 
 static union {

@@ -6,7 +6,7 @@
 #include "socket.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: misc.c,v 1.22 1997/08/19 01:19:22 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: misc.c,v 1.24 2002/07/12 12:15:59 brian Exp $";
 #endif
 
 static int htob (char c);
@@ -200,35 +200,8 @@ register char *s;
 {
 register char *cp;
 
-#ifndef TNOS_68K
 	while ((cp = strchr (s, '\n')) != NULLCHAR || (cp = strchr (s, '\r')) != NULLCHAR)
-#else
-	while ((cp = strchr (s, '\l')) != NULLCHAR || (cp = strchr (s, '\r')) != NULLCHAR)
-#endif
 		*cp = '\0';
-}
-
-
-
-/* Copy a string to a malloc'ed buffer. Turbo C has this one in its
- * library, but it doesn't call mallocw() and can therefore return NULL.
- * NOS uses of strdup() generally don't check for NULL, so they need this one.
- */
-char *
-strdup (s)
-const char *s;
-{
-register char *out;
-register int len;
-
-	if (s == NULLCHAR)
-		return NULLCHAR;
-	len = (int) strlen (s);
-	out = mallocw ((unsigned) len + 1);
-	/* This is probably a tad faster than strcpy, since we know the len */
-	memcpy (out, s, (size_t) len);
-	out[len] = '\0';
-	return out;
 }
 
 
@@ -295,26 +268,6 @@ uint32 rval;
 
 	return rval;
 }
-
-
-
-#ifdef MSDOS		/* used by alloc.c */
-/* Compute int(log2(x)) */
-int
-log2 (x)
-register int16 x;
-{
-register int n = 16;
-
-	for (; n != 0; n--) {
-		if (x & 0x8000)
-			break;
-		x <<= 1;
-	}
-	n--;
-	return n;
-}
-#endif
 
 
 

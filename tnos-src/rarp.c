@@ -10,7 +10,7 @@
 #include "pktdrvr.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: rarp.c,v 1.20 1997/01/19 21:13:05 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: rarp.c,v 1.21 2001/06/17 19:16:03 brian Exp $";
 #endif
 
 static struct arp_stat Rarp_stat = {0, 0, 0, 0, 0, 0, 0};
@@ -89,9 +89,9 @@ static const char *errmsg = "Illegal hardware address\n";
 	++Rwaiting;
 	tprintf ("Trying...   %2d", t);
 	while (t--) {
-		kalarm (1000L);
+		kalarm (__FILE__, __LINE__, 1000L);
 		if (kwait (&Rwaiting) != EALARM) {
-			kalarm (0);
+			kalarm (__FILE__, __LINE__, 0);
 			--Rwaiting;
 			return 0;
 		}

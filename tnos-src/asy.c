@@ -7,11 +7,7 @@
 #include "proc.h"
 #include "iface.h"
 #include "slhc.h"
-#ifdef UNIX
 #include "unixasy.h"
-#else
-#include "n8250.h"
-#endif
 #include "asy.h"
 #include "kiss.h"
 #include "pktdrvr.h"
@@ -21,7 +17,7 @@
 #include "ctype.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: asy.c,v 1.20 1997/09/07 00:31:16 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: asy.c,v 1.21 2002/07/12 12:15:51 brian Exp $";
 #endif
 
 int SLIP_MAX = _SLIP_MAX;
@@ -264,15 +260,10 @@ struct nrs *np = (struct nrs *)0;
 	/* Link in the interface */
 	ifp->next = Ifaces;
 	Ifaces = ifp;
-#ifdef UNIX
 	/* *ix version can fail (e.g. "device locked"). Detach if it does. */
 	if (asy_init (dev, ifp, argv[1], argv[2], (int16) atol (argv[5]),
 	    trigchar, monitor, (int16) atol (argv[7]), force, triglevel, polled) == -1)
 		(void) if_detach (ifp);
-#else
-	(void) asy_init (dev, ifp, argv[1], argv[2], (int16) atol (argv[5]),
-		trigchar, monitor, (int16) atol (argv[7]), force, triglevel, polled);
-#endif
 	return 0;
 }
 

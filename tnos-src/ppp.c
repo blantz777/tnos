@@ -31,11 +31,7 @@
 #include "proc.h"
 #include "iface.h"
 #include "slhc.h"
-#ifdef UNIX
 #include "unixasy.h"
-#else
-#include "n8250.h"
-#endif
 #include "asy.h"
 #include "pktdrvr.h"
 #include "devparam.h"
@@ -47,7 +43,7 @@
 #include "trace.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ppp.c,v 1.13 2001/05/06 16:32:58 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: ppp.c,v 1.15 2004/01/23 21:25:00 brian Exp $";
 #endif
 
 #ifdef PPP
@@ -322,11 +318,7 @@ register int c;
 	/* No need to send an opening flag if the previous packet is still
 	 * being transmitted.
 	 */
-#ifdef UNIX
 	if (Asy[ifp->dev].sndq == 0) {
-#else
-	if (Asy[ifp->dev].dma.flags == 0) {
-#endif
 		/* Flush out any line garbage */
 		*cp++ = HDLC_FLAG;
 		ppp_p->OutOpenFlag++;
@@ -512,7 +504,7 @@ struct mbuf *hbp, **bpp;
 int16 negotiated = FALSE;
 
 	if (ifp == NULLIF) {
-		log (-1, "ppp_proc: missing iface");
+		tnoslog (-1, "ppp_proc: missing iface");
 		return;
 	}
 	if (bp == NULLBUF) {
@@ -730,10 +722,6 @@ ppp_init (struct iface *ifp)
 struct ppp_s *ppp_p;
 char *ifn;
 
-#ifdef MSDOS
-        /* Setup for Point-to-Point Protocol */
-        ifp->ioctl = asy_ioctl;
-#endif
 	ppp_p = callocw (1, sizeof (struct ppp_s));
 
 	ifp->edv = ppp_p;

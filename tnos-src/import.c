@@ -16,7 +16,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: import.c,v 1.22 2001/05/06 16:32:56 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: import.c,v 1.24 2004/01/23 21:24:59 brian Exp $";
 #endif
 
 void importcmd (int mode, char *bbsname);
@@ -47,7 +47,7 @@ void *p OPTIONAL;
 	importtimer.func = (void (*)(void *))importtick;/* what to call on timeout */
 	importtimer.arg = NULL;		/* dummy value */
 	set_timer(&importtimer,atol(argv[1])*MSPMINUTE); /* set timer duration */
-	start_detached_timer(&importtimer);     /* fire it up */
+	start_detached_timer(__FILE__, __LINE__, &importtimer);     /* fire it up */
 	return 0;
 }
 
@@ -55,10 +55,10 @@ static void
 importtick(p)
 void *p OPTIONAL;
 {
-    start_detached_timer(&importtimer);
+    start_detached_timer(__FILE__, __LINE__, &importtimer);
     /* Spawn off the process */
     if (newproc("BBS import",(unsigned)1024,(void (*)(int,void*,void*))importcmd,0,(void *)0,(void *)0,0) == NULLPROC)
-	log (-1, "Couldn't start Import process");
+	tnoslog (-1, "Couldn't start Import process");
 }
 
 void

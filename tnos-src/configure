@@ -1,6 +1,8 @@
 #!/bin/sh
 
-export NOSDIR=/nos
+NOSDIR=/nos
+export NOSDIR
+
 if [ -n "$1" ]; then
 	echo "Using TNOS installation directory of '$1'"
 	NOSDIR=$1
@@ -18,14 +20,8 @@ echo "	Deleting 'hardware.h', just in case it exists"
 rm -f hardware.h
 echo
 
-echo "Second step: setup OS-dependent Makefile for Unix"
-echo "	Creating Makefile from makefile.unx"
-rm -f Makefile
-ln -s makefile.unx Makefile
-echo
-
-echo "Third step: create initial 'config.h' and 'make.inc' files"
-rm -f make.inc config.h
+echo "Second step: create initial 'config.h' and 'make.inc' files"
+rm -f make.inc.orig system.h.orig config.h
 MAKE=make
 export MAKE
 if ( make -v >/dev/null 2>&1 );
@@ -52,6 +48,16 @@ echo
 
 echo "Configuration complete!"
 echo
+
+if [ -f make.inc.orig ]
+then
+	echo "Your old make.inc file has been renamed to make.inc.orig"
+fi
+
+if [ -f system.h.orig ]
+then
+	echo "Your old system.h file has been renamed to system.h.orig"
+fi
 
 echo To complete building TNOS, do the following commands:
 echo

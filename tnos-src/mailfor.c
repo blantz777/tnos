@@ -11,9 +11,6 @@
  */
 #include "global.h"
 #include "commands.h"
-#ifdef MSDOS
-#include "socket.h"
-#endif
 #include "files.h"
 #include "dirutil.h"
 #include "bm.h"
@@ -21,7 +18,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: mailfor.c,v 1.33 2001/05/06 16:32:57 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: mailfor.c,v 1.36 2002/07/12 12:15:58 brian Exp $";
 #endif
 
 #ifdef MAILFOR
@@ -230,7 +227,7 @@ struct iface *ifp = Ifaces;
 	ax_mftext[DEFMFLEN] = '\0';	/* Back to only 'Mail for:' again*/
 
 	if ((mflen = setmailfor ()) < DEFMFLEN + 1) {
-		start_detached_timer (&Mftimer);
+		start_detached_timer (__FILE__, __LINE__, &Mftimer);
 		return;		/* No unread mail */
 	}
 
@@ -239,7 +236,7 @@ struct iface *ifp = Ifaces;
 		if (ifp->flags & MAIL_BEACON)
 			ax_mf (ifp);
 	/* Restart timer */
-	start_detached_timer (&Mftimer);
+	start_detached_timer (__FILE__, __LINE__, &Mftimer);
 }
 
 
@@ -314,7 +311,7 @@ char fakestr[8];
 	Mftimer.func = (void (*)(void *)) Mftick;	/* what to call on timeout */
 	Mftimer.arg = NULL;					/* dummy value */
 	set_timer (&Mftimer, atol (argv[1]) * 1000L);		/* set timer duration */
-	start_detached_timer (&Mftimer);
+	start_detached_timer (__FILE__, __LINE__, &Mftimer);
 	return 0;
 }
 
@@ -344,6 +341,7 @@ int i;
 				continue;
 			}
 			nm = callocw (1, sizeof (struct no_mf));
+			RM_SET(nm, RM_STATIC);
 
 			strncpy (nm->area, argv[i], 20);
 			/* add to list */
@@ -491,6 +489,7 @@ int i;
 				continue;
 			}
 			mf = callocw (1, sizeof (struct mfalert));
+			RM_SET(mf, RM_STATIC);
 
 			strncpy (mf->area, argv[i], 20);
 			/* add to list */

@@ -1,17 +1,20 @@
 #!/bin/sh
 
 USEELF=0
-export USEELF
+TCLSH=tclsh
+export USEELF TCLSH
 
 if [ -f make.inc ]
 then
-	mv -f make.inc make.inc.old
+	mv -f make.inc make.inc.orig
+	echo "Your old make.inc file has been renamed to make.inc.orig"
 fi
 touch make.inc
 
 if [ -f system.h ]
 then
-	mv -f system.h system.h.old
+	mv -f system.h system.h.orig
+	echo "Your old system.h file has been renamed to system.h.orig"
 fi
 
 
@@ -51,6 +54,7 @@ cat >system.h <<EOF
 #undef NO_SETENV
 #undef NO_SETTOD
 #undef NO_STRTOUL
+#undef NO_REOPEN_ASY
 #undef STACKBASE
 #undef SYS_ERRLIST
 #undef TNOS_BP
@@ -59,6 +63,8 @@ cat >system.h <<EOF
 #undef TNOS_PC
 #undef TNOS_SP
 #undef USE_SETSTACK
+#undef USE_ALT_SYS_ERRLIST
+#undef TNOS_TIMEZONE
 
 
 
@@ -131,6 +137,22 @@ fi
 rm -f hw.c hw
 
 
+# Check to see if DISTCC is installed
+if ( distcc --version >/dev/null 2>&1)
+then
+	echo ""
+	echo "Found DISTCC at `type distcc | cut -d ' ' -f 3`"
+
+	echo 'Do you wish to use DISTCC? (*n/y)'
+	read response
+	if [ -n "${response}" -a ".${response}" = ".y" ]
+	then
+		CC=distcc
+		echo JOBS = 4 >>make.inc
+	fi
+fi
+
+
 # Setup the CC variable.....
 echo Setting proper CC variable based on: USEELF=${USEELF}
 if [ ${USEELF} = 1 ]
@@ -154,39 +176,10 @@ then
 		2.5.* )
 			echo GCC 2.5.x found - Setting OPTIONAL to a blank string
 			echo 'OPTIONAL = "-DOPTIONAL="' >>make.inc ;;
-		2.7.* ) ;;
-		2.8.* ) ;;
-		2.9.* ) ;;
-		2.9* )  ;;
-		egcs* ) ;;
-		* )
-			echo There may be a problem with GCC as the version returned was "${GCCVERSION}"
+		* )	;;
 	esac
 fi
 
-
-echo ""
-echo "puts okay" >hw.tcl
-if [ `tclsh hw.tcl | grep "okay" | wc -l` -ne 1 ]
-then
-	echo Cannot determine path for tclsh! This IS a problem!!!
-else
-	type tclsh >hw.temp
-	cat >hw.tcl <<EOF
-set line [exec cat hw.temp]
-
-set path [lindex \$line [expr [llength \$line] - 1]]
-if {[string first "(" \$path] != -1}	{
-	set path [string range \$path 1 [expr [string length \$path] - 2]]
-}
-
-puts \$path
-EOF
-	echo Setting TCL = `tclsh hw.tcl`
-	echo TCL = `tclsh hw.tcl` >>make.inc
-	fi
-
-rm -f hw.temp hw.tcl
 
 echo ""
 ncurses=0
@@ -201,7 +194,7 @@ then
 	echo The ncurses header files were found where they were expected....
 	if [ -d /usr/include/ncurses -a -f /usr/include/ncurses/ncurses.h ]
 	then
-		echo ICURSES = -I/usr/include/ncurses
+		echo ICURSES = -I/usr/include/ncurses >>make.inc
 	fi
 else
 	echo "You either do not have NCURSES installed or have a recent version"
@@ -256,6 +249,29 @@ cat >>system.h <<EOF
 EOF
 
 
+# Now check to see if it has strerror()
+		cat >hw.c <<EOF
+#include <string.h>
+#include <errno.h>
+
+int main (void)
+{
+char *cp;
+
+	cp = strerror (errno);
+}
+EOF
+
+	if $CC -c hw.c 2>/dev/null;
+	then
+		echo "System has strerror()..."
+		cat >>system.h <<EOF
+/* System has strerror() */
+#define SYS_ERRLIST(x)	strerror(x)
+
+EOF
+	fi
+
 # Now check to see if it is LITTLE/BIG ENDIAN
 rm -f hw.state
 cat >hw.c <<EOF
@@ -287,6 +303,7 @@ EOF
 		cat >>system.h <<EOF
 /* System is Little-Endian */
 #define IS_LITTLE_ENDIAN	1
+
 EOF
 	fi
 
@@ -302,7 +319,8 @@ case $OSTYPE in
 #define STACKBASE               0x80000000LU
 #define TNOS_PC(p)              (p->env[2])
 #define TNOS_SP(p)              (p->env[3])
-#define SYS_ERRLIST(x)		""
+#define USE_ALT_SYS_ERRLIST	1
+#define OPERATING_SYSTEM        "AIX"
 
 EOF
 		;;
@@ -314,6 +332,7 @@ EOF
 #define STACKBASE		0x80000000LU
 #define BSD_RANDOM		1
 #define BSD			1
+#define OPERATING_SYSTEM        "BSD"
 
 EOF
 		echo "SETSTACK = setsp.o" >>make.inc
@@ -333,6 +352,7 @@ EOF
 #else
 #error error: unknown jmp_buf size
 #endif
+#define OPERATING_SYSTEM        "SUN"
 
 EOF
 		;;
@@ -341,6 +361,7 @@ EOF
 #define STACKBASE		0x80000000LU
 #define TNOS_PC(p)		(p->env[JB_PC])
 #define TNOS_SP(p)		(p->env[JB_SP])
+#define OPERATING_SYSTEM        "IRIX"
 
 EOF
 		;;
@@ -348,11 +369,16 @@ EOF
 		cat >>system.h <<EOF
 #define STACKBASE		0x80000000LU
 #define USE_SETSTACK		1
+#define OPERATING_SYSTEM        "FREEBSD"
 
 EOF
 		echo "SETSTACK = setsp.o" >>make.inc ;;
 	Linux )
-		case `cat /proc/version|cur -f 3 -d " "` in
+		cat >>system.h <<EOF
+#define OPERATING_SYSTEM	"LINUX"
+
+EOF
+		case `cat /proc/version|cut -f 3 -d " "` in
 		2.2.* )
 		cat >>system.h <<EOF
 #define STACKBASE		0xC0000000LU
@@ -362,15 +388,64 @@ EOF
 		echo "SETSTACK = setsp.o" >>make.inc
 		;;
 		* )
+		cat >hw.c <<EOF
+#include <setjmp.h>
+
+int main () {
+jmp_buf j;
+        j[0].__jmpbuf[JB_PC] = 0x0;
+}
+EOF
+
+	if $CC -c hw.c 2>/dev/null;
+	then
 			cat >>system.h <<EOF
-/* Shouldn't use the setstack function!! Newer Linux (or REAL old)... */
+/* Shouldn't use the setstack function!! Newer Linux... */
 #define TNOS_PC(p) (p->env[0].__jmpbuf[JB_PC])
 #define TNOS_SP(p) (p->env[0].__jmpbuf[JB_SP])
 #define STACKBASE		0xC0000000LU
 
 EOF
+	else
+			cat >>system.h <<EOF
+/* Shouldn't use the setstack function!! REAL old Linux... */
+#define TNOS_PC(p) (p->env[0].__pc)
+#define TNOS_SP(p) (p->env[0].__sp)
+#define STACKBASE		0xC0000000LU
+
+EOF
+	fi
 		;;
 		esac
+	;;
+	CYGWIN* )
+# unused
+#define USE_ALT_SYS_ERRLIST	1
+#define PROCTRACE		1
+		cat >>system.h <<EOF
+#define STACKBASE		0x27C0000LU
+#define __CYGWIN__		1
+#define NO_REOPEN_ASY           1
+#define WIN32			1
+#define TNOS_TIMEZONE		_timezone
+#define STACKPADSIZE		11264
+#define USE_SETSTACK            1
+#define OPERATING_SYSTEM        "CYGWIN"
+
+EOF
+		echo "LTYPE = " >>make.inc
+		echo "NOSEXT = .exe" >>make.inc
+		echo "SETSTACK = setsp.o" >>make.inc
+		echo "CYGEXE = *.exe" >>make.inc
+		test -d pcap/Include && { \
+		    echo "WinPCAP library detected!";
+		    echo "SYSLIBS = -lcygwin -L pcap/Lib -lwpcap -lPacket" >>make.inc;
+		    echo "CPPFLAGS = -I pcap/Include" >>make.inc;
+		    echo "WSOCKLIST = winsock_list" >>make.inc;
+		};
+#		TCLSH=cygtclsh80
+#		export TCLSH
+		test -d /var/lock || mkdir /var/lock
 	;;
 	* ) 
 		echo "*** Don't know how to handle the stack manipulation for ${OSTYPE}!"
@@ -381,6 +456,30 @@ echo Setting OSTYPE = ${OSTYPE}
 echo ""
 echo OSTYPE = ${OSTYPE} >>make.inc
 
+
+
+echo ""
+echo "puts okay" >hw.tcl
+if [ `$TCLSH hw.tcl | grep "okay" | wc -l` -ne 1 ]
+then
+	echo Cannot determine path for tclsh! This IS a problem!!!
+else
+	type $TCLSH >hw.temp
+	cat >hw.tcl <<EOF
+set line [exec cat hw.temp]
+
+set path [lindex \$line [expr [llength \$line] - 1]]
+if {[string first "(" \$path] != -1}	{
+	set path [string range \$path 1 [expr [string length \$path] - 2]]
+}
+
+puts \$path
+EOF
+	echo Setting TCL = `$TCLSH hw.tcl`
+	echo TCL = `$TCLSH hw.tcl` >>make.inc
+	fi
+
+rm -f hw.temp hw.tcl
 
 
 # Check for MSQL, and if not found, disable the appropriate flags
@@ -662,7 +761,7 @@ EOF
 		rm -f hw.state
 		cat >>system.h <<EOF
 /* System has a broken sprintf() function */
-#define BROKEN_SPRINTF		1
+#define BROKE_SPRINTF		1
 
 EOF
 	fi
@@ -807,7 +906,7 @@ EOF
 
 
 
-rm -f hw.c hw hw.o
+rm -f hw.* hw
 
 
 

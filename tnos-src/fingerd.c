@@ -9,18 +9,18 @@
 #include "mailbox.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: fingerd.c,v 1.21 1997/07/31 00:44:20 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: fingerd.c,v 1.25 2004/01/23 21:24:58 brian Exp $";
 #endif
 
 static int Sfinger = -1;    /* Prototype socket for service */
 static void fingerd (int s,void *unused,void *p);
-#if defined(CALLBOOK) || defined(CALLSERVER) || defined(SAMCALLB) || defined(QRZCALLB)
-extern int Scallbook;
-#endif
 
 extern int Sconv;
 extern int Sftp;	/* Prototype socket for service */
 extern int BbsUsers, FtpUsers;
+#if defined(QRZCALLB) || defined(CALLBOOK)
+extern int Scallbook;
+#endif
 #if defined(SCREENSAVER) || defined(TUTOR)
 extern int Tutored;
 #endif
@@ -28,7 +28,7 @@ extern int Tutored;
 extern int cb_lookup (int, char *, FILE *);
 
 #ifdef MBFWD
-extern void forwardingSummary (void);
+extern void forwardingSummary (char *bbsname);
 #endif
 extern int donrroute (int argc,char *argv[],void *p);
 extern int dotcpview (int argc,char *argv[],void *p);
@@ -37,11 +37,12 @@ extern int dombpast (int argc,char *argv[],void *p);
 extern int domflist (int argc,char *argv[],void *p);
 extern int dombmailstats (int argc,char *argv[],void *p);
 extern int dombstatus (int argc,char *argv[],void *p);
-#if !defined(UNIX) && !defined(TNOS_68K)
-extern int domemstat (int argc,char *argv[],void *p);
-#endif
 #ifdef FOQ_CMDS
 extern int dombfinger (int argc,char *argv[],void *p);
+#endif
+
+#ifdef	APRSD
+extern int doaprsstat (int argc,char *argv[],void *p);
 #endif
 
 /* Start up finger service */
@@ -70,6 +71,9 @@ static struct finger_cmds {
 #ifdef AX25
 	{ "aheard",	"AX25 heard data",	doaxheard,	1,	0},
 #endif
+#ifdef APRSD
+	{ "aprsstat",	"APRS status",		doaprsstat,	1, 	0},
+#endif
 #ifdef ASY
 	{ "asystat",	"Async port data",	doasystat,	1,	0},
 #endif
@@ -82,6 +86,15 @@ static struct finger_cmds {
 #ifdef CONVERS
 	{ "conf",	"Conference users",	0,		0,	0},
 #endif
+#ifdef STATS_AREA
+	{ "daily_area",	"Daily Area stats",	STATdaily_area,	1,	0},
+#endif
+#ifdef STATS_FWD
+	{ "daily_fwd",	"Daily Forwarding stats",STATdaily_fwd,	1,	0},
+#endif
+#ifdef STATS_HTTP
+	{ "daily_http",	"Daily HTTP stats",	STATdaily_http,	1,	0},
+#endif
 #ifdef STATS_MSG
 	{ "daily_msg",	"Daily Message stats",	STATdaily_msg,	1,	0},
 #endif
@@ -93,6 +106,15 @@ static struct finger_cmds {
 #endif
 #ifdef MBFWD
 	{ "fwd_queue",	"Forwarding Queue", (FPT)forwardingSummary,1,	0},
+#endif
+#ifdef STATS_AREA
+	{ "general_area","General Area stats",	STATgeneral_area,1,	0},
+#endif
+#ifdef STATS_FWD
+	{ "general_fwd","General Forwarding stats",STATgeneral_fwd,1,	0},
+#endif
+#ifdef STATS_HTTP
+	{ "general_http","General HTTP stats",	STATgeneral_http,1,	0},
 #endif
 #ifdef STATS_MSG
 	{ "general_msg","General Message stats",STATgeneral_msg,1,	0},
@@ -111,11 +133,23 @@ static struct finger_cmds {
 #ifdef CONVERS
 	{ "links",	"Conference Links", (FPT)ShowConfLinks,	0,	1},
 #endif
+#ifdef STATS_AREA
+	{ "list_area","List Areas with stats",	STATlist_area,1,	0},
+#endif
+#ifdef STATS_FWD
+	{ "list_fwd","List Forwarding sites with stats",STATlist_fwd,1,	0},
+#endif
 #if defined(MAILFOR) && defined(AX25) && defined(MAILBOX)
 	{ "mailfor",	"BBS mailfor data",	domflist,	1,	0},
 #endif
-#if !defined(UNIX) && !defined(TNOS_68K)
-	{ "memstat",	"TNOS memory data",	domemstat,	1,	0},
+#ifdef STATS_AREA
+	{ "monthly_area","Monthly Area stats",	STATmonthly_area,1,	0},
+#endif
+#ifdef STATS_FWD
+	{ "monthly_fwd","Monthly Forwarding stats",STATmonthly_fwd,1,	0},
+#endif
+#ifdef STATS_HTTP
+	{ "monthly_http","Monthly HTTP stats",	STATmonthly_http,1,	0},
 #endif
 #ifdef STATS_MSG
 	{ "monthly_msg","Monthly Message stats",STATmonthly_msg,1,	0},
@@ -150,6 +184,15 @@ static struct finger_cmds {
 #endif
 	{ "uptime",	"System Uptime",	douptime,	1,	0},
 	{ "version",	"TNOS version info",	doversion,	1,	0},
+#ifdef STATS_AREA
+	{ "weekly_area","Weekly Area stats",	STATweekly_area,1,	0},
+#endif
+#ifdef STATS_FWD
+	{ "weekly_fwd","Weekly Forwarding stats",STATweekly_fwd,1,	0},
+#endif
+#ifdef STATS_HTTP
+	{ "weekly_http","Weekly HTTP stats",	STATweekly_http,1,	0},
+#endif
 #ifdef STATS_MSG
 	{ "weekly_msg",	"Weekly Message stats",	STATweekly_msg,	1,	0},
 #endif
@@ -158,6 +201,15 @@ static struct finger_cmds {
 #endif
 #ifdef STATS_USE
 	{ "weekly_use",	"Weekly Usage stats",	STATweekly_use,	1,	0},
+#endif
+#ifdef STATS_AREA
+	{ "yearly_area","Yearly Area stats",	STATyearly_area,1,	0},
+#endif
+#ifdef STATS_FWD
+	{ "yearly_fwd","Yearly Forwarding stats",STATyearly_fwd,1,	0},
+#endif
+#ifdef STATS_HTTP
+	{ "yearly_http","Yearly HTTP stats",	STATyearly_http,1,	0},
 #endif
 #ifdef STATS_MSG
 	{ "yearly_msg",	"Yearly Message stats",	STATyearly_msg,1,	0},
@@ -192,19 +244,13 @@ struct finger_cmds *cmd;
 
 	(void) sockmode(s,SOCK_ASCII);
 	(void) sockowner(s,Curproc);
-	log(s,"open Finger");
+	tnoslog(s,"open Finger");
 	if (recvline(s, (unsigned char *) user,80) == -1)
 		return;
 	rip(user);
 	uptr = skipwhite(user);
 	ulen = (int) strlen(uptr);
 	if (ulen)	{
-#ifdef MSDOS
-    		if (!strcmp (uptr, "con") || !strcmp (uptr, "aux"))	{
-    			usprintf (s, "Can't finger '%s'... DOS Reserved Device Name\n", uptr);
-			goto done;
-		}
-#endif
 #ifdef CONVERS
     		if (!stricmp (uptr, "conf") || !stricmp (uptr, "stat"))
     			dotheconf = 1;
@@ -291,20 +337,13 @@ struct finger_cmds *cmd;
 	} else {
 		if(ulen == 0){
 			char buffer[128];
-#ifdef MSDOS
-			sprintf (buffer, "%s/*.", FingerDir);
-#else
 			sprintf (buffer, "%s/*", FingerDir);
-#endif
 			fp = dir(buffer,-1);
 			if(fp == NULLFILE)
 				usprintf(s,"No finger information available\n");
 			else
 				usprintf(s,"Known users on this system:\n");
 		} else {
-#ifdef SAMCALLB
-			cb_lookup (s, uptr, (FILE *) 0);
-#endif
 #ifdef USERLOG
 			outsave = Curproc->output;
 			Curproc->output = s;
@@ -340,7 +379,7 @@ struct finger_cmds *cmd;
 				}
 				if(!found)
 					usprintf(s,"No user info for %s\n",uptr);
-#if defined(SAMCALLB) || defined(QRZCALLB)
+#if defined(QRZCALLB)
 				if (Scallbook != -1)	{
 		                        usprintf(s,"\nThe callbook reports:");
 					(void) cb_lookup (s, uptr, (FILE *) 0);
@@ -365,11 +404,11 @@ struct finger_cmds *cmd;
 			(*Listusers)(s);
 		}
 	}
-#if defined(FOQ_CMDS) || defined(MSDOS)
+#if defined(FOQ_CMDS)
 done:
 #endif
 	close_s(s);
-	log(s,"close Finger");
+	tnoslog(s,"close Finger");
 }
 
 int

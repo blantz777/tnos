@@ -13,9 +13,6 @@ extern char Nospace[];			/* Generic malloc fail message */
 extern char Version2[];
 
 extern struct proc *Cmdpp;
-#ifndef UNIX
-extern struct proc *Display;
-#endif
 extern int main_exit;			/* from main program (flag) */
 
 #endif /* _MAIN_H */

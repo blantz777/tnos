@@ -17,7 +17,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: iproute.c,v 1.21 2000/05/09 16:48:26 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: iproute.c,v 1.25 2002/07/12 12:15:57 brian Exp $";
 #endif
 
 extern int Icmp_timeexceed;
@@ -31,7 +31,7 @@ struct route R_default =
 	0, 0, 0,
 	RIP_INFINITY,		/* Init metric to infinity */
 	NULLIF, 0,
-	{ 0, NULLTIMER, 0, 0, (void (*) (void *)) 0, NULL, 0, NULL, 0},
+	{ 0, NULLTIMER, 0, 0, (void (*) (void *)) 0, NULL, 0, NULL, NULLCHAR, 0, 0},
 	0
 #ifdef RIP
 	,0
@@ -89,9 +89,6 @@ int i;
 struct mbuf *tbp;
 int ckgood = IP_CS_OLD;	/* Has good checksum without modification */
 #ifdef IPACCESS
-#if 0
-int16 src_port;
-#endif
 int16 dstport = 0;	/* for use in access checking */
 struct rtaccess *tpacc;	/* temporary for access checking */
 #endif
@@ -331,9 +328,6 @@ no_opt:
 	 */
 	if ((ip.protocol == TCP_PTCL) || (ip.protocol == UDP_PTCL)) {
 		/* pull up source & destination port */
-#if 0
-		src_port = get16 ((char *) &(bp->data[0]));	/*done for futures & debug*/
-#endif
 		dstport = get16 ((char *) &(bp->data[2]));
 	}
 	/* for backwards compatibility, if there are *no* entries */
@@ -552,7 +546,7 @@ uint32 gwtmp;
 	rp->timer.func = rt_timeout;	/* Set the timer field */
 	rp->timer.arg = (void *) rp;
 	set_timer (&rp->timer, ttl * 1000L);
-	start_detached_timer (&rp->timer);	/* start the timer if appropriate */
+	start_detached_timer (__FILE__, __LINE__, &rp->timer);	/* start the timer if appropriate */
 
 #ifdef ENCAP
 	/* Check to see if this created an encapsulation loop */
@@ -619,22 +613,6 @@ register struct route *rp;
 	return 0;
 }
 
-
-#ifdef TNOS_68K
-
-/* Compute hash function on IP address */
-int16
-hash_ip (addr)
-register uint32 addr;
-{
-register int16 ret;
-
-	ret = hiword (addr);
-	ret ^= loword (addr);
-	return (int16) (ret % HASHMOD);
-}
-
-#endif
 
 #ifndef	GWONLY
 /* Given an IP address, return the MTU of the local interface used to
@@ -707,11 +685,7 @@ struct iface *ifp;
 		 */
 		if (Encap.addr != 0)
 			return Encap.addr;
-#ifdef notdef
-		return locaddr (rp->gateway);
-#else
 		return Ip_addr;
-#endif
 	}
 #endif /*ENCAP*/
 	if (ifp->forw != NULLIF)

@@ -1,0 +1,32 @@
+complete: clean dep all
+	echo "Complete remake of executables complete..."
+
+deperror:
+	echo --- Determining Dependencies w/out supressing errors
+	$(CC) -MM $(CDEPFLAGS) $(PATCHES) *.c >.depend
+
+
+fixthis:
+	echo --- Installing symlinks at ftp site
+	cd $(FTPBASE)/current/unix; \
+		rm -f faq TDP tnosfwd.txt tscript.doc cnvfwd; \
+		ln -s ../../misc/cnvfwd; \
+		ln -s ../../faq; ln -s ../../TDP; \
+		ln -s TDP/tnosfwd/tnosfwd.txt; \
+		ln -s TDP/tscript/tscript.txt tscript.doc
+	# remaining for unix: README, features.new and tn-read.me
+	cd $(FTPBASE)/current/dos; \
+		rm -f faq TDP tnosfwd.txt tscript.doc cnvfwd.exe; \
+		ln -s ../../misc/cnvfwd.exe; \
+		ln -s ../../faq; ln -s ../../TDP; \
+		ln -s TDP/tnosfwd/tnosfwd.txt; \
+		ln -s TDP/tscript/tscript.txt tscript.doc
+	# remaining for dos: README, features.new and tn-read.me
+	echo "--- Installing readme's and features.new at ftp site"
+
+
+SA_OBJS= http.o unix.o sa_lib.o version.o base64.o files.o md5.o cmdparse.o \
+	netuser.o misc.o
+
+sa:	${SA_OBJS}
+	gcc -o http ${SA_OBJS}

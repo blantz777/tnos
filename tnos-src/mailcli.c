@@ -21,7 +21,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: mailcli.c,v 1.18 1997/09/07 21:18:28 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: mailcli.c,v 1.20 2004/01/23 21:24:59 brian Exp $";
 #endif
 
 /* Tracing levels:
@@ -180,7 +180,7 @@ int i = 2;
 		goto quit;
 	}
 
-	start_detached_timer (&np->timer);	/* and fire it up */
+	start_detached_timer (__FILE__, __LINE__, &np->timer);	/* and fire it up */
 	return 0;
 
 quit:
@@ -300,19 +300,19 @@ int now;
 	if (np->lowtime < np->hightime) {	/* doesn't cross midnight */
 		if (now < np->lowtime || now >= np->hightime) {
 			if (Mailtrace >= 2)
-				log (-1, "%s window to '%s' not open",
+				tnoslog (-1, "%s window to '%s' not open",
 				     np->reader->name,
 				     np->hostname);
-			start_detached_timer (&np->timer);
+			start_detached_timer (__FILE__, __LINE__, &np->timer);
 			return;
 		}
 	} else {
 		if (now < np->lowtime && now >= np->hightime) {
 			if (Mailtrace >= 2)
-				log (-1, "%s window to '%s' not open",
+				tnoslog (-1, "%s window to '%s' not open",
 				     np->reader->name,
 				     np->hostname);
-			start_detached_timer (&np->timer);
+			start_detached_timer (__FILE__, __LINE__, &np->timer);
 			return;
 		}
 	}
@@ -330,12 +330,12 @@ const char *comment;		/* comment for error message */
 	if (recvline (s, (unsigned char *) buf, RLINELEN) != -1) {
 		if (Mailtrace >= 3) {
 			rip (buf);
-			log (s, "%s <== %s", comment, buf);
+			tnoslog (s, "%s <== %s", comment, buf);
 		}
 		return 0;
 	}
 	if (Mailtrace >= 2)
-		log (s, "receive error for %s response", comment);
+		tnoslog (s, "receive error for %s response", comment);
 	return -1;
 }
 
@@ -348,9 +348,9 @@ int countdown = 10;
 
 	while (mlock (Mailspool, np->mailbox)) {
 		if (--countdown > 0)
-			(void) kpause (60000L);	/* 60 seconds */
+			(void) kpause (__FILE__, __LINE__, 60000L);	/* 60 seconds */
 		else {
-			start_detached_timer (&np->timer);
+			start_detached_timer (__FILE__, __LINE__, &np->timer);
 			return TRUE;
 		}
 	}

@@ -9,18 +9,13 @@
 #include "netuser.h"
 #include "internet.h"
 #include "iface.h"
-#ifndef UNIX
-#include "n8250.h"
-#endif
 #include "asy.h"
-#ifdef UNIX
 #include "unixasy.h"
-#endif
 #include "gps.h"
 #include "files.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: gps.c,v 1.21 2001/05/06 16:32:56 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: gps.c,v 1.22 2002/07/12 12:15:56 brian Exp $";
 #endif
 
 #define GPSDIAG 1
@@ -32,9 +27,6 @@ static int dev;
 static char incoming[1024];
 static char fullbuf[GPSMAXLEN];
 static char *CmdStr, *InitStr, *TermStr;
-#ifdef notyet
-static char *TimeStr;
-#endif
 
 static void GPSrawsend (unsigned char *str, int len);
 static char *GPSgetstr (void);
@@ -103,25 +95,17 @@ int response = 1;
 #ifdef GPSDIAG
 	pprintf("GPSsendstr() reached\n", NULLCHAR);
 #endif
-#ifdef nope
-	return (strdup(""));
-#else
 	if ((GPSactive == NULLIF) || !str || !strlen (str))
 		return (strdup (""));
 	if (*str == '-')	{
 		response = 0;
 		str++;
 	}
-#ifdef TNOS_68K
-	sprintf (buf, "%s\n\l", str);
-#else
 	sprintf (buf, "%s\r\n", str);
-#endif
 	GPSrawsend ((unsigned char *)buf, (int) strlen (buf));
 	if (!response)
 		return (strdup (""));
 	return (GPSgetstr());
-#endif
 }
 
 
@@ -135,9 +119,6 @@ void *p OPTIONAL;
 register struct iface *ifp;
 register struct asy *ap;
 char *response, *cp;
-#if 0
-int (*rawsave)(struct iface *,struct mbuf *);
-#endif
 
 	if((ifp = if_lookup(argv[1])) == NULLIF){
 		tcmdprintf(Badinterface,argv[1]);
@@ -161,9 +142,6 @@ int (*rawsave)(struct iface *,struct mbuf *);
 	tcmdprintf("GPS started on %s\n",argv[1]);
 
 	/* Save output handler and temporarily redirect output to null */
-#if 0
-	rawsave = ifp->raw;
-#endif
 	ifp->raw = bitbucket;
 	/* Suspend packet input drivers */
 	suspend(ifp->rxproc);
@@ -201,16 +179,6 @@ int (*rawsave)(struct iface *,struct mbuf *);
 			}
 		}
 	}
-#if 0
-#ifdef GPSDIAG
-	pprintf("GPS shutting down\n", NULLCHAR);
-#endif
-	free (GPSsendstr (TermStr));
-	GPSactive = NULLIF;
-	ifp->raw = rawsave;
-	resume(ifp->rxproc);
-	return 0;
-#endif
 }
 
 int
@@ -272,9 +240,6 @@ static int dosetstring (int argc,char *argv[],void *p);
 #endif
 static int dotermstring (int argc,char *argv[],void *p);
 static int dotype (int argc,char *argv[],void *p);
-#ifdef notyet
-static int dotimestring (int argc,char *argv[],void *p);
-#endif
 
 static struct cmds GPScmds[] = {
 	{ "cmdstring",	docmdstring,	0,	0,	NULLCHAR },
@@ -284,9 +249,6 @@ static struct cmds GPScmds[] = {
 	{ "setstring",	dosetstring,	0,	0,	NULLCHAR },
 #endif
 	{ "termstring",	dotermstring,	0,	0,	NULLCHAR },
-#ifdef notyet
-	{ "timestring",	dotimestring,	0,	0,	NULLCHAR },
-#endif
 	{ "type",	dotype,		0,	0,	NULLCHAR },
 	{ NULLCHAR,	NULL,		0,	0,	NULLCHAR }
 };
@@ -348,17 +310,6 @@ void *p OPTIONAL;
 {
 	return dogpsstr (argc, argv, "termstring", "GPS Termination String", &TermStr);
 }
-
-#ifdef notyet
-static int
-dotimestring(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
-{
-	return dogpsstr (argc, argv, "timestring", "GPS Time String", &TimeStr);
-}
-#endif
 
 static int
 dosendstring(argc,argv,p)

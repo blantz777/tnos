@@ -12,7 +12,7 @@
 #include "hardware.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: mailutil.c,v 1.26 2001/05/06 16:32:57 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: mailutil.c,v 1.28 2004/01/23 21:24:59 brian Exp $";
 #endif
 
 extern int Rewritetrace;
@@ -47,13 +47,13 @@ int lines = 0;
 		register char *p = buf;
 
 		if (trace >= 4)
-			log (s, "<==%s", buf);
+			tnoslog (s, "<==%s", buf);
 
 		/* check for end of message */
 		if (*p == '.') {
 			if (*++p == '\n') {
 				if (trace >= 3)
-					log (s, "received %d lines", lines);
+					tnoslog (s, "received %d lines", lines);
 				return lines;
 			}
 		} else if (strncmp (p, "From ", 5) == 0) {
@@ -65,7 +65,7 @@ int lines = 0;
 		++lines;
 	}
 	if (trace >= 1)
-		log (s, "receive error after %d lines", lines);
+		tnoslog (s, "receive error after %d lines", lines);
 	return -1;
 }
 #endif
@@ -186,11 +186,7 @@ FILE *fp;
 		(void) fclose (fp);
 		unlink (lockname);
 	}
-#ifndef TNOS_68K
 	if ((fd = open (lockname, O_WRONLY|O_EXCL|O_CREAT, 0600)) == -1)
-#else
-	if ((fd = creat (lockname, S_ISHARE)) == -1)
-#endif
 		return -1;
 	close (fd);
 	return 0;
@@ -362,7 +358,7 @@ register FILE *fp = NULLFILE;
 	if (recursionlevel > MAXREWRITERECURSION)	{
 		if (Rewritetrace)
 			tcmdprintf ("  Rewrite[%d]: recursion maximum reached: %s\n", recursionlevel + 1, addr);
-		log (-1, "Rewrite recursion maximum reached: %s", addr);
+		tnoslog (-1, "Rewrite recursion maximum reached: %s", addr);
 		return NULLCHAR;
 	}
 	if ((fp = fopen (Rewritefile, READ_TEXT)) == NULLFILE)

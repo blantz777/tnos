@@ -13,7 +13,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ftpsubr.c,v 1.12 1996/12/23 22:44:37 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: ftpsubr.c,v 1.14 2002/07/12 12:15:55 brian Exp $";
 #endif
 
 #define	MD5BLOCK	64	/* Preferred MD5 block size */
@@ -69,6 +69,7 @@ register struct mbuf *bp;
 		for (;;) {
 			kwait (0);	/* be a good neighbor and share! */
 			bp = ambufw (BLKSIZE);
+			RM_RETAG(bp);
 			if ((bp->cnt = (int16) fread (bp->data, 1, BLKSIZE, fp)) == 0) {
 				free_p (bp);
 				break;
@@ -86,20 +87,6 @@ register struct mbuf *bp;
 		/* At this point, it is either ASCII_TYPE, or LZW compressed */
 		while ((c = getc (fp)) != EOF) {
 			if (mode == ASCII_TYPE) {
-#ifndef TNOS_68K
-#if !defined(UNIX) && !defined(__TURBOC__)
-				if (c == '\r') {
-					/* Needed only if the OS uses a CR/LF
-					 * convention and getc doesn't do
-					 * an automatic translation
-					 */
-					continue;
-				}
-#endif
-#else
-				if (c == '\l')
-					continue;
-#endif
 				if (!c)
 					continue;
 			}
@@ -171,17 +158,6 @@ struct mbuf *bp;
 	} else {
 		while ((c = recvchar (s)) != EOF) {
 			if (fp != NULLFILE) {
-#if !defined(UNIX) && !defined(__TURBOC__)
-				if (mode == ASCII_TYPE) {
-					if (c == '\n') {
-						/* Needed only if the OS uses a CR/LF
-						 * convention and putc doesn't do
-						 * an automatic translation
-						 */
-						(void) putc ('\r', fp);
-					}
-				}
-#endif
 				if (putc (c, fp) == EOF) {
 					total = -1;
 					break;

@@ -4,7 +4,7 @@
 #include "socket.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: rlogin.c,v 1.14 1996/12/23 20:37:36 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: rlogin.c,v 1.16 2002/07/12 12:16:03 brian Exp $";
 #endif
 
 static char *username = "guest";
@@ -124,26 +124,16 @@ char *cp;
 
 	/* Process input on the connection */
 	while ((c = recvchar (s)) != EOF) {
-#ifdef UNIX
 		putch ((char) c);
-#else
-		putc ((char) c, Rawterm);
-#endif
 	}
 	/* A close was received from the remote host.
 	 * Notify the user, kill the output task and wait for a response
 	 * from the user before freeing the session.
 	 */
 	cp = sockerr (s);
-#ifndef TNOS_68K
 	seteol (s, "\r\n");
 	seteol (Curproc->input, "\r\n");
 	seteol (Curproc->output, "\r\n");
-#else
-	seteol (s, "\r\l");
-	seteol (Curproc->input, "\r\l");
-	seteol (Curproc->output, "\r\l");
-#endif
 
 	tprintf ("%s session %u", Sestypes[sp->type], index);
 	tprintf (" closed: %s\n", cp != NULLCHAR ? cp : "EOF");
@@ -178,6 +168,7 @@ char *logname, *termname;
 		termname = terminal;
 	bp = ambufw ((int16) (1 + strlen (logname) + 1 + strlen (logname) + 1 +
 			      strlen (termname) + strlen (termspeed) + 1));
+	RM_RETAG(bp);
 
 	cp = bp->data;
 	*cp++ = '\0';

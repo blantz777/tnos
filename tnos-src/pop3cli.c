@@ -18,13 +18,10 @@
 #include "lzw.h"
 extern int poplzw;
 #endif
-#ifdef MSDOS
-#include "hardware.h"
-#endif
  
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pop3cli.c,v 1.15 1997/09/07 21:18:28 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: pop3cli.c,v 1.18 2004/01/23 21:25:00 brian Exp $";
 #endif
 
 void
@@ -54,8 +51,8 @@ int lzwmode, lzwbits;
 	if ((fsocket.sin_addr.s_addr = resolve (np->hostname)) == 0L) {
 		/* No IP address found */
 		if (Mailtrace >= 1)
-			log (-1, "POP3 can't resolve host '%s'", np->hostname);
-		start_detached_timer (&np->timer);
+			tnoslog (-1, "POP3 can't resolve host '%s'", np->hostname);
+		start_detached_timer (__FILE__, __LINE__, &np->timer);
 		return;
 	}
 
@@ -68,11 +65,11 @@ int lzwmode, lzwbits;
 	if (connect (s, (char *)&fsocket, SOCKSIZE) == -1) {
 		cp = sockerr (s);
 		if (Mailtrace >= 2)
-			log (s, "POP3 Connect failed: %s", (cp != NULLCHAR) ? cp : "" );
+			tnoslog (s, "POP3 Connect failed: %s", (cp != NULLCHAR) ? cp : "" );
 		goto quit;
 	}
 
-	log (s, "POP3 Connected to mailhost %s", np->hostname);
+	tnoslog (s, "POP3 Connected to mailhost %s", np->hostname);
 
 	/* Eat the banner */
 	if (mailresponse (s, buf, "banner") == -1 || buf[0] == '-')
@@ -115,7 +112,7 @@ int lzwmode, lzwbits;
 
 	rip(buf);
 	if (Mailtrace >= 1)
-		log (s, "POP3 status %s", buf);
+		tnoslog (s, "POP3 status %s", buf);
 	sscanf (buf, "+OK %d %d", &messages, &bytes);
 
 #if defined(LZW)
@@ -136,7 +133,7 @@ int lzwmode, lzwbits;
 	for (i = 0; i++ < messages; ) {
 		if ((wfp = tmpfile()) == NULLFILE) {
 			if (Mailtrace >= 1)
-				log (s, "POP3 Cannot create tmp file");
+				tnoslog (s, "POP3 Cannot create tmp file");
 			goto quit;
 		}
 
@@ -173,12 +170,12 @@ int lzwmode, lzwbits;
 	}
 
 quit:
-	log (s,"POP3 daemon exiting");
+	tnoslog (s,"POP3 daemon exiting");
 	close_s (s);
 
 	if (wfp != NULLFILE)		/*lint !e644 */
 		(void) fclose (wfp);
-	start_detached_timer (&np->timer);
+	start_detached_timer (__FILE__, __LINE__, &np->timer);
 }
 
 

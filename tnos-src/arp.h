@@ -99,12 +99,10 @@ struct arp_tab {
 #define	NULLARP	(struct arp_tab *)0
 extern struct arp_tab *Arp_tab[];
 
-#ifdef UNIX
 #ifndef recv
 /* hack; we #define'd recv to j_recv to avoid stdc botch, so we need it here
    else some things call this arp_stat.recv and others arp_stat.j_recv! */
 #include "socket.h"
-#endif
 #endif
 struct arp_stat {
 	unsigned recv;		/* Total number of ARP packets received */

@@ -9,9 +9,6 @@
  * Mar '91 - Glenn McGregor
  *		handle string escaped sequences
  */
-#ifdef MSDOS
-#include <conio.h>
-#endif
 #include "global.h"
 #include "ctype.h"
 #include "proc.h"
@@ -20,7 +17,7 @@
 #include "pktdrvr.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: cmdparse.c,v 1.15 1997/08/19 01:19:22 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: cmdparse.c,v 1.17 2004/01/22 23:16:37 brian Exp $";
 #endif
 
 #ifdef LOCK
@@ -89,10 +86,6 @@ char check = (braced) ? '}' : '\"';
 						break;
 				case 'f':	*cp++ = '\f';
 						break;
-#ifdef TNOS_68K
-				case 'l':	*cp++ = '\l';
-						break;
-#endif
 				case 'a':	*cp++ = '\007';
 						break;
 				case '\\':	*cp++ = '\\';
@@ -111,7 +104,8 @@ char check = (braced) ? '}' : '\"';
 						break;
 				case '\"':	*cp++ = '\"';
 						break;
-				case 'x':	num = strtoul (--line, &line, 16);
+				case 'x':	--line;
+						num = strtoul (line, &line, 16);
 						*cp++ = (char) num;
 						break;
 				case '0':
@@ -121,7 +115,8 @@ char check = (braced) ? '}' : '\"';
 				case '4':
 				case '5':
 				case '6':
-				case '7':	num = strtoul (--line, &line, 8);
+				case '7':	--line;
+						num = strtoul (line, &line, 8);
 						*cp++ = (char) num;
 						break;
 				case '\0':	return NULLCHAR;
@@ -380,11 +375,7 @@ int i;
 		if (argc < 1)
 			tputs ("SUBCMD - Don't know what to do?\n");
 		else
-#if 1
 			dohelper ("valid subcommands:\n", tab, NULLCHAR, NULLCHAR, NULLCHAR);
-#else
-			tprintf ("\"%s\" - takes at least one argument\n", argv[0]);
-#endif
 		return -1;
 	}
 	argc--;

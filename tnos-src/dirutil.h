@@ -5,13 +5,18 @@
 #include "global.h"
 #endif
 
-#ifdef UNIX
 #ifndef _TIME_H
 #include <time.h>
 #endif
 
-#if !defined(_DIRENT_H) && !defined(__dj_include_dirent_h_)
+#if !defined(_DIRENT_H)
+#ifdef __CYGWIN__
+#define select myselect
+#endif
 #include <dirent.h>
+#ifdef __CYGWIN__
+#undef select
+#endif
 #endif
 
 struct ffblk
@@ -39,22 +44,9 @@ extern int findnext (struct ffblk *ff);
 #if 0
 extern void findlast (struct ffblk *ff);
 #endif
-#endif
 
-#ifdef MSDOS
-# ifndef __dj_include_dir_h_
-#  include <dir.h>
-# endif
-# ifndef __dj_include_dos_h_
-#  include <dos.h>
-# endif
-#endif
 
 struct cur_dirs {
-#if !defined(TNOS_68K) && !defined(UNIX)
-           int drv;
-           char * curdir[27];
-#endif
            char const * dir;                
 };	/*lint !e770 */
 

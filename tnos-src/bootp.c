@@ -14,9 +14,7 @@
 #include "global.h"
 #ifdef BOOTPCLIENT
 #include "commands.h"
-#ifndef MSDOS
 #include <time.h>
-#endif
 #include "mbuf.h"
 #include "netuser.h"
 #include "udp.h"
@@ -24,7 +22,7 @@
 #include "bootp.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: bootp.c,v 1.17 1997/01/19 21:13:05 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: bootp.c,v 1.18 2002/07/12 12:15:52 brian Exp $";
 #endif
 
 static int bootp_rx (struct iface *ifp, struct mbuf *bp);

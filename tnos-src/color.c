@@ -3,9 +3,6 @@
 #include "color.h"
 #include "socket.h"
 #include "session.h"
-#ifdef MSDOS
-#include "conio.h"
-#else
 #define COLOR_BLACK	0
 #define COLOR_RED	1
 #define COLOR_GREEN	2
@@ -14,10 +11,9 @@
 #define COLOR_MAGENTA	5
 #define COLOR_CYAN	6
 #define COLOR_WHITE	7
-#endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: color.c,v 1.19 2001/05/06 16:32:55 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: color.c,v 1.21 2002/07/12 12:15:52 brian Exp $";
 #endif
 
 #ifdef DEMO
@@ -59,29 +55,19 @@ static void getkeyword (unsigned char *input,FILE *fp);
 static int cmdmatch (unsigned char *input);
 static int blinking (unsigned char c);
 static int bold (unsigned char c);
-#ifdef MSDOS
-extern int chksession (struct session *sp);
-#endif
 int getcolor (char *str);
 int docolor (int argc, char *argv[], void *p);
 void setscreens (int back, int fore, int clr);
 extern void displayStatLine (int offset, int phase, int onlymarquee);
 
 
-#ifdef MSDOS
-int SYSback = 40, SYSfore = 37;
-static int backs[8] = {0, 4, 2, 0, 1, 5, 3, 7};
-static int fores[8] = {0, 4, 2, 0, 1, 5, 3, 7};
-#else
-
-#ifdef PATCURSES
-int SYSback = COLOR_BLACK, SYSfore = COLOR_WHITE;
-extern int init_pairs(void);
-#else
 int SYSback = COLOR_BLUE, SYSfore = COLOR_WHITE;
+#ifdef SM_CURSES
+extern short STATback, STATfore;	/* statline colors */
+extern short SPLITfore, SPLITback;	/* chatline colors */
 #endif
 
-#endif
+extern int init_pairs(void);
 extern int STATLINE;
 
 static char nope[] = "Color '%s' unknown!\nAvailable colors: black, red, green, cyan, blue, magenta, and white\n";
@@ -303,27 +289,6 @@ char invalid = 0;
 int
 getcolor (char *str)
 {
-#ifdef MSDOS
-char *ptr;
-
-	for (ptr = str; *ptr; ptr++)
-		*ptr = (char) tolower (*ptr);
-	switch (*str) {
-		case 'r':	return 31;
-		case 'g':	return 32;
-		case 'm':	return 35;
-		case 'c':	return 36;
-		case 'w':	return 37;
-		case 'b':	if (str[1] != 'l')
-					return -1;
-				switch (str[2]) {
-					case 'a':	return 30;
-					case 'u':	return 34;
-					default:	return 0;
-				}
-		default:	return -1;
-	}
-#else
 	if (strcasecmp(str, "black") == 0)
 		return COLOR_BLACK;
 	if (strcasecmp(str, "red") == 0)
@@ -341,7 +306,6 @@ char *ptr;
 	if (strcasecmp(str, "white") == 0)
 		return COLOR_WHITE;
 	return -1;
-#endif
 }
 
 
@@ -352,50 +316,45 @@ docolor (int argc OPTIONAL, char *argv[], void *p OPTIONAL)
 {
 int temp;
 int back, fore;
-#ifdef MSDOS
-struct session *sp = NULLSESSION;
-#endif
 
 	temp = getcolor (argv[1]);
 	if (temp == -1)
 		tprintf (nope, argv[1]);
 	else {
-#ifdef MSDOS
-		back = temp + 10;
-#else
 		back = temp;
-#endif
 		temp = getcolor (argv[2]);
 		if (temp == -1)
 			tprintf (nope, argv[2]);
 		else {
 			fore = temp;
-#ifdef MSDOS
-			if (argc > 3) {
-				temp = atoi (argv[3]);
-				if (temp) {
-					sp = &Sessions[temp];
-					if (chksession (sp))
-						sp->screen->attr = (((backs[back - 40] << 4) + (fores[fore - 30])) | 0x80);	/*lint !e701 !e734 */
+#ifdef SM_CURSES
+			if (argc > 3)	{
+				if (argv[3][0] == 's')	{
+					if (argv[3][1] == 'p')	{	/* splitline colors */
+						SPLITback = back;
+						SPLITfore = fore;
+						(void) init_pairs();
+						return 0;
+					} else if (argv[3][1] == 't') {	/* statline colors */
+						STATback = back;
+						STATfore = fore;
+						(void) init_pairs();
+						return 0;
+					}
 				}
-			} else
-#endif
-			{
-#ifndef PATCURSES
-				SYSback = back;
-				SYSfore = fore;
-#endif
-#ifdef MSDOS
-				setscreens (0, 0, 1);
-#else
-#ifdef PATCURSES
-				setscreens (back, fore, 0);
-#else
-				setscreens (0, 0, 0);
-#endif				
-				textrefresh ();
-#endif
+				/* must be main colors */
 			}
+#endif
+#ifndef SM_CURSES
+			SYSback = back;
+			SYSfore = fore;
+#endif
+#ifdef SM_CURSES
+			setscreens (back, fore, 0);
+#else
+			setscreens (0, 0, 0);
+#endif				
+			textrefresh ();
 		}
 	}
 	return 0;
@@ -411,14 +370,10 @@ int resetstatline = 0;
 	if (!back && !fore)	{	/* if both black, use system colors */
 		back = SYSback;
 		fore = SYSfore;
-#ifdef MSDOS
-		back = backs[back - 40];
-		fore = fores[fore - 30];
-#endif
 		resetstatline = 1;
 	}
 
-#ifdef PATCURSES
+#ifdef SM_CURSES
 	/* reinit colors if back or fore change */
 	if (SYSback != back || SYSfore != fore) {
 		SYSback = back;

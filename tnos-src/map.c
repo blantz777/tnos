@@ -1,8 +1,6 @@
 #include "config.h"
 #include "map.h"
-#ifndef MSDOS
 #include <stdio.h>
-#endif
 #include "socket.h"
 
 void display_map (void);
@@ -11,8 +9,8 @@ void tdisplay_map (void);
 
 static unsigned char map[] = {
 	0			/* byte 0 */
-#ifdef ISUNIX
-		| ISUNIX_VAL
+#ifdef KERNEL_IF
+		| KERNEL_IF_VAL
 #endif
 
 #ifdef SERVERS
@@ -210,8 +208,8 @@ static unsigned char map[] = {
 #endif
 	, 0			/* byte 6 */
 
-#ifdef PIPECMD
-		| PIPECMD_VAL
+#ifdef WINSOCK
+		| WINSOCK_VAL
 #endif
 
 #ifdef EDITHEADERS
@@ -420,12 +418,12 @@ static unsigned char map[] = {
 		| QRZCALLB_VAL
 #endif
 
-#ifdef SAMCALLB
-		| SAMCALLB_VAL
+#ifdef UNUSED12
+		| UNUSED12_VAL
 #endif
 
-#ifdef CALLSERVER
-		| CALLSERVER_VAL
+#ifdef UNUSED13
+		| UNUSED13_VAL
 #endif
 
 #ifdef KISS
@@ -457,49 +455,49 @@ static unsigned char map[] = {
 		| SCREENSAVER_VAL
 #endif
 
-#ifdef ARCNET
-		| ARCNET_VAL
+#ifdef UNUSED2
+		| UNUSED2_VAL
 #endif
 
-#ifdef PC_EC
-		| PC_EC_VAL
+#ifdef UNUSED9
+		| UNUSED9_VAL
 #endif
 
-#ifdef HS
-		| HS_VAL
+#ifdef UNUSED14
+		| UNUSED14_VAL
 #endif
 
-#ifdef HAPN
-		| HAPN_VAL
+#ifdef HTTPCGI
+		| HTTPCGI_VAL
 #endif
 	, 0			/* byte 14 */
 
-#ifdef EAGLE
-		| EAGLE_VAL
+#ifdef UNUSED5
+		| UNUSED5_VAL
 #endif
 
-#ifdef PACKET
-		| PACKET_VAL
+#ifdef UNUSED7
+		| UNUSED7_VAL
 #endif
 
-#ifdef PC100
-		| PC100_VAL
+#ifdef UNUSED8
+		| UNUSED8_VAL
 #endif
 
-#ifdef DRSI
-		| DRSI_VAL
+#ifdef UNUSED4
+		| UNUSED4_VAL
 #endif
 
-#ifdef SCC
-		| SCC_VAL
+#ifdef UNUSED11
+		| UNUSED11_VAL
 #endif
 
-#ifdef PI
-		| PI_VAL
+#ifdef UNUSED10
+		| UNUSED10_VAL
 #endif
 
-#ifdef SLFP
-		| SLFP_VAL
+#ifdef UNUSED6
+		| UNUSED6_VAL
 #endif
 
 #ifdef SM_DUMB
@@ -560,8 +558,8 @@ static unsigned char map[] = {
 		| SHELL_VAL
 #endif
 
-#ifdef DOS_GETFILEATTR
-		| DOS_GETFILEATTR_VAL
+#ifdef UNUSED3
+		| UNUSED3_VAL
 #endif
 
 #ifdef STRICT_CALL
@@ -619,8 +617,8 @@ static unsigned char map[] = {
 		| UKIP_VAL
 #endif
 
-#ifdef PATCURSES
-		| PATCURSES_VAL
+#ifdef UNUSED1
+		| UNUSED1_VAL
 #endif
 
 #ifdef AXUDP
@@ -640,6 +638,8 @@ int k;
 	printf ("Features map: ");
 	for (k = 0; k < MAPLENGTH; k++)
 		printf ("%02x", map[k]);
+	printf ("%02x", NSESSIONS);
+	printf ("%02x", DEFNSOCK);
 	(void) putchar ('\n');		/*lint !e415 */
 }
 
@@ -651,6 +651,8 @@ int k;
 	tprintf ("\nFeatures map: ");
 	for (k = 0; k < MAPLENGTH; k++)
 		tprintf ("%02x", map[k]);
+	tprintf ("%02x", NSESSIONS);
+	tprintf ("%02x", DEFNSOCK);
 	(void) tputs ("\n\n");		/*lint !e415 */
 }
 

@@ -14,7 +14,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: export.c,v 1.12 1997/09/07 21:18:28 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: export.c,v 1.13 2001/06/17 19:15:58 brian Exp $";
 #endif
 
 static void exporttick (void *p);
@@ -43,7 +43,7 @@ void *p OPTIONAL;
 	exporttimer.func = (void (*)(void *))exporttick;/* what to call on timeout */
 	exporttimer.arg = NULL;		/* dummy value */
 	set_timer(&exporttimer,atol(argv[1])*MSPMINUTE); /* set timer duration */
-	start_detached_timer(&exporttimer);     /* fire it up */
+	start_detached_timer(__FILE__, __LINE__, &exporttimer);     /* fire it up */
 	return 0;
 }
 
@@ -63,7 +63,7 @@ struct tm *tp;
 			tp->tm_mon + 1, tp->tm_mday, tp->tm_hour, tp->tm_min);
 		(void) rename (tempname, tempname2);
 	}
-	start_detached_timer(&exporttimer);
+	start_detached_timer(__FILE__, __LINE__, &exporttimer);
 }
 
 #endif /* BBSEXPORT */
