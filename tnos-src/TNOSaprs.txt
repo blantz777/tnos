@@ -1,0 +1,502 @@
+
+TNOSaprs 1.07
+
+APRS Server (IGATE) for TNOS
+
+Designed & coded by Maiko Langelaar, VE4KLM
+during the period of April to August, 2001
+
+For uptodate documentation and software please check my website :
+
+  http://www.qsl.net/ve4klm
+
+Wednesday, Aug 15, 2001
+
+What is TNOSaprs
+================
+
+TNOSaprs is an APRS Server and Internet Gateway (IGATE) that does several
+things :
+
+* Intercepts APRS status, position, and weather data heard on local ax25
+  ports, and forwards that information to the world wide APRS network via
+  a connection to the internet. This information then appears on APRS maps
+  throughout the world, as well as on internet APRS databases like
+  www.findu.com, or www.canaprs.net.
+
+* Supports 3rd party messaging, allowing APRS users on a local ax25 port
+  to exchange messages with other APRS users on remote APRS networks only
+  reachable by the internet.
+
+* Tracks APRS users (callsigns and DTI information) heard on local ax25 ports.
+
+* Decodes MIC-E packets for forwarding to the world wide APRS network.
+
+* Supports routing by message recipient, allowing APRS users on conventional
+  packet networks to participate in the APRS scheme of things. Users several
+  nodes away can now join in on the APRS fun without the need for WIDE, or
+  RELAY, or APRS digipeaters.
+
+* Allows APRS users on a local ax25 port to opt out of the IGATE, by specifying
+  RFONLY or NOGATE in the unproto path. That way their packets are not sent out
+  to the world wide internet APRS network.
+
+* Message Center, allowing the TNOS sysop to do message passing with any other
+  APRS user, either on a remote APRS network only reachable by the internet, or
+  through a local ax25 port. This is a feature that I will eventually make
+  available to the general PBBS user.
+
+* Status information via TCP port 14501
+
+Features that are not available yet, but are on my list of things to do :
+
+* Digipeating of APRS traffic on a local ax25 port, via the generic digi
+  callsigns like WIDE, TRACE, etc
+
+I don't have any immediate plans to add user ports for direct connection (via
+tcp/ip) of APRS clients like Winaprs, or UIView. I originally designed TNOSaprs
+to be strictly an RF end point to the world wide APRS network, and so user
+ports for direct connection via tcp/ip was never part of the plan. In my
+opinion, there are plenty of other internet servers out there where one can
+connect to for the same purpose. Having a feature like this would essentially
+turn TNOSaprs into yet another internet hub for others to send there traffic
+through. If there is enough demand for it, I'll consider it, but for now it's
+not part of the design.
+
+How does TNOSaprs work
+======================
+
+TNOSaprs has the minimum functionality required for a APRS IGATE, so it should
+be configured to connect to TCP port 1314 (the message port) of any APRSD or
+APRServe type server that can feed it with all 3rd party traffic that enters
+the world wide APRS network. At startup time, TNOSaprs will go through a list
+of APRS servers, connecting to the first one it can. Once connected, it will
+continuously receive 3rd party messages from the internet, and route those
+messages out the local RF port. There is a filter feature so that the sysop
+can control which messages are allowed to go out RF and which are not (based
+on the callsign pattern of the message recipient). Position, Status, and
+Weather reports received on local ax25 ports are simply sent to the remote
+APRS server using the same connection that we receive 3rd party messages on.
+
+A Very Important Note : There is no point connecting to any other port than
+port 1314. The reason is simply that TNOSaprs only processes direct user
+messages from the APRS internet system. Everything else is presently ignored.
+Connecting to other (and much busier) ports will only load down TNOS for
+nothing, and add to the cpu utilization.
+
+What does TNOSaprs hear
+=======================
+
+TNOSaprs will hear any APRS type unproto packet that has a destination call of
+'BEACON', 'ID', or callsign starting with the letters, 'AP', or any callsign
+that matches the APRS MIC-E callsign requirement. If you want, you can digipeat
+your APRS frames over several nodes to get to a frequency that TNOSaprs is
+running on.
+
+As an example, those people running NOS for their end user stations, could
+configure a simple beacon on their NOS system as follows :
+
+ax25 bctext "!4313.13N/07955.25W- ve3tok TCP/IP 44.135.85.10 Hamilton, Canada"
+
+From the internet, they could then go to a website like http://www.canaprs.net
+or http://www.findu.com and look themselves up. Of course the above could be
+programmed into any TNC for that matter.
+
+Routing by Message Recipient
+============================
+
+By default, all 3rd party messages are sent out the local RF port, using the
+unproto path 'APZ107', which I use instead of the usual 'APRS' because of the
+fact that this is still experimental software. If you want to change the
+unproto path, simply use the TNOS ax25 route add command to do so. For example,
+if you would rather have TNOSaprs send it's APRS frames as APZ107 via WIDE,
+then you might have a command similar to the following :
+
+	ax25  route  add  APZ107  ax0  WIDE
+
+That is one of the nice things about writing software for TNOS or JNOS for that
+matter. I did not have to write special route commands specific to the APRS
+application. The standard commands fit in perfectly.
+
+What is particularily interesting about TNOSaprs is it's ability to route a 3rd
+party message by recipient !!!
+
+If you program a route to a specific callsign, using the TNOS ax25 route add
+command, then TNOSaprs will actually route any 3rd party messages for that
+callsign (recipient) using the the pre-programmed route for that callsign,
+effectively overriding the default unproto path. If a message comes in,
+TNOSaprs will know exactly where to digipeat the frame based on the recipient
+of the message. That's a powerful option in my opinion and provides some degree
+of flexibility for users that want to do APRS type services on conventional
+packet networks, yet do not want to isolate themselves by having to switch over
+to 144.390 and then back again. It's also a handy feature for areas that do not
+have an established system on 144.390.
+
+Note : routing by recipient is purely an option, and is not forced on you.
+
+Opting out of the IGATE
+=======================
+
+Some users may not want any of their APRS frames to be sent to the world wide
+APRS network via Internet Gateway. If those users wish to opt out of using the
+IGATE, they can put one of the following two callsigns in their UNPROTO path :
+
+   NOGATE or RFONLY.
+
+They will still appear on the aprs heard table however.
+
+Message Center for TNOS Sysop
+=============================
+
+TNOSaprs 1.07 features what I call a "Message Center" for the sysop. This
+feature is available from the console or for any user that has jumped into
+sysop mode. I will eventually make it available to the general PBBS user once
+it looks better, etc. It's really quite simple. Any APRS messages from the
+local RF port or coming in via the IGATE that are addressed to the TNOSaprs
+logon callsign will be dumped to the console and to any users that are in sysop
+mode at the time. If the sysop wants to reply or simply send a message to some
+other APRS user, they can use the imsg and lmsg aprs subcommands to do so.
+These commands are summarized further below in sections 1.0.10.1 and 1.0.10.2.
+
+Any messages destined for the logon callsign of your TNOSaprs, or any messages
+originated by your TNOSaprs from the sysop mode or console, are automatically
+logged to the aprs.txt file in the Mailspool (/nos/spool/mail/aprs.txt) dir.
+In hindsite, this was probably not the greatest place to put it, because of
+the way the mail stuff works, but it works for now. I will move it to a better
+location in a future release.
+
+Tracking APRS Users - The APRS Heard Table
+==========================================
+
+TNOSaprs lets you dynamically configure a heard table of any size. The heard
+table keeps track of APRS users heard on all the ax25 ports, including types
+of DTI characters seen per callsign. The DTI is short for Data Type Identifier,
+which defines the type of APRS information being passed. That way, the sysop
+or other users can see who is doing APRS on the ax25 ports, and what type of
+APRS traffic is involved.
+
+To display the APRS Heard Table as well as the status of the internet connect,
+one can use the finger command. For example, to show the APRS heard table and
+connect status for ve4umr.ampr.org, use :
+
+	finger aprsstat@ve4umr.ampr.org
+
+and it will give you something like the following :
+
+ [ve4umr.ampr.org]
+ APRS status at ve4umr.ampr.org
+
+ Ver: TNOSaprs 1.07, Uptime: 0:19:35:38, Call: VE4UMR-5, Port: 430
+
+ IGATE connection:
+      Server            Port  Connected   Pkts In   Bytes     Pkts Out  Bytes
+   128.143.202.191      1314  0:00:09:10  380       31386     3         150
+   198.88.21.2          1314  0:09:50:15  28461     2438563   100       6026
+ * 216.58.1.202         1314  0:09:20:35  1678      155394    96        5763
+
+ APRS traffic heard on local RF port:
+ Callsign      DTI   Since          Pkts
+ VE4BBS         !    0:00:19:52      46
+ VE4KLM-1       !    0:00:14:32      36
+ VE4KLM         !    0:00:12:09      38
+
+Note : the * character beside a particular server entry indicates the server to
+which TNOSaprs is currently connected with. If you don't see the * character at
+all, it means that TNOSaprs is not currently connected to any of the servers in
+the list, and will retry in whatever time the 'aprs timer' has been configured
+for.
+
+The 14501 Status Page - Using a browser instead of finger
+=========================================================
+
+If you have TNOSaprs 1.07 configured to run the 14501 server, then you can use
+any web browser to get the 'finger@aprsstat' information discussed on the
+previous page. I added this feature because the APRSD status pages use this
+system, and there is a link to each connected client. Now people can actually
+click on any of the TNOSaprs 1.07 user links, and see something for a change.
+
+In order to provide this service, you need to put the following two entries
+in autoexec.nos :
+
+  aprs  14501  on
+  aprs  email  "your email address"'
+
+These commands are detailed further on in, in the section entitled, TNOSaprs
+command summary. To access the above, you would use something like the link
+below. Click on it to get the most current status of the TNOSaprs 1.07 server
+at our VE4UMR internet gateway site.
+
+  http://ve4umr.ampr.org:14501
+
+If this one does not work for you, then try the following instead :
+
+  http://ampr-umars.umsu.umanitoba.ca:14501
+
+If none of them work, then probably your ISP is blocking TCP port 14501, or
+the worse case scenario has come true (ie, we have lost our internet gateway
+site) which hopefully won't be for a long time :) 
+
+Autoexec.nos
+============
+
+Below is an typical configuration for TNOSaprs. It's probably best to run all
+the commands after everything else is configured and running. In other words,
+put all the 'aprs' commands at the end of  the your file.
+
+#
+# Configure TNOSaprs Service
+#
+# This is only required if you have 2 public IP addresses and TNOS is doing
+# the encapsulation. More and more we are seeing internet gateways that have
+# only 1 public ip address, and linux is doing the encapsulation instead of
+# TNOS. In this case, 'aprs internal' is NOT required.
+#
+# aprs internal a.b.c.d
+#
+# This is the callsign used by TNOSaprs when logging into the remote APRS
+# server, and is also the source callsign of the APRS unproto frames that go
+# out the local RF port.
+#
+aprs logon ve4umr-5
+#
+# List of remote APRS servers that we can try to connect with.
+#
+aprs server add first.aprs.net 1314
+aprs server add third.aprs.net 1314
+aprs server add canaprs.net 1314
+#
+# Check every 900 seconds (15 minutes) to make sure we are connected
+# to any of the servers in our server list above.
+#
+aprs timer 900
+#
+# Create and size the APRS Heard List. If this entry is missing from the
+# autoexec.nos and you start TNOSaprs, then no heard list is created.
+#
+aprs hsize 30
+#
+# This can be used to turn on debugging in TNOSaprs. This can be used if you
+# can consistently reproduce a problem and want to send me additional info
+# that is normally not sent to the log. Leave this entry out for normal
+# production use.
+#
+# aprs debug on
+#
+# RF Port to send APRS out on
+aprs interface 430
+#
+# List of messaging receipients allowed to go out the local RF port. Note that
+# wildcard characters are allowed. See the command description further below
+# for more details.
+#
+aprs fwdtorf ve va k*6 kb6
+#
+# This is the position and status information that TNOSaprs will broadcast out
+# to both the internet and the local RF port every 30 minutes. If you do not
+# define the 'bcstat' and 'bcpos' commands, then no broadcasts are done.
+#
+aprs bcstat "IGATE - 441.050 Mhz - ve4klm@ve4umr.ampr.org"
+aprs bcpos "4948.53NI09707.95W&"
+#
+# The following is contact information that will appear on any 14501 pages.
+#
+aprs email "ve4klm@ve4umr.ampr.org"
+#
+# Last thing to do is power on TNOSaprs and have fun
+#
+aprs listen on
+#
+# The following will run the 14501 Status server. If you don't want TNOSaprs
+# to respond to any status requests on TCP port 14501, then comment out the
+# following command, or just remove it from your autoexec.nos. By default,
+# it is not enabled.
+#
+aprs 14501 on
+#
+
+TNOSaprs Command Summary
+========================
+
+1.0	aprs <subcommand>
+
+All TNOS commands related to the TNOSaprs component will start with the
+word 'aprs'.
+
+1.0.1	aprs bcstat <status text>
+
+Set the status text that you want broadcast out to the internet and local RF
+ports. For example :
+
+    aprs bcstat "IGATE - 441.050 Mhz - ve4klm@ve4umr.ampr.org"
+
+Note, the status text above actually has the TNOSaprs version prepended to it
+before it is sent out. So in actually fact what is broadcast to the internet
+and local RF port looks more like this :
+
+    TNOSaprs 1.07 IGATE - 441.050 Mhz - ve4klm@ve4umr.ampr.org
+
+1.0.2	aprs bcpos <position data>
+
+Set the position text that you want broadcast out. For example :
+
+    aprs bcpos "4948.50N/09707.84W-"
+
+Please note - I use the ! Data Type Identifier, so MAKE SURE you do not change
+the format of the above information. Only change the numerical coordinates
+(degrees, not decimal) to suit your own position.
+
+1.0.3	aprs debug [<on> | <off>]
+
+Start or stop debugging, or display whether it's on or off. This can be used
+if you can consistently reproduce a problem and want to send me additional
+information that is normally not sent to the TNOS 'log' if one is configured
+using the TNOS 'log' command.
+
+1.0.4	aprs fwdtorf [callsign and/or callsign pattern list]
+
+This is a powerful command that HAD to be implemented for messaging. I sure
+as heck don't want every single message coming from the internet side going
+out our local RF port. I wanted the ability to choose which callsigns (or
+callsign patterns) would be allowed to do so. The best way to show this is
+by example :
+
+   aprs  fwdtorf  ve va k*6 k*4k
+
+The above example will gate messages to the local RF port, for any messages
+where the message recipient has a callsign that begins with either 've', or
+'va', or starts off with the pattern, 'k*6', where the '*' character is a
+wildcard (meaning anything). Note the '*' wildcard is for one character
+position. In other words, the pattern, 'k*6', will allow any callsigns
+beginning with 'ka6', or 'kb6', or 'kp6', etc. If you want to wildcard more
+than one position you would need multiple '*' characters. For example, '**6',
+would allow any call where the 3rd character from the start of the callsign
+had the digit 6 in that position. Putting a trailing '*' is redundant and is
+not necessary (for example, 've4*' does no more than using just 've4' as the
+pattern).
+
+Note: This command can be run on the fly, so subsequent instances of this
+command will simply delete the existing fwdtorf list, and create a new one
+to replace it.
+
+1.0.5	aprs hsize <size>
+
+This creates the APRS heard table. The size parameter simply configures the
+maximum number of callsign/DTI combinations that can be held in the table
+before the oldest entries start to get overwritten.
+
+Note: This command can be run on the fly, so subsequent instances of this
+command will simply delete the old heard table, and create a new empty one
+(with a new size if desired) to replace it.
+
+1.0.6	aprs interface <port>
+
+TNOSaprs needs to know which ax25 port to use when gating messages from the
+internet side to RF. If you want to use the interface labeled, 'ax0', then
+set the aprs port as follows :
+
+  aprs interface ax0
+
+1.0.7	aprs internal <hostaddr>
+
+This is an optional command that is only required if you have 2 public IP
+addresses in use and TNOS is doing the encapsulation. Most systems now have
+1 public IP address it seems,  so Linux winds up doing the encapsulation
+instead of TNOS. In this case, the 'aprs internal' entry is not required and
+should be left out.
+
+1.0.8	aprs listen [<on | off>]
+
+Start or stop the aprs server, or display whether it is on or off.
+
+1.0.9	aprs logon <callsign>
+
+Configure or display the callsign used by TNOSaprs when logging into the remote
+APRS server. This is also the source callsign of the APRS unproto frames that
+go out the local RF port.
+
+1.0.10.1  aprs imsg <recipient callsign> <message (no spaces)>
+
+This allows you to send a message to another APRS station on a remote network
+(via IGATE, the internet).
+
+For example :
+
+   aprs  imsg  n1uan "Hi Bob. Just Testing. 73 de Maiko"
+
+1.0.10.2  aprs lmsg <recipient callsign> <message (no spaces)>
+
+Same as above, but the message is routed out the local RF port and not
+over the IGATE.
+
+1.0.11	aprs monitor [<on | off>]
+
+Start or stop monitoring of aprs traffic from the internet side, or display
+it's whether or not monitoring is on or off. Be careful with this option. I
+currently dump the info to the TNOS 'log' file, so if the channel is busy,
+your log file will fill up really fast. This is an extention to the debug
+facility. Again, it was something I used more when I originally started
+developing the 3rd party messaging.
+
+1.0.12	aprs server <subcommand>
+
+This aprs server can maintain a list of servers to connect to. If it is not
+able to connect to the first server on the list, it will try to connect to the
+second one in the list, and so on, and so on, if need be. You must have a
+minimum of one server configured or else the system stays off.
+
+1.0.12.1  aprs server add <hostaddr> <tcp/ip port>
+
+Add a server to the list of servers that Nos will try to connect with. Note
+that each server entry consists of a host and a corresponding tcp/ip port.
+
+1.0.12.2  aprs server delete <hostaddr>
+
+Delete a server from the list.
+
+1.0.12.3  aprs server list
+
+Display the full list of servers.
+
+1.0.13	aprs timer [<seconds>]
+
+Set the interval in seconds, that this aprs server will check and make sure
+it is connected to a host. If the interval is not specified, time remaining
+before next check is displayed.
+
+1.0.14	aprs email [email address]
+
+Set the email address that will appear in the Contact Information section of
+the 14501 status page. If this is not set, then the 14501 page will simply
+show "None Provided".
+
+1.0.15	aprs 14501 [<on> | <off>]
+
+Start or stop the 14501 HTML status page service, or display whether it's
+active or not.
+
+Miscellaneous Stuff
+===================
+
+There is one *minor* issue that I ran into on my test system. The funny thing
+is that other users have not reported this problem, but I will mention it
+anyways just to be on the safe side. When TNOS starts up and tries to run
+the 'aprs listen on' command in autoexec.nos, it may result in a 'host not
+resolvable' error. For some reason, when my TNOS starts, it seems hostname
+lookup is not immediately available.
+
+If the server does not come up, then you can manually start it from the console
+or sysop mode, or you can simply let the 'aprs timer' do it's job (which does
+work, I have tested that for sure). Of course you can always put in actual
+IP numbers instead of hostnames when adding servers. Then it should connect
+as soon as Nos is started.
+
+That's all the documentation for now. Please let me know if you see any
+mistakes or ommissions.
+
+Thank you - have fun using TNOSaprs, and the JNOS version, which I refer
+to as JNOSaprs.
+
+73 de Maiko Langelaar / VE4KLM
+
+website : http://www.qsl.net/ve4klm/packet/aprss.html
+

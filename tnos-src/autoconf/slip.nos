@@ -1,0 +1,15 @@
+#
+# Attach the interface to the Unix kernel....
+#
+attach asy ${D_SLIPPORT} - slip unix 1024 1024 38400
+asyconfig unix rxqueue 30
+asyconfig unix txqueue 10
+ifconfig unix description "Slip Link to Unix"
+# IP Address of TNOS side of the link
+ifconfig unix ipaddress ${D_AMPRIP}
+# Broadcast Address of the link
+ifconfig unix broadcast ${D_AMPR_BCAST}
+# Netmask for the link
+ifconfig unix netmask ${D_AMPR_NMASK}
+ifconfig unix tcp irtt 500
+

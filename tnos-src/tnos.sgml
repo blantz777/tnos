@@ -1,0 +1,503 @@
+<!DOCTYPE refentry PUBLIC "-//OASIS//DTD DocBook V4.1//EN">
+
+<!-- This is the TNOS MAN page, SGML source -- >
+
+<refentry>
+
+<refmeta>
+	<refentrytitle>
+		<application>tnos</application>
+	</refentrytitle>
+	<manvolnum>1</manvolnum>
+	<refmiscinfo>tnos 2.40</refmiscinfo>
+</refmeta>
+
+<refnamediv>
+	<refname>
+		<application>tnos</application>
+	</refname>
+	<refpurpose>Tampa Network Operating System</refpurpose>
+</refnamediv>
+
+<refsynopsisdiv>
+	<cmdsynopsis>
+	<command>tnos</command>
+<arg rep="repeat"><replaceable class="parameter">options</replaceable></arg>
+	</cmdsynopsis>	
+</refsynopsisdiv>
+
+
+<refsect1>
+	<refsect1info>
+		<date>2001-05-14</date>
+	</refsect1info>
+	<title>DESCRIPTION</title>
+
+	<para>
+	This manual page reflect TNOS release 2.03 and greater.
+	</para>
+	<para>
+	<command>TNOS</command> is an application which makes your
+	computer a complete TCP/IP-capable machine, complete with support
+	for Amateur Packet radio, via the AX25 Link Level Protocol.
+	<command>TNOS</command> supports both Windows
+	and Unix.</para>
+	<para>
+	<command>TNOS</command> really shines, though, on a Unix platform,
+	like Linux! ALL of <command>TNOS</command>'s features can be compiled
+	in, and the <command>TNOS</command> box can act as a completely
+	separate virtual machine from the normal Linux environment, allowing
+	for a secure Amateur firewall.
+	</para>
+	<para>
+	Most TCP/IP servers are contained within <command>TNOS</command>,
+	including FTP, telnet, HTTP, NNTP, and many more. There are also
+	some special servers that are particular to Amateur Radio, including
+	the Ham version of IRC, the Conference Bridge.
+	</para>
+	<para>
+	Also contained in <command>TNOS</command> is a full-featured Packet
+	Bulletin Board System <command>(PBBS)</command>, fully compatible
+	with non-NOS PBBSs. It supports compressed and non-compressed PBBS
+	forwarding, file upload and download, and lots more. In addition,
+	the PBBS can be accessed via the Internet (assuming your station has
+	Internet connectivity), from anyone's WWW Browser!
+	</para>
+</refsect1>
+
+<refsect1>
+	<title> HISTORY - FROM THE AUTHOR</title>
+	<para>
+	There was no original intention to start a "<command>TNOS</command>"
+	project. I stumbled onto GRINOS and found it to be FUN and
+	CHALLENGING. This caused me to look around and I found JNOS, which
+	was more complete and stable. After initial testing, I ws ready to
+	replace the AA4RE BBS that I was running at our club station. I
+	asked the operator of the BBS that was feeding me traffic to hold
+	off for a few days while I made the change.
+	</para>
+	<para>
+	All went well, everything was in place, users were happy. So I
+	told the BBS SYSOP to start feeding me traffic. BOOM! CRASH! POW!
+	POP! There were 30 second (and greater) delays changing into
+	certain message areas that held more than 500 messages. Messages
+	selected for forwarding never left the system, since the other
+	BBS was timing out waiting for my system to FIND what I wanted to send.
+	</para>
+	<para>
+	And trying to remotely SYSOP left me frustrated, since very few commands
+	could be executed without going into remote sysop mode, and back
+	again.
+	</para>
+	<para>
+	And so the sleepless nights started! I became labeled by those helping
+	with the project as the "programmer that never sleeps"! Mad dashes
+	through the code were made to make temporary adjustments to bring the
+	performance up to an acceptable level.
+	</para>
+	<para>
+	After getting several in the Tampa area to serve as beta-testers (in
+	addition to the original club BBS), I then set out to clean up the
+	rubble and make sense of it.
+	</para>
+	<para>
+	Then (while on a roll) I decided to enhance many of the existing
+	features, including the Conference Bridge. Additional servers were
+	added. A few GUI "frills" were added. A few adjustments were made to
+	make it work better with ROSE, since that is what our local network
+	uses.
+	</para>
+	<para>
+	Thus begat TNOS! Several were critical that I did not let the world get
+	their hands on it earlier, but since this was never MEANT to be anything
+	other than a personal project, I did not see that I had the time to put
+	into supporting a project in turmoil. I waited until it was stable
+	(relatively) and not undergoing daily changes. I'm sorry if that didn't
+	please everyone, but (to paraphrase the song), "It's my code and I'll
+	release when I want to".
+	</para>
+</refsect1>
+
+<refsect1>
+	<title>COPYRIGHT INFO</title>
+	<para>
+	TNOS is based on the previous works of KA9Q, WG7J, and many others. Any
+	copyrights or other restriction by these authors are still in effect. In
+	addition, all TNOS additions, extensions, and re-works are copyright
+	1992-96 by Brian A. Lantz and are made availble under the same
+	conditions.
+	</para>
+	<para>
+	TNOS is available at no cost to the Amateur Radio community and for
+	educational purposes. If anyone wishes to use TNOS derivative code for
+	commercial purposes, you can contact the author at 15102 Barby Ave.,
+	Tampa, FL  33625 or email at brian@lantz.com.
+	</para>
+	<para>
+	TNOS is provided AS-IS, with absolutely no promises, warranties, or
+	illusions of grandeur. Let the non-buyer beware!
+	</para>
+</refsect1>
+
+<refsect1>
+	<title>OPTIONS</title>
+	<variablelist>
+	<varlistentry>
+		<term>-?</term>
+		<listitem><para>
+			Displays the version information on this
+			<command>TNOS</command> executable.
+		</para></listitem>
+	</varlistentry>
+	<varlistentry>
+		<term>-A <replaceable class="parameter">devices</replaceable></term>
+		<listitem><para>
+			Defines the maximum number of SLIP/AX25-capable
+			serial devices allowed. This number must be the same
+			or smaller than the number of physical ASY serial
+			ports defined. If this setting is higher than the
+			number of serial devices (set with the '-P' option),
+			then both are set to this value. The default number
+			of devices is 5. 
+		</para></listitem>
+	</varlistentry>
+	<varlistentry>
+		<term>-B <replaceable class="parameter">processes</replaceable></term>
+		<listitem><para>
+			Defines the maximum number of BBS processes allowed.
+			The default number of processes is 40.
+		</para></listitem>
+	</varlistentry>
+	<varlistentry>
+		<term>-D <replaceable class="parameter">definition</replaceable></term>
+		<listitem><para>
+			Defines a new environment variable for use within
+			<command>TNOS</command>. The
+			<replaceable class="parameter">definition</replaceable>
+			may be in one of two formats,
+			<emphasis>label=value</emphasis>, or
+			<emphasis>label</emphasis>. If the latter form is used,
+			the value of <emphasis>label</emphasis> will be set
+			to the name of the label. This command is only
+			available to executables that have had the
+			<emphasis>SCRIPTING</emphasis> flag defined in their
+			compile.
+		</para></listitem>
+	</varlistentry>
+	<varlistentry>
+		<term>-E</term>
+		<listitem><para>
+			Instructs <command>TNOS</command> to import all
+			environment variables from the OS.
+			This command is only available to executables that have
+			had the <emphasis>SCRIPTING</emphasis> flag defined
+			in their compile.
+		</para></listitem>
+	</varlistentry>
+	<varlistentry>
+		<term>-P <replaceable class="parameter">serialdevices</replaceable></term>
+		<listitem><para>
+			Defines the maximum number of ASY serial devices
+			allowed. If the setting for the '-A' option is
+			greater, than both are set to that value. The
+			default number of devices is 5.
+			This command is available on release 2.21 and greater.
+		</para></listitem>
+	</varlistentry>
+	<varlistentry>
+		<term>-S <replaceable class="parameter">manager</replaceable></term>
+		<listitem><para>
+			Sets default session manager.
+		</para></listitem>
+	</varlistentry>
+	<varlistentry>
+		<term>-T <replaceable class="parameter">manager</replaceable></term>
+		<listitem><para>
+			Sets session manager to be used for the trace
+			session.
+		</para></listitem>
+	</varlistentry>
+	<varlistentry>
+		<term>-U <replaceable class="parameter">timeout</replaceable></term>
+		<listitem><para>
+			Sets the timeout value for the auto-update feature,
+			available to those with the TNOS Browser feature
+			compiled in. The timeout waited to make the
+			connection and check for updates defaults to 30
+			seconds. Give a new value here for
+			'<replaceable class="parameter">timeout</replaceable>'
+			to change this. Those sites NOT connected to the
+			Internet may want to use a <emphasis>'-U 0'</emphasis>
+			here, to disable the 30 second check on booting.
+			This command is available on release 2.21 and greater.
+		</para></listitem>
+	</varlistentry>
+	<varlistentry>
+		<term>-V</term>
+		<listitem><para>
+			Give the same output as with the
+			<emphasis>-v</emphasis> options, but also prompts you
+			at each command, as to whether you wish to execute
+			it or not. Also good for diagnosing a troubled
+			autoexec.nos file.
+		</para></listitem>
+	</varlistentry>
+	<varlistentry>
+		<term>-a <replaceable class="parameter">interfaces</replaceable></term>
+		<listitem><para>
+			Defines the maximum number of AXIP interfaces
+			allowed. The default number of AXIP interfaces is 16.
+			This command is only available to executables that have
+			had the <emphasis>AXIP</emphasis> flag defined in
+			their compile.
+		</para></listitem>
+	</varlistentry>
+	<varlistentry>
+		<term>-c</term>
+		<listitem><para>
+			Sets a TNOS 68000 system to use Curses for it's
+			screen display management. There
+			<emphasis>are</emphasis> no systems of this type
+			available outside of the author's bench.
+			This command is only available to executables that have
+			had the <emphasis>TNOS_68K</emphasis> flag defined in
+			their compile.
+		</para></listitem>
+	</varlistentry>
+	<varlistentry>
+		<term>-d <replaceable class="parameter">rootdir</replaceable></term>
+		<listitem><para>
+			Sets the <command>TNOS</command> root directory to
+			<replaceable class="parameter">rootdir</replaceable>.
+			By default, the
+			<replaceable class="parameter">rootdir</replaceable>
+			is '.'.
+		</para></listitem>
+	</varlistentry>
+	<varlistentry>
+		<term>-f <replaceable class="parameter">configfile</replaceable></term>
+		<listitem><para>
+			Instructs <command>TNOS</command> to use the file
+			<replaceable class="parameter">configfile</replaceable>
+			as a file to define alternate definitions for the
+			internal <command>TNOS</command> filename strings.
+		</para></listitem>
+	</varlistentry>
+	<varlistentry>
+		<term>-g <replaceable class="parameter">colorname</replaceable></term>
+		<listitem><para>
+			Sets the foreground color for <command>TNOS</command>.
+		</para></listitem>
+	</varlistentry>
+	<varlistentry>
+		<term>-k <replaceable class="parameter">colorname</replaceable></term>
+		<listitem><para>
+			Sets the background color for <command>TNOS</command>.
+		</para></listitem>
+	</varlistentry>
+	<varlistentry>
+		<term>-l <replaceable class="parameter">lockdirpath</replaceable></term>
+		<listitem><para>
+			Sets the directory used for the LOCKDIR path.
+			This command is available on
+			release 2.22 and greater.
+		</para></listitem>
+	</varlistentry>
+	<varlistentry>
+		<term>-m</term>
+		<listitem><para>
+			Displays the TNOS features MAP
+			information on this <command>TNOS</command>
+			executable. This command is available on
+			release 2.20 and greater.
+		</para></listitem>
+	</varlistentry>
+	<varlistentry>
+		<term>-n</term>
+		<listitem><para>
+			Disables tracing to a separate session. This will
+			make all trace output go to the
+			<command>TNOS</command> console, instead of to the
+			session accessible via the
+			<emphasis>F9</emphasis> function key.
+			This command is only available to executables that have
+			had the <emphasis>TRACE</emphasis>
+			flag defined in their compile.
+		</para></listitem>
+	</varlistentry>
+	<varlistentry>
+		<term>-o <replaceable class="parameter">sessions</replaceable></term>
+		<listitem><para>
+			Sets the maximum number of interactive console
+			sessions. This cannot be set to less than 5, The
+			default for this is set in the mkconfig.tcl
+			development program, and is usually set to 20.
+		</para></listitem>
+	</varlistentry>
+	<varlistentry>
+		<term>-r <replaceable class="parameter">circuits</replaceable></term>
+		<listitem><para>
+			Defines the maximum number of Netrom open circuits
+			allowed. The default number of circuits is 20.
+			This command is only available to executables that have
+			had the <emphasis>NETROM</emphasis>
+			flag defined in their compile.
+		</para></listitem>
+	</varlistentry>
+	<varlistentry>
+		<term>-s <replaceable class="parameter">sockets</replaceable></term>
+		<listitem><para>
+			Sets the maximum number of sockets available within
+			<command>TNOS</command>. The default number
+			of sockets is set up in the mkconfig.tcl development
+			program, and is usually set to 40.
+		</para></listitem>
+	</varlistentry>
+	<varlistentry>
+		<term>-t</term>
+		<listitem><para>
+			Disables internal timers - for debugging purposes
+			only.
+		</para></listitem>
+	</varlistentry>
+	<varlistentry>
+		<term>-u <replaceable class="parameter">interfaces</replaceable></term>
+		<listitem><para>
+			Defines the maximum number of AXUDP interfaces
+			allowed. The default number of AXUDP interfaces is 5.
+			This command is only available to executables that have
+			had the <emphasis>AXUDP</emphasis> flag defined in
+			their compile.
+		</para></listitem>
+	</varlistentry>
+	<varlistentry>
+		<term>-v</term>
+		<listitem><para>
+			Startup in verbose mode. This causes all commands
+			in the autoexec.nos file to be displayed before
+			they are executed, to help determine where you
+			might be having errors in processing that file.
+		</para></listitem>
+	</varlistentry>
+	<varlistentry>
+		<term>-w <replaceable class="parameter">colorname</replaceable></term>
+		<listitem><para>
+			Sets the background color for the status lines within
+			<command>TNOS</command>.
+			This command is only available to executables that have
+			had the <emphasis>SM_CURSES</emphasis> flag defined in
+			their compile.
+		</para></listitem>
+	</varlistentry>
+	<varlistentry>
+		<term>-x <replaceable class="parameter">colorname</replaceable></term>
+		<listitem><para>
+			Sets the foreground color for the status lines within
+			<command>TNOS</command>.
+			This command is only available to executables that have
+			had the <emphasis>SM_CURSES</emphasis> flag defined in
+			their compile.
+		</para></listitem>
+	</varlistentry>
+	<varlistentry>
+		<term>-y <replaceable class="parameter">colorname</replaceable></term>
+		<listitem><para>
+			Sets the background color for the chat lines within
+			<command>TNOS</command>.
+			This command is only available to executables that have
+			had the <emphasis>SM_CURSES</emphasis> flag defined in
+			their compile.
+		</para></listitem>
+	</varlistentry>
+	<varlistentry>
+		<term>-z <replaceable class="parameter">colorname</replaceable></term>
+		<listitem><para>
+			Sets the foreground color for the chat lines within
+			<command>TNOS</command>.
+			This command is only available to executables that have
+			had the <emphasis>SM_CURSES</emphasis> flag defined in
+			their compile.
+		</para></listitem>
+	</varlistentry>
+	</variablelist>
+</refsect1>
+
+
+<refsect1>
+	<title>AUTHOR</title>
+	<para>
+		The author, mastermind, tempermental ruler, and primary
+		fan of <command>TNOS</command> is Brian A. Lantz &lt;brian@lantz.com&gt;.
+	</para>
+	<para>
+		<emphasis>PLEASE</emphasis> DO NOT send <command>TNOS</command>
+		support email to that address. <command>TNOS</command> support is
+		handled ONLY on the TNOS-TOPICS and TNOS-SUPPORT mailing lists.
+	</para>
+</refsect1>
+
+<refsect1>
+	<title>SEE ALSO</title>
+	<para>
+		The <command>TNOS</command> Frequently Asked Questions
+		<emphasis>(FAQ)</emphasis> document. Do a
+		<emphasis>finger tnos@lantz.com</emphasis>
+		for info on how to obtain the <emphasis>FAQ</emphasis> document.
+	</para>
+	<para>
+		The <emphasis>TNOS-TOPICS</emphasis> mailing list is a great
+		user-supported way of getting the help you may need from time
+		to time. The same <emphasis>finger</emphasis> command
+		listed above will give you info on this, also.
+	</para>
+	<para>
+		You can find <emphasis>TNOS CENTRAL</emphasis>, with the
+		definitive information about <command>TNOS</command> at
+		<ulink url="http://www.lantz.com">the Lantz.com web site</ulink>.
+	</para>
+	<para>
+		The alpha code development machine (that the author uses to do
+		the actual <command>TNOS</command> development on) can be
+		found by telneting to ko4ks.ampr.org or on the
+		<ulink url="http://ko4ks.ampr.org">WWW</ulink>.
+	</para>
+</refsect1>
+
+<refsect1>
+	<title>BUGS</title>
+	<para>
+		Surely you joke ;-)
+	</para>
+</refsect1>
+
+
+<refsect1>
+	<title>COPYRIGHT</title>
+	<para>
+		Tampa Network Operating System (<command>TNOS</command>) is
+		Copyright 1992-1996 by Brian A. Lantz. <command>TNOS</command>
+		is available at no cost to the Amateur Radio
+		community and for educational purposes.
+	</para>
+</refsect1>
+
+
+<refsect1>
+	<title>TNOS DOCUMENTATION PROJECT</title>
+	<para>
+		This MAN page is part of the TNOS
+		Documentation Project and is maintained by
+		the author of TNOS, Brian A. Lantz/KO4KS,
+		and is Copyright 1996 by Brian A. Lantz on
+		behalf of the TNOS Documentation Project.
+	</para>
+	<para>
+		For further information on the TNOS Documentation
+		Project, see the <ulink url="http://www.lantz.com/TDP/">
+		TDP Web Pages</ulink>.
+	</para>
+</refsect1> 
+</refentry>
+
+
+

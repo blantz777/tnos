@@ -1,0 +1,15 @@
+unset D_CALLSIGN
+unset D_PORT
+unset D_SLIPPORT
+unset D_AMPRIP
+unset D_AMPR_BCAST
+unset D_AMPR_NMASK
+unset D_DNS_SVR
+unset D_SMTP_GATEWAY
+unset D_PBBS_ALIAS
+unset D_SYSOP_PASSWORD
+unset D_HADDR
+unset D_HOSTNAME
+unset D_AX_OUTGOING
+unset D_DEFAULTPORT
+unset D_NOSDIR

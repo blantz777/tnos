@@ -1,0 +1,248 @@
+#
+# Supplied template for a functional configuration
+#
+
+#
+# TNOS configuration for release 2.40
+#
+# Turn on the status line
+statline on quiet
+
+#
+# Identify the station....
+#
+# Hostname for this TNOS machine
+hostname $D_HOSTNAME
+# Callsign to use for this machine
+ax25 mycall $D_CALLSIGN
+# IP address for this machine
+ip address $D_AMPRIP
+# Default Command Session prompting style 
+prompt hostname
+
+#
+# Set up DNS for usage....
+#
+# Enable local Domain Server
+domain dns on
+domain ttl 7200
+# Hostname to serve as a remote Domain Name Server
+domain addserver $D_DNS_SVR
+domain maxwait 10
+domain suffix ampr.org.
+domain translate off
+domain subnet off
+domain verbose off
+domain update off
+domain cache size 200
+domain cache clean on
+domain cache wait 3600
+
+#
+# Adding TCP global parameters....
+#
+tcp irtt 1500
+tcp window 1024
+tcp mss 216
+tcp timer linear
+tcp syndata on
+
+#
+# Commands for encap interface
+#
+ifconfig encap mtu 576
+
+#
+# Adding global IP commands.....
+#
+ip ttl 255
+
+#
+# Gentlemen, start your servers.....
+#
+# Start AX25 Server
+start ax25
+# Start SMTP Server
+start smtp
+# Start FTP Server
+start ftp
+# Start Finger Server
+start finger
+# Start Remote Command Server
+start remote
+# Start Echo Server
+start echo
+# Start Discard Server
+start discard
+# Start Daytime Server
+start daytime
+# Start Incoming Chat Server
+start ttylink
+# Start Quote of the Day Server
+start quote
+# Start Time Server
+start time
+# Start BBS Server
+start telnet
+# Start Conference Server
+start convers 3600
+# Start RLogin Server
+start rlogin
+# Start Tutor Server
+start tutor
+# Start Info Server
+start info
+# Start News Server (not NNTP)
+start news
+# Start Trace Server
+start trace
+
+#
+# Adding SMTP parameters.....
+#
+smtp timer 60
+smtp max 4
+smtp trace 0
+smtp usemx on
+smtp batch off
+smtp header on
+smtp sendlzw on
+smtp reclzw on
+smtp bidcheck on
+smtp notify on
+smtp quiet off
+smtp t4 60
+# SMTP Gateway
+smtp gateway $D_SMTP_GATEWAY
+
+#
+# BBS parameters.....
+#
+pbbs attend on
+pbbs enforce on
+pbbs motd "Welcome to TNOS at ${D_HOSTNAME}!"
+pbbs jumpstart on
+pbbs tdisc 900
+pbbs tmsg "Welcome! Please login with your call sign! Use any password!\n"
+# Enter an alias callsign for the BBS
+pbbs alias $D_PBBS_ALIAS
+# Enter a password for remote sysop acceptance
+pbbs password $D_SYSOP_PASSWORD
+pbbs log on
+pbbs nosubjbell on
+# Do you wish to hold all locally generated mail for review
+pbbs holdall on
+bulletin hold on
+errors off
+# Will this be a full-service BBS
+pbbs fullservice on
+# Will you allow third-party traffic
+third on
+motd "Welcome to ${D_HOSTNAME}!"
+bulletin date on
+bulletin check on
+bulletin return on
+
+#
+# Options for the Mailfor feature....
+#
+pbbs mailfor exclude $D_CALLSIGN
+pbbs mailfor timer 1200
+pbbs mailfor hold mode on
+pbbs mailfor alert mode on
+pbbs mailfor alert mbox $D_CALLSIGN
+
+#
+# PBBS forwarding parameters.......
+#
+# Forwarding leave 'off' till last thing......
+# Enter your haddress, minus your callsign
+forward haddress $D_HADDR
+forward bid on
+forward mode on
+# Use FBB-style forwarding
+forward fbb-style on
+# Use FBB compressed forwarding
+forward fbb-compression on
+forward smtp off
+forward mycall $D_CALLSIGN
+# Local time is how many hours from UTC (i.e. +1, -4)
+forward utc -5
+
+#
+# FTP parameters.....
+#
+ftype i
+ftptdisc 300
+# Maximum number of incoming FTP sessions
+ftpmaxclients 10
+
+#
+# AX25 global parameters (before attaching any AX25 interface)....
+#
+ax25 version 2
+ax25 maxframe 1
+ax25 pthresh 128
+ax25 paclen 256
+ax25 retries 10
+ax25 irtt 2000
+ax25 t3 600000
+ax25 t4 1800
+ax25 timertype linear
+ax25 window 2048
+ax25 blimit 5
+ax25 smartroute off
+# Callsign-SSID to use for outgoing connects
+ax25 user $D_AX_OUTGOING
+
+#
+# Convers parameters
+#
+# Enter an alias callsign for the Conference Bridge
+convers mycall $D_CALLSIGN
+# Enter a Conference hostname for your server
+convers hostname $D_HOSTNAME
+# Conference site to link to (if known)
+#convers link 
+convers hmax 8192
+convers umax 1024
+convers t4 900
+convers maxwait 120
+convers motd "Check out the news (/news). Thanks! [$D_CALLSIGN]"
+convers sysinfo "New TNOS server $D_HOSTNAME"
+
+#
+# Security options....
+#
+security mbsecure off
+security ax25perms 0
+security amprperms 0
+security nonamprperms 0
+
+#
+# White Page commands....
+#
+wpage client on
+wpage server on
+wpage age 75
+
+#
+# TNOS/X commands.....
+#
+# Enter address of a trusted Xhost
+#xwindows hosts 
+start x
+
+#
+# Assorted commands....
+#
+log net.log
+history 25
+
+#
+# Now some last minute details....
+#
+# Finally, NOW we can start the forwarding timer.... 
+forward timer 300
+forward kick
+# 
