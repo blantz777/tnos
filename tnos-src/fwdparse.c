@@ -9,8 +9,8 @@
 #endif
 #include <time.h>
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: fwdparse.c,v 1.10 1996/07/14 02:59:57 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: fwdparse.c,v 1.13 1996/10/05 18:51:43 root Exp root $";
 #endif
 
 
@@ -20,9 +20,10 @@ static char rcsid[] OPTIONAL = "$Id: fwdparse.c,v 1.10 1996/07/14 02:59:57 root 
 #define FWD_AREAS	3
 
 
-extern int FWDmode;
+extern int FWDmode, FWDminidle, FWDlimittime;
 
 #ifdef TEST
+#include "fwdparse.h"
 #define Forwardfile "new.bbs"
 #define NULLFILE ((FILE *)0)
 #define NULLCHAR ((char *)0)
@@ -33,9 +34,12 @@ extern int FWDmode;
 #define MBFWD 1
 #define READ_TEXT "rt"
 int FWDmode = 1;
+int FWDminidle = 30;
+int FWDlimittime = 0;
 char *skipnonwhite (char *cp);
 char *skipwhite (char *cp);
 void rip (register char *s);
+char *strlwr(char *s);
 #else
 #include "files.h"
 #include "mailbox.h"
@@ -45,9 +49,9 @@ void rip (register char *s);
 
 static const char DFAR *tokens[] = {
 	"alttime", "areas", "bulletins", "clockoffset", "clockset",
-	"connect", "elif", "else", "endif", "fbbsize", "if", "limittype",
-	"personals", "poll", "revincoming", "script", "size", "subchannel",
-	"tries"
+	"connect", "elif", "else", "endif", "fbbsize", "if", "limittime",
+	"limittype", "minidle", "personals", "poll", "revincoming",
+	"script", "size", "subchannel",	"tries"
 };
 
 
@@ -62,15 +66,17 @@ static const char DFAR *tokens[] = {
 #define TOKEN_ENDIF		8
 #define TOKEN_FBBSIZE		9
 #define TOKEN_IF		10
-#define TOKEN_LIMITTYPE		11
-#define TOKEN_PERSONALS		12
-#define TOKEN_POLL		13
-#define TOKEN_REVINCOMING	14
-#define TOKEN_SCRIPT		15
-#define TOKEN_SIZE		16
-#define TOKEN_SUBCHANNEL	17
-#define TOKEN_TRIES		18
-#define MAXTOKENS		19
+#define TOKEN_LIMITTIME		11
+#define TOKEN_LIMITTYPE		12
+#define TOKEN_MINIDLE		13
+#define TOKEN_PERSONALS		14
+#define TOKEN_POLL		15
+#define TOKEN_REVINCOMING	16
+#define TOKEN_SCRIPT		17
+#define TOKEN_SIZE		18
+#define TOKEN_SUBCHANNEL	19
+#define TOKEN_TRIES		20
+#define MAXTOKENS		21
 
 
 #define IFTRUE			1
@@ -86,7 +92,7 @@ static const char DFAR *tokens[] = {
 static int
 timeok(char *line)
 {
-long now;
+time_t now;
 int h1, h2, m1, m2;
 struct tm *t;
 
@@ -116,6 +122,35 @@ struct tm *t;
 	return 1;	/* not too early or too late */
 }
 
+
+
+static int
+dayok(char *line)
+{
+struct tm *t;
+time_t now;
+char *cp;
+int startday, endday;
+
+	cp = strchr (line, '-');
+	if (cp)	{
+		*cp++ = 0;
+		endday = (atoi (cp) % 7);
+	} else
+		endday = (atoi (line) % 7);
+
+	startday = (atoi (line) % 7);
+	
+	now = time((time_t *)0);
+	t = localtime (&now);
+	if (t->tm_wday < startday || t->tm_wday > endday)
+		return 0;
+	else
+		return 1;
+}
+
+
+									
 static int
 gettoken (char *str)
 {
@@ -175,6 +210,8 @@ int cnt = 0;
 	thestate = INSIDE_BBS;
 	f->ALTtime = 720;
 	f->subchannel = -1;
+	f->minidle = FWDminidle;
+	f->limittime = FWDlimittime;
 	f->maxtries = 1;
 	f->subchannel = (char) NOSUBCHANNEL;
 	f->personals = f->bulletins = 1;
@@ -243,6 +280,8 @@ int cnt = 0;
 										ifcondition[++iflevel] = (char) timeok (next);
 									else if (!strnicmp (tp, "mode", 4))
 										ifcondition[++iflevel] = (FWDmode == atoi (next));
+									else if (!strnicmp (tp, "dayofweek", 9))
+										ifcondition[++iflevel] = (char) dayok (next);
 									else if (token == TOKEN_ELIF)
 										iflevel++;
 								}
@@ -255,6 +294,8 @@ int cnt = 0;
 								break;
 					case TOKEN_ALTTIME:	f->ALTtime = atol (next);
 								break;
+					case TOKEN_LIMITTIME:	f->limittime = (time_t) (atoi (next) * 60);
+								break;
 					case TOKEN_AREAS:	thestate = FWD_AREAS;
 								break;
 					case TOKEN_SCRIPT:	thestate = FWD_SCRIPT;
@@ -264,6 +305,8 @@ int cnt = 0;
 					case TOKEN_CLOCKOFFSET:	f->clockoffset = (char) atoi (next);
 								break;
 					case TOKEN_SIZE:	f->maxsize = atol (next);
+								break;
+					case TOKEN_MINIDLE:	f->minidle = atoi (next);
 								break;
 					case TOKEN_FBBSIZE:	f->fbbsize = atol (next);
 								break;
@@ -423,6 +466,18 @@ struct altlist *alt, *alttmp;
 
 
 #ifdef TEST
+char *
+strlwr(s)
+char *s;
+{
+register char *p = s;
+
+	while (*p)
+		*p = (char) tolower (*p), p++;
+	return s;
+}
+
+
 char *
 skipnonwhite (cp)
 char *cp;

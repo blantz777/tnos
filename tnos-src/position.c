@@ -3,6 +3,7 @@
  *   (c) 1993 Brian A. Lantz
  */
 #include "global.h"
+#ifdef GPS
 #include "commands.h"
 #include "mbuf.h"
 #include "netuser.h"
@@ -10,9 +11,10 @@
 #include "iface.h"
 #include "udp.h"
 #include "gps.h"
+#include "files.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: position.c,v 1.10 1996/07/14 02:59:57 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: position.c,v 1.13 1996/09/29 14:20:24 root Exp root $";
 #endif
 
 static uint32 PosHost = 0xffffffffU;
@@ -20,14 +22,14 @@ char *CurrentPos;
 static struct udp_cb *GPS_cb;
 static struct timer POStimer;
 
-static int docurrent __ARGS((int argc,char *argv[],void *p));
-static int doposhostname __ARGS((int argc,char *argv[],void *p));
-static int dolist __ARGS((int argc,char *argv[],void *p));
-static int dotimer __ARGS((int argc,char *argv[],void *p));
-void POStick __ARGS((void *v));
-static void gps_rx __ARGS((struct iface *iface,struct udp_cb *sock,int cnt));
-static int gps_tx __ARGS((void));
-static int doPOSkick __ARGS((int argc,char *argv[],void *p));
+static int docurrent (int argc,char *argv[],void *p);
+static int doposhostname (int argc,char *argv[],void *p);
+static int dolist (int argc,char *argv[],void *p);
+static int dotimer (int argc,char *argv[],void *p);
+void POStick (void *v);
+static void gps_rx (struct iface *iface,struct udp_cb *sock,int16 cnt);
+static int gps_tx (void);
+static int doPOSkick (int argc,char *argv[],void *p);
 
 
 /* Start Position agent listening at local GPS UDP port */
@@ -160,7 +162,7 @@ void *p OPTIONAL;
 		return 0;
 	}
 	stop_timer (&POStimer);	/* just in case */
-	POStimer.func = (void (*)__ARGS((void *)))POStick;/* what to call on timeout */
+	POStimer.func = (void (*)(void *))POStick;/* what to call on timeout */
 	POStimer.arg = NULL;		/* dummy value */
 	set_timer(&POStimer,atol(argv[1])*1000L); /* set timer duration */
 	start_timer(&POStimer);     /* fire it up */
@@ -187,7 +189,7 @@ static void
 gps_rx(iface,sock,cnt)
 struct iface *iface OPTIONAL;
 struct udp_cb *sock;
-int cnt OPTIONAL;
+int16 cnt OPTIONAL;
 {
 struct mbuf *bp, **bpp;
 struct socket fsock;
@@ -244,3 +246,4 @@ struct socket lsock,fsock;
 	return 0;
 }
 
+#endif

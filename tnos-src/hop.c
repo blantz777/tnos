@@ -21,8 +21,8 @@
 #include <errno.h>
 #endif
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: hop.c,v 1.14 1996/07/21 23:54:49 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: hop.c,v 1.16 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #define HOPMAXQUERY	5		/* Max# queries each TTL value */
@@ -36,7 +36,7 @@ static int16 Hoprport = 32768 + 666;	/* funny port for udp probes */
 #define HOPTRACE	1		/* Enable HOP tracing */
 #ifdef HOPTRACE
 static int Hoptrace = 0;
-static int hoptrace __ARGS ((int argc, char *argv[], void *p));
+static int hoptrace (int argc, char *argv[], void *p);
 #endif
 
 
@@ -44,12 +44,12 @@ static unsigned short Hopmaxttl = 30;	/* max attempts */
 static unsigned short Hopmaxwait = 5;	/* secs timeout each attempt */
 static unsigned short Hopquery = 3;	/* #probes each attempt */
 
-static int hopcheck __ARGS ((int argc, char *argv[], void *p));
-static int hopttl __ARGS ((int argc, char *argv[], void *p));
-static int hopwait __ARGS ((int argc, char *argv[], void *p));
-static int hopnum __ARGS ((int argc, char *argv[], void *p));
-static int geticmp __ARGS ((int s, int16 lport, int16 fport,
-			    uint32 * sender, char *type, char *code));
+static int hopcheck (int argc, char *argv[], void *p);
+static int hopttl (int argc, char *argv[], void *p);
+static int hopwait (int argc, char *argv[], void *p);
+static int hopnum (int argc, char *argv[], void *p);
+static int geticmp (int s, int16 lport, int16 fport,
+			    uint32 * sender, char *type, char *code);
 
 static struct cmds DFAR Hopcmds[] =
 {

@@ -14,12 +14,12 @@ struct pap_s {
 #define PAP_TIMEOUT	3		/* Seconds to wait for response */
 
 
-int pap_local __ARGS((struct ppp_s *ppp_p));
-int pap_remote __ARGS((struct ppp_s *ppp_p));
-void pap_down __ARGS((struct fsm_s *fsm_p));
-void pap_proc __ARGS((struct fsm_s *fsm_p, struct mbuf *bp));
+int pap_local (struct ppp_s *ppp_p);
+int pap_remote (struct ppp_s *ppp_p);
+void pap_down (struct fsm_s *fsm_p);
+void pap_proc (struct fsm_s *fsm_p, struct mbuf *bp);
 
-int doppp_pap __ARGS((int argc, char *argv[], void *p));
-void pap_init	__ARGS((struct ppp_s *ppp_p));
+int doppp_pap (int argc, char *argv[], void *p);
+void pap_init	(struct ppp_s *ppp_p);
 
 #endif /* _PPPPAP_H */

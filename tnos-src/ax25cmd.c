@@ -35,74 +35,74 @@
 #include <dos.h>
 #endif
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: ax25cmd.c,v 1.16 1996/07/14 02:59:57 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: ax25cmd.c,v 1.18 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-static int doaxfilter __ARGS ((int argc, char *argv[], void *p));
-static int doaxflush __ARGS ((int argc, char *argv[], void *p));
-static int doaxirtt __ARGS ((int argc, char *argv[], void *p));
-static int doaxkick __ARGS ((int argc, char *argv[], void *p));
-static int doaxreset __ARGS ((int argc, char *argv[], void *p));
-static int doaxroute __ARGS ((int argc, char *argv[], void *p));
-static int doaxwindow __ARGS ((int argc, char *argv[], void *p));
-static int dobc __ARGS ((int argc, char *argv[], void *p));
-static int dobcint __ARGS ((int argc, char *argv[], void *p));
-static int dobcport __ARGS ((int argc, char *argv[], void *p));
-static int dobctext __ARGS ((int argc, char *argv[], void *p));
-static int doaxhport __ARGS ((int argc, char *argv[], void *p));
-static int doaxhsize __ARGS ((int argc, char *argv[], void *p));
-static int doblimit __ARGS ((int argc, char *argv[], void *p));
-static int doaxuser __ARGS ((int argc, char *argv[], void *p));
-static int dodigipeat __ARGS ((int argc, char *argv[], void *p));
-static int domaxframe __ARGS ((int argc, char *argv[], void *p));
-static int domycall __ARGS ((int argc, char *argv[], void *p));
-static int don2 __ARGS ((int argc, char *argv[], void *p));
-static int dopaclen __ARGS ((int argc, char *argv[], void *p));
-static int dopthresh __ARGS ((int argc, char *argv[], void *p));
-static int dot3 __ARGS ((int argc, char *argv[], void *p));
-static int doaxtype __ARGS ((int argc, char *argv[], void *p));
-static int dot4 __ARGS ((int argc, char *argv[], void *p));
-static int doaxversion __ARGS ((int argc, char *argv[], void *p));
-static int doaxmaxwait __ARGS ((int argc, char *argv[], void *p));
-static int dosmartroute __ARGS ((int argc, char *argv[], void *p));
-static int axdest __ARGS ((struct iface * ifp));
-static int dorosecall __ARGS ((int argc, char *argv[], void *p));
-static int docall __ARGS ((int argc, char *argv[], void *p, char call[]));
-static int doax25paclen __ARGS ((int argc, char *argv[], void *p));
-static int doax25timertype __ARGS ((int argc, char *argv[], void *p));
-static int doax25irtt __ARGS ((int argc, char *argv[], void *p));
-static int doax25version __ARGS ((int argc, char *argv[], void *p));
-static int doax25t3 __ARGS ((int argc, char *argv[], void *p));
-static int doax25t4 __ARGS ((int argc, char *argv[], void *p));
-static int doax25n2 __ARGS ((int argc, char *argv[], void *p));
-static int doax25maxframe __ARGS ((int argc, char *argv[], void *p));
-static int doax25pthresh __ARGS ((int argc, char *argv[], void *p));
-static int doax25window __ARGS ((int argc, char *argv[], void *p));
-static int doax25blimit __ARGS ((int argc, char *argv[], void *p));
-static int doax25maxwait __ARGS ((int argc, char *argv[], void *p));
-static void dobroadtick __ARGS ((void));
+static int doaxfilter (int argc, char *argv[], void *p);
+static int doaxflush (int argc, char *argv[], void *p);
+static int doaxirtt (int argc, char *argv[], void *p);
+static int doaxkick (int argc, char *argv[], void *p);
+static int doaxreset (int argc, char *argv[], void *p);
+static int doaxroute (int argc, char *argv[], void *p);
+static int doaxwindow (int argc, char *argv[], void *p);
+static int dobc (int argc, char *argv[], void *p);
+static int dobcint (int argc, char *argv[], void *p);
+static int dobcport (int argc, char *argv[], void *p);
+static int dobctext (int argc, char *argv[], void *p);
+static int doaxhport (int argc, char *argv[], void *p);
+static int doaxhsize (int argc, char *argv[], void *p);
+static int doblimit (int argc, char *argv[], void *p);
+static int doaxuser (int argc, char *argv[], void *p);
+static int dodigipeat (int argc, char *argv[], void *p);
+static int domaxframe (int argc, char *argv[], void *p);
+static int domycall (int argc, char *argv[], void *p);
+static int don2 (int argc, char *argv[], void *p);
+static int dopaclen (int argc, char *argv[], void *p);
+static int dopthresh (int argc, char *argv[], void *p);
+static int dot3 (int argc, char *argv[], void *p);
+static int doaxtype (int argc, char *argv[], void *p);
+static int dot4 (int argc, char *argv[], void *p);
+static int doaxversion (int argc, char *argv[], void *p);
+static int doaxmaxwait (int argc, char *argv[], void *p);
+static int dosmartroute (int argc, char *argv[], void *p);
+static int axdest (struct iface * ifp);
+static int dorosecall (int argc, char *argv[], void *p);
+static int docall (int argc, char *argv[], void *p, char call[]);
+static int doax25paclen (int argc, char *argv[], void *p);
+static int doax25timertype (int argc, char *argv[], void *p);
+static int doax25irtt (int argc, char *argv[], void *p);
+static int doax25version (int argc, char *argv[], void *p);
+static int doax25t3 (int argc, char *argv[], void *p);
+static int doax25t4 (int argc, char *argv[], void *p);
+static int doax25n2 (int argc, char *argv[], void *p);
+static int doax25maxframe (int argc, char *argv[], void *p);
+static int doax25pthresh (int argc, char *argv[], void *p);
+static int doax25window (int argc, char *argv[], void *p);
+static int doax25blimit (int argc, char *argv[], void *p);
+static int doax25maxwait (int argc, char *argv[], void *p);
+static void dobroadtick (void);
 
 #ifdef TUTOR
-static int dotutorcall __ARGS ((int argc, char *argv[], void *p));
-static int doinfocall __ARGS ((int argc, char *argv[], void *p));
-static int donewscall __ARGS ((int argc, char *argv[], void *p));
+static int dotutorcall (int argc, char *argv[], void *p);
+static int doinfocall (int argc, char *argv[], void *p);
+static int donewscall (int argc, char *argv[], void *p);
 #endif
 
 #ifdef AXBCSTR
-static void ax_bc __ARGS ((struct iface * axif, char *str));
+static void ax_bc (struct iface * axif, char *str);
 #else
-static void ax_bc __ARGS ((struct iface * axif));
+static void ax_bc (struct iface * axif);
 #endif
 
 #ifdef TTYCALL
-static int dottycall __ARGS ((int argc, char *argv[], void *p));
+static int dottycall (int argc, char *argv[], void *p);
 extern char Ttycall[AXALEN];	/* the ttylink call in 'call' form */
 #endif
 
 #ifdef AXNEGOTIATION
 int AXNegotiation = 0;
-static int donegotiate __ARGS ((int argc, char *argv[], void *p));
+static int donegotiate (int argc, char *argv[], void *p);
 #endif
 
 extern int axheard_filter_flag;	/* in axheard.c */
@@ -475,7 +475,7 @@ dobcint (int argc, char *argv[], void *p OPTIONAL)
 		return 0;
 	}
 	stop_timer (&Broadtimer);	/* in case it's already running */
-	Broadtimer.func = (void (*)__ARGS ((void *))) dobroadtick;	/* what to call on timeout */
+	Broadtimer.func = (void (*)(void *)) dobroadtick;	/* what to call on timeout */
 	Broadtimer.arg = NULLCHAR;	/* dummy value */
 	set_timer (&Broadtimer, atoi (argv[1]) * 1000L);	/* set timer duration */
 	start_timer (&Broadtimer);	/* and fire it up */
@@ -1516,19 +1516,19 @@ init_ifax25 (struct ifax25 *ax25)
 }
 
 
-static int doifax25paclen __ARGS ((int argc, char *argv[], void *p));
-static int doifax25timertype __ARGS ((int argc, char *argv[], void *p));
-static int doifax25irtt __ARGS ((int argc, char *argv[], void *p));
-static int doifax25version __ARGS ((int argc, char *argv[], void *p));
-static int doifax25t3 __ARGS ((int argc, char *argv[], void *p));
-static int doifax25t4 __ARGS ((int argc, char *argv[], void *p));
-static int doifax25n2 __ARGS ((int argc, char *argv[], void *p));
-static int doifax25maxframe __ARGS ((int argc, char *argv[], void *p));
-static int doifax25pthresh __ARGS ((int argc, char *argv[], void *p));
-static int doifax25window __ARGS ((int argc, char *argv[], void *p));
-static int doifax25blimit __ARGS ((int argc, char *argv[], void *p));
-static int doifax25maxwait __ARGS ((int argc, char *argv[], void *p));
-static int doifax25bctext __ARGS ((int argc, char *argv[], void *p));
+static int doifax25paclen (int argc, char *argv[], void *p);
+static int doifax25timertype (int argc, char *argv[], void *p);
+static int doifax25irtt (int argc, char *argv[], void *p);
+static int doifax25version (int argc, char *argv[], void *p);
+static int doifax25t3 (int argc, char *argv[], void *p);
+static int doifax25t4 (int argc, char *argv[], void *p);
+static int doifax25n2 (int argc, char *argv[], void *p);
+static int doifax25maxframe (int argc, char *argv[], void *p);
+static int doifax25pthresh (int argc, char *argv[], void *p);
+static int doifax25window (int argc, char *argv[], void *p);
+static int doifax25blimit (int argc, char *argv[], void *p);
+static int doifax25maxwait (int argc, char *argv[], void *p);
+static int doifax25bctext (int argc, char *argv[], void *p);
 
 
 

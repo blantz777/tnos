@@ -18,47 +18,47 @@
 #include "pool.h"
 
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: bid_wp.c,v 1.14 1996/07/23 12:27:37 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: bid_wp.c,v 1.18 1996/09/29 14:20:24 root Exp root $";
 #endif
 
-extern char *wpageCheck __ARGS ((char *string, int bbs, int updateit, char which));
-extern void sortit __ARGS ((const char *fname, int entrysize, int searchsize, int strsize, time_t age));
-void exp_function __ARGS ((const char *funcname, const char *filename, const char *fname, int theage, struct timer * thetimer, int strsize, int sortsize));
-void Oldbidtick __ARGS ((void *p));
-static void Oldbidprocess __ARGS ((int a, void *v1, void *v2));
-static int dotimer __ARGS ((int argc, char *argv[], void *p));
-static int doexpkick __ARGS ((int argc, char *argv[], void *p));
-static int dobidkick __ARGS ((int argc, char *argv[], void *p));
-static int doage __ARGS ((int argc, char *argv[], void *p));
-int dombbid __ARGS ((int argc, char *argv[], void *p));
+extern char *wpageCheck (char *string, int bbs, int updateit, char which);
+extern void sortit (const char *fname, int entrysize, int searchsize, int strsize, time_t age);
+void exp_function (const char *funcname, const char *filename, const char *fname, int theage, struct timer * thetimer, int strsize, int sortsize);
+void Oldbidtick (void *p);
+static void Oldbidprocess (int a, void *v1, void *v2);
+static int dotimer (int argc, char *argv[], void *p);
+static int doexpkick (int argc, char *argv[], void *p);
+static int dobidkick (int argc, char *argv[], void *p);
+static int doage (int argc, char *argv[], void *p);
+int dombbid (int argc, char *argv[], void *p);
 
 #ifdef WPAGES
-static int dotempage __ARGS ((int argc, char *argv[], void *p));
-static void TempWPages __ARGS ((void));
-extern void wpageAdd __ARGS ((char *entry, int bbs, int updateit, char which));
-static int dombwpages __ARGS ((int argc, char *argv[], void *p));
-int wpserver __ARGS ((FILE * fp, const char *from));
-static int dowpserver __ARGS ((int argc, char *argv[], void *p));
-static int dowpclient __ARGS ((int argc, char *argv[], void *p));
-static int dowpupdate __ARGS ((int argc, char *argv[], void *p));
-static int dowpdest __ARGS ((int argc, char *argv[], void *p));
-static void WPUpdatetick __ARGS ((void *p));
-void Oldwpagestick __ARGS ((void *p));
-static void Oldwpagesprocess __ARGS ((int a, void *v1, void *v2));
-void add_WPUpdate __ARGS ((char *call, char *home, char *name, char which));
+static int dotempage (int argc, char *argv[], void *p);
+static void TempWPages (void);
+extern void wpageAdd (char *entry, int bbs, int updateit, char which);
+static int dowpsupport (int argc, char *argv[], void *p);
+int wpserver (FILE * fp, const char *from);
+static int dowpserver (int argc, char *argv[], void *p);
+static int dowpclient (int argc, char *argv[], void *p);
+static int dowpupdate (int argc, char *argv[], void *p);
+static int dowpdest (int argc, char *argv[], void *p);
+static void WPUpdatetick (void *p);
+void Oldwpagestick (void *p);
+static void Oldwpagesprocess (int a, void *v1, void *v2);
+void add_WPUpdate (char *call, char *home, char *name, char which);
 #endif
 
 #ifdef POOLED
-static int dobidmemory __ARGS ((int argc, char **argv, void *p));
-static int dobidcount __ARGS ((int argc, char *argv[], void *p));
-static void bid_load __ARGS ((void));
+static int dobidmemory (int argc, char **argv, void *p);
+static int dobidcount (int argc, char *argv[], void *p);
+static void bid_load (int mode);
 #endif
 
 extern int expired;
-void bid_delete __ARGS ((register char *string));
-int bid_check __ARGS ((register char *string));
-void bid_add __ARGS ((char *bid, time_t now, int tofile, char *to));
+void bid_delete (register char *string);
+int bid_check (register char *string);
+void bid_add (char *bid, time_t now, int tofile, char *to);
 
 static char OpenErr[] = "expire: err %d opening %s";
 static char RenErr[] = "expire: err %d renaming %s to %s";
@@ -112,7 +112,7 @@ int was, retval;
 	if (was != MemBid)
 		pool_free (&membid_pool);
 	if (MemBid)
-		bid_load ();
+		bid_load (1);
 	return (retval);
 }
 
@@ -152,7 +152,7 @@ static struct cmds DFAR OLDcmds[] =
 	{ "kick",		doexpkick,   2048, 0, NULLCHAR },
 	{ "timer",		dotimer,	0, 0, NULLCHAR },
 	{ "server",		dowpserver,	0, 0, NULLCHAR },
-	{ "support",		dombwpages,	0, 0, NULLCHAR },
+	{ "support",		dowpsupport,	0, 0, NULLCHAR },
 	{ "temporaryage",	dotempage,	0, 0, NULLCHAR },
 	{ "update",		dowpupdate,	0, 0, NULLCHAR },
 	{ NULLCHAR,		NULL,		0, 0, NULLCHAR }
@@ -438,7 +438,7 @@ static int
 dotimer (int argc, char *argv[], void *p)
 {
 struct timer *thetimer;
-void (*thefunc) __ARGS ((void *));	/* Function to call at expiration */
+void (*thefunc) (void *);	/* Function to call at expiration */
 
 #ifdef WPAGES
 	thetimer = (p) ? &Oldbidtimer : &Oldwpagestimer;
@@ -454,7 +454,7 @@ void (*thefunc) __ARGS ((void *));	/* Function to call at expiration */
 		return 0;
 	}
 	stop_timer (thetimer);	/* just in case */
-	thetimer->func = (void (*)__ARGS ((void *))) thefunc;	/* what to call on timeout */
+	thetimer->func = (void (*)(void *)) thefunc;	/* what to call on timeout */
 	thetimer->arg = NULL;	/* dummy value */
 	set_timer (thetimer, atol (argv[1]) * MSPMINUTE);	/* set timer duration */
 	/*	(*thefunc)(NULL);    *//*  Do one now and start it all!*/
@@ -467,7 +467,7 @@ void (*thefunc) __ARGS ((void *));	/* Function to call at expiration */
 static int
 doexpkick (int argc OPTIONAL, char *argv[]OPTIONAL, void *p OPTIONAL)
 {
-void (*thefunc) __ARGS ((void *));	/* Function to call at expiration */
+void (*thefunc) (void *);	/* Function to call at expiration */
 
 #ifdef WPAGES
 	thefunc = (p) ? Oldbidtick : Oldwpagestick;
@@ -513,7 +513,7 @@ struct membid *mb;
 
 	if (hasexpired)
 		log (-1, "Oldbid: %d expired", hasexpired);
-	bid_load ();
+	bid_load (0);
 	start_timer (&Oldbidtimer);
 	return 0;
 #endif
@@ -542,7 +542,7 @@ int *theage;
 
 #ifdef POOLED
 static void
-bid_load ()
+bid_load (int mode)
 {
 FILE *fp;
 char *cp, *cp2, buf[LINELEN + 1];
@@ -572,7 +572,8 @@ long count = 0;
 		}
 		fclose (fp);
 	}
-	tprintf ("There were %ld bids read\n", count);
+	if (mode)
+		tprintf ("There were %ld bids read\n", count);
 }
 
 #endif
@@ -595,7 +596,7 @@ struct membid *mb;
 #ifdef POOLED
 	if (tofile != 2 && MemBid) {
 		if (tofile && !membid_pool.top)
-			bid_load ();
+			bid_load (0);
 		mb = (struct membid *) pool_alloc (&membid_pool);
 		mb->next = MemBidTop;
 		MemBidTop = mb;
@@ -624,7 +625,7 @@ struct membid *mb;
 
 	if (MemBid) {
 		if (!membid_pool.top)
-			bid_load ();
+			bid_load (0);
 		for (mb = MemBidTop; mb; mb = mb->next) {
 			if (mb->bid[0] == '$')
 				continue;
@@ -679,7 +680,7 @@ struct membid *mb;
 #ifdef POOLED
 	if (MemBid) {
 		if (!membid_pool.top)
-			bid_load ();
+			bid_load (0);
 		for (mb = MemBidTop; mb; mb = mb->next) {
 			if (mb->bid[0] == '$')
 				continue;
@@ -719,7 +720,7 @@ struct membid *mb;
 #ifdef WPAGES
 
 static int
-dombwpages (int argc, char *argv[], void *p OPTIONAL)
+dowpsupport (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setbool (&MbWpages, "Use White Pages dbase", argc, argv);
 }
@@ -785,7 +786,7 @@ dowpupdate (int argc, char *argv[], void *p OPTIONAL)
 	}
 	/* set the timer */
 	stop_timer (&WPUpdatetimer);	/* Just in case */
-	WPUpdatetimer.func = (void (*)__FARGS ((void *))) WPUpdatetick;	/* what to call on timeout */
+	WPUpdatetimer.func = (void (*)(void *)) WPUpdatetick;	/* what to call on timeout */
 	WPUpdatetimer.arg = NULL;	/* dummy value */
 	set_timer (&WPUpdatetimer, atol (argv[1]) * MSPHOUR);	/* set timer duration */
 	start_timer (&WPUpdatetimer);
@@ -947,7 +948,7 @@ struct membid *mb;
 
 	if (MemBid) {
 		if (!membid_pool.top)
-			bid_load ();
+			bid_load (0);
 		for (mb = MemBidTop; mb; mb = mb->next) {
 			if (strnicmp (mb->bid, argv[1], strlen (argv[1])))
 				continue;

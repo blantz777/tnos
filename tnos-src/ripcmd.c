@@ -24,15 +24,15 @@
 #include "udp.h"
 #include "rip.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: ripcmd.c,v 1.10 1996/07/14 02:59:57 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: ripcmd.c,v 1.12 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-int doripproxy __ARGS ((int argc, char *argv[], void *p));
-int doripauthadd __ARGS ((int argc, char *argv[], void *p));
-int doripauthdrop __ARGS ((int argc, char *argv[], void *p));
-int doripreject __ARGS ((int argc, char *argv[], void *p));
-int doripfilter __ARGS ((int argc, char *argv[], void *p));
+int doripproxy (int argc, char *argv[], void *p);
+int doripauthadd (int argc, char *argv[], void *p);
+int doripauthdrop (int argc, char *argv[], void *p);
+int doripreject (int argc, char *argv[], void *p);
+int doripfilter (int argc, char *argv[], void *p);
 
 
 static struct cmds DFAR Ripcmds[] =

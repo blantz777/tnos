@@ -9,8 +9,8 @@
 #include "mailbox.h"
 
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: files.c,v 1.18 1996/07/14 20:15:33 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: files.c,v 1.21 1996/09/20 12:27:08 root Exp root $";
 #endif
 
 const char *Alias	  = "etc/alias";		/* the alias file */
@@ -84,6 +84,11 @@ const char *DelegateFile  = "spool/mail/delegate";	/* delegation data file */
 const char *Expirefile	  = "etc/expire.dat";		/* Message expiration control file */
 #endif
 
+#ifdef FIFOSERVER
+const char *FIFO_IN	  = "spool/fifo_in";		/* FIFO input */
+const char *FIFO_OUT	  = "spool/fifo_out";		/* FIFO output */
+#endif
+
 #ifdef GPS
 const char *GPSfile	  = "spool/GPSfile";		/* All heard GPS position data */
 #endif
@@ -97,8 +102,11 @@ const char *WordHoldFile  = "etc/wordhold.dat";		/* file w/words to hold mail if
 const char *HTTPdir	  = "http";			/* http root directory */
 #endif
 
-#ifdef MAILBOX
+#if defined(MAILBOX) || defined(DELEGATE) || defined(REQSVR) || defined(MAILFILTER)
 const char *Helpdir	  = "etc/help";			/* Mailbox help file directory */
+#endif
+
+#ifdef MAILBOX
 const char *Historyfile   = "spool/history";		/* Message ID history file */
 const char *Signature	  = "spool/signatur";		/* Mail signature file directory */
 #endif
@@ -128,6 +136,7 @@ const char *Naccess	  = "spool/nnews/access";
 const char *Active	  = "spool/nnews/active";	/* */
 const char *Forward	  = "spool/nnews/forward";	/* */
 const char *History	  = "spool/nnews/history";	/* */
+const char *NEWS2Mail	  = "etc/news2mail";		/* */
 const char *Nhelp	  = "spool/nnews/help";		/* */
 const char *NInfo	  = "spool/nnews/info";		/* */
 const char *Pointer	  = "spool/nnews/pointer";	/* */
@@ -201,11 +210,11 @@ int Initroot;
 extern char *firstMsg;
 extern char Whitespace[];
 
-extern long btol __ARGS((char *s));
+extern long btol (char *s);
 
-void usercvt __ARGS((void));
-void undosify __ARGS((char *s));
-char *getsecurity __ARGS((char *name, int32 *perms));
+void usercvt (void);
+void undosify (char *s);
+char *getsecurity (char *name, int32 *perms);
 
 
 /* Establish a root directory other than the default. Can only be called
@@ -297,6 +306,11 @@ char *root;
 	rootdircat(&Expirefile);
 #endif
 
+#ifdef FIFOSERVER
+	rootdircat(&FIFO_IN);
+	rootdircat(&FIFO_OUT);
+#endif
+
 #ifdef GPS
 	rootdircat(&GPSfile);
 #endif
@@ -341,6 +355,7 @@ char *root;
 	rootdircat(&Active);
 	rootdircat(&Forward);
 	rootdircat(&History);
+	rootdircat(&NEWS2Mail);
 	rootdircat(&Nhelp);
 	rootdircat(&NInfo);
 	rootdircat(&Pointer);
@@ -767,7 +782,8 @@ static const char * DFAR Files[] = {
 	"PublicDir", "AskhomeFile", "AreaData", "UserHoldFile",
 	"WordHoldFile", "IMPORTDir", "EXPORTDir", "STATSDir", "WPUpdateFile",
 	"CATALOGfile", "ETCdir", "LOGdir", "CRONTABFile", "HTTPdir",
-	"MANdir", "REJECTFile", "Naccess", NULLCHAR
+	"MANdir", "REJECTFile", "Naccess", "NEWS2Mail",
+	"FIFO_IN", "FIFO_OUT", NULLCHAR
 };
 
 
@@ -920,6 +936,13 @@ int k;
 #endif
 #if (defined(NNTP) || defined(NNTPS))
 		case 80:	this = &Naccess;	break;
+#endif
+#ifdef NNTPS
+		case 81:	this = &NEWS2Mail;	break;
+#endif
+#ifdef FIFOSERVER
+		case 82:	this = &FIFO_IN;	break;
+		case 83:	this = &FIFO_OUT;	break;
 #endif
 		default:	break;
 	}

@@ -16,12 +16,11 @@
 #endif
 
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: export.c,v 1.8 1996/06/24 02:54:26 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: export.c,v 1.10 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-int doexport __ARGS((int argc,char *argv[],void *p));
-void exporttick __ARGS((void *p));
+void exporttick (void *p);
 
 static struct timer exporttimer;
 #define MSPMINUTE (1000L*60L)
@@ -44,7 +43,7 @@ void *p OPTIONAL;
 		return 0;
 	}
 	stop_timer (&exporttimer);	/* just in case */
-	exporttimer.func = (void (*)__ARGS((void *)))exporttick;/* what to call on timeout */
+	exporttimer.func = (void (*)(void *))exporttick;/* what to call on timeout */
 	exporttimer.arg = NULL;		/* dummy value */
 	set_timer(&exporttimer,atol(argv[1])*MSPMINUTE); /* set timer duration */
 	start_timer(&exporttimer);     /* fire it up */

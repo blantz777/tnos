@@ -18,14 +18,13 @@
 #include "mailutil.h"
 
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: import.c,v 1.10 1996/06/24 02:54:26 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: import.c,v 1.15 1996/09/29 14:20:24 root Exp root $";
 #endif
 
-void importcmd __ARGS((int mode));
-int doimport __ARGS((int argc,char *argv[],void *p));
-void importtick __ARGS((void *p));
-void parseimport __ARGS((struct mbx *m));
+void importcmd (int mode, char *bbsname);
+void importtick (void *p);
+void parseimport (struct mbx *m);
 
 static struct timer importtimer;
 #define MSPMINUTE (1000L*60L)
@@ -48,7 +47,7 @@ void *p OPTIONAL;
 		return 0;
 	}
 	stop_timer (&importtimer);	/* just in case */
-	importtimer.func = (void (*)__ARGS((void *)))importtick;/* what to call on timeout */
+	importtimer.func = (void (*)(void *))importtick;/* what to call on timeout */
 	importtimer.arg = NULL;		/* dummy value */
 	set_timer(&importtimer,atol(argv[1])*MSPMINUTE); /* set timer duration */
 	start_timer(&importtimer);     /* fire it up */
@@ -61,13 +60,12 @@ void *p OPTIONAL;
 {
     start_timer(&importtimer);
     /* Spawn off the process */
-    if (newproc("BBS import",(unsigned)1024,(void (*)__ARGS((int,void*,void*)))importcmd,0,(void *)0,(void *)0,0) == NULLPROC)
+    if (newproc("BBS import",(unsigned)1024,(void (*)(int,void*,void*))importcmd,0,(void *)0,(void *)0,0) == NULLPROC)
 	log (-1, "Couldn't start Import process");
 }
 
 void
-importcmd(mode)
-int mode;
+importcmd (int mode, char *bbsname)
 {
 struct mbx *m;
 char buf[80], tempname[1024];
@@ -82,7 +80,7 @@ int result = 0;
 	m->ps = Curproc;
 	m->state = MBX_FORWARD;
 	m->sid = MBX_SID;
-	strcpy (m->name, "import");
+	strcpy (m->name, (bbsname) ? bbsname : "import");
 
 	if (!mode)	{
 		sprintf(buf,"%s/*.imp",IMPORTDir);
@@ -97,11 +95,14 @@ int result = 0;
 				sprintf (tempname, "%s/%s", IMPORTDir, ff.ff_name);
 			if ((m->quickfile = fopen (tempname, READ_TEXT)) != NULLFILE)	{
 				while (!feof(m->quickfile))	{
+					pwait (NULL);
 					m->change = 0;
 					(void) fgets (m->line, MBXLINE, m->quickfile);
 					if (feof(m->quickfile))
 						continue;
 					rip (m->line);
+					if (!*m->line || !strnicmp (m->line, "/ex", 3))
+						continue;
 					if (tolower(*m->line) != 's' || m->line[2] != ' ')	{
 						parseimport (m);
 						result = 1;

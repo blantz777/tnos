@@ -9,15 +9,15 @@
 #include "iface.h"
 #include "pool.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: axheard.c,v 1.9 1996/07/06 14:27:10 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: axheard.c,v 1.12 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #define iscallsign(c) ((isupper(c)) || (isdigit(c)) || (c ==' '))
 int axheard_filter_flag = AXHEARD_PASS;
 
-static struct lq *al_create __ARGS ((struct iface * ifp, char *addr));
-static struct ld *ad_create __ARGS ((struct iface * ifp, const char *addr));
+static struct lq *al_create (struct iface * ifp, char *addr);
+static struct ld *ad_create (struct iface * ifp, const char *addr);
 struct lq *Lq;
 struct ld *Ld;
 
@@ -95,7 +95,7 @@ char *
 putlqhdr (cp, version, ip_addr)
 register char *cp;
 int16 version;
-int32 ip_addr;
+uint32 ip_addr;
 {
 	cp = put16 (cp, version);
 	return put32 (cp, ip_addr);

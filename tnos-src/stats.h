@@ -5,97 +5,96 @@
 #include "commands.h"
 #include "socket.h"
 #include "session.h"
-#include "ctype.h"
 
 
 #define MSPHOUR (1000L*60L*60L)
 #define MSPDAY (1000L*60L*60L*24L)
 
 #ifdef STATS_AREA
-int doSTATclear_area __ARGS((int argc,char *argv[],void *p));
-void loadstats_area __ARGS((void));
-void savestats_area __ARGS((void));
-void updatestats_area __ARGS((void));
-int doSTATarea __ARGS((int argc,char *argv[],void *p));
-void newhour_area __ARGS((int hour));
-void newday_area __ARGS((int hour));
-void endmonthclear_area __ARGS((int hour,int month));
-void endday_area __ARGS((int hour));
-void eachcycle_area __ARGS((time_t now));
-void init_area __ARGS((time_t now));
-int STATlist_area __ARGS((int argc,char *argv[],void *p));
+int doSTATclear_area (int argc,char *argv[],void *p);
+void loadstats_area (void);
+void savestats_area (void);
+void updatestats_area (void);
+int doSTATarea (int argc,char *argv[],void *p);
+void newhour_area (int hour);
+void newday_area (int hour);
+void endmonthclear_area (int hour,int month);
+void endday_area (int hour);
+void eachcycle_area (time_t now);
+void init_area (time_t now);
+int STATlist_area (int argc,char *argv[],void *p);
 #endif
 
 #ifdef STATS_USE
 extern long MiscUsers;
 extern long localConfUsers;
 extern int BbsUsers, FtpUsers, Tutored;
-int doSTATclear_use __ARGS((int argc,char *argv[],void *p));
-void loadstats_use __ARGS((void));
-void savestats_use __ARGS((void));
-void updatestats_use __ARGS((void));
-int doSTATusage __ARGS((int argc,char *argv[],void *p));
-void newhour_use __ARGS((int hour));
-void newday_use __ARGS((int hour));
-void endmonthclear_use __ARGS((int hour,int month));
-void endday_use __ARGS((int hour));
-void eachcycle_use __ARGS((time_t now));
-void init_use __ARGS((time_t now));
+int doSTATclear_use (int argc,char *argv[],void *p);
+void loadstats_use (void);
+void savestats_use (void);
+void updatestats_use (void);
+int doSTATusage (int argc,char *argv[],void *p);
+void newhour_use (int hour);
+void newday_use (int hour);
+void endmonthclear_use (int hour,int month);
+void endday_use (int hour);
+void eachcycle_use (time_t now);
+void init_use (time_t now);
 #endif
 
 #ifdef STATS_FWD
-int doSTATclear_fwd __ARGS((int argc,char *argv[],void *p));
-void loadstats_fwd __ARGS((void));
-void savestats_fwd __ARGS((void));
-void updatestats_fwd __ARGS((void));
-int doSTATforward __ARGS((int argc,char *argv[],void *p));
-void newhour_fwd __ARGS((int hour));
-void newday_fwd __ARGS((int hour));
-void endmonthclear_fwd __ARGS((int hour,int month));
-void endday_fwd __ARGS((int hour));
-void eachcycle_fwd __ARGS((time_t now));
-void init_fwd __ARGS((time_t now));
-int STATlist_fwd __ARGS((int argc,char *argv[],void *p));
+int doSTATclear_fwd (int argc,char *argv[],void *p);
+void loadstats_fwd (void);
+void savestats_fwd (void);
+void updatestats_fwd (void);
+int doSTATforward (int argc,char *argv[],void *p);
+void newhour_fwd (int hour);
+void newday_fwd (int hour);
+void endmonthclear_fwd (int hour,int month);
+void endday_fwd (int hour);
+void eachcycle_fwd (time_t now);
+void init_fwd (time_t now);
+int STATlist_fwd (int argc,char *argv[],void *p);
 #endif
 
 #ifdef STATS_MSG
-int doSTATclear_msg __ARGS((int argc,char *argv[],void *p));
-void loadstats_msg __ARGS((void));
-void savestats_msg __ARGS((void));
-void updatestats_msg __ARGS((void));
-int doSTATmessage __ARGS((int argc,char *argv[],void *p));
-void newhour_msg __ARGS((int hour));
-void newday_msg __ARGS((int hour));
-void endmonthclear_msg __ARGS((int hour,int month));
-void endday_msg __ARGS((int hour));
-void eachcycle_msg __ARGS((time_t now));
-void init_msg __ARGS((time_t now));
+int doSTATclear_msg (int argc,char *argv[],void *p);
+void loadstats_msg (void);
+void savestats_msg (void);
+void updatestats_msg (void);
+int doSTATmessage (int argc,char *argv[],void *p);
+void newhour_msg (int hour);
+void newday_msg (int hour);
+void endmonthclear_msg (int hour,int month);
+void endday_msg (int hour);
+void eachcycle_msg (time_t now);
+void init_msg (time_t now);
 #endif
 
 #ifdef STATS_TFC
-int doSTATclear_tfc __ARGS((int argc,char *argv[],void *p));
-void loadstats_tfc __ARGS((void));
-void savestats_tfc __ARGS((void));
-void updatestats_tfc __ARGS((void));
-int doSTATtraffic __ARGS((int argc,char *argv[],void *p));
-void newhour_tfc __ARGS((int hour));
-void newday_tfc __ARGS((int hour));
-void endmonthclear_tfc __ARGS((int hour,int month));
-void endday_tfc __ARGS((int hour));
-void eachcycle_tfc __ARGS((time_t now));
-void init_tfc __ARGS((time_t now));
+int doSTATclear_tfc (int argc,char *argv[],void *p);
+void loadstats_tfc (void);
+void savestats_tfc (void);
+void updatestats_tfc (void);
+int doSTATtraffic (int argc,char *argv[],void *p);
+void newhour_tfc (int hour);
+void newday_tfc (int hour);
+void endmonthclear_tfc (int hour,int month);
+void endday_tfc (int hour);
+void eachcycle_tfc (time_t now);
+void init_tfc (time_t now);
 #endif
 
 #if defined(STATS_USE) || defined(STATS_MSG) || defined(STATS_AREA) || defined(STATS_FWD) || defined(STATS_TFC)
-void doGraph __ARGS((int num,long array[][2]));
+void doGraph (int num,long array[][2]);
 #endif
 
 #if defined(STATS_USE) || defined(STATS_MSG) || defined(STATS_TFC)
-void loadstats __ARGS((const char *name,void *beginning, void *ending));
+void loadstats (const char *name,void *beginning, void *ending);
 #endif
 
-void saveastat __ARGS((FILE *fp,int num,long *data,const char *str));
-void finishSavingStat __ARGS((FILE *fp, long *data));
+void saveastat (FILE *fp,int num,long *data,const char *str);
+void finishSavingStat (FILE *fp, time_t *data);
 
 extern const char DFAR dailyhdr[];
 extern const char DFAR weeklyhdr[];

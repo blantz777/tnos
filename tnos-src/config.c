@@ -44,6 +44,9 @@
 #include "nr4mail.h"
 #include "bootp.h"
 #include "rspf.h"
+#ifdef FORTH
+#include "forth.h"
+#endif
 #include "main.h"
 #include "gps.h"
 #include "x.h"
@@ -52,31 +55,31 @@
 #include "trace.h"
 #endif
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: config.c,v 1.26 1996/07/21 23:54:49 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: config.c,v 1.33 1996/10/05 18:49:19 root Exp root $";
 #endif
 
 #ifndef TRACE
-void dump __ARGS ((struct iface * iface, int direction, unsigned type, struct mbuf * bp));
-void raw_dump __ARGS ((struct iface * iface, int direction, struct mbuf * bp));
+void dump (struct iface * iface, int direction, unsigned type, struct mbuf * bp);
+void raw_dump (struct iface * iface, int direction, struct mbuf * bp);
 #endif
 
-static int dostart __ARGS ((int argc, char *argv[], void *p));
-static int dostop __ARGS ((int argc, char *argv[], void *p));
-static void network __ARGS ((int, void *, void *));
+static int dostart (int argc, char *argv[], void *p);
+static int dostop (int argc, char *argv[], void *p);
+static void network (int, void *, void *);
 
 #ifdef  AX25
-static void axip __ARGS ((struct iface * iface, struct ax25_cb * axp, char *src,
-			  char *dest, struct mbuf * bp, int mcast));
-static void axarp __ARGS ((struct iface * iface, struct ax25_cb * axp, char *src,
-			   char *dest, struct mbuf * bp, int mcast));
+static void axip (struct iface * iface, struct ax25_cb * axp, char *src,
+			  char *dest, struct mbuf * bp, int mcast);
+static void axarp (struct iface * iface, struct ax25_cb * axp, char *src,
+			   char *dest, struct mbuf * bp, int mcast);
 #ifdef RARP
-static void axrarp __ARGS ((struct iface * iface, struct ax25_cb * axp, char *src,
-			    char *dest, struct mbuf * bp, int mcast));
+static void axrarp (struct iface * iface, struct ax25_cb * axp, char *src,
+			    char *dest, struct mbuf * bp, int mcast);
 #endif
 #ifdef NETROM
-static void axnr __ARGS ((struct iface * iface, struct ax25_cb * axp, char *src,
-			  char *dest, struct mbuf * bp, int mcast));
+static void axnr (struct iface * iface, struct ax25_cb * axp, char *src,
+			  char *dest, struct mbuf * bp, int mcast);
 #endif
 #endif
 
@@ -207,9 +210,9 @@ bootp_validPacket (struct ip *ip OPTIONAL, struct mbuf **bpp OPTIONAL)
 
 
 #ifdef	MAILBOX
-void (*Listusers) __ARGS ((int s)) = listusers;
+void (*Listusers) (int s) = listusers;
 #else
-void (*Listusers) __ARGS ((int s)) = NULL;
+void (*Listusers) (int s) = NULL;
 #endif
 
 
@@ -357,7 +360,7 @@ struct cmds DFAR Cmds[] =
 	{ "chd",	docd,		0,	0,	NULLCHAR },
 #endif
 	{ "close",	doclose,	0,	0,	NULLCHAR },
-	{ "cls",	(int (*)__ARGS ((int, char **, void *))) clrscr,
+	{ "cls",	(int (*)(int, char **, void *)) clrscr,
 					0,	0,	NULLCHAR },
 	{ "color",	docolor,	0,	3,	"color <background> <foreground>" },
 #ifdef ASY
@@ -399,7 +402,7 @@ struct cmds DFAR Cmds[] =
 #ifdef	DRSI
 	{ "drsistat",	dodrstat,	0,	0,	NULLCHAR },
 #endif
-#ifdef ALLCMD
+#if defined(ALLCMD) && !defined(UNIX)
 	{ "dump",	domdump,	0,	0,	NULLCHAR },
 #endif
 #ifdef SCRIPTING
@@ -438,6 +441,9 @@ struct cmds DFAR Cmds[] =
 #endif
 #ifdef SCRIPTING
 	{ "foreach",	doforeach,	0,	4,	"foreach <variable> \"list\" \"cmd\"" },
+#endif
+#ifdef FORTH
+	{ "forth",	doforth,	0,	0,	NULLCHAR },
 #endif
 #ifdef ALLSESSIONS
 	{ "ftp",	doftp,		2048,	2,	"ftp <address>" },
@@ -558,10 +564,8 @@ struct cmds DFAR Cmds[] =
 #endif
 	{ "ping",	doping,		0,	2,
 	 "ping <hostid> [<length> [<interval> [incflag]]]" },
-#if 1
-#ifdef UNIX
+#if defined(UNIX) && defined(BETA)
 	{ "pipe",	dopipe,		0,	2,	"pipe cmdname" },
-#endif
 #endif
 #ifdef	PI
 	{ "pistatus",	dopistat,	0,	0,	NULLCHAR },
@@ -662,7 +666,9 @@ struct cmds DFAR Cmds[] =
 #ifdef SCREENSAVER
 	{ "ssaver",	dossaver,	0,	0,	NULLCHAR },
 #endif
+#if !defined(UNIX) && !defined(__DJGPP__)
 	{ "stackcheck",	dostackcheck,	0,	0,	NULLCHAR },
+#endif
 #ifdef	SERVERS
 	{ "start",	dostart,	0,	2,	"start <servername>" },
 #endif
@@ -866,7 +872,7 @@ struct cmds Attab[] =
 
 #ifndef UNIX
 /* Functions to be called on each clock tick */
-void (*Cfunc[]) __ARGS ((void)) = {
+void (*Cfunc[]) (void) = {
 	pctick,			/* Call PC-specific stuff to keep time */
 	kbint,			/* Necessary because there's no hardware keyboard interrupt */
 #ifndef TNOS_68K
@@ -885,7 +891,7 @@ void (*Cfunc[]) __ARGS ((void)) = {
 
 #ifndef TNOS_68K
 /* Entry points for garbage collection */
-void (*Gcollect[]) __ARGS ((int)) = {
+void (*Gcollect[]) (int) = {
 	tcp_garbage,
 	ip_garbage,
 	udp_garbage,
@@ -902,12 +908,9 @@ void (*Gcollect[]) __ARGS ((int)) = {
 
 
 /* Functions to be called at shutdown */
-void (*Shutdown[]) __ARGS ((void)) = {
+void (*Shutdown[]) (void) = {
 #ifdef SCC
 	sccstop,
-#endif
-#ifndef TNOS_68K
-	uchtimer,		/* Unlink timer handler from timer chain */
 #endif
 	NULLVFP ((void)),
 };
@@ -1016,7 +1019,7 @@ raw_dump (struct iface *iface, int direction, struct mbuf *bp)
 #ifdef  AX25
 #ifdef AUTOROUTE
 /* G4JEC's automatic ARP & Route resolution code primitive. */
-extern void ax25eavesdrop __ARGS ((struct iface * iface, char *source, char *dest, struct mbuf * bp));
+extern void ax25eavesdrop (struct iface * iface, char *source, char *dest, struct mbuf * bp);
 extern int Ax25_autoroute;
 #endif /* AUTOROUTE */
 
@@ -1104,6 +1107,9 @@ static struct cmds DFAR Startcmds[] =
         { "daytime",    daytime1,       256,    0, NULLCHAR },
         { "discard",    dis1,           256,    0, NULLCHAR },
         { "echo",       echo1,          256,    0, NULLCHAR },
+#endif
+#ifdef FIFOSERVER
+        { "fifo",       fifo1,          256,    0, NULLCHAR },
 #endif
         { "finger",     finstart,       256,    0, NULLCHAR },
         { "ftp",        ftpstart,       256,    0, NULLCHAR },
@@ -1198,6 +1204,9 @@ static struct cmds DFAR Stopcmds[] =
 	{ "daytime",	daytime0,	0, 0, NULLCHAR },
 	{ "discard",	dis0,		0, 0, NULLCHAR },
 	{ "echo",	echo0,		0, 0, NULLCHAR },
+#endif
+#ifdef FIFOSERVER
+        { "fifo",       fifo0,          0, 0, NULLCHAR },
 #endif
 	{ "finger",	fin0,		0, 0, NULLCHAR },
 	{ "ftp",	ftp0,		0, 0, NULLCHAR },

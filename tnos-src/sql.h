@@ -7,16 +7,16 @@
 #define NULLSQLRESULT ((m_result *)0)
 
 
-int dosql __ARGS((int argc, char *argv[], void *p));
-void sql_init __ARGS((void));
-int sql_open __ARGS((char *dbname));
-void sql_error __ARGS((void));
-void sql_close __ARGS((int sock));
-void sql_endquery __ARGS((m_result *result));
-m_result *sql_run __ARGS((int sock, char *query));
-void sql_printheader __ARGS((m_result *result));
-void sql_printresults __ARGS((m_result *result));
-int sql_query __ARGS((char *query));
+int dosql (int argc, char *argv[], void *p);
+void sql_init (void);
+int sql_open (char *dbname);
+void sql_error (void);
+void sql_close (int sock);
+void sql_endquery (m_result *result);
+m_result *sql_run (int sock, char *query);
+void sql_printheader (m_result *result);
+void sql_printresults (m_result *result);
+int sql_query (char *query);
 
 
 #endif /* SQL */

@@ -89,8 +89,6 @@
 #define SOCK_NORXBLOCK  2
 
 
-#ifdef UNIX
-
 /*
  * Avoid collisions with the C library's socket interface.  We may want to use
  * that in the future, anyway.  (Something like WAMPES tcpgate, but with some
@@ -112,6 +110,8 @@
 #define send j_send
 #define sendto j_sendto
 
+
+#ifdef UNIX
 #define EABORT ECONNRESET
 #ifdef linux
 #define EALARM ETIME
@@ -151,77 +151,77 @@
 /* In socket.c: */
 extern int Axi_sock;	/* Socket listening to AX25 (there can be only one) */
 
-int accept __ARGS((int s,char *peername,int *peernamelen));
-int bind __ARGS((int s,char *name,int namelen));
-int close_s __ARGS((int s));
-int connect __ARGS((int s,char *peername,int peernamelen));
-void freesock __ARGS((struct proc *pp));
-int getpeername __ARGS((int s,char *peername,int *peernamelen));
-int getsockname __ARGS((int s,char *name,int *namelen));
-int listen __ARGS((int s,int backlog));
-int recv_mbuf __ARGS((int s,struct mbuf **bpp,int flags,char *from,int *fromlen));
-int send_mbuf __ARGS((int s,struct mbuf *bp,int flags,char *to,int tolen));
-int setflush __ARGS((int s,int c));
-int shutdown __ARGS((int s,int how));
-int socket __ARGS((int af,int type,int protocol));
-void sockinit __ARGS((void));
-int sockkick __ARGS((int s));
-int socklen __ARGS((int s,int rtx));
-struct proc *sockowner __ARGS((int s,struct proc *newowner));
-int usesock __ARGS((int s));
-int socketpair __ARGS((int af,int type,int protocol,int sv[]));
-int socketalive __ARGS((int s));
+int accept (int s,char *peername,int *peernamelen);
+int bind (int s,char *name,int namelen);
+int close_s (int s);
+int connect (int s,char *peername,int peernamelen);
+void freesock (struct proc *pp);
+int getpeername (int s,char *peername,int *peernamelen);
+int getsockname (int s,char *name,int *namelen);
+int listen (int s,int backlog);
+int recv_mbuf (int s,struct mbuf **bpp,int flags,char *from,int *fromlen);
+int send_mbuf (int s,struct mbuf *bp,int flags,char *to,int tolen);
+int setflush (int s,int c);
+int shutdown (int s,int how);
+int socket (int af,int type,int protocol);
+void sockinit (void);
+int sockkick (int s);
+int socklen (int s,int rtx);
+struct proc *sockowner (int s,struct proc *newowner);
+int usesock (int s);
+int socketpair (int af,int type,int protocol,int sv[]);
+int socketalive (int s);
 
 /* In sockuser.c: */
-void flushsocks __ARGS((void));
-int keywait __ARGS((const char *prompt,int flush));
-int recv __ARGS((int s,char *buf,int len,int flags));
-int recvchar __ARGS((int s));
-int recvfrom __ARGS((int s,char *buf,int len,int flags,char *from,int *fromlen));
-int nb_recvline __ARGS((int s,unsigned char *buf,unsigned len));
-int recvline __ARGS((int s,unsigned char *buf,unsigned len));
-int rrecvchar __ARGS((int s));
-int send __ARGS((int s,char *buf,int len,int flags));
-int sendto __ARGS((int s,char *buf,int len,int flags,char *to,int tolen));
-int seteol __ARGS((int s,const char *seq));
-int sockmode __ARGS((int s,int mode));
-void tflush __ARGS((void));
+void flushsocks (void);
+int keywait (const char *prompt,int flush);
+int recv (int s,char *buf,int len,int flags);
+int recvchar (int s);
+int recvfrom (int s,char *buf,int len,int flags,char *from,int *fromlen);
+int nb_recvline (int s,unsigned char *buf,unsigned len);
+int recvline (int s,unsigned char *buf,unsigned len);
+int rrecvchar (int s);
+int send (int s,char *buf,int len,int flags);
+int sendto (int s,char *buf,int len,int flags,char *to,int tolen);
+int seteol (int s,const char *seq);
+int sockmode (int s,int mode);
+void tflush (void);
 /* declared in global.h
-	int tprintf __ARGS((const char *fmt,...));
+	int tprintf (const char *fmt,...);
  */
-int tputc __ARGS((unsigned char c));
-int getblock __ARGS((int s));
-void traceprintf __ARGS((FILE *fp, const char *fmt, ...))
+int tputc (unsigned char c);
+int getblock (int s);
+void traceprintf (FILE *fp, const char *fmt, ...)
 #ifdef UNIX
 #ifdef __GNUC__
     __attribute__ ((format (printf, 2, 3)))
 #endif
 #endif
     ;
-int tcmdprintf __ARGS((const char *fmt, ...))
+int tcmdprintf (const char *fmt, ...)
 #ifdef UNIX
 #ifdef __GNUC__
     __attribute__ ((format (printf, 1, 2)))
 #endif
     ;
-int tfprintf __ARGS((FILE *fp, const char *fmt, ...))
+int tfprintf (FILE *fp, const char *fmt, ...)
 #ifdef __GNUC__
     __attribute__ ((format (printf, 2, 3)))
 #endif
 #endif
     ;
-int usflush __ARGS((int s));
-int usprintf __ARGS((int s,const char *fmt,...));
-int usputc __ARGS((int s,const unsigned char c));
-int usputs __ARGS((int s,const char *x));
-int usputbuf __ARGS((int s,const unsigned char *x, int len));
-int usvprintf __ARGS((int s,const char *fmt, va_list args));	/*lint !e49 !e601 !e10 !e49 */
-int nullsocket __ARGS((int s));
+int usflush (int s);
+int usprintf (int s,const char *fmt,...);
+int usputc (int s,const unsigned char c);
+int usputs (int s,const char *x);
+int usputbuf (int s,const unsigned char *x, int len);
+int usvprintf (int s,const char *fmt, va_list args);	/*lint !e49 !e601 !e10 !e49 */
+int nullsocket (int s);
 
 /* In file sockutil.c: */
-char *psocket __ARGS((void *p));
-const char *sockerr __ARGS((int s));
-const char *sockstate __ARGS((int s));
+char *psocket (void *p);
+const char *sockerr (int s);
+const char *sockstate (int s);
 
 /* In mailbox.c: */
 extern char Nosock[];

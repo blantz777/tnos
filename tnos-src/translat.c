@@ -5,12 +5,12 @@
 #endif
 #include "files.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: translat.c,v 1.7 1996/06/22 22:45:24 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: translat.c,v 1.9 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #ifdef TRANSLATE
-char *translate __ARGS((register char *searchfor, int *didwe));
+char *translate (register char *searchfor, int *didwe);
 
 
 char *

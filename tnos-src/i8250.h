@@ -51,7 +51,7 @@ struct asy {
 	long speed;             /* Line speed in bits per second */
 
 	struct {                /* Previous configuration saved at startup */
-		INTERRUPT (*vec) __ARGS((void));
+		INTERRUPT (*vec) (void);
 				/* Original interrupt vector [cs:pc] */
 		char mask;      /* 8259 mask */
 		char divh,divl; /* baud rate divisor */
@@ -190,13 +190,13 @@ extern char *arg_dtr_0[];
 /* end g1emm mod */
 
 /* In asyvec.asm: */
-INTERRUPT asy0vec __ARGS((void));
-INTERRUPT asy1vec __ARGS((void));
-INTERRUPT asy2vec __ARGS((void));
-INTERRUPT asy3vec __ARGS((void));
-INTERRUPT asy4vec __ARGS((void));
+INTERRUPT asy0vec (void);
+INTERRUPT asy1vec (void);
+INTERRUPT asy2vec (void);
+INTERRUPT asy3vec (void);
+INTERRUPT asy4vec (void);
 
 /* In I8250.c  */
-int carrier_detect __ARGS((int dev));
+int carrier_detect (int dev);
 
 #endif  /* _8250_H */

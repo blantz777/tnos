@@ -3,7 +3,7 @@
 /*
  * Definitions for tcp compression routines.
  *
- * $Header: /opt3/src/tnos/RCS/slhc.h,v 1.1 1996/05/05 04:43:03 root Exp root $
+ * $Header: /opt3/src/tnos/RCS/slhc.h,v 1.2 1996/09/04 01:34:13 root Exp root $
  *
  * Copyright (c) 1989 Regents of the University of California.
  * All rights reserved.
@@ -174,18 +174,18 @@ struct slcompress {
 
 
 /* In slhc.c: */
-struct slcompress *slhc_init __ARGS((int rslots, int tslots));
-void slhc_free __ARGS((struct slcompress *comp));
+struct slcompress *slhc_init (int rslots, int tslots);
+void slhc_free (struct slcompress *comp);
 
-int slhc_compress __ARGS((struct slcompress *comp,
-	struct mbuf **bpp, int compress_cid));
-int slhc_uncompress __ARGS((struct slcompress *comp,
-	struct mbuf **bpp));
-int slhc_remember __ARGS((struct slcompress *comp,
-	struct mbuf **bpp));
-int slhc_toss __ARGS((struct slcompress *comp));
+int slhc_compress (struct slcompress *comp,
+	struct mbuf **bpp, int compress_cid);
+int slhc_uncompress (struct slcompress *comp,
+	struct mbuf **bpp);
+int slhc_remember (struct slcompress *comp,
+	struct mbuf **bpp);
+int slhc_toss (struct slcompress *comp);
 
-void slhc_i_status __ARGS((struct slcompress *comp));
-void slhc_o_status __ARGS((struct slcompress *comp));
+void slhc_i_status (struct slcompress *comp);
+void slhc_o_status (struct slcompress *comp);
 
 #endif	/* _SLHC_H */

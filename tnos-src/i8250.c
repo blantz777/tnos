@@ -24,8 +24,8 @@
 #include "kisspoll.h"
 #include "timer.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: i8250.c,v 1.9 1996/07/19 00:46:20 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: i8250.c,v 1.11 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #ifdef TIPMAIL
@@ -38,14 +38,14 @@ extern struct suspended {
 extern struct cmds far Cmds[];
 #endif
 
-static void asy_monitor __ARGS((int dev,void *p1,void *p2));
+static void asy_monitor (int dev,void *p1,void *p2);
 
-static void asy_output __ARGS((int dev,char *buf,unsigned short cnt));
-static int asyrxint __ARGS((struct asy *asyp));
-static void asytxint __ARGS((int dev));
-static void asymsint __ARGS((int dev));
+static void asy_output (int dev,char *buf,unsigned short cnt);
+static int asyrxint (struct asy *asyp);
+static void asytxint (int dev);
+static void asymsint (int dev);
 
-static void asy_tx __ARGS((int dev,void *p1,void *p2));
+static void asy_tx (int dev,void *p1,void *p2);
 
 struct asy Asy[ASY_MAX];
 

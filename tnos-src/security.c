@@ -2,8 +2,8 @@
 #include "cmdparse.h"
 #include "netuser.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: security.c,v 1.11 1996/06/24 02:54:26 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: security.c,v 1.15 1996/09/20 12:27:08 root Exp root $";
 #endif
 
 #ifdef TIPMAIL
@@ -14,40 +14,53 @@ int32 MbAmprPerms = 0;		/* disabled */
 int32 MbNonAmprPerms = 0;	/* disabled */
 int MBSecure = 0;
 int AMPRonly = 0;
-int32 NonSecureAmpr;
+uint32 NonSecureAmpr;
 
-extern void usercvt __ARGS((void));
-int dosecurity __ARGS((int argc,char *argv[],void *p));
+extern void usercvt (void);
+int dosecurity (int argc,char *argv[],void *p);
 #ifdef UNIX
-static int doftpgid __ARGS((int argc,char *argv[],void *p));
-static int doftpuid __ARGS((int argc,char *argv[],void *p));
-long SecureFTPgid, SecureFTPuid;
+static int doaccessgid (int argc,char *argv[],void *p);
+static int doaccessuid (int argc,char *argv[],void *p);
+static int docreategid (int argc,char *argv[],void *p);
+static int docreateuid (int argc,char *argv[],void *p);
+static int docreateperms (int argc,char *argv[],void *p);
+static int docreatesecure (int argc,char *argv[],void *p);
+long ACCESSgid, ACCESSuid;
+long CREATEgid, CREATEuid;
+unsigned short CREATEmask;	/*lint !e15 */
+int CREATEsecure = 0;
 #endif
-static int dononsecureampr __ARGS((int argc,char *argv[],void *p));
-static int dononamprsecurity __ARGS((int argc,char *argv[],void *p));
-static int doamprsecurity __ARGS((int argc,char *argv[],void *p));
-static int doax25security __ARGS((int argc,char *argv[],void *p));
+static int dononsecureampr (int argc,char *argv[],void *p);
+static int dononamprsecurity (int argc,char *argv[],void *p);
+static int doamprsecurity (int argc,char *argv[],void *p);
+static int doax25security (int argc,char *argv[],void *p);
 #if defined(TIPMAIL) && defined (ALLSERV)
-static int dotipsecurity __ARGS((int argc,char *argv[],void *p));
+static int dotipsecurity (int argc,char *argv[],void *p);
 #endif
-static int doampronly __ARGS((int argc,char *argv[],void *p));
-static int dombsecure __ARGS((int argc,char *argv[],void *p));
-int doencode __ARGS((int argc,char *argv[],void *p));
-static int dolevel __ARGS((int argc,char *argv[],void *p));
-static void displaylevel __ARGS((int theindex));
-char *getsecurity __ARGS((char *name, int32 *perms));
+static int doampronly (int argc,char *argv[],void *p);
+static int dombsecure (int argc,char *argv[],void *p);
+int doencode (int argc,char *argv[],void *p);
+static int dolevel (int argc,char *argv[],void *p);
+static void displaylevel (int theindex);
+char *getsecurity (char *name, int32 *perms);
 
 
 /* security subcommand table */
 static struct cmds DFAR SECtab[] = {
+#ifdef UNIX
+	{ "accessgid",		doaccessgid,		0, 0, NULLCHAR },
+	{ "accessuid",		doaccessuid,		0, 0, NULLCHAR },
+#endif
 	{ "ampronly",		doampronly,		0, 0, NULLCHAR },
 	{ "amprperms",		doamprsecurity,		0, 0, NULLCHAR },
 	{ "ax25perms",		doax25security,		0, 0, NULLCHAR },
-	{ "encode",		doencode,		0, 0, NULLCHAR },
 #ifdef UNIX
-	{ "ftpgid",		doftpgid,		0, 0, NULLCHAR },
-	{ "ftpuid",		doftpuid,		0, 0, NULLCHAR },
+	{ "creategid",		docreategid,		0, 0, NULLCHAR },
+	{ "createperms",	docreateperms,		0, 0, NULLCHAR },
+	{ "createsecure",	docreatesecure,		0, 0, NULLCHAR },
+	{ "createuid",		docreateuid,		0, 0, NULLCHAR },
 #endif
+	{ "encode",		doencode,		0, 0, NULLCHAR },
 	{ "level",		dolevel,		0, 0, NULLCHAR },
 	{ "mbsecure",		dombsecure,		0, 0, NULLCHAR },
 	{ "nonamprperms",	dononamprsecurity,	0, 0, NULLCHAR },
@@ -136,7 +149,7 @@ int argc;
 char *argv[];
 void *p OPTIONAL;
 {
-int32 n;
+uint32 n;
 
 	if(argc < 2)
 		tprintf("%s\n",inet_ntoa(NonSecureAmpr));
@@ -219,22 +232,61 @@ void *p OPTIONAL;
 #ifdef UNIX
 
 static int
-doftpgid(argc,argv,p)
+doaccessgid(argc,argv,p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
 {
-	return setlong(&SecureFTPgid,"Non-sysop FTP group ID",argc,argv);
+	return setlong(&ACCESSgid,"Non-sysop file access group ID",argc,argv);
 }
 
 static int
-doftpuid(argc,argv,p)
+doaccessuid(argc,argv,p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
 {
-	return setlong(&SecureFTPuid,"Non-sysop FTP user ID",argc,argv);
+	return setlong(&ACCESSuid,"Non-sysop file access user ID",argc,argv);
 }
+
+static int
+docreategid(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+	return setlong(&CREATEgid,"File creation group ID",argc,argv);
+}
+
+static int
+docreateuid(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+	return setlong(&CREATEuid,"File creation user ID",argc,argv);
+}
+
+
+
+static int
+docreateperms(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+	return setshort(&CREATEmask,"File create permissions",argc,argv);
+}
+
+static int
+docreatesecure(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+	return setbool(&CREATEsecure,"File creation security",argc,argv);
+}
+
 #endif
 
 

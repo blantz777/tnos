@@ -1,5 +1,5 @@
 
-#ifndef UNIX
+#ifdef MSDOS
 /* memory allocation routines
  * Copyright 1991 Phil Karn, KA9Q
  *
@@ -12,17 +12,18 @@
  * Mods by G1EMM , PA0GRI, KO4KS
  */
 
+#define __dj_include_stdlib_h_
 #include "global.h"
 #include <dos.h>
-#include <alloc.h>
+#define FP_OFF( fp )( (unsigned )( fp ))
 #include "proc.h"
 #include "cmdparse.h"
 #include "mbuf.h"
 #include "socket.h"
 #include "timer.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: alloc.c,v 1.10 1996/07/19 00:46:20 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: alloc.c,v 1.12 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 static unsigned long Memfail;	/* Count of allocation failures */
@@ -48,7 +49,7 @@ unsigned Minheap = 16 * 1024;	/* Min free heap when shelling out */
 #endif
 static char freewarn[] ="free: WARNING! %s (%Fp) pc = %04x:%04x proc %s%c";
 static char freewarn1[] = "invalid pointer";
-static char HeapSizeStr[] = "heap size %lu, avail %lu (%lu%%), morecores %lu (-%lu), coreleft %lu";
+static char HeapSizeStr[] = "heap size %lu, avail %lu (%lu%%), morecores %lu";
 static char AllocStr[] = "allocs %lu, frees %lu (diff %lu), alloc fails %lu, invalid frees %lu, overused %lu";
 static char GarbageStr[] = "garbage collections yellow %lu, red %lu";
 #ifdef notdef
@@ -62,36 +63,38 @@ static char freewarn2[] = "overused buffer";
 #endif
 
 #ifdef SCREENSAVER
-extern void screensaver __ARGS((void));
+extern void screensaver (void);
 #endif
 #ifdef STKTRACE
-extern stktrace __ARGS((void));
+extern stktrace (void);
 #endif
-extern void vmsstat __ARGS((void));
-extern void displayStatLine __ARGS((int offset, int phase));
+extern void vmsstat (void);
+extern void displayStatLine (int offset, int phase);
 extern char vgaDesired;
 
 static unsigned long Sizes[16];
+#ifndef __DJGPP__
 static int Memreturn = 1;	/* 1 = normal, 0 = disable returns */
+static int domemreturn (int argc,char *argv[],void *p);
+#endif
 
-int logstat __ARGS((void));
+int logstat (void);
 
-int domemstat __ARGS((int argc,char *argv[],void *p));
-static int dofreelist __ARGS((int argc,char *argv[],void *p));
-static int doibufsize __ARGS((int argc,char *argv[],void *p));
-static int donibufs __ARGS((int argc,char *argv[],void *p));
-static int dothresh __ARGS((int argc,char *argv[],void *p));
-static int dosizes __ARGS((int argc,char *argv[],void *p));
-static int doefficient __ARGS((int argc,char *argv[],void *p));
-static int domemdebug __ARGS((int argc,char *argv[],void *p));
-static int dominheap __ARGS((int argc,char *argv[],void *p));
-static int dogcollect __ARGS((int argc,char *argv[],void *p));
-static int domemreturn __ARGS((int argc,char *argv[],void *p));
+int domemstat (int argc,char *argv[],void *p);
+static int dofreelist (int argc,char *argv[],void *p);
+static int doibufsize (int argc,char *argv[],void *p);
+static int donibufs (int argc,char *argv[],void *p);
+static int dothresh (int argc,char *argv[],void *p);
+static int dosizes (int argc,char *argv[],void *p);
+static int doefficient (int argc,char *argv[],void *p);
+static int domemdebug (int argc,char *argv[],void *p);
+static int dominheap (int argc,char *argv[],void *p);
+static int dogcollect (int argc,char *argv[],void *p);
 #ifdef UMB
-static int dogetUMBs __ARGS((int argc,char *argv[],void *p));
-extern int dohighwater __ARGS((int argc,char *argv[],void *p));
-extern void getUMBs __ARGS((int verbose));
-extern void umbstat __ARGS((void));
+static int dogetUMBs (int argc,char *argv[],void *p);
+extern int dohighwater (int argc,char *argv[],void *p);
+extern void getUMBs (int verbose);
+extern void umbstat (void);
 short noUMB;
 #endif
 
@@ -113,18 +116,16 @@ struct cmds DFAR Memcmds[] = {
     "minheap",  dominheap,  0, 0, NULLCHAR,
 #endif
     "nibufs",   donibufs,   0, 0, NULLCHAR,
+#ifndef __DJGPP__
 	"return",	domemreturn,	0, 0, NULLCHAR,
+#endif
 	"sizes",	dosizes,	0, 0, NULLCHAR,
 	"status",	domemstat,	0, 0, NULLCHAR,
 	"thresh",	dothresh,	0, 0, NULLCHAR,
 	NULLCHAR,
 };
 
-#ifdef	LARGEDATA
-#define	HUGE	huge
-#else
 #define	HUGE
-#endif
 
 union header {
 	struct {
@@ -139,7 +140,7 @@ typedef union header HEADER;
 
 #define	ABLKSIZE	(sizeof (HEADER))
 
-static HEADER HUGE *morecore __ARGS((unsigned nu));
+static HEADER HUGE *morecore (unsigned nu);
 
 static HEADER Base;
 static HEADER HUGE *Allocp = NULLHDR;
@@ -147,7 +148,7 @@ unsigned long Heapsize;
 static char HUGE *newbrk;
 
 #ifdef UMB
-extern int isaUMB __ARGS((HEADER HUGE *p));
+extern int isaUMB (HEADER HUGE *p);
 #endif
 
 #ifdef Kelvdebug
@@ -155,7 +156,7 @@ extern int isaUMB __ARGS((HEADER HUGE *p));
 #endif
 
 
-void *_malloc __ARGS((unsigned nb));
+void *_malloc (unsigned nb);
 
 /* Allocate block of 'nb' bytes */
 void *
@@ -272,46 +273,76 @@ static HEADER HUGE *
 morecore(nu)
 unsigned nu;
 {
-register HEADER HUGE *up;
+	void HUGE *cp;
+	HEADER HUGE *up;
+	unsigned size;
+	unsigned segp;
+	unsigned npar;
+	struct sysblock *sp;
+	int i;
+	void *sbrk(int);	/***/
 
 	Morecores++;
-#ifdef MULTITASK
-	if (Nokeys == 2)
-		return NULLHDR; /* We are shelled out (not just preparing to)
-				 * and so must not call sbrk().  -- G8FSL
-				 */
-#endif
-	if ((long)nu * ABLKSIZE > 32767L)
-		return NULLHDR;
-
-	if ((int)(newbrk = (char HUGE *)sbrk(nu * ABLKSIZE)) == -1){
-		if (Memdebug)	{
-			log(-1,"morecore: Failure requesting %ul (coreleft %ul)",
-				(unsigned long) nu * ABLKSIZE,(unsigned long) coreleft());
-			logstat();
-		}
-		return NULLHDR;
+	size = nu * ABLKSIZE;
+	/* First try to expand our main memory block */
+	if((int)(cp = (void HUGE *)sbrk(size)) != -1){
+		up = (HEADER *)cp;
+		up->s.size = nu;
+		up->s.ptr = up;	/* satisfy audit */
+		free(up + 1);
+		Heapsize += size;
+		Frees--;	/* Nullify increment inside free() */
+		return Allocp;
 	}
-
-	up = (HEADER *)newbrk;
-	newbrk += (nu * ABLKSIZE);
-	up->s.size = nu;
+#ifndef	__GNUC__
+	/* That failed; the main memory block must have grown into another
+	 * allocated block, or something else (e.g., the increase handles
+	 * call in ioinit()) must have allocated memory just beyond it.
+	 * Allocate or extend an additional memory block.
+				 */
+	npar = (size+16)/16;	/* Convert size from bytes to paragraphs */
+	cp = NULL;
+	for(sp=Sysblock,i=0;i < NSYSBLOCK;i++,sp++){
+		if(sp->npar != 0){
+			/* Try to expand this block */
+			if(setblock(sp->seg,sp->npar + npar) != -1){
+				/* Failed (-1 == SUCCESS; strange!) */
+				continue;
+		}
+			/* Block expansion succeeded */
+			cp = MK_FP(sp->seg + sp->npar,0);
+			sp->npar += npar;
+		} else {
+			/* Allocate new block */
+			if(allocmem(npar,&segp) != -1){
+				return NULL;	/* Complete failure */
+			}
+			/* -1 indicates SUCCESS (strange) */
+			sp->seg = segp;
+			sp->npar = npar;
+			cp = MK_FP(segp,0);
+	}
+		break;
+	}
+	if(cp != (char HUGE *)NULL){
+		/* Expand or create succeeded, add to heap */
+		up = (HEADER *)cp;
+		up->s.size = (npar*16)/ABLKSIZE;
 	up->s.ptr = up;	/* satisfy audit */
-#ifdef Kelvdebug
- 	up->l[(up->s.size * 2) - 2] = (long)up;		/* satisfy debug */
- 	up->l[(up->s.size * 2) - 1] = MARKER;		/* satisfy debug */
-#endif
-	free((void *)(up + 1));
-	Heapsize += nu*ABLKSIZE;
+		free(up + 1);
+		Heapsize += npar*16;
 	Frees--;	/* Nullify increment inside free() */
 	return Allocp;
+}
+#endif	/* __GNUC__ */
+	return NULL;
 }
 
 
 /* Put memory block back on heap */
 void
 free(blk)
-void *blk;
+const void *blk;
 {
 	register HEADER HUGE *p, HUGE *q;
 	unsigned short HUGE *ptr;
@@ -324,7 +355,7 @@ void *blk;
 	/* Audit check */
 	if(p->s.ptr != p){
 		ptr = (unsigned short *)&blk;
-		printf(freewarn,freewarn1,blk,ptr[-1],ptr[-2],Curproc->name,'\n');
+		tprintf(freewarn,freewarn1,blk,ptr[-1],ptr[-2],Curproc->name,'\n');
 		fflush(stdout);
 #ifdef STKTRACE
 		stktrace();
@@ -337,7 +368,7 @@ void *blk;
 #ifdef Kelvdebug
  	if(p->l[(p->s.size * 2) - 2] != (long)p || p->l[(p->s.size * 2) - 1] != MARKER){
  		ptr = (unsigned short *)&blk;
-		printf(freewarn,freewarn2,blk,ptr[-1],ptr[-2],Curproc->name,'\n');
+		tprintf(freewarn,freewarn2,blk,ptr[-1],ptr[-2],Curproc->name,'\n');
 		fflush(stdout);
  		Overuse++;
 		log(-1,freewarn,freewarn2,blk,ptr[-1],ptr[-2],Curproc->name,' ');
@@ -440,7 +471,23 @@ unsigned size;	/* Size of each element */
 unsigned long
 availmem()
 {
-	return Availmem * ABLKSIZE + coreleft();
+void *p;
+
+	if(Availmem*ABLKSIZE >= Memthresh)
+		return 0;	/* We're clearly OK */
+
+	/* There's not enough on the heap; try calling malloc to see if
+	 * it can get more from the system
+	 */
+	if((p = malloc(Memthresh)) != NULL){
+		free(p);
+		return 0;	/* Okay */
+	}
+	if((p = malloc(Memthresh/2)) != NULL){
+		free(p);
+		return 1;	/* Yellow alert */
+	}
+	return 2;		/* Red alert */
 }
 
 /* Log heap stats */
@@ -450,7 +497,7 @@ logstat()
 	if(Memdebug){
 		log(-1,"Memory status :");
         log(-1,HeapSizeStr,Heapsize,Availmem*ABLKSIZE, \
-            100L*Availmem*ABLKSIZE/Heapsize,Morecores,ReallocSys,coreleft());
+            100L*Availmem*ABLKSIZE/Heapsize,Morecores);
         log(-1,AllocStr,Allocs,Frees,Allocs-Frees,Memfail,Invalid,Overuse);
         log(-1,GarbageStr,Yellows,Reds);
 #ifdef notdef
@@ -458,7 +505,6 @@ logstat()
 #else
         log(-1,EfficientStr,Memthresh);
 #endif
-        log(-1,InterruptStr,Intalloc,Intfree);
 	}
 
 	return 0;
@@ -468,7 +514,7 @@ void
 mbmemory (void)
 {
     tprintf(HeapSizeStr,Heapsize,Availmem*ABLKSIZE, \
-            100L*Availmem*ABLKSIZE/Heapsize,Morecores,ReallocSys,coreleft());
+            100L*Availmem*ABLKSIZE/Heapsize,Morecores);
     tputc('\n');
 }
 
@@ -485,12 +531,13 @@ void *envp;
     tputc('\n');
     tprintf(GarbageStr,Yellows,Reds);
     tputc('\n');
-    tprintf(InterruptStr,Intalloc,Intfree);
+#ifndef __DJGPP__
         vmsstat();
 #ifdef UMB
 	umbstat();
 #endif
 	iqstat();
+#endif
 	return 0;
 }
 
@@ -594,7 +641,7 @@ char *v1;
 void *v2;
 {
 void (**fp)(int);
-int red;
+int red = 0;
 HEADER HUGE *p;
 HEADER HUGE *last;
 char HUGE *calc;
@@ -609,49 +656,24 @@ int backed;
 #ifdef SCREENSAVER
 		screensaver ();
 #endif
-		/* If memory is low, collect some garbage. If memory is VERY
-		 * low, invoke the garbage collection routines in "red" mode.
-		 */
-		if(availmem() < Memthresh){
-			if(availmem() < Memthresh/2){
-				red = 1;
-				Reds++;
-			} else {
-				red = 0;
-				Yellows++;
-			}
-			for(fp = Gcollect;*fp != NULL;fp++)
-				(**fp)(red);
+		switch(availmem()){
+		case 0:
+			continue;	/* All is well */
+		case 1:
+			red = 0;
+			Yellows++;
+			break;
+		case 2:
+			red = 1;
+			Reds++;
+			break;
 		}
-		if (!Memreturn)
-			continue;
-		last = 0;
-		for (p = Base.s.ptr; p->s.ptr != (HEADER HUGE *)&Base; p = p->s.ptr)	{
-#ifdef UMB
-			if (isaUMB(p->s.ptr))
-				break;
-#endif
- 			last = p;
-		}
-		if (!last)
-			continue;
-		calc = (char HUGE *)(p + p->s.size);
-		if (newbrk <= calc)		{
-			backcnt = backto = (p->s.size * ABLKSIZE);
-			do	{
-				backed = (backcnt < 32767) ? backcnt : 32767;
-				sbrk (-1 * backed);
-				backcnt -= backed;
-			} while (backcnt);
-			newbrk -= backto;
-			Heapsize -= backto;
-			Availmem -= p->s.size;
-			last->s.ptr = p->s.ptr;
-			ReallocSys++;
-		}
+		for(fp = Gcollect;*fp != NULL;fp++)
+			(**fp)(red);
 	}
 }
 
+#ifndef __DJGPP__
 static int
 domemreturn(argc,argv,p)
 int argc;
@@ -660,6 +682,7 @@ void *p;
 {
 	return setbool(&Memreturn,"Return memory to core",argc,argv);
 }
+#endif
 
 
 #ifdef UMB

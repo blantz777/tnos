@@ -22,8 +22,8 @@
 #include "domain.h"
 #include "session.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: arpcmd.c,v 1.13 1996/07/06 14:27:10 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: arpcmd.c,v 1.15 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 int Arp_Sort = 1;		/* set Initial sort mode */
@@ -32,17 +32,17 @@ char ArpDupcall[AXALEN];
 int ArpExpire = ARPLIFE;
 
 
-static int doarpsort __ARGS ((int argc, char *argv[], void *p));
-static void make_arp_string __ARGS ((struct arp_tab * ap, char *buf));
-static int doarpadd __ARGS ((int argc, char *argv[], void *p));
-static int doarpdrop __ARGS ((int argc, char *argv[], void *p));
-static int doarpflush __ARGS ((int argc, char *argv[], void *p));
-static int doarppoll __ARGS ((int argc, char *argv[], void *p));
-static int doarpeaves __ARGS ((int argc, char *argv[], void *p));
-static int doarpexpire __ARGS ((int argc, char *argv[], void *p));
-static int doarpqueue __ARGS ((int argc, char *argv[], void *p));
-static int doarpdupcall __ARGS ((int argc, char *argv[], void *p));
-static void dumparp __ARGS ((void));
+static int doarpsort (int argc, char *argv[], void *p);
+static void make_arp_string (struct arp_tab * ap, char *buf);
+static int doarpadd (int argc, char *argv[], void *p);
+static int doarpdrop (int argc, char *argv[], void *p);
+static int doarpflush (int argc, char *argv[], void *p);
+static int doarppoll (int argc, char *argv[], void *p);
+static int doarpeaves (int argc, char *argv[], void *p);
+static int doarpexpire (int argc, char *argv[], void *p);
+static int doarpqueue (int argc, char *argv[], void *p);
+static int doarpdupcall (int argc, char *argv[], void *p);
+static void dumparp (void);
 
 
 #ifdef CATALOG
@@ -380,7 +380,7 @@ char *temp;
 		}
 
 		if (Arp_Sort)
-			qsort (temp, (size_t) j, 80, (int (*)__FARGS ((const void *, const void *))) strcmp);
+			qsort (temp, (size_t) j, 80, (int (*)(const void *, const void *)) strcmp);
 
 		for (i = 0, k = 4; i < j; i++, k += 80) {
 			tputs (&temp[k]);

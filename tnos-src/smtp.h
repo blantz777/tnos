@@ -54,7 +54,7 @@ struct smtp_job {
 /* control structure used by an smtp client session */
 struct smtpcli {
 	int 	s;		/* connection socket */
-	int32	ipdest;		/* address of forwarding system */
+	uint32	ipdest;		/* address of forwarding system */
 	char	*destname;	/* domain address of forwarding system */
 	char	*wname;		/* name of workfile */
 	char	*tname;		/* name of data file */
@@ -81,25 +81,25 @@ extern int Smtpmode;
 
 /* In smtpserv.c: */
 #ifndef _COMMANDS_H
-char *ptime __ARGS((long *t));
+char *ptime (time_t *t);
 #endif
-long get_msgid __ARGS((int));
+long get_msgid (int);
 #ifndef _MAILUTIL_H
-char *getname __ARGS((char *cp));
+char *getname (char *cp);
 #endif
-int validate_address __ARGS((const char *s));
-int queuejob __ARGS((FILE *dfile,char *host,struct list *to,const char *from));
-struct list *addlist __ARGS((struct list **head,const char *val,int type,const char *orig));
-int mdaemon __ARGS((FILE *data,const char *to,struct list *lp,int bounce));
+int validate_address (const char *s);
+int queuejob (FILE *dfile,char *host,struct list *to,const char *from);
+struct list *addlist (struct list **head,const char *val,int type,const char *orig);
+int mdaemon (FILE *data,const char *to,struct list *lp,int bounce);
 
 /* In smtpcli.c: */
-void smtptick __ARGS((void *t));
+void smtptick (void *t);
 #ifndef _MAILUTIL_H
-int mlock __ARGS((const char *thedir,char *id));
-void rmlock __ARGS((const char *thedir,char *id));
+int mlock (const char *thedir,char *id);
+void rmlock (const char *thedir,char *id);
 #endif
-void del_list __ARGS((struct list *lp));
-int32 mailroute __ARGS((char *dest));
+void del_list (struct list *lp);
+uint32 mailroute (char *dest);
 extern const char *Months[];
 
 #endif	/* _SMTP_H */

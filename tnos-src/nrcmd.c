@@ -20,10 +20,11 @@
 #include "session.h"
 #include "files.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: nrcmd.c,v 1.13 1996/07/14 02:59:57 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: nrcmd.c,v 1.15 1996/09/04 01:34:13 root Exp root $";
 #endif
 
+/*lint -esym(534,pax25) */
 int Nr_hidden = 1;
 unsigned Nr_sorttype = 1;
 char Nr4user[AXALEN];
@@ -51,49 +52,49 @@ const char *Nr4reasons[] =
 	"Refused"
 };
 
-static void nodetickproc __ARGS ((int, void *, void *));
-static int dobcnodes __ARGS ((int argc, char *argv[], void *p));
-static int dobcpoll __ARGS ((int argc, char *argv[], void *p));
-static int dointerface __ARGS ((int argc, char *argv[], void *p));
-static int donfadd __ARGS ((int argc, char *argv[], void *p));
-static int donfdrop __ARGS ((int argc, char *argv[], void *p));
-static int donfdump __ARGS ((void));
-static int donfmode __ARGS ((int argc, char *argv[], void *p));
-static int donodefilter __ARGS ((int argc, char *argv[], void *p));
-static int donodetimer __ARGS ((int argc, char *argv[], void *p));
-static int donracktime __ARGS ((int argc, char *argv[], void *p));
-static int donrmycall __ARGS ((int argc, char *argv[], void *p));
-static int donrchoketime __ARGS ((int argc, char *argv[], void *p));
-static int donrconnect __ARGS ((int argc, char *argv[], void *p));
-static int donrirtt __ARGS ((int argc, char *argv[], void *p));
-static int donrkick __ARGS ((int argc, char *argv[], void *p));
-static int dorouteadd __ARGS ((int argc, char *argv[], void *p));
-static int doroutedrop __ARGS ((int argc, char *argv[], void *p));
-static int donrqlimit __ARGS ((int argc, char *argv[], void *p));
-static int donrreset __ARGS ((int argc, char *argv[], void *p));
-static int donrretries __ARGS ((int argc, char *argv[], void *p));
-int donrroute __ARGS ((int argc, char *argv[], void *p));
-int donrstatus __ARGS ((int argc, char *argv[], void *p));
-static int donrsave __ARGS ((int argc, char *argv[], void *p));
-static int donrload __ARGS ((int argc, char *argv[], void *p));
-static int donrttl __ARGS ((int argc, char *argv[], void *p));
-static int donruser __ARGS ((int argc, char *argv[], void *p));
-static int donrwindow __ARGS ((int argc, char *argv[], void *p));
-void doobsotick __ARGS ((void));
-static int doobsotimer __ARGS ((int argc, char *argv[], void *p));
-static int dominquality __ARGS ((int argc, char *argv[], void *p));
-static int donrtype __ARGS ((int argc, char *argv[], void *p));
-static int donrpromisc __ARGS ((int argc, char *argv[], void *p));
-static int donrderate __ARGS ((int argc, char *argv[], void *p));
-static int doroutesort __ARGS ((int argc, char *argv[], void *p));
-static int donrhidden __ARGS ((int argc, char *argv[], void *p));
-static void doallinfo __ARGS ((void));
-struct iface *FindNrIface __ARGS ((char *name));
+static void nodetickproc (int, void *, void *);
+static int dobcnodes (int argc, char *argv[], void *p);
+static int dobcpoll (int argc, char *argv[], void *p);
+static int dointerface (int argc, char *argv[], void *p);
+static int donfadd (int argc, char *argv[], void *p);
+static int donfdrop (int argc, char *argv[], void *p);
+static int donfdump (void);
+static int donfmode (int argc, char *argv[], void *p);
+static int donodefilter (int argc, char *argv[], void *p);
+static int donodetimer (int argc, char *argv[], void *p);
+static int donracktime (int argc, char *argv[], void *p);
+static int donrmycall (int argc, char *argv[], void *p);
+static int donrchoketime (int argc, char *argv[], void *p);
+static int donrconnect (int argc, char *argv[], void *p);
+static int donrirtt (int argc, char *argv[], void *p);
+static int donrkick (int argc, char *argv[], void *p);
+static int dorouteadd (int argc, char *argv[], void *p);
+static int doroutedrop (int argc, char *argv[], void *p);
+static int donrqlimit (int argc, char *argv[], void *p);
+static int donrreset (int argc, char *argv[], void *p);
+static int donrretries (int argc, char *argv[], void *p);
+int donrroute (int argc, char *argv[], void *p);
+int donrstatus (int argc, char *argv[], void *p);
+static int donrsave (int argc, char *argv[], void *p);
+static int donrload (int argc, char *argv[], void *p);
+static int donrttl (int argc, char *argv[], void *p);
+static int donruser (int argc, char *argv[], void *p);
+static int donrwindow (int argc, char *argv[], void *p);
+void doobsotick (void);
+static int doobsotimer (int argc, char *argv[], void *p);
+static int dominquality (int argc, char *argv[], void *p);
+static int donrtype (int argc, char *argv[], void *p);
+static int donrpromisc (int argc, char *argv[], void *p);
+static int donrderate (int argc, char *argv[], void *p);
+static int doroutesort (int argc, char *argv[], void *p);
+static int donrhidden (int argc, char *argv[], void *p);
+static void doallinfo (void);
+struct iface *FindNrIface (char *name);
 
-int donrneighbour __ARGS ((int argc, char *argv[], void *p));
+int donrneighbour (int argc, char *argv[], void *p);
 
-extern int donr4tdisc __ARGS ((int argc, char *argv[], void *p));
-extern struct nr_bind *find_best __ARGS ((struct nr_bind * list, unsigned obso));
+extern int donr4tdisc (int argc, char *argv[], void *p);
+extern struct nr_bind *find_best (struct nr_bind * list, unsigned obso);
 extern void nrresetlinks (struct nrroute_tab *rp);
 
 static struct cmds DFAR Nrcmds[] =
@@ -166,7 +167,7 @@ int
 donrroute (int argc, char *argv[], void *p)
 {
 	if (argc < 2) {
-		doroutedump ();
+		(void) doroutedump ();
 		return 0;
 	}
 	return subcmd (Routecmds, argc, argv, p);
@@ -222,7 +223,7 @@ char *cp, *temp;
 				j++;	/* number actually shown */
 			}
 
-		qsort (temp, (size_t) j, RTSIZE, (int (*)__FARGS ((const void *, const void *))) strcmp);
+		qsort (temp, (size_t) j, RTSIZE, (int (*)(const void *, const void *)) strcmp);
 
 		for (i = 0, k = 0; i < j; i++, k += RTSIZE) {
 			tprintf ("%-16s  ", &temp[k]);
@@ -325,7 +326,7 @@ int i, j, k, flow_tmp;
 					   bp->flags & NRB_RECORDED ? 'R' : 'B'));
 
 				}
-		qsort (temp, (size_t) j, STRSIZE, (int (*)__FARGS ((const void *, const void *))) strcmp);
+		qsort (temp, (size_t) j, STRSIZE, (int (*)(const void *, const void *)) strcmp);
 
 		for (i = 0, k = 0; i < j; i++, k += STRSIZE)
 			if (tputs (&temp[k]) == EOF)
@@ -377,8 +378,8 @@ int16 rhash;
 		doallinfo ();
 		return 0;
 	}
-	putalias (alias, argv[1], 0);
-	strupr (argv[1]);	/*make sure it's upper case*/
+	(void) putalias (alias, argv[1], 0);
+	(void) strupr (argv[1]);	/*make sure it's upper case*/
 	if ((rp = find_nrboth (alias, argv[1])) == NULLNRRTAB) {
 		/*no such call or node alias*/
 		tputs ("no such node\n\n");
@@ -391,13 +392,15 @@ int16 rhash;
 
 	for (bp = rp->routes; bp != NULLNRBIND; bp = bp->next) {
 		np = bp->via;
-		/*now we have to find the alias of the neighbour used
-	 *so we can print that as well!
-	 */
+		/* now we have to find the alias of the neighbour used
+		 * so we can print that as well!
+		 */
 		rhash = nrhash (np->call);
 		for (npp = Nrroute_tab[rhash]; npp != NULLNRRTAB; npp = npp->next)
 			if (addreq (npp->call, np->call))
 				break;
+		if (npp == NULLNRRTAB)
+			continue;
 		/* found, now remove trailing spaces */
 		strcpy (nb_alias, npp->alias);
 		if ((cp = strchr (nb_alias, ' ')) != NULLCHAR)
@@ -468,8 +471,8 @@ int obsocnt = 0;
 				/*find the quality for this neighbour*/
 				thebind = find_best (rp->routes, 1);
 				if (thebind) {
-					quality = thebind->quality;
-					obsocnt = thebind->obsocnt;
+					quality = (int) thebind->quality;
+					obsocnt = (int) thebind->obsocnt;
 				} else	/* this shouldn't happen */
 					quality = obsocnt = 0;
 			} else
@@ -495,7 +498,6 @@ int obsocnt = 0;
 static int
 donrmycall (int argc, char *argv[], void *p OPTIONAL)
 {
-int len;
 char tmp[AXBUF];
 
 	if (Nr_iface == NULLIF) {
@@ -508,14 +510,14 @@ char tmp[AXBUF];
 		else
 			tprintf ("%s\n", pax25 (tmp, Nr_iface->hwaddr));
 	} else {
-		if ((len = strlen (argv[1])) > (AXBUF - 1)) {
+		if (strlen (argv[1]) > (AXBUF - 1)) {
 			tputs ("too long\n");
 			return 1;
 		}
 		if (Nr_iface->hwaddr != NULLCHAR)
 			free (Nr_iface->hwaddr);
 		Nr_iface->hwaddr = mallocw ((unsigned) Nr_iface->iftype->hwalen);
-		(*Nr_iface->iftype->scan) (Nr_iface->hwaddr, argv[1]);
+		(void) (*Nr_iface->iftype->scan) (Nr_iface->hwaddr, argv[1]);
 #ifdef MAILBOX
 		setmbnrid ();
 #endif
@@ -585,7 +587,7 @@ int i, mtu;
 
 	/* Check, and set the NETROM MTU - WG7J */
 	if ((mtu = ifp->ax25->paclen - 20) < Nr_iface->mtu)
-		Nr_iface->mtu = mtu;
+		Nr_iface->mtu = (int16) mtu;
 
 	/* Poll other nodes on this interface */
 	nr_bcpoll (ifp);
@@ -606,7 +608,7 @@ int len, i;
 			tputs ("alias or call invalid\n");
 		return -1;
 	}
-	if ((len = strlen (from)) > ALEN) {
+	if ((len = (int) strlen (from)) > ALEN) {
 		if (complain)
 			tputs ("alias too long - six characters max\n");
 		return -1;
@@ -614,7 +616,7 @@ int len, i;
 	for (i = 0; i < ALEN; i++) {
 		if (i < len) {
 			if (islower (*from))
-				*to++ = toupper (*from++);
+				*to++ = (char) toupper (*from++);
 			else
 				*to++ = *from++;
 		} else
@@ -651,7 +653,7 @@ int naddr;
 		return -1;
 	}
 	/* get and check quality value */
-	if ((quality = atoi (argv[4])) > 255) {
+	if ((quality = (unsigned int) atoi (argv[4])) > 255) {
 		tputs ("maximum route quality is 255\n");
 		return -1;
 	}
@@ -662,7 +664,7 @@ int naddr;
 		return -1;
 	}
 	/* format neighbor address string */
-	setcall (neighbor, argv[5]);
+	(void) setcall (neighbor, argv[5]);
 
 	return nr_routeadd (alias, dest, ifp, quality, neighbor, 1, 0);
 }
@@ -733,7 +735,7 @@ donodetimer (int argc, char *argv[], void *p OPTIONAL)
 		return 0;
 	}
 	stop_timer (&Nodetimer);/* in case it's already running */
-	Nodetimer.func = (void (*)__ARGS ((void *))) donodetick;	/* what to call on timeout */
+	Nodetimer.func = (void (*)(void *)) donodetick;	/* what to call on timeout */
 	Nodetimer.arg = NULLCHAR;	/* dummy value */
 	set_timer (&Nodetimer, atoi (argv[1]) * 1000L);	/* set timer duration */
 	start_timer (&Nodetimer);	/* and fire it up */
@@ -781,7 +783,7 @@ doobsotimer (int argc, char *argv[], void *p OPTIONAL)
 		return 0;
 	}
 	stop_timer (&Obsotimer);/* just in case it's already running */
-	Obsotimer.func = (void (*)__ARGS ((void *))) doobsotick;	/* what to call on timeout */
+	Obsotimer.func = (void (*)(void *)) doobsotick;	/* what to call on timeout */
 	Obsotimer.arg = NULLCHAR;	/* dummy value */
 	set_timer (&Obsotimer, atoi (argv[1]) * 1000L);	/* set timer duration */
 	start_timer (&Obsotimer);	/* and fire it up */
@@ -866,7 +868,7 @@ static int
 donodefilter (int argc, char *argv[], void *p)
 {
 	if (argc < 2) {
-		donfdump ();
+		(void) donfdump ();
 		return 0;
 	}
 	return subcmd (Nfcmds, argc, argv, p);
@@ -919,10 +921,10 @@ char neighbor[AXALEN];
 	if ((ifp = FindNrIface (argv[2])) == NULLIF)
 		return -1;
 
-	qual = ifp->quality;	/* set default quality */
+	qual = (unsigned int) ifp->quality;	/* set default quality */
 
 	if (argc > 3)
-		qual = atoi (argv[3]);
+		qual = (unsigned int) atoi (argv[3]);
 
 	return nr_nfadd (neighbor, ifp, qual);
 }
@@ -1050,19 +1052,19 @@ int split = 0;
 	}
 	if ((sp->s = socket (AF_NETROM, SOCK_SEQPACKET, 0)) == -1) {
 		tputs (Nosock);
-		keywait (NULLCHAR, 1);
+		(void) keywait (NULLCHAR, 1);
 		freesession (sp);
 		return 1;
 	}
 	/* See if the requested destination is a known alias or call,
 	 * use it if it is.  Otherwize give an error message. - WG7J
 	 */
-	putalias (alias, argv[1], 0);
-	strupr (argv[1]);	/*make sure it's upper case*/
+	(void) putalias (alias, argv[1], 0);
+	(void) strupr (argv[1]);	/*make sure it's upper case*/
 	if ((np = find_nrboth (alias, argv[1])) == NULLNRRTAB) {
 		/*no such call or node alias*/
 		tputs ("no such node\n\n");
-		keywait (NULLCHAR, 1);
+		(void) keywait (NULLCHAR, 1);
 		freesession (sp);
 		return 1;
 	}
@@ -1076,7 +1078,7 @@ int split = 0;
 	memcpy (lsocket.nr_addr.node, Nr_iface->hwaddr, AXALEN);
 
 	/* Now bind the socket to this */
-	bind (sp->s, (char *) &lsocket, sizeof (struct sockaddr_nr));
+	(void) bind (sp->s, (char *) &lsocket, sizeof (struct sockaddr_nr));
 
 
 	/* Set up the remote side of the connection */
@@ -1367,7 +1369,7 @@ unsigned val;
 		tprintf ("%u\n", Nr_autofloor);
 		return 0;
 	}
-	val = atoi (argv[1]);
+	val = (unsigned int) atoi (argv[1]);
 
 	if (val == 0 || val > 255) {
 		tputs ("The minimum acceptable quality must be 1 to 255\n");
@@ -1415,7 +1417,7 @@ char destneighbor[AXALEN];
 		fclose (fn);
 		return 1;
 	}
-	time (&now);
+	(void) time (&now);
 	sscanf (buff, "time =%ld", &prev);
 	if (prev >= now) {
 		fclose (fn);
@@ -1468,7 +1470,7 @@ char destneighbor[AXALEN];
 			if (strchr (type, 'R') != NULLCHAR)
 				record = 1;
 		}
-		nr_routeadd (destalias, destcall, ifp, (unsigned) quality, destneighbor, \
+		(void) nr_routeadd (destalias, destcall, ifp, (unsigned) quality, destneighbor, \
 			     (unsigned) permanent, (unsigned) record);
 	}
 	fclose (fn);
@@ -1489,15 +1491,11 @@ char *cp;
 FILE *fn;
 time_t now;
 
-#ifdef __TURBOC__
-	if ((fn = fopen (Netromfile, "wt+")) == NULLFILE) {
-#else
 	if ((fn = fopen (Netromfile, "w+")) == NULLFILE) {
-#endif
 		tputs ("Can't write netrom save file!\n");
 		return 1;
 	}
-	time (&now);
+	(void) time (&now);
 	fprintf (fn, "time = %ld\n", now);
 	for (i = 0; i < NRNUMCHAINS; i++) {
 		for (rp = Nrroute_tab[i]; rp != NULLNRRTAB; rp = rp->next) {

@@ -8,11 +8,11 @@
 #include "ax25.h"
 #include "trace.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: ax25dump.c,v 1.9 1996/06/24 02:54:26 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: ax25dump.c,v 1.11 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-static const char *decode_type __ARGS ((int16 type));
+static const char *decode_type (int16 type);
 
 
 /* Dump an AX.25 packet header */

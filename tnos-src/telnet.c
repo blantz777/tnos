@@ -8,10 +8,6 @@
 #endif
 #include "global.h"
 #include "commands.h"
-#ifdef	__TURBOC__
-#include <io.h>
-#include <fcntl.h>
-#endif
 #include "mbuf.h"
 #include "socket.h"
 #include "telnet.h"
@@ -21,12 +17,12 @@
 #include <errno.h>
 #endif
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: telnet.c,v 1.16 1996/07/21 23:54:49 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: telnet.c,v 1.18 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #if !defined(TNOS_68K) && !defined(UNIX)
-void displayStatLine __ARGS ((int offset, int phase));
+void displayStatLine (int offset, int phase);
 extern unsigned char SCREENwidth, SCREENlength;
 #endif
 
@@ -34,7 +30,7 @@ extern unsigned char SCREENwidth, SCREENlength;
 extern char CConsole[];
 #endif
 
-static int filemode __ARGS ((FILE * fp, int mode));
+static int filemode (FILE * fp, int mode);
 
 #ifndef CTLZ
 #define	CTLZ	26
@@ -146,7 +142,7 @@ char *cptr;
 
 
 #ifdef ALLSERV
-extern void clrchatline __ARGS ((struct session * sp));
+extern void clrchatline (struct session * sp);
 #endif
 
 /* Execute user telnet command */

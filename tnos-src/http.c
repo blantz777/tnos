@@ -25,10 +25,13 @@
 #include "session.h"
 #include "mailbox.h"
 #include "smtp.h"
+#ifdef HTTPPBBS
+#include "domain.h"
+#endif
 
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: http.c,v 1.16 1996/07/24 00:54:28 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: http.c,v 1.20 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #define DEFAULT_ERROR_MSG "[an error occurred while processing this directive]"
@@ -59,6 +62,9 @@ static int HTTPexeccmd = 0;
 #ifdef HTTPPBBS
 static int HTTPexecbbs = 0;
 static int HTTPanonsend = 0;
+extern int32 MbAmprPerms;
+extern int32 MbNonAmprPerms;
+extern uint32 NonSecureAmpr;
 #endif
 #if 0
 static int HTTPscript = 0;
@@ -102,56 +108,57 @@ struct reqInfo {
 
 
 /* function prototypes */
-static int dohttpagent __ARGS((int argc,char *argv[],void *p));
+static int dohttpagent (int argc,char *argv[],void *p);
 #ifdef MSDOS
-static int dohttpdrive __ARGS((int argc,char *argv[],void *p));
+static int dohttpdrive (int argc,char *argv[],void *p);
 #endif
 #ifdef UNIX
-static int dohttpexeccmd __ARGS((int argc,char *argv[],void *p));
+static int dohttpexeccmd (int argc,char *argv[],void *p);
 #endif
 #ifdef HTTPPBBS
-static int dohttpexecbbs __ARGS((int argc,char *argv[],void *p));
-static int checkareaperms __ARGS((struct reqInfo *rq));
+static int dohttpexecbbs (int argc,char *argv[],void *p);
+static int checkareaperms (struct reqInfo *rq);
 #endif
-static int dohttpmax __ARGS((int argc,char *argv[],void *p));
-static int dohttpmisc __ARGS((int argc,char *argv[],void *p));
-static int dohttppost __ARGS((int argc,char *argv[],void *p));
-static int dohttpreferer __ARGS((int argc,char *argv[],void *p));
+static int dohttpmax (int argc,char *argv[],void *p);
+static int dohttpmisc (int argc,char *argv[],void *p);
+static int dohttppost (int argc,char *argv[],void *p);
+static int dohttpreferer (int argc,char *argv[],void *p);
 #if 0
-static int dohttpscript __ARGS((int argc,char *argv[],void *p));
+static int dohttpscript (int argc,char *argv[],void *p);
 #endif
-static int dohttpsim __ARGS((int argc,char *argv[],void *p));
-static int dohttpstatus __ARGS((int argc,char *argv[],void *p));
-static int dohttptdisc __ARGS((int argc,char *argv[],void *p));
+static int dohttpsim (int argc,char *argv[],void *p);
+static int dohttpstatus (int argc,char *argv[],void *p);
+static int dohttptdisc (int argc,char *argv[],void *p);
 
-static void httpserv __ARGS((int s,void *unused,void *p));
-static int mkwelcome __ARGS((const char *Hdir,char *file));
-static char * decode __ARGS((char *string));
-static void httpHeaders __ARGS((int type, const char *str, struct reqInfo *rq, int more, const char *realm));
-static void httpFileinfo __ARGS((FILE *fp, struct reqInfo *rq, int thetype, char *vers));
-static void openHTTPlog __ARGS((const char *name));
-static void closeHTTPlog __ARGS((void));
-static int getmonth __ARGS((char *cp));
-static int isnewer __ARGS((time_t thetime,char *tmstr));
-static long countusage __ARGS((const char *file, const char *basedir, int display, int increase));
-static void sendhtml __ARGS((FILE *fp, struct reqInfo *rq));
-static void file_or_virtual __ARGS((char *cp, char *newname, struct reqInfo *rq));
-static void send_size __ARGS((int sizefmt,long size));
-static char *ht_time __ARGS((time_t t,const char *fmt,int gmt));
-char *gmt_ptime __ARGS((time_t *thetime));
-static int addFile __ARGS((const char *fname, int s));
+static void httpserv (int s,void *unused,void *p);
+static int mkwelcome (const char *Hdir,char *file);
+static char * decode (char *string);
+static void httpHeaders (int type, const char *str, struct reqInfo *rq, int more, const char *realm);
+static void httpFileinfo (FILE *fp, struct reqInfo *rq, int thetype, char *vers);
+static void openHTTPlog (const char *name);
+static void closeHTTPlog (void);
+static int getmonth (char *cp);
+static int isnewer (time_t thetime,char *tmstr);
+static long countusage (const char *file, const char *basedir, int display, int increase);
+static void sendhtml (FILE *fp, struct reqInfo *rq);
+static void file_or_virtual (char *cp, char *newname, struct reqInfo *rq);
+static void send_size (int sizefmt,long size);
+static char *ht_time (time_t t,const char *fmt,int gmt);
+char *gmt_ptime (time_t *thetime);
+static int addFile (const char *fname, int s);
 #ifdef HTTPPBBS
-static void addUserFile __ARGS((struct reqInfo *rq));
-static void addMsgFile __ARGS((char *file, struct reqInfo *rq));
-static void doPBBScmd __ARGS((struct reqInfo *rq, const char *cmdstring));
-static void doPBBScmd_init __ARGS((struct reqInfo *rq));
-static void doPBBScmd_term __ARGS((struct reqInfo *rq));
-static int dohttpanonsend __ARGS((int argc,char *argv[],void *p));
+static void addUserFile (struct reqInfo *rq);
+static void addMsgFile (char *file, struct reqInfo *rq);
+static void doPBBScmd (struct reqInfo *rq, const char *cmdstring);
+static void doPBBScmd_init (struct reqInfo *rq);
+static void doPBBScmd_term (struct reqInfo *rq);
+static void doPBBScmd_exit (struct reqInfo *rq);
+static int dohttpanonsend (int argc,char *argv[],void *p);
 #endif
 
-extern char *base64ToStr __ARGS((char *b64));
+extern char *base64ToStr (char *b64);
 #ifdef ALLSERV
-extern char *getquote __ARGS((void));
+extern char *getquote (void);
 #endif
 
 /* HTTP Header lines sent or processed */
@@ -218,7 +225,9 @@ static struct FileTypes DFAR HTTPtypes[] = {
 	{ NULLCHAR,	4,	"octet-stream" },
 #define HTTPplain 1
 	{ NULLCHAR,	1,	"plain" },
+#ifndef _lint
 #define HTTPform 2
+#endif
 	{ NULLCHAR,	4,	"x-www-form-urlencoded" },
 #define HTTPhtml 3
 	{ "html",	1,	"html" },
@@ -567,8 +576,8 @@ char *string;
 int i,k,slen;
 char code[3],*tmp;
 
-	slen = strlen (string);
-	tmp = mallocw (slen + 1);
+	slen = (int) strlen (string);
+	tmp = mallocw ((unsigned int) (slen + 1));
 	i = k = 0;
 
 	while (i <= slen) {
@@ -620,6 +629,16 @@ struct reqInfo *rq;
 {
 	if (rq->m)	{
 		(void) mbx_parse (rq->m);
+		doPBBScmd_exit (rq);
+	}
+}
+
+
+static void
+doPBBScmd_exit (rq)
+struct reqInfo *rq;
+{
+	if (rq->m)	{
 		rq->m->path = NULLCHAR;
 		exitbbs(rq->m);
 		rq->m = NULLMBX;
@@ -703,7 +722,9 @@ struct reqInfo *rq;
 	(void) sockowner (s, Curproc);
 	(void) sockmode (s, SOCK_ASCII);
 	rq = (struct reqInfo *)calloc (1, sizeof (struct reqInfo));
-
+	if (rq == (struct reqInfo *)0)
+		return;
+		
 	rq->sizefmt = SIZEFMT_KMG;
 	rq->useerror = strdup (DEFAULT_ERROR_MSG);
 	rq->usetime = strdup (DEFAULT_TIME_FORMAT);
@@ -723,7 +744,7 @@ struct reqInfo *rq;
 		pwait(&HttpUsers);
 
 	alarm (Httptdisc * 1000L);
-	if (recvline (s, command, PLINELEN) == -1)
+	if (recvline (s, (unsigned char *) command, PLINELEN) == -1)
 		goto quit;
 	alarm (0L);
 
@@ -739,6 +760,11 @@ struct reqInfo *rq;
 
 	tmp = decode (command);
 	cp = strchr (tmp, ' ');
+	if (cp == NULLCHAR)	{
+		retval = 400;
+		usputs (s, "<HEAD><TITLE>400 Bad Request</TITLE></HEAD>\n<BODY><H1>400 Bad Request</H1>\nYour client sent a query that this server could not understand.<P>\nReason: No URL given.<P></BODY>\n");
+		goto quit;
+	}
 	*cp++ = 0;
 	newcommand = ++cp;
 	version = strchr (newcommand, ' ');
@@ -751,7 +777,7 @@ struct reqInfo *rq;
 	rq->url = strdup (newcommand);
 	rq->version = strdup (version);
 	rq->method = strdup (tmp);
-	length = strlen (newcommand);
+	length = (int) strlen (newcommand);
 
 	/* if HTTP 0.9 (no version string), only 'GET' is allowed */
 	if (version == NULLCHAR && strncmp (command, "GET", 3))	{
@@ -770,10 +796,10 @@ struct reqInfo *rq;
 			log (s, command);
 			closeHTTPlog();
 		}
-		while (alarm (Httptdisc * 1000L),recvline (s, rq->buf, sizeof(rq->buf)) != -1) {
+		while (alarm (Httptdisc * 1000L),recvline (s, (unsigned char *) rq->buf, sizeof(rq->buf)) != -1) {
 			alarm (0L);
 			if (headersdone)
-				postsize -= strlen(rq->buf);
+				postsize -= (int) strlen(rq->buf);
 			rip (rq->buf);
 			if (HTTPpost != 0)	{
 				openHTTPlog("post");
@@ -806,7 +832,7 @@ struct reqInfo *rq;
 
 	if (version != NULLCHAR && !strnicmp (version, "HTTP/", 5)) {
 		/* we must wait to receive header lines, until a blank line */
-		while (alarm (Httptdisc * 1000L), recvline (s, rq->buf, sizeof(rq->buf)) != -1) {
+		while (alarm (Httptdisc * 1000L), recvline (s, (unsigned char *) rq->buf, sizeof(rq->buf)) != -1) {
 			alarm (0L);
 			rip (rq->buf);
 			if (!*rq->buf)
@@ -883,13 +909,36 @@ struct reqInfo *rq;
 				goto failauthorize0;
 
 			*cp2++ = 0;
-			if((rq->privs = userlogin(tmp64,cp2,&path,MBXLINE,&rq->anony)) == -1 || (rq->privs & NO_HTTP_IP))	{
+			if((rq->privs = userlogin(tmp64,cp2,&path,MBXLINE,&rq->anony)) == -1 || (rq->privs & NO_HTTP_IP) || (rq->privs & EXCLUDED_CMD))	{
 				/* invalid authentication */
 failauthorize0:			free (tmp64);
 failauthorize:			retval = 401;
 				httpHeaders (HTTPhtml, "401 Unauthorized", rq, 0, "the TNOS PBBS");
 				tputs ("<HEAD><TITLE>Authorization Failed</TITLE></HEAD>\n<BODY><H1>Authorization Failed</H1>\nThe TNOS server requires proper authorization for this URL. Either your browser does not perform authorization, or your authorization has failed.</BODY>\n");
 				goto quit0;
+			}
+#ifdef STRICT_HTTPCALL
+			if (!(rq->privs & SYSOP_CMD) && !iscall(tmp64))
+				goto failauthorize0;
+#endif
+			if (rq->privs & WAS_ANONY)	{
+				struct sockaddr fsocket;
+				int ii, trans;
+				char *cptr, *cptr2;
+
+				ii = SOCKSIZE;
+				trans = DTranslate; /* Save IP address translation state */
+				DTranslate = 0;     /* Force output to be numeric IP addr*/
+				(void) getpeername(s,(char *)&fsocket,&ii);
+				cptr = psocket(&fsocket);
+				if ((cptr2 = strchr(cptr, ':')) != NULLCHAR)
+					*cptr2 = 0;
+				if (strcmp(inet_ntoa(NonSecureAmpr), cptr) && (!*cptr || !strnicmp (cptr, "44.", 3) || !strnicmp (cptr, "127.0.0.1", 9)))	{
+					if (MbAmprPerms)
+						rq->privs = MbAmprPerms;
+				} else if (MbNonAmprPerms)
+					rq->privs = MbNonAmprPerms;
+				DTranslate = trans;             /* Restore original state */
 			}
 			rq->username = strdup (tmp64);
 			rq->bbspath = strdup (pathbuf);
@@ -957,7 +1006,8 @@ failauthorize:			retval = 401;
 			/* special URL for area listing */
 		  	strcpy (rq->buf, &newcommand[9]);
 		  	cp2 = strstr (rq->buf, ".html");
-		  	*cp2 = 0;
+		  	if (cp2)
+				*cp2 = 0;
 		  	rq->areaname = strdup (rq->buf);
 
 		  	if (!checkareaperms (rq))
@@ -1164,6 +1214,7 @@ quit:
         usflush(Curproc->output);
 	close_s (Curproc->output);
 
+	doPBBScmd_exit (rq);
 	free (rq->url);
 	free (rq->method);
 	free (rq->version);
@@ -1205,7 +1256,7 @@ struct tm *tms;
 	tms = (gmt ? gmtime(&t) : localtime(&t));
 
 	/* check return code? */
-	strftime (ts, LINELEN, fmt, tms);
+	(void) strftime (ts, LINELEN, fmt, tms);
 	return ts;
 }
 
@@ -1236,7 +1287,7 @@ int type, more;
 struct reqInfo *rq;
 const char *str, *realm;
 {
-long thetime;
+time_t thetime;
 
 	if (rq->version == NULLCHAR)
 		return;		/* it is 0.9, no headers sent */
@@ -1272,13 +1323,15 @@ char *updir = NULLCHAR;
 		return 0;
 
 	strcpy (dirstring, file);
-	cp = strrchr (dirstring, '/'); 
-	*++cp = '\0';
+	cp = strrchr (dirstring, '/');
+	if (cp)
+		*++cp = '\0';
 
 	if (strlen(Hdir) != strlen(dirstring))	{
 		updir = strdup(&dirstring[strlen(Hdir) + 1]);
 		p = strrchr (updir, '/');
-		*p = 0;
+		if (p)
+			*p = 0;
 		p = strrchr (updir, '/');
 		if (p == NULLCHAR)
 			updir[0] = 0;
@@ -1289,14 +1342,12 @@ char *updir = NULLCHAR;
 	strcat (dirstring, "wwwpre.cat");
 	pre = addFile (dirstring, Curproc->output);
 
-	*cp = '\0';
 	strcat (dirstring, WILDCARD);
 	done = findfirst (dirstring, &ffblk, FA_DIREC);
 
 	(void) sockmode (Curproc->output, SOCK_ASCII);
 	(void) setflush (Curproc->output, -1); /* we will do our own flushing */
 	if (!done) {
-		*cp = '\0';
 #ifdef MSDOS
 		p = dirstring + strlen(Hdir) + 2;
 #else
@@ -1333,7 +1384,7 @@ char *updir = NULLCHAR;
 			} else {
 				ccp = "[FILE]";
 				bitmap = "text";
-				k = strlen(ffblk.ff_name) - 4;
+				k = (int) (strlen(ffblk.ff_name) - 4);
 				if (k > 0 && (!strnicmp (&ffblk.ff_name[k], ".gif", 4) || !strnicmp (&ffblk.ff_name[k], ".jpg", 4) || !strnicmp (&ffblk.ff_name[k], ".xbm", 4)))
 					bitmap = "image";
 			}
@@ -1343,7 +1394,7 @@ char *updir = NULLCHAR;
 				file[0],
 #endif
 				p,ffblk.ff_name,ffblk.ff_name);
-			for (k = strlen (ffblk.ff_name); k < 22; k++)
+			for (k = (int) strlen (ffblk.ff_name); k < 22; k++)
 				tputc (' ');
 			tprintf (entry2,
 #ifdef MSDOS
@@ -1495,7 +1546,7 @@ time_t offset;
 #endif
 	new = mktime (&t);
 	ltm = localtime(&new);		/* to get timezone info */
-#if defined(sun) || defined(__bsdi__)
+#if defined(sun) || defined(__bsdi__) || defined(MSDOS)
 	offset = (ltm->tm_gmtoff * -1);
 #else
 	offset = ((timezone - (ltm->tm_isdst * 3600L)) * -1);
@@ -1661,16 +1712,18 @@ char buf[PLINELEN + 16];
 					} else
 						tputs (rq->useerror);
 				} else if (!strnicmp (cp1, "count=\"", 7) || !strnicmp (&cp1[1], "count=\"", 7))	{
-					c = tolower(*cp1);
+					c = (char) tolower(*cp1);
 					switch (c) {
 						case 'c':	/* count */
 						case 'i':	/* icount */
 						case 's':	/* scount */
 								cp1 = strchr (cp1, '\"');
-								cp2 = strrchr (++cp1, '\"');
-								if (cp2)
-									*cp2 = 0;
-								(void) countusage (cp1, rq->dirname, (c != 's'), (c != 'c'));
+								if (cp1)	{
+									cp2 = strrchr (++cp1, '\"');
+									if (cp2)
+										*cp2 = 0;
+									(void) countusage (cp1, rq->dirname, (c != 's'), (c != 'c'));	/*lint !e730 */
+								}
 								break;
 						default:	tputs (rq->useerror);
 
@@ -1685,7 +1738,7 @@ char buf[PLINELEN + 16];
 					free (rq->usetime);
 					rq->usetime = strdup (cp1);
 				} else if (!strnicmp (cp1, "sizefmt=\"", 9)) {
-					c = tolower(cp1[9]);
+					c = (char) tolower(cp1[9]);
 					/* either 'abbrev' or 'bytes' */
 					rq->sizefmt = (c == 'a') ? SIZEFMT_KMG : SIZEFMT_BYTES;
 				} else if (!strnicmp (cp1, "errmsg=\"", 8)) {
@@ -1737,7 +1790,7 @@ char buf[PLINELEN + 16];
 						*cp2 = 0;
 					if ((tfp = popen (&cp1[5], "r")) != NULLFILE) {
 						while ((val = fgetc (tfp)) != EOF)
-							tputc (val);
+							tputc (uchar(val));
 					}
 					(void) pclose (tfp);
 				} else
@@ -1766,13 +1819,13 @@ char *cp2, *cp3;
 		/* virtual filename, based on root http directory */
 		cp2 = &cp[9];
 		if (!strncmp (cp2, "../", 3) || !strncmp (cp2, "./", 2))
-			cp2 = (strchr (cp2, '/') + 1);
+			cp2 = (strchr (cp2, '/') + 1);		/*lint !e613 * can't happen, see above line */
 		sprintf (newname, "%s/%s", rq->dirname, cp2);
 	} else if (!strnicmp (cp, "file=\"", 6)) {
 		/* absolute filename */
 		cp2 = &cp[6];
 		if (!strncmp (cp2, "../", 3) || !strncmp (cp2, "./", 2))
-			cp2 = (strchr (cp2, '/') + 1);
+			cp2 = (strchr (cp2, '/') + 1);		/*lint !e613 * can't happen, see above line */
 		if (*cp2 == '/')
 			cp2++;
 		cp3 = strrchr (rq->url, '/');

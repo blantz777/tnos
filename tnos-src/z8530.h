@@ -6,9 +6,9 @@
 #endif
 
 /* In 8530.asm: */
-void write_scc __ARGS((int16 ctl,int16 reg,int16 val));
-char read_scc __ARGS((int16 ctl,int reg));
-int rx8530 __ARGS((int16 ctl,int16 data,char *buf,int16 bufsize));
+void write_scc (int16 ctl,int16 reg,int16 val);
+char read_scc (int16 ctl,int reg);
+int rx8530 (int16 ctl,int16 data,char *buf,int16 bufsize);
 
 /* 8530 Serial Communications Controller Register definitions */
 #define	FLAG	0x7e

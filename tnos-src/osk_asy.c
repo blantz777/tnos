@@ -14,8 +14,8 @@
 #include <sgstat.h>
 #include <modes.h>
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: osk_asy.c,v 1.5 1996/06/22 18:20:37 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: osk_asy.c,v 1.7 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 extern int _gs_opt();
@@ -24,7 +24,7 @@ extern void _ss_opt();
 #define ASY_MAX 5
 #define PARAM_SPEED 10
 
-static void asy_tx __ARGS((int dev,void *p1,void *p2));
+static void asy_tx (int dev,void *p1,void *p2);
 
 struct asy Asy[ASY_MAX];
 

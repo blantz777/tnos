@@ -15,8 +15,7 @@
 #endif
 
 #if defined(FBBCMP) || defined(XFWD)
-extern void FBBerror __ARGS((int x, int y, struct mbx *m));
-typedef unsigned char uchar;		/*lint !e123 */
+extern void FBBerror (int x, int y, struct mbx *m);
 
 #define SOH    1
 #define STX    2

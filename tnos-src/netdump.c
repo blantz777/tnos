@@ -6,15 +6,15 @@
 /*  1=alias / 0=call                             */
 /* Add after includes in nrcmd.c                 */
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: netdump.c,v 1.6 1996/06/22 18:20:37 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: netdump.c,v 1.8 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 unsigned Nr_sorttype=1;
 
 /* Add to prototypes in nrcmd.c */
 
-static int doroutesort __ARGS((int argc,char *argv[],void *p));
+static int doroutesort (int argc,char *argv[],void *p);
 	
 /* Add struct cmds in nrcmd.c    */        
 /* The sort command lines below  */        

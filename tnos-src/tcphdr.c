@@ -5,8 +5,8 @@
 #include "mbuf.h"
 #include "tcp.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: tcphdr.c,v 1.7 1996/06/24 02:54:26 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: tcphdr.c,v 1.9 1996/09/01 17:09:50 root Exp root $";
 #endif
 
 
@@ -22,7 +22,7 @@ struct pseudo_header *ph;
 {
 int16 hdrlen;
 struct mbuf *bp;
-register char *cp;
+register unsigned char *cp;
 
 	hdrlen = TCPLEN;
 	if (tcph->optlen > 0 && tcph->optlen <= TCP_MAXOPT)
@@ -34,11 +34,11 @@ register char *cp;
 		free_p (data);
 		return NULLBUF;
 	}
-	cp = (char *) bp->data;
+	cp = bp->data;
 	cp = put16 (cp, tcph->source);
 	cp = put16 (cp, tcph->dest);
-	cp = put32 (cp, tcph->seq);
-	cp = put32 (cp, tcph->ack);
+	cp = put32 (cp, (uint32) tcph->seq);
+	cp = put32 (cp, (uint32) tcph->ack);
 	*cp++ = (char)(hdrlen << 2);	/* Offset field */
 	*cp = 0;
 	if (tcph->flags.congest)
@@ -73,11 +73,11 @@ register char *cp;
 			*cp++ = MSS_LENGTH;
 			cp = put16 (cp, tcph->mss);
 		} else
-			memcpy (cp, tcph->options, (size_t)tcph->optlen);	/*lint !e571 */
+			memcpy (cp, tcph->options, (size_t) (int) tcph->optlen);
 	}
 	/* Recompute checksum, if requested */
 	if (ph != NULLHEADER)
-		(void) put16 ((char *)&bp->data[16], cksum (ph, bp, ph->length));
+		(void) put16 (&bp->data[16], cksum (ph, bp, ph->length));
 
 	return bp;
 }
@@ -101,8 +101,8 @@ char hdrbuf[TCPLEN], *cp;
 	 */
 	tcph->source = get16 (&hdrbuf[0]);
 	tcph->dest = get16 (&hdrbuf[2]);
-	tcph->seq = get32 (&hdrbuf[4]);
-	tcph->ack = get32 (&hdrbuf[8]);
+	tcph->seq = (int32) get32 (&hdrbuf[4]);
+	tcph->ack = (int32) get32 (&hdrbuf[8]);
 	hdrlen = (hdrbuf[12] & 0xf0) >> 2;
 	flags = hdrbuf[13];
 	tcph->flags.congest = flags & 64;
@@ -126,11 +126,11 @@ char hdrbuf[TCPLEN], *cp;
 	if (tcph->optlen == 0)
 		return (int)hdrlen;	/* No options, all done */
 
-	if ((int16) tcph->optlen > len_p(*bpp))		/*lint !e571 */
+	if ((int16) (int) tcph->optlen > len_p(*bpp))
 		/* Remainder too short for options length specified */
 		return -1;
 
-	(void) pullup (bpp, (unsigned char *)tcph->options, (int16)tcph->optlen);	/*lint !e571 */ /* "Can't fail" */
+	(void) pullup (bpp, (unsigned char *)tcph->options, (int16) (int) tcph->optlen);	/* "Can't fail */
 	/* Process options */
 	for (cp = tcph->options, i = tcph->optlen; i > 0; )	{
 		kind = *cp++;

@@ -14,8 +14,8 @@
 #include "netrom.h"
 #include "trace.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: nr3.c,v 1.16 1996/07/13 17:36:17 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: nr3.c,v 1.18 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 /* IF the following is defined,
@@ -26,17 +26,17 @@ static char rcsid[] OPTIONAL = "$Id: nr3.c,v 1.16 1996/07/13 17:36:17 root Exp r
  */
 #define NR_BC_RESPOND 1
 
-static int accept_bc __ARGS ((char *addr, struct iface * ifp));
-struct nr_bind *find_best __ARGS ((struct nr_bind * list, unsigned obso));
-static struct nr_bind *find_binding __ARGS ((struct nr_bind * list, struct nrnbr_tab * neighbor));
-struct nrnbr_tab *find_nrnbr __ARGS ((char *, struct iface *));
-void nrresetlinks __ARGS ((struct nrroute_tab * rp));	/* s/b in a header file */
-static struct nrnf_tab *find_nrnf __ARGS ((char *, struct iface *));
-static struct nr_bind *find_worst __ARGS ((struct nr_bind * list));
-extern void doobsotick __ARGS((void));
+static int accept_bc (char *addr, struct iface * ifp);
+struct nr_bind *find_best (struct nr_bind * list, unsigned obso);
+static struct nr_bind *find_binding (struct nr_bind * list, struct nrnbr_tab * neighbor);
+struct nrnbr_tab *find_nrnbr (char *, struct iface *);
+void nrresetlinks (struct nrroute_tab * rp);	/* s/b in a header file */
+static struct nrnf_tab *find_nrnf (char *, struct iface *);
+static struct nr_bind *find_worst (struct nr_bind * list);
+extern void doobsotick (void);
 
 static struct raw_nr *Raw_nr;
-static int nr_aliasck __ARGS ((char *alias));
+static int nr_aliasck (char *alias);
 
 struct nrnbr_tab *Nrnbr_tab[NRNUMCHAINS];
 struct nrroute_tab *Nrroute_tab[NRNUMCHAINS];
@@ -497,13 +497,13 @@ void *p OPTIONAL;
 	 * obsolescence timers. 11/21/91 WG7J/PA3DIS
 	 */
 	stop_timer (&Nodetimer);
-	Nodetimer.func = (void (*)__ARGS ((void *))) donodetick;	/* what to call on timeout */
+	Nodetimer.func = (void (*)(void *)) donodetick;	/* what to call on timeout */
 	Nodetimer.arg = NULLCHAR;	/* dummy value */
 	set_timer (&Nodetimer, 1800000L);	/* 'standard netrom' 30 minutes*/
 	start_timer (&Nodetimer);	/* and fire it up */
 
 	stop_timer (&Obsotimer);
-	Obsotimer.func = (void (*)__ARGS ((void *))) doobsotick;	/* what to call on timeout */
+	Obsotimer.func = (void (*)(void *)) doobsotick;	/* what to call on timeout */
 	Obsotimer.arg = NULLCHAR;	/* dummy value */
 	set_timer (&Obsotimer, 2100000L);	/* 35 minutes */
 	start_timer (&Obsotimer);	/* and fire it up */

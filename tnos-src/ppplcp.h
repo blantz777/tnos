@@ -25,10 +25,10 @@ struct lcp_value_s {
 #define LCP_N_ACFC		(1 << LCP_ACFC)
 
 	int16 mru;			/* Maximum Receive Unit */
-	int32 accm;			/* Async Control Char Map */
+	uint32 accm;			/* Async Control Char Map */
 	int16 authentication;		/* Authentication protocol */
 	int16 encryption;		/* Encryption protocol */
-	int32 magic_number;		/* Magic number value */
+	uint32 magic_number;		/* Magic number value */
 	int32 reporting_period;		/* Link Quality reporting period */
 };
 
@@ -76,10 +76,10 @@ struct lcp_s {
 #define LCP_TIMEOUT	3		/* Seconds to wait for response */
 
 
-int doppp_lcp	__ARGS((int argc, char *argv[], void *p));
+int doppp_lcp	(int argc, char *argv[], void *p);
 
-void ppp_ready	__ARGS((struct ppp_s *ppp_p));
+void ppp_ready	(struct ppp_s *ppp_p);
 
-void lcp_init	__ARGS((struct ppp_s *ppp_p));
+void lcp_init	(struct ppp_s *ppp_p);
 
 #endif /* _PPPLCP_H */

@@ -16,8 +16,8 @@
 #include "bootp.h"
 
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: iproute.c,v 1.12 1996/07/14 20:15:33 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: iproute.c,v 1.14 1996/09/01 17:09:50 root Exp root $";
 #endif
 
 #ifndef UNIX
@@ -329,7 +329,7 @@ no_opt:
 	for (tpacc = IPaccess; tpacc != NULLACCESS; tpacc = tpacc->nxtiface) {
 		/*find a matching iface*/
 		if (tpacc->iface == iface) {	/* Needs to be authorized */
-			if (!ip_check (tpacc, (int16) ip.protocol, ip.source, ip.dest, dstport))	/*lint !e571 */
+			if (!ip_check (tpacc, (int16) (int) ip.protocol, ip.source, ip.dest, dstport))
 				break;
 			/* not found, throw it away. */
 			/* if NO access, then drop & increment counter */
@@ -386,7 +386,7 @@ no_opt:
 	}
 	/* Create fragments */
 	offset = ip.offset;
-	mf_flag = (int16) ip.flags.mf;	/*lint !e571 * Save original MF flag */
+	mf_flag = (int16) (int) ip.flags.mf;	/* Save original MF flag */
 	while (length != 0) {	/* As long as there's data left */
 		int16 fragsize;	/* Size of this fragment's data */
 		struct mbuf *f_data;	/* Data portion of fragment */

@@ -13,8 +13,8 @@
 #include "session.h"
 #include "proc.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: timed.c,v 1.6 1996/06/22 22:45:24 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: timed.c,v 1.8 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #ifdef __GNUC__
@@ -26,7 +26,7 @@ static char rcsid[] OPTIONAL = "$Id: timed.c,v 1.6 1996/06/22 22:45:24 root Exp 
 
 static int Stime = -1;	/* Prototype socket for service */
 
-static void timeserver __ARGS((int s,void *unused,void *p));
+static void timeserver (int s,void *unused,void *p);
 
 /* Start up time server */
 int

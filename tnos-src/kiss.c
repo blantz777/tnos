@@ -15,11 +15,11 @@
 #include "asy.h"
 #include "pktdrvr.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: kiss.c,v 1.13 1996/07/14 20:15:33 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: kiss.c,v 1.15 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-int kiss_stop __ARGS ((struct iface * iface));
+int kiss_stop (struct iface * iface);
 
 
 /* Send raw data packet on KISS TNC */

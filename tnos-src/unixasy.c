@@ -20,29 +20,37 @@
 #include <errno.h>
 #include <signal.h>
 #endif
+#ifdef sun
+extern int printf();
+#endif
 
 #ifdef UNIX_SOCKETS
 /* to prevent calling in "socket.h", "tcp.h", and "sockaddr.h" */
 #define	_SOCKET_H
 #define _TCP_H
 #define _SOCKADDR_H
+/*lint -save -e508 -e631 -e532 -e27 */
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <netdb.h>
+/*lint -restore */
 #endif
 
 #include "mbuf.h"
 #include "proc.h"
+/*lint -save -e114 */
 #include "iface.h"
+/*lint -restore */
 #include "asy.h"
 #include "unixasy.h"
+/*lint -esym(762,select) */
 #include "hardware.h"
 #include "devparam.h"
 #include "kisspoll.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: unixasy.c,v 1.20 1996/07/21 23:54:49 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: unixasy.c,v 1.24 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #undef CRTSCTS
@@ -57,26 +65,26 @@ static char rcsid[] OPTIONAL = "$Id: unixasy.c,v 1.20 1996/07/21 23:54:49 root E
 #endif
 
 #ifndef sun
-extern int chmod __ARGS ((const char *, unsigned));
+/*lint -save -e15 -e516 */
+extern int chmod (const char *, unsigned);
+/*lint -restore */
 #endif
 
 extern unsigned int sleep (unsigned int seconds);
 extern int mkdir (const char *pathname, unsigned short mode);
 
-static int find_speed __ARGS ((long speed));
-static void pasy __ARGS ((struct asy * asyp));
-static void asy_tx __ARGS ((int, void *, void *));
-static void asy_input __ARGS ((int, void *, void *));
-int32 asy_ioctl __ARGS ((struct iface * ifp, int cmd, int set, int32 val));
-
+static int find_speed (long speed);
+static void pasy (struct asy * asyp);
+static void asy_tx (int, void *, void *);
+static void asy_input (int, void *, void *);
 struct asy Asy[ASY_MAX];
 
 /*---------------------------------------------------------------------------*/
 
-static int dorxqueue __ARGS ((int argc, char **argv, void *p));
-static int dotxqueue __ARGS ((int argc, char **argv, void *p));
-static int dobufsize __ARGS ((int argc, char **argv, void *p));
-static int doasy2stat __ARGS ((int argc, char **argv, void *p));
+static int dorxqueue (int argc, char **argv, void *p);
+static int dotxqueue (int argc, char **argv, void *p);
+static int dobufsize (int argc, char **argv, void *p);
+static int doasy2stat (int argc, char **argv, void *p);
 
 static struct cmds AsyPcmds[] =
 {
@@ -92,9 +100,7 @@ static struct cmds AsyPcmds[] =
 static struct {
 	long speed;
 	speed_t flags;
-}
-
-speed_table[] = {
+} speed_table[] = {
 #ifdef B50
 	{ 50, B50 },
 #endif
@@ -200,7 +206,7 @@ int (*pf) (const char *fmt,...);
 			break;
 		/* read pid, unlink and retry if proc no longer exists */
 		if ((fd = open (name, O_RDONLY)) == -1) {
-			sleep (1);
+			(void) sleep (1);
 			continue;	/* timing is everything */
 		}
 #if defined(sun) || defined(__bsdi__)
@@ -224,7 +230,7 @@ int (*pf) (const char *fmt,...);
 		(void) (*pf) ("Can't lock %s%s: %s\n", (dev) ? "/dev/" : "", basename, strerror (errno));
 		return -1;
 	}
-	chmod (name, 0644);	/* beware of overly restrictive umask */
+	(void) chmod (name, 0644);	/* beware of overly restrictive umask */
 #if defined(sun) || defined(__bsdi__)
 	pid = getpid ();
 	write (fd, &pid, sizeof (pid));
@@ -270,6 +276,7 @@ int pid;
 
 	ap = &Asy[dev];
 
+	filename[0] = 0;
 #ifdef UNIX_SOCKETS
 	if (atoi (arg2)) {
 		struct sockaddr_in addr;
@@ -290,7 +297,7 @@ int pid;
 			addr.sin_family = AF_INET;
 		} else {
 			if ((hp = gethostbyname (arg1)) != NULL) {
-				addr.sin_family = hp->h_addrtype;
+				addr.sin_family = (short) hp->h_addrtype;
 #if defined(h_addr)
 				memcpy ((caddr_t) & addr.sin_addr, hp->h_addr_list[0], (unsigned) hp->h_length);
 #else
@@ -306,9 +313,9 @@ int pid;
 			}
 		}
 
-		addr.sin_port = htons (atoi (arg2));
+		addr.sin_port = htons ((int16)atoi (arg2));
 
-		if (connect (fd, (struct sockaddr *) &addr, sizeof (addr)) < 0)
+		if (connect (fd, (struct sockaddr *) &addr, sizeof (addr)) < 0)	/*lint !e740 */
 			goto Fail;
 
 		ap->uulock[0] = '\0';
@@ -317,7 +324,7 @@ int pid;
 	} else {
 #endif
 		/* just in case the user forgot to create the lock dir */
-		mkdir (LOCKDIR, 0777);
+		(void) mkdir (LOCKDIR, 0777);
 		/* UUCP locking with ASCII pid */
 		sprintf (ap->uulock, "%s/LCK..%s", LOCKDIR, arg1);
 		if (Unixlockfile (ap->uulock, 1, arg1) == -1)
@@ -342,7 +349,8 @@ int pid;
 		termios.c_iflag = IGNBRK | IGNPAR;
 		termios.c_cflag = CS8 | CREAD | CLOCAL | speed_table[sp].flags;
 		termios.c_cc[VTIME] = 2;
-		if ((ap->pktsize = triglevel & 255))
+		ap->pktsize = triglevel & 255;
+		if (ap->pktsize)
 			termios.c_cc[VMIN] = triglevel & 255;
 		if (cfsetispeed (&termios, speed_table[sp].flags) == -1) {
 			tprintf ("Can't set speed: %s\n", strerror (errno));
@@ -357,11 +365,13 @@ int pid;
 			/* goto Fail; *//* made this non-terminal for z8530 kernel driver */
 		}
 		/* security: port won't work until re-opened */
-		if ((ap->fd = open (filename, O_RDWR | O_NONBLOCK | O_NOCTTY, 0644)) == -1) {
-			tprintf ("Can't reopen port: %s\n", strerror (errno));
-			goto Fail;
+		if (filename[0])	{
+			if ((ap->fd = open (filename, O_RDWR | O_NONBLOCK | O_NOCTTY, 0644)) == -1) {
+				tprintf ("Can't reopen port: %s\n", strerror (errno));
+				goto Fail;
+			}
+			close (fd);
 		}
-		close (fd);
 
 #ifdef UNIX_SOCKETS
 	}
@@ -561,10 +571,10 @@ struct asy *asyp;
 	 */
 	if (onoff) {
 		asyp->flags &= ~ASY_RTSCTS;
-		termios.c_cflag &= ~((tcflag_t) CRTSCTS);
+		termios.c_cflag &= ~((tcflag_t) CRTSCTS);	/*lint !e40 */
 	} else {
 		asyp->flags |= ASY_RTSCTS;
-		termios.c_cflag |= ((tcflag_t) CRTSCTS);
+		termios.c_cflag |= ((tcflag_t) CRTSCTS);	/*lint !e40 */
 	}
 	if (tcsetattr (asyp->fd, TCSANOW, &termios))
 		return -1;
@@ -583,15 +593,15 @@ struct asy *ap = &Asy[ifp->dev];
 	switch (cmd) {
 		case PARAM_SPEED:
 			if (set)
-				asy_speed (ifp->dev, val);
+				(void) asy_speed (ifp->dev, val);
 			return ap->speed;
 		case PARAM_MIN:
 			if (set)
-				asy_vmin (ifp->dev, val);
+				(void) asy_vmin (ifp->dev, val);
 			return ap->pktsize;
 		case PARAM_RTS:
 			if (set)
-				asy_rts (ifp->dev, (unsigned long) val);
+				(void) asy_rts (ifp->dev, (unsigned long) val);
 			return (ap->flags & ASY_RTSCTS) == 0;
 		default:
 			break;
@@ -619,7 +629,7 @@ int i, c;
 		buf = mallocw (ap->rxbuf);
 
 		if (ap->pktsize)
-			fcntl (ap->fd, F_SETFL, fcntl (ap->fd, F_GETFL, 0) & ~O_NONBLOCK);
+			(void) fcntl (ap->fd, F_SETFL, fcntl (ap->fd, F_GETFL, 0) & ~O_NONBLOCK);
 		if ((i = read (ap->fd, buf, ap->rxbuf)) == 0 ||
 #ifdef sun
 		    (!ap->pktsize && i == -1 && errno == EAGAIN))
@@ -628,7 +638,7 @@ int i, c;
 #endif
 		{
 			if (ap->pktsize)
-				fcntl (ap->fd, F_SETFL, fcntl (ap->fd, F_GETFL, 0) | O_NONBLOCK);
+				(void) fcntl (ap->fd, F_SETFL, fcntl (ap->fd, F_GETFL, 0) | O_NONBLOCK);
 			ap->rxblock++;
 			free (buf);
 			continue;
@@ -644,21 +654,23 @@ int i, c;
 			tprintf ("asy_input(%d): read error %d, shutting down\n", dev,
 				 errno);
 			if (ap->pktsize)
-				fcntl (ap->fd, F_SETFL, fcntl (ap->fd, F_GETFL, 0) | O_NONBLOCK);
+				(void) fcntl (ap->fd, F_SETFL, fcntl (ap->fd, F_GETFL, 0) | O_NONBLOCK);
 			free (buf);
 			return;
 		}
 		if ((c = ap->rxq) <= 0)
 			c = 1;
 		while (i > 0 && c > 0) {
-			ap->rxchar += i;
+			ap->rxchar += (uint32) i;
 			ap->rxput++;
-			enqueue (&ap->rcvq, qdata (buf, i));
+			enqueue (&ap->rcvq, qdata ((unsigned char *) buf, (int16) i));
 			c--;
 			if (ap->pktsize) {
 				/* can't just read to check for data, since it might block */
+#ifndef _lint
 				FD_ZERO (&fds);
 				FD_SET (ap->fd, &fds);
+#endif
 				tv.tv_sec = tv.tv_usec = 0;
 				if (select (FD_SETSIZE, &fds, 0, 0, &tv) == 0) {
 					i = -1;
@@ -689,7 +701,7 @@ int i, c;
 			return;
 		}
 		if (ap->pktsize)
-			fcntl (ap->fd, F_SETFL, fcntl (ap->fd, F_GETFL, 0) | O_NONBLOCK);
+			(void) fcntl (ap->fd, F_SETFL, fcntl (ap->fd, F_GETFL, 0) | O_NONBLOCK);
 		if (c < 1 && ap->rxq > 1)
 			ap->rxovq++;
 	}
@@ -718,9 +730,10 @@ doasystat (int argc, char **argv, void *p OPTIONAL)
 register struct asy *asyp;
 struct iface *ifp;
 int i;
+int k;
 
 	if (argc < 2) {
-		for (asyp = Asy; asyp < &Asy[ASY_MAX]; asyp++) {
+		for (k = 0, asyp = Asy; k < ASY_MAX; k++, asyp++) {
 			if (asyp->iface != NULLIF)
 				pasy (asyp);
 		}
@@ -731,13 +744,13 @@ int i;
 			tprintf ("Interface %s unknown\n", argv[i]);
 			continue;
 		}
-		for (asyp = Asy; asyp < &Asy[ASY_MAX]; asyp++) {
+		for (k = 0, asyp = Asy; k < ASY_MAX; k++, asyp++) {
 			if (asyp->iface == ifp) {
 				pasy (asyp);
 				break;
 			}
 		}
-		if (asyp == &Asy[ASY_MAX])
+		if (k == ASY_MAX || !asyp)
 			tprintf ("Interface %s not asy\n", argv[i]);
 	}
 
@@ -788,7 +801,8 @@ int c, l, off;
 		c = 1;
 	for (;;) {
 		while (asyp->sndq == NULLBUF) {
-			if (!(c = asyp->txq))
+			c = asyp->txq;
+			if (!c)
 				c = 1;
 			if (pwait (&asyp->sndq) != 0)
 				return;
@@ -798,7 +812,7 @@ int c, l, off;
 		asyp->txget++;
 		off = 0;
 		while (bp != NULLBUF) {
-			l = write (asyp->fd, bp->data + off, (size_t) bp->cnt - off);
+			l = write (asyp->fd, bp->data + off, (size_t) bp->cnt - (int16) off);
 			if (l == -1 && errno == EINTR) {
 #if 0
 				tprintf ("asy_tx(%d): write interrupted, retrying.\n", dev);
@@ -816,7 +830,7 @@ int c, l, off;
 			}
 			if (l == -1)
 				l = 0;
-			asyp->txchar += l;
+			asyp->txchar += (uint32) l;
 			if (l == bp->cnt - off) {
 				bp = free_mbuf (bp);
 				off = 0;
@@ -872,18 +886,20 @@ doasyconfig (int ac, char **av, void *p OPTIONAL)
 {
 struct iface *ip;
 struct asy *ap;
+int k;
 
 	if (ac < 3)
 		return 1;
-	if (!(ip = if_lookup (av[1]))) {
+	ip = if_lookup (av[1]);
+	if (!ip) {
 		tprintf ("Interface %s unknown\n", av[1]);
 		return 1;
 	}
-	for (ap = Asy; ap < &Asy[ASY_MAX]; ap++) {
+	for (k = 0, ap = Asy; k < ASY_MAX; ap++) {
 		if (ap->iface == ip)
 			break;
 	}
-	if (!ap) {
+	if (k == ASY_MAX || !ap) {
 		tprintf ("Interface %s not asy\n", av[1]);
 		return 1;
 	}

@@ -32,12 +32,12 @@
 #######################
 
 VERSION = 2
-RELEASE = 1
+RELEASE = 2
 LEVEL = 0
 
 # This defines whether this is a beta-test version or not. Make it blank
 # for release level compiles
-BETA = # -DBETA
+BETA = #-DBETA
 
 ifdef BETA
 # This is either 'a' for alpha, 'b' for beta, 'pl' for a interim patch
@@ -45,10 +45,11 @@ ifdef BETA
 SUBTYPE = b
 
 # This will be ignored for release level compiles
-SUBLEVEL = 12
+SUBLEVEL = 3
 endif
 
 VSTR = $(VERSION).$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)
+DVSTR = $(VERSION)$(RELEASE)$(LEVEL)
 VERS = $(BETA) -DVERSION=\"$(VSTR)\"
 
 
@@ -118,6 +119,7 @@ MV		= mv -f
 MKDIR		= mkdir
 RANLIB		= ranlib
 CHMOD		= chmod
+FTPBASE		= ~ftp/tnos
 DIRMODE		= 777
 INSTALL		= install -c
 CO		= co
@@ -355,11 +357,11 @@ endif
 
 
 MISCEXE1 = buildcat buildctl checkcat ctlcheck 
-MISCEXE2 = deldep cnvfwd
+MISCEXE2 = deldep cnvfwd tnosmap
 MISCEXE  = $(MISCEXE1) $(MISCEXE2)
 CFLAGS = $(LTYPE) -DUNIX $(OPTIMIZE) $(DEBUG) $(PATCHES) $(WARNINGS) $(ICURSES) $(ISQL) $(VERS)
 CDEPFLAGS = -DUNIX $(PATCHES) $(ICURSES) $(ISQL)
-RCSFILELIST= *.[ch] *.tl *.asm *.[ch]pp *.dat *.in *.tcl *.chk *.hlp premake* makefile.* README* *make.inc*
+RCSFILELIST= *.[ch] *.tl *.asm *.[ch]pp *.dat *.in *.tcl *.chk *.hlp premake* makefile.* README* *make.inc* kbraw.s makeinc.dos
 
 
 
@@ -387,17 +389,17 @@ LIBS=	ax25.a bootp.a clients.a dump.a fwding.a gps.a internet.a net.a \
 	netrom.a ppp.a servers.a stats.a unix.a various.a 
 
 $(NOS): improper catalog.h $(REQUIRED) $(LIBS)
-	echo -- Indexing All Archives --
+	echo --- Indexing All Archives
 	$(RANLIB) $(LIBS)
-	if [ -e $(NOS) ] ; \
+	if [ -f $(NOS) ] ; \
 	then \
 		$(MV) $(NOS) $(NOS).bak; \
 	fi
-	echo -- Linking: $(NOS) --
+	echo --- Linking: $(NOS)
 	$(CC) $(CFLAGS) -o $(NOS) $(REQUIRED) $(LIBS) $(LCURSES) $(DBGLIB) $(LSQL)
 	-./mkvers $(NOSDIR)
 	${POSTPROCESS}
-#	echo -- Removing unneeded RCS files --
+#	echo --- Removing unneeded RCS files
 #	rcsclean $(RCSFILELIST)
 
 
@@ -410,7 +412,7 @@ $(NOS): improper catalog.h $(REQUIRED) $(LIBS)
 
 
 mkvers: mkvers.c version.c config.h
-	echo -- Compiling: $@ --
+	echo --- Compiling: $@
 	$(CC) $(CFLAGS) $< -o $@
 
 
@@ -421,19 +423,20 @@ ctlcheck: ctlcheck.c
 cleanup : cleanup.c
 
 $(MISCEXE1) cleanup:
-	echo -- Compiling: $@ --
+	echo --- Compiling: $@
 	$(CC) $(CFLAGS) -DNOSDIR=\"$(NOSDIR)\" $^ -o $@ $(DBGLIB)
 
 deldep    : deldep.c
 cnvfwd    : cnvfwd.c
+tnosmap	  : tnosmap.c
 nos_remote: nos_remote.c
 
 $(MISCEXE2) nos_remote:
-	echo -- Compiling: $@ --
+	echo --- Compiling: $@
 	$(CC) $(CFLAGS) $^ -o $@ $(DBGLIB)
 
 lzhuf: lzhuf.c lzhuf.h
-	echo -- Compiling: $@ --
+	echo --- Compiling: $@
 	$(CC) -DFBBCMP -DUNIX $(OPTIONAL) $< -o $@
 
 
@@ -486,8 +489,8 @@ CLIENT= callcli.o dialer.o export.o finger.o ftpcli.o hop.o import.o \
 	look.o mailcli.o nntpcli.o pop2cli.o pop3cli.o popcli.o rdate.o \
 	rdate.o rlogin.o smtpcli.o telnet.o tip.o
 
-DUMP= 	arpdump.o ax25dump.o icmpdump.o ipdump.o kissdump.o nrdump.o \
-	ripdump.o rspfdump.o rwhodump.o tcpdump.o trace.o udpdump.o 
+DUMP= 	arpdump.o ax25dump.o enetdump.o icmpdump.o ipdump.o kissdump.o \
+	nrdump.o ripdump.o rspfdump.o rwhodump.o tcpdump.o trace.o udpdump.o 
 
 FWDING=	fbbfwd.o forward.o fwdcmd.o fwdparse.o lzhuf.o xfwd.o
 
@@ -511,18 +514,19 @@ PPP=	asy.o ppp.o pppcmd.o pppdump.o pppfsm.o pppipcp.o ppplcp.o \
 	ppppap.o slhc.o slhcdump.o slip.o
 
 SERVER= base64.o bid_wp.o bmutil.o buckbook.o calldbd.o convers.o \
-	delegate.o expire.o fingerd.o ftpserv.o http.o mailbox.o \
-	mailbox2.o mailfor.o mailutil.o mbfilter.o nntpserv.o pbbscmd.o \
-	pop2serv.o pop3serv.o popserv.o qrz.o reject.o reqsvr.o security.o \
-	smisc.o smtpserv.o term.o tipmail.o ttylink.o tutor.o x.o
+	delegate.o expire.o fingerd.o forth.o ftpserv.o http.o mailbox.o \
+	mailbox2.o mailfor.o mailutil.o mbfilter.o nntpserv.o \
+	pbbscmd.o pop2serv.o pop3serv.o popserv.o qrz.o reject.o reqsvr.o \
+	security.o smisc.o smtpserv.o term.o tipmail.o ttylink.o tutor.o x.o
 
 STATS=	stats.o stats_a.o stats_f.o stats_m.o stats_t.o stats_u.o
 
-UNIX=	curses.o dirutil.o dumbcons.o glob.o kisspoll.o lcsum.o pipe.o\
+UNIX=	curses.o dirutil.o dumbcons.o fifo.o glob.o kisspoll.o lcsum.o pipe.o\
 	rawcons.o sessmgr.o sounds.o unix.o unixasy.o
 
-VARIED= assoc.o at.o catalog.o color.o crontab.o help.o merge.o register.o \
-	script.o search.o sort.o sql.o translat.o warnings.o wildmat.o xmodem.o
+VARIED= assoc.o at.o catalog.o color.o crontab.o help.o map.o merge.o \
+	register.o script.o search.o sort.o sql.o translat.o warnings.o \
+	wildmat.o xmodem.o
 
 
 
@@ -543,7 +547,7 @@ various.a : $(VARIED)
 
 
 $(LIBS):
-	echo -- Completing Archive: $@ --
+	echo --- Completing Archive: $@
 	$(RM) $@
 	$(AR) $@ $^
 
@@ -559,7 +563,7 @@ $(LIBS):
 Version: zapVersion all
 
 zapVersion:
-	echo -- Removing Version-specific object files --
+	echo --- Removing Version-specific object files
 	-$(RM) mkvers version.o mailbox.o catalog.o register.o
 
 clean:
@@ -571,8 +575,8 @@ realclean: clean
 
 
 depend dep: hardware.h config.h
-	echo -- Determining Dependencies --
-	$(CC) -MM $(CDEPFLAGS) *.c >.depend
+	echo --- Determining Dependencies
+	$(CC) -MM $(CDEPFLAGS) *.c >.depend >>/dev/null
 
 initial:
 	test -d $(NOSDIR) || \
@@ -602,27 +606,27 @@ vertest:
 	echo VERSION = $(VERS)
 
 tgz: 
-	-rm -f Tnos-$(VSTR)-src.tgz
-	echo -- Adding source files to TGZ file --
-	tar czf Tnos-$(VSTR)-src.tgz README *.[ch] premake* \
+	-rm -f Tnos-$(VSTR)-src.tar.gz
+	echo --- Adding source files to TGZ file
+	tar czf Tnos-$(VSTR)-src.tar.gz README *.[ch] premake* \
 		*.*pp *.asm makefile.[du]* *.tl config.[chi]* catalog.dat *.in \
-		*.tcl build-make.inc make.inc-*
+		*.tcl build-make.inc make.inc-* makeinc.dos kbraw.s
 
 zip:
 	-rm -f Tnos-$(VSTR)-src.zip
-	echo -- Adding source files to ZIP file --
+	echo --- Adding source files to ZIP file
 	zip -lkzq Tnos-$(VSTR)-src.zip README *.[ch] premake* \
-		*.*pp *.asm makefile.[du]* *.tl config.[chi]* \
-		catalog.dat *.in mkconfig.tcl depend -x CONFIG.H \
+		*.*pp *.asm makefile.[du]* *.tl config.[chi]* makeinc.dos\
+		catalog.dat *.in mkconfig.tcl depend kbraw.s -x CONFIG.H \
 		-x CATALOG.H -x TNOS.C -x HARDWARE.H <tnos.zipheader
-	echo -- Adding DOS executable files to ZIP file --
+	echo --- Adding DOS executable files to ZIP file
 	zip -qk Tnos-$(VSTR)-src.zip tclsh.exe
 
 customkt:
 	-rm -f customkt.zip
-	echo -- Creating CUSTOMKT.ZIP --
-	zip -lkzq customkt.zip README.KIT mkconfig.tcl <tnoskt.zipheader
-	echo -- Adding DOS executable files to ZIP file --
+	echo --- Creating CUSTOMKT.ZIP
+	zip -lkzq customkt.zip README.KIT config.in mkconfig.tcl <tnoskt.zipheader
+	echo --- Adding DOS executable files to ZIP file
 	zip -qk customkt.zip tclsh.exe
 	
 
@@ -641,9 +645,9 @@ cleanpatch:
 
 co:
 	$(CO) $(COFLAGS) -l RCS/*.[ch],v RCS/*.[ch]pp,v RCS/*.in,v RCS/*.tcl,v \
-		catalog.dat RCS/README* RCS/*.tl,v RCS/*.asm,v \
+		catalog.dat RCS/README* RCS/*.tl,v RCS/*.asm,v RCS/kbraw.s,v \
 		RCS/makefile.[du]*,v RCS/premake*,v RCS/make.inc-*,v \
-		config.chk make.inc config.hlp build-make.inc
+		config.chk make.inc config.hlp build-make.inc makeinc.dos
 	-touch config.h
 
 ci:
@@ -653,7 +657,7 @@ update:
 	$(CI) -l "-mInterim checkin $(VSTR)" $(RCSFILELIST) Makefile
 
 rcsset:
-	echo -- Setting all source files to Release$(VERSION)_$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL) --
+	echo --- Setting all source files to Release$(VERSION)_$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)
 	$(RCS) -q -nRelease$(VERSION)_$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL): RCS/* >/dev/null
 
 rcsclean:
@@ -664,20 +668,19 @@ rcsbase:
 	-touch config.h
 
 unlock:
-	rcs -u *.[ch] *.tl *.asm *.[ch]pp *.dat *.in *.tcl *.chk makefile*
+	rcs -u *.[ch] *.tl *.asm *.[ch]pp *.dat *.in *.tcl *.chk makefile* makeinc.dos
 
 makeman:
-	echo -- Creating MAN pages from the C files --
+	echo --- Creating MAN pages from the C files
 	for fname in `ls *.c | grep -v setsp | grep -v netdump | grep -v mboxcmd` ; do \
 		${C2MAN} $${fname}; \
 	done
 
 makecat:
-	echo -- Creating CAT pages from the MAN pages --
+	echo --- Creating CAT pages from the MAN pages
 	nroff -man man/man1/tnos.1 >man/cat1/tnos.1
 	( cd man/man3; \
 	for fname in `ls *` ; do \
-		echo -- Creating cat file from $${fname} --; \
 		nroff -man $${fname} >../cat3/$${fname}; \
 	done )
 
@@ -685,31 +688,80 @@ makecat:
 manfiles: makeman makecat
 
 release: rcsset
-	echo -- Obtaining Current MAIN.C file --
+	echo --- Obtaining Current MAIN.C file
 	rm -f main.c main.o
 	$(CO) $(COFLAGS) -lRelease$(VERSION)_$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL) main.c
 	$(MAKE) tgz
 	$(MAKE) zip
 
 releasebase:
-	echo -- Creating DOS base files archive --
-	cd /dos/nos.dos
-	zip -krqz /home/src/tnos/base.zip * <info.*
-	cd /dos/nos.lnx
-	echo -- Preparing Linux executable for UNIX base files archive --
-	cp /home/src/tnos/tnos tnos
-	strip tnos
-	echo -- Creating UNIX base files archive --
-	tar czf /home/src/tnos/base.tgz *
+	echo --- Creating DOS base files archive
+	cd /dos/nos.dos ; \
+	zip -krqz /home/src/tnos/base.zip * <info.$(VERSION)$(RELEASE)$(LEVEL)
+	echo --- Preparing Linux executable for UNIX base files archive
+	cp tnos /dos/nos.lnx/tnos
+	strip /dos/nos.lnx/tnos
+	echo --- Preparing CATALOG.CAT, CONFIG.CFG and VERSION.HLP for UNIX base files archive
+	cp /nos/etc/catalog.cat /dos/nos.lnx/etc/catalog.cat
+	cp /nos/etc/config.cfg /dos/nos.lnx/etc/config.cfg
+	cp /nos/etc/help/version.hlp /dos/nos.lnx/etc/help/version.hlp
+	echo --- Creating UNIX base files archive
+	cd /dos/nos.lnx ; tar czf /home/src/tnos/base.tgz *
+
+releasedoc:
+	echo --- Creating DOS doc files archive
+	cd /dos/nos.dos/doc ; \
+	zip -krq /home/src/tnos/doc.zip *
+	echo --- Creating UNIX doc files archive
+	cd /dos/nos.lnx/doc ; tar czf /home/src/tnos/doc.tgz *
 
 releaseman:
-	echo -- Creating DOS MAN archive --
-	zip -klrq man.zip man
-	echo -- Creating UNIX MAN archive --
+	echo --- Creating DOS MAN archive
+	# only the tnos.1 cat file, due to DOS 8.3 naming convention
+	zip -klq man.zip man/*
+	zip -klrq man.zip man/cat1
+	echo --- Creating UNIX MAN archive
 	tar czf man.tgz man
 
-releaseall: release Version releasebase makecat releaseman customkt
+releaseall: release Version releasebase makecat releaseman releasedoc customkt tnos.exe
 
+installrelease: releaseall
+	echo --- Creating new release directory at ftp site
+	-mkdir $(FTPBASE)/release$(DVSTR)
+	rm -f $(FTPBASE)/current
+	cd $(FTPBASE); ln -s release$(DVSTR) current
+	echo --- Installing source archives to ftp site
+	mv Tnos-$(VSTR)-src.tgz	$(FTPBASE)/current/unix/
+	mv Tnos-$(VSTR)-src.zip	$(FTPBASE)/current/dos/tnos$(DVSTR)s.zip
+	echo --- Installing base archives to ftp site
+	mv base.tgz $(FTPBASE)/current/unix/Tnos-$(VSTR).tar.gz
+	mv base.zip $(FTPBASE)/current/dos/tnos$(DVSTR)b.zip
+	echo --- Installing man archives to ftp site
+	mv base.tgz $(FTPBASE)/current/unix/Tnos-$(VSTR)-man.tar.gz
+	mv man.zip $(FTPBASE)/current/dos/tnos$(DVSTR)m.zip
+	echo --- Installing doc archives to ftp site
+	mv doc.tgz $(FTPBASE)/current/unix/Tnos-$(VSTR)-doc.tar.gz
+	mv doc.zip $(FTPBASE)/current/dos/tnos$(DVSTR)d.zip
+	echo --- Installing DOS customkit archive to ftp site
+	mv customkt.zip $(FTPBASE)/current/dos/
+	echo --- Installing symlinks at ftp site
+	cd $(FTPBASE)/current/unix; ln -s ../../misc/cnvfwd; \
+		ln -s ../../faq; ln -s ../../TDP; \
+		ln -s TDP/tnosfwd/tnosfwd.txt; \
+		ln -s TDP/tscript/tscript.txt tscript.doc
+	# remaining for unix: README, features.new and tn-read.me
+	cd $(FTPBASE)/current/dos; ln -s ../../misc/cnvfwd.exe; \
+		ln -s ../../faq; ln -s ../../TDP; \
+		ln -s TDP/tnosfwd/tnosfwd.txt; \
+		ln -s TDP/tscript/tscript.txt tscript.doc
+	# remaining for dos: README, features.new and tn-read.me
+	echo --- Installing readme's and features.new at ftp site
+
+lint:
+	-flexelint +vm /etc/std.lnt nos linted >_lint.out1
+	-flexelint +vm /etc/std.lnt nos -e14 -e15 -e515 -e532 -e533 \
+		buildcat.c buildctl.c checkcat.c ctlcheck.c \
+		deldep.c mkvers.c cnvfwd.c >_lint.out
 
 
 #######################################
@@ -719,8 +771,8 @@ releaseall: release Version releasebase makecat releaseman customkt
 #######################################
 
 
-setsp.o:
-	echo -- Compiling: $< --
+setsp.o: setsp.c
+	echo --- Compiling: $<
 	$(CC) -E $< >setsp.s; cc -c setsp.s
 
 
@@ -728,8 +780,8 @@ setsp.o:
 # unix.o is special cased, because of a bug in GCC 4.6.x that improperly
 # optimizes, causing CPU time to DEVOUR all available.
 #
-unix.o:
-	echo -- Compiling: $< --
+unix.o: unix.c
+	echo --- Compiling: $<
 	$(CC) $(LTYPE) -DUNIX $(DEBUG) $(PATCHES) $(WARNINGS) $(ICURSES) $(VERS) -c unix.c -o unix.o
 
 
@@ -737,10 +789,49 @@ unix.o:
 # unixasy.o is special cased to pass the LOCKDIR, and not have to send it to
 # all modules.
 #
-unixasy.o:
-	echo -- Compiling: $< --
+unixasy.o: unixasy.c
+	echo --- Compiling: $<
 	$(CC) -DLOCKDIR=\"$(LOCKDIR)\" $(CFLAGS) -c unixasy.c -o unixasy.o
 
+
+
+
+#####################################################################
+#                                                                   #
+# Special rules to build MSDOS executable using Unix cross-compiler #
+#                                                                   #
+#####################################################################
+
+
+dos:
+	test -d msdos || $(MKDIR) msdos
+	echo --- Checking for required config.h file
+	if [ ! -e config.dos ] ; then \
+		echo ""; \
+		echo "You must place a MSDOS config.h file in this directory"; \
+		echo "named 'config.dos' to match the features you wish to"; \
+		echo "compile for this MS-DOS compile"; \
+		echo ""; \
+		exit 1; \
+	fi
+	echo --- Creating any missing symlinks
+	for f in `ls *.[chs]` config.chk catalog.dat; do \
+		if [ ! -e msdos/$$f ]; then \
+			ln -s ../$$f msdos/$$f; \
+		fi; \
+	done; \
+	cd msdos; \
+	ln -s -f ../config.dos config.h; \
+	ln -s -f ../makefile.dos Makefile; \
+	ln -s -f ../pc.h hardware.h; \
+	ln -s -f ../makeinc.dos make.inc; \
+	echo --- Making TNOS/DOS; \
+	make "NOS=$(NOS)" all
+	echo --- MSDOS executables completed - located in the \"msdos\" directory
+
+
+$(NOS).exe: dos
+	cd msdos; make "NOS=$(NOS)" $(NOS).exe
 
 
 
@@ -752,7 +843,7 @@ unixasy.o:
 
 
 .c.o:
-	echo -- Compiling: $< --
+	echo --- Compiling: $<
 	$(CC) -c $(CPPFLAGS) $(CFLAGS) -o $@ $<
 	${C2MAN_AUTO} $<
 
@@ -768,3 +859,14 @@ endif
 
 
 .PHONY: man makeman makecat improper
+
+
+#
+# finally, allow the user to define additional targets.
+# this is done at the end, rather than in make.inc, to avoid
+# having the default target of 'all' changed.
+#
+ifeq (make.end,$(wildcard make.end))
+include make.end
+endif
+

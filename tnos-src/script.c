@@ -6,8 +6,8 @@
 #include "assoc.h"
 #include "socket.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: script.c,v 1.8 1996/06/24 02:54:26 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: script.c,v 1.11 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #ifdef SCRIPTING
@@ -22,20 +22,20 @@ extern int MAttended;
 extern int Attended;
 
 #endif
-static void _adjust __ARGS ((char *label, int offset));
-void variable_expansion __ARGS ((struct mbuf ** bp));
+static void _adjust (char *label, int offset);
+void variable_expansion (struct mbuf ** bp);
 
-static int _ifdef __ARGS ((int argc, char *argv[], int notflag));
-static int _ifequal __ARGS ((int argc, char *argv[], int notflag));
-static int doifequal __ARGS ((int argc, char *argv[], void *p));
-static int doifnequal __ARGS ((int argc, char *argv[], void *p));
-static int doifless __ARGS ((int argc, char *argv[], void *p));
-static int doifgreat __ARGS ((int argc, char *argv[], void *p));
-static int doiflessequal __ARGS ((int argc, char *argv[], void *p));
-static int doifgreatequal __ARGS ((int argc, char *argv[], void *p));
-static int _ifstrequal __ARGS ((int argc, char *argv[], int notflag));
-static int doifstrequal __ARGS ((int argc, char *argv[], void *p));
-static int doifnstrequal __ARGS ((int argc, char *argv[], void *p));
+static int _ifdef (int argc, char *argv[], int notflag);
+static int _ifequal (int argc, char *argv[], int notflag);
+static int doifequal (int argc, char *argv[], void *p);
+static int doifnequal (int argc, char *argv[], void *p);
+static int doifless (int argc, char *argv[], void *p);
+static int doifgreat (int argc, char *argv[], void *p);
+static int doiflessequal (int argc, char *argv[], void *p);
+static int doifgreatequal (int argc, char *argv[], void *p);
+static int _ifstrequal (int argc, char *argv[], int notflag);
+static int doifstrequal (int argc, char *argv[], void *p);
+static int doifnstrequal (int argc, char *argv[], void *p);
 
 #define _EQUAL		0
 #define _NEQUAL		1
@@ -682,7 +682,8 @@ int inbrace = 0;
 						if (cp3 == NULLCHAR)
 							cp3 = &cp2[strlen (cp2)];
 						old = *cp3;
-						*cp3++ = 0;
+						if (old)
+							*cp3++ = 0;
 						alias = cp2;
 						cp2 = cp3;
 				}

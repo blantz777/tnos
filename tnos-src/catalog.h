@@ -3,7 +3,9 @@
 #define CATALOG_H
 
 /*
- * Catalog header file for TNOS
+ * Catalog header file for TNOS 2.20a1
+ *
+ * Built on Tue Sep  3 21:36:55 1996
  *
  * Do NOT modify this file!
  *
@@ -17,21 +19,21 @@
 #define forward_catalog 85
 #define ftpserv_catalog 107
 #define fwdcmd_catalog 150
-#define icmpcmd_catalog 179
-#define ipcmd_catalog 189
-#define lzhuf_catalog 201
-#define mailbox_catalog 207
-#define mailbox2_catalog 258
-#define mboxcmd_catalog 330
-#define nntpserv_catalog 384
-#define pc_catalog 420
-#define pppcmd_catalog 435
-#define tcpcmd_catalog 439
-#define xfwd_catalog 465
+#define icmpcmd_catalog 180
+#define ipcmd_catalog 190
+#define lzhuf_catalog 202
+#define mailbox_catalog 208
+#define mailbox2_catalog 259
+#define nntpserv_catalog 331
+#define pbbscmd_catalog 367
+#define pc_catalog 423
+#define pppcmd_catalog 438
+#define tcpcmd_catalog 442
+#define xfwd_catalog 468
 
 
-char * catalog __ARGS((int base, int theindex));
-int catalog_check __ARGS((void));
+char * catalog (int base, int theindex);
+int catalog_check (void);
 
 #endif /* CATALOG_H */
 

@@ -29,15 +29,15 @@ extern struct mailservers *Mailservers;
 extern unsigned short Mailtrace;
 extern int Mailquiet;
 
-int domsread __ARGS((int argc,char *argv[],void *p));
+int domsread (int argc,char *argv[],void *p);
 
-int mailresponse __ARGS((int s, char *buf, const char *comment));
-int mailbusy __ARGS((struct mailservers *np));
+int mailresponse (int s, char *buf, const char *comment);
+int mailbusy (struct mailservers *np);
 
 /* in pop2cli.c */
-void pop2_job __ARGS((int unused,void *v1,void *p2));
+void pop2_job (int unused,void *v1,void *p2);
 
 /* in pop3cli.c */
-void pop3_job __ARGS((int unused,void *v1,void *p2));
+void pop3_job (int unused,void *v1,void *p2);
 
 #endif /* _MAILCLI_H */

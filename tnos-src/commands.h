@@ -3,634 +3,643 @@
 #define _COMMANDS_H
 
 #include "cmdparse.h"
+#ifdef MSDOS
+#include <time.h>
+#endif
 
 /* In 8250.c, amiga.c */
-int doasystat __ARGS((int argc,char *argv[],void *p));
+int doasystat (int argc,char *argv[],void *p);
 
 /* In alloc.c */
-int domem __ARGS((int argc,char *argv[],void *p));
+int domem (int argc,char *argv[],void *p);
 
 /* In amiga.c */
-int doamiga __ARGS((int argc,char *argv[],void *p));
+int doamiga (int argc,char *argv[],void *p);
 
 /* In arpcmd.c */
-int doarp __ARGS((int argc,char *argv[],void *p));
+int doarp (int argc,char *argv[],void *p);
 
 /* In asy.c */
-int asy_attach __ARGS((int argc,char *argv[],void *p));
-int doasycomm __ARGS((int argc,char *argv[],void *p));
+int asy_attach (int argc,char *argv[],void *p);
+int doasycomm (int argc,char *argv[],void *p);
 
 /* In at.c */
-int doat __ARGS((int argc,char *argv[],void *p));
+int doat (int argc,char *argv[],void *p);
 
 /* In ax25.c */
-int axip_attach __ARGS((int argc,char *argv[],void *p));
+int axip_attach (int argc,char *argv[],void *p);
 
 /* In ax25aar.c */
-int doax25autoroute __ARGS((int argc,char *argv[],void *p));
+int doax25autoroute (int argc,char *argv[],void *p);
 
 /* In ax25cmd.c */
-int doax25 __ARGS((int argc,char *argv[],void *p));
-int doaxstat __ARGS((int argc,char *argv[],void *p));
-int doaxheard __ARGS((int argc,char *argv[],void *p));
-int doaxdest __ARGS((int argc,char *argv[],void *p));
-int doconnect __ARGS((int argc,char *argv[],void *p));
-int donralias __ARGS ((int argc, char *argv[], void *p));
-int ifax25 __ARGS((int argc,char *argv[],void *p));
+int doax25 (int argc,char *argv[],void *p);
+int doaxstat (int argc,char *argv[],void *p);
+int doaxheard (int argc,char *argv[],void *p);
+int doaxdest (int argc,char *argv[],void *p);
+int doconnect (int argc,char *argv[],void *p);
+int donralias (int argc, char *argv[], void *p);
+int ifax25 (int argc,char *argv[],void *p);
 
 /* In bmutil.c */
-int issysarea __ARGS((const char *name));
-int isarea __ARGS((char *name));
+int issysarea (const char *name);
+int isarea (const char *name);
 
 /* In bid_wp.c */
 #ifdef WPAGES
-extern int dooldwpages __ARGS ((int argc, char *argv[], void *p));
+extern int dooldwpages (int argc, char *argv[], void *p);
 #endif
 
 /* In bootp.c */
-int dobootp __ARGS((int argc,char *argv[],void *p));
+int dobootp (int argc,char *argv[],void *p);
 
 /* In bootpcmd.c */
-int bootpdcmd __ARGS((int argc,char *argv[],void *p));
+int bootpdcmd (int argc,char *argv[],void *p);
 
 /* In buckbook.c  */
-int docallserver __ARGS((int argc,char *argv[],void *p));
-int docdrom __ARGS((int argc, char *argv[], void *p));
+int docallserver (int argc,char *argv[],void *p);
+int docdrom (int argc, char *argv[], void *p);
 
 /* In calldbd.c */
-int cdbstart __ARGS((int argc,char *argv[],void *p));
-int cdb0 __ARGS((int argc,char *argv[],void *p));
-int docallbook __ARGS((int argc,char *argv[],void *p));
+int cdbstart (int argc,char *argv[],void *p);
+int cdb0 (int argc,char *argv[],void *p);
+int docallbook (int argc,char *argv[],void *p);
 
 /* In convers.c */
-int DisplayFile __ARGS((const char *fname,int thesocket));
+int DisplayFile (const char *fname,int thesocket);
 #ifdef CONVERS
-int doconvers __ARGS((int argc, char **argv, void *p));
-int conv1 __ARGS((int argc, char **argv, void *p));
-int conv0 __ARGS((int argc, char **argv, void *p));
+int doconvers (int argc, char **argv, void *p);
+int conv1 (int argc, char **argv, void *p);
+int conv0 (int argc, char **argv, void *p);
 #endif
-void conv_randomize __ARGS((void));
-int conv_random __ARGS((int num, int base));
+void conv_randomize (void);
+int conv_random (int num, int base);
 
 /* In crontab.c */
 #ifdef CRONTAB
-int docrontab __ARGS((int argc, char **argv, void *p));
-int cron1 __ARGS((int argc, char **argv, void *p));
-int cron0 __ARGS((int argc, char **argv, void *p));
+int docrontab (int argc, char **argv, void *p);
+int cron1 (int argc, char **argv, void *p);
+int cron0 (int argc, char **argv, void *p);
 #endif
 
 /* In dialer.c */
-int dodialer __ARGS((int argc,char *argv[],void *p));
+int dodialer (int argc,char *argv[],void *p);
 
 /* In dirutil.c */
-int docd __ARGS((int argc,char *argv[],void *p));
-int dodir __ARGS((int argc,char *argv[],void *p));
-int domkd __ARGS((int argc,char *argv[],void *p));
-int dormd __ARGS((int argc,char *argv[],void *p));
+int docd (int argc,char *argv[],void *p);
+int dodir (int argc,char *argv[],void *p);
+int domkd (int argc,char *argv[],void *p);
+int dormd (int argc,char *argv[],void *p);
 #ifdef MSDOS
-extern int dodrive __ARGS ((int argc, char *argv[], void *p));
+extern int dodrive (int argc, char *argv[], void *p);
 #endif
 
 /* In domain.c */
-int dodomain __ARGS((int argc,char *argv[],void *p));
+int dodomain (int argc,char *argv[],void *p);
 
 /* In drsi.c */
-int dodrstat __ARGS((int argc,char *argv[],void *p));
-int dr_attach __ARGS((int argc,char *argv[],void *p));
-int dodr __ARGS((int argc,char *argv[],void *p));
+int dodrstat (int argc,char *argv[],void *p);
+int dr_attach (int argc,char *argv[],void *p);
+int dodr (int argc,char *argv[],void *p);
 
 /* In eagle.c */
-int eg_attach __ARGS((int argc,char *argv[],void *p));
-int doegstat __ARGS((int argc,char *argv[],void *p));
+int eg_attach (int argc,char *argv[],void *p);
+int doegstat (int argc,char *argv[],void *p);
 
 /* In ec.c */
-int doetherstat __ARGS((int argc,char *argv[],void *p));
-int ec_attach __ARGS((int argc,char *argv[],void *p));
+int doetherstat (int argc,char *argv[],void *p);
+int ec_attach (int argc,char *argv[],void *p);
 
 /* In expire.c */
-int doexpire __ARGS((int argc,char *argv[],void *p));
-int dooldbids __ARGS((int argc,char *argv[],void *p));
-void RenewWPages __ARGS((void));
+int doexpire (int argc,char *argv[],void *p);
+int dooldbids (int argc,char *argv[],void *p);
+void RenewWPages (void);
 
 /* In export.c */
 #ifdef BBSEXPORT
-extern int doexport __ARGS ((int argc, char *argv[], void *p));
+extern int doexport (int argc, char *argv[], void *p);
+#endif
+
+/* In fifo.c */
+#ifdef FIFOSERVER
+int fifo0 (int argc, char *argv[], void *p);
+int fifo1 (int argc, char *argv[], void *p);
 #endif
 
 /* In finger.c */
-int dofinger __ARGS((int argc,char *argv[],void *p));
+int dofinger (int argc,char *argv[],void *p);
 
 /* In fingerd.c */
-int finstart __ARGS((int argc,char *argv[],void *p));
-int fin0 __ARGS((int argc,char *argv[],void *p));
+int finstart (int argc,char *argv[],void *p);
+int fin0 (int argc,char *argv[],void *p);
 
 /* In forward.c */
-int fwdstart __ARGS((int argc,char *argv[],void *p));
-int fwd0 __ARGS((int argc,char *argv[],void *p));
-void netPrompt __ARGS((void));
-int AREAlookup __ARGS((char *area,int theindex));
-void fwdlockit __ARGS((char *name));
-void fwdunlockit __ARGS((char *name));
+int fwdstart (int argc,char *argv[],void *p);
+int fwd0 (int argc,char *argv[],void *p);
+void netPrompt (void);
+int AREAlookup (char *area,int theindex);
+void fwdlockit (char *name);
+void fwdunlockit (char *name);
 
 /* In ftpcli.c */
-int doftp __ARGS((int argc,char *argv[],void *p));
-int doftype __ARGS((int argc,char *argv[],void *p));
-int doabort __ARGS((int argc,char *argv[],void *p));
+int doftp (int argc,char *argv[],void *p);
+int doftype (int argc,char *argv[],void *p);
+int doabort (int argc,char *argv[],void *p);
 
 /* In ftpserv.c */
-int ftpstart __ARGS((int argc,char *argv[],void *p));
-int ftp0 __ARGS((int argc,char *argv[],void *p));
-int doftptdisc __ARGS((int argc,char *argv[],void *p));
-int doftpmaxclients __ARGS((int argc,char *argv[],void *p));
+int ftpstart (int argc,char *argv[],void *p);
+int ftp0 (int argc,char *argv[],void *p);
+int doftptdisc (int argc,char *argv[],void *p);
+int doftpmaxclients (int argc,char *argv[],void *p);
 
 /* In ftpsubr.c */
-int md5hash __ARGS((FILE *fp,char hash[],int ascii));
+int md5hash (FILE *fp,char hash[],int ascii);
 
 /* In fwdcmd.c */
 #ifdef MBFWD
-extern int doforward __ARGS ((int argc, char *argv[], void *p));
+extern int doforward (int argc, char *argv[], void *p);
 #endif
 
 /* In getline.c */
-char * getline __ARGS((FILE *fp));
+char * getline (FILE *fp);
 
 /* In hapn.c */
-int dohapnstat __ARGS((int argc,char *argv[],void *p));
-int hapn_attach __ARGS((int argc,char *argv[],void *p));
+int dohapnstat (int argc,char *argv[],void *p);
+int hapn_attach (int argc,char *argv[],void *p);
 
 /* In help.c */
-void dohelper __ARGS((const char *title,register struct cmds *cmdp,const char *stopstr,const char *filename,const char *search));
+void dohelper (const char *title,register struct cmds *cmdp,const char *stopstr,const char *filename,const char *search);
 
 /* In hop.c */
-int dohop __ARGS((int argc,char *argv[],void *p));
+int dohop (int argc,char *argv[],void *p);
 
 /* In http.c */
-int httpstart __ARGS((int argc,char *argv[],void *p));
-int http0 __ARGS((int argc, char *argv[], void *p));
-int dohttp __ARGS((int argc,char *argv[],void *p));
+int httpstart (int argc,char *argv[],void *p);
+int http0 (int argc, char *argv[], void *p);
+int dohttp (int argc,char *argv[],void *p);
 
 /* In hs.c */
-int dohs __ARGS((int argc,char *argv[],void *p));
-int hs_attach __ARGS((int argc,char *argv[],void *p));
+int dohs (int argc,char *argv[],void *p);
+int hs_attach (int argc,char *argv[],void *p);
 
 /* In icmpcmd.c */
-int doicmp __ARGS((int argc,char *argv[],void *p));
-int doping __ARGS((int argc,char *argv[],void *p));
+int doicmp (int argc,char *argv[],void *p);
+int doping (int argc,char *argv[],void *p);
 
 /* In iface.c */
-int doifconfig __ARGS((int argc,char *argv[],void *p));
-int dodetach __ARGS((int argc,char *argv[],void *p));
-void removetrace __ARGS((void));
+int doifconfig (int argc,char *argv[],void *p);
+int dodetach (int argc,char *argv[],void *p);
+void removetrace (void);
 
 /* In import.c */
 #ifdef BBSIMPORT
-extern int doimport __ARGS ((int argc, char *argv[], void *p));
+extern int doimport (int argc, char *argv[], void *p);
 #endif
 
 /* In ipcmd.c */
-int doip __ARGS((int argc,char *argv[],void *p));
-int doroute __ARGS((int argc,char *argv[],void *p));
-int doipheard __ARGS((int argc,char *argv[],void *p));
+int doip (int argc,char *argv[],void *p);
+int doroute (int argc,char *argv[],void *p);
+int doipheard (int argc,char *argv[],void *p);
 
 /* In kiss.c */
-int kiss_attach __ARGS((int argc,char **argv,void *p));
+int kiss_attach (int argc,char **argv,void *p);
 
 /* In ksubr.c */
-int ps __ARGS((int argc,char *argv[],void *p));
-int dostackcheck __ARGS((int argc,char *argv[],void *p));
+int ps (int argc,char *argv[],void *p);
+int dostackcheck (int argc,char *argv[],void *p);
 
 /* In lapb.c */
-int dorose __ARGS((int argc,char *argv[],void *p));
+int dorose (int argc,char *argv[],void *p);
 
 /* In look.c */
-int dolook __ARGS((int argc,char *argv[],void *p));
+int dolook (int argc,char *argv[],void *p);
 
 /* In lzw.c */
-int dolzw __ARGS((int argc,char *argv[],void *p));
+int dolzw (int argc,char *argv[],void *p);
 
 /* In mailbox.c */
-int dopbbs __ARGS((int argc,char *argv[],void *p));
-int doinetcallserver __ARGS((int argc,char *argv[],void *p));
-void setMaintenance __ARGS((void));
-void clearMaintenance __ARGS((void));
+int dopbbs (int argc,char *argv[],void *p);
+int doinetcallserver (int argc,char *argv[],void *p);
+void setMaintenance (void);
+void clearMaintenance (void);
 
 /* In mailfor.c */
-int dombrline __ARGS((int argc,char *argv[],void *p));
+int dombrline (int argc,char *argv[],void *p);
 
 /* In main.c */
-int dodelete __ARGS((int argc,char *argv[],void *p));
-int dorename __ARGS((int argc,char *argv[],void *p));
-int doexit __ARGS((int argc,char *argv[],void *p));
-int dohostname __ARGS((int argc,char *argv[],void *p));
-int dolog __ARGS((int argc,char *argv[],void *p));
-int dohelp __ARGS((int argc,char *argv[],void *p));
-int doattach __ARGS((int argc,char *argv[],void *p));
-int doparam __ARGS((int argc,char *argv[],void *p));
-int domode __ARGS((int argc,char *argv[],void *p));
-int doman __ARGS((int argc,char *argv[],void *p));
-int domore __ARGS((int argc,char *argv[],void *p));
-int donothing __ARGS((int argc,char *argv[],void *p));
-int donrstat __ARGS((int argc,char *argv[],void *p));
-int doescape __ARGS((int argc,char *argv[],void *p));
-int doremote __ARGS((int argc,char *argv[],void *p));
-int doboot __ARGS((int argc,char *argv[],void *p));
-int dosource __ARGS((int argc,char *argv[],void *p));
-int domdump __ARGS((int argc,char *argv[],void *p));
-int dostatus __ARGS((int argc,char *argv[],void *p));
-int domotd __ARGS((int argc,char *argv[],void *p));
-int dofmotd __ARGS((int argc,char *argv[],void *p));
-int dothirdparty __ARGS((int argc,char *argv[],void *p));
-int dotail __ARGS((int argc,char *argv[],void *p));
-int dolock __ARGS((int argc,char *argv[],void *p));
-int dounlock __ARGS((int argc,char *argv[],void *p));
-int morecmd __ARGS((int argc,char *argv[],void *p));
-int docopy __ARGS((int, char **, void *));
-int doerror __ARGS((int, char **, void *));
-int dowrite __ARGS((int, char **, void *));
-int dowriteall __ARGS((int, char **, void *));
-int doprompt __ARGS((int, char **, void *));
-int dohistory __ARGS((int, char **, void *));
-int dorepeat __ARGS((int, char **, void *));
-void mail_error __ARGS((const char *fmt, ...));
-int dosystime __ARGS((int argc,char *argv[],void *p));
+int dodelete (int argc,char *argv[],void *p);
+int dorename (int argc,char *argv[],void *p);
+int doexit (int argc,char *argv[],void *p);
+int dohostname (int argc,char *argv[],void *p);
+int dolog (int argc,char *argv[],void *p);
+int dohelp (int argc,char *argv[],void *p);
+int doattach (int argc,char *argv[],void *p);
+int doparam (int argc,char *argv[],void *p);
+int domode (int argc,char *argv[],void *p);
+int doman (int argc,char *argv[],void *p);
+int domore (int argc,char *argv[],void *p);
+int donothing (int argc,char *argv[],void *p);
+int donrstat (int argc,char *argv[],void *p);
+int doescape (int argc,char *argv[],void *p);
+int doremote (int argc,char *argv[],void *p);
+int doboot (int argc,char *argv[],void *p);
+int dosource (int argc,char *argv[],void *p);
+int domdump (int argc,char *argv[],void *p);
+int dostatus (int argc,char *argv[],void *p);
+int domotd (int argc,char *argv[],void *p);
+int dofmotd (int argc,char *argv[],void *p);
+int dothirdparty (int argc,char *argv[],void *p);
+int dotail (int argc,char *argv[],void *p);
+int dolock (int argc,char *argv[],void *p);
+int dounlock (int argc,char *argv[],void *p);
+int morecmd (int argc,char *argv[],void *p);
+int docopy (int, char **, void *);
+int doerror (int, char **, void *);
+int dowrite (int, char **, void *);
+int dowriteall (int, char **, void *);
+int doprompt (int, char **, void *);
+int dohistory (int, char **, void *);
+int dorepeat (int, char **, void *);
+void mail_error (const char *fmt, ...);
+int dosystime (int argc,char *argv[],void *p);
 #ifdef SETPSINFO
-void setprocname __ARGS((char *str));
+void setprocname (char *str);
 #endif
 
 /* In mbfilter.c */
-int mbfilter __ARGS((FILE *fp,const char *from,const char *to));
+int mbfilter (FILE *fp,const char *from,const char *to);
 
 /* In merge.c */
-FILE *fopennew __ARGS((const char *fname, const char *mode));
-FILE *fopentmp __ARGS((const char *fname, const char *mode));
-int merge __ARGS((const char *fname));
+FILE *fopennew (const char *fname, const char *mode);
+FILE *fopentmp (const char *fname, const char *mode);
+int merge (const char *fname);
 
 /* In misc.c */
-int readhex __ARGS((char *out,char *in,int size));
+int readhex (char *out,char *in,int size);
 
 /* In nntpcli.c */
-int donntp __ARGS((int argc,char *argv[],void *p));
+int donntp (int argc,char *argv[],void *p);
 
 /* In nntpserv.c */
 #ifdef	NNTPS
-extern int nntp0 __ARGS ((int argc, char *argv[], void *p));
-extern int nntp1 __ARGS ((int argc, char *argv[], void *p));
+extern int nntp0 (int argc, char *argv[], void *p);
+extern int nntp1 (int argc, char *argv[], void *p);
 #endif
 
 /* In nrcmd.c */
-int donetrom __ARGS((int argc,char *argv[],void *p));
-int nr_attach __ARGS((int argc,char *argv[],void *p));
+int donetrom (int argc,char *argv[],void *p);
+int nr_attach (int argc,char *argv[],void *p);
 
 /* in pbbscmd.c */
-int douptime __ARGS((int, char **, void *));
-int dombchat __ARGS((int, char **, void *));
+int douptime (int, char **, void *);
+int dombchat (int, char **, void *);
 
 /* In pc.c */
-int doshell __ARGS((int argc,char *argv[],void *p));
-int dofkey __ARGS((int argc,char *argv[],void *p));
-int doisat __ARGS((int argc,char *argv[],void *p));
-int dobmail __ARGS((int argc,char *argv[],void *p));
-int dobackg __ARGS((int argc,char *argv[],void *p));
-int dowatchdog __ARGS((int argc,char *argv[],void *p));
+int doshell (int argc,char *argv[],void *p);
+int dofkey (int argc,char *argv[],void *p);
+int doisat (int argc,char *argv[],void *p);
+int dobmail (int argc,char *argv[],void *p);
+int dobackg (int argc,char *argv[],void *p);
+int dowatchdog (int argc,char *argv[],void *p);
 #ifdef XSPAWN
-extern int doxspawn __ARGS ((int argc, char *argv[], void *p));
+extern int doxspawn (int argc, char *argv[], void *p);
 #endif
 
 /* In pc100.h: */
-int pc_attach __ARGS((int argc,char *argv[],void *p));
+int pc_attach (int argc,char *argv[],void *p);
 
 /* In pktdrvr.c */
-int pk_attach __ARGS((int argc,char *argv[],void *p));
+int pk_attach (int argc,char *argv[],void *p);
 
 /* In pi.c */
-int pi_attach __ARGS((int argc,char *argv[],void *p));
-int dopistat __ARGS((int argc,char *argv[],void *p));
+int pi_attach (int argc,char *argv[],void *p);
+int dopistat (int argc,char *argv[],void *p);
 
 /* In pipe.c */
 #ifdef UNIX
-extern int dopipe __ARGS ((int argc, char *argv[], void *p));
+extern int dopipe (int argc, char *argv[], void *p);
 #endif
 
 /* In popcli.c */
-int dopop __ARGS((int argc,char *argv[],void *p));
+int dopop (int argc,char *argv[],void *p);
 
 /* In popserv.c */
-int pop1 __ARGS((int argc,char *argv[],void *p));
-int pop0 __ARGS((int argc,char *argv[],void *p));
+int pop1 (int argc,char *argv[],void *p);
+int pop0 (int argc,char *argv[],void *p);
 
 /* in pop2serv.c */
-int pop2start   __ARGS((int argc,char *argv[],void *p));
-int pop2stop    __ARGS((int argc,char *argv[],void *p));
+int pop2start   (int argc,char *argv[],void *p);
+int pop2stop    (int argc,char *argv[],void *p);
 
 /* in pop3serv.c */
-int pop3start   __ARGS((int argc,char *argv[],void *p));
-int pop3stop    __ARGS((int argc,char *argv[],void *p));
+int pop3start   (int argc,char *argv[],void *p);
+int pop3stop    (int argc,char *argv[],void *p);
 
 /* In rarp.c */
-int dorarp __ARGS((int argc,char *argv[],void *p));
+int dorarp (int argc,char *argv[],void *p);
 
 /* In reqsvr.c */
-int rdaemon __ARGS((FILE *data,const char *replyto, const char *from, const char *to, const char *msg, const char msgtype, int mode));
-int rdaemon_str __ARGS((char *str,const char *replyto, const char *from, const char *to, const char *msg, const char msgtype, int mode));
-int rmail __ARGS((FILE *fp,const char *from));
+int rdaemon (FILE *data,const char *replyto, const char *from, const char *to, const char *msg, const char msgtype, int mode);
+void rdaemon_str (char *str,const char *replyto, const char *from, const char *to, const char *msg, const char msgtype, int mode);
+int rmail (FILE *fp,const char *from);
 #ifdef REQSVR
-int reqsvr __ARGS((FILE *fp,const char *from));
+int reqsvr (FILE *fp,const char *from);
 #endif
 
 /* In ripcmd.c */
-int doaddrefuse __ARGS((int argc,char *argv[],void *p));
-int dodroprefuse __ARGS((int argc,char *argv[],void *p));
-int dorip __ARGS((int argc,char *argv[],void *p));
-int doripadd __ARGS((int argc,char *argv[],void *p));
-int doripdrop __ARGS((int argc,char *argv[],void *p));
-int doripkick __ARGS((int argc,char *argv[],void *p));
-int doripinit __ARGS((int argc,char *argv[],void *p));
-int doripmerge __ARGS((int argc,char *argv[],void *p));
-int doripreq __ARGS((int argc,char *argv[],void *p));
-int doripstat __ARGS((int argc,char *argv[],void *p));
-int doripstop __ARGS((int argc,char *argv[],void *p));
-int doriptrace __ARGS((int argc,char *argv[],void *p));
-int doripttl __ARGS((int argc,char *argv[],void *p));
+int doaddrefuse (int argc,char *argv[],void *p);
+int dodroprefuse (int argc,char *argv[],void *p);
+int dorip (int argc,char *argv[],void *p);
+int doripadd (int argc,char *argv[],void *p);
+int doripdrop (int argc,char *argv[],void *p);
+int doripkick (int argc,char *argv[],void *p);
+int doripinit (int argc,char *argv[],void *p);
+int doripmerge (int argc,char *argv[],void *p);
+int doripreq (int argc,char *argv[],void *p);
+int doripstat (int argc,char *argv[],void *p);
+int doripstop (int argc,char *argv[],void *p);
+int doriptrace (int argc,char *argv[],void *p);
+int doripttl (int argc,char *argv[],void *p);
 
 /* In rdate.c */
-int dordate __ARGS((int argc,char *argv[],void *p));
+int dordate (int argc,char *argv[],void *p);
 
 /* In register.c */
-int is_registered __ARGS((void));
-void reg_status __ARGS((void));
-int doregister __ARGS((int argc,char *argv[],void *p));
-int doregistry __ARGS((int argc,char *argv[],void *p));
+int is_registered (void);
+void reg_status (void);
+int doregister (int argc,char *argv[],void *p);
+int doregistry (int argc,char *argv[],void *p);
 
 /* In reject.c */
-int reject __ARGS((const char *cmdstr, int rmtuser));
+int reject (const char *cmdstr, int rmtuser);
 
 /* In reqsvr.c */
-void parseheader __ARGS((FILE *fp,char *from, char *subject, char *to, char *bid, char *buf,long *startat));
-int dosendmail __ARGS ((int argc, char *argv[], void *p));
+void parseheader (FILE *fp,char *from, char *subject, char *to, char *bid, char *buf,long *startat);
+int dosendmail (int argc, char *argv[], void *p);
 
 /* In rlogin.c */
-int dorlogin __ARGS((int argc,char *argv[],void *p));
+int dorlogin (int argc,char *argv[],void *p);
 
 /* In rspfcmd.c */
-int dorspf __ARGS((int argc,char **argv,void *p));
+int dorspf (int argc,char **argv,void *p);
 
 /* In scc.c */
-int scc_attach __ARGS((int argc,char *argv[],void *p));
-int dosccstat __ARGS((int argc,char *argv[],void *p));
+int scc_attach (int argc,char *argv[],void *p);
+int dosccstat (int argc,char *argv[],void *p);
 
 /* In script.c */
-int dogone __ARGS((int argc,char *argv[],void *p));
-int dohere __ARGS((int argc,char *argv[],void *p));
-int dosleep __ARGS((int argc,char *argv[],void *p));
-int dopause __ARGS((int argc,char *argv[],void *p));
-int doecho __ARGS((int argc,char *argv[],void *p));
-char * _variable_expansion __ARGS((char *input));
-int doalias __ARGS((int argc,char *argv[],void *p));
-int dounalias __ARGS((int argc,char *argv[],void *p));
-int doset __ARGS((int argc,char *argv[],void *p));
-int dounset __ARGS((int argc,char *argv[],void *p));
-int doincr __ARGS((int argc,char *argv[],void *p));
-int dodecr __ARGS((int argc,char *argv[],void *p));
-int dogoto __ARGS((int argc,char *argv[],void *p));
-int dolabel __ARGS((int argc,char *argv[],void *p));
-int doif __ARGS((int argc,char *argv[],void *p));
-int doelse __ARGS((int argc,char *argv[],void *p));
-int doforeach __ARGS((int argc,char *argv[],void *p));
-int dowhile __ARGS((int argc,char *argv[],void *p));
-int dountil __ARGS((int argc,char *argv[],void *p));
-int doifdef __ARGS((int argc,char *argv[],void *p));
-int doifndef __ARGS((int argc,char *argv[],void *p));
+int dogone (int argc,char *argv[],void *p);
+int dohere (int argc,char *argv[],void *p);
+int dosleep (int argc,char *argv[],void *p);
+int dopause (int argc,char *argv[],void *p);
+int doecho (int argc,char *argv[],void *p);
+char * _variable_expansion (char *input);
+int doalias (int argc,char *argv[],void *p);
+int dounalias (int argc,char *argv[],void *p);
+int doset (int argc,char *argv[],void *p);
+int dounset (int argc,char *argv[],void *p);
+int doincr (int argc,char *argv[],void *p);
+int dodecr (int argc,char *argv[],void *p);
+int dogoto (int argc,char *argv[],void *p);
+int dolabel (int argc,char *argv[],void *p);
+int doif (int argc,char *argv[],void *p);
+int doelse (int argc,char *argv[],void *p);
+int doforeach (int argc,char *argv[],void *p);
+int dowhile (int argc,char *argv[],void *p);
+int dountil (int argc,char *argv[],void *p);
+int doifdef (int argc,char *argv[],void *p);
+int doifndef (int argc,char *argv[],void *p);
 
 
 /* In search.c */
-int searchfileFP __ARGS((register char *searchfor,register FILE *fp,register char *buf,int entrysize, int *passes, int searchlen));
-int searchfile __ARGS((register char *searchfor,const char *fname,register char *buf,int entrysize, int *passes, int searchlen));
+int searchfileFP (register char *searchfor,register FILE *fp,register char *buf,int entrysize, int *passes, int searchlen);
+int searchfile (register char *searchfor,const char *fname,register char *buf,int entrysize, int *passes, int searchlen);
 
 /* In security.c */
-extern int dosecurity __ARGS ((int argc, char *argv[], void *p));
+extern int dosecurity (int argc, char *argv[], void *p);
 
 /* In session.c */
-int dosession __ARGS((int argc,char *argv[],void *p));
-int go __ARGS((int argc,char *argv[],void *p));
-int doclose __ARGS((int argc,char *argv[],void *p));
-int doreset __ARGS((int argc,char *argv[],void *p));
-int dokick __ARGS((int argc,char *argv[],void *p));
-int dorecord __ARGS((int argc,char *argv[],void *p));
-int doupload __ARGS((int argc,char *argv[],void *p));
+int dosession (int argc,char *argv[],void *p);
+int go (int argc,char *argv[],void *p);
+int doclose (int argc,char *argv[],void *p);
+int doreset (int argc,char *argv[],void *p);
+int dokick (int argc,char *argv[],void *p);
+int dorecord (int argc,char *argv[],void *p);
+int doupload (int argc,char *argv[],void *p);
 
 /* In smisc.c */
-int deleteserver __ARGS((int *mysocket));
-int installserver __ARGS((int argc,char *argv[],int *mysocket,const char *listener,
+int deleteserver (int *mysocket);
+int installserver (int argc,char *argv[],int *mysocket,const char *listener,
 	int defport, const char *procname,
-	void (*proc) __ARGS((int,void *,void *)),
-	unsigned int size, void *parm));
-int dis1 __ARGS((int argc,char *argv[],void *p));
-int dis0 __ARGS((int argc,char *argv[],void *p));
-int echo1 __ARGS((int argc,char *argv[],void *p));
-int echo0 __ARGS((int argc,char *argv[],void *p));
-int time1 __ARGS((int argc,char *argv[],void *p));
-int time0 __ARGS((int argc,char *argv[],void *p));
-int daytime1 __ARGS((int argc,char *argv[],void *p));
-int daytime0 __ARGS((int argc,char *argv[],void *p));
-int rem1 __ARGS((int argc,char *argv[],void *p));
-int rem0 __ARGS((int argc,char *argv[],void *p));
-int quote1 __ARGS((int argc,char *argv[],void *p));
-int quote0 __ARGS((int argc,char *argv[],void *p));
-extern int doquote __ARGS ((int argc, char *argv[], void *p));
+	void (*proc) (int,void *,void *),
+	unsigned int size, void *parm);
+int dis1 (int argc,char *argv[],void *p);
+int dis0 (int argc,char *argv[],void *p);
+int echo1 (int argc,char *argv[],void *p);
+int echo0 (int argc,char *argv[],void *p);
+int time1 (int argc,char *argv[],void *p);
+int time0 (int argc,char *argv[],void *p);
+int daytime1 (int argc,char *argv[],void *p);
+int daytime0 (int argc,char *argv[],void *p);
+int rem1 (int argc,char *argv[],void *p);
+int rem0 (int argc,char *argv[],void *p);
+int quote1 (int argc,char *argv[],void *p);
+int quote0 (int argc,char *argv[],void *p);
+extern int doquote (int argc, char *argv[], void *p);
 
 #ifdef UNIX
 /* In sessmgr.c */
-extern int dosessmgr __ARGS((int, char **, void *));
+extern int dosessmgr (int, char **, void *);
 #endif
 
 #ifdef SOUNDS
-int dosounds __ARGS((int argc,char *argv[],void *p));
-int playsound __ARGS((const char *soundname));
-int setsoundstr __ARGS((int argc,char *argv[],char **sound));
+int dosounds (int argc,char *argv[],void *p);
+int playsound (const char *soundname);
+int setsoundstr (int argc,char *argv[],char **sound);
 #endif
 
 #ifdef RLOGINSERV
-int rlogin0 __ARGS ((int argc, char *argv[], void *p));
-int rlogin1 __ARGS ((int argc, char *argv[], void *p));
+int rlogin0 (int argc, char *argv[], void *p);
+int rlogin1 (int argc, char *argv[], void *p);
 #endif
 
 #ifdef TUTOR
-int tutor0 __ARGS ((int argc, char *argv[], void *p));
-int tutor1 __ARGS ((int argc, char *argv[], void *p));
-int info0 __ARGS ((int argc, char *argv[], void *p));
-int info1 __ARGS ((int argc, char *argv[], void *p));
-int news0 __ARGS ((int argc, char *argv[], void *p));
-int news1 __ARGS ((int argc, char *argv[], void *p));
-extern int dotutor __ARGS ((int argc, char *argv[], void *p));
-extern int doinfo __ARGS ((int argc, char *argv[], void *p));
-extern int donews __ARGS ((int argc, char *argv[], void *p));
+int tutor0 (int argc, char *argv[], void *p);
+int tutor1 (int argc, char *argv[], void *p);
+int info0 (int argc, char *argv[], void *p);
+int info1 (int argc, char *argv[], void *p);
+int news0 (int argc, char *argv[], void *p);
+int news1 (int argc, char *argv[], void *p);
+extern int dotutor (int argc, char *argv[], void *p);
+extern int doinfo (int argc, char *argv[], void *p);
+extern int donews (int argc, char *argv[], void *p);
 #endif
 
 #ifdef TRACESERVER
-int trace0 __ARGS ((int argc, char *argv[], void *p));
-int trace1 __ARGS ((int argc, char *argv[], void *p));
+int trace0 (int argc, char *argv[], void *p);
+int trace1 (int argc, char *argv[], void *p);
 #endif
 
 /* In smtpcli.c */
-int dosmtp __ARGS((int argc,char *argv[],void *p));
+int dosmtp (int argc,char *argv[],void *p);
 
 /* In smtpserv.c */
-int smtp1 __ARGS((int argc,char *argv[],void *p));
-int smtp0 __ARGS((int argc,char *argv[],void *p));
-char *ptime __ARGS((long *t));
+int smtp1 (int argc,char *argv[],void *p);
+int smtp0 (int argc,char *argv[],void *p);
+char *ptime (time_t *t);
 
 /* In sockcmd.c */
-int dosock __ARGS((int argc,char *argv[],void *p));
-int dokicksocket __ARGS((int argc,char *argv[],void *p));
-int doresetsocket __ARGS((int argc,char *argv[],void *p));
+int dosock (int argc,char *argv[],void *p);
+int dokicksocket (int argc,char *argv[],void *p);
+int doresetsocket (int argc,char *argv[],void *p);
 
 /* In ssaver.c */
 #ifdef SCREENSAVER
-void screensaver __ARGS((void));
-void sskick __ARGS((void));
-int ssenabled __ARGS((void));
-extern int dossaver __ARGS ((int argc, char *argv[], void *p));
+void screensaver (void);
+void sskick (void);
+int ssenabled (void);
+extern int dossaver (int argc, char *argv[], void *p);
 #endif
 
 
 /* In stats.c */
 #ifdef STATS
-extern void statsdaemon __ARGS ((int i, void *v1, void *v2));
-int dostats __ARGS((int argc,char *argv[],void *p));
-int doSTATclear __ARGS((int argc,char *argv[],void *p));
-int doSTATsave __ARGS((int argc,char *argv[],void *p));
-int doSTATload __ARGS((int argc,char *argv[],void *p));
+extern void statsdaemon (int i, void *v1, void *v2);
+int dostats (int argc,char *argv[],void *p);
+int doSTATclear (int argc,char *argv[],void *p);
+int doSTATsave (int argc,char *argv[],void *p);
+int doSTATload (int argc,char *argv[],void *p);
 #ifdef STATS_USE
-void STATS_adduse __ARGS((int which));
-int STATdaily_use __ARGS((int argc,char *argv[],void *p));
-int STATweekly_use __ARGS((int argc,char *argv[],void *p));
-int STATmonthly_use __ARGS((int argc,char *argv[],void *p));
-int STATyearly_use __ARGS((int argc,char *argv[],void *p));
-int STATgeneral_use __ARGS((int argc,char *argv[],void *p));
+void STATS_adduse (int which);
+int STATdaily_use (int argc,char *argv[],void *p);
+int STATweekly_use (int argc,char *argv[],void *p);
+int STATmonthly_use (int argc,char *argv[],void *p);
+int STATyearly_use (int argc,char *argv[],void *p);
+int STATgeneral_use (int argc,char *argv[],void *p);
 #endif
 #ifdef STATS_MSG
-void STATS_addmsg __ARGS((int which, int amount));
-int STATdaily_msg __ARGS((int argc,char *argv[],void *p));
-int STATweekly_msg __ARGS((int argc,char *argv[],void *p));
-int STATmonthly_msg __ARGS((int argc,char *argv[],void *p));
-int STATyearly_msg __ARGS((int argc,char *argv[],void *p));
-int STATgeneral_msg __ARGS((int argc,char *argv[],void *p));
+void STATS_addmsg (int which, int amount);
+int STATdaily_msg (int argc,char *argv[],void *p);
+int STATweekly_msg (int argc,char *argv[],void *p);
+int STATmonthly_msg (int argc,char *argv[],void *p);
+int STATyearly_msg (int argc,char *argv[],void *p);
+int STATgeneral_msg (int argc,char *argv[],void *p);
 #endif
 #ifdef STATS_TFC
-void STATS_addtfc __ARGS((int which, int amount));
-int STATdaily_tfc __ARGS((int argc,char *argv[],void *p));
-int STATweekly_tfc __ARGS((int argc,char *argv[],void *p));
-int STATmonthly_tfc __ARGS((int argc,char *argv[],void *p));
-int STATyearly_tfc __ARGS((int argc,char *argv[],void *p));
-int STATgeneral_tfc __ARGS((int argc,char *argv[],void *p));
+void STATS_addtfc (int which, int amount);
+int STATdaily_tfc (int argc,char *argv[],void *p);
+int STATweekly_tfc (int argc,char *argv[],void *p);
+int STATmonthly_tfc (int argc,char *argv[],void *p);
+int STATyearly_tfc (int argc,char *argv[],void *p);
+int STATgeneral_tfc (int argc,char *argv[],void *p);
 #endif
 #ifdef STATS_AREA
-void STATS_addarea __ARGS((int which, int amount, char *name));
-int STATdaily_area __ARGS((int argc,char *argv[],void *p));
-int STATweekly_area __ARGS((int argc,char *argv[],void *p));
-int STATmonthly_area __ARGS((int argc,char *argv[],void *p));
-int STATyearly_area __ARGS((int argc,char *argv[],void *p));
-int STATgeneral_area __ARGS((int argc,char *argv[],void *p));
+void STATS_addarea (int which, int amount, char *name);
+int STATdaily_area (int argc,char *argv[],void *p);
+int STATweekly_area (int argc,char *argv[],void *p);
+int STATmonthly_area (int argc,char *argv[],void *p);
+int STATyearly_area (int argc,char *argv[],void *p);
+int STATgeneral_area (int argc,char *argv[],void *p);
 #endif
 #ifdef STATS_FWD
-void STATS_addfwd __ARGS((int which, int amount, char *name));
-int STATdaily_fwd __ARGS((int argc,char *argv[],void *p));
-int STATweekly_fwd __ARGS((int argc,char *argv[],void *p));
-int STATmonthly_fwd __ARGS((int argc,char *argv[],void *p));
-int STATyearly_fwd __ARGS((int argc,char *argv[],void *p));
-int STATgeneral_fwd __ARGS((int argc,char *argv[],void *p));
+void STATS_addfwd (int which, int amount, char *name);
+int STATdaily_fwd (int argc,char *argv[],void *p);
+int STATweekly_fwd (int argc,char *argv[],void *p);
+int STATmonthly_fwd (int argc,char *argv[],void *p);
+int STATyearly_fwd (int argc,char *argv[],void *p);
+int STATgeneral_fwd (int argc,char *argv[],void *p);
 #endif
 #endif
 
 /* In sw.c */
-int doswatch __ARGS((int argc,char *argv[],void *p));
+int doswatch (int argc,char *argv[],void *p);
 
 /* In tcpcmd.c */
-int dotcp __ARGS((int argc,char *argv[],void *p));
+int dotcp (int argc,char *argv[],void *p);
 
 /* In tcpgate.c */
 #ifdef TCPGATE
-int tcpgate1 __ARGS ((int argc, char *argv[], void *p));
-int tcpgate0 __ARGS ((int argc, char *argv[], void *p));
+int tcpgate1 (int argc, char *argv[], void *p);
+int tcpgate0 (int argc, char *argv[], void *p);
 #endif
 
 /* In telnet.c */
-int doechomode __ARGS((int argc,char *argv[],void *p));
-int doeol __ARGS((int argc,char *argv[],void *p));
-int dotelnet __ARGS((int argc,char *argv[],void *p));
-int dottylink __ARGS((int argc,char *argv[],void *p));
-int dobbs __ARGS((int argc,char *argv[],void *p));
-int doconf __ARGS((int argc,char *argv[],void *p));
+int doechomode (int argc,char *argv[],void *p);
+int doeol (int argc,char *argv[],void *p);
+int dotelnet (int argc,char *argv[],void *p);
+int dottylink (int argc,char *argv[],void *p);
+int dobbs (int argc,char *argv[],void *p);
+int doconf (int argc,char *argv[],void *p);
 
 /* In term.c */
 #ifdef TERMSERVER
-int doterm __ARGS((int argc,char *argv[],void *p));
-int term0 __ARGS((int argc,char *argv[],void *p));
-int term1 __ARGS((int argc,char *argv[],void *p));
+int doterm (int argc,char *argv[],void *p);
+int term0 (int argc,char *argv[],void *p);
+int term1 (int argc,char *argv[],void *p);
 #endif
 
 /* In tip.c */
-int dotip __ARGS((int argc,char *argv[],void *p));
+int dotip (int argc,char *argv[],void *p);
 
 /* In tipmail.c */
-int telnet0 __ARGS ((int argc, char *argv[], void *p));
-int telnet1 __ARGS ((int argc, char *argv[], void *p));
+int telnet0 (int argc, char *argv[], void *p);
+int telnet1 (int argc, char *argv[], void *p);
 #ifdef TIPMAIL
-int tipstart __ARGS ((int argc, char *argv[], void *p));
-int tip0 __ARGS ((int argc, char const *argv[], void *p));
+int tipstart (int argc, char *argv[], void *p);
+int tip0 (int argc, char const *argv[], void *p);
 #endif
 
 /* In tnos.c */
-extern int docolor __ARGS ((int argc, char *argv[], void *p));
-extern int dostatline __ARGS ((int argc, char *argv[], void *p));
+extern int docolor (int argc, char *argv[], void *p);
+extern int dostatline (int argc, char *argv[], void *p);
 #if defined(TNOS_68K) || defined(UNIX)
-extern void screendaemon __ARGS ((int i, void *v1, void *v2));
+extern void screendaemon (int i, void *v1, void *v2);
 #endif
 
 /* In trace.c */
-int dotrace __ARGS((int argc,char *argv[],void *p));
-int dostrace __ARGS((int argc,char *argv[],void *p));
+int dotrace (int argc,char *argv[],void *p);
+int dostrace (int argc,char *argv[],void *p);
 
 /* In ttylink.c */
-int ttylstart __ARGS((int argc,char *argv[],void *p));
-int ttyl0 __ARGS((int argc,char *argv[],void *p));
-int chatcmd __ARGS((int argc,char *argv[],void *p));
+int ttylstart (int argc,char *argv[],void *p);
+int ttyl0 (int argc,char *argv[],void *p);
+int chatcmd (int argc,char *argv[],void *p);
 
 /* In tutor.c */
 #ifdef SKIP_HACK
-char *skipnonwhite __ARGS((char *ptr));
-char *skipwhite __ARGS((char *ptr));
+char *skipnonwhite (char *ptr);
+char *skipwhite (char *ptr);
 #else
-char *skipnonwhite __ARGS((char const *ptr));
-char *skipwhite __ARGS((char const *ptr));
+char *skipnonwhite (char const *ptr);
+char *skipwhite (char const *ptr);
 #endif
-void trimright __ARGS((char *ptr));
-void trimrightCR __ARGS((char *ptr));
+void trimright (char *ptr);
+void trimrightCR (char *ptr);
 
 #ifdef TUTOR
-extern int doscript __ARGS ((int argc, char *argv[], void *p));
+extern int doscript (int argc, char *argv[], void *p);
 #endif
 
 /* In twin_dr.c/twin_at.c  - Gracilis PackeTwin */
-int tsync_attach __ARGS((int argc,char *argv[],void *p));
-int do_tsync_stat __ARGS((int argc,char *argv[],void *p));
-int do_tsync_dump __ARGS((int argc,char *argv[],void *p));
+int tsync_attach (int argc,char *argv[],void *p);
+int do_tsync_stat (int argc,char *argv[],void *p);
+int do_tsync_dump (int argc,char *argv[],void *p);
 
 /* In udpcmd.c */
-int doudp __ARGS((int argc,char *argv[],void *p));
+int doudp (int argc,char *argv[],void *p);
 
 /* In unixasy.c */
-int Unixlockfile __ARGS((char const *name, int dev, char const *_basename));
-int asy_vmin __ARGS ((int dev, long pktsize));
-int asy_rts __ARGS ((int dev, unsigned long onoff));
+int Unixlockfile (char const *name, int dev, char const *_basename);
+int asy_vmin (int dev, long pktsize);
+int asy_rts (int dev, unsigned long onoff);
 
 /* In version.c */
-int doversion __ARGS((int argc,char *argv[],void *p));
+int doversion (int argc,char *argv[],void *p);
 
 /* In view.c */
-int doview __ARGS((int argc,char *argv[],void *p));
+int doview (int argc,char *argv[],void *p);
 
 /* In warnings.c */
-int dowarnings __ARGS ((int argc, char *argv[], void *p));
+int dowarnings (int argc, char *argv[], void *p);
 
 #endif  /* _COMMANDS_H */

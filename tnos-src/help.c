@@ -8,14 +8,14 @@
 #include "files.h"
 #include "socket.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: help.c,v 1.12 1996/06/24 02:54:26 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: help.c,v 1.14 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 extern struct cmds DFAR Mbcmds[];
 extern struct cmds DFAR Cmds[];
 
-static int ours __ARGS((const char *buf, const char *search));
+static int ours (const char *buf, const char *search);
 
 
 static int

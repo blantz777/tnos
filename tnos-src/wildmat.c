@@ -51,12 +51,12 @@ were, I'd use the code I mentioned above.
 #include "ctype.h"
 
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: wildmat.c,v 1.9 1996/07/06 14:27:10 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: wildmat.c,v 1.11 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-static int Star __ARGS((const char *s,char *p,char **argv,int single));
-static int haveDot __ARGS((register const char *c,register int len));
+static int Star (const char *s,char *p,char **argv,int single);
+static int haveDot (register const char *c,register int len);
 
 static int
 haveDot(s,len)

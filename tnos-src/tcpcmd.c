@@ -20,42 +20,42 @@
 #include "internet.h"
 #include "iface.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: tcpcmd.c,v 1.13 1996/07/19 00:46:20 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: tcpcmd.c,v 1.15 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #ifdef  TCPACCESS
-static int doaccess __ARGS ((int argc, char *argv[], void *p));
-void addtaccess __ARGS ((uint32 target, unsigned int bits, int16 low, int16 high, int16 permit));
+static int doaccess (int argc, char *argv[], void *p);
+void addtaccess (uint32 target, unsigned int bits, int16 low, int16 high, int16 permit);
 #endif
 
-static int tcpirtt __ARGS ((int argc, char *argv[], void *p));
-static int dotcpirtt __ARGS ((int argc, char *argv[], void *p));
-static int tcpmss __ARGS ((int argc, char *argv[], void *p));
-static int dotcpmss __ARGS ((int argc, char *argv[], void *p));
-static int dortt __ARGS ((int argc, char *argv[], void *p));
-static int dotcpclean __ARGS ((int argc, char *argv[], void *p));
-static int dotcpkick __ARGS ((int argc, char *argv[], void *p));
-static int dotcpreset __ARGS ((int argc, char *argv[], void *p));
-static int dotcpretries __ARGS ((int argc, char *argv[], void *p));
-static int tcpretries __ARGS ((int argc, char *argv[], void *p));
-static int dotcpstat __ARGS ((int argc, char *argv[], void *p));
-static int dotcpconnect __ARGS ((int argc, char *argv[], void *p));
-static int dotcptimer __ARGS ((int argc, char *argv[], void *p));
-static int tcptimer __ARGS ((int argc, char *argv[], void *p));
-static int dotcptr __ARGS ((int argc, char *argv[], void *p));
-static int dotcpwindow __ARGS ((int argc, char *argv[], void *p));
-static int tcpwindow __ARGS ((int argc, char *argv[], void *p));
-static int dotcpmaxwait __ARGS ((int argc, char *argv[], void *p));
-static int tcpmaxwait __ARGS ((int argc, char *argv[], void *p));
-static int dotcpsyndata __ARGS ((int argc, char *argv[], void *p));
-static int tcpsyndata __ARGS ((int argc, char *argv[], void *p));
-int dotcpview __ARGS ((int argc, char *argv[], void *p));
-static int dotcpblimit __ARGS ((int argc, char *argv[], void *p));
-static int tcpblimit __ARGS ((int argc, char *argv[], void *p));
-void rxtx_data_compute __ARGS ((struct tcb * tcb, int32 * sent, int32 * recvd));
-static int tstat __ARGS ((int flag));
-static int tstat2 __ARGS ((int flag));
+static int tcpirtt (int argc, char *argv[], void *p);
+static int dotcpirtt (int argc, char *argv[], void *p);
+static int tcpmss (int argc, char *argv[], void *p);
+static int dotcpmss (int argc, char *argv[], void *p);
+static int dortt (int argc, char *argv[], void *p);
+static int dotcpclean (int argc, char *argv[], void *p);
+static int dotcpkick (int argc, char *argv[], void *p);
+static int dotcpreset (int argc, char *argv[], void *p);
+static int dotcpretries (int argc, char *argv[], void *p);
+static int tcpretries (int argc, char *argv[], void *p);
+static int dotcpstat (int argc, char *argv[], void *p);
+static int dotcpconnect (int argc, char *argv[], void *p);
+static int dotcptimer (int argc, char *argv[], void *p);
+static int tcptimer (int argc, char *argv[], void *p);
+static int dotcptr (int argc, char *argv[], void *p);
+static int dotcpwindow (int argc, char *argv[], void *p);
+static int tcpwindow (int argc, char *argv[], void *p);
+static int dotcpmaxwait (int argc, char *argv[], void *p);
+static int tcpmaxwait (int argc, char *argv[], void *p);
+static int dotcpsyndata (int argc, char *argv[], void *p);
+static int tcpsyndata (int argc, char *argv[], void *p);
+int dotcpview (int argc, char *argv[], void *p);
+static int dotcpblimit (int argc, char *argv[], void *p);
+static int tcpblimit (int argc, char *argv[], void *p);
+void rxtx_data_compute (struct tcb * tcb, int32 * sent, int32 * recvd);
+static int tstat (int flag);
+static int tstat2 (int flag);
 
 #ifdef TCPACCESS
 struct rtaccess *TCPaccess = NULLACCESS;	/* access list */
@@ -792,7 +792,7 @@ char *buf, *cp;
 			j += 80;
 		}
 
-		qsort (buf, (size_t) i, 80, (int (*)__ARGS ((const void *, const void *))) strcmp);
+		qsort (buf, (size_t) i, 80, (int (*)(const void *, const void *)) strcmp);
 		for (j = 0, k = 0; j < i; j++, k += 80) {
 			tputs (&buf[k]);
 			if (tputc ('\n') == EOF)
@@ -1021,14 +1021,14 @@ unsigned short tmp;
 
 
 /* These are the interface dependent tcp parameters */
-static int doiftcpblimit __ARGS ((int argc, char *argv[], void *p));
-static int doiftcpirtt __ARGS ((int argc, char *argv[], void *p));
-static int doiftcpmaxwait __ARGS ((int argc, char *argv[], void *p));
-static int doiftcpretries __ARGS ((int argc, char *argv[], void *p));
-static int doiftcptimertype __ARGS ((int argc, char *argv[], void *p));
-static int doiftcpwindow __ARGS ((int argc, char *argv[], void *p));
-static int doiftcpsyndata __ARGS ((int argc, char *argv[], void *p));
-static int doiftcpmss __ARGS ((int argc, char *argv[], void *p));
+static int doiftcpblimit (int argc, char *argv[], void *p);
+static int doiftcpirtt (int argc, char *argv[], void *p);
+static int doiftcpmaxwait (int argc, char *argv[], void *p);
+static int doiftcpretries (int argc, char *argv[], void *p);
+static int doiftcptimertype (int argc, char *argv[], void *p);
+static int doiftcpwindow (int argc, char *argv[], void *p);
+static int doiftcpsyndata (int argc, char *argv[], void *p);
+static int doiftcpmss (int argc, char *argv[], void *p);
 
 
 struct cmds DFAR Iftcpcmds[] =

@@ -39,7 +39,7 @@ extern int Net_error;	/* Error return code */
 #endif
 #define	INADDR_ANY	0x0L
 
-#ifdef UNIX
+#if 1		/* was def UNIX */
 #ifndef socket
 #include "socket.h"
 #endif
@@ -57,15 +57,15 @@ struct connection {
 	struct socket remote;
 };
 /* In domain.c: */
-uint32 resolve __ARGS((const char *name));
-uint32 resolve_mx __ARGS((const char *name));
-int   resolve_amx __ARGS((char *name,uint32 not_thisone,uint32 Altmx[]));
+uint32 resolve (const char *name);
+uint32 resolve_mx (const char *name);
+int   resolve_amx (char *name,uint32 not_thisone,uint32 Altmx[]);
 
 /* In netuser.c: */
-uint32 aton __ARGS((const char *s));
-char *inet_ntoa __ARGS((uint32 a));
-char *pinet __ARGS((struct socket *s));
-char *inet_ntobos __ARGS((uint32 a));
+uint32 aton (const char *s);
+char *inet_ntoa (uint32 a);
+char *pinet (struct socket *s);
+char *inet_ntobos (uint32 a);
 
 #endif	/* _NETUSER_H */
 

@@ -10,17 +10,17 @@
 #include "timer.h"
 #endif
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: icmpcmd.c,v 1.13 1996/07/19 00:46:20 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: icmpcmd.c,v 1.15 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-static int pingcmd __ARGS ((int argc, char *argv[], void *p));
-static int doicmpec __ARGS ((int argc, char *argv[], void *p));
-static int doicmpstat __ARGS ((int argc, char *argv[], void *p));
-static int doicmptr __ARGS ((int argc, char *argv[], void *p));
-static int doicmptimeexceed __ARGS ((int argc, char *argv[], void *p));
-static void pingtx __ARGS ((int s, void *ping1, void *p));
-static void pinghdr __ARGS ((struct session * sp, struct ping * ping, time_t * start));
+static int pingcmd (int argc, char *argv[], void *p);
+static int doicmpec (int argc, char *argv[], void *p);
+static int doicmpstat (int argc, char *argv[], void *p);
+static int doicmptr (int argc, char *argv[], void *p);
+static int doicmptimeexceed (int argc, char *argv[], void *p);
+static void pingtx (int s, void *ping1, void *p);
+static void pinghdr (struct session * sp, struct ping * ping, time_t * start);
 
 #ifdef CATALOG
 #include "catalog.h"
@@ -321,7 +321,7 @@ int i;
 		for (i = 0; i < argc; i++)
 			pargv[i] = strdup (argv[i]);
 		pargv[i] = NULL;
-		(void) newproc ("ping", 512, (void (*)__ARGS ((int, void *, void *))) pingcmd, argc, (void *) pargv, p, 1);
+		(void) newproc ("ping", 512, (void (*)(int, void *, void *)) pingcmd, argc, (void *) pargv, p, 1);
 	} else
 		(void) pingcmd (argc, argv, p);
 	return 0;

@@ -36,44 +36,48 @@
 #include <time.h>
 #ifdef MSDOS
 #include <io.h>
-#include <alloc.h>
 #include <dir.h>
 #include <dos.h>
 #endif
 #ifdef  UNIX
 #include <sys/stat.h>
 #endif
+#if defined(MSDOS) || defined(BSD)
 #include <errno.h>
+#endif
 #include "timer.h"
 #include "proc.h"
 #include "socket.h"
 #include "usock.h"
 #include "session.h"
 #include "smtp.h"
-#include "dirutil.h"
-#include "telnet.h"
-#include "ftp.h"
 #include "ftpserv.h"
-#include "netuser.h"
-#include "files.h"
 #include "bm.h"
 #include "pktdrvr.h"
-#include "ax25.h"
-#include "mailbox.h"
-#include "ax25mail.h"
-#include "nr4mail.h"
-#include "mailfor.h"
 #include "help.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: mailbox2.c,v 1.19 1996/07/23 12:27:37 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: mailbox2.c,v 1.23 1996/09/21 18:37:15 root Exp root $";
 #endif
 
 #ifdef DELEGATE
 #include "delegate.h"
 extern int Mbdelegate;
 #endif
+
+#ifdef UNIX
+extern int chown (const char *path, uid_t owner, gid_t group);
+extern int ftpsecuritycheck (char *filename, int perms, int mode);
+extern long CREATEgid, CREATEuid;
+extern short CREATEmask;
+extern int CREATEsecure;
+
+#define R_OK 4
+#define W_OK 2
+#endif
+
 extern int AMPRonly;
+extern char Compiled[];
 extern int MAttended;
 extern char *MAttendedAt;
 extern char Mbpasswd[];
@@ -82,88 +86,89 @@ extern char DFAR Only[];
 extern char DFAR CurUsers[];
 extern char DFAR Howtoend[];
 extern char DFAR MsgAborted[];
-extern char DFAR *findhome __ARGS((char *));
-extern int doipheard __ARGS((int argc,char *argv[],void *p));
-extern void suspendTipMail __ARGS((struct mbx *m));
-extern void netPrompt __ARGS((void));
-extern void tutorserv __ARGS((const char *call,struct mbx *m,int mode, int color, int ip));
+extern char DFAR *findhome (char *);
+extern void suspendTipMail (struct mbx *m);
+extern void tutorserv (const char *call, struct mbx *m, int mode, int color, int ip);
+
 #ifdef MBFWD
-extern void forwardingSummary __ARGS((void));
+extern void forwardingSummary (void);
 #endif
-extern int dombusers __ARGS((int argc,char *argv[],void *p));
-extern struct list *expandalias __ARGS((struct list **head,const char *user,const char *orig));
+
+extern int dombusers (int argc, char *argv[], void *p);
+extern struct list *expandalias (struct list **head, const char *user, const char *orig);
 extern char *Mbhaddress;
-extern int doencode __ARGS((int argc,char *argv[],void *p));
+extern int doencode (int argc, char *argv[], void *p);
 extern struct cmds DFAR Cmds[];
 extern struct cmds DFAR Mbcmds[];
 
 
 #ifdef MAILBOX
-void bbsbump __ARGS((char *user,int zap));
-void bid_delete __ARGS((register char *string));
-int bid_check __ARGS((register char *string));
-void wpageUpdate __ARGS((FILE *fp,char *string, char *entry, char *oldtime,int bbs, int updateit, char which));
-int groupcommand __ARGS((char *action, char *group, char *user,int local,FILE **out, FILE *in));
-int isgroup __ARGS((char *group));
-void informGroup __ARGS((char *action, char *group, char *user, char *buf,FILE *old, FILE *new, FILE *in));
+void bbsbump (char *user, int zap);
+int bid_check (register char *string);
+void wpageUpdate (FILE * fp, char *string, char *entry, char *oldtime, int bbs, int updateit, char which);
+int groupcommand (char *action, char *group, char *user, int local, FILE ** out, FILE * in);
+int isgroup (char *group);
+void informGroup (char *action, char *group, char *user, char *buf, FILE * old, FILE * new, FILE * in);
+
 #ifdef USERLOG
-static int quickstat __ARGS((register struct mbx *m,char *area));
+static int quickstat (register struct mbx *m, char *area);
 #endif
-int dombgetall __ARGS((struct mbx *m));
-static int expertstat __ARGS((struct mbx *m));
+
+int dombgetall (struct mbx *m);
+static void expertstat (struct mbx *m);
+
 #ifdef FILECMDS
-static int uuencode __ARGS((FILE *infile,int s,char *infilename));
+static int uuencode (FILE * infile, int s, char *infilename);
 #endif
-int dombencode __ARGS((int argc,char *argv[],void *p));
-int dodownload __ARGS((int argc,char *argv[],void *p));
-int dombfdesc __ARGS((int argc,char *argv[],void *p));
-int dombupload __ARGS((int argc,char *argv[],void *p));
-int dobump __ARGS((int argc,char *argv[],void *p));
-int msgidcheck __ARGS((char *string));
-int dombwpages __ARGS((int argc,char *argv[],void *p));
-int dombnews __ARGS((int argc,char *argv[],void *p));
-int dombtutor __ARGS((int argc,char *argv[],void *p));
-int dombgroup __ARGS((int argc,char *argv[],void *p));
-int dombquote __ARGS((int argc,char *argv[],void *p));
-int dombtime __ARGS((int argc,char *argv[],void *p));
-void quickscan __ARGS((struct mbx *m, int olduser));
-int dombset __ARGS((int argc,char *argv[],void *p));
-int dombrmail __ARGS((int argc,char *argv[],void *p));
-int dombroute __ARGS((int argc,char *argv[],void *p));
-int dombexpand __ARGS((int argc,char *argv[],void *p));
-int dombexpert __ARGS((int argc,char *argv[],void *p));
-int dombslip __ARGS((int argc,char *argv[],void *p));
-int douser __ARGS((int argc,char *argv[],void *p));
-int doreply __ARGS((int argc,char *argv[],void *p));
-int dombget __ARGS((int argc,char *argv[],void *p));
-int dombmovemail __ARGS((int argc,char *argv[],void *p));
-int dombhelp __ARGS((int argc,char *argv[],void *p));
-int dombconvers __ARGS((int argc,char *argv[],void *p));
-int dombtelnet __ARGS((int argc,char *argv[],void *p));
-int dombfinger __ARGS((int argc,char *argv[],void *p));
-int dosysop __ARGS((int argc,char *argv[],void *p));
-int dostars __ARGS((int argc,char *argv[],void *p));
-int dochat __ARGS((int argc,char *argv[],void *p));
-int dombjheard __ARGS((int argc,char *argv[],void *p));
-int dombiproute __ARGS((int argc,char *argv[],void *p));
+
+int dombencode (int argc, char *argv[], void *p);
+int dodownload (int argc, char *argv[], void *p);
+int dombfdesc (int argc, char *argv[], void *p);
+int dobump (int argc, char *argv[], void *p);
+int msgidcheck (char *string);
+int dombwpages (int argc, char *argv[], void *p);
+int dombnews (int argc, char *argv[], void *p);
+int dombtutor (int argc, char *argv[], void *p);
+int dombgroup (int argc, char *argv[], void *p);
+int dombquote (int argc, char *argv[], void *p);
+void quickscan (struct mbx *m, int olduser);
+int dombset (int argc, char *argv[], void *p);
+int dombrmail (int argc, char *argv[], void *p);
+int dombroute (int argc, char *argv[], void *p);
+int dombexpand (int argc, char *argv[], void *p);
+int dombexpert (int argc, char *argv[], void *p);
+int dombslip (int argc, char *argv[], void *p);
+int douser (int argc, char *argv[], void *p);
+int doreply (int argc, char *argv[], void *p);
+int dombget (int argc, char *argv[], void *p);
+int dombmovemail (int argc, char *argv[], void *p);
+int dombhelp (int argc, char *argv[], void *p);
+int dombconvers (int argc, char *argv[], void *p);
+int dombfinger (int argc, char *argv[], void *p);
+int dosysop (int argc, char *argv[], void *p);
+int dostars (int argc, char *argv[], void *p);
+int dochat (int argc, char *argv[], void *p);
+int dombjheard (int argc, char *argv[], void *p);
+int dombiproute (int argc, char *argv[], void *p);
+
 #ifdef LZW
-void togglelzw __ARGS((int soc, int mode));
+void togglelzw (int soc, int mode);
 #endif
+
 #ifdef WPAGES
-void wpageAdd __ARGS((char *entry, int bbs, int updateit, char which));
-char *wpageCheck __ARGS((char *string,int bbs, int updateit, char which));
-void add_WPUpdate __ARGS((char *call, char *home, char *name, char which));
+void wpageAdd (char *entry, int bbs, int updateit, char which);
+char *wpageCheck (char *string, int bbs, int updateit, char which);
+void add_WPUpdate (char *call, char *home, char *name, char which);
 #endif
-char *wpage_exp __ARGS((char *to,int hier,int exphome));
-int dozap __ARGS((int argc,char *argv[],void *p));
-int dowhat __ARGS((int argc,char *argv[],void *p));
-extern int gw_connect __ARGS((struct mbx *m,int s,struct sockaddr *fsocket,int len));
-extern int dosend __ARGS((int argc,char *argv[],void *p));
-extern char *permtest __ARGS((char *path,long privs,const char *name,int mode,char *root,int thedir));
-extern char *cmd_line __ARGS((int argc,char *argv[],char stype));
-extern char *nntp_name_expansion __ARGS((char *name));
-extern void statusCtl __ARGS((const char *who, const char *extension,struct let *info,int entry, int readit));
-extern void updateCtl __ARGS((const char *who,struct let *info));
+
+char *wpage_exp (char *to, int hier, int exphome);
+int dozap (int argc, char *argv[], void *p);
+int dowhat (int argc, char *argv[], void *p);
+extern int dosend (int argc, char *argv[], void *p);
+extern char *permtest (char *path, long privs, const char *name, int mode, char *root, int thedir);
+extern char *cmd_line (int argc, char *argv[], char stype);
+extern char *nntp_name_expansion (char *name);
+extern void updateCtl (const char *who, struct let *info);
 
 #if defined(FOQ_CMDS) || defined(TTYCALL) || defined(ALLSERV)
 const char DFAR SysopBusy[] = "The system is unattended. Try again later.\n";
@@ -227,14 +232,18 @@ const char DFAR SysopBusy[] = "The system is unattended. Try again later.\n";
 #define unreadmessages		__STR(50)
 #define newmessages		__STR(51)
 #define nounreadmessages	__STR(52)
+#if 0
 #define systemtime		__STR(53)
+#endif
 #define inform_str		__STR(54)
 #define groupindex		__STR(55)
 #define newsdisabled		__STR(56)
 #define lognews			__STR(57)
 #define wp_syntax		__STR(58)
 #define notinwp			__STR(59)
+#if 0
 #define wplists			__STR(60)
+#endif
 #define wplists2		__STR(61)
 #define wp_sysopsyntax		__STR(62)
 #define updating		__STR(63)
@@ -254,7 +263,7 @@ static const char DFAR Alsomenu[] =
 static const char DFAR Alsomenu2[] =
 "Others: AF, AL, AN, AS, DU, KM, KS, KU, L$, L>, L<, LA, LB, LL, LM, LS, LT,\n"
 "        ML, MS, RH, RM, SB, SC, SF, SP, SR, ST, VM, XA, XC, XM, XN, XS\n";
-static const char DFAR Sysopmenu[] =  "Sysops: IF, MA, MC, MF, MH, MK, MM, MP, MR, MT, MW, MX, WA, WR, @\n";
+static const char DFAR Sysopmenu[] = "Sysops: IF, MA, MC, MF, MH, MK, MM, MP, MR, MT, MW, MX, WA, WR, @\n";
 static const char DFAR index_dat[] = "index.dat";
 static const char DFAR sorry[] = "Sorry, command is only available to the SYSOP!\n";
 static const char DFAR wr_syntax[] = "Syntax: WR user \"message\"\n";
@@ -306,14 +315,22 @@ static const char DFAR addressroutes[] = "Address '%s' routes to:";
 static const char DFAR unreadmessages[] = "You have unread messages, in the following message areas:\n";
 static const char DFAR newmessages[] = "As a new user, you will find messages in the following message areas:\n";
 static const char DFAR nounreadmessages[] = "No unread messages in the public areas! You are up-to-date!\n";
+
+#if 0
 static const char DFAR systemtime[] = "The system time at '%s' is now: %s\n";
+#endif
+
 static const char DFAR inform_str[] = "%s: SUBSCRIBED %s";
 static const char DFAR groupindex[] = "Index of mailing lists/groups\n\n";
 static const char DFAR newsdisabled[] = "News Center not enabled\n";
 static const char DFAR lognews[] = "PBBS NEWS: %s";
 static const char DFAR wp_syntax[] = "Syntax: WP user%s\n";
 static const char DFAR notinwp[] = "Sorry, user not in whitepages! If local user, try \"ML user\"...\n";
+
+#if 0
 static const char DFAR wplists[] = "White Pages lists this person as '%s@%s'\n";
+#endif
+
 static const char DFAR wplists2[] = "White Pages lists this person as '%s'\n";
 static const char DFAR wp_sysopsyntax[] = "Syntax: WP user @bbsname\n";
 static const char DFAR updating[] = "Updating database....\n";
@@ -324,6 +341,7 @@ static const char DFAR uploaddenied[] = "%s: upload denied: %s\n";
 static const char DFAR cannotopen[] = "Can't open \"%s\": %s\n";
 static const char DFAR cannotcreate[] = "Can't create \"%s\": %s\n";
 static const char DFAR logupload[] = "PBBS upload: %s";
+
 #endif
 
 
@@ -339,11 +357,9 @@ short SecureTelnet = 1;
 #endif
 
 
+
 int
-dowhat(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+dowhat (int argc, char *argv[], void *p)
 {
 struct mbx *m;
 #ifdef FILECMDS
@@ -356,50 +372,48 @@ int yep;
 #ifdef DOS_GETFILEATTR
 unsigned attr;
 #endif
-			
-	m = (struct mbx *)p;
+
+	m = (struct mbx *) p;
 #ifdef WPAGES
 	if (m->stype == 'P')
 		return (dombwpages (argc, argv, p));
 #endif
-	if(((m->stype == 'R') || (m->stype == 'A')) && !(m->privs & SYSOP_CMD)){
+	if (((m->stype == 'R') || (m->stype == 'A')) && !(m->privs & SYSOP_CMD)) {
 		tputs (sorry);
 		return 0;
 	}
-	if (m->stype == 'R')	{
-		if(argc < 3)
-			tputs(wr_syntax);
-		else	{
-			dowrite (0, argv, 0);
-		}
+	if (m->stype == 'R') {
+		if (argc < 3)
+			tputs (wr_syntax);
+		else
+			(void) dowrite (0, argv, 0);
 		return 0;
 	}
-	if (m->stype == 'A')	{
-		if(argc < 2)
-			tputs(wa_syntax);
-		else	{
-			dowriteall (0, argv, 0);
-		}
+	if (m->stype == 'A') {
+		if (argc < 2)
+			tputs (wa_syntax);
+		else
+			(void) dowriteall (0, argv, 0);
 		return 0;
 	}
 #ifdef FILECMDS
-	if ((file = permtest (m->path, m->privs, (argc > 1) ? argv[1] : ".", RETR_CMD, NULLCHAR, (argc < 2))) != NULLCHAR)		{
+	if ((file = permtest (m->path, m->privs, (argc > 1) ? argv[1] : ".", RETR_CMD, NULLCHAR, (argc < 2))) != NULLCHAR) {	/*lint !e730 */
 		m->state = MBX_WHAT;
 
 		/* check for index.dat file in that directory */
 		cp = strdup (file);
 #ifdef DOS_GETFILEATTR
 		_dos_getfileattr (cp, &attr);
-		if(!(attr & FA_DIREC))	{
+		if (!(attr & FA_DIREC)) {
 			ptr = strrchr (cp, '/');
 			*ptr = 0;
 		}
 #endif
-		nm = pathname (cp,index_dat);
+		nm = pathname (cp, index_dat);
 		free (cp);
 		in = fopen (nm, READ_TEXT);
 		free (nm);
-		if (in != NULLFILE)	{
+		if (in != NULLFILE) {
 			tputc ('\n');
 			while (fgets (buf2, 80, in) != NULLCHAR) {
 				if (*buf2 == ' ' || *buf2 == '\t' || *buf2 == '\n')
@@ -408,23 +422,22 @@ unsigned attr;
 					break;
 			}
 		}
-
-		if((fp = dir(file, (in == NULLFILE) ? 1 : 2)) == NULLFILE)
-			tprintf(noread,file,sys_errlist[errno]);
-		else	{
+		if ((fp = dir (file, (in == NULLFILE) ? 1 : 2)) == NULLFILE)
+			tprintf (noread, file, sys_errlist[errno]);
+		else {
 #ifdef MBXTDISC
-        		stop_timer(&m->tdisc);
+			stop_timer (&m->tdisc);
 #endif
 			if (in == NULLFILE)
-				sendfile(fp,m->user,ASCII_TYPE,0);
-			else	{
-				while (fgets(buf,50,fp)!= NULLCHAR) {
+				(void) sendfile (fp, m->user, ASCII_TYPE, 0);
+			else {
+				while (fgets (buf, 50, fp) != NULLCHAR) {
 					yep = 0;
 					if (*buf == ' ')
 						continue;
 					rewind (in);
-					while (fgets (buf2, 80, in) != NULLCHAR)	{
-						if (!strnicmp (buf, buf2, 12))	{
+					while (fgets (buf2, 80, in) != NULLCHAR) {
+						if (!strnicmp (buf, buf2, 12)) {
 							yep = 1;
 							rip (buf2);
 							break;
@@ -433,11 +446,11 @@ unsigned attr;
 					if (yep)
 						rip (buf);
 					tputs (buf);
-					if (yep)	{
+					if (yep) {
 						ptr = &buf2[13];
 						ptr = skipwhite (ptr);
 						tprintf ("%-37.37s\n", ptr);
-						while (fgets (buf2, 80, in) != NULLCHAR)	{
+						while (fgets (buf2, 80, in) != NULLCHAR) {
 							if (*buf2 != ' ' && *buf2 != '\t')
 								break;
 							rip (buf2);
@@ -448,137 +461,130 @@ unsigned attr;
 				}
 				fclose (in);
 			}
-			fclose(fp);
+			fclose (fp);
 		}
-		free(file);
-	} else	{
-		tputs(Noperm);
-		mail_error(dirdenied,m->name,cmd_line(argc,argv,m->stype));
+		free (file);
+	} else {
+		tputs (Noperm);
+		mail_error (dirdenied, m->name, cmd_line (argc, argv, m->stype));
 	}
 #endif
 	return 0;
 }
+
 
 
 #ifdef FILECMDS
 int
-dozap(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+dozap (int argc, char *argv[], void *p)
 {
 struct mbx *m;
 char *file;
 
-	m = (struct mbx *)p;
-	if ((file = permtest (m->path, m->privs, argv[1], DELE_CMD, NULLCHAR, 0)) != NULLCHAR)	{
-		if(unlink(file))
-			tprintf(zapfailed,sys_errlist[errno]);
+	m = (struct mbx *) p;
+	if ((file = permtest (m->path, m->privs, argv[1], DELE_CMD, NULLCHAR, 0)) != NULLCHAR) {
+		if (unlink (file))
+			tprintf (zapfailed, sys_errlist[errno]);
 		else
-			log(m->user,logzap,file);
-		free(file);
-	} else	{
-		tputs(Noperm);
-        	mail_error(zapdenied,m->name,cmd_line(argc,argv,m->stype));
+			log (m->user, logzap, file);
+		free (file);
+	} else {
+		tputs (Noperm);
+		mail_error (zapdenied, m->name, cmd_line (argc, argv, m->stype));
 	}
 	return 0;
 }
 #endif
 
 
-extern void dumproute __ARGS((struct route *rp,char *p));
-extern char DFAR RouteHeader[];
+
+extern void dumproute (struct route *rp, char *p);
+extern const char DFAR RouteHeader[];
+
+
 
 /* Show non-private routes only */
 int
-dombiproute(argc,argv,p)
-int argc OPTIONAL;
-char *argv[] OPTIONAL;
-void *p OPTIONAL;
+dombiproute (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 {
-    register int i,bits;
-	register struct route *rp;
-    char buf[85];
+register int i, bits;
+register struct route *rp;
+char buf[85];
 
-    tputs(RouteHeader);
-	for(bits=31;bits>=0;bits--){
-		for(i=0;i<HASHMOD;i++){
-			for(rp = Routes[bits][i];rp != NULLROUTE;rp = rp->next){
-                if(!(rp->flags & RTPRIVATE)) {
-                    dumproute(rp,buf);
-                    if(tprintf("%s\n",&buf[4]) == EOF)
-                        return 0;
-                }
+	tputs (RouteHeader);
+	for (bits = 31; bits >= 0; bits--) {
+		for (i = 0; i < HASHMOD; i++) {
+			for (rp = Routes[bits][i]; rp != NULLROUTE; rp = rp->next) {
+				if (!(rp->flags & RTPRIVATE)) {
+					dumproute (rp, buf);
+					if (tprintf ("%s\n", &buf[4]) == EOF)
+						return 0;
+				}
 			}
 		}
 	}
-    if(R_default.iface != NULLIF && !(R_default.flags & RTPRIVATE)) {
-        dumproute(&R_default,buf);
-        if(tprintf("%s\n",&buf[4]) == EOF)
-            return 0;
-    }
-    return 0;
+	if (R_default.iface != NULLIF && !(R_default.flags & RTPRIVATE)) {
+		dumproute (&R_default, buf);
+		if (tprintf ("%s\n", &buf[4]) == EOF)
+			return 0;
+	}
+	return 0;
 }
+
 
 
 #ifdef AX25
 int
-dombjheard(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+dombjheard (int argc, char *argv[], void *p)
 {
-    struct iface *ifp;
-    struct mbx *m = (struct mbx *)p;
+struct iface *ifp;
+struct mbx *m = (struct mbx *) p;
 
-	if(argc > 1){
-        if( ((ifp = if_lookup(argv[1])) == NULLIF) || (ifp->type != CL_AX25) ||
-           ((ifp->flags & HIDE_PORT) && !(m->privs & MBX_SYSOP)) ) {
-            tprintf(Badinterface,argv[1]);
-            return 0;
+	if (argc > 1) {
+		if (((ifp = if_lookup (argv[1])) == NULLIF) || (ifp->type != CL_AX25) ||
+		    ((ifp->flags & HIDE_PORT) && !(m->privs & MBX_SYSOP))) {
+			tprintf (Badinterface, argv[1]);
+			return 0;
 		}
-		axheard(ifp);
+		(void) axheard (ifp);
 		return 0;
 	}
-	for(ifp = Ifaces;ifp != NULLIF;ifp = ifp->next){
-        if((ifp->flags & LOG_AXHEARD)  && ( !(ifp->flags & HIDE_PORT) || m->privs&MBX_SYSOP) )
-            if(axheard(ifp) == EOF)
-                break;
+	for (ifp = Ifaces; ifp != NULLIF; ifp = ifp->next) {
+		if ((ifp->flags & LOG_AXHEARD) && (!(ifp->flags & HIDE_PORT) || m->privs & MBX_SYSOP))
+			if (axheard (ifp) == EOF)
+				break;
 	}
-    return 0;
+	return 0;
 }
 #endif
 
 
+
 #if defined(FOQ_CMDS) || defined(TTYCALL)
 int
-dochat(argc,argv,p)
-int argc OPTIONAL;
-char *argv[] OPTIONAL;
-void *p;
+dochat (int argc OPTIONAL, char *argv[] OPTIONAL, void *p)
 {
 char buf[8], *newargv[3], doitat[50], buf2[2];
 struct mbx *m;
 
-    m = (struct mbx *)p;
+	m = (struct mbx *) p;
 
-	if(MAttended){
+	if (MAttended) {
 		m->state = MBX_CHAT;
 		strcpy (buf2, "C");
 		newargv[0] = buf2;
 		newargv[1] = Hostname;
-		if(MAttendedAt != NULLCHAR)	{
+		if (MAttendedAt != NULLCHAR) {
 			strcpy (doitat, MAttendedAt);
 			newargv[1] = doitat;
 			rip (newargv[1]);
 		}
-		sprintf(buf,"%d",IPPORT_TTYLINK);
+		sprintf (buf, "%d", IPPORT_TTYLINK);
 		newargv[2] = buf;
 		SecureTelnet = 0;
-		dombtelnet(3,newargv,p);
-	}
-	else
-	        tputs(SysopBusy);
+		(void) dombtelnet (3, newargv, p);
+	} else
+		tputs (SysopBusy);
 
 	/* It returns only after a disconnect or refusal */
 	return 0;
@@ -586,119 +592,112 @@ struct mbx *m;
 #endif
 
 
-extern void removetrace __ARGS((void));
 
 /*Password protection added - 920118, WG7J */
 int
-dosysop(argc,argv,p)
-int argc OPTIONAL;
-char *argv[] OPTIONAL;
-void *p;
+dosysop (int argc OPTIONAL, char *argv[] OPTIONAL, void *p)
 {
 struct mbx *m;
 int c;
-int len,pwdc[5],i,valid=0;
+int len, pwdc[5], i, valid = 0;
 char *cp;
 
 	m = (struct mbx *) p;
-	log(m->user,attemptsysop,m->name);
+	log (m->user, attemptsysop, m->name);
 
 	/*If you want anyone with the password to go sysop-mode
 	 *comment out the next 4 line ! -WG7J
 	 */
-	if(!(m->privs & SYSOP_CMD))	{
-		tputs(Noperm);
-        mail_error(sysopdenied,m->name);
+	if (!(m->privs & SYSOP_CMD)) {
+		tputs (Noperm);
+		mail_error (sysopdenied, m->name);
 		return 0;
 	}
-
 	/*only if set,
 	 *check for the password before letting users proceed
 	 */
 	m->state = MBX_SYSOPTRY;
-	if((len = strlen(Mbpasswd)) != 0) {
-	        for (i=0;i<5;i++)
-			tprintf("%d ",(pwdc[i]=RANDOM(len)) + 1); /*print the random chars*/
-		tputc('\n');
-		while(1) 	{
-			c = mbxrecvline(m);
-			if(c == EOF || c == -2)
+	if ((len = (int) strlen (Mbpasswd)) != 0) {
+		for (i = 0; i < 5; i++)
+			tprintf ("%d ", (pwdc[i] = RANDOM (len)) + 1);	/*print the random chars*/
+		tputc ('\n');
+		for ( ; ; ) {
+			c = mbxrecvline (m);
+			if (c == EOF || c == -2)
 				return 0;
-			if(*m->line == '\0')
+			if (*m->line == '\0')
 				break;
-			if (*m->line == '?')	{
+			if (*m->line == '?') {
 				tprintf (validationcomplete, valid ? "C" : "Inc");
 				continue;
 			}
 			cp = m->line;
-			for(i=0;i<5;i++)
-				if(tolower(*cp++) != tolower(Mbpasswd[pwdc[i]]))
+			for (i = 0; i < 5; i++)
+				if (tolower (*cp++) != tolower (Mbpasswd[pwdc[i]]))
 					break;
 			if (i == 5)
 				valid = 1;
 		}
-		if(!valid)
+		if (!valid)
 			return 0;
 	}
-
-	log(m->user,"PBBS: %s is now SYSOP",m->name);
+	log (m->user, "PBBS: %s is now SYSOP", m->name);
 	m->state = MBX_SYSOP;
-	tputs(sysopwarning);
+	tputs (sysopwarning);
 
-	for(;;)		{
+	for ( ; ; ) {
 		netPrompt ();
-		usflush(Curproc->output);
-		if(mbxrecvline(m) < 0)
+		usflush (Curproc->output);
+		if (mbxrecvline (m) < 0)
 			break;
-		log(m->user,logsysop,m->line);
+		log (m->user, logsysop, m->line);
 #ifdef MBXTDISC
-		stop_timer(&m->tdisc);
+		stop_timer (&m->tdisc);
 #endif
 		if (*m->line == '\0')
 			continue;
 
-		cp = _variable_expansion (strdup(m->line));
+		cp = _variable_expansion (strdup (m->line));
 		strcpy (m->line, cp);
 		free (cp);
-        /* Check for special commands. Execute these mailbox cmds. KF5MG. */
+		/* Check for special commands. Execute these mailbox cmds. KF5MG. */
 #if defined AX25 || defined NETROM
-		if(strncmp(m->line,"connect", strcspn(m->line," ")) == 0)
-			valid = cmdparse(Mbcmds, m->line, (void *) m);
+		if (strncmp (m->line, "connect", strcspn (m->line, " ")) == 0)
+			valid = cmdparse (Mbcmds, m->line, (void *) m);
 		else
 #endif
 #ifdef FOQ_CMDS
-		if(strncmp(m->line,"finger", strcspn(m->line," ")) == 0)
-			valid = cmdparse(Mbcmds, m->line, (void *) m);
+		if (strncmp (m->line, "finger", strcspn (m->line, " ")) == 0)
+			valid = cmdparse (Mbcmds, m->line, (void *) m);
 		else
 #endif
 #ifdef GATECMDS
-		if(strncmp(m->line,"ping", strcspn(m->line," ")) == 0)
-			valid = cmdparse(Mbcmds, m->line, (void *) m);
-		else if(strncmp(m->line,"telnet", strcspn(m->line," ")) == 0)
-			valid = cmdparse(Mbcmds, m->line, (void *) m);
+		if (strncmp (m->line, "ping", strcspn (m->line, " ")) == 0)
+			valid = cmdparse (Mbcmds, m->line, (void *) m);
+		else if (strncmp (m->line, "telnet", strcspn (m->line, " ")) == 0)
+			valid = cmdparse (Mbcmds, m->line, (void *) m);
 		else
 #endif
 
-			valid = cmdparse(Cmds,m->line,NULL);
+			valid = cmdparse (Cmds, m->line, NULL);
 #ifdef MBXTDISC
-		start_timer(&m->tdisc);
+		start_timer (&m->tdisc);
 #endif
 		if (valid == -2)
 			break;
 	}
 	/* remove potential remote traces - WG7J */
-	removetrace();
- 	return 0;
+	removetrace ();
+	return 0;
 }
+
+
 
 /* Handle the "*** Done" command when reverse forwarding ends or the
  * "*** LINKED to" command.
  */
 int
-dostars(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+dostars (int argc, char *argv[], void *p)
 {
 struct mbx *m;
 int anony = 1;
@@ -706,7 +705,7 @@ int founddigit = 0;
 int oldprivs;
 char *cp;
 
-	m = (struct mbx *)p;
+	m = (struct mbx *) p;
 
 	/* Allow 'linked to' from anyone, but reset SYSOP priviledges
 	 * when the sysop-password is not set !
@@ -715,85 +714,83 @@ char *cp;
 	 * Check for the strange TEXNET linked message !
 	 * 920220 - WG7J
 	 */
-    if((argc >= 4) && !strcmp(argv[1],"linked") && !strcmp(argv[2],"to") ) {
-	if(m->privs & NO_LINKEDTO) {
-            puts(Noperm);
+	if ((argc >= 4) && !strcmp (argv[1], "linked") && !strcmp (argv[2], "to")) {
+		if (m->privs & NO_LINKEDTO) {
+			puts (Noperm);
 #ifdef GWTRACE
-            log(m->user,loglinkdenied,m->name);
+			log (m->user, loglinkdenied, m->name);
 #endif
-            return 0;
-        }
+			return 0;
+		}
 #ifdef GWTRACE
-	log(m->user,loglink,m->name,argv[3]);
+		log (m->user, loglink, m->name, argv[3]);
 #endif
-		strcpy(m->name,argv[3]);
-		oldprivs = m->privs; /*Save this !*/
+		strcpy (m->name, argv[3]);
+		oldprivs = m->privs;	/*Save this !*/
 		/* Try to find the privileges of this user from the userfile */
-		if((m->privs = userlogin(m->name,NULLCHAR,&m->path,MBXLINE,
-					 &anony)) == -1)
-		     if((m->privs = userlogin("bbs",NULLCHAR,&m->path,
-				      MBXLINE,&anony)) == -1)
-			  if((m->privs = userlogin("anonymous",NULLCHAR,
-					   &m->path,MBXLINE,&anony)) == -1){
-						m->privs = 0;
-						free(m->path);
-						m->path = NULLCHAR;
-			  }
-		if(m->privs & EXCLUDED_CMD)
-			return domboxbye(0,NULLCHARP,p);
+		if ((m->privs = userlogin (m->name, NULLCHAR, &m->path, MBXLINE,
+					   &anony)) == -1)
+			if ((m->privs = userlogin ("bbs", NULLCHAR, &m->path,
+						   MBXLINE, &anony)) == -1)
+				if ((m->privs = userlogin ("anonymous", NULLCHAR,
+					&m->path, MBXLINE, &anony)) == -1) {
+					m->privs = 0;
+					free (m->path);
+					m->path = NULLCHAR;
+				}
+		if (m->privs & EXCLUDED_CMD)
+			return domboxbye (0, NULLCHARP, p);
 #ifdef AX25
-        /* Set the call */
-		for(cp=m->name;*cp != '\0';cp++)
-			if(isdigit((int)*cp))
+		/* Set the call */
+		for (cp = m->name; *cp != '\0'; cp++)
+			if (isdigit ((int) *cp))
 				break;
-		if(*cp != '\0')
+		if (*cp != '\0')
 			founddigit = 1;
-		if( (setcall(m->call,m->name) == -1) || (!founddigit) ) {
+		if ((setcall (m->call, m->name) == -1) || (!founddigit)) {
 			m->privs &= ~AX25_CMD;
 			m->privs &= ~NETROM_CMD;
 		}
 #else
-        m->privs &= ~AX25_CMD;
-        m->privs &= ~NETROM_CMD;
+		m->privs &= ~AX25_CMD;
+		m->privs &= ~NETROM_CMD;
 #endif
-        /*Kill ssid in name, if any*/
-        if((cp=strchr(m->name,'-')) != NULLCHAR)
-            *cp = '\0';
-        /*Check if sysop password is set,
+		/*Kill ssid in name, if any*/
+		if ((cp = strchr (m->name, '-')) != NULLCHAR)
+			*cp = '\0';
+		/*Check if sysop password is set,
 		 *if not, disallow sysop privs no matter what !
 		 */
-		if(*Mbpasswd == '\0')
+		if (*Mbpasswd == '\0')
 			m->privs &= ~SYSOP_CMD;
 		/*Check to see if any of NO_READ,NO_SEND or NO_3PARTY were set,
 		 *if so, dis-allow those no matter what
 		 *(so that users cannot get priviledges by issuing a ***linked)
 		 * 920220 - WG7J
 		 */
-		if(oldprivs & NO_SENDCMD)
+		if (oldprivs & NO_SENDCMD)
 			m->privs |= NO_SENDCMD;
-		if(oldprivs & NO_READCMD)
+		if (oldprivs & NO_READCMD)
 			m->privs |= NO_READCMD;
-		if(oldprivs & NO_3PARTY)
+		if (oldprivs & NO_3PARTY)
 			m->privs |= NO_3PARTY;
 
-		tprintf(linkhello,m->name);
+		tprintf (linkhello, m->name);
 #ifdef MAILCMDS
-		changearea(m,m->name, (int) 1);
+		changearea (m, m->name, (int) 1);
 #endif
 		return 0;
 	}
-	if(argc > 1 && (m->sid & MBX_SID))	/* "*** Done" or similar */
-	        return -2;
+	if (argc > 1 && (m->sid & MBX_SID))	/* "*** Done" or similar */
+		return -2;
 	return -1;
 }
 
 
+
 #if defined(GATECMDS) || defined(FOQ_CMDS)
 int
-dombtelnet(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+dombtelnet (int argc, char *argv[], void *p)
 {
 struct mbx *m;
 int s, len, i;
@@ -803,103 +800,97 @@ struct sockaddr_in fsocket;
 
 	m = (struct mbx *) p;
 	fsocket.sin_family = AF_INET;
-	if(argc < 3)
+	if (argc < 3)
 		fsocket.sin_port = IPPORT_TELNET;
 	else
-		fsocket.sin_port = atoip(argv[2]);
+		fsocket.sin_port = (int16) atoip (argv[2]);
 
-	if((fsocket.sin_addr.s_addr = resolve(argv[1])) == 0){
-		tprintf(Badhost,argv[1]);
-	        /* Free m->startmsg if set ! - WG7J */
-        	if(m->startmsg != NULLCHAR) {
-			free(m->startmsg);
+	if ((fsocket.sin_addr.s_addr = resolve (argv[1])) == 0) {
+		tprintf (Badhost, argv[1]);
+		/* Free m->startmsg if set ! - WG7J */
+		if (m->startmsg != NULLCHAR) {
+			free (m->startmsg);
 			m->startmsg = NULLCHAR;
-	        }
-        	return 0;
+		}
+		return 0;
 	}
-
-#ifdef __GNUC__
 	nonampr = (((fsocket.sin_addr.s_addr & 0xff000000LU) >> 24) != 44);
-#else
-	nonampr = (((fsocket.sin_addr.s_addr & 0xff000000) >> 24) != 44);
-#endif
-	if (AMPRonly && (m->privs & WAS_ANONY) && nonampr)	{
-		tputs(ampronly_str);
-	        /* Free m->startmsg if set ! - WG7J */
-        	if(m->startmsg != NULLCHAR) {
-			free(m->startmsg);
+
+	if (AMPRonly && (m->privs & WAS_ANONY) && nonampr) {
+		tputs (ampronly_str);
+		/* Free m->startmsg if set ! - WG7J */
+		if (m->startmsg != NULLCHAR) {
+			free (m->startmsg);
 			m->startmsg = NULLCHAR;
-	        }
-        	return 0;
+		}
+		return 0;
 	}
 	/* Only local telnets are are allowed to the unprivileged user */
-    /* The above is a security hole ! DO NOT allow this anymore ! - WG7J */
+	/* The above is a security hole ! DO NOT allow this anymore ! - WG7J */
 
-    /* If the first letter of the command is 'C', then it was
-     * the CALL,QUERY,OPERATOR or CONFERENCE command !
-     * Allow these, no matter what.
-     * This way, you can give access to the Internet callserver,
-     * but disable all other telnets - WG7J
-     */
-    if(SecureTelnet && *argv[0] != 'C') {
-        if((nonampr && !(m->privs & TELNET_CMD)) || (!nonampr && !(m->privs & AMPR_CMD))){
-            tputs(Noperm);
-            mail_error(telnetdenied,m->name,cmd_line(argc,argv,m->stype));
+	/* If the first letter of the command is 'C', then it was
+	 * the CALL,QUERY,OPERATOR or CONFERENCE command !
+	 * Allow these, no matter what.
+	 * This way, you can give access to the Internet callserver,
+	 * but disable all other telnets - WG7J
+	 */
+	if (SecureTelnet && *argv[0] != 'C') {
+		if ((nonampr && !(m->privs & TELNET_CMD)) || (!nonampr && !(m->privs & AMPR_CMD))) {
+			tputs (Noperm);
+			mail_error (telnetdenied, m->name, cmd_line (argc, argv, m->stype));
 #ifdef TUTOR
-	    strcpy (m->line, "denied telnet");
-	    mbscripthook (m, "denied.sys");
+			strcpy (m->line, "denied telnet");
+			mbscripthook (m, "denied.sys");
 #endif
-            /* Free m->starmsg if set ! - WG7J */
-            /* Shouldn't happen here, but just in case */
-            if(m->startmsg != NULLCHAR) {
-                free(m->startmsg);
-                m->startmsg = NULLCHAR;
-            }
-            return 0;
-        }
-    }
-    SecureTelnet = 1;
-	if((s = socket(AF_INET,SOCK_STREAM,0)) == -1){
-        tputs(Nosock);
-        /* Free m->starmsg if set ! - WG7J */
-        if(m->startmsg != NULLCHAR) {
-            free(m->startmsg);
-            m->startmsg = NULLCHAR;
-        }
-        return 0;
+			/* Free m->starmsg if set ! - WG7J */
+			/* Shouldn't happen here, but just in case */
+			if (m->startmsg != NULLCHAR) {
+				free (m->startmsg);
+				m->startmsg = NULLCHAR;
+			}
+			return 0;
+		}
+	}
+	SecureTelnet = 1;
+	if ((s = socket (AF_INET, SOCK_STREAM, 0)) == -1) {
+		tputs (Nosock);
+		/* Free m->starmsg if set ! - WG7J */
+		if (m->startmsg != NULLCHAR) {
+			free (m->startmsg);
+			m->startmsg = NULLCHAR;
+		}
+		return 0;
 	}
 #ifdef GWTRACE
-	log(m->user,logtelnet,m->name,argv[1],fsocket.sin_port);
+	log (m->user, logtelnet, m->name, argv[1], fsocket.sin_port);
 #endif
-	if(fsocket.sin_port == IPPORT_TTYLINK) {
-		m->startmsg = mallocw(80);
+	if (fsocket.sin_port == IPPORT_TTYLINK) {
+		m->startmsg = mallocw (80);
 		len = MAXSOCKSIZE;
-		i = getpeername(m->user,dsocket,&len);
-		sprintf(m->startmsg,incomingcall, m->name,i != -1 ? psocket(dsocket): Hostname);
+		i = getpeername (m->user, dsocket, &len);
+		sprintf (m->startmsg, incomingcall, m->name, i != -1 ? psocket (dsocket) : Hostname);
 	}
-    m->state = MBX_GATEWAY;
-    return gw_connect(m,s,(struct sockaddr *)&fsocket,SOCKSIZE);
+	m->state = MBX_GATEWAY;
+	return gw_connect (m, s, (struct sockaddr *) &fsocket, SOCKSIZE);	/*lint !e740 */
 }
 #endif
 
 
+
 #ifdef FOQ_CMDS
 int
-dombfinger(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+dombfinger (int argc, char *argv[], void *p)
 {
 struct mbx *m;
 char *host, *user = NULLCHAR, buf[8], *newargv[3], buf2[2];
 
-	if(argc > 2){
-        tputs(finger_usage);
+	if (argc > 2) {
+		tputs (finger_usage);
 		return -1;
 	}
 	host = Hostname;
-	if(argc == 2){
-		if((host = strchr(argv[1], '@')) != NULLCHAR){
+	if (argc == 2) {
+		if ((host = strchr (argv[1], '@')) != NULLCHAR) {
 			*host = '\0';
 			host++;
 		} else
@@ -907,31 +898,31 @@ char *host, *user = NULLCHAR, buf[8], *newargv[3], buf2[2];
 		user = argv[1];
 	}
 	m = (struct mbx *) p;
-	m->startmsg = mallocw(80);
-	if(user != NULLCHAR)
-		sprintf(m->startmsg,"%s\n",user);
+	m->startmsg = mallocw (80);
+	if (user != NULLCHAR)
+		sprintf (m->startmsg, "%s\n", user);
 	else
-		strcpy(m->startmsg,"\n");
+		strcpy (m->startmsg, "\n");
 	buf2[0] = 't';
 	buf2[1] = 0;
 	newargv[0] = buf2;
 	newargv[1] = host;
-	sprintf(buf,"%d",IPPORT_FINGER);
+	sprintf (buf, "%d", IPPORT_FINGER);
 	newargv[2] = buf;
 	SecureTelnet = 0;
-	return dombtelnet(3,newargv,p);
+	return dombtelnet (3, newargv, p);
 }
 #endif
 
 
+
 extern int Mbconverse;
+
+
 
 #ifdef  CONVERS
 int
-dombconvers(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+dombconvers (int argc, char *argv[], void *p)
 {
 struct mbx *m;
 int channel = -1;
@@ -939,59 +930,60 @@ struct session *sp;
 
 	m = (struct mbx *) p;
 
-        if(!Mbconverse) {
-            tputs(confnotenabled);
-            return 0;
-        }
-        if(m->privs & NO_CONVERS) {
-            tputs(Noperm);
-	    mail_error(convdenied,m->name);
+	if (!Mbconverse) {
+		tputs (confnotenabled);
+		return 0;
+	}
+	if (m->privs & NO_CONVERS) {
+		tputs (Noperm);
+		mail_error (convdenied, m->name);
 #ifdef TUTOR
-	    strcpy (m->line, "denied converse");
-	    mbscripthook (m, "denied.sys");
+		strcpy (m->line, "denied converse");
+		mbscripthook (m, "denied.sys");
 #endif
-            return 0;
-        }
-	if(argc != 1)
+		return 0;
+	}
+	if (argc != 1)
 		channel = atoi (argv[1]);
 #ifdef GWTRACE
-        log(m->user,logconf,m->name);
+	log (m->user, logconf, m->name);
 #endif
-        m->state = MBX_CONVERS;
-	usflush(Curproc->output);
+	m->state = MBX_CONVERS;
+	usflush (Curproc->output);
 	if (Current->type == 1)
 		tprintf ("%c%c", IAC, CLEARSCREEN);	/* sets Current->split */
 	sp = Current;
 	pwait (NULL);
-        mbox_converse(m->user, m->name, channel, m);
-	if (sp->split)	{
-		usflush(Curproc->output);
+	mbox_converse (m->user, m->name, channel, m);
+	if (sp->split) {
+		usflush (Curproc->output);
 		tprintf ("%c%c", IAC, CLEARSPLIT);	/* clears Current->split */
-		usflush(Curproc->output);
-	        sp->split = 0;
+		usflush (Curproc->output);
+		sp->split = 0;
 	}
 	return 0;
 }
 #endif
 
+
+
 #ifdef TUTOR
 extern int Sinfo;
 #endif
 
+
+
 int
-dombhelp(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+dombhelp (int argc, char *argv[], void *p)
 {
 char buf[255];
 FILE *fp;
 struct mbx *m;
 
-	m = (struct mbx *)p;
+	m = (struct mbx *) p;
 
 #ifdef MBFWD
-	if ((m->stype == 'F') && (m->privs & SYSOP_CMD))	{
+	if ((m->stype == 'F') && (m->privs & SYSOP_CMD)) {
 		forwardingSummary ();
 		return 0;
 	}
@@ -1000,45 +992,42 @@ struct mbx *m;
 		return (doipheard (argc, argv, p));
 	if (m->stype == 'P')
 		return (dombiproute (argc, argv, p));
-		
+
 	buf[0] = '\0';
 	/* check for "?" and "help" here */
-	if(*argv[0] == '?' || *argv[0] == 'h') {
+	if (*argv[0] == '?' || *argv[0] == 'h') {
 		bbscolorcls (m);
 		bbscolorchange (m, "07");
-		dombxhelp (argc, argv, p);
-		if (*argv[0] == '?' && argc == 1)	{
+		(void) dombxhelp (argc, argv, p);
+		if (*argv[0] == '?' && argc == 1) {
 			bbscolorchange (m, "0B");
-			tputs(Alsomenu);
-			tputs(Alsomenu2);
+			tputs (Alsomenu);
+			tputs (Alsomenu2);
 			if (m->privs & SYSOP_CMD)
-				tputs(Sysopmenu);
+				tputs (Sysopmenu);
 			bbscolorchange (m, "09");
-			sprintf(buf,"%s/help.hlp",Helpdir);
+			sprintf (buf, "%s/help.hlp", Helpdir);
 			goto also;
 		}
 		return 0;
 	}
 #ifdef TUTOR
-	if (Sinfo != -1)	{
-	        log(m->user,logtutor,m->name);
-       		m->state = MBX_TUTOR;
-       		tutorserv(m->name, m, 1, m->usecolor, 0);
-       	} else	{
+	if (Sinfo != -1) {
+		log (m->user, logtutor, m->name);
+		m->state = MBX_TUTOR;
+		tutorserv (m->name, m, 1, m->usecolor, 0);
+	} else {
 #endif
-		tprintf(Nosversion,Version
-#ifdef __GNUC__
-			, __VERSION__
-#endif
-			);
+		tprintf (Nosversion, Version, Compiled);
 		tprintf ((BbsUsers == 1) ? Only : CurUsers, BbsUsers);
-		sprintf(buf,"%s/sysinfo.hlp",Helpdir);
-also:		if((fp = fopen(buf,READ_TEXT)) != NULLFILE) {
-			sendfile(fp,Curproc->output,ASCII_TYPE,0);
-			fclose(fp);
+		sprintf (buf, "%s/sysinfo.hlp", Helpdir);
+also:
+		if ((fp = fopen (buf, READ_TEXT)) != NULLFILE) {
+			(void) sendfile (fp, Curproc->output, ASCII_TYPE, 0);
+			fclose (fp);
 		} else {
-			if(argc > 1 && *argv[0] == 'h')
-				tputs(nohelp);
+			if (argc > 1 && *argv[0] == 'h')
+				tputs (nohelp);
 		}
 #ifdef TUTOR
 	}
@@ -1046,324 +1035,310 @@ also:		if((fp = fopen(buf,READ_TEXT)) != NULLFILE) {
 	return 0;
 }
 
+
+
 #ifdef MAILCMDS
 extern char Badmsg[];
 extern char Nomail[];
 
+
+
 /* Move messages from current area to another */
 int
-dombmovemail(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+dombmovemail (int argc, char *argv[], void *p)
 {
-int num,i;
+int num, i;
 int movebuf[NARG];
 char *to;
 struct mbx *m;
 char buf[MBXLINE];
-#ifdef notdef
-char *cp;
-#endif
-FILE * Mfile;           /* file to move to */
+FILE *Mfile;		/* file to move to */
 struct let *cmsg;
 long size;
 int thisone, wrcntr, sawempty;
-#ifdef nope
-int nextisBID;
-long msgid;
-#endif
 struct let lt;
 char *tmpbuf;
 int msg, maxmsg;
 
-    m = (struct mbx *)p;
+	m = (struct mbx *) p;
 
-    if(argc == 1) {
-	char const *which;
-	which = (m->stype == 'M') ? "move" : (m->stype == 'W') ? "write" : "copy";
-        tprintf("Syntax: M%c area - %s current message\n        M%c n1 [n2...] %s - %s message n1 (n2...)\n",
-		m->stype, which, m->stype, (m->stype == 'W') ? "filename" : "area", which);
-        return 0;
-    }
-    if(m->mfile == NULLFILE) {
-        tputs(Nomail);
-        return 0;
-    }
-    if(argc == 2) {
-        /* NO message #, use current message */
-        num = 1;
-        to = argv[1];
-        movebuf[0] = m->current;
-    } else {
-        /* Scan all message # to move */
-        num=0;
-        for(i=1;i<argc-1;i++) {
-		tmpbuf = strchr(argv[i],'-');
-		msg = atoi(argv[i]);
-		if (tmpbuf == NULLCHAR)
-			maxmsg = msg;
-		else
-			maxmsg = atoi(++tmpbuf);
-		if (!msg || maxmsg < msg) {
-			tprintf(Badmsg,argv[i]);
-			continue;
-		}
-		for (; msg <= maxmsg; msg++) {
-			if(msg > m->nmsgs)
-				tprintf(Badmsg,msg);
-			else
-				movebuf[num++] = msg;
-			if (num == NARG)
-				break;
-		}
-		if (num == NARG)
-			tprintf(onlyfirst, NARG);
-        }
-        to = argv[argc-1];
-    }
-#ifdef notdef
-    /* translate '.' and '\' to '/' */
-    for(cp=to;*cp!='\0';cp++)
-        if((*cp == '.') || (*cp == '\\'))
-            *cp = '/';
-#else
-    if (m->stype != 'W')
-	    nntp_name_expansion (to);
-#endif
+	if (argc == 1) {
+		char const *which;
 
-    /* Now try to lock the destination file, if not a write */
-    if(m->stype != 'W')
-	    if(mlock(Mailspool,to) == -1) {
-        	tprintf(cannotlock,to);
-	        return 0;
-    		}
-    /* open the destination file for appending */
-    if (m->stype == 'W')	{
-    	char *pp;
-    	pp = permtest (m->path, m->privs, to, STOR_CMD, NULLCHAR, 0);
-    	if (!pp)
-    		return 0;
-	strcpy (buf,pp);
-	free (pp);
-    } else 
-	sprintf(buf,"%s/%s.txt",Mailspool,to);
-    if((Mfile=fopen(buf,"a")) == NULLFILE) {
-        tprintf("Can't open '%s'\n",buf);
-        if (m->stype != 'W')
-	        rmlock(Mailspool,to);
-        return 0;
-    }
-#ifdef nope
-    nextisBID = 0;
-#endif
-    /* Okay, let's do the work */
-    for(i=0;i<num;i++) {
-        thisone = movebuf[i];
-        cmsg = &m->mbox[thisone];
-        /* find start of this message */
-        fseek(m->mfile,cmsg->start,0);
-        size = cmsg->size;
-        fflush (Mfile);
-        lt.size = cmsg->size;
-        lt.bid = cmsg->bid;
-        lt.status = 0;
-        lt.start = filelength (fileno(Mfile));
-	wrcntr = 0;
-	sawempty = 0;
-        
-        /* now read this message */
-        while(size > 0 && fgets(buf,MBXLINE,m->mfile)!= NULLCHAR) {
-	    pwait (NULL);
-	    if (!sawempty && strlen(buf) == 1)	/* "\n" - dunno about DOS */
-		sawempty = 1;
-	    if (m->stype == 'W' && !sawempty)	/* trim headers on "MW" */
-		trimrightCR(buf);
-	    if (m->stype != 'W' || wrcntr > 2)
-	            fputs(buf,Mfile);
-	    wrcntr += 1;
-#ifdef nope
-	    if (nextisBID && (cp=strstr(buf,"AA")) != NULLCHAR) {
-		/*what follows is the message-number*/
-		msgid = atol(cp+2);
-		nextisBID = 0;
-		}
-            if (!strncmp (Hdrs[RECEIVED], buf, strlen(Hdrs[RECEIVED])))
-            	nextisBID = 1;
-#endif						
-            size -= strlen(buf);
-        }
-#ifdef USERLOG
-        if (m->stype == 'M' || m->stype == 'C')	{
-	        updateCtl (to, &lt);
+		which = (m->stype == 'M') ? "move" : (m->stype == 'W') ? "write" : "copy";
+		tprintf ("Syntax: M%c area - %s current message\n        M%c n1 [n2...] %s - %s message n1 (n2...)\n",
+			 m->stype, which, m->stype, (m->stype == 'W') ? "filename" : "area", which);
+		return 0;
 	}
+	if (m->mfile == NULLFILE) {
+		tputs (Nomail);
+		return 0;
+	}
+	if (argc == 2) {
+		/* NO message #, use current message */
+		num = 1;
+		to = argv[1];
+		movebuf[0] = m->current;
+	} else {
+		/* Scan all message # to move */
+		num = 0;
+		for (i = 1; i < argc - 1; i++) {
+			tmpbuf = strchr (argv[i], '-');
+			msg = atoi (argv[i]);
+			if (tmpbuf == NULLCHAR)
+				maxmsg = msg;
+			else
+				maxmsg = atoi (++tmpbuf);
+			if (!msg || maxmsg < msg) {
+				tprintf (Badmsg, argv[i]);
+				continue;
+			}
+			for (; msg <= maxmsg; msg++) {
+				if (msg > m->nmsgs)
+					tprintf (Badmsg, msg);
+				else
+					movebuf[num++] = msg;
+				if (num == NARG)
+					break;
+			}
+			if (num == NARG)
+				tprintf (onlyfirst, NARG);
+		}
+		to = argv[argc - 1];
+	}
+	if (m->stype != 'W')
+		(void) nntp_name_expansion (to);
+
+	/* Now try to lock the destination file, if not a write */
+	if (m->stype != 'W')
+		if (mlock (Mailspool, to) == -1) {
+			tprintf (cannotlock, to);
+			return 0;
+		}
+	/* open the destination file for appending */
+	if (m->stype == 'W') {
+		char *pp;
+
+		pp = permtest (m->path, m->privs, to, STOR_CMD, NULLCHAR, 0);
+		if (!pp)
+			return 0;
+		strcpy (buf, pp);
+		free (pp);
+	} else
+		sprintf (buf, "%s/%s.txt", Mailspool, to);
+	if ((Mfile = fopen (buf, "a")) == NULLFILE) {
+		tprintf ("Can't open '%s'\n", buf);
+		if (m->stype != 'W')
+			rmlock (Mailspool, to);
+		return 0;
+	}
+
+	/* Okay, let's do the work */
+	for (i = 0; i < num; i++) {
+		thisone = movebuf[i];	/*lint !e644 */
+		cmsg = &m->mbox[thisone];
+		/* find start of this message */
+		fseek (m->mfile, cmsg->start, 0);
+		size = cmsg->size;
+		(void) fflush (Mfile);
+		lt.size = cmsg->size;
+		lt.bid = cmsg->bid;
+		lt.status = 0;
+		lt.start = (long) filelength (fileno (Mfile));
+		wrcntr = 0;
+		sawempty = 0;
+
+		/* now read this message */
+		while (size > 0 && fgets (buf, MBXLINE, m->mfile) != NULLCHAR) {
+			pwait (NULL);
+			if (!sawempty && strlen (buf) == 1)	/* "\n" - dunno about DOS */
+				sawempty = 1;
+			if (m->stype == 'W' && !sawempty)	/* trim headers on "MW" */
+				trimrightCR (buf);
+			if (m->stype != 'W' || wrcntr > 2)
+				fputs (buf, Mfile);
+			wrcntr += 1;
+			size -= (long) strlen (buf);
+		}
+#ifdef USERLOG
+		if (m->stype == 'M' || m->stype == 'C') {
+			updateCtl (to, &lt);
+		}
 #endif
-        /* delete this message, if moving */
-        if (m->stype == 'M')	{
-	        cmsg->status |= BM_DELETE;
-	        cmsg->status &= ~BM_ONHOLD;
-		statusCtl (m->area, "ctl", cmsg, thisone, 0);
-		if (!issysarea (m->area))
-		       	m->change |= CHG_DELETE;
-        }
-	tprintf(message,thisone, (m->stype == 'M') ? "moved" : (m->stype == 'W') ? "written" : "copied");
-    }
-    fclose(Mfile);
-    if (m->stype != 'W')	{
+		/* delete this message, if moving */
+		if (m->stype == 'M') {
+			cmsg->status |= BM_DELETE;
+			cmsg->status &= ~BM_ONHOLD;
+			statusCtl (m->area, "ctl", cmsg, thisone, 0);
+			if (!issysarea (m->area))
+				m->change |= CHG_DELETE;
+		}
+		tprintf (message, thisone, (m->stype == 'M') ? "moved" : (m->stype == 'W') ? "written" : "copied");
+	}
+	fclose (Mfile);
+	if (m->stype != 'W') {
 #ifdef ALERTMONITOR
-	    alertarea (to);
+		alertarea (to);
 #endif
-	    rmlock(Mailspool,to);
-    }
-    return 0;
+		rmlock (Mailspool, to);
+	}
+	return 0;
 }
 #endif
 
 
-static int
-expertstat (m)
-struct mbx *m;
+
+static void
+expertstat (struct mbx *m)
 {
 char const *p;
 int32 flag;
 
-	switch(m->stype) {
-		case 'M':	tprintf(moreafter,m->morerows);
-				return 0;
-		case 'A':	p = areaadded;
-				flag = m->sid & MBX_AREA;
-				break;
-		case 'N':	p = nameadded;
-				flag = m->sid & MBX_NRID;
-				break;
-		case 'S':	p = newscanlogin;
-				flag = m->sid & MBX_STATS;
-				break;
-		case 'G':	p = usaANSI;
-				flag = m->sid & MBX_GFX;
-				break;
-		case 'P':	tprintf(permissionlevel, m->privs, m->privs);
-				return 0;
+	switch (m->stype) {
+		case 'M':
+			tprintf (moreafter, m->morerows);
+			return;
+		case 'A':
+			p = areaadded;
+			flag = m->sid & MBX_AREA;
+			break;
+		case 'N':
+			p = nameadded;
+			flag = m->sid & MBX_NRID;
+			break;
+		case 'S':
+			p = newscanlogin;
+			flag = m->sid & MBX_STATS;
+			break;
+		case 'G':
+			p = usaANSI;
+			flag = m->sid & MBX_GFX;
+			break;
+		case 'P':
+			tprintf (permissionlevel, m->privs, m->privs);
+			return;
 #ifdef DELEGATE
-		case 'D':	display_delegation(m->name);
-				p = fwddelegation;
-				flag = m->sid & MBX_DELEGATE;
-				break;
+		case 'D':
+			display_delegation (m->name);
+			p = fwddelegation;
+			flag = m->sid & MBX_DELEGATE;
+			break;
 #endif
 #ifdef LZW
-		case 'C':	p = usecompressed;
-				flag = m->sid & MBX_TNOS;
-				break;
+		case 'C':
+			p = usecompressed;
+			flag = m->sid & MBX_TNOS;
+			break;
 #endif
 		case 'X':
-		case ' ':       p = expertprompts;
-				flag = m->sid & MBX_EXPERT;
-				break;
-		default:        return 0;
+		case ' ':
+			p = expertprompts;
+			flag = m->sid & MBX_EXPERT;
+			break;
+		default:
+			return;
 	}
 	tprintf ("%s: o%s\n", p, (flag) ? "n" : "ff");
-	return 0;
+	return;
 }
 
 
+
 int
-dombgetall (m)
-struct mbx *m;
+dombgetall (struct mbx *m)
 {
 char *args[2];
 char buf[4];
 
 	tprintf (usersettings, m->name);
-	m->stype = 'M';		expertstat (m);
-	m->stype = 'A';		expertstat (m);
-	m->stype = 'N';		expertstat (m);
-	m->stype = 'S';		expertstat (m);
-	m->stype = 'G';		expertstat (m);
-	m->stype = 'C';		expertstat (m);
+	m->stype = 'M';			expertstat (m);
+	m->stype = 'A';			expertstat (m);
+	m->stype = 'N';			expertstat (m);
+	m->stype = 'S';			expertstat (m);
+	m->stype = 'G';			expertstat (m);
+	m->stype = 'C';			expertstat (m);
 #ifdef LZW
-	m->stype = 'X';		expertstat (m);
+	m->stype = 'X';			expertstat (m);
 #endif
-	m->stype = 'P';		expertstat (m);
+	m->stype = 'P';			expertstat (m);
 	strcpy (buf, "F");
-	args[1] = buf;		dombget(2, args, m);
+	args[1] = buf;
+	(void) dombget (2, args, m);
 	strcpy (buf, "Si");
-	args[1] = buf;		dombget(2, args, m);
+	args[1] = buf;
+	(void) dombget (2, args, m);
 #ifdef DELEGATE
 	strcpy (buf, "D");
-	args[1] = buf;		dombget(2, args, m);
+	args[1] = buf;
+	(void) dombget (2, args, m);
 #endif
 	tputs (useSET);
 	return 0;
 }
 
 
+
 int
-dombget(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+dombget (int argc, char *argv[], void *p)
 {
 struct mbx *m;
 int cnt;
 
 	if (argc == 1)
-		return (dombgetall(p));
-	m = (struct mbx *)p;
-	m->stype = toupper (*argv[1]);
-	if (m->stype != 'F' && strnicmp(argv[1], "Si", 2))
-		return (expertstat(m));
+		return (dombgetall (p));
+	m = (struct mbx *) p;
+	m->stype = (char) toupper (*argv[1]);
+	if (m->stype != 'F' && strnicmp (argv[1], "Si", 2)) {
+		expertstat (m);
+		return 0;
+	}
 	sprintf (m->line, "%s/%s%s", (m->stype == 'F') ? Fdir : Signature, m->name, (m->stype == 'S') ? ".sig" : "");
 	tprintf (getheader, (m->stype == 'F') ? "Finger" : "Signature");
-	cnt = DisplayFile(m->line, m->user);
+	cnt = DisplayFile (m->line, m->user);
 	tprintf (gettrailer, (cnt) ? "End of" : "No", (m->stype == 'F') ? "Finger" : "Signature");
 	return 0;
 }
 
 
+
 #ifdef MAILCMDS
 int
-doreply(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+doreply (int argc, char *argv[], void *p)
 {
 register struct mbx *m;
 
-	m = (struct mbx *)p;
+	m = (struct mbx *) p;
 	m->stype = 'R';
 	return (dosend (argc, argv, p));
 }
 #endif
 
+
+
 int
-douser(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+douser (int argc, char *argv[], void *p)
 {
 register struct mbx *m;
 
-	m = (struct mbx *)p;
+	m = (struct mbx *) p;
 	m->stype = 'L';
 	return (dombusers (argc, argv, p));
 }
 
 
+
 #ifdef TIPMAIL
 int
-dombslip(argc,argv,p)
-int argc OPTIONAL;
-char *argv[] OPTIONAL;
-void *p;
+dombslip (int argc OPTIONAL, char *argv[] OPTIONAL, void *p)
 {
 register struct mbx *m;
 
-	m = (struct mbx *)p;
-	if (m->type != TIP)	{
+	m = (struct mbx *) p;
+	if (m->type != TIP) {
 		tputs (noconfig);
 		return (0);
 	}
-	if (m->privs & NO_SLIP)	{
+	if (m->privs & NO_SLIP) {
 		tputs (Noperm);
 		return 0;
 	}
@@ -1373,130 +1348,129 @@ register struct mbx *m;
 #endif
 
 
+
 int
-dombexpert(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+dombexpert (int argc, char *argv[], void *p)
 {
 struct mbx *m;
 #ifdef LZW
 struct usock *up;
 #endif
 
-    m = (struct mbx *)p;
+	m = (struct mbx *) p;
 
-    switch(m->stype) {
-    case 'M':
-        if(argc == 1)	{
-            tprintf(moreafter,m->morerows);
-            return 0;
-        } else {
-            m->morerows = atoi(argv[1]);
-        }
-        break;
-    case 'A':
-        m->sid ^= MBX_AREA;
-        break;
-    case 'G':
-    	m->sid ^= MBX_GFX;
-	m->usecolor ^= 1;
-    	break;
-    case 'N':
-        m->sid ^= MBX_NRID;
-        break;
-    case 'S':
-        m->sid ^= MBX_STATS;
-        break;
+	switch (m->stype) {
+		case 'M':
+			if (argc == 1) {
+				tprintf (moreafter, m->morerows);
+				return 0;
+			} else {
+				m->morerows = atoi (argv[1]);
+			}
+			break;
+		case 'A':
+			m->sid ^= MBX_AREA;
+			break;
+		case 'G':
+			m->sid ^= MBX_GFX;
+			m->usecolor ^= 1;
+			break;
+		case 'N':
+			m->sid ^= MBX_NRID;
+			break;
+		case 'S':
+			m->sid ^= MBX_STATS;
+			break;
 #ifdef DELEGATE
-    case 'D':
-	if (Mbdelegate)	{
-		m->sid ^= MBX_DELEGATE;
-		if (m->sid & MBX_DELEGATE)
-			setup_delegate (m);
-		else
-			clear_delegate (m);
-	} else	{
-		tputs (delegationdisabled);
-		m->sid &= ~MBX_DELEGATE;
-		return 0;
-	}
-	break;
+		case 'D':
+			if (Mbdelegate) {
+				m->sid ^= MBX_DELEGATE;
+				if (m->sid & MBX_DELEGATE)
+					setup_delegate (m);
+				else
+					clear_delegate (m);
+			} else {
+				tputs (delegationdisabled);
+				m->sid &= ~MBX_DELEGATE;
+				return 0;
+			}
+			break;
 #endif
 #ifdef LZW
-    case 'C':
-    	m->sid ^= MBX_TNOS;
-	up = itop(m->user);
-    	if ((m->sid & MBX_TNOS) || (up->zout != NULLLZW))
-	    	togglelzw (m->user, m->sid & MBX_TNOS);
-    	break;
+		case 'C':
+			m->sid ^= MBX_TNOS;
+			up = itop (m->user);
+			if ((m->sid & MBX_TNOS) || (up->zout != NULLLZW))
+				togglelzw (m->user, m->sid & MBX_TNOS);
+			break;
 #endif
-    case ' ':
-    case 'X':
-        m->sid ^= MBX_EXPERT;
-        break;
-    default:
-        return 0;
-    }
-    m->update = 1;
-    return (expertstat (m));
+		case ' ':
+		case 'X':
+			m->sid ^= MBX_EXPERT;
+			break;
+		default:
+			return 0;
+	}
+	m->update = 1;
+	expertstat (m);
+	return 0;
 }
 
+
+
 int
-dombexpand(argc,argv,p)
-int argc OPTIONAL;
-char *argv[];
-void *p;
+dombexpand (int argc OPTIONAL, char *argv[], void *p OPTIONAL)
 {
-struct mbx *m;
-struct list *ap,*list;
+struct list *ap, *list;
 char *arg, *orig, *newaddr, buf[LINELEN];
 int loopindex;
 
-	m = (struct mbx *)p;
 	tprintf (expandsto, argv[1]);
 	arg = argv[1];
 	list = NULLLIST;
 	orig = strdup (arg);
-        /* rewrite address if possible */
-	if((newaddr = rewrite_address(arg, 0)) != NULLCHAR)
-		if(strcmp(newaddr,arg) == 0){
-			free(newaddr);
+	/* rewrite address if possible */
+	if ((newaddr = rewrite_address (arg, 0)) != NULLCHAR)
+		if (strcmp (newaddr, arg) == 0) {
+			free (newaddr);
 			newaddr = NULLCHAR;
 		} else {
-			strcpy(buf,newaddr);
+			strcpy (buf, newaddr);
 			arg = buf;
 		}
-        list = NULLLIST;
-	expandalias(&list,arg, orig);
+	list = NULLLIST;
+	(void) expandalias (&list, arg, orig);
 	free (orig);
-	if (strcmp(list->val,arg) == 0 && list->next == NULLLIST)
-		if(newaddr == NULLCHAR){
-			tprintf("'%s'\n",arg);
-			del_list(list);
+	if (list == NULLLIST) {
+		tprintf ("nothing");
+		return 0;
+	}
+	if (strcmp (list->val, arg) == 0 && list->next == NULLLIST)
+		if (newaddr == NULLCHAR) {
+			tprintf ("'%s'\n", arg);
+			del_list (list);
 			return 0;
 		}
 	ap = list;
 	loopindex = 0;
-	while (ap->next != NULLLIST){
+	while (ap->next != NULLLIST) {
 		if (!(loopindex++ % 2))
 			tputc ('\n');
 		tputs ("     ");
-		tprintf("%-32.32s",ap->val);
+		tprintf ("%-32.32s", ap->val);
 		ap = ap->next;
 	}
 	tprintf ("%s     %s\n", (loopindex % 2) ? "" : "\n", ap->val);
-	del_list(list);
-	free(newaddr);
+	del_list (list);
+	free (newaddr);
 	return 0;
 }
 
+
+
 #ifdef MBFWD
 int
-dombroute(argc,argv,p)
-int argc OPTIONAL;
-char *argv[];
-void *p OPTIONAL;
+dombroute (int argc OPTIONAL, char *argv[], void *p OPTIONAL)
 {
 char *arg, *newaddr;
 #if 0
@@ -1510,54 +1484,40 @@ int k, loopindex;
 		return 1;
 	}
 	tprintf (addressroutes, argv[1]);
-        /* rewrite address if possible */
-#if 0
-	if((newaddr = rewrite_address(arg, 0)) != NULLCHAR)
-		if(strcmp(newaddr,arg) == 0){
-			free(newaddr);
-			newaddr = NULLCHAR;
-		} else {
-			strcpy(buf,newaddr);
-			arg = buf;
-		}
-	else
-#else
- 	if((newaddr = rewrite_address(arg, 0)) == NULLCHAR)
-#endif
+	/* rewrite address if possible */
+	if ((newaddr = rewrite_address (arg, 0)) == NULLCHAR)
 		newaddr = strdup (argv[1]);
-	for (loopindex = 0,k = 0; k < Numfwds; k++)
-		if (AREAlookup (newaddr, k))	{
+	for (loopindex = 0, k = 0; k < Numfwds; k++)
+		if (AREAlookup (newaddr, k)) {
 			if (!(loopindex++ % 3))
 				tputs ("\n   ");
-			tprintf("%-25.25s",MyFwds[k].name);
+			tprintf ("%-25.25s", MyFwds[k].name);
 		}
 	tputc ('\n');
 	free (newaddr);
-	return 0;		
+	return 0;
 }
 #endif
 
 
+
 #ifdef RMAIL
 int
-dombrmail(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+dombrmail (int argc, char *argv[], void *p)
 {
 int orgchange;
 struct mbx *m;
 char *cp;
 
-	m = (struct mbx *)p;
-	if (!(m->sid & MBX_SID))	{	/* not available to BBSs */
+	m = (struct mbx *) p;
+	if (!(m->sid & MBX_SID)) {	/* not available to BBSs */
 		orgchange = m->change;
 		m->change = -1;
 		m->stype = 'C';
 		cp = malloc (strlen (argv[1]) + 8);
 		sprintf (cp, "rmail@%s", argv[1]);
 		argv[1] = cp;
-		dosend (argc, argv, p);
+		(void) dosend (argc, argv, p);
 		m->change = orgchange;
 		free (cp);
 	}
@@ -1566,48 +1526,45 @@ char *cp;
 #endif
 
 
+
 #ifdef LZW
 void
-togglelzw(soc, mode)
-int soc, mode;
+togglelzw (int soc, int mode)
 {
 struct usock *up;
 
-	if((up = itop(soc)) == NULLUSOCK)
+	if ((up = itop (soc)) == NULLUSOCK)
 		return;
-    	tprintf ("%c%c%c%c", IAC, COMPRESSED, (Lzwmode) ? 'f' : 'c', Lzwbits);
-	usflush(soc);
-/*	if(socklen(soc,0)) */	/* discard any remaining input */
-/*		recv_mbuf(soc,NULL,0,NULLCHAR,0);	*/
-	if(mode)	{
-	    	lzwinit (soc, Lzwbits, Lzwmode);
-	    	up->zin->maxbits = -1;
+	tprintf ("%c%c%c%c", IAC, COMPRESSED, (Lzwmode) ? 'f' : 'c', Lzwbits);
+	usflush (soc);
+	if (mode) {
+		lzwinit (soc, Lzwbits, Lzwmode);
+		up->zin->maxbits = -1;
 	} else
 		lzwfree (up);
-	usflush(soc);
-	if(socklen(soc,0)) /* discard any remaining input */
-		recv_mbuf(soc,NULL,0,NULLCHAR,0);
+	usflush (soc);
+	if (socklen (soc, 0))	/* discard any remaining input */
+		(void) recv_mbuf (soc, NULL, 0, NULLCHAR, 0);
 }
 #endif
 
 
+
 int
-dombset(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+dombset (int argc, char *argv[], void *p)
 {
 struct mbx *m;
 
-	m = (struct mbx *)p;
-	m->stype = toupper (*argv[1]);
-	if (!strnicmp(argv[1], "Si", 2))
+	m = (struct mbx *) p;
+	m->stype = (char) toupper (*argv[1]);
+	if (!strnicmp (argv[1], "Si", 2))
 		m->stype = '$';
 	if (m->stype == 'F' || m->stype == '$')
-		return (dombupload(argc, argv, p));
+		return (dombupload (argc, argv, p));
 	else
-		return (dombexpert(argc - 1, &argv[1], p));
+		return (dombexpert (argc - 1, &argv[1], p));
 }
+
 
 
 #ifdef USERLOG
@@ -1616,9 +1573,7 @@ struct mbx *m;
    This routine reads the area.ctl files, which contains a bid for each message.  */
 
 static int
-quickstat(m, area)
-register struct mbx *m;
-char *area;
+quickstat (register struct mbx *m, char *area)
 {
 long last, newlast, lastone;
 char oldarea[20], buf[256];
@@ -1630,27 +1585,29 @@ register int retval = 0;
 	m->lastread = 0;
 	strcpy (oldarea, m->area);
 	strcpy (m->area, area);
-	strlwr (m->area);
-	nntp_name_expansion (m->area);
+	(void) strlwr (m->area);
+	(void) nntp_name_expansion (m->area);
 	/* only read last read message-id if current area is a public area
 	 * and not 'help' or area starts with 'sys'
 	 * read in all cases if a SYSOP
 	 */
 
-	if( (stricmp(area,"help") && isarea(area)) || !strnicmp(m->area,"sys",3) || (m->privs & SYSOP_CMD))
-		getlastread(m);
+	if ((stricmp (area, "help") && isarea (area)) || !strnicmp (m->area, "sys", 3) || (m->privs & SYSOP_CMD))
+		getlastread (m);
 	pwait (NULL);
 	lastone = m->lastread;
 	m->lastread = last;
 	m->newlastread = newlast;
 	sprintf (buf, "%s/control/%s.ctl", Mailspool, m->area);
-	if ((fp = fopen (buf, READ_BINARY)) != NULLFILE)	{
+	if ((fp = fopen (buf, READ_BINARY)) != NULLFILE) {
 		struct let lt;
 		long size;
-		size = (filelength (fileno(fp)) - sizeof(struct let));
+		size = (long) (filelength (fileno (fp)) - sizeof (struct let));
+
 		fseek (fp, size, SEEK_SET);
-		fread (&lt, sizeof(struct let), 1, fp);
-		fclose(fp);
+		(void) fread (&lt, sizeof (struct let), 1, fp);
+
+		fclose (fp);
 		if (lt.bid > lastone)
 			retval = 1;
 	}
@@ -1662,56 +1619,53 @@ register int retval = 0;
 
 
 void
-quickscan (m, olduser)
-struct mbx *m;
-int olduser;
+quickscan (struct mbx *m, int olduser)
 {
 char const *cp;
 char *cp2;
 FILE *fp;
 char buf[MBXLINE];
-char out[80];
+char out[MBXLINE];
 char const *initmsg;
 int found = 0, length = 3;
-/* int total, new, hold;	*/
 
 	cp = Arealist;
-	if((m->privs & SYSOP_CMD) && (!access(AreaSlist, 0)))
+	if ((m->privs & SYSOP_CMD) && (!access (AreaSlist, 0)))
 		cp = AreaSlist;
-	if((fp = fopen(cp,READ_TEXT)) == NULLFILE)
+	if ((fp = fopen (cp, READ_TEXT)) == NULLFILE)
 		return;
 	if (olduser)
 		initmsg = unreadmessages;
 	else
 		initmsg = newmessages;
 	strcpy (out, "   ");
-	while(fgets(buf,MBXLINE,fp) != NULLCHAR) 	{
+	while (fgets (buf, MBXLINE, fp) != NULLCHAR) {
 		pwait (NULL);
-		if(isalnum(buf[0])) 	{ /* skip comments */
-			if((cp2=strpbrk(buf," \t")) != NULLCHAR)
+		if (isalnum (buf[0])) {	/* skip comments */
+			if ((cp2 = strpbrk (buf, " \t")) != NULLCHAR)
 				*cp2 = '\0';
-/*			statarea (m, buf, &total, &new, &hold, 0);
+			/*			statarea (m, buf, &total, &new, &hold, 0);
 			if (new)	{		*/
-			if (quickstat (m, buf))		{
-				if (!found)	{
+			if (quickstat (m, buf)) {
+				if (!found) {
 					tputs (initmsg);
 					found++;
-					}
-				length += (strlen(buf) + 2);
+				}
+				length += (int) (strlen (buf) + 2);
 				strcat (out, buf);
 				strcat (out, "  ");
-				}
-			if (length > 70)	{
+			}
+			if (length > 70) {
 				tputs (out);
-				tputc('\n');
+				tputc ('\n');
 				out[3] = 0;
 				length = 3;
-				}
 			}
 		}
-	if (length != 3)	{
+	}
+	if (length != 3) {
 		tputs (out);
-		tputc('\n');
+		tputc ('\n');
 	}
 	fclose (fp);
 	if (!found)
@@ -1720,90 +1674,73 @@ int found = 0, length = 3;
 #endif
 
 
-#if 0
-int
-dombtime(argc,argv,p)
-int argc OPTIONAL;
-char *argv[] OPTIONAL;
-void *p;
-{
-time_t isnow;
-
-	time (&isnow);
-	tprintf (systemtime, Hostname, ptime(&isnow));
-	return 0;
-}
-#endif
-
 
 #if defined(FOQ_CMDS)
 int
-dombquote(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+dombquote (int argc, char *argv[], void *p)
 {
-struct mbx *m;
 char *host, buf[8], *newargv[3], buf2[2];
 
 	host = Hostname;
-	if(argc == 2)
+	if (argc == 2)
 		host = argv[1];
-	m = (struct mbx *) p;
 	buf2[0] = 't';
 	buf2[1] = 0;
 	newargv[0] = buf2;
 	newargv[1] = host;
-	sprintf(buf,"%d",IPPORT_QUOTE);
+	sprintf (buf, "%d", IPPORT_QUOTE);
 	newargv[2] = buf;
 	SecureTelnet = 0;
-	return dombtelnet(3,newargv,p);
+	return dombtelnet (3, newargv, p);
 }
 #endif
 
+
+
 void
-informGroup (action, group, user, buf, old, new, in)
-char *action OPTIONAL, *group, *user, *buf;
-FILE *old, *new, *in;
-{
+informGroup (
+char *action OPTIONAL,
+char *group,
+char *user,
+char *buf,
+FILE *old,
+FILE *new,
+FILE *in
+) {
 char subj[68], *cp;
 
 	sprintf (subj, inform_str, user, group);
-	while (fgets(buf,50,old) != NULLCHAR)	{
+	while (fgets (buf, 50, old) != NULLCHAR) {
 		fputs (buf, new);
 		if (*buf != ' ')
 			break;
-		if (buf[strlen (buf) - 2] == 'I')	{
+		if (buf[strlen (buf) - 2] == 'I') {
 			if ((cp = strchr (&buf[1], ' ')) != NULLCHAR)
 				*cp = 0;
 			if (in)
 				rewind (in);
-			rdaemon (in, NULLCHAR, NULLCHAR, &buf[1], subj, 'P', 0);
+			(void) rdaemon (in, NULLCHAR, NULLCHAR, &buf[1], subj, 'P', 0);
 		}
 	}
 }
 
 
+
 int
-isgroup (group)
-char *group;
+isgroup (char *group)
 {
 FILE *old;
 register len, retval = 0;
 char buf[80];
 
-#if 0
-	if (group && (len = strlen (group)) > 6)
-		return 0;
-#else
 	if (!group)
 		return 0;
-	len = strlen (group);
-#endif
-	if ((old = fopen(Group, UPDATE_TEXT)) == NULLFILE)
+	len = (int) strlen (group);
+
+	if ((old = fopen (Group, UPDATE_TEXT)) == NULLFILE)
 		return 0;
-	while (fgets(buf,80,old) != NULLCHAR)	{
-		if (!strnicmp (buf, group, (unsigned)len) && buf[len] == ':')	{
+	while (fgets (buf, 80, old) != NULLCHAR) {
+		if (!strnicmp (buf, group, (unsigned) len) && buf[len] == ':') {
 			retval = 1;
 			break;
 		}
@@ -1812,34 +1749,39 @@ char buf[80];
 	return retval;
 }
 
+
+
 int
-groupcommand (action, group, user, local, out, in)
-char *action, *group, *user;
-int local;
-FILE **out, *in;
-{
+groupcommand (
+char *action,
+char *group,
+char *user,
+int local,
+FILE **out,
+FILE *in
+) {
 FILE *new, *old;
 char *newname, *cp;
 int found = 0, retval = 0;
 char which, buf[80], subj[68];
 unsigned len;
 
-	if ((old = fopen(Group, UPDATE_TEXT)) == NULLFILE)
-		if ((old = fopen(Group, CREATE_TEXT)) == NULLFILE)
+	if ((old = fopen (Group, UPDATE_TEXT)) == NULLFILE)
+		if ((old = fopen (Group, CREATE_TEXT)) == NULLFILE)
 			return 0;
 	newname = (char *) malloc (strlen (Group) + 5);
 	sprintf (newname, "%s.new", Group);
-	if ((new = fopen(newname, CREATE_TEXT)) == NULLFILE)	{
+	if ((new = fopen (newname, CREATE_TEXT)) == NULLFILE) {
 		fclose (old);
 		free (newname);
 		return 0;
 	}
-	*action = tolower (*action);
-	if (*action == 'l')	{	/* list groups */
+	*action = (char) tolower (*action);
+	if (*action == 'l') {	/* list groups */
 		if (!local)
 			fprintf (new, groupindex);
-		while (fgets(buf,50,old) != NULLCHAR)	{
-			if (*buf != ' ' && (cp = strchr (buf, ':')) != 0)	{
+		while (fgets (buf, 50, old) != NULLCHAR) {
+			if (*buf != ' ' && (cp = strchr (buf, ':')) != 0) {
 				*cp++ = '\n';
 				*cp = 0;
 				if (!local)
@@ -1848,10 +1790,10 @@ unsigned len;
 					tputs (buf);
 			}
 		}
-		if (!local)	{
+		if (!local) {
 			rewind (new);
 			strcpy (subj, "GROUP LISTING");
-			rdaemon (new, NULLCHAR, NULLCHAR, user, subj, 'P', 0);
+			(void) rdaemon (new, NULLCHAR, NULLCHAR, user, subj, 'P', 0);
 		}
 		retval = 1;
 		goto confuzed;
@@ -1861,9 +1803,9 @@ unsigned len;
 
 	len = strlen (group);
 
-	if (*action != 'a')	{
-		while (fgets(buf,50,old) != NULLCHAR)	{
-			if (!strnicmp (buf, group, len) && buf[len] == ':')	{
+	if (*action != 'a') {
+		while (fgets (buf, 50, old) != NULLCHAR) {
+			if (!strnicmp (buf, group, len) && buf[len] == ':') {
 				found = 1;
 				break;
 			}
@@ -1874,48 +1816,54 @@ unsigned len;
 		if (*action != 'd')
 			fputs (buf, new);
 	}
-	switch (tolower (*action))	{
-		case 'a':	fprintf (new, "%s:\n\n", group);
-				break;
-		case 'i':	fprintf (new, " %s I\n", user);
-				break;
-		case 's':	fprintf (new, " %s S\n", user);
-				rip (buf);
-				if (local)
-					DisplayFile (&buf[len+2], Curproc->output);
-				else
-					*out = fopen (&buf[len+2], READ_TEXT);
-				informGroup (action, group, user, buf, old, new, in);
-				break;
-		case 'u':	len = strlen (user);
-				which = (strlen (action) < 3) ? 's' : tolower (action[2]);
-				while (fgets(buf,50,old) != NULLCHAR)	{
-					if (*buf != ' ')	{
-						fputs (buf, new);
-						break;
-					}
-					if (strnicmp (&buf[1], user, (unsigned)len) ||
-						tolower (buf[strlen (buf) - 2]) != which)
-							fputs (buf, new);
-					else
-						break;
+	switch (tolower (*action)) {
+		case 'a':
+			fprintf (new, "%s:\n\n", group);
+			break;
+		case 'i':
+			fprintf (new, " %s I\n", user);
+			break;
+		case 's':
+			fprintf (new, " %s S\n", user);
+			rip (buf);
+			if (local)
+				(void) DisplayFile (&buf[len + 2], Curproc->output);
+			else
+				*out = fopen (&buf[len + 2], READ_TEXT);
+			informGroup (action, group, user, buf, old, new, in);
+			break;
+		case 'u':
+			len = strlen (user);
+			which = (char) ((strlen (action) < 3) ? 's' : tolower (action[2]));
+			while (fgets (buf, 50, old) != NULLCHAR) {
+				if (*buf != ' ') {
+					fputs (buf, new);
+					break;
 				}
-				break;
-		case 'd':	while (fgets(buf,50,old) != NULLCHAR)
-					if (*buf != ' ')	{
-						if (*buf != '\n')
-							fputs (buf, new);
-						break;
-					}
-				break;
-		default:	goto confuzed;
+				if (strnicmp (&buf[1], user, (unsigned) len) ||
+				    tolower (buf[strlen (buf) - 2]) != which)
+					fputs (buf, new);
+				else
+					break;
+			}
+			break;
+		case 'd':
+			while (fgets (buf, 50, old) != NULLCHAR)
+				if (*buf != ' ') {
+					if (*buf != '\n')
+						fputs (buf, new);
+					break;
+				}
+			break;
+		default:
+			goto confuzed;
 	}
-	while (fgets(buf,50,old) != NULLCHAR)
+	while (fgets (buf, 50, old) != NULLCHAR)
 		fputs (buf, new);
 	fclose (new);
 	fclose (old);
 	unlink (Group);
-	rename (newname, Group);
+	(void) rename (newname, Group);
 	free (newname);
 	return 1;
 
@@ -1928,11 +1876,9 @@ confuzed:
 }
 
 
+
 int
-dombgroup(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+dombgroup (int argc, char *argv[], void *p)
 {
 struct mbx *m;
 char cmd;
@@ -1940,11 +1886,11 @@ int retval = 1;
 
 	m = (struct mbx *) p;
 
-	cmd = tolower (*argv[1]);
+	cmd = (char) tolower (*argv[1]);
 	if (cmd != 's' && cmd != 'u' && cmd != 'l' && (m->privs == -1 || !(m->privs & SYSOP_CMD)))
 		retval = 0;
-			
-	if (!retval || (cmd != 'l' && argc < 3) || !groupcommand (argv[1], (argc > 2) ? argv[2] : NULLCHAR, (argc > 3 && m->privs & SYSOP_CMD) ? argv[3] : m->name, 1, (FILE **)0, (FILE *)0))
+
+	if (!retval || (cmd != 'l' && argc < 3) || !groupcommand (argv[1], (argc > 2) ? argv[2] : NULLCHAR, (argc > 3 && m->privs & SYSOP_CMD) ? argv[3] : m->name, 1, (FILE **) 0, (FILE *) 0))
 		tputs ("Denied!\n");
 	else
 		tputs ("Approved!\n");
@@ -1952,57 +1898,55 @@ int retval = 1;
 }
 
 
+
 #ifdef TUTOR
 extern int Stutor, Snews;
 
 int
-dombtutor(argc,argv,p)
-int argc OPTIONAL;
-char *argv[] OPTIONAL;
-void *p;
+dombtutor (int argc OPTIONAL, char *argv[] OPTIONAL, void *p)
 {
 struct mbx *m;
 
 	m = (struct mbx *) p;
 
-        if(Stutor == -1) {
-            tputs("Tutorial server not enabled\n");
-            return 0;
-        }
-        log(m->user,logtutor,m->name);
-        m->state = MBX_TUTOR;
-        tutorserv(m->name, m, 0, m->usecolor, 0);
+	if (Stutor == -1) {
+		tputs ("Tutorial server not enabled\n");
+		return 0;
+	}
+	log (m->user, logtutor, m->name);
+	m->state = MBX_TUTOR;
+	tutorserv (m->name, m, 0, m->usecolor, 0);
 	return 0;
 }
 
 
+
 int
-dombnews(argc,argv,p)
-int argc OPTIONAL;
-char *argv[] OPTIONAL;
-void *p;
+dombnews (int argc OPTIONAL, char *argv[] OPTIONAL, void *p)
 {
 struct mbx *m;
 
 	m = (struct mbx *) p;
 
-        if(Snews == -1) {
-            tputs(newsdisabled);
-            return 0;
-        }
-        log(m->user,lognews,m->name);
-        m->state = MBX_TUTOR;
-        tutorserv(m->name, m, 2, m->usecolor, 0);
+	if (Snews == -1) {
+		tputs (newsdisabled);
+		return 0;
+	}
+	log (m->user, lognews, m->name);
+	m->state = MBX_TUTOR;
+	tutorserv (m->name, m, 2, m->usecolor, 0);
 	return 0;
 }
 #endif
 
+
+
 char *
-wpage_exp (to, hier, exphome)
-char *to;
-int hier OPTIONAL;
-int exphome OPTIONAL;	/* append and expand home bbs name ? */
-{
+wpage_exp (
+char *to,
+int hier OPTIONAL,
+int exphome OPTIONAL		/* append and expand home bbs name ? */
+) {
 #if (defined(ASKHOME) || defined(WPAGES))
 char DFAR *cp = (char DFAR *) -1;
 char DFAR *cp2;
@@ -2014,168 +1958,155 @@ char buf[12];
 	if (strchr (to, '%'))
 		return (to);
 #ifdef ASKHOME
-/* This section adds the HOME BBS to any messages to known users that do
-   not have "@bbs" portions of the TO address, except when user is a BBS	*/
+	/* This section adds the HOME BBS to any messages to known users that do
+	   not have "@bbs" portions of the TO address, except when user is a BBS	*/
 
-    cp2=strchr(to,'@');
-    cp = NULLCHAR;
-    if ((cp2 == NULLCHAR) && (cp = findhome (to)) != (char DFAR *) NULL)	{
-	if (cp != (char DFAR *) -1)	{	/* home no here */
-	    	sprintf (origbbs, "%s@%s", to, cp);
-    		free (to);
-	    	free (cp);
-	    	to = strdup (origbbs);
+	cp2 = strchr (to, '@');
+	cp = NULLCHAR;
+	if ((cp2 == NULLCHAR) && (cp = findhome (to)) != (char DFAR *) NULL) {
+		if (cp != (char DFAR *) -1) {	/* home no here */
+			sprintf (origbbs, "%s@%s", to, cp);
+			free (to);
+			free (cp);
+			to = strdup (origbbs);
+		}
 	}
-    }
 #endif /* ASKHOME */
 #ifdef WPAGES
-/* This section looks up the destination bbs in the White Pages file, if user not a BBS
-   If found, the complete address is substituted	*/
- 
-    if (cp != (char DFAR *) -1)	{	/* if home not here */
-	    cp2=strchr(to,'@');
-	    if (cp2 == NULLCHAR)	{	/* no dest BBS given */
-    		if ((cp2 = wpageCheck (to, 0, 0, 'X')) != NULLCHAR)	{ /* found the bbs */
-    			free (to);
-	    		strlwr (cp2);
-	    		to = cp2;
-    		}
-	    	cp2 = strchr(to, '@');
-	    }
-	    if (hier && cp2 != NULLCHAR)	{	/* we have a dest bbs, get correct, full haddress */
-		    cp = cp2++;
-		    if ((cp2 = wpageCheck (cp2, 1, 0, 'X')) != NULLCHAR)	{
-	    		    *cp = '\0';
-	    		    sprintf (origbbs, "%s@%s", to, cp2);
-	                    free (to);
-        	            free (cp2);
-               		    strlwr (origbbs);
-	                    to = strdup (origbbs);	    	
-		    }
-	    }
-    } else if (exphome)	{
-	pax25(buf,Mycall);
-	if((cp = strpbrk(buf,DIGI_IDS)) != NULLCHAR)
-		*cp = '\0'; /* remove SSID */
-    	sprintf (origbbs, "%s@%s%s%s", to, buf,
-		(Mbhaddress != NULLCHAR) ? "." : "",
-		(Mbhaddress != NULLCHAR) ? Mbhaddress : "");
-	free (to);
-    	to = strdup (origbbs);
-    }
+	/* This section looks up the destination bbs in the White Pages file, if user not a BBS
+	   If found, the complete address is substituted	*/
+
+	if (cp != (char DFAR *) -1) {	/* if home not here */
+		cp2 = strchr (to, '@');
+		if (cp2 == NULLCHAR) {	/* no dest BBS given */
+			if ((cp2 = wpageCheck (to, 0, 0, 'X')) != NULLCHAR) {	/* found the bbs */
+				free (to);
+				(void) strlwr (cp2);
+				to = cp2;
+			}
+			cp2 = strchr (to, '@');
+		}
+		if (hier && cp2 != NULLCHAR) {	/* we have a dest bbs, get correct, full haddress */
+			cp = cp2++;
+			if ((cp2 = wpageCheck (cp2, 1, 0, 'X')) != NULLCHAR) {
+				*cp = '\0';
+				sprintf (origbbs, "%s@%s", to, cp2);
+				free (to);
+				free (cp2);
+				(void) strlwr (origbbs);
+				to = strdup (origbbs);
+			}
+		}
+	} else if (exphome) {
+		(void) pax25 (buf, Mycall);
+		if ((cp = strpbrk (buf, DIGI_IDS)) != NULLCHAR)
+			*cp = '\0';	/* remove SSID */
+		sprintf (origbbs, "%s@%s%s%s", to, buf,
+			 (Mbhaddress != NULLCHAR) ? "." : "",
+			 (Mbhaddress != NULLCHAR) ? Mbhaddress : "");
+		free (to);
+		to = strdup (origbbs);
+	}
 #endif /* WPAGES */
 #endif /* ASKHOME || WPAGES */
-    pwait (NULL);
-    return (to); 
+	pwait (NULL);
+	return (to);
 }
+
+
 
 #ifdef WPAGES
 extern int MbWpages;
 
 int
-dombwpages(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+dombwpages (int argc, char *argv[], void *p)
 {
 struct mbx *m;
 char buf[80], *cp, *cp2, origchar = 0;
-#if 0
-char *cp3;
-#endif
 
-	m = (struct mbx *)p;
+	m = (struct mbx *) p;
 
 	if (argc < 2) {
 		tprintf (wp_syntax, m->privs & SYSOP_CMD ? " [@bbsname]" : "");
 		return 0;
 	}
-	if(!(m->privs & SYSOP_CMD) && argc > 2)	{
+	if (!(m->privs & SYSOP_CMD) && argc > 2) {
 		tputs (sorry);
 		return 0;
 	}
-	if (argc == 2)	{	/* lookup */
+	if (argc == 2) {	/* lookup */
 		cp = wpageCheck (argv[1], 0, 0, 'X');
 		if (!cp)
 			tputs (notinwp);
-		else	{
-#if 0
-			cp2 = strchr (cp, '@');
-			*cp2++ = 0;
-			cp3 = wpageCheck (cp2, 1, 0, 'X');
-			if (!cp3)
-				cp3 = cp2;
-			strupr (argv[1]);
-			strupr (cp3);
-			tprintf (wplists, argv[1], cp3);
-			if (cp3 != cp2)
-				free (cp3);
-#else
-			cp2 = wpage_exp (strdup(argv[1]), 1, 1);
-			strupr (cp2);
+		else {
+			cp2 = wpage_exp (strdup (argv[1]), 1, 1);
+			(void) strupr (cp2);
 			tprintf (wplists2, cp2);
 			free (cp2);
-#endif
 			free (cp);
 		}
-	} else	{	/* else, setting it */
+	} else {		/* else, setting it */
 		if (argv[2][0] != '@')
 			tputs (wp_sysopsyntax);
-		else	{
-			if ((cp = strchr(argv[2], '.')) != NULLCHAR)	{
-				sprintf(buf, &argv[2][1]);
-				strupr (buf);
-				wpageAdd(buf, 1, 1, 'U');
+		else {
+			if ((cp = strchr (argv[2], '.')) != NULLCHAR) {
+				sprintf (buf, &argv[2][1]);
+				(void) strupr (buf);
+				wpageAdd (buf, 1, 1, 'U');
 				origchar = *cp;
 				*cp = 0;
 			}
 			sprintf (buf, "%s%s", argv[1], argv[2]);
-			strlwr (buf);
+			(void) strlwr (buf);
 			wpageAdd (buf, 0, 1, 'U');
-			if (origchar)
+			if (cp && origchar)
 				*cp = origchar;
 			tputs (updating);
 			tflush ();
 			pwait (NULL);
-			RenewWPages();
+			RenewWPages ();
 		}
 	}
 	return 0;
 }
 
 
+
 void
-wpageUpdate(fp, string, entry, oldtime, bbs, updateit, which)
-FILE *fp;
-char *string, *entry, *oldtime OPTIONAL;
-int bbs, updateit;
-char which;
-{
+wpageUpdate (
+FILE *fp,
+char *string,
+char *entry,
+char *oldtime OPTIONAL,
+int bbs,
+int updateit,
+char which
+) {
 time_t now;
 char buf[LINELEN], *cp;
 char compare[40];
 int thesize, changed = 0;
-int thelen, found = 0;
+int thelen;
 long offset;
 
-/* parameters string and oldtime are not being used, yet */
+	/* parameters string and oldtime are not being used, yet */
 
 	thesize = (bbs) ? 32 : 13;
-	time(&now);
+	(void) time (&now);
 
 	/* make a comparison string from 'string' */
-	strncpy (buf, string, thesize);
+	strncpy (buf, string, (unsigned) thesize);
 	buf[thesize] = 0;
-	if ((cp = strchr(buf, ' ')) != NULLCHAR)
+	if ((cp = strchr (buf, ' ')) != NULLCHAR)
 		*cp = 0;
 
 	/* make a comparison string from 'entry' */
-	strncpy (compare, entry, thesize);
+	strncpy (compare, entry, (unsigned) thesize);
 	compare[thesize] = 0;
-	if ((cp = strchr(compare, ' ')) != NULLCHAR)
+	if ((cp = strchr (compare, ' ')) != NULLCHAR)
 		*cp = 0;
 
-	if (!bbs && (cp = strchr(buf, '.')) != NULLCHAR)
+	if (!bbs && (cp = strchr (buf, '.')) != NULLCHAR)
 		*cp = 0;
 
 	/* has this entry changed ? */
@@ -2187,38 +2118,38 @@ long offset;
 		entry = buf;
 
 	/* write the old or new entry, with the new timestamp and close file */
-	fprintf(fp,"%-*s %-14ld\n", thesize, entry,now);
+	fprintf (fp, "%-*s %-14ld\n", thesize, entry, now);
 	fclose (fp);
 	pwait (NULL);
 
 	/* If we were updating the entry and the entry DID change..... */
-	if (changed && which != 'T')	{
-		if (updateit)	{
+	if (changed && which != 'T') {
+		if (updateit) {
 			/* now we update the temporary wpages */
-			if (!bbs)	{	/* no temp for wpagebbs */
+			if (!bbs) {	/* no temp for wpagebbs */
 				char buf2[LINELEN];
-				if ((cp = strchr(buf, '@')) != NULLCHAR)
+
+				if ((cp = strchr (buf, '@')) != NULLCHAR)
 					thelen = (int) (cp - buf);
 				else
-					thelen = strlen (buf);
-				if ((fp = fopentmp (WhitePages, READ_TEXT)) != NULLFILE)	{
-					while (offset = ftell(fp),fgets (buf2, LINELEN - 1, fp))	{
-						if (!strnicmp (buf2, string, thelen))	{
-							fseek(fp, offset, SEEK_SET);
-							found = 1;
+					thelen = (int) strlen (buf);
+				if ((fp = fopentmp (WhitePages, READ_TEXT)) != NULLFILE) {
+					while (offset = ftell (fp), fgets (buf2, LINELEN - 1, fp)) {
+						if (!strnicmp (buf2, string, (unsigned) thelen)) {
+							fseek (fp, offset, SEEK_SET);
 							break;
 						}
 					}
-				} else fp = fopentmp (WhitePages, APPEND_TEXT);
-				fprintf(fp,"%-*s %-14ld\n", thesize, buf,now);
+				} else
+					fp = fopentmp (WhitePages, APPEND_TEXT);
+				fprintf (fp, "%-*s %-14ld\n", thesize, buf, now);
 				fclose (fp);
 				pwait (NULL);
 			}
-
 			/* record it in the daily WP Update temp file */
 			if (bbs)
 				add_WPUpdate (buf, buf, NULLCHAR, which);
-			else	{
+			else {
 				cp = strchr (buf, '@');
 				if (cp)
 					*cp++ = 0;
@@ -2229,12 +2160,10 @@ long offset;
 }
 
 
+
 /* Returns a copy (strdup'ed) of existing entry if string is in whitepages file */
 char *
-wpageCheck(string, bbs, updateit, which)
-char *string;
-int bbs, updateit;
-char which;
+wpageCheck (char *string, int bbs, int updateit, char which)
 {
 /* note: updateit is NEVER set except sometimes when called from wpageAdd() */
 register FILE *fp;
@@ -2251,15 +2180,15 @@ int skipupdate = 0;
 		return (retval);
 	entrysize = (bbs) ? WPAGEBBSENTRYSIZE : WPAGEENTRYSIZE;
 	fname = (bbs) ? WhitePagesBBS : WhitePages;
-	if ((cp = strchr(string, (bbs) ? '.' : '@')) != NULLCHAR)
+	if ((cp = strchr (string, (bbs) ? '.' : '@')) != NULLCHAR)
 		thelen = (int) (cp - string);
 	else
-		thelen = strlen (string);
+		thelen = (int) strlen (string);
 	result = searchfile (string, fname, buf, entrysize, 0, thelen);
-	if (result == -1 && !updateit)	{
-		if ((fp = fopennew (fname, READ_TEXT)) != NULLFILE)	{
-			while (fgets (buf, LINELEN - 1, fp))	{
-				if (!strnicmp (buf, string, thelen))	{
+	if (result == -1 && !updateit) {
+		if ((fp = fopennew (fname, READ_TEXT)) != NULLFILE) {
+			while (fgets (buf, LINELEN - 1, fp)) {
+				if (!strnicmp (buf, string, (unsigned) thelen)) {
 					result = 0;
 					skipupdate = 1;
 					break;
@@ -2268,28 +2197,27 @@ int skipupdate = 0;
 			fclose (fp);
 		}
 	}
-
-	if (result != -1)	{	/* found it */
-		if( ((cp=strpbrk(buf," \t")) != NULLCHAR))
+	if (result != -1) {	/* found it */
+		if (((cp = strpbrk (buf, " \t")) != NULLCHAR))
 			*cp = '\0';
-		rip(buf);
+		rip (buf);
 		retval = strdup (buf);
-		if (!skipupdate)	{
+		if (!skipupdate) {
 			fp = fopen (fname, UPDATE_TEXT);
-			fseek (fp, (long) (long)result * (long) entrysize, 0);
-			wpageUpdate (fp, string, buf, &buf[(bbs) ? 33 : 14], bbs, updateit, (which != 'G') ? which : 'X');
-			/* wpageUpdate does the fclose(fp); */
+			if (fp != NULLFILE)	{
+				fseek (fp, (long) (long) result * (long) entrysize, 0);
+				wpageUpdate (fp, string, buf, &buf[(bbs) ? 33 : 14], bbs, updateit, (which != 'G') ? which : 'X');
+				/* wpageUpdate does the fclose(fp); */
+			}
 		}
 	}
 	return retval;
 }
-     
+
+
 
 void
-wpageAdd (entry, bbs, updateit, which)
-char *entry;
-int bbs, updateit;
-char which;
+wpageAdd (char *entry, int bbs, int updateit, char which)
 {
 time_t now;
 FILE *fp;
@@ -2300,23 +2228,23 @@ char *last, buf[14];
 	if (!strnicmp (entry, "sysop", 5))
 		return;
 	last = wpageCheck (entry, bbs, updateit, which);
-	if (!last)	{
-		time(&now);
-		if (!bbs)	{
+	if (!last) {
+		(void) time (&now);
+		if (!bbs) {
 			strncpy (buf, entry, 13);
 			buf[13] = 0;
-			if ((last = strchr(buf, '.')) != NULLCHAR)
+			if ((last = strchr (buf, '.')) != NULLCHAR)
 				*last = 0;
 			entry = buf;
 		}
-		if((fp = fopennew((bbs) ? WhitePagesBBS : WhitePages,APPEND_TEXT)) != NULLFILE) {
-			fprintf(fp,"%-*s %-14ld\n",(bbs) ? 32 : 13, entry,now); /* Save h_addr in whitepages file */
+		if ((fp = fopennew ((bbs) ? WhitePagesBBS : WhitePages, APPEND_TEXT)) != NULLFILE) {
+			fprintf (fp, "%-*s %-14ld\n", (bbs) ? 32 : 13, entry, now);	/* Save h_addr in whitepages file */
 			pwait (NULL);
-			fclose(fp);
+			fclose (fp);
 		}
 		if (bbs)
 			add_WPUpdate (entry, entry, NULLCHAR, which);
-		else	{
+		else {
 			last = strchr (entry, '@');
 			if (last)
 				*last++ = 0;
@@ -2328,40 +2256,38 @@ char *last, buf[14];
 #endif
 
 
+
 #ifdef MAILCMDS
 /* Returns true if string is in history file or if string appears to be a
  * message id generated by our system.
  */
 int
-msgidcheck(string)
-register char *string;
+msgidcheck (register char *string)
 {
 register char *cp;
 
 
-	if(string == NULLCHAR)
+	if (string == NULLCHAR)
 		return 0;
 	/* BID's that we have generated ourselves are not kept in the history
 	 * file. Such BID's are in the nnnn_hhhh form, where hhhh is a part of
 	 * our hostname, truncated so that the BID is no longer than 11
 	 * characters.
 	 */
-	if((cp = strchr(string,'_')) != NULLCHAR && *(cp+1) != '\0' && 
-		strnicmp(cp+1,Hostname,strlen(cp+1)) == 0
-		&& *((Hostname)+strlen(cp+1)) == '.'
-		&& (int) strspn(string,"0123456789") == (int) (cp-string) )
-			return 1;
+	if ((cp = strchr (string, '_')) != NULLCHAR && *(cp + 1) != '\0' &&
+	    strnicmp (cp + 1, Hostname, strlen (cp + 1)) == 0
+	    && *((Hostname) + strlen (cp + 1)) == '.'
+	    && (int) strspn (string, "0123456789") == (int) (cp - string))
+		return 1;
 
 	return (bid_check (string));
 }
 #endif
 
 
+
 int
-dombfdesc(argc,argv,p)
-int argc OPTIONAL;
-char *argv[];
-void *p;
+dombfdesc (int argc OPTIONAL, char *argv[], void *p)
 {
 struct mbx *m;
 char *file, *cp, *nm;
@@ -2371,26 +2297,27 @@ int k;
 unsigned attr;
 char name[14];
 #endif
-	
+
 	m = (struct mbx *) p;
-	if ((file = permtest (m->path, m->privs, argv[1], RETR_CMD, NULLCHAR, 0)) == NULLCHAR)	{
+	if ((file = permtest (m->path, m->privs, argv[1], RETR_CMD, NULLCHAR, 0)) == NULLCHAR) {
 		tputs (Noperm);
 		return 0;
 	}
-
 #ifdef DOS_GETFILEATTR
 	_dos_getfileattr (file, &attr);
 #endif
 	nm = strrchr (file, '/');
+	if (nm == NULLCHAR)
+		return 0;
 	*nm++ = 0;
 #ifdef DOS_GETFILEATTR
-	if(attr & FA_DIREC)	{
+	if (attr & FA_DIREC) {
 		sprintf (name, "%s/", nm);
 		nm = name;
-		}
+	}
 #endif
-	cp = pathname (file,index_dat);
-	if ((fp = fopen (cp, APPEND_TEXT)) == NULLFILE)	{
+	cp = pathname (file, index_dat);
+	if ((fp = fopen (cp, APPEND_TEXT)) == NULLFILE) {
 		tputs ("Can't open description file!\n");
 		return 0;
 	}
@@ -2399,206 +2326,226 @@ char name[14];
 	free (cp);
 	tputs (filedesc);
 	for (k = 1; k < 38; k++)
-		tputc ('0' + (k % 10));
+		tputc (uchar('0' + (k % 10)));
 	tputc ('\n');
-	while(mbxrecvline(m) != -1)	{
-		if (!strnicmp (m->line, "/ex", 3))	{
+	while (mbxrecvline (m) != -1) {
+		if (!strnicmp (m->line, "/ex", 3)) {
 			fclose (fp);
 			return (0);
 		}
 		fprintf (fp, " %-37.37s\n", skipwhite (m->line));
 	}
 	fclose (fp);
-	return (-2);	/* socket closed here! */
+	return (-2);		/* socket closed here! */
 }
 
 
 
 #ifdef FILECMDS
 int
-dodownload(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+dodownload (int argc, char *argv[], void *p)
 {
 struct mbx *m;
 FILE *fp;
 char *file;
 
-	m = (struct mbx *)p;
+	m = (struct mbx *) p;
 	if (m->stype == 'I')
 		return (dowhat (argc, argv, p));
 	if (m->stype == 'E')
 		return (dozap (argc, argv, p));
 
-	if ((file = permtest(m->path, m->privs,argv[1],RETR_CMD, NULLCHAR, 0)) == NULLCHAR)	{
-	        tputs(Noperm);
-        	mail_error(downloaddenied,m->name,cmd_line(argc,argv,m->stype));
+	if ((file = permtest (m->path, m->privs, argv[1], RETR_CMD, NULLCHAR, 0)) == NULLCHAR) {
+		tputs (Noperm);
+		mail_error (downloaddenied, m->name, cmd_line (argc, argv, m->stype));
 		return 0;
 	}
+#ifdef UNIX
+	if (!ftpsecuritycheck (file, m->privs, R_OK)) {
+		tputs (Noperm);
+		mail_error (downloaddenied, m->name, cmd_line (argc, argv, m->stype));
+		return 0;
+	}
+#endif
 	m->state = MBX_DOWNLOAD;
 #ifdef TIPMAIL
 #ifdef XMODEM
-	if (m->stype=='X') { 
-	      if (m->type==TIP){   /* xmodem send tip only */
-		m->state = MBX_XMODEM_TX;
+	if (m->stype == 'X') {
+		if (m->type == TIP) {	/* xmodem send tip only */
+			m->state = MBX_XMODEM_TX;
 #ifdef MBXTDISC
-	/* disable the mbox inactivity timeout timer - WG7J */
-		stop_timer(&m->tdisc);   
+			/* disable the mbox inactivity timeout timer - WG7J */
+			stop_timer (&m->tdisc);
 #endif
-		doxmodem('S',file,m);
-		return 0;
-	      } else {
-		tputs(xmodemtip);
-		return 0;
-	      }
+			(void) doxmodem ('S', file, m);
+			return 0;
+		} else {
+			tputs (xmodemtip);
+			return 0;
+		}
 	}
 #endif
 #endif
-	if((fp = fopen(file,READ_TEXT)) == NULLFILE)
-		tprintf(cannotopen,file,sys_errlist[errno]);
-	else		{
+	if ((fp = fopen (file, READ_TEXT)) == NULLFILE)
+		tprintf (cannotopen, file, sys_errlist[errno]);
+	else {
 #ifdef MBXTDISC
-	        /* disable the mbox inactivity timeout timer - WG7J */
-        	stop_timer(&m->tdisc);
+		/* disable the mbox inactivity timeout timer - WG7J */
+		stop_timer (&m->tdisc);
 #endif
-		if(m->stype == 'U')	{			/* uuencode ? */
-			fclose(fp);
-			fp = fopen(file,READ_BINARY);	/* assume non-ascii */
-			uuencode(fp,m->user,file);
+		if (m->stype == 'U') {	/* uuencode ? */
+			fclose (fp);
+			fp = fopen (file, READ_BINARY);	/* assume non-ascii */
+			(void) uuencode (fp, m->user, file);
 		} else
-			sendfile(fp,m->user,ASCII_TYPE,0);
-		fclose(fp);
+			(void) sendfile (fp, m->user, ASCII_TYPE, 0);
+		if (fp != NULLFILE)
+			fclose (fp);
 	}
-	free(file);
+	free (file);
 	return 0;
 }
 #endif
 
 
+
 int
-dombupload(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+dombupload (int argc, char *argv[], void *p)
 {
 struct mbx *m;
 FILE *fp;
 char *file;
 
-	m = (struct mbx *)p;
-	if (m->stype == 'S')	{
+	m = (struct mbx *) p;
+	if (m->stype == 'S') {
 		m->stype = 'L';
 		return (dombusers (argc, argv, p));
 	}
-	if (m->stype == 'F')	{
+	if (m->stype == 'F') {
 		sprintf (m->line, "%s/%s", Fdir, m->name);
-		file = strdup(m->line);
-	} else if (m->stype == '$')	{
+		file = strdup (m->line);
+	} else if (m->stype == '$') {
 		sprintf (m->line, "%s/%s.sig", Signature, m->name);
-		file = strdup(m->line);
+		file = strdup (m->line);
 #ifdef DELEGATE
-	} else if (m->stype == 'M')	{
+	} else if (m->stype == 'M') {
 		sprintf (m->line, "%s/%s.del", Signature, m->name);
-		file = strdup(m->line);
+		file = strdup (m->line);
 #endif
-	} else if((file = permtest(m->path, m->privs,argv[1],STOR_CMD, NULLCHAR, 0)) == NULLCHAR)	{
-		tputs(Noperm);
-	        mail_error(uploaddenied,m->name,cmd_line(argc,argv,m->stype));
+	} else if ((file = permtest (m->path, m->privs, argv[1], STOR_CMD, NULLCHAR, 0)) == NULLCHAR) {
+		tputs (Noperm);
+		mail_error (uploaddenied, m->name, cmd_line (argc, argv, m->stype));
 		return 0;
 	}
+#ifdef UNIX
+	if (!ftpsecuritycheck (file, m->privs, W_OK)) {
+		tputs (Noperm);
+		mail_error (uploaddenied, m->name, cmd_line (argc, argv, m->stype));
+		return 0;
+	}
+#endif
+
 #ifdef FILECMDS
 #ifdef TIPMAIL
 #ifdef XMODEM
-	if (m->stype=='X'){ 
-		if (m->type==TIP){   /* xmodem receive tip only */
+	if (m->stype == 'X') {
+		if (m->type == TIP) {	/* xmodem receive tip only */
 			m->state = MBX_XMODEM_RX;
 #ifdef MBXTDISC
-	/* disable the mbox inactivity timeout timer - WG7J */
-			stop_timer(&m->tdisc);   
+			/* disable the mbox inactivity timeout timer - WG7J */
+			stop_timer (&m->tdisc);
 #endif
-			doxmodem('R',file,m);
-			return 0;
+			(void) doxmodem ('R', file, m);
+			goto secureit;
 		} else {
-			tputs(xmodemtip);
+			tputs (xmodemtip);
 			return 0;
 		}
 	}
 #endif
 #endif
 #endif
-	
-	if((fp = fopen(file,WRITE_TEXT)) == NULLFILE)	{
-		tprintf(cannotcreate,file,sys_errlist[errno]);
-		free(file);
+
+	if ((fp = fopen (file, WRITE_TEXT)) == NULLFILE) {
+		tprintf (cannotcreate, file, sys_errlist[errno]);
+		free (file);
 		return 0;
 	}
-	log(m->user,logupload,file);
+	log (m->user, logupload, file);
 	m->state = MBX_UPLOAD;
-	tprintf("Send %s,  %s",(m->stype == 'F') ? "personal information" : (m->stype == 'S') ? "signature information" : (m->stype == 'M') ? "personal message" : "file", Howtoend);
-	for(;;)		{
-		if(mbxrecvline(m) == -1)	{
-			unlink(file);
+	tprintf ("Send %s,  %s", (m->stype == 'F') ? "personal information" : (m->stype == 'S') ? "signature information" : (m->stype == 'M') ? "personal message" : "file", Howtoend);
+	for ( ; ; ) {
+		if (mbxrecvline (m) == -1) {
+			unlink (file);
 			break;
 		}
-		if(*m->line == 0x01 || !stricmp (m->line, "/abort"))	{  /* CTRL-A */
-			unlink(file);
-			tputs(MsgAborted);
+		if (*m->line == 0x01 || !stricmp (m->line, "/abort")) {	/* CTRL-A */
+			unlink (file);
+			tputs (MsgAborted);
 			break;
 		}
-		if(*m->line == CTLZ || !strnicmp("/ex",m->line,3) || !stricmp(m->line, "."))
+		if (*m->line == CTLZ || !strnicmp ("/ex", m->line, 3) || !stricmp (m->line, "."))
 			break;
-		fputs(m->line,fp);
+		fputs (m->line, fp);
 #if !defined(UNIX) && !defined(__TURBOC__) && !defined(AMIGA) && !defined(TNOS_68K)
 		/* Needed only if the OS uses a CR/LF
 		 * convention and putc doesn't do
 		 * an automatic translation
 		 */
-		if(putc('\r',fp) == EOF)
+		if (putc ('\r', fp) == EOF)
 			break;
 #endif
-		if(putc('\n',fp) == EOF)
+		if (putc ('\n', fp) == EOF)
 			break;
 	}
-	free(file);
-	fclose(fp);
+	fclose (fp);
+
+      secureit:
+
+#ifdef UNIX
+	if (CREATEsecure) {
+		(void) chown (file, (uid_t) CREATEuid, (gid_t) CREATEgid);
+		(void) chmod (file, (mode_t) CREATEmask);
+	}
+#endif
+	free (file);
 	return 0;
 }
 
+
+
 void
-bbsbump (user, zap)
-char *user;
-int zap;	/* if zap=1, remove entry, else just mark for bumping */
-{
+bbsbump (
+char *user,
+int zap			/* if zap=1, remove entry, else just mark for bumping */
+) {
 int i;
 struct mbx *m = NULLMBX;
 
 	/* check the mailbox users */
-	for(i = 0; i < NUMMBX; i++)	{
-		if((m = Mbox[i]) != NULLMBX)	{
-			if(!stricmp(m->name,user))
+	for (i = 0; i < NUMMBX; i++) {
+		if ((m = Mbox[i]) != NULLMBX) {
+			if (!stricmp (m->name, user))
 				break;
 		}
 	}
-	if(i != NUMMBX)	{
+	if (i != NUMMBX && m != NULLMBX) {
 		if (zap)
-			exitbbs(m);
+			exitbbs (m);
 		else
 			m->privs |= EXCLUDED_CMD;
 	}
 }
 
 
+
 int
-dobump(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+dobump (int argc, char *argv[], void *p)
 {
 struct mbx *m;
 
-	m = (struct mbx *)p;
-	if(!(m->privs & SYSOP_CMD))
+	m = (struct mbx *) p;
+	if (!(m->privs & SYSOP_CMD))
 		tputs (sorry);
 	else
 		bbsbump (argv[1], ((argc > 2) && !strnicmp ("now", argv[2], 3)) ? 1 : 0);
@@ -2606,21 +2553,20 @@ struct mbx *m;
 }
 
 
+
 int
-dombencode(argc,argv,p)
-int argc OPTIONAL;
-char *argv[] OPTIONAL;
-void *p;
+dombencode (int argc OPTIONAL, char *argv[] OPTIONAL, void *p)
 {
 struct mbx *m;
 
-	m = (struct mbx *)p;
-	if(!(m->privs & SYSOP_CMD))
+	m = (struct mbx *) p;
+	if (!(m->privs & SYSOP_CMD))
 		tputs (sorry);
 	else
-		doencode(0, (char **)0, (void *)0);
+		(void) doencode (0, (char **) 0, (void *) 0);
 	return 0;
 }
+
 
 
 #ifdef FILECMDS
@@ -2630,57 +2576,55 @@ struct mbx *m;
 */
 
 static int
-uuencode(infile,s,infilename)
-FILE *infile;
-int s;			/* output socket */
-char *infilename;
-{
+uuencode (
+FILE *infile,
+int s,				/* output socket */
+char *infilename
+) {
 int n_read_so_far = 0, n_written_so_far = 0, in_chars, n, mode = 0755;
 unsigned long cnt = 0;
 unsigned char in[3], out[4], line[100];
 #ifdef UNIX
 struct stat stb;
-  
-  if(stat(infilename,&stb) != -1)
-       mode = stb.st_mode & 0777;	/* get real file protection mode */
-#endif
-  usprintf(s, "begin %03o %s\n", mode, infilename);
 
-  /* do the encode */
- for(;;){	
-    in_chars = fread(in, 1, 3, infile);
-    out[0] = in[0] >> 2;
-    out[1] = in[0] << 6;
-    out[1] = out[1] >> 2;
-    out[1] = out[1] | (in[1] >> 4);
-    out[2] = in[1] << 4;
-    out[2] = out[2] >> 2;
-    out[2] = out[2] | (in[2] >> 6);
-    out[3] = in[2] << 2;
-    out[3] = out[3] >> 2;
-    for (n = 0; n < 4; n++)
-      out[n] += ' ';
-    n_read_so_far += in_chars;
-    for (n = 0; n < 4; n++)
-      line[n_written_so_far++] = out[n];
-    if (((in_chars != 3) || (n_written_so_far == 60)) && n_read_so_far > 0) {
-      line[(n_read_so_far + 2) / 3 * 4] = '\0';
-      
-      usprintf(s,"%c%s\n",n_read_so_far + ' ', line);
-      pwait(NULL);
-      cnt += n_read_so_far;
-      n_read_so_far = 0;
-      n_written_so_far = 0;
-    }
-    if (in_chars == 0)
-      break;
-  }
-  if (usprintf(s," \nend\nsize %lu\n", cnt) == EOF)
-    return 1;
-  return 0;
+	if (stat (infilename, &stb) != -1)
+		mode = stb.st_mode & 0777;	/* get real file protection mode */
+#endif
+	usprintf (s, "begin %03o %s\n", mode, infilename);
+
+	/* do the encode */
+	for ( ; ; ) {
+		in_chars = (int) fread (in, 1, 3, infile);
+		out[0] = in[0] >> 2;
+		out[1] = uchar (in[0] << 6);
+		out[1] = out[1] >> 2;
+		out[1] = out[1] | (in[1] >> 4);
+		out[2] = uchar (in[1] << 4);
+		out[2] = out[2] >> 2;
+		out[2] = out[2] | (in[2] >> 6);
+		out[3] = uchar (in[2] << 2);
+		out[3] = out[3] >> 2;
+		for (n = 0; n < 4; n++)
+			out[n] += ' ';
+		n_read_so_far += in_chars;
+		for (n = 0; n < 4; n++)
+			line[n_written_so_far++] = out[n];
+		if (((in_chars != 3) || (n_written_so_far == 60)) && n_read_so_far > 0) {
+			line[(n_read_so_far + 2) / 3 * 4] = '\0';
+
+			usprintf (s, "%c%s\n", n_read_so_far + ' ', line);
+			pwait (NULL);
+			cnt += (unsigned long) n_read_so_far;
+			n_read_so_far = 0;
+			n_written_so_far = 0;
+		}
+		if (in_chars == 0)
+			break;
+	}
+	if (usprintf (s, " \nend\nsize %lu\n", cnt) == EOF)
+		return 1;
+	return 0;
 }
 
 #endif
 #endif /* MAILBOX */
-
-

@@ -3,9 +3,9 @@
 #include <string.h>
 #include <stdlib.h>
 #ifdef  __STDC__
-#define __ARGS(x)       x
+#define x      x
 #else
-#define __ARGS(x)       ()
+#define x      ()
 #endif
 #else
 #include "global.h"
@@ -20,22 +20,28 @@
 #endif
 #ifdef MSDOS
 #include <io.h>
-#include <alloc.h>
 #endif
 #include <time.h>
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: sort.c,v 1.12 1996/07/06 14:27:10 root Exp root $";
+#ifdef __DJGPP__
+#define farmalloc j_malloc
+#define farfree j_free
 #endif
 
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: sort.c,v 1.15 1996/09/04 01:34:13 root Exp root $";
+#endif
+
+#if defined(MSDOS) && !defined(__DJGPP__)
 #define USEXMS 1
+#endif
 
 #define ENDING ((size_t) -1)
 
 int expired;
 
 struct entries {
-#if defined(MSDOS) && defined(USEXMS)
+#if defined(USEXMS)
 	char name[13];
 #else
 	char *name;
@@ -46,7 +52,7 @@ struct entries {
 
 void sortit (const char *fname,int entrysize, int searchsize, int strsize,time_t age);
 
-#if !defined(MSDOS) || !defined(USEXMS)
+#if !defined(USEXMS)
 struct entries *e;
 #else
 void VMSsortStow (char far *buf, size_t index);
@@ -68,9 +74,9 @@ struct entries far *temp;
 struct entries far *temp2;
 
 
-static void search __ARGS((void));
-static void insert __ARGS((void));
-static void makesortname __ARGS((char *buf, const char *origname));
+static void search (void);
+static void insert (void);
+static void makesortname (char *buf, const char *origname);
 
 
 static void
@@ -78,7 +84,7 @@ search ()
 {
 	same = 0;
 	lastindex = ENDING;
-#if defined(MSDOS) && defined(USEXMS)
+#if defined(USEXMS)
 	for (theindex = sorthead; theindex != ENDING; theindex = temp->nextindex)		{
 		VMSsortFetch((char far *)temp, theindex);
 		result = strnicmp (name, temp->name, strlen(name));
@@ -102,7 +108,7 @@ search ()
 static void
 insert ()
 {
-#if defined(MSDOS) && defined(USEXMS)
+#if defined(USEXMS)
 	VMSsortFetch((char far *)temp, current);
 #else
 	temp = &e[current];
@@ -111,7 +117,7 @@ insert ()
 		temp->nextindex = sorthead;
 		sorthead = current;
 	} else 	{	/* in the midst or tail of file */
-#if defined(MSDOS) && defined(USEXMS)
+#if defined(USEXMS)
 		VMSsortFetch((char far *)temp2, lastindex);
 #else
 		temp2 = &e[lastindex];
@@ -119,7 +125,7 @@ insert ()
 		if (theindex)		/* in midst of list */
 			temp->nextindex = temp2->nextindex;
 		temp2->nextindex = current;
-#if defined(MSDOS) && defined(USEXMS)
+#if defined(USEXMS)
 		VMSsortStow((char far *)temp2, lastindex);
 #endif
 		if (!wassorted && !same && !theindex)
@@ -132,7 +138,7 @@ insert ()
 		if (temp->nextindex == ENDING)
 			printf ("inserting last record %s\n", temp->name);
 		else	{
-#if defined(MSDOS) && defined(USEXMS)
+#if defined(USEXMS)
 			VMSsortFetch((char far *)temp2, temp->nextindex);
 #else
 			temp2 = &e[e[current].nextindex];
@@ -146,7 +152,7 @@ insert ()
 		temp->theindex = currentindex;
 	else
 		temp->theindex = -1;
-#if defined(MSDOS) && defined(USEXMS)
+#if defined(USEXMS)
 	VMSsortStow((char far *)temp, current);
 #endif
 	current++;
@@ -212,7 +218,7 @@ int newnum = 0;
 #else
 	log(-1,"Sort '%s' - %ld Entries originally", fname, size - 1);
 #endif
-#if defined(MSDOS) && defined(USEXMS)
+#if defined(USEXMS)
 #ifdef DEMO
 	printf ("Using VMS storage....\n");
 #endif
@@ -301,7 +307,7 @@ int newnum = 0;
 				printf ("Expiring: now=%ld, age=%ld, stamptime=%ld\n", now, date, stamptime);
 #endif
 				expired++;
-#if defined(MSDOS) && defined(USEXMS)
+#if defined(USEXMS)
 				VMSsortFetch((char far *)temp, current);
 				temp->theindex = -2;
 				VMSsortStow((char far *)temp, current);
@@ -317,7 +323,7 @@ int newnum = 0;
 	(void) fflush (stdout);		/*lint !e740 */
 	if (expired || wassorted || sortdups)		{
 		for (theindex = sorthead,k=0; k < (unsigned)count && theindex != ENDING; k++,theindex = temp->nextindex)	{
-#if defined(MSDOS) && defined(USEXMS)
+#if defined(USEXMS)
 			VMSsortFetch((char far *)temp, theindex);
 #else
 			temp = &e[theindex];
@@ -332,8 +338,13 @@ int newnum = 0;
 
 				if (strsize)	{
 					/* we now re-format it, just in case it is bad */
-					if ((cp = strpbrk (buf, " \t")) != 0)
-						*cp++ = 0;
+					if ((cp = strpbrk (buf, " \t")) == 0)	{
+#ifdef DEMO
+						printf ("Skipping malformed entry,,,,\n");
+#endif
+						continue;
+					}
+					*cp++ = 0;
 					cp = skipwhite (cp);
 					stamptime = atol(cp);
 					buf[strsize] = 0;	/* just in case */
@@ -368,7 +379,7 @@ int newnum = 0;
 #endif	
 	fclose (fp);
 	fclose (out);
-#if defined(MSDOS) && defined(USEXMS)
+#if defined(USEXMS)
 	VMSsortTerm();
 	farfree(temp);
 	farfree(temp2);

@@ -44,6 +44,7 @@ struct fwdbbs	{
 	long		maxsize;		/* maximum size of message to send */
 	long		fbbsize;		/* maximum FBB negotiation size */
 	short		maxtries;		/* maximum number of 'TRY' conditionals */
+	int		minidle;		/* minimum idle time between connects */
 	char		poll;			/* is set, we poll even if no outgoing */
 	char		subchannel;		/* subchannel number (or NOSUBCHANNEL) */
 	char		noreverseincoming;	/* if set, no reverse requested (non FBB) */
@@ -52,6 +53,8 @@ struct fwdbbs	{
 	char		personals;		/* forwarding personal areas permitted */
 	char		bulletins;		/* forwarding public areas permitted */
 	char		limittype;		/* limit forwarding protocol type */
+	time_t		starttime;		/* time this forward session started */
+	time_t		limittime;		/* limit time this forward session can process */
 	struct fscript	*script;		/* connection script data */
 	struct arealist	*areas;			/* information on the areas */
 };

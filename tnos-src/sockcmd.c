@@ -11,8 +11,8 @@
 #include "proc.h"
 #include "lzw.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: sockcmd.c,v 1.13 1996/07/15 03:52:39 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: sockcmd.c,v 1.14 1996/08/29 12:11:16 root Exp root $";
 #endif
 
 /* Socket status display command */
@@ -28,11 +28,7 @@ struct sockaddr fsock;
 char const *cp;
 
 	if (argc < 2)	{
-#if !defined(TNOS_68K) && !defined(UNIX)
-		tputs ("S#  Type    PCB  Remote socket         Owner\n");
-#else
 		tputs ("S#  Type    PCB       Remote socket        Owner\n");
-#endif
 		for (s = SOCKBASE; s < Nusock + SOCKBASE; s++)	{
 			up = itop (s);
 			if (up == NULLUSOCK)
@@ -44,11 +40,7 @@ char const *cp;
 			else
 				cp = "";
 
-#if !defined(TNOS_68K) && !defined(UNIX)
-			tprintf ("%3d %-8s%4.4x %-22s%4.4x %-10s\n",
-#else
 			tprintf ("%3d %-8s%-8.8lx %-22s%-8.8lx %-10s\n",
-#endif
 				s, Socktypes[(int)up->type], FP_SEG(up->cb.p),
 				cp, FP_SEG(up->owner), up->owner->name);
 		}
@@ -64,11 +56,7 @@ char const *cp;
 		tputs ("Socket not in use\n");
 		return 0;
 	}
-#if defined(UNIX) || defined(TNOS_68K)
 	tprintf ("%s %8.8lx %s", 
-#else
-	tprintf ("%s %4.4x %s", 
-#endif
 		Socktypes[(int)up->type], FP_SEG(up->cb.p),
 		(up->flag == SOCK_ASCII) ? "ascii" : "binary");
 	if (up->eol[0] != '\0')	{

@@ -4,25 +4,25 @@
 #include "sql.h"
 
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: sql.c,v 1.7 1996/06/24 02:54:26 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: sql.c,v 1.9 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #ifdef SQL
 
 static char *SQL_HOST;
 static char *SQL_DATABASE;
-static void separatorline __ARGS((m_result *result));
+static void separatorline (m_result *result);
 static int SQL_LIMIT = 1;
 
 #define SQLRETRIES 20
 
 
-static int dosqlquery __ARGS((int argc,char *argv[],void *p));
-static int dosqluserquery __ARGS((int argc,char *argv[],void *p));
-static int dosqlhost __ARGS((int argc,char *argv[],void *p));
-static int dosqllimit __ARGS((int argc,char *argv[],void *p));
-static int dosqldatabase __ARGS((int argc,char *argv[],void *p));
+static int dosqlquery (int argc,char *argv[],void *p);
+static int dosqluserquery (int argc,char *argv[],void *p);
+static int dosqlhost (int argc,char *argv[],void *p);
+static int dosqllimit (int argc,char *argv[],void *p);
+static int dosqldatabase (int argc,char *argv[],void *p);
 
 /* sql subcommand table */
 static struct cmds SOUNDtab[] = {

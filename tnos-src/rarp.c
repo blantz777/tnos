@@ -15,17 +15,17 @@
 #include <errno.h>
 #endif
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: rarp.c,v 1.14 1996/07/21 23:54:49 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: rarp.c,v 1.16 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 struct arp_stat Rarp_stat;
 static int Rwaiting = 0;	/* Semaphore used when waiting for a reply */
 
-static int dorarpquery __ARGS ((int argc, char *argv[], void *p));
-static void rarpstat __ARGS ((void));
-static void rarp_output __ARGS ((struct iface * iface, int16 hardware, char *hwaddr, char *target));
-int dorarp __ARGS ((int argc, char **argv, void *p));
+static int dorarpquery (int argc, char *argv[], void *p);
+static void rarpstat (void);
+static void rarp_output (struct iface * iface, int16 hardware, char *hwaddr, char *target);
+int dorarp (int argc, char **argv, void *p);
 
 
 static struct cmds Rarpcmds[] =

@@ -14,13 +14,16 @@
 #include "smtp.h"
 #include "hardware.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: mailutil.c,v 1.16 1996/07/20 04:02:00 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: mailutil.c,v 1.19 1996/09/20 12:27:08 root Exp root $";
 #endif
 
 extern int Rewritetrace;
-extern FILE *subdir_fopen __ARGS((char *name, const char *mode));
-extern char *nntp_name_expansion __ARGS((char *name));
+extern FILE *subdir_fopen (char *name, const char *mode);
+extern char *nntp_name_expansion (char *name);
+
+static void mklockname (char *lockname, const char *dir, char *id);
+
 
 /* 	Jan 92	Bill Simpson
  *		The following routines were combined from smtpserv.c,
@@ -110,11 +113,7 @@ char from[256], to[256];
 			fseek (mfp, 0L, 0);	/*lint !e668 */
 			pwait (NULL);		/* just to be nice to others */
 			if (to[0] && from[0])
-#if 0
-				mailit (mfp, from, cclist, NULLCHAR, (char **)0);
-#else
 				(void) queuejob (mfp, Hostname, cclist, from);	/*lint !e668 */
-#endif
 			del_list (cclist);
 			cclist = NULLLIST;
 			fclose (mfp);		/*lint !e668 */
@@ -147,6 +146,18 @@ char from[256], to[256];
 #endif
 
 
+static void
+mklockname (char *lockname, const char *dir, char *id)
+{
+	if (id == NULLCHAR)
+		strcpy (lockname, dir);
+	else
+		sprintf (lockname, "%s/%s", dir, id);
+	(void) nntp_name_expansion (lockname);
+	strcat (lockname, ".lck");
+}
+
+
 /* 	Jan 92	Bill Simpson
  * 		The following routines were extracted from smtpserv.c
  *		and smtpcli.c, since they are used from several places.
@@ -163,9 +174,7 @@ int fd;
 FILE *fp;
 
 	/* Try to create the lock file in an atomic operation */
-	sprintf (lockname, "%s/%s", dir, id);
-	(void) nntp_name_expansion (lockname);
-	strcat (lockname, ".lck");
+	mklockname (lockname, dir, id);
 
 	if (access (lockname, 0) == 0)
 		return -1;
@@ -195,9 +204,7 @@ char *id;
 {
 char lockname[FILE_PATH_SIZE];
 
-	sprintf (lockname, "%s/%s", dir, id);
-	(void) nntp_name_expansion (lockname);
-	strcat (lockname, ".lck");
+	mklockname (lockname, dir, id);
 	unlink (lockname);
 }
 
@@ -294,6 +301,13 @@ const char *Hdrs[] = {
 	"X-Mail-Group: ",
 	"X-msgtype: ",
 	"X-BID: ",
+	"Distribution: ",
+	"NNTP-Posting-Host: ",
+	"Lines: ",
+	"References: ",
+	"Date-Received: ",
+	"X-Message-ID: ",
+	"X-NNTP-Gate: ",
 	NULLCHAR
 };
 

@@ -23,8 +23,8 @@ extern int poplzw;
 #endif
  
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: pop3cli.c,v 1.11 1996/07/15 03:52:39 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: pop3cli.c,v 1.13 1996/09/29 14:20:24 root Exp root $";
 #endif
 
 void
@@ -48,7 +48,7 @@ int i;
 int lzwmode, lzwbits;
 #endif
 
-	if (mailbusy (np))
+	if (!np || !np->hostname || mailbusy (np))
 		return;
 
 	if ((fsocket.sin_addr.s_addr = resolve (np->hostname)) == 0L) {

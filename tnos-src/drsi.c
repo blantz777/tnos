@@ -54,34 +54,34 @@
 #include "z8530.h"
 #include "devparam.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: drsi.c,v 1.8 1996/06/22 18:20:37 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: drsi.c,v 1.10 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-static int32 dr_ctl __ARGS((struct iface *iface,int cmd,int set,int32 val));
-static int dr_raw __ARGS((struct iface *iface,struct mbuf *bp));
-static int dr_stop __ARGS((struct iface *iface));
-static void dr_wake __ARGS((struct drchan *hp,int rx_or_tx,
-	void (*routine) __ARGS((struct drchan *)),int ticks));
-static int drchanparam __ARGS((struct drchan *hp));
-static void drexint __ARGS((struct drchan *hp));
-static void drinitctc __ARGS((unsigned port));
-static void drrx_active __ARGS((struct drchan *hp));
-static void drrx_enable __ARGS((struct drchan *hp));
-static void drtx_active __ARGS((struct drchan *hp));
-static void drtx_defer __ARGS((struct drchan *hp));
-static void drtx_downtx __ARGS((struct drchan *hp));
-static void drtx_flagout __ARGS((struct drchan *hp));
-static void drtx_idle __ARGS((struct drchan *hp));
-static void drtx_rrts __ARGS((struct drchan *hp));
-static void drtx_tfirst __ARGS((struct drchan *hp));
-static char read_ctc __ARGS((unsigned port,unsigned reg));
-static void rx_fsm __ARGS((struct drchan *hp));
-static void tx_fsm __ARGS((struct drchan *hp));
-static void write_ctc __ARGS((unsigned port,unsigned reg,unsigned val));
+static int32 dr_ctl (struct iface *iface,int cmd,int set,int32 val);
+static int dr_raw (struct iface *iface,struct mbuf *bp);
+static int dr_stop (struct iface *iface);
+static void dr_wake (struct drchan *hp,int rx_or_tx,
+	void (*routine(struct drchan *),int ticks));
+static int drchanparam (struct drchan *hp);
+static void drexint (struct drchan *hp);
+static void drinitctc (unsigned port);
+static void drrx_active (struct drchan *hp);
+static void drrx_enable (struct drchan *hp);
+static void drtx_active (struct drchan *hp);
+static void drtx_defer (struct drchan *hp);
+static void drtx_downtx (struct drchan *hp);
+static void drtx_flagout (struct drchan *hp);
+static void drtx_idle (struct drchan *hp);
+static void drtx_rrts (struct drchan *hp);
+static void drtx_tfirst (struct drchan *hp);
+static char read_ctc (unsigned port,unsigned reg);
+static void rx_fsm (struct drchan *hp);
+static void tx_fsm (struct drchan *hp);
+static void write_ctc (unsigned port,unsigned reg,unsigned val);
 
 struct DRTAB Drsi[DRMAX];	/* Device table - one entry per card */
-INTERRUPT (*Drhandle[]) __ARGS((void)) = { dr0vec };  /* handler interrupt vector table */
+INTERRUPT (*Drhandle[]) (void) = { dr0vec };  /* handler interrupt vector table */
 struct drchan Drchan[2*DRMAX];	 /* channel table - 2 entries per card */
 int16 Drnbr;
 
@@ -92,7 +92,7 @@ static void
 dr_wake(hp, rx_or_tx, routine, ticks)
 struct drchan *hp;
 int rx_or_tx;
-void (*routine) __ARGS((struct drchan *));
+void (*routine) (struct drchan *);
 int ticks;
 {
 	hp->w[rx_or_tx].wcall = routine;

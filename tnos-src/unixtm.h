@@ -20,11 +20,11 @@ struct time
     int ti_hund;
 };
 
-extern void getdate __ARGS((struct date *));
-extern void gettime __ARGS((struct time *));
-extern long dostounix __ARGS((struct date *, struct time *));
-extern long secclock __ARGS((void));
-extern long msclock __ARGS((void));
+extern void getdate (struct date *);
+extern void gettime (struct time *);
+extern long dostounix (struct date *, struct time *);
+extern long secclock (void);
+extern long msclock (void);
 
 #define _UNIXTM_H
 #endif

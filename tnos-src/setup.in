@@ -122,24 +122,24 @@ label "SMTP Gateway" "smtp gateway"
 #
 if {$MAILBOX == "y"}	{
   comment "BBS parameters....."
-  setlabel "" "mbox attend" on
-  setlabel "" "mbox enforce" on
-  setlabel "" "mbox motd" "\"Welcome to TNOS at ${HOSTNAME}!\""
-  setlabel "" "mbox jumpstart" on
-  setlabel "" "mbox tdisc" 900
-  setlabel "" "mbox tmsg" "\"Welcome! Please login with your call sign! Use any password!\n\""
-  label "Enter an alias callsign for the BBS" "mbox alias"
-  label "Enter a password for remote sysop acceptance" "mbox password"
-  setlabel "" "mbox log" on
-  setlabel "" "mbox nosubjbell" on
-  bool "Do you wish to hold all locally generated mail for review" "mbox holdall on"
+  setlabel "" "pbbs attend" on
+  setlabel "" "pbbs enforce" on
+  setlabel "" "pbbs motd" "\"Welcome to TNOS at ${HOSTNAME}!\""
+  setlabel "" "pbbs jumpstart" on
+  setlabel "" "pbbs tdisc" 900
+  setlabel "" "pbbs tmsg" "\"Welcome! Please login with your call sign! Use any password!\n\""
+  label "Enter an alias callsign for the BBS" "pbbs alias"
+  label "Enter a password for remote sysop acceptance" "pbbs password"
+  setlabel "" "pbbs log" on
+  setlabel "" "pbbs nosubjbell" on
+  bool "Do you wish to hold all locally generated mail for review" "pbbs holdall on"
   if {$ans == "y"} {
     setlabel "" "bulletin hold" on
   } else {
     bool "Do you wish to hold all locally generated BULLETINS for review" "bulletin hold on"
   }
   setlabel "" "errors" off
-  bool "Will this be a full-service BBS" "mbox fullservice on"
+  bool "Will this be a full-service BBS" "pbbs fullservice on"
   if {$ans == "y"} {
     bool "Will you allow third-party traffic" "third on"
   }

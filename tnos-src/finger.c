@@ -8,8 +8,8 @@
 #include "session.h"
 #include "netuser.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: finger.c,v 1.11 1996/06/24 02:54:26 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: finger.c,v 1.12 1996/08/29 12:11:16 root Exp root $";
 #endif
 
 

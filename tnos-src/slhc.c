@@ -47,12 +47,12 @@
 #include "ip.h"
 #include "slhc.h"
 
-static char *encode __ARGS((char *cp,int16 n));
-static long decode __ARGS((struct mbuf **bpp));
+static char *encode (char *cp,int16 n);
+static long decode (struct mbuf **bpp);
 
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: slhc.c,v 1.7 1996/07/21 02:10:28 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: slhc.c,v 1.10 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 /* Initialize compression data structure
@@ -265,8 +265,8 @@ found:
 	 || iph.flags.df != cs->cs_ip.flags.df
 	 || iph.ttl != cs->cs_ip.ttl
 	 || th.optlen != cs->cs_tcp.optlen
-	 || (iph.optlen > 0 && memcmp(iph.options,cs->cs_ip.options,(size_t)iph.optlen) != 0)	/*lint !e571 */
-	 || (th.optlen > 0 && memcmp(th.options,cs->cs_tcp.options,(size_t)th.optlen) != 0)){	/*lint !e571 */
+	 || (iph.optlen > 0 && memcmp(iph.options,cs->cs_ip.options,(size_t) (int) iph.optlen) != 0)
+	 || (th.optlen > 0 && memcmp(th.options,cs->cs_tcp.options,(size_t) (int) th.optlen) != 0)){
 		goto uncompressed;
 	}
 	/*
@@ -443,7 +443,7 @@ struct mbuf **bpp;
 		{
 		register int16 i;
 		i = cs->cs_ip.length;
-		i -= (int16) (cs->cs_ip.optlen + IPLEN + TCPLEN);	/*lint !e571 */
+		i -= (int16) (int) (cs->cs_ip.optlen + IPLEN + TCPLEN);
 		thp->ack += i;
 		thp->seq += i;
 		}

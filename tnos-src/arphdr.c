@@ -5,8 +5,8 @@
 #include "mbuf.h"
 #include "arp.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: arphdr.c,v 1.7 1996/06/24 02:54:26 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: arphdr.c,v 1.8 1996/08/29 12:11:16 root Exp root $";
 #endif
 
 
@@ -16,7 +16,7 @@ htonarp (arp)
 register struct arp *arp;
 {
 struct mbuf *bp;
-char *buf;
+unsigned char *buf;
 
 	if (arp == (struct arp *) NULL)
 		return NULLBUF;
@@ -24,12 +24,12 @@ char *buf;
 	if ((bp = alloc_mbuf (ARPLEN + 2 * uchar (arp->hwalen))) == NULLBUF)
 		return NULLBUF;
 
-	buf = (char *) bp->data;
+	buf = bp->data;
 
 	buf = put16 (buf, arp->hardware);
 	buf = put16 (buf, arp->protocol);
-	*buf++ = arp->hwalen;
-	*buf++ = arp->pralen;
+	*buf++ = uchar(arp->hwalen);
+	*buf++ = uchar(arp->pralen);
 	buf = put16 (buf, arp->opcode);
 	memcpy (buf, arp->shwaddr, (size_t) uchar (arp->hwalen));
 	buf += arp->hwalen;

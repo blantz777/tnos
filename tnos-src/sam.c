@@ -8,8 +8,8 @@
 #include "tty.h"
 #include "samapi.h"			/* samapi interface spec */
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: sam.c,v 1.7 1996/06/22 22:45:24 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: sam.c,v 1.9 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #ifdef SAMCALLB
@@ -21,12 +21,12 @@ int LocateSam(void);
 int CallSam(int cmd, void far *cmdbuf, void far *rspbuf);
 extern char *Callserver;  /* buckbook.c */
 extern int usesplit;
-int cb_lookup __ARGS((int s,char *str,FILE *fp));
+int cb_lookup (int s,char *str,FILE *fp);
 static char Nofind[] = "*** Call not found in SAM database of %s as of %s\n\n";
 static char callhdr[] = "Amateur Radio Callsign: %s  (%s Class)  born in 19%s\n";
 int SAMoutbytes = 0;
-extern void *malloc __ARGS((unsigned nb));
-extern void leadingCaps __ARGS((char *str, int mode));
+extern void *malloc (unsigned nb);
+extern void leadingCaps (char *str, int mode);
 
 
 int

@@ -9,8 +9,8 @@
 #include "session.h"
 #include "timer.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: ssaver.c,v 1.9 1996/07/15 04:47:11 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: ssaver.c,v 1.11 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #ifdef SCREENSAVER
@@ -18,9 +18,9 @@ extern unsigned char SCREENwidth, SCREENlength;
 int32 LastIO, ScreenSaver;
 static int ss_line, state, delayit, statline;
 
-int dossaver __ARGS((int argc,char *argv[],void *p));
-extern void statLineToggle __ARGS((void));
-void setscreens __ARGS((int back, int fore, int clr));
+int dossaver (int argc,char *argv[],void *p);
+extern void statLineToggle (void);
+void setscreens (int back, int fore, int clr);
 
 #if defined(TNOS_68K) || defined(UNIX)
 #undef tputs

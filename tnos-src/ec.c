@@ -22,16 +22,16 @@
 #include "trace.h"
 #include "pc.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: ec.c,v 1.7 1996/06/22 18:20:37 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: ec.c,v 1.9 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-static int ec_init __ARGS((struct iface *iface,unsigned bufsize));
-static int ec_raw __ARGS((struct iface *iface,struct mbuf *bp));
-static int ec_stop __ARGS((struct iface *iface));
-static void getecaddr __ARGS((unsigned base,char *cp));
-static void rcv_fixup __ARGS((unsigned base));
-static void setecaddr __ARGS((unsigned base,char *cp));
+static int ec_init (struct iface *iface,unsigned bufsize);
+static int ec_raw (struct iface *iface,struct mbuf *bp);
+static int ec_stop (struct iface *iface);
+static void getecaddr (unsigned base,char *cp);
+static void rcv_fixup (unsigned base);
+static void setecaddr (unsigned base,char *cp);
 
 static INTERRUPT (*Ecvecsave[EC_MAX])();
 static INTERRUPT (*Ecvec[])() = {ec0vec,ec1vec,ec2vec};

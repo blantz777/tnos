@@ -24,8 +24,8 @@
 #include <sys/wait.h>
 #endif
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: kernel.c,v 1.12 1996/07/14 20:15:33 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: kernel.c,v 1.15 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #ifdef	PROCLOG
@@ -33,19 +33,30 @@ FILE *proclog;
 FILE *proctrace;
 #endif
 
+#if !defined(UNIX) && !defined(__DJGPP__)
 int Stkchk = 0;
+#endif
+
 struct proc *Curproc;		/* Currently running process */
 struct proc *Rdytab;		/* Processes ready to run (not including curproc) */
 struct proc *Waittab[PHASH];	/* Waiting process list */
 struct proc *Susptab;		/* Suspended processes */
 static struct mbuf *Killq;
+#ifdef MSDOS
+struct ksig Ksig;
+#endif
 
 #ifdef SETPSINFO
 extern char shortversion[];
 #endif
 
-static void addproc __ARGS ((struct proc * entry));
-static void delproc __ARGS ((struct proc * entry));
+static void addproc (struct proc * entry);
+static void delproc (struct proc * entry);
+
+#ifdef MSDOS
+static void ksig(void *event,int n);
+static int procsigs(void);
+#endif
 
 
 /* Create a process descriptor for the main function. Must be actually
@@ -80,6 +91,10 @@ register int16 *p;
 
 #else
 #ifndef	AMIGA
+#ifdef __DJGPP__
+	pp->stack = 0;
+	pp->stksize = 0;
+#else
 	pp->stksize = _stklen / sizeof (int16);
 #ifndef TNOS_68K
 	pp->stack = (p = MK_FP (_SS, 0));
@@ -89,6 +104,7 @@ register int16 *p;
 #else
 	pp->stack = 0;
 	pp->stksize = 0;
+#endif
 #endif
 #else
 	init_psetup (pp);
@@ -115,7 +131,7 @@ struct proc *
 newproc (name, stksize, pc, iarg, parg1, parg2, freeargs)
 const char *name;		/* Arbitrary user-assigned name string */
 unsigned int stksize;		/* Stack size in words to allocate */
-void (*pc) __ARGS ((int, void *, void *));	/* Initial execution address */
+void (*pc) (int, void *, void *);	/* Initial execution address */
 int iarg;			/* Integer argument (argc) */
 void *parg1;			/* Generic pointer argument #1 (argv) */
 void *parg2;			/* Generic pointer argument #2 (session ptr) */
@@ -124,8 +140,10 @@ int freeargs;			/* If set, free arg list on parg1 at termination */
 register struct proc *pp;
 int i;
 
+#if !defined(UNIX) && !defined(__DJGPP__)
 	if (Stkchk)
 		chkstk ();
+#endif
 
 	/* Create process descriptor */
 	pp = (struct proc *) callocw (1, sizeof (struct proc));
@@ -151,8 +169,13 @@ int i;
 #ifdef TNOS_68K
 	stksize += 128;
 #endif
+#ifdef __DJGPP__
+	pp->stksize = max(stksize,32768);/*****/
+	if ((pp->stack = (int16 *) malloc (sizeof (int32) * pp->stksize)) == NULL) {
+#else
 	pp->stksize = stksize;
-	if ((pp->stack = (int16 *) malloc (sizeof (int16) * stksize)) == NULL) {
+	if ((pp->stack = (int16 *) malloc (sizeof (int16) * pp->stksize)) == NULL) {
+#endif
 		free (pp->name);
 		free ((char *) pp);
 		return NULLPROC;
@@ -377,11 +400,19 @@ extern int WDCurr;
 	WDCurr = WDTick;	/* reset watchdog timer value */
 #endif
 
+#ifdef __DJGPP__
+	Ksig.kwaits++;
+#endif
 	if (Curproc != NULLPROC) {	/* If process isn't terminating */
+#if !defined(UNIX) && !defined(__DJGPP__)
 		if (Stkchk)
 			chkstk ();
+#endif
 
 		if (event == NULL) {
+#ifdef __DJGPP__
+			Ksig.kwaitnops++;
+#endif
 			/* Special case; just give up the processor.
 			 *
 			 * Optimization: if nothing else is ready, just return.
@@ -484,8 +515,10 @@ int i_state;
 unsigned int hashval;
 int cnt = 0;
 
+#if !defined(UNIX) && !defined(__DJGPP__)
 	if (Stkchk)
 		chkstk ();
+#endif
 
 	if (event == NULL)
 		return 0;	/* Null events are invalid */

@@ -35,10 +35,10 @@ struct xhost {
 #define X_ALL	(X_BBS | X_CONF | X_FTP | X_TUT | X_MSG | X_HOLD | X_ALERT | X_SCREEN)
 	
 
-void xnotify __ARGS((int which));
-int xserver0 __ARGS((int argc, char *argv[], void *p));
-int xserver1 __ARGS((int argc, char *argv[], void *p));
-int doxwindows __ARGS((int argc, char *argv[], void *p));
+void xnotify (int which);
+int xserver0 (int argc, char *argv[], void *p);
+int xserver1 (int argc, char *argv[], void *p);
+int doxwindows (int argc, char *argv[], void *p);
 
 #define Xupdateinit 5
 #define SCMD "~tk~"

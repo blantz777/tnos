@@ -3,7 +3,7 @@
  * split screen by G. J. van der Grinten, PA0GRI
  * fixed split screen ^B and ^W functions - KO4KS
  */
-#ifdef __TURBOC__
+#ifdef MSDOS
 #include <conio.h>
 #endif
 #include "global.h"
@@ -12,8 +12,8 @@
 #include "session.h"
 #include "tty.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: ttydriv.c,v 1.11 1996/07/15 04:47:11 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: ttydriv.c,v 1.13 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #ifdef TNOS_68K
@@ -39,12 +39,12 @@ extern FILE *Rawterm;
 
 #ifdef ALLSERV
 
-static void backspace __ARGS ((void));
-static void space __ARGS ((void));
-static void switchattr __ARGS ((void));
-static void tochatline __ARGS ((struct session * sp, int gothere));
-static void fromchatline __ARGS ((struct session * sp));
-void clrchatline __ARGS ((struct session * sp));
+static void backspace (void);
+static void space (void);
+static void switchattr (void);
+static void tochatline (struct session * sp, int gothere);
+static void fromchatline (struct session * sp);
+void clrchatline (struct session * sp);
 
 static int Lastsize = 1;
 static char Lastline[LINESIZE + 1] = "\n";
@@ -192,13 +192,17 @@ int cnt;
 			if (sp->ttystate.echo) {
 				if (sp->split) {
 					tochatline (sp, 1);
+#if defined(TNOS_68K) || defined(UNIX)
 					putch (c);
+#else
+					cprintf ("%c", c);
+#endif
 					fromchatline (sp);
 				} else {
 #if defined(TNOS_68K) || defined(UNIX)
 					putch (c);
 #else
-					putc (c, Rawterm);
+					cprintf ("%c", c);
 #endif
 				}
 			}
@@ -233,7 +237,11 @@ int cnt;
 								highvideo ();
 								rp = (char *) bp->data;
 								while (rp < cp)
+#if defined(TNOS_68K) || defined(UNIX)
 									putch (*rp++);
+#else
+									cprintf ("%c", *rp++);
+#endif
 #ifdef UNIX
 								normvideo ();
 #else
@@ -250,7 +258,7 @@ int cnt;
 #if defined(TNOS_68K) || defined(UNIX)
 							cputs (Eol);
 #else
-							fputs (Eol, Rawterm);
+							cputs (Eol);
 #endif
 						}
 					}
@@ -290,7 +298,11 @@ int cnt;
 #endif
 							rp = (char *) bp->data;
 							while (rp < cp)
+#if defined(TNOS_68K) || defined(UNIX)
 								putch (*rp++);
+#else
+								cprintf ("%c", *rp++);
+#endif
 							fromchatline (sp);
 						} else {
 #ifdef UNIX
@@ -298,7 +310,11 @@ int cnt;
 							cputs (Eol);
 							rp = (char *) bp->data;
 							while (rp < cp)
+#if defined(TNOS_68K) || defined(UNIX)
 								putch (*rp++);
+#else
+								cprintf ("%c", *rp++);
+#endif
 #else
 #ifdef TNOS_68K
 							cnt = bp->cnt;
@@ -311,14 +327,18 @@ int cnt;
 								}
 							}
 #else
+#if defined(UNIX)
 							fprintf (Rawterm, "^R%s", Eol);
+#else
+							cprintf ("^R%s", Eol);
+#endif
 #endif
 							rp = bp->data;
 							while (rp < cp)
-#ifdef TNOS_68K
+#if defined(TNOS_68K) || defined(UNIX)
 								putch (*rp++);
 #else
-								putc (*rp++, Rawterm);
+								cprintf ("%c", *rp++);
 #endif
 #endif
 						}
@@ -373,7 +393,7 @@ int cnt;
 #if defined(TNOS_68K) || defined(UNIX)
 							cputs ((char *) bp->data);
 #else
-							fputs (bp->data, Rawterm);	/* repaint line */
+							cputs ((char *) bp->data);
 #endif
 					break;
 				case CTLW:	/* erase word */
@@ -443,13 +463,17 @@ int cnt;
 					    bp->cnt < LINESIZE - 1) {
 						if (sp->split) {
 							tochatline (sp, 1);
+#if defined(TNOS_68K) || defined(UNIX)
 							putch (c);
+#else
+							cprintf ("%c", c);
+#endif
 							fromchatline (sp);
 						} else {
 #if defined(TNOS_68K) || defined(UNIX)
 							putch (c);
 #else
-							putc (c, Rawterm);
+							cprintf ("%c", c);
 #endif
 						}
 
@@ -460,7 +484,7 @@ int cnt;
 #ifdef UNIX
 						write (1, "\007", 1);
 #else
-						putc ('\007', Rawterm);	/* Beep */
+						cputs ("\007");	/* Beep */
 #endif
 #endif
 						bp->cnt--;

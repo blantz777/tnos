@@ -3,17 +3,16 @@
 #include "register.h"
 
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: register.c,v 1.9 1996/07/13 17:37:12 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: register.c,v 1.11 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 static char *registration;
 
-int is_registered __ARGS((void));
-static int reg_valid __ARGS((char *str));
-static char *reg_version __ARGS((char *str));
-static char *reg_host __ARGS((char *str));
-static void reg_info __ARGS((void));
+static int reg_valid (char *str);
+static char *reg_version (char *str);
+static char *reg_host (char *str);
+static void reg_info (void);
 
 
 int

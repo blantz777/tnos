@@ -15,11 +15,11 @@ struct delegate {
 };
 
 
-int delegate __ARGS((FILE *fp, const char *from, const char *to));
-void setup_delegate __ARGS((struct mbx *m));
-void clear_delegate __ARGS((struct mbx *m));
-int read_delegate __ARGS((struct delegate *del, const char *to));
-void display_delegation __ARGS((char *to));
-void purge_delegate __ARGS((void));
+int delegate (FILE *fp, const char *from, const char *to);
+void setup_delegate (struct mbx *m);
+void clear_delegate (struct mbx *m);
+int read_delegate (struct delegate *del, const char *to);
+void display_delegation (char *to);
+void purge_delegate (void);
 
 #endif /* _DELEGATE_H */

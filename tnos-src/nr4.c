@@ -13,8 +13,8 @@
 #include "netrom.h"
 #include "cmdparse.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: nr4.c,v 1.11 1996/07/14 20:15:33 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: nr4.c,v 1.13 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #undef NR4DEBUG
@@ -41,11 +41,11 @@ int32 Nr4irtt = 45000L;		/* Initial round trip time */
 int32 Nr4acktime = 3000L;	/* ACK delay timer */
 int32 Nr4choketime = 180000L;	/* CHOKEd state timeout */
 
-static void nr4ackours __ARGS ((struct nr4cb *, unsigned, int));
-static void nr4choke __ARGS ((struct nr4cb *));
-static void nr4gotnak __ARGS ((struct nr4cb *, unsigned));
-static void nr4rframe __ARGS ((struct nr4cb *, unsigned, struct mbuf *));
-int donr4tdisc __ARGS ((int argc, char **argv, void *p));
+static void nr4ackours (struct nr4cb *, unsigned, int);
+static void nr4choke (struct nr4cb *);
+static void nr4gotnak (struct nr4cb *, unsigned);
+static void nr4rframe (struct nr4cb *, unsigned, struct mbuf *);
+int donr4tdisc (int argc, char **argv, void *p);
 
 #ifdef NR4TDISC
 
@@ -140,11 +140,7 @@ long t;
 
 			/* If low on memory, don't accept - WG7J */
 			/* Try to get a new circuit */
-#ifdef UNIX
 			if ((cb = new_n4circ ()) == NULLNR4CB)
-#else
-			if ((availmem () < Memthresh) || ((cb = new_n4circ ()) == NULLNR4CB))
-#endif
 				acceptc = 0;
 			else {
 				/* See if we have any listening sockets */
@@ -706,7 +702,7 @@ int oldstate = cb->state;
 			 * the other end has already timed out and retried out.
 			 * So simply reset the control block - WG7J
 			 */
-			cb->tdisc.func = (void (*)__ARGS ((void *))) reset_nr4;
+			cb->tdisc.func = (void (*)(void *)) reset_nr4;
 			cb->tdisc.arg = cb;
 			start_timer (&cb->tdisc);
 			break;

@@ -8,8 +8,8 @@
 #include "internet.h"
 #include "iface.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: tcpuser.c,v 1.9 1996/07/06 14:27:10 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: tcpuser.c,v 1.12 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 int16 Tcp_window = DEF_WND;
@@ -22,9 +22,9 @@ struct socket *lsocket;		/* Local socket */
 struct socket *fsocket;		/* Remote socket */
 int mode;			/* Active/passive/server */
 int16 thewindow;		/* Receive window (and send buffer) sizes */
-void (*r_upcall) __ARGS ((struct tcb *, int));	/* Function to call when data arrives */
-void (*t_upcall) __ARGS ((struct tcb *, int));	/* Function to call when ok to send more data */
-void (*s_upcall) __ARGS ((struct tcb *, int, int));	/* Function to call when connection state changes */
+void (*r_upcall) (struct tcb *, int16);	/* Function to call when data arrives */
+void (*t_upcall) (struct tcb *, int16);	/* Function to call when ok to send more data */
+void (*s_upcall) (struct tcb *, int, int);	/* Function to call when connection state changes */
 int tos;
 int user;			/* User linkage area */
 {

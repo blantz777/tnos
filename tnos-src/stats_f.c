@@ -3,8 +3,8 @@
 #include "stats.h"
 
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: stats_f.c,v 1.6 1996/06/24 02:54:26 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: stats_f.c,v 1.7 1996/08/29 12:11:16 root Exp root $";
 #endif
 
 struct fwd_data	{
@@ -42,9 +42,9 @@ static struct fwd_stats	{
 } fwdstats;
 
 
-static struct fwd_data *sanity_check __ARGS((int argc,char *argv[],void *p));
-static struct fwd_data *find_entry __ARGS((char *name));
-static struct fwd_data *create_entry __ARGS((char *name));
+static struct fwd_data *sanity_check (int argc,char *argv[],void *p);
+static struct fwd_data *find_entry (char *name);
+static struct fwd_data *create_entry (char *name);
 
 
 static const char DFAR fwddailyhdr[] = "%8.8s%-35.35sOUTGOING\n\n";

@@ -11,8 +11,8 @@
 #include "session.h"
 #include "ip.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: nvram.c,v 1.8 1996/06/24 02:54:26 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: nvram.c,v 1.10 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #define old
@@ -20,14 +20,14 @@ static char rcsid[] OPTIONAL = "$Id: nvram.c,v 1.8 1996/06/24 02:54:26 root Exp 
 extern uint32 Ip_addr;
 extern char Mycall[];
 #ifdef nope
-static int doipadd __ARGS((int argc,char *argv[],void *p));
+static int doipadd (int argc,char *argv[],void *p);
 #endif
-static int doread __ARGS((int argc,char *argv[],void *p));
-static int dowrite __ARGS((int argc,char *argv[],void *p));
+static int doread (int argc,char *argv[],void *p);
+static int dowrite (int argc,char *argv[],void *p);
 
-void PutNV __ARGS((int value));
-int readit __ARGS((int address, int single));
-int writeit __ARGS((int address, int value));
+void PutNV (int value);
+int readit (int address, int single);
+int writeit (int address, int value);
 
 static struct cmds nvcmds[] = {
 #ifdef nope

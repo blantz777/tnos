@@ -6,15 +6,15 @@
 #include "netuser.h"
 #include "domain.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: netuser.c,v 1.9 1996/06/24 02:54:26 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: netuser.c,v 1.11 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 
 int Net_error;
 
 extern const char *tcp_port_name (int portnum);
-long btol __ARGS ((char *s));
+long btol (char *s);
 
 
 /* Convert Internet address in ascii dotted-decimal format (44.0.0.1) to

@@ -41,8 +41,8 @@
 #include "main.h"
 #include "trace.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: dialer.c,v 1.15 1996/07/21 23:54:49 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: dialer.c,v 1.17 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #define MIN_INTERVAL	5L
@@ -55,19 +55,19 @@ static char Skip[MAXDEPTH];
 static char SkipOverride;
 static char OverrideDepth;
 
-static int redial __ARGS ((struct iface * ifp, const char *file));
-static int dodial_nothing __ARGS ((int argc, char *argv[], void *p));
-static int dodial_begin __ARGS ((int argc, char *argv[], void *p));
-static int dodial_control __ARGS ((int argc, char *argv[], void *p));
-static int dodial_end __ARGS ((int argc, char *argv[], void *p));
-static int dodial_exit __ARGS ((int argc, char *argv[], void *p));
-static int dodial_failmode __ARGS ((int argc, char *argv[], void *p));
-static int dodial_iffail __ARGS ((int argc, char *argv[], void *p));
-static int dodial_ifok __ARGS ((int argc, char *argv[], void *p));
-static int dodial_send __ARGS ((int argc, char *argv[], void *p));
-static int dodial_speed __ARGS ((int argc, char *argv[], void *p));
-static int dodial_status __ARGS ((int argc, char *argv[], void *p));
-static int dodial_wait __ARGS ((int argc, char *argv[], void *p));
+static int redial (struct iface * ifp, const char *file);
+static int dodial_nothing (int argc, char *argv[], void *p);
+static int dodial_begin (int argc, char *argv[], void *p);
+static int dodial_control (int argc, char *argv[], void *p);
+static int dodial_end (int argc, char *argv[], void *p);
+static int dodial_exit (int argc, char *argv[], void *p);
+static int dodial_failmode (int argc, char *argv[], void *p);
+static int dodial_iffail (int argc, char *argv[], void *p);
+static int dodial_ifok (int argc, char *argv[], void *p);
+static int dodial_send (int argc, char *argv[], void *p);
+static int dodial_speed (int argc, char *argv[], void *p);
+static int dodial_status (int argc, char *argv[], void *p);
+static int dodial_wait (int argc, char *argv[], void *p);
 
 
 static struct cmds DFAR dial_cmds[] =
@@ -224,7 +224,7 @@ const char *file;
 {
 char *inbuff, *intmp;
 FILE *fp;
-int (*rawsave) __ARGS ((struct iface *, struct mbuf *));
+int (*rawsave) (struct iface *, struct mbuf *);
 struct session *sp;
 int result = 0;
 int LineCounter = 0;

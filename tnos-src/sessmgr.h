@@ -67,29 +67,29 @@ struct sessmgr_sw
 #define SM_INIT		0x08	/* has been initialized */
 #define SM_FIXED	0x10	/* can't change session managers */
 #define SM_LOCK		0x20	/* I/O locked to avoid reentrancy problems */
-    int (*init) __ARGS((const struct sessmgr_sw *));
-    char *(*options) __ARGS((const struct sessmgr_sw *, char *));
-    void *(*create) __ARGS((const struct sessmgr_sw *, struct session *));
-    char *(*sessopt) __ARGS((const struct sessmgr_sw *, void *, const char *));
-    int (*swtch) __ARGS((const struct sessmgr_sw *, void *, void *));
-    void (*putch) __ARGS((const struct sessmgr_sw *, void *, int));
-    void (*clreol) __ARGS((const struct sessmgr_sw *, void *));
-    void (*clrscr) __ARGS((const struct sessmgr_sw *, void *));
-    int (*wherex) __ARGS((const struct sessmgr_sw *, void *));
-    int (*wherey) __ARGS((const struct sessmgr_sw *, void *));
-    void (*window) __ARGS((const struct sessmgr_sw *, void *, int, int, int,
-			   int));
-    void (*gotoxy) __ARGS((const struct sessmgr_sw *, void *, int, int));
-    void (*high) __ARGS((const struct sessmgr_sw *, void *));
-    void (*norm) __ARGS((const struct sessmgr_sw *, void *));
-    void (*cursor) __ARGS((const struct sessmgr_sw *, void *, int));
-    int (*kbread) __ARGS((const struct sessmgr_sw *, void *));
-    void (*destroy) __ARGS((const struct sessmgr_sw *, void *));
-    void (*status) __ARGS((const struct sessmgr_sw *, void *, int, char *));
-    void (*rflush) __ARGS((const struct sessmgr_sw *, void *));
-    void (*flush) __ARGS((const struct sessmgr_sw *, void *));
-    void (*suspend) __ARGS((const struct sessmgr_sw *));
-    void (*resume) __ARGS((const struct sessmgr_sw *));
-    void (*end) __ARGS((const struct sessmgr_sw *));
+    int (*init) (const struct sessmgr_sw *);
+    char *(*options) (const struct sessmgr_sw *, char *);
+    void *(*create) (const struct sessmgr_sw *, struct session *);
+    char *(*sessopt) (const struct sessmgr_sw *, void *, const char *);
+    int (*swtch) (const struct sessmgr_sw *, void *, void *);
+    void (*putch) (const struct sessmgr_sw *, void *, int);
+    void (*clreol) (const struct sessmgr_sw *, void *);
+    void (*clrscr) (const struct sessmgr_sw *, void *);
+    int (*wherex) (const struct sessmgr_sw *, void *);
+    int (*wherey) (const struct sessmgr_sw *, void *);
+    void (*window) (const struct sessmgr_sw *, void *, int, int, int,
+			   int);
+    void (*gotoxy) (const struct sessmgr_sw *, void *, int, int);
+    void (*high) (const struct sessmgr_sw *, void *);
+    void (*norm) (const struct sessmgr_sw *, void *);
+    void (*cursor) (const struct sessmgr_sw *, void *, int);
+    int (*kbread) (const struct sessmgr_sw *, void *);
+    void (*destroy) (const struct sessmgr_sw *, void *);
+    void (*status) (const struct sessmgr_sw *, void *, int, char *);
+    void (*rflush) (const struct sessmgr_sw *, void *);
+    void (*flush) (const struct sessmgr_sw *, void *);
+    void (*suspend) (const struct sessmgr_sw *);
+    void (*resume) (const struct sessmgr_sw *);
+    void (*end) (const struct sessmgr_sw *);
     int refcnt;
 };

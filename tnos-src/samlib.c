@@ -45,8 +45,8 @@
 #include "samapi.h"
 
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: samlib.c,v 1.4 1996/06/22 18:20:37 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: samlib.c,v 1.5 1996/08/29 12:11:16 root Exp root $";
 #endif
 
 int SamMuxid = DEFAULT_SAMMUX;

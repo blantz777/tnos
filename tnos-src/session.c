@@ -17,8 +17,8 @@
 #include <errno.h>
 #endif
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: session.c,v 1.14 1996/07/21 23:54:49 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: session.c,v 1.16 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 struct session *Sessions;
@@ -34,7 +34,7 @@ extern int Numrows;
 
 #if defined(UNIX)
 extern int INStatline, BLOCKStatline;
-extern void statLineToggle __ARGS ((void));
+extern void statLineToggle (void);
 #endif
 
 char Notval[] = "Not a valid control block\n";

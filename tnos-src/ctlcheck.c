@@ -3,17 +3,19 @@
 
 #ifdef MSDOS
 const char *dirname = ".";
+#ifndef OPTIONAL
 #define OPTIONAL
+#endif
 #else
 const char *dirname = NOSDIR;
 #endif
 #define NULLFILE (FILE *) 0
 
 #ifndef _lint
-static char rcsid[] OPTIONAL = "$Id: ctlcheck.c,v 1.8 1996/06/22 18:20:37 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ctlcheck.c,v 1.10 1996/09/01 17:09:50 root Exp root $";
 #endif
 
-typedef short int int16;
+typedef unsigned short int16;
 
 /* a mailbox entry */
 struct let {
@@ -21,7 +23,7 @@ struct let {
 	long	size;
 	long	bid;
 	int16	status;
-};
+};	/*lint !e770 */
 
 
 void main (int argc OPTIONAL, char *argv[])

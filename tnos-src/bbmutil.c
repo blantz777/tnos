@@ -35,8 +35,8 @@
 #include "bm.h"
 #include "mailutil.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: bbmutil.c,v 1.5 1996/06/22 18:20:37 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: bbmutil.c,v 1.7 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #ifndef SETVBUF
@@ -67,12 +67,12 @@ char Nomail[] = "No messages\n";
 static char NoMsgs[] = "No message numbers given\n";
 static char anymore[] = "More(N=no)? ";
 static char Noaccess[] = "Unable to access %s\n";
-static int readnotes __ARGS((struct mbx *m, int already));
-static long isnewmail __ARGS((struct mbx *m));
-static int initnotes __ARGS((struct mbx *m));
-int lockit __ARGS((struct mbx *m));
-long fsize __ARGS((char *name));
-static void mfclose __ARGS((struct mbx *m));
+static int readnotes (struct mbx *m, int already);
+static long isnewmail (struct mbx *m);
+static int initnotes (struct mbx *m);
+int lockit (struct mbx *m);
+long fsize (char *name);
+static void mfclose (struct mbx *m);
 
 #ifdef MAILBOX
 

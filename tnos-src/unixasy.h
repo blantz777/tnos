@@ -49,6 +49,6 @@ struct asy
 extern int Nasy;		/* Actual number of asynch lines */
 extern struct asy Asy[];
 
-extern int carrier_detect __ARGS((int));
+extern int carrier_detect (int);
 
 #endif	/* _UNIXASY_H */

@@ -7,8 +7,8 @@
 #include "mbuf.h"
 #include "nr4.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: nr4hdr.c,v 1.7 1996/07/14 02:59:57 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: nr4hdr.c,v 1.8 1996/08/29 12:11:16 root Exp root $";
 #endif
 
 /* Convert a net/rom transport header to host format structure.

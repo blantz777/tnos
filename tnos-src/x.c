@@ -6,8 +6,8 @@
 #include "domain.h"
 #include "x.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: x.c,v 1.9 1996/06/24 02:54:26 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: x.c,v 1.11 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #ifdef XSERVER
@@ -33,7 +33,7 @@ extern char *ScreenedCaller;
 static int Sx = -1;
 static const char DFAR xlistener[] = "Xwindows listener";
 static const char DFAR xserver[] = "Xwindows server";
-void variable_expansion __ARGS((struct mbuf **bp));
+void variable_expansion (struct mbuf **bp);
 extern int BbsUsers, FtpUsers, Tutored;
 #ifdef CONVERS
 int CountConfUsers (void);
@@ -43,11 +43,11 @@ extern char *NextCmdMsg;
 extern short NextCmd;
 
 
-static int xhostlookup __ARGS((char *name));
-static void xserv __ARGS((int s, void *ds, void *p));
-static char *xhostchk __ARGS((int s));
-static int doxhosts __ARGS((int argc,char *argv[],void *p));
-static int doxconnected __ARGS((int argc,char *argv[],void *p));
+static int xhostlookup (char *name);
+static void xserv (int s, void *ds, void *p);
+static char *xhostchk (int s);
+static int doxhosts (int argc,char *argv[],void *p);
+static int doxconnected (int argc,char *argv[],void *p);
 
 
 /* xwindows subcommand table */

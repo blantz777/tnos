@@ -29,10 +29,11 @@
 #include "bootpd.h"
 
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: bootpdip.c,v 1.8 1996/07/06 14:27:10 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: bootpdip.c,v 1.11 1996/09/20 12:27:08 root Exp root $";
 #endif
 
+/*lint -e740 */
 #define E_NOMEM 3101
 #define ERR_NOIPADDRESS	3103		/* No IP address available. */
 
@@ -49,12 +50,13 @@ static char rcsid[] OPTIONAL = "$Id: bootpdip.c,v 1.8 1996/07/06 14:27:10 root E
 
 #define TIME_RWAIT		(5) 	/* Time between running reclm da_task */
 #define TIME_SWAIT              (30)    /* Time between cycles of starting address rec */
-#define TIME_VWAIT              (10)    /* Time to wait between sending ARPs to verify add
-resses. */
-#define TIME_ADDRRETRY          (4 * 600)       /* Time to wait before trying to reclaim a
-n address. */
-#define TIME_ADDRRECLAIM        (900)   /* Time for which an address must be in the reclai
-mation */
+#ifndef _lint
+#define TIME_VWAIT              (10)    /* Time to wait between sending ARPs to verify addresses. */
+#endif
+#define TIME_ADDRRETRY          (4 * 600) /* Time to wait before trying to reclaim an address. */
+#ifndef _lint
+#define TIME_ADDRRECLAIM        (900)   /* Time for which an address must be in the reclaimation */
+#endif
                                         /* queue before being moved to the free list. */
 
 #define RECLAIM_QUEUE_MAX       15      /* Maximum number of addresses in reclaimation queue. */
@@ -70,10 +72,6 @@ mation */
 
 /* Queue structures  */
 
-#ifndef __GNUC__
-/* was this supposed to accomplish something???  ++bsa */
-typedef
-#endif
 struct  q_elt {
         struct  q_elt *next;
 };
@@ -86,14 +84,16 @@ struct  q {
         char *tail;
 };
 
+#ifndef _lint
 #define NULLQ_P (struct q *) 0
+#endif
 
 
 /* Dynamic IP structures */
 
 struct daddr {
         struct daddr	*da_next;       /* Queue link. */
-        int32		da_addr;        /* IP address. */
+        uint32		da_addr;        /* IP address. */
         time_t		da_time;        /* last time this address was answered for. */
 	char		da_hwaddr[1];   /* Hardware address, variable length. */
 };
@@ -103,9 +103,11 @@ struct daddr {
 struct drange_desc {
         struct drange_desc *dr_next;    /* Queue link. */
         struct iface    *dr_iface;      /* Pointer to network information. */
+#ifndef _lint
 	struct timer	timer;		/* Timer for reclaiming */
-        int32    	dr_start;       /* First IP address in range. */
-        int32    	dr_end;         /* Last IP address in range. */
+#endif
+        uint32    	dr_start;       /* First IP address in range. */
+        uint32    	dr_end;         /* Last IP address in range. */
         int16           dr_acount;      /* Number of IP addresses in range. */
         int16           dr_fcount;      /* Number of IP addresses in free. */
         int16           dr_rcount;      /* Number of IP addresses on reclmation queue  */
@@ -166,25 +168,23 @@ static struct q                 rtabq;
 struct timer			da_timer;
 char				bp_ascii[128];
 
-static void da_runtask __ARGS((void *arg));
-struct q_elt *q_dequeue __ARGS((struct q *queue));
-static void da_closeup __ARGS((struct drange_desc *dr));
-static void dprint_addresses __ARGS((struct drange_desc *dr));
-static int q_remove __ARGS((struct q *source_queue,struct q_elt *qel));
-static void iptoa __ARGS((int32 ipaddr,char ipstr[16]));
-static void da_task __ARGS((void));
-static int da_fill_reclaim __ARGS((struct drange_desc *dr));
-static void da_do_verify __ARGS((struct drange_desc *dr,int pendtime));
-static void da_enter_reclaim __ARGS((struct drange_desc *dr));
-static void da_enter_done __ARGS((struct drange_desc *dr));
-static void da_enter_off __ARGS((struct drange_desc *dr));
-static void q_enqueue __ARGS((struct q 	*queue,struct q_elt *elem));
-static int da_get_old_addr __ARGS((struct drange_desc *dr,char *hwaddr,struct daddr **dap));
-static int da_get_free_addr __ARGS((struct drange_desc *dr,struct daddr **dap));
-static void da_enter_critical __ARGS((struct drange_desc *dr));
-static void q_init __ARGS((struct q *queue));
-
-extern int bp_ReadingCMDFile;
+static void da_runtask (void *arg);
+struct q_elt *q_dequeue (struct q *queue);
+static void da_closeup (struct drange_desc *dr);
+static void dprint_addresses (struct drange_desc *dr);
+static int q_remove (struct q *source_queue,struct q_elt *qel);
+static void iptoa (uint32 ipaddr,char ipstr[16]);
+static void da_task (void);
+static int da_fill_reclaim (struct drange_desc *dr);
+static void da_do_verify (struct drange_desc *dr,int pendtime);
+static void da_enter_reclaim (struct drange_desc *dr);
+static void da_enter_done (struct drange_desc *dr);
+static void da_enter_off (struct drange_desc *dr);
+static void q_enqueue (struct q	*queue,struct q_elt *elem);
+static int da_get_old_addr (struct drange_desc *dr,char *hwaddr,struct daddr **dap);
+static int da_get_free_addr (struct drange_desc *dr,struct daddr **dap);
+static void da_enter_critical (struct drange_desc *dr);
+static void q_init (struct q *queue);
 
 
 
@@ -196,8 +196,7 @@ extern int bp_ReadingCMDFile;
  * Done serving a network.
  */
 int
-da_done_net(iface)
-struct iface *iface;
+da_done_net (struct iface *iface)
 {
         struct drange_desc *dr;
 
@@ -224,8 +223,7 @@ struct iface *iface;
  * Print the status of the da structures.
  */
 void
-da_status(iface)
-struct iface *iface;
+da_status (struct iface *iface)
 {
         struct drange_desc *dr;
 
@@ -273,20 +271,18 @@ da_shut()
  * Release resource for a network.
  */
 static void
-da_closeup(dr)
-struct drange_desc *dr;
+da_closeup (struct drange_desc *dr)
 {
-        free(dr->dr_table);			/* Free the address table. */
-        q_remove(&rtabq, (struct q_elt *)dr);	/* Dequeue the range descriptor. */
-        free(dr);				/* Free the range descriptor. */
+        free(dr->dr_table);				/* Free the address table. */
+        (void) q_remove(&rtabq, (struct q_elt *)dr);	/* Dequeue the range descriptor. */
+        free(dr);					/* Free the range descriptor. */
 }
 
 
 
 /* This is only called from a command */
 static void
-dprint_addresses(dr)
-struct drange_desc *dr;
+dprint_addresses (struct drange_desc *dr)
 {
         struct daddr *da;
         char ipa[16];
@@ -331,8 +327,7 @@ struct drange_desc *dr;
  * Reclaimation routines.
  */
 static void
-da_runtask(p)
-void *p OPTIONAL;
+da_runtask (void *p OPTIONAL)
 {
 	stop_timer(&da_timer);
 	da_task();
@@ -367,7 +362,7 @@ da_task()
 				if(now - dr->dr_rtime > TIME_SWAIT){
 					/* Start the cycle.  */
 					if(!(dr->dr_rstate & R_DONE))
-						da_fill_reclaim(dr);
+						(void) da_fill_reclaim(dr);
 
 					dr->dr_vstate = V_VERIFY; /* verify sub-state. */
 					dr->dr_raddr = NULLDADDR; /* start at beginning */
@@ -408,6 +403,8 @@ da_task()
 				if((dr->dr_rstate & R_DONE) && dr->dr_reclaimq.head == NULLCHAR) 
 					da_enter_off(dr);
 				break;
+			default:
+				break;
 			}
 		}
 	}
@@ -420,8 +417,7 @@ da_task()
  * Enter the DONE state.  Can't get to the done state from the off state.
  */
 static void
-da_enter_done(dr)
-struct drange_desc *dr;
+da_enter_done (struct drange_desc *dr)
 {
 	char ipa[16], ipb[16];
 	
@@ -439,8 +435,7 @@ struct drange_desc *dr;
  * Enter the OFF state.
  */
 static void
-da_enter_off(dr)
-struct drange_desc *dr;
+da_enter_off (struct drange_desc *dr)
 {
 	char ipa[16], ipb[16];
 	
@@ -462,9 +457,7 @@ struct drange_desc *dr;
  * called again.
  */
 static void
-da_do_verify(dr, pendtime)
-struct drange_desc *dr;
-int pendtime;
+da_do_verify (struct drange_desc *dr, int pendtime)
 {
 	struct daddr *da, *dn;
 	struct iface *iface;
@@ -474,7 +467,7 @@ int pendtime;
 	
  	now = time(NULL);
  	iface = dr->dr_iface;
-	arpType = ifaceToArpMap[iface->type];
+	arpType = (int16) ifaceToArpMap[iface->type];
 
 	/*
  	 * If I sent an ARP for an address, check if that ARP has been responded to.
@@ -488,7 +481,7 @@ int pendtime;
 		da = dr->dr_raddr;
 		dn = da->da_next;
 
-        ap = arp_lookup(arpType, da->da_addr, iface);
+		ap = arp_lookup(arpType, (uint32) da->da_addr, iface);
 
 		if((ap != NULLARP) && (ap->state == ARP_VALID)){
 			/* Host responded to arp.  Place address on used queue.
@@ -500,7 +493,7 @@ int pendtime;
 			 * someone is probably using an incorrect address.
 			 */
 
-			q_remove(&dr->dr_reclaimq, (struct q_elt *)da);
+			(void) q_remove(&dr->dr_reclaimq, (struct q_elt *)da);
 			--dr->dr_rcount;
 			da->da_time = now;		/* Time tested. */
 			memcpy(da->da_hwaddr, ap->hw_addr, (size_t)Arp_type[ap->hardware].hwalen);
@@ -511,7 +504,7 @@ int pendtime;
 			 * queue long enough, move it to the free queue.
 			 */
 			if(now - da->da_time >= pendtime){
-				q_remove(&dr->dr_reclaimq, (struct q_elt *)da);
+				(void) q_remove(&dr->dr_reclaimq, (struct q_elt *)da);
 				--dr->dr_rcount;
 				q_enqueue(&dr->dr_freeq,(struct q_elt *)da);
 				++dr->dr_fcount;
@@ -528,9 +521,9 @@ int pendtime;
  	 */
  	da = dn;
 	if(da != NULLDADDR){
-        ap = arp_lookup(arpType, da->da_addr, iface);
+		ap = arp_lookup(arpType, da->da_addr, iface);
 		if(ap != NULLARP) arp_drop(ap);
-		res_arp(iface, arpType, da->da_addr, NULLBUF);
+		(void) res_arp(iface, arpType, da->da_addr, NULLBUF);
 	}
 	dr->dr_raddr = da;	/* Verify this address next time around. */
 	dr->dr_rtime = time(NULL);
@@ -544,8 +537,7 @@ int pendtime;
  * to an ARP) within dr_time_addrretry tocks.
  */
 static int
-da_fill_reclaim(dr)
-struct drange_desc *dr;
+da_fill_reclaim (struct drange_desc *dr)
 {
         struct daddr *da;
         long now;
@@ -583,11 +575,11 @@ struct drange_desc *dr;
  * Assign an address.
  */
 int
-da_assign(iface, hwaddr, ipaddr)
-struct iface *iface;	/* -> Pointer to lnet struct of net on which to assign addr. */
-char	*hwaddr;	/* -> Pointer to hardware address of hosts. */
-int32	*ipaddr;	/* <- Address assigned to host. */
-{
+da_assign (
+struct iface *iface,	/* -> Pointer to lnet struct of net on which to assign addr. */
+char	*hwaddr,	/* -> Pointer to hardware address of hosts. */
+uint32	*ipaddr		/* <- Address assigned to host. */
+) {
 	struct drange_desc *dr;	
 	struct daddr *da;	
 	int status;
@@ -634,6 +626,8 @@ int32	*ipaddr;	/* <- Address assigned to host. */
 			da_enter_critical(dr);
                 break;
         /* case R_CRITICAL: is not handled. */
+        default:
+        	break;
         }
         return status;
 }
@@ -643,8 +637,7 @@ int32	*ipaddr;	/* <- Address assigned to host. */
  * Enter the reclaimation state.
  */
 static void
-da_enter_reclaim(dr)
-struct drange_desc *dr;
+da_enter_reclaim (struct drange_desc *dr)
 {
         char ipa[16], ipb[16];
 
@@ -663,9 +656,7 @@ struct drange_desc *dr;
  * Search for hwaddr on the used list, the reclaimation list, and the free list.
  */
 static int
-da_get_free_addr(dr, dap)
-struct drange_desc *dr;
-struct daddr **dap;
+da_get_free_addr (struct drange_desc *dr, struct daddr **dap)
 {
         *dap = (struct daddr *) q_dequeue(&(dr->dr_freeq));
         if(*dap == NULLDADDR) 
@@ -679,17 +670,14 @@ struct daddr **dap;
  * Search for hwaddr on the used list, the reclaimation list, and the free list.
  */
 static int
-da_get_old_addr(dr, hwaddr, dap)
-struct drange_desc *dr;
-char   	*hwaddr;
-struct daddr **dap;
+da_get_old_addr (struct drange_desc *dr, char *hwaddr, struct daddr **dap)
 {
         struct daddr *da;
 
 	/* Search the used queue */
         for(da = (struct daddr *) dr->dr_usedq.head; da != NULLDADDR; da = da->da_next){
                 if(memcmp(da->da_hwaddr, hwaddr, (size_t)dr->dr_hwaddrlen) == 0){
-                        q_remove(&dr->dr_usedq,(struct q_elt *)da);
+                        (void) q_remove(&dr->dr_usedq,(struct q_elt *)da);
                         *dap = da;
                         return 0;
                 }
@@ -711,7 +699,7 @@ struct daddr **dap;
 				 * This should happen very infrequently at most. */
                                 dr->dr_vstate = V_SWAIT;  /* get_old_addr */
                         }
-                        q_remove(&dr->dr_reclaimq,(struct q_elt *)da);
+                        (void) q_remove(&dr->dr_reclaimq,(struct q_elt *)da);
                         *dap = da;
                         return 0;
                 }
@@ -720,7 +708,7 @@ struct daddr **dap;
 	/* Search the free queue */
         for(da = (struct daddr *) dr->dr_freeq.head; da != NULLDADDR; da = da->da_next){
                 if(memcmp(da->da_hwaddr, hwaddr, (size_t)dr->dr_hwaddrlen) == 0){
-                        q_remove(&dr->dr_freeq,(struct q_elt *)da);
+                        (void) q_remove(&dr->dr_freeq,(struct q_elt *)da);
                         --dr->dr_fcount;
                         *dap = da;
                         return 0;
@@ -731,8 +719,7 @@ struct daddr **dap;
 
 #ifdef	notdef
 static void
-dprint_dr_record(dr)
-struct drange_desc *dr;
+dprint_dr_record (struct drange_desc *dr)
 {
         bp_log("Queue link   x%lx\n", dr->dr_next);
         bp_log("Pointer to network information         x%lx\n", dr->dr_iface);
@@ -763,8 +750,7 @@ struct drange_desc *dr;
  * Enter the critical reclaimation state.
  */
 static void
-da_enter_critical(dr)
-struct drange_desc *dr;
+da_enter_critical (struct drange_desc *dr)
 {
         char ipa[16], ipb[16];
 	char *ipc;
@@ -799,11 +785,11 @@ da_init()
  * Begin dynamic address service for a network.
  */
 int
-da_serve_net(iface, rstart, rend)
-struct iface *iface;		/* Pointer to lnet record. */
-int32 rstart;			/* First address in range. */
-int32 rend;			/* Last address in range. */
-{
+da_serve_net (
+struct iface *iface,		/* Pointer to lnet record. */
+uint32 rstart,			/* First address in range. */
+uint32 rend			/* Last address in range. */
+) {
 	struct drange_desc *dr;	/* Pointer to the range descriptor. */
 	struct daddr *da;	/* Pointer to an address structure. */
 	int32 rcount;		/* Number of addresses range. */
@@ -834,8 +820,8 @@ int32 rend;			/* Last address in range. */
 		return 0; /* There is no change, return */
 
 
-	rcount = (rend - rstart) + 1;
-	da = (struct daddr *) calloc(1,(sizeof (*da) + iface->iftype->hwalen) * rcount);
+	rcount = (long) ((rend - rstart) + 1);
+	da = (struct daddr *) calloc(1,(sizeof (*da) + (uint32) iface->iftype->hwalen) * (uint32) rcount);
 	if(da == NULLDADDR) 
 		return E_NOMEM;
 
@@ -845,14 +831,14 @@ int32 rend;			/* Last address in range. */
 	dr->dr_iface = iface;
 	dr->dr_start = rstart;
 	dr->dr_end = rend;
-	dr->dr_acount = rcount;
+	dr->dr_acount = (int16) rcount;
 	dr->dr_fcount = 0;
 	dr->dr_rcount = 0;
-	dr->dr_thon = (rcount * THRESH_ON) / 100;
+	dr->dr_thon = (int16) ((rcount * THRESH_ON) / 100);
 	dr->dr_thcritical = THRESH_CRITICAL;
-	dr->dr_thoff = (rcount * THRESH_OFF) / 100;
+	dr->dr_thoff = (int16) ((rcount * THRESH_OFF) / 100);
 	dr->dr_time_addrretry = 0;
-        dr->dr_hwaddrlen = iface->iftype->hwalen;
+        dr->dr_hwaddrlen = (int16) iface->iftype->hwalen;
 	dr->dr_rstate = R_OFF;
 	dr->dr_vstate = V_SWAIT;			/* Initialize */
 	dr->dr_rtime = 0;
@@ -862,7 +848,7 @@ int32 rend;			/* Last address in range. */
 	/* 
 	 * Fill in the table and link them all onto the used list.
 	 */
-	time(&now);
+	(void) time(&now);
 	for(i = 0, da = dr->dr_table; i < dr->dr_acount; ++i, da = da_getnext(dr, da)){
 		da->da_addr = rstart++;
 		da->da_time = 0;		/* Initiallize at 0, only here */
@@ -894,8 +880,7 @@ int32 rend;			/* Last address in range. */
  *      Initialize simple Q descriptor
  */
 static void
-q_init(queue)
-struct q *queue;
+q_init (struct q *queue)
 {
         queue->head = 0;
         queue->tail = 0;
@@ -907,9 +892,7 @@ struct q *queue;
  *              Enqueue an element in a simple Q.
  */
 void
-q_enqueue(queue, elem)
-struct q *queue;
-struct q_elt *elem;
+q_enqueue (struct q *queue, struct q_elt *elem)
 {
         struct q_elt *last;
 
@@ -930,8 +913,7 @@ struct q_elt *elem;
  *      Pull an element off of the head of a Q.
  */
 struct q_elt *
-q_dequeue(queue)
-struct q *queue;
+q_dequeue (struct q *queue)
 {
         struct q_elt *elem;
 
@@ -953,9 +935,7 @@ struct q *queue;
  */
 
 static int
-q_remove(source_queue, qel)
-struct q *source_queue;
-struct q_elt *qel;
+q_remove (struct q *source_queue, struct q_elt *qel)
 {
         struct q_elt *prev, *e;
 
@@ -995,9 +975,7 @@ struct q_elt *qel;
  */
 
 static void
-iptoa(ipaddr, ipstr)
-int32 ipaddr;
-char ipstr[16];
+iptoa (uint32 ipaddr, char ipstr[16])
 {
 	char *tmpStr;
 
@@ -1008,9 +986,7 @@ char ipstr[16];
 
 #ifdef	notdef
 static  void
-build_hex_string(fromstr, len, tostr)
-char *fromstr; int  len;
-char *tostr;
+build_hex_string (char *fromstr, int  len, char *tostr)
 {
 	int i;
 
@@ -1022,3 +998,5 @@ char *tostr;
 	fromstr[len] = 0;
 }
 #endif
+
+/*lint +e740 */

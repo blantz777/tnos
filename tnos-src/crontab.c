@@ -10,8 +10,8 @@
 #include "socket.h"
 #endif
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: crontab.c,v 1.8 1996/07/19 00:46:20 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: crontab.c,v 1.11 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #ifdef CRONTAB
@@ -31,18 +31,18 @@ static struct crontab *CRON;
 static int CRONactive = -1;
 
 extern struct cmds DFAR Cmds[];
-extern const char *Days[7], *Months[12];
+extern const char *Days[7], *Months[12];	/*lint !e15 */
 
 
-static void processcrontab __ARGS((void));
-static void listsegment __ARGS((char *field, int size, int offset));
-static void parsesegment __ARGS((char *field, int size, char *val, int offset, char **tbl));
-static void addline __ARGS((int argc, char *argv[]));
-static int docronload __ARGS((int argc,char *argv[],void *p));
-static int docronlist __ARGS((int argc,char *argv[],void *p));
-static int docronadd __ARGS((int argc,char *argv[],void *p));
-static int docronclear __ARGS((int argc,char *argv[],void *p));
-static int docrondel __ARGS((int argc,char *argv[],void *p));
+static void processcrontab (void);
+static void listsegment (char *field, int size, int offset);
+static void parsesegment (char *field, int size, char *val, int offset, char **tbl);
+static void addline (int argc, char *argv[]);
+static int docronload (int argc,char *argv[],void *p);
+static int docronlist (int argc,char *argv[],void *p);
+static int docronadd (int argc,char *argv[],void *p);
+static int docronclear (int argc,char *argv[],void *p);
+static int docrondel (int argc,char *argv[],void *p);
 
 
 /* crontab subcommand table */

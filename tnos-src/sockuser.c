@@ -23,18 +23,22 @@
 #include <errno.h>
 #endif
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: sockuser.c,v 1.20 1996/07/21 23:54:49 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: sockuser.c,v 1.25 1996/09/29 14:20:24 root Exp root $";
 #endif
 
 
 #ifdef STKTRACE
-extern stktrace __ARGS ((void));
+extern stktrace (void);
 #endif
 
-extern void backEmUp __ARGS ((int len));
-int sockblock __ARGS ((int s, int value));
+extern void backEmUp (int len);
+int sockblock (int s, int value);
 extern const char hitEnter[];
+
+#ifdef FIFOSERVER
+extern int FIFOout;
+#endif
 
 
 /* Higher-level receive routine, intended for connection-oriented sockets.
@@ -257,7 +261,7 @@ va_list args;
 
 
 #ifdef UNIX
-extern void sm_status __ARGS ((int pos, char *str));
+extern void sm_status (int pos, char *str);
 
 /* New style - use session manager switch's status entry point */
 int
@@ -496,6 +500,12 @@ int ascii;
 const char *oldbuf;
 #endif
 
+#ifdef FIFOSERVER
+	if (s < SOCKBASE && s == FIFOout)	{
+		write (s, buf, strlen (buf));
+		return 0;
+	}
+#endif
 	if (nullsocket (s)) {
 		errno = EBADF;
 		return EOF;
@@ -530,7 +540,7 @@ const char *oldbuf;
 #ifdef TNOS_68K
 		if (ascii && (cp = strchr (buf, '\l')) != (unsigned char *) 0) {
 #else
-		if (ascii && (cp = (unsigned char *) strchr (buf, '\n')) != (unsigned char *) 0) {
+		if (ascii && (cp = (unsigned char *) strpbrk (buf, "\n")) != (unsigned char *) 0) {
 #endif
 			/* Copy up to, but not including, newline */
 			clen = (int16) ((const char *) cp - buf);
@@ -552,7 +562,7 @@ const char *oldbuf;
 		else
 			flushpt = bp->size;
 
-		if (ascii && *buf == '\n' && bp->cnt < flushpt) {
+		if (ascii && (*buf == '\n') && bp->cnt < flushpt) {
 			/* Add appropriate end-of-line sequence */
 			strncpy ((char *) wp, up->eol, (size_t) eol_len);
 			wp += eol_len;

@@ -20,12 +20,12 @@
 #include "devparam.h"
 
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: tip.c,v 1.12 1996/07/06 14:27:10 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: tip.c,v 1.14 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-static void tip_out __ARGS((int dev,void *n1,void *n2));
-static int tipcmd __ARGS((int argc, char *argv[], void *));
+static void tip_out (int dev,void *n1,void *n2);
+static int tipcmd (int argc, char *argv[], void *);
 
 
 /* Execute user tip command */
@@ -39,7 +39,7 @@ struct session *sp = NULLSESSION;
 register struct iface *ifp;
 struct asy *ap;
 char *ifn;
-int (*rawsave) __ARGS((struct iface *,struct mbuf *));
+int (*rawsave) (struct iface *,struct mbuf *);
 int c;
 int usesession = 0;
 struct proc *proc1;
@@ -140,7 +140,7 @@ int i;
 		for (i = 0; i < argc; i++)
 			pargv[i] = strdup(argv[i]);
 		pargv[i] = NULL;
-		(void) newproc("tip",256,(void (*)__ARGS((int,void *,void *)))tipcmd,argc,(void *)pargv,p,1);
+		(void) newproc("tip",256,(void (*)(int,void *,void *))tipcmd,argc,(void *)pargv,p,1);
 	} else
 		(void) tipcmd(argc,argv,p);
 	return 0;

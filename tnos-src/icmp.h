@@ -133,22 +133,22 @@ extern const char *Icmptypes[],*Unreach[],*Exceed[],*Redirect[];
 
 struct icmplink {
 	char proto;
-	void (*funct) __ARGS((uint32,uint32,uint32,char,char,struct mbuf **));
+	void (*funct) (uint32,uint32,uint32,char,char,struct mbuf **);
 };
 extern struct icmplink Icmplink[];
 
 /* In icmp.c: */
-void icmp_input __ARGS((struct iface *iface,struct ip *ip,struct mbuf *bp,
-	int rxbroadcast));
-int icmp_output __ARGS((struct ip *ip,struct mbuf *data,char type,char code,
-	union icmp_args *args));
+void icmp_input (struct iface *iface,struct ip *ip,struct mbuf *bp,
+	int rxbroadcast);
+int icmp_output (struct ip *ip,struct mbuf *data,char type,char code,
+	union icmp_args *args);
 
 /* In icmpcmd.c: */
-void echo_proc __ARGS((uint32 source,uint32 dest,struct icmp *icmp,struct mbuf *bp));
-void pingem __ARGS((int s,uint32 target,int16 seq,int16 id,int16 len));
+void echo_proc (uint32 source,uint32 dest,struct icmp *icmp,struct mbuf *bp);
+void pingem (int s,uint32 target,int16 seq,int16 id,int16 len);
 
 /* In icmphdr.c: */
-struct mbuf *htonicmp __ARGS((struct icmp *icmp,struct mbuf *data));
-int ntohicmp __ARGS((struct icmp *icmp,struct mbuf **bpp));
+struct mbuf *htonicmp (struct icmp *icmp,struct mbuf *data);
+int ntohicmp (struct icmp *icmp,struct mbuf **bpp);
 
 #endif	/* _ICMP_H */

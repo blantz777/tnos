@@ -3,8 +3,8 @@
 #include "color.h"
 #include "socket.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: color.c,v 1.11 1996/07/06 14:27:10 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: color.c,v 1.13 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #ifndef DEMO
@@ -25,7 +25,7 @@ tflush ()
 #else
 #include "usock.h"
 
-void myusflush __ARGS((int s));
+void myusflush (int s);
 
 void
 myusflush (s)
@@ -44,12 +44,12 @@ register struct usock *up;
 }
 #endif
 
-static int getcolor __ARGS((unsigned char color));
-static int getone __ARGS((FILE *fp));
-static void getkeyword __ARGS((unsigned char *input,FILE *fp));
-static int cmdmatch __ARGS((unsigned char *input));
-static int blinking __ARGS((unsigned char c));
-static int bold __ARGS((unsigned char c));
+static int getmycolor (unsigned char color);
+static int getone (FILE *fp);
+static void getkeyword (unsigned char *input,FILE *fp);
+static int cmdmatch (unsigned char *input);
+static int blinking (unsigned char c);
+static int bold (unsigned char c);
 
 
 int
@@ -85,7 +85,7 @@ int foundone = 0;
 
 
 static int
-getcolor (unsigned char color)
+getmycolor (unsigned char color)
 {
 int retval = 30;
 
@@ -210,15 +210,15 @@ int retval = 0, putone = 0, temp, putall = 0;
 			putone++;
 			retval++;
 		}
-		temp = getcolor(uchar(*input));
-		if (putall || temp != getcolor (uchar(*last)))		{
+		temp = getmycolor(uchar(*input));
+		if (putall || temp != getmycolor (uchar(*last)))		{
 			tprintf ("%s%d", putone ? ";" : "", temp + 10);
 			retval += (2 + putone);
 			putone++;
 		}
 		if (putall || (input[1] != last[1]))	{
 			tprintf ("%s%s%d", putone ? ";" : "", (input[1] > '7') ? "1;" : "",
-				getcolor (uchar(input[1])));
+				getmycolor (uchar(input[1])));
 			retval += (putone + 2 + ((input[1] > 7) ? 2 : 0));
 		}
 		tputc ('m');

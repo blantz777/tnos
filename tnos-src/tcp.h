@@ -45,10 +45,12 @@
 #define	TCPDUPACKS	3
 
 /* Round trip timing parameters */
+#ifndef _DOMAIN_H
 #define	AGAIN	8	/* Average RTT gain = 1/8 */
 #define	LAGAIN	3	/* Log2(AGAIN) */
 #define	DGAIN	4	/* Mean deviation gain = 1/4 */
 #define	LDGAIN	2	/* log2(DGAIN) */
+#endif
 
 /* TCP segment header -- internal representation
  * Note that this structure is NOT the actual header as it appears on the
@@ -167,11 +169,11 @@ struct tcb {
 	int16 window;		/* Receiver window and send queue limit */
 	int16 limit;		/* Send queue limit */
 
-	void (*r_upcall) __ARGS((struct tcb *tcb,int cnt));
+	void (*r_upcall) (struct tcb *tcb,int16 cnt);
 		/* Call when "significant" amount of data arrives */
-	void (*t_upcall) __ARGS((struct tcb *tcb,int cnt));
+	void (*t_upcall) (struct tcb *tcb,int16 cnt);
 		/* Call when ok to send more data */
-	void (*s_upcall) __ARGS((struct tcb *tcb,int old,int new));
+	void (*s_upcall) (struct tcb *tcb,int old,int new);
 		/* Call when connection state changes */
 	struct {		/* Control flags */
 		char force;	/* We owe the other end an ACK or window update */
@@ -256,73 +258,70 @@ extern int Tcp_retries;
 extern int Tcp_syndata;
 extern int Tcp_trace;
 extern int16 Tcp_window;
-extern int tcp_access __ARGS((struct rtaccess *accptr,int32 src,int16 port));
 
-void st_tcp __ARGS((struct tcb *tcb));
+void st_tcp (struct tcb *tcb);
 void init_iftcp(struct iftcp *);
 void init_tcbparms(struct iface *,struct iftcp *);
-int doiftcp __ARGS((int argc,char *argv[],void *p));
+int doiftcp (int argc,char *argv[],void *p);
 
 /* In tcphdr.c: */
-struct mbuf *htontcp __ARGS((struct tcp *tcph,struct mbuf *data,
-	struct pseudo_header *ph));
-int ntohtcp __ARGS((struct tcp *tcph,struct mbuf **bpp));
+struct mbuf *htontcp (struct tcp *tcph,struct mbuf *data,
+	struct pseudo_header *ph);
+int ntohtcp (struct tcp *tcph,struct mbuf **bpp);
 
 /* In tcpin.c: */
-void reset __ARGS((struct ip *ip,struct tcp *seg));
-void send_syn __ARGS((struct tcb *tcb));
-void tcp_input __ARGS((struct iface *iface,struct ip *ip,struct mbuf *bp,
-	int rxbroadcast));
-void tcp_icmp __ARGS((uint32 icsource,uint32 source,uint32 dest,
-	char type,char code,struct mbuf **bpp));
+void reset (struct ip *ip,struct tcp *seg);
+void send_syn (struct tcb *tcb);
+void tcp_input (struct iface *iface,struct ip *ip,struct mbuf *bp,
+	int rxbroadcast);
+void tcp_icmp (uint32 icsource,uint32 source,uint32 dest,
+	char type,char code,struct mbuf **bpp);
 
 /* In tcpsubr.c: */
-void close_self __ARGS((struct tcb *tcb,int reason));
-struct tcb *create_tcb __ARGS((struct connection *conn));
-struct tcb *lookup_tcb __ARGS((struct connection *conn));
-void rtt_add __ARGS((uint32 addr,int32 rtt));
-struct tcp_rtt *rtt_get __ARGS((uint32 addr));
-int seq_ge __ARGS((int32 x,int32 y));
-int seq_gt __ARGS((int32 x,int32 y));
-int seq_le __ARGS((int32 x,int32 y));
-int seq_lt __ARGS((int32 x,int32 y));
-int seq_within __ARGS((int32 x,int32 low,int32 high));
-#ifdef UNIX
+void close_self (struct tcb *tcb,int reason);
+struct tcb *create_tcb (struct connection *conn);
+struct tcb *lookup_tcb (struct connection *conn);
+void rtt_add (uint32 addr,int32 rtt);
+struct tcp_rtt *rtt_get (uint32 addr);
+int seq_ge (int32 x,int32 y);
+int seq_gt (int32 x,int32 y);
+int seq_le (int32 x,int32 y);
+int seq_lt (int32 x,int32 y);
+int seq_within (int32 x,int32 low,int32 high);
 #undef setstate
 /*lint -save -e652 */
 #define setstate j_setstate
 /*lint -restore */
-#endif
-void setstate __ARGS((struct tcb *tcb,int newstate));
-void tcp_garbage __ARGS((int red));
+void setstate (struct tcb *tcb,int newstate);
+void tcp_garbage (int red);
 
 /* In tcpout.c: */
-void tcp_output __ARGS((struct tcb *tcb));
+void tcp_output (struct tcb *tcb);
 
 /* In tcptimer.c: */
-int32 backoff __ARGS((struct tcb *tcb));
-void tcp_timeout __ARGS((void *p));
+int32 backoff (struct tcb *tcb);
+void tcp_timeout (void *p);
 
 /* In tcpuser.c: */
-void set_irtt __ARGS((struct tcb *tcb));
-int close_tcp __ARGS((struct tcb *tcb));
-int del_tcp __ARGS((struct tcb *tcb));
-int kick __ARGS((uint32 addr));
-int kick_tcp __ARGS((struct tcb *tcb));
-struct tcb *open_tcp __ARGS((struct socket *lsocket,struct socket *fsocket,
+void set_irtt (struct tcb *tcb);
+int close_tcp (struct tcb *tcb);
+int del_tcp (struct tcb *tcb);
+int kick (uint32 addr);
+int kick_tcp (struct tcb *tcb);
+struct tcb *open_tcp (struct socket *lsocket,struct socket *fsocket,
 	int mode,int16 thewindow,
-	void (*r_upcall) __ARGS((struct tcb *tcb,int cnt)),
-	void (*t_upcall) __ARGS((struct tcb *tcb,int cnt)),
-	void (*s_upcall) __ARGS((struct tcb *tcb,int old,int new)),
-	int tos,int user));
-int recv_tcp __ARGS((struct tcb *tcb,struct mbuf **bpp,int16 cnt));
-void reset_all __ARGS((void));
-void reset_tcp __ARGS((struct tcb *tcb));
-int send_tcp __ARGS((struct tcb *tcb,struct mbuf *bp));
-char *tcp_port __ARGS((int16 n));
-int tcpval __ARGS((struct tcb *tcb));
+	void (*r_upcall) (struct tcb *tcb,int16 cnt),
+	void (*t_upcall) (struct tcb *tcb,int16 cnt),
+	void (*s_upcall) (struct tcb *tcb,int old,int new),
+	int tos,int user);
+int recv_tcp (struct tcb *tcb,struct mbuf **bpp,int16 cnt);
+void reset_all (void);
+void reset_tcp (struct tcb *tcb);
+int send_tcp (struct tcb *tcb,struct mbuf *bp);
+char *tcp_port (int16 n);
+int tcpval (struct tcb *tcb);
 
 /* In tcpcmd.c */
-int tcp_check __ARGS((struct rtaccess *,uint32,int16 port));
+int tcp_check (struct rtaccess *,uint32,int16 port);
 
 #endif	/* _TCP_H */

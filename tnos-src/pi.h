@@ -9,7 +9,7 @@
 #define INTMASK 0x21		/* Intel 8259 interrupt controller mask */
 
 struct PITAB {
-	INTERRUPT (*oldvec) __ARGS((void));	/* Original interrupt vector contents */
+	INTERRUPT (*oldvec) (void);	/* Original interrupt vector contents */
 	int16 addr;				/* Base I/O address */
 	unsigned vec;				/* Vector */
 	long ints;				/* Interrupt count */
@@ -121,14 +121,14 @@ extern struct pichan Pichan[];
 #define XTAL	((long)3686400/2)	 /* 32X clock constant */
 
 /* In pi.c: */
-void piint __ARGS((int dev));
+void piint (int dev);
 
 /* In pivec.asm: */
-void mloop __ARGS((void));
-void wrtscc __ARGS((int16 cbase,int16 ctl,int16 reg,int16 word));
-char rdscc __ARGS((int16 cbase,int16 word,char byte));
-INTERRUPT pi0vec __ARGS((void));
-INTERRUPT pi1vec __ARGS((void));
-INTERRUPT pi2vec __ARGS((void));
+void mloop (void);
+void wrtscc (int16 cbase,int16 ctl,int16 reg,int16 word);
+char rdscc (int16 cbase,int16 word,char byte);
+INTERRUPT pi0vec (void);
+INTERRUPT pi1vec (void);
+INTERRUPT pi2vec (void);
 
 #endif	/* PIMAX */

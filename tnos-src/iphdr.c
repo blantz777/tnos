@@ -5,8 +5,8 @@
 #include "mbuf.h"
 #include "ip.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: iphdr.c,v 1.9 1996/07/13 17:35:08 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: iphdr.c,v 1.11 1996/09/01 17:09:50 root Exp root $";
 #endif
 
 
@@ -22,20 +22,20 @@ int cflag;
 {
 int16 hdr_len;
 struct mbuf *bp;
-register char *cp;
+register unsigned char *cp;
 int16 fl_offs;
 
-	hdr_len = (int16) (IPLEN + ip->optlen);		/*lint !e571 */
+	hdr_len = (int16) (int) (IPLEN + ip->optlen);
 	if (hdr_len > IPLEN + IP_MAXOPT)
 		hdr_len = IPLEN + IP_MAXOPT;
 	if ((bp = pushdown (data, hdr_len)) == NULLBUF) {
 		free_p (data);
 		return NULLBUF;
 	}
-	cp = (char *) bp->data;
+	cp = bp->data;
 
 	*cp++ = (char) ((ip->version << 4) | (hdr_len >> 2));	/*lint !e701 */
-	*cp++ = ip->tos;
+	*cp++ = uchar(ip->tos);
 	cp = put16 (cp, ip->length);
 	cp = put16 (cp, ip->id);
 	fl_offs = ip->offset >> 3;
@@ -47,8 +47,8 @@ int16 fl_offs;
 		fl_offs |= 0x2000;
 
 	cp = put16 (cp, fl_offs);
-	*cp++ = ip->ttl;
-	*cp++ = ip->protocol;
+	*cp++ = uchar(ip->ttl);
+	*cp++ = uchar(ip->protocol);
 	if (cflag) {
 		/* Use checksum from host structure */
 		cp = put16 (cp, ip->checksum);
@@ -64,7 +64,7 @@ int16 fl_offs;
 
 	/* If requested, recompute checksum and insert into header */
 	if (!cflag)
-		(void) put16 ((char *) &bp->data[10], cksum (NULLHEADER, bp, hdr_len));
+		(void) put16 (&bp->data[10], cksum (NULLHEADER, bp, hdr_len));
 
 	return bp;
 }
@@ -105,7 +105,7 @@ char ipbuf[IPLEN];
 		return -1;
 	}
 	if ((ip->optlen = (char) (ihl - IPLEN)) != 0) {
-		if (pullup (bpp, (unsigned char *) ip->options, ip->optlen) < (int16) ip->optlen)	/*lint !e732 */
+		if (pullup (bpp, (unsigned char *) ip->options, (int16) (int) ip->optlen) < ip->optlen)
 			return -1;
 	}
 	return ihl;

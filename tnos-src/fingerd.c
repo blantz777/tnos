@@ -8,12 +8,12 @@
 #include "session.h"
 #include "mailbox.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: fingerd.c,v 1.15 1996/07/06 14:27:10 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: fingerd.c,v 1.18 1996/09/20 12:27:08 root Exp root $";
 #endif
 
 static int Sfinger = -1;    /* Prototype socket for service */
-static void fingerd __ARGS((int s,void *unused,void *p));
+static void fingerd (int s,void *unused,void *p);
 #if defined(CALLBOOK) || defined(CALLSERVER) || defined(SAMCALLB) || defined(QRZCALLB)
 extern int Scallbook;
 #endif
@@ -25,21 +25,23 @@ extern int BbsUsers, FtpUsers;
 extern int Tutored;
 #endif
 
-extern int cb_lookup __ARGS((int, char *, FILE *));
+extern int cb_lookup (int, char *, FILE *);
 
-extern int donrroute __ARGS((int argc,char *argv[],void *p));
-extern int dotcpview __ARGS((int argc,char *argv[],void *p));
-extern int doaxstat __ARGS((int argc,char *argv[],void *p));
-extern int donrstatus __ARGS((int argc,char *argv[],void *p));
-extern int dombpast __ARGS((int argc,char *argv[],void *p));
-extern int domflist __ARGS((int argc,char *argv[],void *p));
-extern int dombmailstats __ARGS((int argc,char *argv[],void *p));
-extern int dombstatus __ARGS((int argc,char *argv[],void *p));
+#ifdef MBFWD
+extern void forwardingSummary (void);
+#endif
+extern int donrroute (int argc,char *argv[],void *p);
+extern int dotcpview (int argc,char *argv[],void *p);
+extern int donrstatus (int argc,char *argv[],void *p);
+extern int dombpast (int argc,char *argv[],void *p);
+extern int domflist (int argc,char *argv[],void *p);
+extern int dombmailstats (int argc,char *argv[],void *p);
+extern int dombstatus (int argc,char *argv[],void *p);
 #if !defined(UNIX) && !defined(TNOS_68K)
-extern int domemstat __ARGS((int argc,char *argv[],void *p));
+extern int domemstat (int argc,char *argv[],void *p);
 #endif
 #ifdef FOQ_CMDS
-extern int dombfinger __ARGS((int argc,char *argv[],void *p));
+extern int dombfinger (int argc,char *argv[],void *p);
 #endif
 
 /* Start up finger service */
@@ -55,12 +57,12 @@ void *p OPTIONAL;
 
 
 #define FLINE 128
-#define FPT int (*)__ARGS((int argc,char *argv[],void *p))
+#define FPT int (*)(int argc,char *argv[],void *p)
 
 struct finger_cmds {
 	const char *name;		/* Name of command */
 	const char *description;	/* Brief description of command */
-	int (*func) __ARGS((int argc,char *argv[],void *p));
+	int (*func) (int argc,char *argv[],void *p);
 				/* Function to execute command */
 	int savestate;		/* Whether to save state and send null args */
 	int arg;		/* numberic value to pass if non-savestate */
@@ -88,6 +90,9 @@ struct finger_cmds {
 #endif
 #ifdef STATS_USE
 	{ "daily_use",	"Daily Usage stats",	STATdaily_use,	1,	0},
+#endif
+#ifdef MBFWD
+	{ "fwd_queue",	"Forwarding Queue", (FPT)forwardingSummary,1,	0},
 #endif
 #ifdef STATS_MSG
 	{ "general_msg","General Message stats",STATgeneral_msg,1,	0},

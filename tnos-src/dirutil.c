@@ -31,7 +31,7 @@
 #include <sys/statfs.h>
 #define f_bavail f_bfree
 #else
-#ifdef BSD
+#if defined(BSD) && !defined(sun)
 #include <sys/mount.h>
 #else
 #include <sys/vfs.h>
@@ -44,10 +44,14 @@
 #include "session.h"
 #include "smtp.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: dirutil.c,v 1.21 1996/07/21 23:54:49 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: dirutil.c,v 1.25 1996/09/04 01:34:13 root Exp root $";
 #endif
 
+
+#ifdef MSDOS
+#define FP_OFF( fp )( (unsigned )( fp ))
+#endif
 
 #ifdef CALLSERVER
 #include <string.h>
@@ -64,17 +68,15 @@ struct dirsort {
 
 #define	NULLSORT (struct dirsort *)0
 
-static void commas __ARGS ((char *dest));
-static int fncmp __ARGS ((char *a, char *b));
-static void format_fname_full __ARGS ((FILE * file, struct ffblk * sbuf, int full, int n, const char *path));
-static void free_clist __ARGS ((struct dirsort * this));
-static int nextname __ARGS ((int command, const char *name, struct ffblk * sbuf));
-static void print_free_space __ARGS ((const char *path, FILE * file, int n));
-static char const *wildcardize __ARGS ((char const *path));
-char *defpath __ARGS ((struct cur_dirs * curdirs, char *path));
-extern void crunch __ARGS ((char *buf, const char *path));
+static void commas (char *dest);
+static int fncmp (char *a, char *b);
+static void format_fname_full (FILE * file, struct ffblk * sbuf, int full, int n, const char *path);
+static void free_clist (struct dirsort * this);
+static void print_free_space (const char *path, FILE * file, int n);
+char *defpath (struct cur_dirs * curdirs, char *path);
+extern void crunch (char *buf, const char *path);
 #ifdef UNIX
-extern int readlink __ARGS((const char *path, char *buf, size_t bufsiz));
+extern int readlink (const char *path, char *buf, size_t bufsiz);
 #endif
 
 #ifdef TNOS_68K
@@ -121,7 +123,7 @@ char *path2;
 
 
 /* find the first or next file and lowercase it. */
-static int
+int
 nextname (int command, const char *name, struct ffblk *sbuf)
 {
 int found;
@@ -351,7 +353,7 @@ int i;
 		for (i = 0; i < argc; i++)
 			pargv[i] = strdup (argv[i]);
 		pargv[i] = NULL;
-		(void) newproc ("dir", 512, (void (*)__ARGS ((int, void *, void *))) dircmd, argc, (void *) pargv, p, 1);
+		(void) newproc ("dir", 512, (void (*)(int, void *, void *)) dircmd, argc, (void *) pargv, p, 1);
 	} else
 		(void) dircmd (argc, argv, p);
 	return 0;
@@ -370,11 +372,7 @@ char path[128];
 
 	strcpy (path, make_fname (Command->curdirs->dir, argv[1]));
 
-#ifdef UNIX
 	if (mkdir (path, 0777) == -1)
-#else
-	if (mkdir (path) == -1)
-#endif
 		tprintf ("Can't make %s: %s\n", path, sys_errlist[errno]);
 	return 0;
 }
@@ -436,7 +434,7 @@ unsigned len;
 
 
 /* fix up the filename so that it contains the proper wildcard set */
-static char const *
+char const *
 wildcardize (char const *path)
 {
 #ifndef TNOS_68K
@@ -677,6 +675,7 @@ union REGS regs;
 struct SREGS sregs;
 int drive;
 
+#ifndef __DJGPP__
 	/* do an undocumented call to find wich drive this mane resolves to */
 	regs.x.si = FP_OFF (path);
 	sregs.ds = FP_SEG (path);
@@ -686,6 +685,12 @@ int drive;
 	intdosx (&regs, &regs, &sregs);
 	drive = resolved[0] - '@';
 
+#else
+	if (path[1] == ':')
+		drive = toupper(path[0]) - '@';
+	else
+		drive = 0;
+#endif
 #endif
 	/* Find disk free space */
 #ifndef TNOS_68K
@@ -852,7 +857,7 @@ struct stat sbuf;
 
 
 	undosify (newpath);
-#ifdef UNIX
+#if defined(UNIX) || defined(__DJGPP__)
 	strcpy (buf, newpath);
 	strcpy (curpath, dirs->dir);
 #else
@@ -937,7 +942,7 @@ const char *
 init_dirs (struct cur_dirs *dirs)
 {
 #ifdef UNIX
-	dirs->dir = getcwd (NULL, 1024);
+	dirs->dir = strdup (getcwd (NULL, 1024));
 	return dirs->dir;
 #else
 #ifndef TNOS_68K
@@ -948,10 +953,10 @@ int x, drive;
 		dirs->curdir[x] = '\0';
 
 	drive = getdisk () + 1;
-	getcurdir (drive, buf);
+	getcwd (buf, 128);
 	undosify (buf);
 	strlwr (buf);
-	sprintf (fullpath, "%c:/%s", drive + '`', buf);
+	sprintf (fullpath, "%c:/%s", drive + '`', &buf[3]);
 	dirs->curdir[drive] = strdup (fullpath);
 	dirs->drv = drive;
 	dirs->dir = dirs->curdir[drive];

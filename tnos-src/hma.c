@@ -2,8 +2,8 @@
 #include <dos.h>
 #include <alloc.h>
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: hma.c,v 1.7 1996/06/22 18:20:37 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: hma.c,v 1.8 1996/08/29 12:11:16 root Exp root $";
 #endif
 
 #define USEHMA 1

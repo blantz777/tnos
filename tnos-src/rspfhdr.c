@@ -6,8 +6,8 @@
 #include "ip.h"
 #include "rspf.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: rspfhdr.c,v 1.7 1996/07/14 20:15:33 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: rspfhdr.c,v 1.8 1996/08/29 12:11:16 root Exp root $";
 #endif
 
 #ifdef RSPF

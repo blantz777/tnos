@@ -62,7 +62,7 @@ struct hapn {
 #define FULLDUP 1
 	int16 base;             /* Base I/O address of board          */
 	unsigned vec;           /* Interrupt level                    */
-	INTERRUPT (*oldvec) __ARGS((void));	/* Previous interrupt service vector */
+	INTERRUPT (*oldvec) (void);	/* Previous interrupt service vector */
 };
 
 extern struct hapn Hapn[];
@@ -70,10 +70,10 @@ extern struct hapn Hapn[];
 /*  Interrupt vector handler  */
 
 /* In hapn.c: */
-void haint __ARGS((int dev));
+void haint (int dev);
 
 /* In hapnvec.asm: */
-INTERRUPT ha0vec __ARGS((void));
+INTERRUPT ha0vec (void);
 
 /*  8273 register addresses  */
 

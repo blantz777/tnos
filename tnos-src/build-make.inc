@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 rm -f make.inc
 touch make.inc

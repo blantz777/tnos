@@ -12,8 +12,8 @@
 #include "mailbox.h"
 #include "pktdrvr.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: axui.c,v 1.11 1996/07/06 14:27:10 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: axui.c,v 1.13 1996/08/29 12:11:16 root Exp root $";
 #endif
 
 int Axui_sock = -1;		/* Socket number listening for AX25 UI frames */
@@ -54,7 +54,7 @@ char name[AXBUF];
 char buf[200];
 int16 i;
 char tmpcall[AXALEN];
-char tmpcall2[AXALEN];
+char tmpcall2[AXBUF];
 struct session *sp;
 struct mbuf *bp;
 struct iface *ifc;

@@ -9,11 +9,11 @@
 #include "udp.h"
 #include "trace.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: udpdump.c,v 1.8 1996/06/24 02:54:26 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: udpdump.c,v 1.10 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-void rwho_dump __ARGS((FILE *fp,struct mbuf **bpp));
+void rwho_dump (FILE *fp,struct mbuf **bpp);
 
 /* Dump a UDP header */
 void

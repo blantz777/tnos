@@ -27,62 +27,62 @@
 #include "lzw.h"
 #endif
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: ftpcli.c,v 1.19 1996/07/21 23:54:49 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: ftpcli.c,v 1.21 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #define	DIRBUF	256
 
 #ifdef ALLSESSIONS
-static int compsub __ARGS ((struct ftpcli * ftp, char *localname, char *remotename));
-static int txlate __ARGS ((int argc, char *argv[], void *p, const char *substr, int parm));
-static int doascii __ARGS ((int argc, char *argv[], void *p));
-static int dobatch __ARGS ((int argc, char *argv[], void *p));
-static int dobinary __ARGS ((int argc, char *argv[], void *p));
-static int docompare __ARGS ((int argc, char *argv[], void *p));
-static int doftpcd __ARGS ((int argc, char *argv[], void *p));
-static int doftpcdup __ARGS ((int argc, char *argv[], void *p));
-static int doftpdel __ARGS ((int argc, char *argv[], void *p));
-static int doget __ARGS ((int argc, char *argv[], void *p));
-static int dohash __ARGS ((int argc, char *argv[], void *p));
-static int doverbose __ARGS ((int argc, char *argv[], void *p));
-static int dolist __ARGS ((int argc, char *argv[], void *p));
-static int dols __ARGS ((int argc, char *argv[], void *p));
-static int domd5 __ARGS ((int argc, char *argv[], void *p));
+static int compsub (struct ftpcli * ftp, char *localname, char *remotename);
+static int txlate (int argc, char *argv[], void *p, const char *substr, int parm);
+static int doascii (int argc, char *argv[], void *p);
+static int dobatch (int argc, char *argv[], void *p);
+static int dobinary (int argc, char *argv[], void *p);
+static int docompare (int argc, char *argv[], void *p);
+static int doftpcd (int argc, char *argv[], void *p);
+static int doftpcdup (int argc, char *argv[], void *p);
+static int doftpdel (int argc, char *argv[], void *p);
+static int doget (int argc, char *argv[], void *p);
+static int dohash (int argc, char *argv[], void *p);
+static int doverbose (int argc, char *argv[], void *p);
+static int dolist (int argc, char *argv[], void *p);
+static int dols (int argc, char *argv[], void *p);
+static int domd5 (int argc, char *argv[], void *p);
 #ifdef ALLSESSIONS
-static int doldir __ARGS ((int argc, char *argv[], void *p));
+static int doldir (int argc, char *argv[], void *p);
 #endif
-static int dolcd __ARGS ((int argc, char *argv[], void *p));
-static int dolmkdir __ARGS ((int argc, char *argv[], void *p));
-static int dolrename __ARGS ((int argc, char *argv[], void *p));
-static int dolrmdir __ARGS ((int argc, char *argv[], void *p));
+static int dolcd (int argc, char *argv[], void *p);
+static int dolmkdir (int argc, char *argv[], void *p);
+static int dolrename (int argc, char *argv[], void *p);
+static int dolrmdir (int argc, char *argv[], void *p);
 #ifdef LZW
-static int doftplzw __ARGS ((int argc, char *argv[], void *p));
+static int doftplzw (int argc, char *argv[], void *p);
 #endif
-static int domcompare __ARGS ((int argc, char *argv[], void *p));
-static int domkdir __ARGS ((int argc, char *argv[], void *p));
-static int domget __ARGS ((int argc, char *argv[], void *p));
-static int domput __ARGS ((int argc, char *argv[], void *p));
-static int doput __ARGS ((int argc, char *argv[], void *p));
-static int dopwd __ARGS ((int argc, char *argv[], void *p));
-static int doftphelp __ARGS ((int argc, char *argv[], void *p));
-static int doquit __ARGS ((int argc, char *argv[], void *p));
-static int dormdir __ARGS ((int argc, char *argv[], void *p));
-static int doftprename __ARGS ((int argc, char *argv[], void *p));
-static int doresume __ARGS ((int argc, char *argv[], void *p));
-static int dorput __ARGS ((int argc, char *argv[], void *p));
-static int dotype __ARGS ((int argc, char *argv[], void *p));
-static int doftpview __ARGS ((int argc, char *argv[], void *p));
-static int ftpgetline __ARGS ((struct session * sp, const char *prompt, char *buf, int n));
-static int getresp __ARGS ((struct ftpcli * ftp, int mincode));
-static int doupdate __ARGS ((int argc, char *argv[], void *p));
-static long getsub __ARGS ((struct ftpcli * ftp, const char *command, const char *remotename,
-			    char *localname));
-static long putsub __ARGS ((struct ftpcli * ftp, char *remotename, char *localname, int putr));
-static void sendport __ARGS ((int s, struct sockaddr_in * thesocket));
-static char *ftpcli_login __ARGS ((struct ftpcli * ftp, char *host));
+static int domcompare (int argc, char *argv[], void *p);
+static int domkdir (int argc, char *argv[], void *p);
+static int domget (int argc, char *argv[], void *p);
+static int domput (int argc, char *argv[], void *p);
+static int doput (int argc, char *argv[], void *p);
+static int dopwd (int argc, char *argv[], void *p);
+static int doftphelp (int argc, char *argv[], void *p);
+static int doquit (int argc, char *argv[], void *p);
+static int dormdir (int argc, char *argv[], void *p);
+static int doftprename (int argc, char *argv[], void *p);
+static int doresume (int argc, char *argv[], void *p);
+static int dorput (int argc, char *argv[], void *p);
+static int dotype (int argc, char *argv[], void *p);
+static int doftpview (int argc, char *argv[], void *p);
+static int ftpgetline (struct session * sp, const char *prompt, char *buf, int n);
+static int getresp (struct ftpcli * ftp, int mincode);
+static int doupdate (int argc, char *argv[], void *p);
+static long getsub (struct ftpcli * ftp, const char *command, const char *remotename,
+			    char *localname);
+static long putsub (struct ftpcli * ftp, char *remotename, char *localname, int putr);
+static void sendport (int s, struct sockaddr_in * thesocket);
+static char *ftpcli_login (struct ftpcli * ftp, char *host);
 #ifdef LZW
-static int synclzw __ARGS ((register struct ftpcli * ftp));
+static int synclzw (register struct ftpcli * ftp);
 #endif
 
 static char Notsess[] = "Not an FTP session!\n";

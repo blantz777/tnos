@@ -8,11 +8,11 @@
 #include "udp.h"
 #include "icmp.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: udp.c,v 1.10 1996/07/06 14:27:10 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: udp.c,v 1.13 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-static struct udp_cb *lookup_udp __ARGS((struct socket *thesocket));
+static struct udp_cb *lookup_udp (struct socket *thesocket);
 
 struct mib_entry Udp_mib[] = {
 	{ "",			{ 0 } },
@@ -32,7 +32,7 @@ struct udp_cb *Udps;
 struct udp_cb *
 open_udp (lsocket, r_upcall)
 struct socket *lsocket;
-void (*r_upcall)__ARGS((struct iface *,struct udp_cb *,int));
+void (*r_upcall)(struct iface *,struct udp_cb *,int16);
 {
 register struct udp_cb *up;
 
@@ -256,7 +256,7 @@ int16 length;
 	up->rcvcnt++;
 	udpInDatagrams++;
 	if (up->r_upcall)
-		(*up->r_upcall) (iface, up, up->rcvcnt);
+		(*up->r_upcall) (iface, up, (int16) up->rcvcnt);
 }
 
 

@@ -10,12 +10,12 @@
 #ifdef AX25
 #include "netrom.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: lapb.c,v 1.11 1996/07/21 02:10:28 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: lapb.c,v 1.13 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #ifdef AXNEGOTIATION
-static void ax_negotiate __ARGS ((struct ax25_cb * axp, struct mbuf * bp));
+static void ax_negotiate (struct ax25_cb * axp, struct mbuf * bp);
 #endif
 
 /*lint -esym(534, sendctl, ackours) */
@@ -27,18 +27,18 @@ static void ax_negotiate __ARGS ((struct ax25_cb * axp, struct mbuf * bp));
  */
 #define SABM_HOLDOFF
 
-static void handleit __ARGS ((struct ax25_cb * axp, int pid, struct mbuf * bp));
-static void procdata __ARGS ((struct ax25_cb * axp, struct mbuf * bp));
-static int ackours __ARGS ((struct ax25_cb * axp, int16 n));
-static void clr_ex __ARGS ((struct ax25_cb * axp));
-static void enq_resp __ARGS ((struct ax25_cb * axp));
-static void inv_rex __ARGS ((struct ax25_cb * axp));
-static void drop_axr __ARGS ((struct ax25_cb * axp));
+static void handleit (struct ax25_cb * axp, int pid, struct mbuf * bp);
+static void procdata (struct ax25_cb * axp, struct mbuf * bp);
+static int ackours (struct ax25_cb * axp, int16 n);
+static void clr_ex (struct ax25_cb * axp);
+static void enq_resp (struct ax25_cb * axp);
+static void inv_rex (struct ax25_cb * axp);
+static void drop_axr (struct ax25_cb * axp);
 
 /*needed for mailbox jumpstart - WG7J */
 #ifdef MAILBOX
 #ifdef NETROM
-extern struct nrnbr_tab *find_nrnbr __ARGS ((char *, struct iface *));
+extern struct nrnbr_tab *find_nrnbr (char *, struct iface *);
 #endif
 
 extern int Mbjumpstart;
@@ -121,14 +121,7 @@ struct no_js *ep;	/*scan the 'exclude-calls' list */
 		case LAPB_DISCONNECTED:
 			switch (type) {
 				case SABM:	/* Initialize or reset link */
-					/* This a new incoming connection.
-					 * Accept if we have enough memory left 920115 - WG7J */
-#ifndef UNIX
-					if (availmem () < Memthresh) {
-						sendctl (axp, LAPB_RESPONSE, DM | pf);
-						break;
-					}
-#endif
+					/* This a new incoming connection. */
 					sendctl (axp, LAPB_RESPONSE, UA | pf);	/* Always accept */
 					clr_ex (axp);
 					axp->unack = axp->vr = axp->vs = 0;

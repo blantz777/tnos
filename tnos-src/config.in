@@ -1,6 +1,8 @@
 #
 # This is the TNOS configuration as distributed by KO4KS
 #
+# Any flags added here should also be added to map.c, map.h, and tnosmap.c
+#
 comment "TNOS configuration for release $RELEASE"
 commentlocal ""
 commentlocal "Welcome to the compiler configuration program!"
@@ -23,11 +25,13 @@ bool 0 "Include Term Server" TERMSERVER y
 bool 0 "Include HTTP Server" HTTP n
 if {$HTTP == "y"} {
   bool 0 "Include HTTP PBBS Server" HTTPPBBS n
+  bool 0 "Enforce valid calls for HTTP PBBS access" STRICT_HTTPCALL y
 }
 bool 0 "Include Cron Server" CRONTAB y
 if {$ISUNIX == "y"} {
   bool 0 "Include TCP gateway server" TCPGATE y
   bool 0 "Include SQL server support" SQL n
+  bool 0 "Include FIFO server support" FIFOSERVER y
 }
 bool 0 "Include trace server" TRACESERVER y
 bool 0 "Include GPS position support" GPS y
@@ -35,11 +39,14 @@ bool 0 "Include enhanced Conference Server" CONVERS y
 bool 0 "Include NNTP Server and client" NNTPS n
 if {$NNTPS == "n"} {
   bool 1 "Include NNTP Client only" NNTP n
+} else {
+  bool 1 "Include NNTP Bad word filtering support" NNTPFILTER y
 }
 bool 0 "Include Rlogin server" RLOGINSERV y
 if {$RLOGINSERV == "n"} {
   bool 1 "Include Rlogin client" RLOGINCLI n
 }
+bool 0 "Include FORTH server/interpreter" FORTH n
 commentstart "Do you wish these assorted Servers?"
 commentmiddle "daytime, discard, echo, quote, time, and ttylink"
 commentend "Undefining this also removes ttylink client code"

@@ -19,8 +19,8 @@
 #include "session.h"
 #include "pktdrvr.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: cmdparse.c,v 1.11 1996/07/15 04:47:11 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: cmdparse.c,v 1.13 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #ifdef LOCK
@@ -28,9 +28,9 @@ int Kblocked;
 char *Kbpasswd;
 #endif
 
-extern long btol __ARGS ((char *s));
+extern long btol (char *s);
 
-void dohelper __ARGS ((const char *title, struct cmds * cmdp, const char *stopstr, const char *filename, const char *search));
+void dohelper (const char *title, struct cmds * cmdp, const char *stopstr, const char *filename, const char *search);
 
 struct boolcmd {
 	const char *str;	/* Token */
@@ -58,7 +58,7 @@ static struct boolcmd Boolcmds[] =
 	{NULLCHAR, 0}
 };
 
-static char *stringparse __ARGS ((char *line, int braced));
+static char *stringparse (char *line, int braced);
 
 
 static char *
@@ -286,7 +286,7 @@ loop:			/* this section handles multi-command lines, using a ';' */
 				for (i = 0; i < argc; i++)
 					pargv[i] = strdup (argv[i]);
 				(void) newproc (cmdp->name, (unsigned) cmdp->stksize,
-					 (void (*)__ARGS ((int, void *, void *))) cmdp->func, (isconv) ? 3 : argc, pargv, p, 1);
+					 (void (*)(int, void *, void *)) cmdp->func, (isconv) ? 3 : argc, pargv, p, 1);
 				goto multichk;
 			}
 		}
@@ -358,7 +358,7 @@ int i;
 		for (i = 0; i < argc; i++)
 			pargv[i] = strdup (argv[i]);
 		(void) newproc (cmdp->name, (unsigned) cmdp->stksize,
-			 (void (*)__ARGS ((int, void *, void *))) cmdp->func, argc, pargv, p, 1);
+			 (void (*)(int, void *, void *)) cmdp->func, argc, pargv, p, 1);
 		return (0);
 	}
 }

@@ -53,28 +53,28 @@ struct ppp_hdr {
 
 
 /* In ppp.c: */
-int ppp_send __ARGS((struct mbuf *data,struct iface *iface,uint32 gateway,
-	int prec,int del,int tput,int rel));
-int ppp_output __ARGS((struct iface *iface, const char dest[], char source[],
-	int16 type, struct mbuf *data));
+int ppp_send (struct mbuf *data,struct iface *iface,uint32 gateway,
+	int prec,int del,int tput,int rel);
+int ppp_output (struct iface *iface, const char dest[], char source[],
+	int16 type, struct mbuf *data);
 
-int ppp_init __ARGS((struct iface *iface));
-int ppp_free __ARGS((struct iface *iface));
-void ppp_proc __ARGS((struct iface *iface, struct mbuf *bp));
+int ppp_init (struct iface *iface);
+int ppp_free (struct iface *iface);
+void ppp_proc (struct iface *iface, struct mbuf *bp);
 
 /* In pppcmd.c */
 extern int PPPtrace;		/* trace flag */
 extern struct iface *PPPiface;	/* iface for trace */
 
-void ppp_show		__ARGS((struct iface *ifp));
+void ppp_show		(struct iface *ifp);
 
-int doppp_commands	__ARGS((int argc,char *argv[], void *p));
+int doppp_commands	(int argc,char *argv[], void *p);
 
-int doppp_active	__ARGS((int argc, char *argv[], void *p));
-int doppp_passive	__ARGS((int argc, char *argv[], void *p));
+int doppp_active	(int argc, char *argv[], void *p);
+int doppp_passive	(int argc, char *argv[], void *p);
 
-int doppp_close		__ARGS((int argc, char *argv[], void *p));
-int doppp_timeout	__ARGS((int argc, char *argv[], void *p));
-int doppp_try		__ARGS((int argc, char *argv[], void *p));
+int doppp_close		(int argc, char *argv[], void *p);
+int doppp_timeout	(int argc, char *argv[], void *p);
+int doppp_try		(int argc, char *argv[], void *p);
 
 #endif	/* _PPP_H */

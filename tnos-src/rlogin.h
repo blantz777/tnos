@@ -16,7 +16,7 @@ struct rlog_cli {
 #define        NULLRLOGIN        (struct rlogin_cli *)NIL
 
 /* In rlogcli.c: */
-void rlogin_input __ARGS((int unused,void *tn1,void *p));
-void rlogin_upload __ARGS((int unused,void *sp1,void *p));
+void rlogin_input (int unused,void *tn1,void *p);
+void rlogin_upload (int unused,void *sp1,void *p);
 
 #endif	/* RLOGIN_PORT */

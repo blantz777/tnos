@@ -12,8 +12,8 @@
 #define NULLFILE ((FILE *) 0)
 #define READ_TEXT "rt"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: author.c,v 1.6 1996/06/22 18:20:37 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: author.c,v 1.7 1996/08/29 12:11:16 root Exp root $";
 #endif
 
 char *Info, *Tutor, *News, *Hostname;

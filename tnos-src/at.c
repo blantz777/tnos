@@ -22,13 +22,13 @@
 #include "timer.h"
 #include "proc.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: at.c,v 1.11 1996/06/24 02:54:26 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: at.c,v 1.14 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 
-void atcmd __ARGS ((char *command));
-static void atproc __ARGS ((int i, void *p1, void *p2));
+void atcmd (char *command);
+static void atproc (int i, void *p1, void *p2);
 extern struct timer *Timers;
 extern struct cmds DFAR Cmds[];
 struct proc *Aproc;
@@ -70,7 +70,7 @@ const char *Errmsg = "Usage:\nat yymmddhhmm <cmd>\nat hhmm <cmd>\nat mm <cmd>\na
 		tputs ("List of events:\n");
 
 		for (t = Timers; t != NULLTIMER; t = t->next) {
-			if (t->func == (void (*)__ARGS ((void *))) atcmd) {
+			if (t->func == (void (*)(void *)) atcmd) {
 				loe = Head_loe;
 				while (loe != NULLATLIST) {
 					if (loe->at_timer == t)
@@ -280,7 +280,7 @@ const char *Errmsg = "Usage:\nat yymmddhhmm <cmd>\nat hhmm <cmd>\nat mm <cmd>\na
 
 	set_timer (t, (int32) (firsttime - (unsigned long) nowtime) * 1000L);
 	t->state = TIMER_RUN;
-	t->func = (void (*)__ARGS ((void *))) atcmd;
+	t->func = (void (*)(void *)) atcmd;
 	t->arg = (char *) mallocw (strlen (argv[2]) + 12);	/*crh*/
 	sprintf (t->arg, "%s|%d", argv[2], id);
 
@@ -344,8 +344,7 @@ char cmd[80];
 
 	/* Free up memory for expired at commands */
 	p = Head_loe;
-	loe = Head_loe;
-	while (loe != NULLATLIST) {
+	for (loe = Head_loe; loe != NULLATLIST; loe = loe->next) {
 		if (loe->at_timer->state == TIMER_EXPIRE) {
 			if (loe->id != (unsigned) theid)
 				continue;	/* is this the proper entry? */
@@ -371,11 +370,10 @@ char cmd[80];
 					loe = p->next;
 				}
 			}
-			break;	/* exit while loop */
+			break;	/* exit for loop */
 		} else {	/* Not expired, go on */
 			if (loe != Head_loe)
 				p = p->next;
-			loe = loe->next;
 		}
 	}
 	(void) cmdparse (Cmds, command, NULL);	/* Go with requested command */

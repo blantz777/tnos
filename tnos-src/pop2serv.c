@@ -24,12 +24,12 @@
 #include "mailbox.h"
 #include "bm.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: pop2serv.c,v 1.10 1996/07/06 14:27:10 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: pop2serv.c,v 1.13 1996/09/20 12:27:08 root Exp root $";
 #endif
 
 #ifdef linux
-extern int unlink __ARGS((char *));
+extern int unlink (char *);
 #endif
 
 #ifdef POP2SERVER
@@ -83,25 +83,25 @@ static char     count_rsp[]    = "#%d messages in this folder\n",
                 no_more_rsp[]  = "=%d No more messages in this folder\n",
                 signoff_msg[]  = "+ Bye, thanks for calling\n";
 
-static void rrip __ARGS((char *s));
-static struct pop_scb *create_scb __ARGS((void));
-static void delete_scb __ARGS((struct pop_scb *scb));
-static void popserv __ARGS((int s,void *unused,void *p));
-static int poplogin __ARGS((char *pass,char *username));
-void state_error __ARGS((struct pop_scb *,const char *));
-void open_folder __ARGS((struct pop_scb *));
-void do_cleanup __ARGS((struct pop_scb *));
-void read_message __ARGS((struct pop_scb *));
-void retrieve_message __ARGS((struct pop_scb *));
-void deletemsg __ARGS((struct pop_scb *,int));
-void get_message __ARGS((struct pop_scb *,int));
-void print_message_length __ARGS((struct pop_scb *));
-void close_folder __ARGS((struct pop_scb *));
+void rrip (register char *s);
+static struct pop_scb *create_scb (void);
+static void delete_scb (struct pop_scb *scb);
+static void popserv (int s,void *unused,void *p);
+static int poplogin (char *pass,char *username);
+void state_error (struct pop_scb *,const char *);
+void open_folder (struct pop_scb *);
+void do_cleanup (struct pop_scb *);
+void read_message (struct pop_scb *);
+void retrieve_message (struct pop_scb *);
+void deletemsg (struct pop_scb *,int);
+void get_message (struct pop_scb *,int);
+void print_message_length (struct pop_scb *);
+void close_folder (struct pop_scb *);
 #ifdef POP_FOLDERS
-void select_folder __ARGS((struct pop_scb *));
+void select_folder (struct pop_scb *);
 #endif
 
-static void pop_sm __ARGS((struct pop_scb *scb));
+static void pop_sm (struct pop_scb *scb);
 
 static int Spop = -1; /* prototype socket for service */
 
@@ -239,7 +239,7 @@ register struct pop_scb *scb;
 }
 
 /* replace terminating end of line marker(s) (\r and \n) with null */
-static void
+void
 rrip(s)
 register char *s;
 {
@@ -407,7 +407,7 @@ do_cleanup(scb)
 struct pop_scb *scb;
 #endif
 {
-        void close_folder __ARGS((struct pop_scb *));
+        void close_folder (struct pop_scb *);
 
         close_folder(scb);
         (void) usputs(scb->socket,signoff_msg);
@@ -460,8 +460,8 @@ struct pop_scb *scb;
         int deleted = FALSE;
         int msg_no = 0;
         struct stat folder_stat;
-        int newmail __ARGS((struct pop_scb *));
-        int isdeleted __ARGS((struct pop_scb *,int));
+        int newmail (struct pop_scb *);
+        int isdeleted (struct pop_scb *,int);
 	char *cp;
 	int firstIDline = 0, nextisBID = 0, k;
 	int public, lines = 0;
@@ -677,8 +677,8 @@ read_message(scb)
 struct pop_scb  *scb;
 #endif
 {
-        void get_message __ARGS((struct pop_scb *,int));
-        void print_message_length __ARGS((struct pop_scb *));
+        void get_message (struct pop_scb *,int);
+        void print_message_length (struct pop_scb *);
 
         if (scb == NULLSCB)     /* check for null -- wa6smn */
                 return;
@@ -732,8 +732,8 @@ int msg_no;
 #endif
 {
         char line[TLINELEN+1];
-	long ftell __ARGS((FILE *));
-	int isdeleted __ARGS((struct pop_scb *, int));
+	long ftell (FILE *);
+	int isdeleted (struct pop_scb *, int);
 
         if (scb == NULLSCB)     /* check for null -- wa6smn */
                 return;

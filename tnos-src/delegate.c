@@ -8,12 +8,12 @@
 #include "delegate.h"
 
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: delegate.c,v 1.12 1996/07/14 02:59:57 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: delegate.c,v 1.14 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-extern int unlink __ARGS((const char *));
-static void send_delegate_log __ARGS((char *name));
+extern int unlink (const char *);
+static void send_delegate_log (char *name);
 
 
 int

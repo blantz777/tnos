@@ -12,14 +12,14 @@
 #include "md5.h"
 
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: ftpsubr.c,v 1.8 1996/07/06 14:27:10 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: ftpsubr.c,v 1.10 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #define	MD5BLOCK	64	/* Preferred MD5 block size */
 
-int md5hash __ARGS ((FILE * fp, char hash[16], int ascii));
-static void hashit __ARGS ((int hash, long total, long *hmark, int sent));
+int md5hash (FILE * fp, char hash[16], int ascii);
+static void hashit (int hash, long total, long *hmark, int sent);
 
 
 static void

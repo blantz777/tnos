@@ -12,8 +12,8 @@
 #include <errno.h>
 #endif
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: timer.c,v 1.12 1996/07/21 23:54:49 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: timer.c,v 1.14 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 /* Head of running timer chain.
@@ -22,7 +22,7 @@ static char rcsid[] OPTIONAL = "$Id: timer.c,v 1.12 1996/07/21 23:54:49 root Exp
  */
 struct timer *Timers;
 
-static void t_alarm __ARGS ((void *x));
+static void t_alarm (void *x);
 
 
 /* Process that handles clock ticks */

@@ -18,16 +18,15 @@
 #include "mbuf.h"
 #include "socket.h"
 #include "session.h"
-#include "netuser.h"
 #ifdef XMS
 #include <dos.h>
 #endif
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: qrz.c,v 1.9 1996/07/14 02:59:57 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: qrz.c,v 1.11 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-int cb_lookup __ARGS((int s,char *,FILE *));
+int cb_lookup (int s,char *,FILE *);
 
 /* does the actual lookup.   */
 int  qrzfind(char *,int s, FILE *);
@@ -55,14 +54,18 @@ typedef struct {
   char  bytesperkey[8];  /* Data Bytes per Index Item        */
   char  numkeys[8];      /* Number of items in this index    */
   char  keylen[8];       /* Length of each key item in bytes */
+#ifndef _lint
   char  version[8];      /* Database Version ID              */
+#endif
 } index_header;
 
 /*
  *     Old Index Header Block Definition
  */
 typedef struct {
+#ifndef _lint
   char  dataname[13];    /* Name of the data file            */
+#endif
   long  bytesperkey;     /* Data Bytes per Index Item        */
   int   numkeys;         /* Number of items in this index    */
   int   keylen;          /* Length of each key item in bytes */

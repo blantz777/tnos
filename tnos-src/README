@@ -1,8 +1,8 @@
 Building the source tree in either DOS or Unix is nearly identical.
 
 There ARE a few prerequisites, though...
-	DOS:	A Borland compiler - both 3.0 and 3.1 are known to work
-		Others SHOULD compile, but no promises!
+	DOS:	The DJGPP compiler - Borland is no longer supported
+		The DJGPP GNU make (might work with others)
 
 	Unix:	TCL (tclsh)
 		GCC compiler (probably works with others)
@@ -66,9 +66,9 @@ Can't make it any easier!
 
 
 NOTE: the 'make' utility MAY be named something different than 'make' on
-your system, depending on the compiler, etc. For instance, some DOS users may
-need to use Borland's real mode make 'MAKER' and BSD users have GNU's make
-named 'gmake'. I can't help you here, it should be named 'make' ;-)
+your system, depending on the compiler, etc. For instance, some BSD users
+have GNU's make named 'gmake'. I can't help you here, it should be
+named 'make' ;-)
 
 
 The compiles SHOULD be clear of errors and warnings. UNIX NOTE: If the

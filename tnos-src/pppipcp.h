@@ -6,13 +6,15 @@
 #endif
 
 					/* IPCP option types */
-#define IPCP_ADDRESS		0x01
+#define IPCP_ADDRESSES		0x01
 #define IPCP_COMPRESS		0x02
-#define IPCP_OPTION_LIMIT	0x02	/* highest # we can handle */
+#define IPCP_ADDRESS		0x03
+#define IPCP_OPTION_LIMIT	0x03	/* highest # we can handle */
 
 /* Table for IPCP configuration requests */
 struct ipcp_value_s {
 	int16 negotiate;		/* negotiation flags */
+#define IPCP_N_ADDRESSES	(1 << IPCP_ADDRESSES)
 #define IPCP_N_ADDRESS		(1 << IPCP_ADDRESS)
 #define IPCP_N_COMPRESS		(1 << IPCP_COMPRESS)
 
@@ -53,7 +55,7 @@ struct ipcp_s {
 #define IPCP_TIMEOUT	3		/* Seconds to wait for response */
 
 
-int doppp_ipcp __ARGS((int argc, char *argv[], void *p));
-void ipcp_init __ARGS((struct ppp_s *ppp_p));
+int doppp_ipcp (int argc, char *argv[], void *p);
+void ipcp_init (struct ppp_s *ppp_p);
 
 #endif /* _PPPIPCP_H */

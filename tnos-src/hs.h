@@ -20,7 +20,7 @@
 
 struct hs {
 	struct {
-		INTERRUPT (*vec) __ARGS((void));
+		INTERRUPT (*vec) (void);
 	} save;
 
 	int16 addr;	/* Base I/O adHsess */
@@ -78,9 +78,9 @@ struct baudrate {
 	char val;
 };
 /* In hs.c: */
-void hsint __ARGS((int dev));
+void hsint (int dev);
 
 /* In hsvec.asm: */
-INTERRUPT hs0vec __ARGS((int dev));
+INTERRUPT hs0vec (int dev);
 
 #endif /* _HS_H */

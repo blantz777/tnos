@@ -30,12 +30,10 @@
  *
  */
 #include "global.h"
+#ifdef	NNTP
 #include "files.h"
 #include "ctype.h"
 #include <time.h>
-#ifdef	__TURBOC__
-#include <dir.h>
-#endif
 #ifdef MSDOS
 #include <sys/timeb.h>
 #endif
@@ -47,11 +45,10 @@
 #include "mailutil.h"
 #include "hardware.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: nntpcli.c,v 1.14 1996/07/20 01:46:12 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: nntpcli.c,v 1.16 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-#ifdef	NNTP
 #define NNTPMAXLEN	512
 
 struct nntpservers {
@@ -68,7 +65,7 @@ struct nntpservers {
 
 extern int Smtpquiet;
 #ifndef MSDOS
-extern int mkdir __ARGS((const char *pathname, mode_t mode));
+extern int mkdir (const char *pathname, mode_t mode);
 #endif
 
 struct grouploc {
@@ -91,19 +88,19 @@ static char nntpstring[] = "nntp";
 static char historystring[] = "history";
 
 
-static void nntptick __ARGS((void *tp));
-static void nntp_job __ARGS((int i1,void *tp,void *v1));
-static int gettxt __ARGS((int s,FILE *fp));
-static int getreply __ARGS((int s));
-static int getarticle __ARGS((int s,char *msgid));
-static int dogroups __ARGS((int argc,char *argv[],void *p));
-static int doadds __ARGS((int argc,char *argv[],void *p));
-static int dodrops __ARGS((int argc,char *argv[],void *p));
-static int dokicks __ARGS((int argc,char *argv[],void *p));
-static int dolists __ARGS((int argc,char *argv[],void *p));
-static int donntrace __ARGS((int argc,char *argv[],void *p));
-static int donnquiet __ARGS((int argc,char *argv[],void *p));
-static int dondir __ARGS((int argc,char *argv[],void *p));
+static void nntptick (void *tp);
+static void nntp_job (int i1,void *tp,void *v1);
+static int gettxt (int s,FILE *fp);
+static int getreply (int s);
+static int getarticle (int s,char *msgid);
+static int dogroups (int argc,char *argv[],void *p);
+static int doadds (int argc,char *argv[],void *p);
+static int dodrops (int argc,char *argv[],void *p);
+static int dokicks (int argc,char *argv[],void *p);
+static int dolists (int argc,char *argv[],void *p);
+static int donntrace (int argc,char *argv[],void *p);
+static int donnquiet (int argc,char *argv[],void *p);
+static int dondir (int argc,char *argv[],void *p);
 
 /* Tracing levels:
 	0 - no tracing
@@ -381,15 +378,6 @@ void *v1 OPTIONAL;
 	char tbuf[NNTPMAXLEN], buf[NNTPMAXLEN], *cp, *lastdate = NULLCHAR;
 	if (nntptrace >= 3)
 		tcmdprintf("NNTP daemon entered, target = %s\n",np->name);
-#ifndef UNIX
-	if(availmem() < Memthresh + 4000L){
-		if (nntptrace >= 2)
-			tcmdprintf("NNTP daemon quit -- low memory\n");
-		/* Memory is tight, don't do anything */
-		start_timer(&np->nntpcli_t);
-		return;
-	}
-#endif
 
 	(void) time(&t);	/* more portable than gettime() */
 	ltm = localtime(&t);
@@ -704,11 +692,7 @@ char *msgid;
 	sprintf(buf,"%s/",News_spool ? News_spool : Mailspool);
 	for(cp=newgl;;++cp) {
 		if(*cp == '.') {
-#ifdef __TURBOC__
-			mkdir(buf); /* create a subdirectory, if necessary */
-#else
 			mkdir(buf,0755); /* create a subdirectory, if necessary */
-#endif
 			strcat(buf,"/");
 			continue;
 		}

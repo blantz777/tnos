@@ -12,8 +12,8 @@
 #include <errno.h>
 #endif
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: sockutil.c,v 1.11 1996/07/21 23:54:49 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: sockutil.c,v 1.13 1996/09/20 12:27:08 root Exp root $";
 #endif
 
 /* Convert a socket (address + port) to an ascii string of the form
@@ -156,9 +156,9 @@ int red;
 	struct usock *up;
 
 	for(i=SOCKBASE;i<SOCKBASE+Nusock;i++){
-        /* FIXED!!! up = &Usock[i]; */
-        up = itop(i);
-        if(up->type == TYPE_LOCAL_STREAM)
+		/* FIXED!!! up = &Usock[i]; */
+		up = itop(i);
+		if(up->type == TYPE_LOCAL_STREAM)
 			mbuf_crunch(&up->cb.local->q);
 	}
 }

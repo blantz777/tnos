@@ -19,13 +19,13 @@
 #include "devparam.h"
 #include "telnet.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: term.c,v 1.6 1996/06/24 02:54:26 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: term.c,v 1.8 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-static void termserv __ARGS((int s,void *unused,void *p));
-static void termrx __ARGS((int s,void *p1,void *p2));
-static int prompting_read __ARGS((const char *prompt, int s, char *buf, int buflen));
+static void termserv (int s,void *unused,void *p);
+static void termrx (int s,void *p1,void *p2);
+static int prompting_read (const char *prompt, int s, char *buf, int buflen);
 
 static const char DFAR termlistener[] = "TERM listener";
 static const char DFAR termserver[] = "TERM server";
@@ -83,7 +83,7 @@ struct proc *rxproc = NULLPROC;
 struct asy *ap = (struct asy *) 0;
 struct mbuf *bp;
 struct portlist *pl;
-int (*rawsave) __ARGS((struct iface *,struct mbuf *)) = NULLFP((struct iface*,struct mbuf*));
+int (*rawsave) (struct iface *,struct mbuf *) = NULLFP((struct iface*,struct mbuf*));
 int i, saved = 0;
     
 	(void) sockmode (s, SOCK_BINARY);

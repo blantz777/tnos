@@ -4,15 +4,13 @@
 #include "mbuf.h"
 #include "netuser.h"
 #include "bldsaddr.h"
-int tcpgate1(int argc, char *argv[], void *p);
-int tcpgate0(int argc, char *argv[], void *p);
 static void tcpgateserv(int s,void *ds,void *p);
 void gate_output(int s1,void *s2,void *p);
-extern unsigned short getnextport __ARGS((void));
+extern unsigned short getnextport (void);
 
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: tcpgate.c,v 1.12 1996/07/15 04:50:40 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: tcpgate.c,v 1.14 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #ifdef STATS_USE

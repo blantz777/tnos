@@ -32,22 +32,21 @@ struct iface;			/* forward declaration for gcc */
  * to attach a device.
  */
 
-#ifdef UNIX
 #ifndef send
 /* ugly hack to avoid both libc collisions and jnos misconnections */
 #include "socket.h"
 #endif
-#endif
+
 
 struct iftype {
 	const char *name;	/* Name of encapsulation technique */
-    int (*send) __ARGS((struct mbuf *,struct iface *,uint32,int,int,int,int));
+    int (*send) (struct mbuf *,struct iface *,uint32,int,int,int,int);
 				/* Routine to send an IP datagram */
-	int (*output) __ARGS((struct iface *,const char *,char *,int16,struct mbuf *));
+	int (*output) (struct iface *,const char *,char *,int16,struct mbuf *);
 				/* Routine to send link packet */
-	char *(*format) __ARGS((char *,char *));
+	char *(*format) (char *,char *);
 				/* Function that formats addresses */
-	int (*scan) __ARGS((char *,const char *));
+	int (*scan) (char *,const char *);
 				/* Reverse of format */
 	int type;		/* Type field for network process */
 	int hwalen;		/* Length of hardware address, if any */
@@ -122,11 +121,11 @@ struct iface {
 	/* Device dependant */
 	int dev;		/* Subdevice number to pass to send */
 				/* To device -- control */
-	int32 (*ioctl) __ARGS((struct iface *,int cmd,int set,int32 val));
+	int32 (*ioctl) (struct iface *,int cmd,int set,int32 val);
 				/* From device -- when status changes */
-	int (*iostatus) __ARGS((struct iface *,int cmd,int32 val));
+	int (*iostatus) (struct iface *,int cmd,int32 val);
 				/* Call before detaching */
-	int (*stop) __ARGS((struct iface *));
+	int (*stop) (struct iface *);
 	char *hwaddr;		/* Device hardware address, if any */
 	char *ipcall;		/* Device IP call sign, if any */
 	char *rmtaddr;		/* AXIP remote address, if any */
@@ -143,16 +142,16 @@ struct iface {
 	struct iftype *iftype;	/* Pointer to appropriate iftype entry */
 
 				/* Encapsulate an IP datagram */
-	int (*send) __ARGS((struct mbuf *,struct iface *,uint32,int,int,int,int));
+	int (*send) (struct mbuf *,struct iface *,uint32,int,int,int,int);
 				/* Encapsulate any link packet */
-	int (*output) __ARGS((struct iface *,const char *,char *,int16,struct mbuf *));
+	int (*output) (struct iface *,const char *,char *,int16,struct mbuf *);
 				/* Send raw packet */
-	int (*raw)		__ARGS((struct iface *,struct mbuf *));
+	int (*raw)		(struct iface *,struct mbuf *);
 				/* Display status */
-	void (*show)		__ARGS((struct iface *));
+	void (*show)		(struct iface *);
 
-	int (*discard)		__ARGS((struct iface *,struct mbuf *));
-	int (*echo)		__ARGS((struct iface *,struct mbuf *));
+	int (*discard)		(struct iface *,struct mbuf *);
+	int (*echo)		(struct iface *,struct mbuf *);
 
 	/* Counters */
 	int32 ipsndcnt; 	/* IP datagrams sent */
@@ -183,16 +182,16 @@ extern char Noipaddr[];
 extern struct mbuf *Hopper;
 
 /* In iface.c: */
-struct iface *if_lookup __ARGS((const char *name));
-struct iface *ismyaddr __ARGS((uint32 addr));
-int if_detach __ARGS((struct iface *ifp));
-int setencap __ARGS((struct iface *ifp,const char *mode));
-char *if_name __ARGS((struct iface *ifp,const char *comment));
-int bitbucket __ARGS((struct iface *ifp,struct mbuf *bp));
-int dosetflag __ARGS((int argc,char *argv[],void *p,int flagtoset, int AX25only));
-int mask2width __ARGS((uint32 mask));         /* Added N0POY, for rip code */
+struct iface *if_lookup (const char *name);
+struct iface *ismyaddr (uint32 addr);
+int if_detach (struct iface *ifp);
+int setencap (struct iface *ifp,const char *mode);
+char *if_name (struct iface *ifp,const char *comment);
+int bitbucket (struct iface *ifp,struct mbuf *bp);
+int dosetflag (int argc,char *argv[],void *p,int flagtoset, int AX25only);
+int mask2width (uint32 mask);         /* Added N0POY, for rip code */
 
 /* In config.c: */
-int net_route __ARGS((struct iface *ifp,int type,struct mbuf *bp));
+int net_route (struct iface *ifp,int type,struct mbuf *bp);
 
 #endif	/* _IFACE_H */

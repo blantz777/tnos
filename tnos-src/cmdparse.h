@@ -5,7 +5,7 @@
 
 struct cmds {
 	const char *name;		/* Name of command */
-	int (*func) __ARGS((int argc,char *argv[],void *p));
+	int (*func) (int argc,char *argv[],void *p);
 				/* Function to execute command */
 	int stksize;		/* Size of stack if subprocess, 0 if synch */
 	int  argcmin;		/* Minimum number of args */
@@ -16,14 +16,14 @@ struct cmds {
 #endif
 
 /* In cmdparse.c: */
-int cmdparse __ARGS((struct cmds cmds[],char *line,void *p));
-int subcmd __ARGS((struct cmds tab[],int argc,char *argv[],void *p));
-int setbool __ARGS((int *var,char const *label,int argc,char *argv[]));
-int bit16cmd __ARGS((int16 *bits, int16 mask, const char *label, int argc, char *argv[]));
-int setint __ARGS((int *var,char const *label,int argc,char *argv[]));
-int setlong __ARGS((int32 *var,char const *label,int argc,char *argv[]));
-int setshort __ARGS((unsigned short *var,char const *label,int argc,char *argv[]));
-int setuns __ARGS((unsigned *var,char const *label,int argc,char *argv[]));
-int setintrc __ARGS((unsigned short *var,char const *label,int argc,char *argv[],int minval,int16 maxval));
+int cmdparse (struct cmds cmds[],char *line,void *p);
+int subcmd (struct cmds tab[],int argc,char *argv[],void *p);
+int setbool (int *var,char const *label,int argc,char *argv[]);
+int bit16cmd (int16 *bits, int16 mask, const char *label, int argc, char *argv[]);
+int setint (int *var,char const *label,int argc,char *argv[]);
+int setlong (int32 *var,char const *label,int argc,char *argv[]);
+int setshort (unsigned short *var,char const *label,int argc,char *argv[]);
+int setuns (unsigned *var,char const *label,int argc,char *argv[]);
+int setintrc (unsigned short *var,char const *label,int argc,char *argv[],int minval,int16 maxval);
 
 #endif	/* _CMDPARSE_H */

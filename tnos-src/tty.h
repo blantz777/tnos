@@ -24,6 +24,6 @@ extern struct hist *Histry;
 #define LTARROW 259
 
 /* In ttydriv.c: */
-struct mbuf *ttydriv __ARGS((struct session *sp,int c));
+struct mbuf *ttydriv (struct session *sp,int c);
 
 #endif /* _TTY_H */

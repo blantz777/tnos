@@ -48,8 +48,8 @@
 #include "ip.h"
 #include "devparam.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: pi.c,v 1.9 1996/06/22 18:20:37 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: pi.c,v 1.11 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #ifndef FP_OFF
@@ -59,22 +59,22 @@ static char rcsid[] OPTIONAL = "$Id: pi.c,v 1.9 1996/06/22 18:20:37 root Exp roo
 #define FP_SEG(fp)	((unsigned)((unsigned long)(fp) >> 16))
 #endif
 
-static int32 pi_ctl __ARGS((struct iface *iface,int cmd,int set,int32 val));
-static int pi_raw __ARGS((struct iface *iface,struct mbuf *bp));
-static int pi_stop __ARGS((struct iface *iface));
-static void rts __ARGS((struct pichan *hp, int16 x));
-void setup_rx_dma __ARGS((struct pichan *hp));
-void setup_tx_dma __ARGS((struct pichan *hp, char *buffer, int length));
-static void tdelay __ARGS((register struct pichan *hp,unsigned int time));
+static int32 pi_ctl (struct iface *iface,int cmd,int set,int32 val);
+static int pi_raw (struct iface *iface,struct mbuf *bp);
+static int pi_stop (struct iface *iface);
+static void rts (struct pichan *hp, int16 x);
+void setup_rx_dma (struct pichan *hp);
+void setup_tx_dma (struct pichan *hp, char *buffer, int length);
+static void tdelay (register struct pichan *hp,unsigned int time);
 
-static void b_txint __ARGS((register struct pichan *hp));
-static void b_exint __ARGS((register struct pichan *hp));
-static void b_rxint __ARGS((register struct pichan *hp));
-void a_txint __ARGS((register struct pichan *hp));
-static void a_rxint __ARGS((register struct pichan *hp));
-static void a_exint __ARGS((register struct pichan *hp));
-static int scc_init __ARGS((register struct pichan *hp));
-extern void set_acc_delay __ARGS((void));
+static void b_txint (register struct pichan *hp);
+static void b_exint (register struct pichan *hp);
+static void b_rxint (register struct pichan *hp);
+void a_txint (register struct pichan *hp);
+static void a_rxint (register struct pichan *hp);
+static void a_exint (register struct pichan *hp);
+static int scc_init (register struct pichan *hp);
+extern void set_acc_delay (void);
 
 static struct PITAB Pi[PIMAX];	/* Device table - one entry per card */
 static INTERRUPT (*pihandle[])() = {	/* handler interrupt vector table */
@@ -1233,7 +1233,7 @@ char *argv[];
 	if(hp->dmachan < 8 && hp->dmachan >= 0){
 		hp->page_addr = Page_regs[hp->dmachan];
 	} else {
-		printf("PI: DMA channel %d out of range\n",hp->dmachan);
+		tprintf("PI: DMA channel %d out of range\n",hp->dmachan);
 		free_p(hp->rcvbuf);
 		/* Restore original interrupt vector */
 		setirq(Pi[dev].vec,Pi[dev].oldvec);

@@ -8,11 +8,11 @@
 extern char *CDROM; /* buckbook.c: defines CDROM drive letter e.g. "s:"  */
 #endif
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: pathname.c,v 1.9 1996/06/22 22:45:24 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: pathname.c,v 1.12 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-void crunch __ARGS((char *buf,const char *path));
+void crunch (char *buf,const char *path);
 
 /* Given a working directory and an arbitrary pathname, resolve them into
  * an absolute pathname. Memory is allocated for the result, which
@@ -26,7 +26,7 @@ const char *path;	/* Pathname argument */
 register char *buf;
 #ifdef	MSDOS
 char *cp,c;
-char *tbuf;
+char *tbuf = NULLCHAR;
 int tflag = 0;
 #endif
 #ifdef CALLSERVER
@@ -73,7 +73,7 @@ int drive = 0;  /* is there a drive spec to preserve? */
 
 	/* Interpret path relative to cd only if it doesn't begin with "/" */
 	if (path[0] != '/')	{
-		if (cd[0] != '/' || cd[0] != '.')
+		if (cd[0] != '/' && cd[0] != '.')
 			strcpy (buf, ".");
 		crunch (buf, cd);
 	}
@@ -90,7 +90,7 @@ int drive = 0;  /* is there a drive spec to preserve? */
 		buf[1] = '\0';
 	}
 #ifdef	MSDOS
-	if (tflag)
+	if (tflag && tbuf)
 		free (tbuf);
 #endif
 #ifdef CALLSERVER

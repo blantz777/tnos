@@ -21,7 +21,7 @@
 #undef TRUE
 
 #ifndef _lint
-static char rcsid[] OPTIONAL = "$Id: curses.c,v 1.12 1996/07/23 12:27:37 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: curses.c,v 1.13 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 /* This nonsense WILL go away... */
@@ -46,8 +46,8 @@ static char rcsid[] OPTIONAL = "$Id: curses.c,v 1.12 1996/07/23 12:27:37 root Ex
 
 #ifdef SM_CURSES
 
-extern int isatty __ARGS((int));
-extern void sskick __ARGS((void));
+extern int isatty (int);
+extern void sskick (void);
 extern struct sessmgr_sw curses_sessmgr; /* forward declaration */
 
 static int Suspense, initted;
@@ -1025,7 +1025,7 @@ struct sessmgr_sw curses_sessmgr =
     "curses",
     SM_SPLIT|SM_STDIO,
     curses_init,
-    (char *(*)__FARGS((const struct sessmgr_sw *, char *))) 0,
+    (char *(*)(const struct sessmgr_sw *, char *)) 0,
     curses_create,
     curses_opts,
     curses_swap,

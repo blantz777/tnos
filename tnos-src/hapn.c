@@ -21,18 +21,18 @@
 #include "pc.h"
 #include "proc.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: hapn.c,v 1.7 1996/06/22 18:20:37 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: hapn.c,v 1.9 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-static void cmd_8273 __ARGS((int16 base,int cmd,int np,...));
-static int hapn_init __ARGS((struct hapn *hp));
-static int hapn_raw __ARGS((struct iface *iface,struct mbuf *bp));
-static int hapn_stop __ARGS((struct iface *iface));
-static int hcdchk __ARGS((int16 base));
-static void hrxint __ARGS((struct hapn *hp));
-static void hrxgo __ARGS((struct hapn *hp));
-static void htxint __ARGS((void *p));
+static void cmd_8273 (int16 base,int cmd,int np,...);
+static int hapn_init (struct hapn *hp);
+static int hapn_raw (struct iface *iface,struct mbuf *bp);
+static int hapn_stop (struct iface *iface);
+static int hcdchk (int16 base);
+static void hrxint (struct hapn *hp);
+static void hrxgo (struct hapn *hp);
+static void htxint (void *p);
 
 static struct hapn Hapn[NHAPN];
 static INTERRUPT (*H_handle[])() = { ha0vec };

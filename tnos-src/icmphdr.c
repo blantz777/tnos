@@ -7,8 +7,8 @@
 #include "ip.h"
 #include "icmp.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: icmphdr.c,v 1.6 1996/06/24 02:54:26 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: icmphdr.c,v 1.7 1996/08/29 12:11:16 root Exp root $";
 #endif
 
 
@@ -19,15 +19,15 @@ struct icmp *icmp;
 struct mbuf *data;
 {
 struct mbuf *bp;
-register char *cp;
+register unsigned char *cp;
 int16 thechecksum;
 
 	if ((bp = pushdown (data, ICMPLEN)) == NULLBUF)
 		return NULLBUF;
-	cp = (char *) bp->data;
+	cp = bp->data;
 
-	*cp++ = icmp->type;
-	*cp++ = icmp->code;
+	*cp++ = uchar(icmp->type);
+	*cp++ = uchar(icmp->code);
 	cp = put16 (cp, 0);	/* Clear checksum */
 	switch (icmp->type) {
 		case ICMP_DEST_UNREACH:
@@ -39,7 +39,7 @@ int16 thechecksum;
 				cp = put32 (cp, 0L);
 			break;
 		case ICMP_PARAM_PROB:
-			*cp++ = (char) icmp->args.pointer;
+			*cp++ = icmp->args.pointer;
 			*cp++ = 0;
 			cp = put16 (cp, 0);
 			break;
@@ -61,7 +61,7 @@ int16 thechecksum;
 	}
 	/* Compute checksum, and stash result */
 	thechecksum = cksum (NULLHEADER, bp, len_p (bp));
-	cp = (char *) &bp->data[2];
+	cp = &bp->data[2];
 	cp = put16 (cp, thechecksum);
 
 	return bp;

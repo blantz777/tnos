@@ -3,9 +3,9 @@
 #include <stdlib.h>
 #endif
 #ifdef  __STDC__
-#define __ARGS(x)       x
+#define x      x
 #else
-#define __ARGS(x)       ()
+#define x      ()
 #endif
 
 
@@ -13,8 +13,8 @@
 #include "md5.c"
 
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: hasher.c,v 1.5 1996/06/22 18:20:37 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: hasher.c,v 1.7 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 char* basename(char*);

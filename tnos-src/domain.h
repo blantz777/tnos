@@ -181,16 +181,16 @@ extern int DTranslate;
 extern int DVerbose;
 
 /* In domain.c */
-void free_rr __ARGS((struct rr *rrlp));
-struct rr *inverse_a __ARGS((uint32 ip_address));
-struct rr *resolve_rr __ARGS((const char *dname,int16 dtype,int recurse));
-char *resolve_a __ARGS((uint32 ip_address, int shorten));
-struct rr *resolve_mailb __ARGS((const char *name));
-int add_nameserver __ARGS((uint32 address,int timeout));
-char *domainsuffix __ARGS((const char *dname));
+void free_rr (struct rr *rrlp);
+struct rr *inverse_a (uint32 ip_address);
+struct rr *resolve_rr (const char *dname,int16 dtype,int recurse);
+char *resolve_a (uint32 ip_address, int shorten);
+struct rr *resolve_mailb (const char *name);
+int add_nameserver (uint32 address,int timeout);
+char *domainsuffix (const char *dname);
 
 /* In domhdr.c: */
-int ntohdomain __ARGS((struct dhdr *dhdr,struct mbuf **bpp));
-int htondomain __ARGS((struct dhdr *dhdr,char *buf,int16 len));
+int ntohdomain (struct dhdr *dhdr,struct mbuf **bpp);
+int htondomain (struct dhdr *dhdr,char *buf,int16 len);
 
 #endif	/* _DOMAIN_H */

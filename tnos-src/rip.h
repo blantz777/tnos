@@ -176,20 +176,20 @@ struct rip_authenticate {
   
 /* RIP primitives */
   
-int rip_init __ARGS((void));
-void rt_timeout __ARGS((void *s));
-void rip_trigger __ARGS((void));
-int rip_add __ARGS((uint32 dest,int32 interval,char flags, char version,
-char authpass[RIP_AUTH_SIZE], int16 domain, int16 route_tag, uint32 proxy));
-int riprefadd __ARGS((uint32 gateway));
-int riprefdrop __ARGS((uint32 gateway));
-int ripreq __ARGS((uint32 dest,int16 replyport,int16 version));
-int rip_drop __ARGS((uint32 dest,int16 domain));
-int ripauthdrop __ARGS((char *ifcname,int16 domain));
-int ripauthadd __ARGS((char const *ifcname,int16 domain,char const *password));
-int nbits __ARGS((uint32 target));
-void pullentry __ARGS((struct rip_route *ep,struct mbuf **bpp));
-void rip_shout __ARGS((void *p));
+int rip_init (void);
+void rt_timeout (void *s);
+void rip_trigger (void);
+int rip_add (uint32 dest,int32 interval,char flags, char version,
+char authpass[RIP_AUTH_SIZE], int16 domain, int16 route_tag, uint32 proxy);
+int riprefadd (uint32 gateway);
+int riprefdrop (uint32 gateway);
+int ripreq (uint32 dest,int16 replyport,int16 version);
+int rip_drop (uint32 dest,int16 domain);
+int ripauthdrop (char *ifcname,int16 domain);
+int ripauthadd (char const *ifcname,int16 domain,char const *password);
+int nbits (uint32 target);
+void pullentry (struct rip_route *ep,struct mbuf **bpp);
+void rip_shout (void *p);
   
 /* RIP Definition */
   

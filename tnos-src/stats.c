@@ -3,17 +3,16 @@
 #include "stats.h"
 
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: stats.c,v 1.7 1996/06/24 02:54:26 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: stats.c,v 1.9 1996/09/03 22:10:49 root Exp root $";
 #endif
 
-void statsdaemon __ARGS((int i,void *v1,void *v2));
-static void updatestats __ARGS((void));
-static void newhour __ARGS((int hour));
-static void newday __ARGS((int hour));
-static void endmonthclear __ARGS((int hour, int month));
-static void endday __ARGS((int hour));
-static void eachcycle __ARGS((time_t now));
+static void updatestats (void);
+static void newhour (int hour);
+static void newday (int hour);
+static void endmonthclear (int hour, int month);
+static void endday (int hour);
+static void eachcycle (time_t now);
 
 
 time_t statslast;
@@ -68,20 +67,14 @@ static struct cmds DFAR STATScmds[] = {
 
 
 int
-dostats(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+dostats (int argc, char *argv[], void *p)
 {
 	return subcmd(STATScmds,argc,argv,p);
 }
 
 
 int
-doSTATclear(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+doSTATclear (int argc, char *argv[], void *p)
 {
 int c;
 struct mbuf *bp;
@@ -115,8 +108,8 @@ int done = 0;
 #endif
 #ifdef STATS_TFC
 			(void) doSTATclear_tfc(argc, argv, p);
-		}
 #endif
+		}
 	}
 	tprintf ("Statistics %scleared....\n", (done) ? "" : "not ");
 	return 0;
@@ -124,10 +117,7 @@ int done = 0;
 
 
 int
-doSTATsave(argc,argv,p)
-int argc OPTIONAL;
-char *argv[] OPTIONAL;
-void *p OPTIONAL;
+doSTATsave (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 {
 FILE *fp;
 char buffer[256];
@@ -158,11 +148,10 @@ char buffer[256];
 	return 0;
 }
 
+
+
 int
-doSTATload(argc,argv,p)
-int argc OPTIONAL;
-char *argv[] OPTIONAL;
-void *p OPTIONAL;
+doSTATload (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 {
 	loadstats ("last", &statslast, &statslast);
 	pwait (NULL);
@@ -185,12 +174,9 @@ void *p OPTIONAL;
 }
 
 
+
 void
-saveastat (fp, num, data, str)
-FILE *fp;
-int num;
-long *data;
-const char *str;
+saveastat (FILE *fp, int num, long *data, const char *str)
 {
 int k;
 
@@ -203,21 +189,18 @@ int k;
 
 
 void
-finishSavingStat (fp, data)
-FILE *fp;
-long *data;
+finishSavingStat (FILE *fp, time_t *data)
 {
-	fprintf (fp, "Start: %ld\n", data[0]);
-	fprintf (fp, "Last: %ld\n", data[1]);
+	fprintf (fp, "Start: %ld\n", (long) data[0]);
+	fprintf (fp, "Last: %ld\n", (long) data[1]);
 	fclose (fp);
 }
 
 
+
 #if defined(STATS_USE) || defined(STATS_MSG) || defined(STATS_TFC)
 void
-loadstats(name, beginning, ending)
-const char *name;
-void *beginning, *ending;
+loadstats (const char *name, void *beginning, void *ending)
 {
 char buffer[256], *cp;
 long *lp;
@@ -260,9 +243,7 @@ FILE *fp;
 
 #if defined(STATS_USE) || defined(STATS_MSG) || defined(STATS_AREA) || defined(STATS_FWD) || defined(STATS_TFC)
 void
-doGraph (num, array)
-int num;
-long array[][2];
+doGraph (int num, long array[][2])
 {
 long chart[31][2], highest[2], divisor[2];
 int k, l, m;
@@ -482,10 +463,7 @@ init (time_t now)
 
 
 void
-statsdaemon (i,v1,v2)
-int i OPTIONAL;		/* Args not used */
-void *v1 OPTIONAL;
-void *v2 OPTIONAL;
+statsdaemon (int i OPTIONAL, void *v1 OPTIONAL, void *v2 OPTIONAL)
 {
 time_t now, then;
 struct tm *t;

@@ -10,8 +10,8 @@
 #include "ax25.h"
 #include "netrom.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: nr4user.c,v 1.7 1996/07/06 14:27:10 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: nr4user.c,v 1.9 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #undef NR4DEBUG
@@ -23,9 +23,9 @@ open_nr4 (local, remote, mode, r_upcall, t_upcall, s_upcall, user)
 struct nr4_addr *local;					/* local node address */
 struct nr4_addr *remote;				/* destination node address */
 int mode;						/* active/passive/server */
-void (*r_upcall) __ARGS ((struct nr4cb *, int16));	/* received data upcall */
-void (*t_upcall) __ARGS ((struct nr4cb *, int16));	/* transmit upcall */
-void (*s_upcall) __ARGS ((struct nr4cb *, int, int));	/* state change upcall */
+void (*r_upcall) (struct nr4cb *, int16);	/* received data upcall */
+void (*t_upcall) (struct nr4cb *, int16);	/* transmit upcall */
+void (*s_upcall) (struct nr4cb *, int, int);	/* state change upcall */
 int user;						/* user linkage area */
 {
 struct nr4cb *cb;

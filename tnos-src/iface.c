@@ -20,8 +20,8 @@
 #include "socket.h"
 #endif
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: iface.c,v 1.17 1996/07/19 00:46:20 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: iface.c,v 1.19 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #ifdef NETROM
@@ -29,20 +29,20 @@ extern struct iface *Nr_iface;
 extern char Nralias[];
 #endif
 
-static void showiface __ARGS ((struct iface * ifp));
-static int ifipaddr __ARGS ((int argc, char *argv[], void *p));
-static int ifipcall __ARGS ((int argc, char *argv[], void *p));
-static int iflinkadr __ARGS ((int argc, char *argv[], void *p));
-static int ifbroad __ARGS ((int argc, char *argv[], void *p));
-static int ifnetmsk __ARGS ((int argc, char *argv[], void *p));
-static int ifmtu __ARGS ((int argc, char *argv[], void *p));
-static int ifmetric __ARGS ((int argc, char *argv[], void *p));
-static int ifforw __ARGS ((int argc, char *argv[], void *p));
-static int ifencap __ARGS ((int argc, char *argv[], void *p));
-static int ifdescr __ARGS ((int argc, char *argv[], void *p));
+static void showiface (struct iface * ifp);
+static int ifipaddr (int argc, char *argv[], void *p);
+static int ifipcall (int argc, char *argv[], void *p);
+static int iflinkadr (int argc, char *argv[], void *p);
+static int ifbroad (int argc, char *argv[], void *p);
+static int ifnetmsk (int argc, char *argv[], void *p);
+static int ifmtu (int argc, char *argv[], void *p);
+static int ifmetric (int argc, char *argv[], void *p);
+static int ifforw (int argc, char *argv[], void *p);
+static int ifencap (int argc, char *argv[], void *p);
+static int ifdescr (int argc, char *argv[], void *p);
 
 #ifdef RXECHO
-static int ifrxecho __ARGS ((int argc, char *argv[], void *p));
+static int ifrxecho (int argc, char *argv[], void *p);
 #endif
 
 
@@ -119,7 +119,7 @@ struct iface DFAR Loopback =
 	NULLPROC,		/* txproc	*/
 	NULLPROC,		/* supv		*/
 	0,			/* dev		*/
-	(int32 (*)__FARGS ((struct iface *, int, int, int32))) NULL,	/*lint !e611 * (*ioctl)     */
+	(int32 (*)(struct iface *, int, int, int32)) NULL,	/*lint !e611 * (*ioctl)     */
 	NULLFP ((struct iface *, int, int32)),	/* (*iostatus)  */
 	NULLFP ((struct iface *)),	/* (*stop)      */
 	NULLCHAR,		/* hwaddr	*/
@@ -178,7 +178,7 @@ struct iface DFAR Encap =
 	NULLPROC,		/* txproc	*/
 	NULLPROC,		/* supv		*/
 	0,			/* dev		*/
-	(int32 (*)__FARGS ((struct iface *, int, int, int32))) NULL,	/*lint !e611 * (*ioctl)     */
+	(int32 (*)(struct iface *, int, int, int32)) NULL,	/*lint !e611 * (*ioctl)     */
 	NULLFP ((struct iface *, int, int32)),	/* (*iostatus)  */
 	NULLFP ((struct iface *)),	/* (*stop)      */
 	NULLCHAR,		/* hwaddr	*/

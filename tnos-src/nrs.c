@@ -15,13 +15,13 @@
 #include "asy.h"
 #include "trace.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: nrs.c,v 1.9 1996/07/06 14:27:10 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: nrs.c,v 1.11 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 
-static struct mbuf *nrs_encode __ARGS ((struct mbuf * bp));
-static struct mbuf *nrs_decode __ARGS ((int dev, char c));
+static struct mbuf *nrs_encode (struct mbuf * bp);
+static struct mbuf *nrs_decode (int dev, char c);
 
 /* control structures, sort of overlayed on async control blocks */
 struct nrs Nrs[ASY_MAX];

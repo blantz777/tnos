@@ -106,9 +106,9 @@ struct ax25_cb {
 	int32 srt;			/* Smoothed round-trip time, ms */
 	int32 mdev;			/* Mean rtt deviation, ms */
 
-	void (*r_upcall) __ARGS((struct ax25_cb *,int));	/* Receiver upcall */
-	void (*t_upcall) __ARGS((struct ax25_cb *,int));	/* Transmit upcall */
-	void (*s_upcall) __ARGS((struct ax25_cb *,int,int));	/* State change upcall */
+	void (*r_upcall) (struct ax25_cb *,int);	/* Receiver upcall */
+	void (*t_upcall) (struct ax25_cb *,int);	/* Transmit upcall */
+	void (*s_upcall) (struct ax25_cb *,int,int);	/* State change upcall */
 
 	int user;			/* User pointer */
 	int segremain;			/* Segmenter state */
@@ -133,29 +133,29 @@ struct ax25_cb {
 #endif
 };
 #define	NULLAX25	((struct ax25_cb *)0)
-extern struct ax25_cb Ax25default,*Ax25_cb;
+extern struct ax25_cb *Ax25_cb;
 extern const char *Ax25states[],*Axreasons[];
 extern int32 Axirtt,T3init,T4init,Blimit;
 extern int16 N2,Maxframe,Paclen,Pthresh,Axwindow,Axversion;
 
 /* In lapb.c: */
-void est_link __ARGS((struct ax25_cb *axp));
-void lapbstate __ARGS((struct ax25_cb *axp,int s));
-int lapb_input __ARGS((struct ax25_cb *axp,int cmdrsp,struct mbuf *bp));
-int lapb_output __ARGS((struct ax25_cb *axp));
-struct mbuf *segmenter __ARGS((struct mbuf *bp,int16 ssize));
-int sendctl __ARGS((struct ax25_cb *axp,int cmdrsp,int cmd));
+void est_link (struct ax25_cb *axp);
+void lapbstate (struct ax25_cb *axp,int s);
+int lapb_input (struct ax25_cb *axp,int cmdrsp,struct mbuf *bp);
+int lapb_output (struct ax25_cb *axp);
+struct mbuf *segmenter (struct mbuf *bp,int16 ssize);
+int sendctl (struct ax25_cb *axp,int cmdrsp,int cmd);
 
 /* In lapbtimer.c: */
-void pollthem __ARGS((void *p));
-void recover __ARGS((void *p));
-void redundant __ARGS((void *p));
+void pollthem (void *p);
+void recover (void *p);
+void redundant (void *p);
 
 /* In ax25subr.c: */
-int16 ftype __ARGS((int control));
-void lapb_garbage __ARGS((int drastic));
+int16 ftype (int control);
+void lapb_garbage (int drastic);
 
 /* In nr3.c: */
-void nr_derate __ARGS(( struct ax25_cb *axp));
+void nr_derate ( struct ax25_cb *axp);
 
 #endif	/* _LAPB_H */

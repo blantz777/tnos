@@ -12,8 +12,8 @@
 #include <errno.h>
 #include <alloc.h>
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: umb.c,v 1.6 1996/06/22 18:20:37 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: umb.c,v 1.8 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #ifdef	LARGEDATA
@@ -25,9 +25,9 @@ static char rcsid[] OPTIONAL = "$Id: umb.c,v 1.6 1996/06/22 18:20:37 root Exp ro
 #define XMSErrSmUMB 0xB0	/* Smaller UMB available */
 #define MAXSIZE 0x0fff
 
-extern int xms_init __ARGS((void));
-extern int xms_allocUM __ARGS((short blockSize, void **address, short *actualSize));
-extern int xms_freeUM __ARGS((void *address));
+extern int xms_init (void);
+extern int xms_allocUM (short blockSize, void **address, short *actualSize);
+extern int xms_freeUM (void *address);
 
 
 union header {

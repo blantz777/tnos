@@ -11,11 +11,11 @@
 #include "netuser.h"
 #include "udp.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: udpcmd.c,v 1.11 1996/07/19 00:46:20 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: udpcmd.c,v 1.13 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-static int doudpstat __ARGS((int argc,char *argv[],void *p));
+static int doudpstat (int argc,char *argv[],void *p);
 
 static struct cmds Udpcmds[] = {
 	{ "status",	doudpstat,	0, 0,	NULLCHAR },

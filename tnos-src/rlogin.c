@@ -1,10 +1,9 @@
 #include "global.h"
 #include "mbuf.h"
 #include "socket.h"
-#include "netuser.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: rlogin.c,v 1.11 1996/06/24 02:54:26 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: rlogin.c,v 1.13 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #ifdef RLOGINCLI
@@ -13,9 +12,9 @@ static char terminal[] = "ansi";
 static char *termspeed = "/38400";
 
 extern FILE *Rawterm;
-int rlo_connect __ARGS ((struct session * sp, char *fsocket, int len));
-void rlo_output __ARGS ((int unused, void *p1, void *p2));
-void rlrecv __ARGS ((struct session * sp));
+int rlo_connect (struct session * sp, char *fsocket, int len);
+void rlo_output (int unused, void *p1, void *p2);
+void rlrecv (struct session * sp);
 
 
 /* Execute user rlogin command */

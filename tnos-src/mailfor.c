@@ -22,8 +22,8 @@
 #include "x.h"
 
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: mailfor.c,v 1.19 1996/07/19 01:44:25 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: mailfor.c,v 1.23 1996/09/20 12:27:08 root Exp root $";
 #endif
 
 #ifdef MAILFOR
@@ -46,18 +46,18 @@ char *ALERTsound;
 int ALERTmode, ALERTindicator;
 #endif
 
-extern int CountConfUsers __ARGS ((void));
+extern int CountConfUsers (void);
 #ifndef MSDOS
-extern unsigned long filelength __ARGS ((int));
+extern unsigned long filelength (int);
 #endif
-int checknewmail __ARGS ((char *area));
-int mf_exclude __ARGS ((char *name));
-void countMessages __ARGS ((void));
-int setmailfor __ARGS ((void));
-void ax_mf __ARGS ((struct iface * ifp));
-void Mftick __ARGS ((void *v));
-int dombmailfor __ARGS ((int argc, char **argv, void *p));
-int indexFwdBbs __ARGS ((char *name));
+int checknewmail (char *area);
+int mf_exclude (char *name);
+void countMessages (void);
+int setmailfor (void);
+void ax_mf (struct iface * ifp);
+static void Mftick (void *v);
+int dombmailfor (int argc, char **argv, void *p);
+int indexFwdBbs (char *name);
 
 
 struct no_mf *No_mf = NULLMF;
@@ -216,7 +216,7 @@ char fakestr[8];
 }
 
 
-void
+static void
 Mftick (void *v OPTIONAL)
 {
 struct iface *ifp = Ifaces;
@@ -239,14 +239,14 @@ struct iface *ifp = Ifaces;
 
 
 #ifdef ALERTMONITOR
-static int domfalert __ARGS ((int argc, char *argv[], void *p));
+static int domfalert (int argc, char *argv[], void *p);
 #endif
-static int domfexclude __ARGS ((int argc, char *argv[], void *p));
+static int domfexclude (int argc, char *argv[], void *p);
 #ifdef HOLDMONITOR
-static int domfhold __ARGS ((int argc, char *argv[], void *p));
+static int domfhold (int argc, char *argv[], void *p);
 #endif
-static int domfnow __ARGS ((int argc, char *argv[], void *p));
-int domflist __ARGS ((int argc, char *argv[], void *p));
+static int domfnow (int argc, char *argv[], void *p);
+int domflist (int argc, char *argv[], void *p);
 
 
 static struct cmds DFAR MFORtab[] =
@@ -306,7 +306,7 @@ char fakestr[8];
 		tputs ("\n");
 		return 0;
 	}
-	Mftimer.func = (void (*)__ARGS ((void *))) Mftick;	/* what to call on timeout */
+	Mftimer.func = (void (*)(void *)) Mftick;	/* what to call on timeout */
 	Mftimer.arg = NULL;					/* dummy value */
 	set_timer (&Mftimer, atol (argv[1]) * 1000L);		/* set timer duration */
 	Mftick (NULL);						/* Do one now and start it all!*/
@@ -351,11 +351,11 @@ int i;
 
 
 #ifdef HOLDMONITOR
-static int domfhmode __ARGS ((int argc, char *argv[], void *p));
-static int domfhclear __ARGS ((int argc, char *argv[], void *p));
-static int domfhstatus __ARGS ((int argc, char *argv[], void *p));
+static int domfhmode (int argc, char *argv[], void *p);
+static int domfhclear (int argc, char *argv[], void *p);
+static int domfhstatus (int argc, char *argv[], void *p);
 #ifdef SOUNDS
-static int domfhsound __ARGS ((int argc, char *argv[], void *p));
+static int domfhsound (int argc, char *argv[], void *p);
 #endif
 
 static struct cmds DFAR MFHOLDtab[] =
@@ -415,12 +415,12 @@ domfhsound (int argc, char *argv[], void *p OPTIONAL)
 
 
 #ifdef ALERTMONITOR
-static int domfaclear __ARGS ((int argc, char *argv[], void *p));
-static int domfambox __ARGS ((int argc, char *argv[], void *p));
-static int domfamode __ARGS ((int argc, char *argv[], void *p));
-static int domfastatus __ARGS ((int argc, char *argv[], void *p));
+static int domfaclear (int argc, char *argv[], void *p);
+static int domfambox (int argc, char *argv[], void *p);
+static int domfamode (int argc, char *argv[], void *p);
+static int domfastatus (int argc, char *argv[], void *p);
 #ifdef SOUNDS
-static int domfasound __ARGS ((int argc, char *argv[], void *p));
+static int domfasound (int argc, char *argv[], void *p);
 #endif
 
 
@@ -536,7 +536,7 @@ struct mfalert *mf;
 
 /*************************************************************************/
 
-int BBSlookup __ARGS ((char *bbs));
+int BBSlookup (char *bbs);
 
 struct bbs MyFwds[NUMFWDBBS];
 int Numfwds = 0;
@@ -551,11 +551,11 @@ int Numfwds = 0;
  * all from the R: lines supplied by the bbs system
  * 920311 - WG7J
  */
-static int dobulrdate __ARGS ((int argc, char *argv[], void *p));
-static int dorreturn __ARGS ((int argc, char *argv[], void *p));
-static int dombloophold __ARGS ((int argc, char *argv[], void *p));
-static int dofwdcheck __ARGS ((int argc, char *argv[], void *p));
-static int dombhold __ARGS ((int argc, char *argv[], void *p));
+static int dobulrdate (int argc, char *argv[], void *p);
+static int dorreturn (int argc, char *argv[], void *p);
+static int dombloophold (int argc, char *argv[], void *p);
+static int dofwdcheck (int argc, char *argv[], void *p);
+static int dombhold (int argc, char *argv[], void *p);
 
 int Rdate = 0;
 int Rreturn = 0;
@@ -652,7 +652,7 @@ ReadFwdBbs (void)
 struct fwdbbs *f;
 
 #if 0
-	Numfwds = 0;		/* reset */
+	Numfwds = 0;		/* reset - doing this breaks the 'for laston' command */
 #endif
 	while (Numfwds < NUMFWDBBS) {
 		f = fwdread (NULLCHAR, Numfwds);	/* get first BBS entry */

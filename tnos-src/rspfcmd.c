@@ -8,24 +8,24 @@
 #include "socket.h"
 #endif
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: rspfcmd.c,v 1.11 1996/07/19 00:46:20 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: rspfcmd.c,v 1.13 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #ifdef RSPF
 
 
 int Rspfownmode = -1;
-static int dointerface __ARGS ((int argc, char *argv[], void *p));
-static int domessage __ARGS ((int argc, char *argv[], void *p));
-static int domaxping __ARGS ((int argc, char *argv[], void *p));
-static int domode __ARGS ((int argc, char *argv[], void *p));
-static int dorrhtimer __ARGS ((int argc, char *argv[], void *p));
-static int dotimer __ARGS ((int argc, char *argv[], void *p));
-static int doroutes __ARGS ((int argc, char *argv[], void *p));
-static int dostatus __ARGS ((int argc, char *argv[], void *p));
-static int dosuspect __ARGS ((int argc, char *argv[], void *p));
-int dorspf __ARGS ((int argc, char **argv, void *p));
+static int dointerface (int argc, char *argv[], void *p);
+static int domessage (int argc, char *argv[], void *p);
+static int domaxping (int argc, char *argv[], void *p);
+static int dorspfmode (int argc, char *argv[], void *p);
+static int dorrhtimer (int argc, char *argv[], void *p);
+static int dotimer (int argc, char *argv[], void *p);
+static int doroutes (int argc, char *argv[], void *p);
+static int dorspfstatus (int argc, char *argv[], void *p);
+static int dosuspect (int argc, char *argv[], void *p);
+int dorspf (int argc, char **argv, void *p);
 static struct timer rrhtimer, rspftimer;
 
 static const char norspf[] = "RSPF is not active - define interface first.\n";
@@ -41,10 +41,10 @@ static struct cmds DFAR Rspfcmds[] =
 	{ "interface",		dointerface,	0, 0, NULLCHAR},
 	{ "message",		domessage,	0, 0, NULLCHAR},
 	{ "maxping",		domaxping,	0, 0, NULLCHAR},
-	{ "mode",		domode,		0, 0, NULLCHAR},
+	{ "mode",		dorspfmode,	0, 0, NULLCHAR},
 	{ "rrhtimer",		dorrhtimer,	0, 0, NULLCHAR},
 	{ "routes",		doroutes,	0, 0, NULLCHAR},
-	{ "status",		dostatus,	0, 0, NULLCHAR},
+	{ "status",		dorspfstatus,	0, 0, NULLCHAR},
 	{ "suspecttimer",	dosuspect,	0, 0, NULLCHAR},
 	{ "timer",		dotimer,	0, 0, NULLCHAR},
 	{ NULLCHAR,		NULL,		0, 0, NULLCHAR}
@@ -209,7 +209,7 @@ void *p OPTIONAL;
 
 
 static int
-domode (argc, argv, p)
+dorspfmode (argc, argv, p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
@@ -350,7 +350,7 @@ struct rspfrouter *rr;
 
 
 static int
-dostatus (argc, argv, p)
+dorspfstatus (argc, argv, p)
 int argc OPTIONAL;
 char *argv[] OPTIONAL;
 void *p OPTIONAL;

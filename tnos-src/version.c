@@ -13,8 +13,8 @@
 #endif
 
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: version.c,v 1.18 1996/06/24 02:54:26 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: version.c,v 1.22 1996/10/05 18:51:23 root Exp root $";
 #endif
 
 #ifdef MAKEELF
@@ -28,7 +28,9 @@ char Version[] = "KO4KS-TNOS/Unix v"VERSION""ELF;
 char shortversion[] = "TNOS"VERSION"/U";
 char statversion[] = " TNOS/U v"VERSION" [%2d] ";
 #else
+#ifndef OPTIONAL
 #define OPTIONAL
+#endif
 char Version[] = "KO4KS-TNOS v"VERSION;
 char shortversion[] = "TNOS"VERSION;
 char statversion[] = " TNOS v"VERSION" [%2d] ";
@@ -46,7 +48,6 @@ static char VIA[] = "8250/16450/16550";
 
 char Version2[] = "This version by Brian A. Lantz, KO4KS\n";
 
-#if defined(TNOS)
 #ifdef BETA
 #define STATE "beta-test"
 #define TRAILER "                             distribute and DIE!!\n"
@@ -55,7 +56,6 @@ char Version2[] = "This version by Brian A. Lantz, KO4KS\n";
 #define TRAILER ""
 #endif
 char DFAR Tnosversion[] = "               T  N  O  S    -  Tampa Network Operating System\n                           "STATE" version "VERSION""ELF"\n"TRAILER"\n";
-#endif
 
 #if defined(ALLCMD) || defined(VERSION_ON_FILE)
 int
@@ -138,7 +138,7 @@ int k;
 #endif /* POP3SERVER */
 
 #ifdef RDATE
-	tputs ("  TIME");
+	tputs ("  RDATE");
 #endif /* RDATE */
 
 #ifdef TERMSERVER
@@ -350,7 +350,7 @@ int k;
 	tputs("     Local screen saver                ");
 	k++;
 #endif
-#ifdef  TNOS
+#ifdef  MSDOS
 	if (!(k % 2))
 		tputs("\n");
 	tputs("     Virtual Memory storage routines   ");
@@ -556,6 +556,10 @@ int k;
 
 #ifdef AXBCSTR
     tputs("AX.25 broadcast strings\n");
+#endif
+
+#ifdef FORTH
+    tputs("SM0RGV Forth\n");
 #endif
 
 #endif

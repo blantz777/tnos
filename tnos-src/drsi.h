@@ -22,7 +22,7 @@
 
 struct DRTAB {
 		/* Original interrupt vector contents */
-	INTERRUPT (*oldvec) __ARGS((void));
+	INTERRUPT (*oldvec) (void);
 	int16 addr;		/* Base I/O address */
 	int16 vec;		/* Vector */
 	long ints;		/* Interrupt count */
@@ -47,7 +47,7 @@ extern struct DRTAB drsi[];
 /* Struct used to contain wakeup data */
 
 struct dr_wakeup {
-    void (*wcall) __ARGS((struct drchan *hp));
+    void (*wcall) (struct drchan *hp);
     int wakecnt;
 };
 
@@ -81,9 +81,9 @@ struct drchan {
 	char *drtx_tcp;		/* Pointer into local buffer */
 	struct dr_wakeup w[2];	/* One wakeup for Rx and one for Tx */
 		/* Tx state machine - state processor */
-	void (*tx_state) __ARGS((struct drchan *hp));
+	void (*tx_state) (struct drchan *hp);
 		/* Rx state machine - state processor */
-	void (*rx_state) __ARGS((struct drchan *hp));
+	void (*rx_state) (struct drchan *hp);
 	char tstate;		/* Tranmsitter state */
 #define IDLE	0		/* Transmitter off, no data pending */
 #define ACTIVE	1		/* Transmitter on, sending data */
@@ -115,10 +115,10 @@ struct drchan {
 extern struct drchan drchan[];
 
 /* In drsi.c: */
-void drint __ARGS((int dev));
+void drint (int dev);
 
 /* Interrupt vector handlers (assembler) in drsivec.asm */
-INTERRUPT dr0vec __ARGS((void));
+INTERRUPT dr0vec (void);
 
 
 #define OFF	0

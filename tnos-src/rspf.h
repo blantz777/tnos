@@ -133,23 +133,23 @@ struct ip;			/* forward declarations */
 struct pseudo_header;
 #endif
 
-void rspfmain __ARGS((int v,void *v1,void *v2));
-void rspf_input __ARGS((struct iface *iface,struct ip *ip,struct mbuf *bp,int rxbroadcast));
-void rspfarpupcall __ARGS((uint32 addr,int16 hardware,struct iface *iface));
-void rspfrouteupcall __ARGS((uint32 addr,unsigned bits,uint32 gateway));
-void rspfevent __ARGS((void *t));
-void rspfsuspect __ARGS((void *t));
-struct mbuf *makeownupdate __ARGS((uint32 dest,int new));
-int ntohrspf __ARGS((union rspf *rspf,struct mbuf **bpp));
-int ntohrspfnode __ARGS((struct rspfnodeh *nodeh,struct mbuf **bpp));
-int ntohrspflink __ARGS((struct rspflinkh *linkh,struct mbuf **bpp));
-struct mbuf *htonrrh __ARGS((struct rrh *rrh,struct mbuf *data,struct pseudo_header *ph));
-struct mbuf *htonrspf __ARGS((struct rspfpacketh *pkth,struct mbuf *data));
-struct mbuf *htonrspfnode __ARGS((struct rspfnodeh *nodeh,struct mbuf *data));
-struct mbuf *htonrspflink __ARGS((struct rspflinkh *linkh,struct mbuf *data));
+void rspfmain (int v,void *v1,void *v2);
+void rspf_input (struct iface *iface,struct ip *ip,struct mbuf *bp,int rxbroadcast);
+void rspfarpupcall (uint32 addr,int16 hardware,struct iface *iface);
+void rspfrouteupcall (uint32 addr,unsigned bits,uint32 gateway);
+void rspfevent (void *t);
+void rspfsuspect (void *t);
+struct mbuf *makeownupdate (uint32 dest,int new);
+int ntohrspf (union rspf *rspf,struct mbuf **bpp);
+int ntohrspfnode (struct rspfnodeh *nodeh,struct mbuf **bpp);
+int ntohrspflink (struct rspflinkh *linkh,struct mbuf **bpp);
+struct mbuf *htonrrh (struct rrh *rrh,struct mbuf *data,struct pseudo_header *ph);
+struct mbuf *htonrspf (struct rspfpacketh *pkth,struct mbuf *data);
+struct mbuf *htonrspfnode (struct rspfnodeh *nodeh,struct mbuf *data);
+struct mbuf *htonrspflink (struct rspflinkh *linkh,struct mbuf *data);
 /* #ifdef MONITOR
-void rspfnodedump __ARGS((FILE *fp,struct mbuf **bpp,int adjcnt,int mon));
+void rspfnodedump (FILE *fp,struct mbuf **bpp,int adjcnt,int mon);
 #else */
-void rspfnodedump __ARGS((FILE *fp,struct mbuf **bpp,int adjcnt));
+void rspfnodedump (FILE *fp,struct mbuf **bpp,int adjcnt);
 /* #endif */
 #endif

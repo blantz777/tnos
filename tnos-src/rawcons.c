@@ -20,8 +20,8 @@
 /*lint -restore */
 #undef tputs
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: rawcons.c,v 1.10 1996/07/23 12:27:37 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: rawcons.c,v 1.12 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #ifdef SM_RAW
@@ -393,9 +393,9 @@ struct sessmgr_sw raw_sessmgr =
     "raw",
     SM_STDIO,
     raw_init,
-    (char *(*)__FARGS((const struct sessmgr_sw *, char *))) 0,
+    (char *(*)(const struct sessmgr_sw *, char *)) 0,
     raw_create,
-    (char *(*)__FARGS((const struct sessmgr_sw *, void *, char *))) 0,
+    (char *(*)(const struct sessmgr_sw *, void *, char *)) 0,
     raw_swap,
     raw_putch,
     raw_clreol,

@@ -6,8 +6,8 @@
 #include "iface.h"
 #include "icmp.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: icmp.c,v 1.8 1996/06/24 02:54:26 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: icmp.c,v 1.10 1996/09/01 17:09:50 root Exp root $";
 #endif
 
 struct mib_entry DFAR Icmp_mib[] =
@@ -78,7 +78,7 @@ char temp[40];
 	/* Process the message. Some messages are passed up to the protocol
 	 * module for handling, others are handled here.
 	 */
-	type = (int16) icmp.type;		/*lint !e571 */
+	type = (int16) (int) icmp.type;
 
 	switch (uchar (type)) {
 		case ICMP_TIME_EXCEED:	/* Time-to-live Exceeded */

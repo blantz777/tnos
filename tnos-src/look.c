@@ -15,12 +15,12 @@
 #include <errno.h>
 #endif
   
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: look.c,v 1.12 1996/07/21 23:54:49 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: look.c,v 1.14 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-static void look_input __ARGS((int unused,void *p1,void *p2));
-extern int sockblock __ARGS((int s,int value));
+static void look_input (int unused,void *p1,void *p2);
+extern int sockblock (int s,int value);
   
 struct look {
 	struct session *sp;     /* our look session */

@@ -31,65 +31,65 @@ struct screen {
 #define	NULLSCREEN	(struct screen *)0
 
 /* from unix.c */
-extern void register_io __ARGS((int fd, void *event));
-extern void unregister_io __ARGS((int fd));
-extern unsigned long filelength __ARGS((int fd));
+extern void register_io (int fd, void *event);
+extern void unregister_io (int fd);
+extern unsigned long filelength (int fd);
 #ifdef NEED_STRCASECMP
-extern int strcasecmp __ARGS((char *s1, char *s2));
+extern int strcasecmp (char *s1, char *s2);
 #endif
 #ifdef NEED_STRNCASECMP
-extern int strcasecmp __ARGS((char *s1, char *s2));
+extern int strcasecmp (char *s1, char *s2);
 #endif
-extern void init_sys __ARGS((int));
-extern void deinit_sys __ARGS((void));
-extern void giveup __ARGS((void));
+extern void init_sys (int);
+extern void deinit_sys (void);
+extern void giveup (void);
 #ifndef _GLOBAL_H
 #ifdef J_FREE_HACK
-extern void j_free __ARGS((void *));
+extern void j_free (void *);
 #else
-extern void j_free __ARGS((const void *));
+extern void j_free (const void *);
 #endif
 #endif
 #ifndef _COMMANDS_H
-extern int doshell __ARGS((int, char **, void *));
+extern int doshell (int, char **, void *);
 #endif
 
 /* from unixxasy.c */
 #ifndef _COMMANDS_H
-extern int doasystat __ARGS((int, char **, void *));
+extern int doasystat (int, char **, void *);
 #endif
-extern int doasyconfig __ARGS((int, char **, void *));
+extern int doasyconfig (int, char **, void *);
 
 /* from sessmgr.c */
-extern void ioinit __ARGS((int));
-extern void iostop __ARGS((void));
-extern void iosuspend __ARGS((void));
-extern void ioresume __ARGS((void));
-extern void swapscreen __ARGS((struct session *old, struct session *new));
-extern void putch __ARGS((int c));
-extern void cputs __ARGS((const char *));
-extern void clreol __ARGS((void));
+extern void ioinit (int);
+extern void iostop (void);
+extern void iosuspend (void);
+extern void ioresume (void);
+extern void swapscreen (struct session *old, struct session *new);
+extern void putch (int c);
+extern void cputs (const char *);
+extern void clreol (void);
 #ifndef _GLOBAL_H
-extern void rflush __ARGS((void));
+extern void rflush (void);
 #endif
-extern void j_newscreen __ARGS((struct session *));
-extern void freescreen __ARGS((struct session *));
-extern void clrscr __ARGS((void));
-extern int wherex __ARGS((void));
-extern int wherey __ARGS((void));
-extern void window __ARGS((int, int, int, int));
-extern void gotoxy __ARGS((int, int));
-extern void highvideo __ARGS((void));
-extern void normvideo __ARGS((void));
-extern void _setcursortype __ARGS((int));
-extern int kbread __ARGS((void));
-extern struct sessmgr_sw *sm_lookup __ARGS((const char *, const char **));
-extern struct session *sm_newsession __ARGS((const char *, const char *, int, int));
-extern int sm_blocked __ARGS((struct session *));
-extern int sm_usestdio __ARGS((void));
+extern void j_newscreen (struct session *);
+extern void freescreen (struct session *);
+extern void clrscr (void);
+extern int wherex (void);
+extern int wherey (void);
+extern void window (int, int, int, int);
+extern void gotoxy (int, int);
+extern void highvideo (void);
+extern void normvideo (void);
+extern void _setcursortype (int);
+extern int kbread (void);
+extern struct sessmgr_sw *sm_lookup (const char *, const char **);
+extern struct session *sm_newsession (const char *, const char *, int, int);
+extern int sm_blocked (struct session *);
+extern int sm_usestdio (void);
 
 /* from lxasy.c */
-extern void detach_all_asy __ARGS((void));
+extern void detach_all_asy (void);
 
 /*
  * unix functions - can't include system headers or we'll have major collisions
@@ -99,27 +99,27 @@ extern void detach_all_asy __ARGS((void));
 extern "C" {
 #endif
 
-extern int getpid __ARGS((void));
-extern int unlink __ARGS((const char *));
-extern int fork __ARGS((void));
-extern int execvp __ARGS((const char *, const char **));
-extern off_t lseek __ARGS((int, off_t, int));
-extern int read __ARGS((int, void *, unsigned));
-extern int close __ARGS((int));
-extern int access __ARGS((const char *, int));
-extern int write __ARGS((int, const void *, unsigned));
-extern char *getcwd __ARGS((char *, int));
-extern void *sbrk __ARGS((unsigned long));
-extern int pipe __ARGS((int *));
-extern int execv __ARGS((const char *, const char **));
-extern int rmdir __ARGS((const char *));
+extern int getpid (void);
+extern int unlink (const char *);
+extern int fork (void);
+extern int execvp (const char *, const char **);
+extern off_t lseek (int, off_t, int);
+extern int read (int, void *, unsigned);
+extern int close (int);
+extern int access (const char *, int);
+extern int write (int, const void *, unsigned);
+extern char *getcwd (char *, int);
+extern void *sbrk (unsigned long);
+extern int pipe (int *);
+extern int execv (const char *, const char **);
+extern int rmdir (const char *);
 #if 0
-extern int kill __ARGS((pid_t, int));
-extern char *strdup __ARGS((const char *));
+extern int kill (pid_t, int);
+extern char *strdup (const char *);
 #endif
-extern char *mktemp __ARGS((char *));
+extern char *mktemp (char *);
 struct timeval;
-extern int select __ARGS((int, fd_set *, fd_set *, fd_set *, struct timeval *));
+extern int select (int, fd_set *, fd_set *, fd_set *, struct timeval *);
 
 #ifdef __cplusplus
 }

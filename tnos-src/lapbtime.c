@@ -8,11 +8,11 @@
 #include "mbuf.h"
 #include "ax25.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: lapbtime.c,v 1.7 1996/07/14 02:59:57 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: lapbtime.c,v 1.9 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-static void tx_enq __ARGS ((struct ax25_cb * axp));
+static void tx_enq (struct ax25_cb * axp);
 
 int lapbtimertype = 0;		/* default to binary exponential */
 

@@ -197,6 +197,7 @@
 26 - validsubchannels = "Valid subchannel numbers are 0 through %d\n"
 27 - maxonsubchannel = "Maximum Forwarding Sessions on Subchannel %d"
 28 - forwardSMTP = "Forward to PBBS w/SMTP headers"
+29 = uknosBID = "Use UKNOS-compatible PBBS bids (xxx_call@hamradio)"
 
 
 [icmpcmd.c]
@@ -366,7 +367,46 @@
 
 
 
-[mboxcmd.c]
+[nntpserv.c]
+00 - quitcmd = "QUIT\n"
+01 - xinfo = "100 No info available\n"
+02 - debugstr = "100 Debug %s\n"
+03 - nnversion = "20%s %s NNTP version %s ready at %s %s\n"
+04 - slavestr = "202 Slave %s\n"
+05 - closing = "205 Closing\n"
+06 - listarticle = "211 %u %u %u%s\n"
+07 - listgroups = "215 List of newsgroups follows\n"
+08 - newgroups = "231 List of new newsgroups follows\n"
+09 - retrieve = "220 %u%s%shead and body follow\n"
+10 - nntphead = "221 %u%s%sHead\n"
+11 - xheader1 = "221 %s fields follow\n"
+12 - xheader2 = "221 %u %s header of article %s\n"
+13 - body = "222 %u%s%sBody\n"
+14 - statistics = "223 %u%s%sStatistics\n"
+15 - sepcmd = "223 %u %s%srequest text separately\n"
+16 - xover = "224 data follows\n"
+17 - newnews_t = "230 New news by message id follows\n"
+18 - transok = "235 Thanks\n"
+19 - postok = "240 Article posted ok\n"
+20 - sendart = "335 Send article, end with .\n"
+21 - sendpost = "340 Send article to be posted, end with .\n"
+22 - nogroup = "411 No such newsgroup\n"
+23 - noselect = "412 No newsgroup selected\n"
+24 - nonext = "421 No next article\n"
+25 - noprev = "422 No previous article\n"
+26 - noart = "430 No such article\n"
+27 - notwanted = "435 Article not wanted - do not send it\n"
+28 - transnotok = "437 Article rejected - header garbled - do not try again\n"
+29 - notallowed = "440 Posting not allowed\n"
+30 - postfailed = "441 Posting failed"
+31 - notrecognd = "500 Command not recognized\n"
+32 - badsyntax = "501 Syntax error\n"
+33 - noaccess = "502 I'm not allowed to talk to you\n"
+34 - errorstr = "503 Command not performed\n"
+35 - fatal = "503 Fatal error FILE %s\n"
+
+
+[pbbscmd.c]
 00 - bumpusage = "Syntax: pbbs bump username\n"
 01 - zapusage = "Syntax: pbbs zap username\n"
 02 - logging_str = "Keep log of each PBBS login"
@@ -421,45 +461,8 @@
 51 - sysopchat = "\nSYSOP requests a chat.....\n\n"
 52 - nosubj_str = "Strip bell characters from subject lines"
 53 - enforce_str = "Enforce that all bulletins are sent with a '@host'"
-
-
-[nntpserv.c]
-00 - quitcmd = "QUIT\n"
-01 - xinfo = "100 No info available\n"
-02 - debugstr = "100 Debug %s\n"
-03 - nnversion = "20%s %s NNTP version %s ready at %s %s\n"
-04 - slavestr = "202 Slave %s\n"
-05 - closing = "205 Closing\n"
-06 - listarticle = "211 %u %u %u%s\n"
-07 - listgroups = "215 List of newsgroups follows\n"
-08 - newgroups = "231 List of new newsgroups follows\n"
-09 - retrieve = "220 %u%s%shead and body follow\n"
-10 - head = "221 %u%s%sHead\n"
-11 - xheader1 = "221 %s fields follow\n"
-12 - xheader2 = "221 %u %s header of article %s\n"
-13 - body = "222 %u%s%sBody\n"
-14 - statistics = "223 %u%s%sStatistics\n"
-15 - sepcmd = "223 %u %s%srequest text separately\n"
-16 - xover = "224 data follows\n"
-17 - newnews_t = "230 New news by message id follows\n"
-18 - transok = "235 Thanks\n"
-19 - postok = "240 Article posted ok\n"
-20 - sendart = "335 Send article, end with .\n"
-21 - sendpost = "340 Send article to be posted, end with .\n"
-22 - nogroup = "411 No such newsgroup\n"
-23 - noselect = "412 No newsgroup selected\n"
-24 - nonext = "421 No next article\n"
-25 - noprev = "422 No previous article\n"
-26 - noart = "430 No such article\n"
-27 - notwanted = "435 Article not wanted - do not send it\n"
-28 - transnotok = "437 Article rejected - header garbled - do not try again\n"
-29 - notallowed = "440 Posting not allowed\n"
-30 - postfailed = "441 Posting failed"
-31 - notrecognd = "500 Command not recognized\n"
-32 - badsyntax = "501 Syntax error\n"
-33 - noaccess = "502 I'm not allowed to talk to you\n"
-34 - errorstr = "503 Command not performed\n"
-35 - fatal = "503 Fatal error FILE %s\n"
+54 - maildomain_str = "Force user@host to use DNS hostname rather than WPages"
+55 - norreceipt_str = "Disable responses to Return Receipt requests"
 
 
 [pc.c]

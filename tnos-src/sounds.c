@@ -2,8 +2,8 @@
 #include "commands.h"
 #include "socket.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: sounds.c,v 1.7 1996/07/19 00:46:20 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: sounds.c,v 1.9 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #ifdef SOUNDS
@@ -19,13 +19,13 @@ struct sounds {
 static struct sounds *snds = NULLSOUND;
 
 
-static void showsound __ARGS((struct sounds *s));
-static struct sounds *findsound __ARGS((const char *name));
-static struct sounds *newsound __ARGS((const char *name));
-int dosounddefine __ARGS((int argc,char *argv[],void *p));
-static int dosoundplay __ARGS((int argc,char *argv[],void *p));
-static int dosoundlist __ARGS((int argc,char *argv[],void *p));
-static int dosounddelete __ARGS((int argc,char *argv[],void *p));
+static void showsound (struct sounds *s);
+static struct sounds *findsound (const char *name);
+static struct sounds *newsound (const char *name);
+int dosounddefine (int argc,char *argv[],void *p);
+static int dosoundplay (int argc,char *argv[],void *p);
+static int dosoundlist (int argc,char *argv[],void *p);
+static int dosounddelete (int argc,char *argv[],void *p);
 
 
 /* sounds subcommand table */

@@ -21,21 +21,23 @@
 #define	BM_READ		2
 
 #ifndef _lint
-static char rcsid[] OPTIONAL = "$Id: buildctl.c,v 1.13 1996/06/22 18:20:37 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: buildctl.c,v 1.14 1996/08/29 12:11:16 root Exp root $";
 #endif
 
 #ifdef MSDOS
 char const *dirname = ".";
+#ifndef __DJGPP__
 int newertime (struct ftime *txt, struct ftime *ctl);
+#endif
 #else
-char const *dirname = NOSDIR;
+static char const *dirname = NOSDIR;
 #endif
 
-typedef short int int16;
+typedef unsigned short int16;
 
 void main (int argc, char *argv[]);
 static int isarea (char *name);
-void rebuild_one (char *str);
+static void rebuild_one (char *str);
 
 /* a mailbox entry */
 struct let {
@@ -186,7 +188,7 @@ struct let l;
 /*lint -restore */
 
 
-#ifdef MSDOS
+#if defined(MSDOS) && !defined(__DJGPP__)
 int
 newertime (struct ftime *txt, struct ftime *ctl)
 {
@@ -214,7 +216,7 @@ void
 main (int argc, char *argv[])
 {
 int k = 1; 
-#ifdef MSDOS
+#if defined(MSDOS) && !defined(__DJGPP__)
 int doit, doall = 0;
 char buf[128], *cp;
 struct ffblk ff;
@@ -224,7 +226,7 @@ long size;
 #endif
 
 	if (argc == 1)
-#ifdef MSDOS
+#if defined(MSDOS) && !defined(__DJGPP__)
 		doall = 1;
 	if ((argc > 1) && ((argv[1][0] == '-') || (argv[1][0] == '/')))	{
 #else
@@ -239,7 +241,7 @@ long size;
 						dirname = &argv[1][2];
 						k = 2;
 						if (argc == 2)
-#ifdef MSDOS
+#if defined(MSDOS) && !defined(__DJGPP__)
 							doall = 1;
 #else
 						{
@@ -254,12 +256,12 @@ long size;
 					exit (1);
 		}
 	}
-#ifdef MSDOS
+#if defined(MSDOS) && !defined(__DJGPP__)
 	if (!doall)		{
 #endif
 		for ( ; k < argc; k++)		/*lint !e539 */
 			rebuild_one (argv[k]);
-#ifdef MSDOS
+#if defined(MSDOS) && !defined(__DJGPP__)
 	} else	{
 		sprintf(buf,"%s/spool/mail/*.txt", dirname);
 		if (findfirst(buf, &ff, 0) == 0) {

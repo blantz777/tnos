@@ -10,12 +10,8 @@
 #include "ctype.h"
 #include "commands.h"
 #include <time.h>
-#if	defined(__TURBOC__) && defined(MSDOS)
-#include <fcntl.h>
-#include <dos.h>
-#include <io.h>
+#if defined(MSDOS)
 #include <conio.h>
-#include <dir.h>
 #endif
 #ifdef UNIX
 #include <fcntl.h>
@@ -60,12 +56,20 @@
 #include "catalog.h"
 
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: main.c,v 1.31 1996/07/23 12:27:37 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: main.c,v 1.38 1996/09/21 18:38:44 root Exp root $";
 #endif
 
 
-static char symname[] = "$Name: Release2_10 $";
+#ifdef MSDOS
+#define _NOCURSOR 0
+#define O_BINARY 0
+#define O_RDONLY 1
+#undef  FA_DIREC
+#define FA_DIREC 0x10
+#endif
+
+static char symname[] = "$Name: Release2_20 $";
 
 #ifdef XSPAWN
 #include "xspawn.h"
@@ -73,7 +77,6 @@ static char symname[] = "$Name: Release2_10 $";
 
 
 extern int Warnings;
-extern int dowarnings __ARGS ((int argc, char *argv[], void *p));
 
 #ifdef LOG_GMT_TZ
 #define TZTIME(x) asctime(gmtime(x))
@@ -86,16 +89,20 @@ extern char *tzname[2];
 #endif
 
 #ifndef UNIX
-extern int getcolor __ARGS ((unsigned char color));
+extern int getcolor (char *color);
 #endif
 #ifdef RLINE
-extern void ReadFwdBbs __ARGS ((void));
+extern void ReadFwdBbs (void);
 #endif
-extern const char hitEnter[];
-extern struct cmds DFAR Cmds[], DFAR Startcmds[], DFAR Stopcmds[], Attab[];
+extern struct cmds DFAR Cmds[], Attab[];
+#ifndef UNIX
 extern int SYSback, SYSfore;
+#endif
+#ifdef MSDOS
 extern char vgaDesired;
+#endif
 extern unsigned char SCREENlength, SCREENwidth;
+extern void display_map (void);
 
 extern short NextCmd;
 extern struct session *ScreenOwner;	/* Session currently displayed */
@@ -105,7 +112,7 @@ static char Escape = 0x1d;	/* default escape character is ^] */
 #endif
 
 #ifdef __TURBOC__
-int dofstat __ARGS ((void));
+int dofstat (void);
 #endif
 char NoRead[] = "Can't read %s: %s\n";
 char Badhost[] = "Host '%s' unknown\n";
@@ -114,7 +121,12 @@ char Existingiface[] = "Interface %s already exists\n";
 char Nospace[] = "No space!!\n";/* Generic malloc fail message */
 char readmeFile[] = "features.new";
 extern char DFAR Tnosversion[];
-char Nosversion[] = "KA9Q NOS version %s\n";
+char Nosversion[] = "KA9Q NOS version %s\n%s";
+
+static char MPRUNNINGerr[] = "\007*** Cannot resolve hostnames in the startup file!\n"
+	"*** Try using the ip address (xx.xx.xx.xx) instead\n***\n"
+	"*** The following command could NOT be completed:\n"
+	"***     %s***\n\n";
 
 #ifdef UNIX
 static char LockName[] = "tnos.lock";
@@ -124,7 +136,13 @@ extern unsigned int sleep (unsigned int seconds);
 #ifdef __STDC__
 char Compiled[] = "Compiled"
 #ifdef __GNUC__
-	" with GCC " __VERSION__
+	" with "
+#ifdef MSDOS
+	"DJGPP "
+#else
+	"GCC "
+#endif
+	 __VERSION__
 #endif
 	" on " __DATE__ " at " __TIME__ "\n";
 #endif
@@ -143,8 +161,11 @@ int ThirdParty = TRUE;		/* Allows 3rd party mail by default */
 int main_exit = FALSE;		/* from main program (flag) */
 int Mprunning = 0;		/* flag for other parts (domain) to signal
 				 * that we are fully configured running. */
+int Mprunning_err;
 struct proc *Cmdpp;
+#ifndef UNIX
 struct proc *Display;
+#endif
 
 #ifdef	LZW
 int Lzwmode = LZWCOMPACT;
@@ -161,7 +182,7 @@ struct session *Trace = NULLSESSION;
 #endif
 
 #ifdef SOUNDS
-int dosounddefine __ARGS ((int argc, char *argv[], void *p));
+int dosounddefine (int argc, char *argv[], void *p);
 #endif
 
 #ifdef AXIP
@@ -175,7 +196,10 @@ extern int mbxMaxUsers;
 static char PromptType;
 static char *Customprompt;
 
+#if defined(ALLCMD) && !defined(UNIX)
 static char *DumpAddr = NULL;	/* Memory dump pointer */
+#endif
+
 FILE *Logfp;
 time_t StartTime;		/* Time that NOS was started */
 static int Verbose;
@@ -201,37 +225,35 @@ static char *LastArgv = NULL;          /* end of argv */
 #endif
 
 #ifdef UMB
-extern void getUMBs __ARGS ((int verbose));
+extern void getUMBs (int verbose);
 #endif
-int chksession __ARGS ((struct session * sp));
-extern void usercvt __ARGS ((void));
-extern void setscreens __ARGS ((int back, int fore, int clr));
-static void ctohex __ARGS ((char *buf, int16 c));
-static void fmtline __ARGS ((int16 addr, char *buf, int16 len));
+int chksession (struct session * sp);
+extern void usercvt (void);
+extern void setscreens (int back, int fore, int clr);
+
+#if defined(ALLCMD) && !defined(UNIX)
+static void ctohex (char *buf, int16 c);
+static void fmtline (int16 addr, char *buf, int16 len);
+#endif
 
 #ifdef MSDOS
-extern void VMSinit __ARGS ((void));
-extern void VMSterm __ARGS ((void));
+extern void VMSinit (void);
+extern void VMSterm (void);
 #endif
-extern void displayStatLine __ARGS ((int offset));
-extern void statLineToggle __ARGS ((void));
-extern void statlog __ARGS ((const char *buf));
-static void logcmd __ARGS ((char *));
-static void freehistory __ARGS ((void));
+extern void statLineToggle (void);
+extern void statlog (const char *buf);
+static void logcmd (char *);
+static void freehistory (void);
 
 #ifdef UMB
-extern void putUMBs __ARGS ((void));
+extern void putUMBs (void);
 #endif
-void variable_expansion __ARGS ((struct mbuf ** bp));
+void variable_expansion (struct mbuf ** bp);
 
-#ifdef MSDOS
-char cpuid[] =
-{
-	0x52, 0x33, 0xD2, 0x9C, 0x58, 0x80, 0xE4, 0x0F, 0x50, 0x9D, 0x9C,
-	0x58, 0x80, 0xE4, 0xF0, 0x80, 0xFC, 0xF0, 0x74, 0x12, 0xFE, 0xC2,
-	0x9C, 0x58, 0x80, 0xCC, 0xF0, 0x50, 0x9D, 0x9C, 0x58, 0x80, 0xE4,
-	0xF0, 0x74, 0x02, 0xFE, 0xC2, 0xFE, 0xC2, 0x8B, 0xC2, 0x5A, 0xCB
-},  *cpuname[] = { "8088/8086/V20/V30", "80286", "80386/80486" };
+#ifdef UNIX
+#define VALIDOPTS "B:A:ED:r:a:s:d:f:o:nbvV?tS:T:m"
+#else
+#define VALIDOPTS "h:B:A:ED:r:a:k:g:s:f:x:d:o:nbvV?ecum"
 #endif
 
 
@@ -276,13 +298,11 @@ const char *trace_sm = 0;
 const char *def_sm = 0;
 static int oops = 0;
 #else
+long hinit = 102400;
 struct text_info ti;
 #endif
 struct cur_dirs dirs;
 int32 cmdcounter = 0;
-#ifdef MSDOS
-int cpu, (DFAR * CpuId) (void) = (int (DFAR *) (void)) cpuid;
-#endif
 
 #ifdef UNIX
 	if (oops++) {
@@ -315,9 +335,7 @@ int cpu, (DFAR * CpuId) (void) = (int (DFAR *) (void)) cpuid;
 #endif
 	StartTime = time (&StartTime);	/* NOS Start_Up time */
 #ifdef UNIX
-	SRANDOM ((getpid () << 16) ^ time ((long *) 0));
-#else
-	randomize ();
+	SRANDOM ((getpid () << 16) ^ time ((long *) 0));	/*lint !e701 */
 #endif
 
 #ifdef UNIX
@@ -333,28 +351,23 @@ int cpu, (DFAR * CpuId) (void) = (int (DFAR *) (void)) cpuid;
 	 * If this doesn't work, you can now overwrite the values with
 	 * the -r and -c command line options - WG7J
 	 */
-	Numrows = (int) *(char far *) MK_FP (0x40, 0x84) + 1;
 	gettextinfo (&ti);
 	Numcols = ti.screenwidth;
-	/*    Numrows = ti.screenheight;	*/
+	Numrows = ti.screenheight;
 
 	if (Numrows == 1)
 		Numrows = 25;
 #endif
 	did_init = 0;
-#ifdef UNIX
-	while ((c = getopt (argc, argv, "B:A:ED:r:a:s:d:f:o:nbvV?tS:T:")) != EOF) {
-#else
-	while ((c = getopt (argc, argv, "B:A:ED:r:a:k:g:s:f:x:d:o:nbvV?ecu")) != EOF) {
-#endif
+	while ((c = getopt (argc, argv, VALIDOPTS)) != EOF) {
 		switch (c) {
 			case '?':	/* only display version info */
-				printf (Nosversion, Version
-#ifdef __GNUC__
-					,__VERSION__
-#endif
-					);
+				printf (Nosversion, Version, Compiled);
 				puts (Version2);
+				exit (0);
+				break;
+			case 'm':	/* only display TNOS MAP info */
+				display_map ();
 				exit (0);
 				break;
 #ifdef SCRIPTING
@@ -404,12 +417,12 @@ int cpu, (DFAR * CpuId) (void) = (int (DFAR *) (void)) cpuid;
 #endif
 #ifndef UNIX
 			case 'k':	/* background color */
-				i = (getcolor ((unsigned char) optarg) + 10);
+				i = (getcolor (optarg) + 10);
 				if (i)
 					SYSback = i;
 				break;
 			case 'g':	/* foreground color */
-				i = getcolor ((unsigned char) optarg);
+				i = getcolor (optarg);
 				if (i)
 					SYSfore = i;
 				break;
@@ -446,6 +459,9 @@ int cpu, (DFAR * CpuId) (void) = (int (DFAR *) (void)) cpuid;
 				Verbose = 2;
 				break;
 #ifdef MSDOS
+			case 'h':	/* Heap initialization */
+				hinit = atol(optarg);
+				break;
 			case 'e':	/* EGA/VGA 43/50 mode desired */
 				vgaDesired = 1;
 				break;
@@ -456,7 +472,7 @@ int cpu, (DFAR * CpuId) (void) = (int (DFAR *) (void)) cpuid;
 #endif
 #endif
 			case 'o':	/* override number of interactive sessions */
-				Nsessions = atoi (optarg);
+				Nsessions = (unsigned) atoi (optarg);
 				if (Nsessions < 5)
 					Nsessions = 5;	/* but not less than 5 */
 				break;
@@ -487,24 +503,24 @@ int cpu, (DFAR * CpuId) (void) = (int (DFAR *) (void)) cpuid;
 		sprintf (rp, "%s/%s", rootdir, LockName);
 		if (Unixlockfile (rp, 0, LockName) == -1)	{
 			printf ("Cannot start TNOS! Lockfile conflict!\n");
-			sleep (5);
+			(void) sleep (5);
 			exit (1);
 		}
 		free (rp);
 	}
 #endif
 #ifdef AXIP
-	axipaddr = calloc (AXIPlinks, sizeof (int32));
+	axipaddr = calloc ((unsigned) AXIPlinks, sizeof (int32));
 #endif
-	Mbox = (struct mbx **) calloc (NUMMBX, sizeof (struct mbx *));
+	Mbox = (struct mbx **) calloc ((unsigned) NUMMBX, sizeof (struct mbx *));
 
 	mbxMaxUsers = NUMMBX;
 #ifdef MBFWD
-	subchannels = (struct subchan *) calloc (NUMMBX, sizeof (struct subchan));
+	subchannels = (struct subchan *) calloc ((unsigned) NUMMBX, sizeof (struct subchan));
 
 #endif
 #ifdef NETROM
-	Nr4circuits = calloc (NR4MAXCIRC, sizeof (struct nr4circp));
+	Nr4circuits = calloc ((unsigned) NR4MAXCIRC, sizeof (struct nr4circp));
 
 #endif
 
@@ -535,7 +551,9 @@ int cpu, (DFAR * CpuId) (void) = (int (DFAR *) (void)) cpuid;
 #ifdef UNIX
 	ioinit (no_itimer);
 #else
-	ioinit ();
+#ifdef MSDOS
+	ioinit (hinit);
+#endif
 #endif
 #ifdef SQL
 	sql_init ();
@@ -546,13 +564,13 @@ int cpu, (DFAR * CpuId) (void) = (int (DFAR *) (void)) cpuid;
 
 		sprintf (tmpbuf, "%s/control", Mailspool);
 #ifdef UNIX
-		mkdir (tmpbuf, 0777);
+		(void) mkdir (tmpbuf, 0777);
 #else
 		mkdir (tmpbuf);
 #endif
 		sprintf (tmpbuf, "%s/users", Mailspool);
 #ifdef UNIX
-		mkdir (tmpbuf, 0777);
+		(void) mkdir (tmpbuf, 0777);
 #else
 		mkdir (tmpbuf);
 #endif
@@ -607,10 +625,6 @@ int cpu, (DFAR * CpuId) (void) = (int (DFAR *) (void)) cpuid;
 	tputs (Tnosversion);
 	tputs (Version2);
 	tputs ("Copyright 1991 by Phil Karn (KA9Q) and contributors.\n");
-#ifdef MSDOS
-	cpu = (*CpuId) ();
-	tprintf ("Processor detected: %s\n", cpuname[cpu - 1]);
-#endif
 #ifdef RLINE
 	ReadFwdBbs ();
 #endif
@@ -639,6 +653,7 @@ int cpu, (DFAR * CpuId) (void) = (int (DFAR *) (void)) cpuid;
 	}
 #endif
 
+#ifdef USERLOG
 	/* a special sanity check, in case TNOS dies in the midst of
 	   updating the users.dat file */
 	{
@@ -656,6 +671,7 @@ int cpu, (DFAR * CpuId) (void) = (int (DFAR *) (void)) cpuid;
 			(void) rename (UDefbak, UDefaults);
 		}
 	}
+#endif
 
 	rflush ();
 
@@ -714,12 +730,15 @@ int cpu, (DFAR * CpuId) (void) = (int (DFAR *) (void)) cpuid;
 						Verbose = 1;
 				}
 			}
+			Mprunning_err = 0;
 			bptr = _variable_expansion (strdup (inbuff));
 			if (cmdparse (Cmds, bptr, NULL) != 0) {
 				tprintf ("input line: %s", intmp);
 				rflush ();
 			}
 			free (bptr);
+			if (Mprunning_err)
+				tprintf (MPRUNNINGerr, intmp);
 		}
 		fclose (fp);
 		free (inbuff);
@@ -731,8 +750,8 @@ int cpu, (DFAR * CpuId) (void) = (int (DFAR *) (void)) cpuid;
 #endif
 
 #ifdef UNIX
-	SCREENlength = Numrows;
-	SCREENwidth = Numcols;
+	SCREENlength = uchar(Numrows);
+	SCREENwidth = uchar(Numcols);
 #endif
 
 	if (Warnings)
@@ -742,9 +761,9 @@ int cpu, (DFAR * CpuId) (void) = (int (DFAR *) (void)) cpuid;
 	for (;;) {
 		netPrompt ();
 		if (recv_mbuf (Command->input, &bp, 0, NULLCHAR, 0) != -1) {
-			logcmd (bp->data);
+			logcmd ((char *) bp->data);
 			variable_expansion (&bp);
-			(void) cmdparse (Cmds, bp->data, Lastcurr);
+			(void) cmdparse (Cmds, (char *) bp->data, Lastcurr);
 			free_p (bp);
 
 		}
@@ -781,6 +800,10 @@ int got = 0;
 	/* Keyboard process loop */
 	for (;;) {
 		c = kbread ();
+#ifdef __DJGPP__
+		if (c == -1)
+			continue;
+#endif
 #if (!defined(MSDOS) || defined(ESCAPE))
 		if (c == Escape && Escape != 0)
 			c = -2;
@@ -839,7 +862,7 @@ int got = 0;
 					(void) doreset (0, 0, Current);
 					break;
 				case -109:	/* PGUP pressed, goto previous session */
-					j = (Current->index - 1) ? Current->index - 1 : Nsessions - 1;
+					j = (int) ((Current->index - 1) ? Current->index - 1 : (int) Nsessions - 1);
 					for (sp = &Sessions[j]; sp > Sessions; sp--)
 						if ((got = chksession (sp)) != 0)
 							break;
@@ -1039,7 +1062,7 @@ unsigned attr;
 		(void) filedir (fname, 0, filenm);
 		if ((cp = strrchr (fname, '/')) != NULLCHAR)
 			*cp = 0;
-		for (; *filenm; filedir (fname, 1, filenm)) {
+		for (; *filenm; (void) filedir (fname, 1, filenm)) {
 			if (*filenm == '.' && (!filenm[1] || (filenm[1] == '.' && !filenm[2])))
 				continue;
 			sprintf (fullname, "%s%s%s", (cp) ? fname : "", (cp) ? "/" : "", filenm);
@@ -1096,10 +1119,10 @@ unsigned attr;
 		cp = (char *) 1;
 	}
 #endif
-	filedir (fname, 0, filenm);
+	(void) filedir (fname, 0, filenm);
 	if ((cp = strrchr (fname, '/')) != NULLCHAR)
 		*cp = 0;
-	for (; *filenm; filedir (fname, 1, filenm)) {
+	for (; *filenm; (void) filedir (fname, 1, filenm)) {
 		if (*filenm == '.' && (!filenm[1] || (filenm[1] == '.' && !filenm[2])))
 			continue;
 		sprintf (fullname, "%s%s%s", (cp) ? fname : "", (cp) ? "/" : "", filenm);
@@ -1113,7 +1136,7 @@ unsigned attr;
 			fclose (old);
 			continue;
 		}
-		strlwr (fullname);
+		(void) strlwr (fullname);
 		tprintf ("Copying '%s'...\n", fullname);
 		/* Now go copy */
 		count = 0;
@@ -1202,7 +1225,7 @@ char *bptr;
 #endif
 #ifdef STATS
 	if (!resetme)
-		doSTATsave (0, (char **) 0, (void *) 0);
+		(void) doSTATsave (0, (char **) 0, (void *) 0);
 #endif
 	if (Logfp) {
 		fclose (Logfp);
@@ -1263,7 +1286,7 @@ unsigned int days, hrs, mins, secs;
 	else {
 		tputs ("\007Exit TNOS: Are you sure? ");
 		tflush ();
-		recv_mbuf (Command->input, &bp, 0, NULLCHAR, 0);
+		(void) recv_mbuf (Command->input, &bp, 0, NULLCHAR, 0);
 		c = bp->data[0];
 	}
 	if (c != 'y' && c != 'Y') {
@@ -1272,13 +1295,13 @@ unsigned int days, hrs, mins, secs;
 	}
 	nowtime = time (&nowtime);	/* current time */
 	elapsedtime = nowtime - StartTime;	/* nos elapsed time */
-	secs = elapsedtime % 60;
+	secs = (unsigned int) ((long) elapsedtime % 60);
 	elapsedtime = elapsedtime / 60;
-	mins = elapsedtime % 60;
+	mins = (unsigned int) ((long) elapsedtime % 60);
 	elapsedtime = elapsedtime / 60;
-	hrs = elapsedtime % 24;
+	hrs = (unsigned int) ((long) elapsedtime % 24);
 	elapsedtime = elapsedtime / 24;
-	days = elapsedtime;
+	days = (unsigned int) (long) elapsedtime;
 	tprintf ("TNOS Exiting - Runtime => %u days:%02u hours:%02u minutes:%02u seconds.\n", days, hrs, mins, secs);
 	tflush ();
 	mspause (1500);
@@ -1354,7 +1377,7 @@ char fname[128];
 
 	if (argc < 2) {
 		if (Logfp)
-			tprintf ("Logging to %s\n", logname);
+			tprintf ("Logging to %s\n", logname);	/*lint !e727 */
 		else
 			tputs ("Logging off\n");
 		return 0;
@@ -1371,9 +1394,6 @@ char fname[128];
 		logname = strdup (fname);
 		Logfp = fopen (logname, APPEND_TEXT);
 		log (-1, "TNOS v%s was started at %s", Version, TZTIME (&StartTime));
-#ifdef	MSDOS
-		log (-1, NosLoadInfo, _CS, _DS);
-#endif
 	}
 	return 0;
 }
@@ -1492,15 +1512,12 @@ int s, c;
 char *data, x;
 int16 port, len;
 char *key = NULLCHAR;
-int klen;
-int32 addr = 0;
+int klen = 0;
+uint32 addr = 0;
 char *cmd, *host;
 
 	port = IPPORT_REMOTE;	/* Set default */
 	optind = 1;		/* reinit getopt() */
-#ifdef __GNUC__
-	klen = 0;		/* defeat spurious "uninitialized" warning */
-#endif
 	while ((c = getopt (argc, argv, "a:p:k:s:")) != EOF) {
 		switch (c) {
 			case 'a':
@@ -1510,15 +1527,17 @@ char *cmd, *host;
 				}
 				break;
 			case 'p':
-				port = atoi (optarg);
+				port = (int16) atoi (optarg);
 				break;
 			case 'k':
 				key = optarg;
-				klen = strlen (key);
+				klen = (int) strlen (key);
 				break;
 			case 's':
 				Rempass = strdup (optarg);
 				return 0;	/* Only set local password */
+			default:
+				return 0;
 		}
 	}
 	if (optind > argc - 2) {
@@ -1537,7 +1556,7 @@ char *cmd, *host;
 		len += sizeof (int32);
 
 	if (key != NULLCHAR && (cmd[0] == 'r' || cmd[0] == 'e'))
-		len += klen;
+		len += (int16) klen;
 
 	if (len == 1)
 		data = &x;
@@ -1555,17 +1574,17 @@ char *cmd, *host;
 		case 'r':
 			data[0] = SYS_RESET;
 			if (key != NULLCHAR)
-				strncpy (&data[1], key, (unsigned) klen);
+				strncpy (&data[1], key, (unsigned) klen);	/*lint !e661 */
 			break;
 		case 'e':
 			data[0] = SYS_EXIT;
 			if (key != NULLCHAR)
-				strncpy (&data[1], key, (unsigned) klen);
+				strncpy (&data[1], key, (unsigned) klen);	/*lint !e661 */
 			break;
 		case 'k':
 			data[0] = KICK_ME;
 			if (addr != 0)
-				put32 (&data[1], addr);
+				(void) put32 ((unsigned char *) &data[1], addr);	/*lint !e661 */
 			break;
 		default:
 			tprintf ("Unknown command %s\n", cmd);
@@ -1588,17 +1607,12 @@ char *cmd, *host;
 int
 morecmd (int argc, char *argv[], void *p OPTIONAL)
 {
-struct session *sp;
+struct session *sp = 0;
 FILE *fp;
 char buf[81];
 char fname[256];
-int row;
+int row = 0;
 int usesession = 0;
-
-#ifdef __GNUC__
-	row = 0;		/* defeat uninitialized warnings */
-	sp = 0;
-#endif
 
 	/* Use a session if this comes from console - WG7J*/
 	if (Curproc->input == Command->input) {
@@ -1618,12 +1632,12 @@ int usesession = 0;
 	if ((fp = fopen (fname, READ_TEXT)) == NULLFILE) {
 		tprintf (NoRead, fname, sys_errlist[errno]);
 		if (usesession) {
-			keywait (NULLCHAR, 1);
+			(void) keywait (NULLCHAR, 1);
 			freesession (sp);
 		}
 		return 1;
 	}
-	while (fgets (buf, sizeof (buf), fp), !feof (fp)) {
+	while ((void) fgets (buf, sizeof (buf), fp), !feof (fp)) {
 		if ((argc < 3) || (strstr (buf, argv[2]) != NULLCHAR)) {
 			tprintf ("%s", buf);
 			if (usesession) {
@@ -1656,9 +1670,9 @@ int usesession = 0;
 			}
 		}
 	}
-done:	fclose (fp);
+done:	(void) fclose (fp);
 	if (usesession) {
-		keywait (NULLCHAR, 1);
+		(void) keywait (NULLCHAR, 1);
 		freesession (sp);
 	}
 	return 0;
@@ -1681,9 +1695,9 @@ int i;
 		for (i = 0; i < argc; i++)
 			pargv[i] = strdup (argv[i]);
 		pargv[i] = NULL;
-		newproc ("more", 512, (void (*)__ARGS ((int, void *, void *))) morecmd, argc, (void *) pargv, p, 1);
+		(void) newproc ("more", 512, (void (*)(int, void *, void *)) morecmd, argc, (void *) pargv, p, 1);
 	} else
-		morecmd (argc, argv, p);
+		(void) morecmd (argc, argv, p);
 	return 0;
 }
 
@@ -1703,7 +1717,7 @@ register int numlines = 18;
 		if (!numlines)
 			numlines = 18;
 		else
-			rdsize = numlines * 100;
+			rdsize = (unsigned) (numlines * 100);
 	}
 	buffer = callocw (rdsize, sizeof (char));
 
@@ -1713,12 +1727,12 @@ register int numlines = 18;
 		free (buffer);
 		return -1;
 	}
-	length = filelength (handle);
+	length = (long) filelength (handle);
 
-	if ((unsigned) length > rdsize) {
-		length -= rdsize;
-	} else {
-		rdsize = (int) length;
+	if ((unsigned) length > rdsize)
+		length -= (long) rdsize;
+	else {
+		rdsize = (unsigned) length;
 		length = 0;
 	}
 
@@ -1729,14 +1743,14 @@ register int numlines = 18;
 		free (buffer);
 		return -1;
 	}
-	for (i = rdsize - 1; i > 0; i--) {
+	for (i = (int) rdsize - 1; i > 0; i--) {
 		if (buffer[i] == '\n')
 			line++;
 		if (line == (unsigned) numlines)
 			break;
 	}
 	for (; (unsigned) i < rdsize; i++)
-		tputc (buffer[i]);
+		tputc (uchar(buffer[i]));
 
 	tputc ('\n');
 	close (handle);
@@ -1781,7 +1795,7 @@ char *pargv[2];
 	} else {
 		pargv[1] = tmp;
 		pargv[0] = argv[0];
-		domore (2, pargv, p);
+		(void) domore (2, pargv, p);
 	}
 	return 0;
 }
@@ -1803,7 +1817,7 @@ struct tm *tmp;
 long minutes;
 
 	/* Get current time */
-	time (&t);
+	(void) time (&t);
 	tmp = localtime (&t);
 
 	/* Print it */
@@ -1811,11 +1825,15 @@ long minutes;
 #ifdef sun
 		 tmp->tm_zone,
 #else
+#ifdef MSDOS
+		 tmp->__tm_zone,
+#else
 		 tmp->tm_isdst ? tzname[1] : tzname[0],
+#endif
 #endif
 		 asctime (tmp));
 	if (argc > 1) {
-#if defined(sun) || defined(__bsdi__) || defined(__FreeBSD__)
+#if defined(sun) || defined(__bsdi__) || defined(__FreeBSD__) || defined(MSDOS)
 		minutes = tmp->tm_gmtoff / 60L;
 #else
 		minutes = (timezone - (tmp->tm_isdst * 3600L)) / -60L;
@@ -1844,7 +1862,7 @@ mail_error (const char *fmt,...)
 FILE *txt;
 va_list ap;
 char *cp;
-long t;
+time_t t;
 
 	if (!SendError)
 		return;
@@ -1854,17 +1872,17 @@ long t;
 		return;
 
 	/* Get current time */
-	time (&t);
+	(void) time (&t);
 
 	/* Print the text body */
 	cp = ctime (&t);
 	fprintf (txt, "On %s", cp);
-	va_start (ap, fmt);
-	vfprintf (txt, fmt, ap);
+	va_start (ap, fmt);		/*lint !e718 !e746 */
+	(void) vfprintf (txt, fmt, ap);
 	va_end (ap);
 	fputc ('\n', txt);
 	rewind (txt);
-	rdaemon (txt, NULLCHAR, NULLCHAR, "syserror", SysMessage, 'P', 0);
+	(void) rdaemon (txt, NULLCHAR, NULLCHAR, "syserror", SysMessage, 'P', 0);
 
 	fclose (txt);
 
@@ -1882,7 +1900,7 @@ log (int s, const char *fmt,...)
 {
 va_list ap;
 char *cp;
-long t;
+time_t t;
 int i;
 struct sockaddr fsocket;
 char buf[256];
@@ -1890,15 +1908,15 @@ char buf[256];
 int fd;
 #endif
 
-	va_start (ap, fmt);
-	vsprintf (buf, fmt, ap);
+	va_start (ap, fmt);		/*lint !e718 !e746 */
+	(void) vsprintf (buf, fmt, ap);
 	va_end (ap);
 	statlog (buf);
 
 	if (Logfp == NULLFILE)
 		return;
 
-	time (&t);
+	(void) time (&t);
 	cp = TZTIME (&t);
 	rip (cp);
 	i = SOCKSIZE;
@@ -1907,7 +1925,7 @@ int fd;
 		fprintf (Logfp, " %s", psocket (&fsocket));
 
 	fprintf (Logfp, " - %s\n", buf);
-	fflush (Logfp);
+	(void) fflush (Logfp);
 #ifdef	MSDOS
 	/* MS-DOS doesn't really flush files until they're closed */
 	fd = fileno (Logfp);
@@ -1972,19 +1990,23 @@ char fname[128];
 		tprintf (NoRead, fname, sys_errlist[errno]);
 		return 1;
 	}
-	inbuff = malloc (BUFSIZ);
-	intmp = malloc (BUFSIZ);
+	inbuff = (char *) malloc (BUFSIZ);
+	intmp = (char *) malloc (BUFSIZ);
 	while (fgets (inbuff, BUFSIZ, fp) != NULLCHAR) {
 		strcpy (intmp, inbuff);
 		linenum++;
 		if (Verbose)
 			tprintf ("%s", intmp);
+		if (!Mprunning)
+			Mprunning_err = 0;
 		bptr = _variable_expansion (strdup (inbuff));
 		if (cmdparse (Cmds, bptr, NULL) != 0) {
 			tprintf ("*** file \"%s\", line %d: %s\n",
 				 argv[1], linenum, intmp);
 		}
 		free (bptr);
+		if (!Mprunning && Mprunning_err)
+			tprintf (MPRUNNINGerr, intmp);
 	}
 #ifdef SCRIPTING
 	if (Curproc->gotolabel) {
@@ -1995,6 +2017,7 @@ char fname[128];
 	fclose (fp);
 	free (inbuff);
 	free (intmp);
+	Mprunning_err = 0;
 	return 0;
 }
 
@@ -2007,7 +2030,7 @@ dothirdparty (int argc, char *argv[], void *p OPTIONAL)
 }
 
 
-#ifdef ALLCMD
+#if defined(ALLCMD) && !defined(UNIX)
 int
 domdump (int argc, char *argv[], void *p OPTIONAL)
 {
@@ -2090,7 +2113,7 @@ static char hex[] = "0123456789abcdef";
 
 #endif
 
-extern void conversWrite __ARGS ((char *str, char *user));
+extern void conversWrite (char *str, char *user);
 
 
 int
@@ -2113,6 +2136,8 @@ struct mbx *m = NULLMBX;
 		}
 		if (i == NUMMBX)
 			return 0;
+		if (m == NULLMBX)
+			return 0;
 		s = m->user;
 #else
 		return 0;
@@ -2126,7 +2151,7 @@ struct mbx *m = NULLMBX;
 }
 
 #ifdef MAILBOX
-extern void conversWriteall __ARGS ((char *str));
+extern void conversWriteall (char *str);
 
 
 /* write a message to all nodeshell users
@@ -2179,18 +2204,15 @@ char buf[80];
 		 (int) SCREENlength, (int) SCREENwidth);
 #endif
 
-#ifdef	MSDOS
-	tprintf (NosLoadInfo, _CS, _DS);
-#endif
 	tprintf ("\nThe system time is %s", ctime (&nowtime));
 	tprintf ("TNOS was started on %s\n", ctime (&StartTime));
-	secs = elapsedtime % 60;
+	secs = (unsigned int) ((long) elapsedtime % 60);
 	elapsedtime = elapsedtime / 60;
-	mins = elapsedtime % 60;
+	mins = (unsigned int) ((long) elapsedtime % 60);
 	elapsedtime = elapsedtime / 60;
-	hrs = elapsedtime % 24;
+	hrs = (unsigned int) ((long) elapsedtime % 24);
 	elapsedtime = elapsedtime / 24;
-	days = elapsedtime;
+	days = (unsigned int) (long) elapsedtime;
 	tprintf ("Elapsed time => %u days:%02u hours:%02u minutes:%02u seconds.\n\n", days, hrs, mins, secs);
 	tprintf ("Sessions = %-d, Sockets = %-d, PBBS processes = %-d\n", Nsessions, Nusock, NUMMBX);
 	tprintf ("AX25/SLIP devices = %-d", SLIP_MAX);
@@ -2252,8 +2274,8 @@ domotd (int argc, char *argv[], void *p OPTIONAL)
 
 extern unsigned char _osmajor;
 
-static char *localcopy __ARGS ((char DFAR *));
-static char *progname __ARGS ((unsigned int));
+static char *localcopy (char DFAR *);
+static char *progname (unsigned int);
 
 int
 dofstat (void)
@@ -2682,13 +2704,13 @@ register int i;
 	p = origargv[0];
 	*p++ = '-';
 
-	i = strlen(buf);
+	i = (int) strlen(buf);
 	if (i > LastArgv - p - 2) {
 		i = LastArgv - p - 2;
 		buf[i] = '\0';
 	}
 	bp = buf;
-	while ((ch = *bp++) != (char) NULL)
+	while ((ch = *bp++) != 0)
 		if (ch != '\n' && ch != '\r')
 			*p++ = ch;
 	while (p < LastArgv)

@@ -12,17 +12,17 @@
 #include "pktdrvr.h"
 #include "icmp.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: ip.c,v 1.10 1996/07/14 02:59:57 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: ip.c,v 1.12 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-static struct mbuf *fraghandle __ARGS ((struct ip * ip, struct mbuf * bp));
-static void ip_timeout __ARGS ((void *arg));
-static void free_reasm __ARGS ((struct reasm * rp));
-static void freefrag __ARGS ((struct frag * fp));
-static struct reasm *lookup_reasm __ARGS ((struct ip * ip));
-static struct reasm *creat_reasm __ARGS ((struct ip * ip));
-static struct frag *newfrag __ARGS ((int16 offset, int16 last, struct mbuf * bp));
+static struct mbuf *fraghandle (struct ip * ip, struct mbuf * bp);
+static void ip_timeout (void *arg);
+static void free_reasm (struct reasm * rp);
+static void freefrag (struct frag * fp);
+static struct reasm *lookup_reasm (struct ip * ip);
+static struct reasm *creat_reasm (struct ip * ip);
+static struct frag *newfrag (int16 offset, int16 last, struct mbuf * bp);
 
 struct mib_entry Ip_mib[20] =
 {
@@ -377,7 +377,7 @@ int16 last;		/* Index of first byte beyond fragment */
 struct raw_ip *
 raw_ip (protocol, r_upcall)
 int protocol;
-void (*r_upcall) __ARGS ((struct raw_ip *));
+void (*r_upcall) (struct raw_ip *);
 {
 register struct raw_ip *rp;
 

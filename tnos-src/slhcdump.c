@@ -5,11 +5,11 @@
 #include "slhc.h"
 #include "trace.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: slhcdump.c,v 1.8 1996/07/06 14:27:10 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: slhcdump.c,v 1.10 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-static int16 decodeint __ARGS ((struct mbuf ** bpp));
+static int16 decodeint (struct mbuf ** bpp);
 
 
 static int16

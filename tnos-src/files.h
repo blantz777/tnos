@@ -90,6 +90,11 @@ extern const char *DelegateFile;	/* delegation data file */
 extern const char *Expirefile;		/* Message expiration control file */
 #endif
 
+#ifdef FIFOSERVER
+extern const char *FIFO_IN;		/* FIFO input */
+extern const char *FIFO_OUT;		/* FIFO output */
+#endif
+
 #ifdef GPS
 extern const char *GPSfile;		/* All heard GPS position data */
 #endif
@@ -103,8 +108,11 @@ extern const char *WordHoldFile;	/* file w/words to hold mail if found in */
 extern const char *HTTPdir;		/* http root directory */
 #endif
 
-#ifdef MAILBOX
+#if defined(MAILBOX) || defined(DELEGATE) || defined(REQSVR) || defined(MAILFILTER)
 extern const char *Helpdir;		/* Mailbox help file directory */
+#endif
+
+#ifdef MAILBOX
 extern const char *Historyfile;		/* Message ID history file */
 extern const char *Signature;		/* Mail signature file directory */
 #endif
@@ -134,6 +142,7 @@ extern const char *Naccess;
 extern const char *Active;
 extern const char *Forward;
 extern const char *History;
+extern const char *NEWS2Mail;
 extern const char *Nhelp;
 extern const char *NInfo;
 extern const char *Pointer;
@@ -195,14 +204,14 @@ extern char *command_fg;
 extern const char *rootdir;
 
 
-void setname __ARGS((char *name,char *file));
-void assign_filenames __ARGS((const char *config,int verbose));
-void initroot __ARGS((char *root));
-long userlogin __ARGS((const char *name,char *pass,char **path,int len,int *pwdignore));
-void rootdircat __ARGS((char const **filename));
-char *userlookup __ARGS((const char *username,char **password,char **directory,
-			long *permission,uint32 *ip_address));
-int permcheck __ARGS((char *path,long perms,int op,char *file));
+void setname (char *name,char *file);
+void assign_filenames (const char *config,int verbose);
+void initroot (char *root);
+long userlogin (const char *name,char *pass,char **path,int len,int *pwdignore);
+void rootdircat (char const **filename);
+char *userlookup (const char *username,char **password,char **directory,
+			long *permission,uint32 *ip_address);
+int permcheck (char *path,long perms,int op,char *file);
 
 #endif	/* _FILES_H */
 

@@ -30,25 +30,32 @@
 #define XMAILGROUP	20
 #define MSGTYPE		21
 #define XBID		22
-#define UNKNOWN		23
+#define DISTRIBUTION    23
+#define POSTHOST        24
+#define LINES           25
+#define REFERENCES      26
+#define DATERXD         27
+#define XMSGID          28
+#define XNNTPGATE	29
+#define UNKNOWN		30
 
 extern const char *Hdrs[];
 
 #define MAXREWRITERECURSION	10
 
-int recvmail __ARGS((int s, char *buf, unsigned len, FILE *fp, int trace));
-int copymail __ARGS((char *buf, unsigned len, FILE *fp, char* mail_to));
+int recvmail (int s, char *buf, unsigned len, FILE *fp, int trace);
+int copymail (char *buf, unsigned len, FILE *fp, char* mail_to);
 
 #ifndef _SMTP_H
-int mlock __ARGS((const char *thedir,char *id));
-void rmlock __ARGS((const char *thedir,char *id));
-char *getname __ARGS((char *cp));
+int mlock (const char *thedir,char *id);
+void rmlock (const char *thedir,char *id);
+char *getname (char *cp);
 #endif
 
-char *getaddress __ARGS((char *string,int cont));
-int htype __ARGS((char *s));
+char *getaddress (char *string,int cont);
+int htype (char *s);
 #ifndef _MAILBOX_H
-char *rewrite_address __ARGS((const char *addr, int recursionlevel));
+char *rewrite_address (const char *addr, int recursionlevel);
 #endif
 
 #endif  /* _MAILUTIL_H */

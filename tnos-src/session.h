@@ -15,6 +15,10 @@
 #include "proc.h"
 #endif
 
+#ifndef _lint
+struct session;
+#endif
+
 #ifndef _HARDWARE_H
 #include "hardware.h"
 #endif
@@ -107,15 +111,15 @@ extern struct session *Lastcurr;	/* Last non-command session */
 extern struct session *Command;		/* Pointer to command session */
 
 /* In session.c: */
-void freesession __ARGS((struct session *sp));
-struct session *sessptr __ARGS((char *cp));
-struct session *newsession __ARGS((const char *name,int type,int split));
-void upload __ARGS((int unused,void *sp1,void *p));
+void freesession (struct session *sp);
+struct session *sessptr (char *cp);
+struct session *newsession (const char *name,int type,int split);
+void upload (int unused,void *sp1,void *p);
 extern char TooManySessions[];
 
 /* In pc.c: */
 #ifndef _UNIX_H
-void swapscreen __ARGS((struct session *old,struct session *new));
+void swapscreen (struct session *old,struct session *new);
 #endif
 
 extern int16 Lport;

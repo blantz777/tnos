@@ -86,11 +86,11 @@ struct ec {
 extern struct ec Ec[];
 
 /* In ecvec.asm: */
-INTERRUPT ec0vec __ARGS((void));
-INTERRUPT ec1vec __ARGS((void));
-INTERRUPT ec2vec __ARGS((void));
+INTERRUPT ec0vec (void);
+INTERRUPT ec1vec (void);
+INTERRUPT ec2vec (void);
 
 /* In ec.c: */
-void ecint __ARGS((int dev));
+void ecint (int dev);
 
 #endif /* _EC_H */

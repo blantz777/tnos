@@ -193,11 +193,11 @@ struct nr4cb {
     struct timer tcd ;          /* connect/disconnect timer */
     unsigned cdtries ;          /* Number of connect/disconnect tries */
 
-	void (*r_upcall) __ARGS((struct nr4cb *,int16));
+	void (*r_upcall) (struct nr4cb *,int16);
 					/* receive upcall */
-	void (*t_upcall) __ARGS((struct nr4cb *,int16));
+	void (*t_upcall) (struct nr4cb *,int16);
 					/* transmit upcall */
-	void (*s_upcall) __ARGS((struct nr4cb *,int,int));
+	void (*s_upcall) (struct nr4cb *,int,int);
 					/* state change upcall */
 	int user ;			/* user linkage area */
 } ;
@@ -232,46 +232,46 @@ extern char Nr4user[AXALEN];	/* User callsign in outgoing connects */
 /* function definitions */
 
 /* In nr4hdr.c: */
-int ntohnr4 __ARGS((struct nr4hdr *, struct mbuf **));
-struct mbuf *htonnr4 __ARGS((struct nr4hdr *));
+int ntohnr4 (struct nr4hdr *, struct mbuf **);
+struct mbuf *htonnr4 (struct nr4hdr *);
 
 /* In nr4subr.c: */
-void free_n4circ __ARGS((struct nr4cb *));
-struct nr4cb *get_n4circ __ARGS((int, int));
-int init_nr4window __ARGS((struct nr4cb *, unsigned));
-int nr4between __ARGS((unsigned, unsigned, unsigned));
-struct nr4cb *match_n4circ __ARGS((int, int,char *,char *));
-struct nr4cb *new_n4circ __ARGS((void));
-void nr4defaults __ARGS((struct nr4cb *));
-int nr4valcb __ARGS((struct nr4cb *));
-void nr_garbage __ARGS((int red));
+void free_n4circ (struct nr4cb *);
+struct nr4cb *get_n4circ (int, int);
+int init_nr4window (struct nr4cb *, unsigned);
+int nr4between (unsigned, unsigned, unsigned);
+struct nr4cb *match_n4circ (int, int,char *,char *);
+struct nr4cb *new_n4circ (void);
+void nr4defaults (struct nr4cb *);
+int nr4valcb (struct nr4cb *);
+void nr_garbage (int red);
 
 /* In nr4.c: */
-void nr4input __ARGS((struct nr4hdr *hdr,struct mbuf *bp));
-int nr4output __ARGS((struct nr4cb *));
-void nr4sbuf __ARGS((struct nr4cb *, unsigned));
-void nr4sframe __ARGS((char *, struct nr4hdr *, struct mbuf *));
-void nr4state __ARGS((struct nr4cb *, int));
+void nr4input (struct nr4hdr *hdr,struct mbuf *bp);
+int nr4output (struct nr4cb *);
+void nr4sbuf (struct nr4cb *, unsigned);
+void nr4sframe (char *, struct nr4hdr *, struct mbuf *);
+void nr4state (struct nr4cb *, int);
 
 /* In nr4timer.c */
-void nr4ackit __ARGS((void *));
-void nr4cdtimeout __ARGS((void *));
-void nr4txtimeout __ARGS((void *));
-void nr4unchoke __ARGS((void *));
+void nr4ackit (void *);
+void nr4cdtimeout (void *);
+void nr4txtimeout (void *);
+void nr4unchoke (void *);
 
 /* In nr4user.c: */
-void disc_nr4 __ARGS((struct nr4cb *));
-int kick_nr4 __ARGS((struct nr4cb *));
-struct nr4cb *open_nr4 __ARGS((struct nr4_addr *, struct nr4_addr *, int,
-  void (*) __ARGS((struct nr4cb *, int16)),
-  void (*) __ARGS((struct nr4cb *, int16)),
-  void (*) __ARGS((struct nr4cb *, int, int)),int));
-struct mbuf *recv_nr4 __ARGS((struct nr4cb *, int16));
-void reset_nr4 __ARGS((struct nr4cb *));
-int send_nr4 __ARGS((struct nr4cb *, struct mbuf *));
+void disc_nr4 (struct nr4cb *);
+int kick_nr4 (struct nr4cb *);
+struct nr4cb *open_nr4 (struct nr4_addr *, struct nr4_addr *, int,
+  void (*) (struct nr4cb *, int16),
+  void (*) (struct nr4cb *, int16),
+  void (*) (struct nr4cb *, int, int),int);
+struct mbuf *recv_nr4 (struct nr4cb *, int16);
+void reset_nr4 (struct nr4cb *);
+int send_nr4 (struct nr4cb *, struct mbuf *);
 
 /* In nrcmd.c: */
-void nr4_state __ARGS((struct nr4cb *, int, int));
-void donodetick __ARGS((void));	 /* called from remote kick proc now */
+void nr4_state (struct nr4cb *, int, int);
+void donodetick (void);	 /* called from remote kick proc now */
 
 #endif	/* _NR4_H */

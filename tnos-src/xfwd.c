@@ -9,25 +9,25 @@
 #include "hardware.h"
 #include "reject.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: xfwd.c,v 1.12 1996/07/06 14:26:34 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: xfwd.c,v 1.16 1996/09/20 12:27:08 root Exp root $";
 #endif
 
 extern int MbForwarded, SYSOPprotect;
 extern int FWDpersonal, FWDbulletins;
 extern char FWDCall[AXALEN];
 
-extern int indexFwdBbs __ARGS((char *name));
-extern void importcmd __ARGS((int mode));
-extern int bid_check __ARGS((register char *string));
-extern char *nntp_name_expansion __ARGS((char *name));
-extern void exitfwd __ARGS((struct mbx *m));
-int xdosy __ARGS((struct fbbpacket *msglst,struct fwd *f,int msgcnt));
-int doxrecv __ARGS((struct fwd *f));
-int doxsend __ARGS((struct fwd *f));
+extern int indexFwdBbs (char *name);
+extern void importcmd (int mode, char *bbsname);
+extern int bid_check (register char *string);
+extern char *nntp_name_expansion (char *name);
+extern void exitfwd (struct mbx *m);
+int xdosy (struct fbbpacket *msglst,struct fwd *f,int msgcnt);
+int doxrecv (struct fwd *f);
+int doxsend (struct fwd *f, int firstsend);
 
-int xfwdthisarea __ARGS((struct fwd *, char *, int *, int *, int *));
-void sendEndOfXBlock __ARGS((struct fwd *, int, int *, int *));
+int xfwdthisarea (struct fwd *, char *, int *, int *);
+void sendEndOfXBlock (struct fwd *, int, int *, int *);
 
 
 #ifdef CATALOG
@@ -54,8 +54,8 @@ void sendEndOfXBlock __ARGS((struct fwd *, int, int *, int *));
 #define mailsent	__STR(16)
 #define receivecode	__STR(17)
 #define sendingSY	__STR(18)
-#define messagesreceived __STR(20)
-#define receivedfrom	__STR(21)
+#define messagesreceived __STR(19)
+#define receivedfrom	__STR(20)
 
 #else /* CATALOG */
 static const char DFAR forwardingto[] = "%sing X-forwarding of PBBS mail to: %s ";
@@ -228,7 +228,7 @@ char tmp[AXBUF];
 			/* now the msgtype line */
 			fprintf (m->quickfile, "%s%c\n", Hdrs[MSGTYPE], msglst[i].sline[1]);
 			/* and the X-BID line */
-			if (msglst[i].sline[1] == 'B' || ((msglst[i].sline[1] == 'P') && !stricmp (msglst[i].area, "sysop")))
+			if (msglst[i].sline[1] == 'B' || ((msglst[i].sline[1] == 'P') && (!stricmp (msglst[i].area, "sysop") || !stricmp (&m->line[3], "sysop"))))
 				fprintf (m->quickfile, "%s%s\n", Hdrs[XBID], msglst[i].bid);
 			/* and finally the subject */
 			fprintf (m->quickfile, "%s%s\n\n", Hdrs[SUBJECT], msglst[i].subject);
@@ -275,16 +275,14 @@ char tmp[AXBUF];
 	} else if (toupper(*m->line) == 'F' || *m->line == '>'){	/* only mark completed, if no garbage came in */
 		if (Xtrace)
 			tcmdprintf (transfersuccess, fwd_bbsname(m));
-		/* We got a response back, so we can update our sent messages. */
-		for (i = 0; i < XMAXMSGS; i++) {
+		/* We got a response back, so we can update our sent and unwanted messages. */
+		for (i = 0; i < msgcnt; i++) {
 			if (msglst[i].accept == fbbYES) {
 				/* mark message as sent. */
 				mark_forwarded (msglst[i].fwdfile, msglst[i].fwdfileindex, '*');
 				m->change |= CHG_READ;
 
-				/* For each valid note. */
 				log (m->user, mailsent, msglst[i].sline);
-
 #ifdef STATS_MSG
 				STATS_addmsg(1, 1);
 #endif
@@ -294,24 +292,22 @@ char tmp[AXBUF];
 #ifdef STATS_FWD
 				STATS_addfwd(1, 1, m->name);
 #endif
-
-#if 1
-				if(msglst[i].type != 'B' && (stricmp(msglst[i].area, "sysop") || !SYSOPprotect))	{
-					m->mbox[msglst[i].number].status |= BM_DELETE;
-					statusCtl (msglst[i].area, "ctl", &m->mbox[msglst[i].number], msglst[i].number, 0);
-					m->change |= CHG_DELETE;
-				}	    
-#endif
-
-				free (msglst[i].to);
-				msglst[i].to = NULLCHAR;
-				free (msglst[i].from);
-				msglst[i].from = NULLCHAR;
-				free (msglst[i].messageid);
-				msglst[i].messageid = NULLCHAR;
-				free (msglst[i].sline);
-				msglst[i].sline = NULLCHAR;
 			}
+
+			if(msglst[i].type != 'B' && (stricmp(msglst[i].area, "sysop") || !SYSOPprotect))	{
+				m->mbox[msglst[i].number].status |= BM_DELETE;
+				statusCtl (msglst[i].area, "ctl", &m->mbox[msglst[i].number], msglst[i].number, 0);
+				m->change |= CHG_DELETE;
+			}	    
+
+			free (msglst[i].to);
+			msglst[i].to = NULLCHAR;
+			free (msglst[i].from);
+			msglst[i].from = NULLCHAR;
+			free (msglst[i].messageid);
+			msglst[i].messageid = NULLCHAR;
+			free (msglst[i].sline);
+			msglst[i].sline = NULLCHAR;
 		}
 	}
 
@@ -372,11 +368,15 @@ int rej;
 		}
 		pwait (NULL);
 
+		if (cutofffwding (m))
+			return 3;
+
 		/* strip any trailing NL characters. */
 		rip(m->line);
 
 		if (Xtrace)
 			tcmdprintf (receivedfrom, fwd_bbsname(m), m->line);
+		log (m->user, "XFWD %s: %s", fwd_bbsname(m), m->line);
 
 #ifdef REJECT
 		rej = reject (m->line, 1);
@@ -424,7 +424,7 @@ int rej;
 			retval = 1;
 			unlink (f->oFile);
 		} else
-			importcmd (0);
+			importcmd (0, m->name);
 		/* remove the other file */
 		unlink (f->iFile);
 	}
@@ -475,10 +475,10 @@ struct fbbpacket *msglst;
 /****************************************************************************************/
 /* This code is called for each message area we forward to.                             */
 /****************************************************************************************/
-int xfwdthisarea (f, area, Xok, Xdone, checklp)
+int xfwdthisarea (f, area, Xok, Xdone)
 struct fwd *f;
 char *area;
-int *Xok, *Xdone, *checklp;
+int *Xok, *Xdone;
 {
 char line[MBXLINE];
 int err = 0;
@@ -489,7 +489,7 @@ int changed = 0;
 int rc, i;
 long bid;
 long curpos;
-long cursize;
+long tempsize;
 char *pszBid;
 long msgsize = 0;
 #if 0
@@ -535,10 +535,8 @@ struct arealist	*a;
 	}
 
 	/* check if there are any messages in this area that need to be forwarded. */
-	fseek (f->fwdfile, 0L, 2);
-	cursize = ftell (f->fwdfile);
 	rewind (f->fwdfile);                   /* rewind forward file...       */
-	curpos = ftell (f->fwdfile);           /* get file position            */
+	curpos = 0L;                           /* set file position            */
 	/* read each line in the .fwd file. exit loop on error or no more lines */
 	while (!err && fgets (line, MBXLINE, f->fwdfile) != NULLCHAR) {
 		(void) fflush (f->fwdfile);
@@ -553,6 +551,7 @@ struct arealist	*a;
 			if (!stricmp (area, &line[1]))  {		/* is this the correct area?    */
 				bid = atol (pszBid);			/* get the message number       */
 				if (!changed)   {			/* are we in the right area...  */
+					m->area[0] = 0;			/* force a reload of index      */
 					changearea(m, area, (int) 0);	/*    if not... go there now... */
 					changed = 1;			/*       and update the flag....*/
 				}
@@ -625,10 +624,6 @@ struct arealist	*a;
 								Tmsgcnt += msgcnt;
 								msgcnt = 0;
 								msgsize = 0;
-#if 0
-								if (++passes == 3)
-									*checklp = 1;
-#endif
 							}
 						}
 					}
@@ -639,19 +634,14 @@ struct arealist	*a;
 		   from dofs() was 2, we are done with this message
 		   transfer. If we got a 1 from dofs() we can send
 		   more messages now so we do not need to exit. */
-#if 0
-		if (*Xdone || *checklp)
-#else
 		if (*Xdone)
-#endif
 			break;
 		curpos = ftell (f->fwdfile);         /* get file position            */
-		fseek (f->fwdfile, 0L, 2);
-		if (cursize != ftell (f->fwdfile))	{
-			*checklp = 1;
+		tempsize = m->mysize;
+		if(isnewprivmail (m, "fwd") > 0)	{
+			m->mysize = tempsize;
 			break;
 		}
-		fseek (f->fwdfile, curpos, 0);
 	} /* end while() */
 
 	/* If we have any left over messages... send them now. */
@@ -665,20 +655,21 @@ struct arealist	*a;
 
 
 /* This code is used to figure out what messages need to be sent. */
-int doxsend (f)
+int doxsend (f, firstsend)
 struct fwd *f;
+int firstsend;
 {
 int    err = 0;
 int    Tmsgcnt;
 int    Xdone;
 int    Xok = 0;
-long   pos, thesize;
-int    checklp;
+long   pos;
 char   name[256];
 struct arealist *fwdarea;
 struct mbx *m;
 int    areasused;
 int    lastcount;
+int    equals, bang;
 
 	/* point pointers to their proper location. */
 	m = f->m;
@@ -713,6 +704,8 @@ int    lastcount;
 	strcpy(m->line, f->savefsline);
 
 checkloop:
+	pwait (NULL);
+
 	/* Initialize the fwdarea pointer. This is the list of areas we forward to. */
 	fwdarea = m->fwdbbs->areas;
 
@@ -720,15 +713,20 @@ checkloop:
 	err = 0;
 	Tmsgcnt = 0;
 	areasused = 0;
-	fseek (f->fwdfile, 0L, 2);
-	thesize = ftell(f->fwdfile);
+	(void) isnewprivmail (m, "fwd");		/* first time, just sets m->mysize */
 	while (!err && fwdarea) {
-		checklp = 0;
+
+		pwait (NULL);
+		if (cutofffwding (m))	{
+			Xok = 0;
+			break;
+		}
+
 		lastcount = Tmsgcnt;
-		Tmsgcnt += xfwdthisarea (f, fwdarea->name, &Xok, &Xdone, &checklp);
+		Tmsgcnt += xfwdthisarea (f, fwdarea->name, &Xok, &Xdone);
 		if (Xdone || Tmsgcnt)
 			break;
-		if (checklp)
+		if (isnewprivmail (m, "fwd") > 0)
 			goto checkloop;
 		if (lastcount != Tmsgcnt)	/* if we got something in this area */
 			areasused += 1;
@@ -752,13 +750,17 @@ checkloop:
 	/* See if we can remove the .fwd file. */
 	fwdlockit (m->name);
 	rewind (f->fwdfile);
+	equals = 0;
+	bang = 0;
 	while (pos = ftell (f->fwdfile), fgets (f->line, MBXLINE, f->fwdfile) != NULLCHAR) {
 		pwait (NULL);
 		if (*f->line == '=')	{
 			mark_forwarded(f->fwdfile, pos, '!');
+			equals++;
 			err = 1;
 		} else if (*f->line == '!')	{
 			mark_forwarded(f->fwdfile, pos, ' ');
+			bang++;
 			err = 1;
 		} else if(*f->line != '*' && *f->line != '-')    {       /* if not already done */
 			err = 1;
@@ -768,9 +770,19 @@ checkloop:
 		}
 	}
 
+	if (firstsend && !Tmsgcnt && bang && !equals)	{
+		/* we didn't transfer any messages, there seems to have been all
+		   messages marked with '!', so we will re-scan */
+		if (Xtrace)
+			tcmdprintf ("XFWD: Relooping on .fwd file for %s - 1st scan since last aborted session\n", fwd_bbsname(m));
+		fwdunlockit (m->name);
+		goto checkloop;
+	}
+   
 	/* one last check, to avoid deleting a file that JUST added a record */
-	fseek (f->fwdfile, 0L, 2);
-	if (thesize != ftell(f->fwdfile))	{
+	if (isnewprivmail (m, "fwd") > 0)	{
+		if(Xtrace)
+			tcmdprintf ("XFWD: Relooping on .fwd file for %s - new messages received\n", fwd_bbsname(m));
 		fwdunlockit (m->name);
 		goto checkloop;
 	}
@@ -780,6 +792,7 @@ checkloop:
 		(void) remove (name);
 
 	fwdunlockit (m->name);
+	pwait (NULL);
 	if (!Tmsgcnt)
 		/* We had no data. */
 		return 2;
@@ -798,6 +811,7 @@ struct fwd f;
 struct mbx *m;
 struct fbbpacket *msglst;
 int i;
+int firstsend = 1;
 int Done;
 int rc;
 int FBBRdone = FALSE;         /* Receiving system has no more data. */
@@ -831,7 +845,7 @@ int X_fwd;
 		FBBRdone   = FALSE;
 		NeedData   = TRUE;
 		X_fwd     = TRUE;
-	} else if(strnicmp (argv[0], "SX", 2) == 0) {
+	} else if(argv[0][0] == 'S' && m->stype == 'X') {
 		if (argc > 2) {
 			tputs ("Huh?\n");
 			usflush (m->user);
@@ -887,7 +901,8 @@ int X_fwd;
 
 			NeedData = FALSE;
 			/* Change status. */
-			rc = doxsend (&f);
+			rc = doxsend (&f, firstsend);
+			firstsend = 0;
 			if (rc == 3)		/* An error occured. */
 				break;
 			if ((rc == 0) || (rc == 2)) {
@@ -917,6 +932,7 @@ int X_fwd;
 		free (msglst[i].from);
 		free (msglst[i].messageid);
 		free (msglst[i].sline);
+		msglst[i].to = msglst[i].from = msglst[i].messageid = msglst[i].sline = NULLCHAR;
 	}
 
 	/* Now free the msglst array. */

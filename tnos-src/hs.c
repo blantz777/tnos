@@ -24,23 +24,23 @@
 #include "devparam.h"
 #include "timer.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: hs.c,v 1.10 1996/07/19 00:46:20 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: hs.c,v 1.12 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-static void flushrx __ARGS((int16 data));
-static void hdlcparam __ARGS((struct hdlc *hp));
-static void hexint __ARGS((struct hdlc *hp));
-static void hrxint __ARGS((struct hdlc *hp));
-static int hs_stop __ARGS((struct iface *iface));
-static int hs_raw __ARGS((struct iface *iface,struct mbuf *bp));
-static void hs_tx __ARGS((int unused,void *hp1,void *a));
-static int32 hs_ctl __ARGS((struct iface *,int cmd,int set,int32 val));
-static void hstxoff __ARGS((struct hdlc *hp));
-static void hstxon __ARGS((struct hdlc *hp));
-static void htxint __ARGS((struct hdlc *hp));
-static void init_delay __ARGS((void));
-static void msdelay __ARGS((void));
+static void flushrx (int16 data);
+static void hdlcparam (struct hdlc *hp);
+static void hexint (struct hdlc *hp);
+static void hrxint (struct hdlc *hp);
+static int hs_stop (struct iface *iface);
+static int hs_raw (struct iface *iface,struct mbuf *bp);
+static void hs_tx (int unused,void *hp1,void *a);
+static int32 hs_ctl (struct iface *,int cmd,int set,int32 val);
+static void hstxoff (struct hdlc *hp);
+static void hstxon (struct hdlc *hp);
+static void htxint (struct hdlc *hp);
+static void init_delay (void);
+static void msdelay (void);
 
 static struct hs Hs[NHS];
 static INTERRUPT (*Hshandle[])() = { hs0vec };
@@ -728,22 +728,22 @@ init_delay()
 
 	/* Start with small value to make things tolerable on slow machines */
 	Del_const = 10;
-	printf("Del_const = %lu\n",Del_const);
+	tprintf("Del_const = %lu\n",Del_const);
 	/* Limit the number of iterations in case we don't converge */
 	for(i=0;i<5;i++){
 		start = msclock();
 		for(j=0;j<1000;j++)
 			msdelay();
 		delay = msclock()-start;
-		printf("delay %lu\n",delay);
+		tprintf("delay %lu\n",delay);
 		if(delay == 0){
 			/* Too fast for accurate measurement on coarse clk */	
 			Del_const *= 10;
-			printf("Del_const = %lu\n",Del_const);
+			tprintf("Del_const = %lu\n",Del_const);
 			continue;
 		}
 		Del_const = (Del_const * 1000)/delay;
-		printf("Del_const = %lu\n",Del_const);
+		tprintf("Del_const = %lu\n",Del_const);
 		if(delay > 950 && delay < 1050){
 			success = 1;
 			break;	/* Within 1 tick - Close enough */

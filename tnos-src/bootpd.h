@@ -9,6 +9,8 @@
 /* BOOTP is documented in RFC 951 and RFC 1048   */
 /*************************************************/
 
+#ifndef _BOOTPD_H
+#define _BOOTPD_H
 #ifndef _SOCKET_H
 #include "socket.h"
 #endif
@@ -39,15 +41,18 @@ struct host {
 #define NULLHOST (struct host *) 0
 
 extern const char *ArpNames[];
+#ifndef _BOOTP_H
 extern char bp_ascii[];
+#endif
 
-int readtab __ARGS((void));
-void readtab_shut __ARGS((void));
-void bp_log __ARGS((const char *fmt,...));
-void da_status __ARGS((struct iface *iface));
-int da_assign __ARGS((struct iface *iface,char *hwaddr,int32 *ipaddr));
-int da_init __ARGS((void));
-void da_shut __ARGS((void));
-int da_done_net __ARGS((struct iface *iface));
-int da_serve_net __ARGS((struct iface *iface,int32 rstart,int32 rend));
+int readtab (void);
+void readtab_shut (void);
+void bp_log (const char *fmt,...);
+void da_status (struct iface *iface);
+int da_assign (struct iface *iface,char *hwaddr,uint32 *ipaddr);
+int da_init (void);
+void da_shut (void);
+int da_done_net (struct iface *iface);
+int da_serve_net (struct iface *iface,uint32 rstart,uint32 rend);
 
+#endif

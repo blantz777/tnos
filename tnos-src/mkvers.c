@@ -4,8 +4,8 @@
 int doversion (int argc, char *argv[], void *p);
 #include "version.c"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char _rcsid[] OPTIONAL = "$Id: mkvers.c,v 1.18 1996/07/23 12:27:37 root Exp root $";
+#if !defined(_lint)
+static char _rcsid[] OPTIONAL = "$Id: mkvers.c,v 1.20 1996/09/02 04:53:58 root Exp root $";
 #endif
 
 void
@@ -23,7 +23,7 @@ char file[256];
 		printf ("mkvers: syntax error - no TNOS root directory given\n");
 		exit (0);
 	}
-	puts ("-- Creating new TNOS "VERSION" VersionFile --\n");
+	puts ("--- Creating new TNOS "VERSION" VersionFile\n");
 	(void) fflush (stdout);
 
 	sprintf (file, "%s/etc/help/version.hlp", argv[1]);

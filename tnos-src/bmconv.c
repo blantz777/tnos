@@ -4,13 +4,13 @@
 */
 #include "global.h"
 #include "files.h"
-static void convert __ARGS((char *dir));
-static int isarea __ARGS((char *area));
-static void areafile __ARGS((char *filename,char *area));
-static void mkdirs __ARGS((char *path));
+static void convert (char *dir);
+static int isarea (char *area);
+static void areafile (char *filename,char *area);
+static void mkdirs (char *path);
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: bmconv.c,v 1.4 1996/06/22 18:20:37 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: bmconv.c,v 1.6 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 /* Takes optional subdirectory in /spool/mail to convert as argument.

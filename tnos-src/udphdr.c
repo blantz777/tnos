@@ -6,8 +6,8 @@
 #include "ip.h"
 #include "udp.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: udphdr.c,v 1.7 1996/06/22 22:45:24 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: udphdr.c,v 1.8 1996/08/29 12:11:16 root Exp root $";
 #endif
 
 
@@ -19,14 +19,14 @@ struct mbuf *data;
 struct pseudo_header *ph;
 {
 struct mbuf *bp;
-register char *cp;
+register unsigned char *cp;
 int16 checksum;
 
 	/* Allocate UDP protocol header and fill it in */
 	if ((bp = pushdown (data, UDPHDR)) == NULLBUF)
 		return NULLBUF;
 
-	cp = (char *) bp->data;
+	cp = bp->data;
 	cp = put16 (cp, udp->source);	/* Source port */
 	cp = put16 (cp, udp->dest);	/* Destination port */
 	cp = put16 (cp, udp->length);	/* Length */

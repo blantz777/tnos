@@ -57,10 +57,10 @@ extern struct usock;		/* To please Turbo C++ */
 #endif
 #endif
 /*lint -restore */
-void lzwencode __ARGS((int s,char c));
-void lzwinit __ARGS((int s,int bits,int mode));
-void lzwfree __ARGS((struct usock *up));
-void lzwflush __ARGS((struct usock *up));
-int lzwdecode __ARGS((struct usock *up));
+void lzwencode (int s,char c);
+void lzwinit (int s,int bits,int mode);
+void lzwfree (struct usock *up);
+void lzwflush (struct usock *up);
+int lzwdecode (struct usock *up);
 
 #endif  /* _LZW_H */

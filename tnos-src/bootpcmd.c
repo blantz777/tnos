@@ -22,8 +22,8 @@
 #include "bootpd.h"
 #include "udp.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: bootpcmd.c,v 1.12 1996/07/14 20:15:33 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: bootpcmd.c,v 1.15 1996/09/20 12:27:08 root Exp root $";
 #endif
 
 #define BP_DEFAULT_TAB "bootptab"
@@ -50,21 +50,21 @@ extern uint32 bp_DefaultDomainNS[BP_MAXDNS];	/* default domain name server */
 extern struct udp_cb *Bootpd_cb;
 
 
-static int bp_Homedir __ARGS ((int argc, char *argv[], void *p));
-static int bp_DefaultFile __ARGS ((int argc, char *argv[], void *p));
-static int bp_DynamicRange __ARGS ((int argc, char *argv[], void *p));
-static int bp_donothing __ARGS ((int argc, char *argv[], void *p));
-static int bp_Host __ARGS ((int argc, char *argv[], void *p));
-static int bp_rmHost __ARGS ((int argc, char *argv[], void *p));
-static int bp_DomainNS __ARGS ((int argc, char *argv[], void *p));
-static int bp_Start __ARGS ((int argc, char *argv[], void *p));
-static int bp_Stop __ARGS ((int argc, char *argv[], void *p));
-static int bp_logFile __ARGS ((int argc, char *argv[], void *p));
-static int bp_logScreen __ARGS ((int argc, char *argv[], void *p));
-static void dumphosts __ARGS ((void));
+static int bp_Homedir (int argc, char *argv[], void *p);
+static int bp_DefaultFile (int argc, char *argv[], void *p);
+static int bp_DynamicRange (int argc, char *argv[], void *p);
+static int bp_donothing (int argc, char *argv[], void *p);
+static int bp_Host (int argc, char *argv[], void *p);
+static int bp_rmHost (int argc, char *argv[], void *p);
+static int bp_DomainNS (int argc, char *argv[], void *p);
+static int bp_Start (int argc, char *argv[], void *p);
+static int bp_Stop (int argc, char *argv[], void *p);
+static int bp_logFile (int argc, char *argv[], void *p);
+static int bp_logScreen (int argc, char *argv[], void *p);
+static void dumphosts (void);
 
 
-void bootpd __ARGS ((struct iface * iface, struct udp_cb * sock, int cnt));
+void bootpd (struct iface * iface, struct udp_cb * sock, int16 cnt);
 
 static struct cmds DFAR BootpdCmds[] =
 {
@@ -500,7 +500,7 @@ const char *usage = "bootpd dynip [<net name> | <netname>  <IP address> <IP addr
 		start = (long) aton (argv[2]);
 		end = (long) aton (argv[3]);
 
-		(void) da_serve_net (iface, start, end);
+		(void) da_serve_net (iface, (uint32) start, (uint32)end);
 
 	} else {
 		tputs (usage);
@@ -588,7 +588,6 @@ readtab_shut ()
  * log an error message
  *
  */
-#if     defined(ANSIPROTO)
 void
 bp_log (const char *fmt,...)
 {
@@ -614,39 +613,3 @@ va_list ap;
 	}
 }
 
-#else
-
-void
-bp_log (fmt, argv1, argv2, argv3, argv4, argv5, argv6, argv7, argv8, argv9, argv10)
-const char *fmt;
-char *argv1;
-char *argv2;
-char *argv3;
-char *argv4;
-char *argv5;
-char *argv6;
-char *argv7;
-char *argv8;
-char *argv9;
-char *argv10;
-{
-FILE *fp;
-
-	if (LogOnScreen) {
-		printf (fmt, argv1, argv2, argv3, argv4, argv5, argv6, argv7,
-			argv8, argv9, argv10);
-		fflush (stdout);
-	}
-	if (LogInFile) {
-		if ((fp = fopen (bootplog, "a+")) == NULL) {
-			tputs ("Cannot open bootplog.\n");
-			return;
-		}
-		fprintf (fp, fmt, argv1, argv2, argv3, argv4, argv5, argv6, argv7,
-			 argv8, argv9, argv10);
-		fflush (fp);
-		fclose (fp);
-	}
-}
-
-#endif

@@ -7,8 +7,8 @@
 #include "socket.h"
 #include "bldsaddr.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: bldsaddr.c,v 1.7 1996/06/24 02:54:26 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: bldsaddr.c,v 1.8 1996/08/29 12:11:16 root Exp root $";
 #endif
 
 #ifdef TCPGATE
@@ -56,7 +56,7 @@ uint32 *iptr;
 		addr.si.sin_addr.s_addr = ((struct in_addr *) (hp->h_addr))->s_addr;
 	}
 	if (isdigit (*serv_name & 0xff))
-		(void) put16 ((char *) &addr.si.sin_port, (int16) atoi (serv_name));
+		(void) put16 ((unsigned char *) &addr.si.sin_port, (int16) atoi (serv_name));
 	else {
 		struct servent *sp = getservbyname (serv_name, (char *) 0);
 
@@ -68,8 +68,8 @@ uint32 *iptr;
 
 
 	iptr = (uint32 *) & addr.si.sin_addr;	/*lint !e740 */
-	(void) put32 ((char *) &addr.si.sin_addr, *iptr);
-	(void) put16 ((char *) &addr.si.sin_port, (int16) addr.si.sin_port);
+	(void) put32 ((unsigned char *) &addr.si.sin_addr, *iptr);
+	(void) put16 ((unsigned char *) &addr.si.sin_port, (int16) addr.si.sin_port);
 	*addrlen = sizeof (struct sockaddr_in);
 
 	return &addr.sa;

@@ -22,24 +22,24 @@
 #include "pktdrvr.h"
 #include "devparam.h"
   
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: pktdrvr2.c,v 1.6 1996/07/15 04:59:04 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: pktdrvr2.c,v 1.8 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-static long access_type __ARGS((int intno,int if_class,int if_type,
+static long access_type (int intno,int if_class,int if_type,
     int if_number, char *type,unsigned typelen,
-    INTERRUPT (*receiver) __ARGS((void)) ));
-static int driver_info __ARGS((int intno,int handle,int *version,
-    int *class,int *type,int *number,int *basic));
-static int release_type __ARGS((int intno,int handle));
-static int get_address __ARGS((int intno,int handle,char *buf,int len));
-static int pk_raw __ARGS((struct iface *iface,struct mbuf *bp));
-static int pk_stop __ARGS((struct iface *iface));
-static int send_pkt __ARGS((int intno,char *buffer,unsigned length));
-static int set_rcv_mode __ARGS((int intno, int handle, int mode));
-static int get_rcv_mode __ARGS((int intno, int handle));
-static int32 pk_ioctl __ARGS((struct iface *iface,int cmd,int set,int32 val));
-static void stop __ARGS((int intno));
+    INTERRUPT (*receiver(void) ));
+static int driver_info (int intno,int handle,int *version,
+    int *class,int *type,int *number,int *basic);
+static int release_type (int intno,int handle);
+static int get_address (int intno,int handle,char *buf,int len);
+static int pk_raw (struct iface *iface,struct mbuf *bp);
+static int pk_stop (struct iface *iface);
+static int send_pkt (int intno,char *buffer,unsigned length);
+static int set_rcv_mode (int intno, int handle, int mode);
+static int get_rcv_mode (int intno, int handle);
+static int32 pk_ioctl (struct iface *iface,int cmd,int set,int32 val);
+static void stop (int intno);
   
   
 static INTERRUPT (*Pkvec[])() = { pkvec0,pkvec1,pkvec2 };

@@ -16,19 +16,19 @@
 #include "session.h"
 
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: lzw.c,v 1.9 1996/07/14 20:15:33 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: lzw.c,v 1.12 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-static void fastencode __ARGS ((struct usock * up, char data));
-static void morebits __ARGS ((struct lzw * lzw));
-static void cleartbl __ARGS ((struct lzw * lzw));
-static void addtobuffer __ARGS ((struct usock * up, int32 code));
-static void addchar __ARGS ((char data, struct lzw * lzw));
-static void getstring __ARGS ((int32 code, struct lzw * lzw));
-static char firstchar __ARGS ((int32 code, struct lzw * lzw));
-static void decodetbl __ARGS ((int32 code, struct lzw * lzw));
-static int32 nextcode __ARGS ((struct usock * up));
+static void fastencode (struct usock * up, char data);
+static void morebits (struct lzw * lzw);
+static void cleartbl (struct lzw * lzw);
+static void addtobuffer (struct usock * up, int32 code);
+static void addchar (char data, struct lzw * lzw);
+static void getstring (int32 code, struct lzw * lzw);
+static char firstchar (int32 code, struct lzw * lzw);
+static void decodetbl (int32 code, struct lzw * lzw);
+static int32 nextcode (struct usock * up);
 
 
 
@@ -166,7 +166,7 @@ register unsigned int i, j;
 		i = j = 0;
 	else {
 		i = (int16) ((code - ZFLUSH) / LZWBLK);
-		j = (int16) ((code - ZFLUSH) % LZWBLK);	/*lint !e571 */
+		j = (int16) (int) ((code - ZFLUSH) % LZWBLK);
 	}
 	if (lzw->tu.tbl == (struct zentry **) 0)
 		lzw->tu.tbl = (struct zentry **) callocw (1, sizeof (struct zentry *) * (unsigned long) pagelim);
@@ -512,7 +512,7 @@ int32 pagelim;
 	if (code < ZFLUSH)
 		goto intable;
 	i = (int16) ((code - ZFLUSH - 1) / LZWBLK);
-	j = (int16) ((code - ZFLUSH - 1) % LZWBLK);	/*lint !e571 */
+	j = (int16) (int) ((code - ZFLUSH - 1) % LZWBLK);
 	if (lzw->tu.tbl[i] == (struct zentry *) 0) {
 		lzw->tu.tbl[i] = (struct zentry *) mallocw (LZWBLK * sizeof (struct zentry));
 		memset ((char *) lzw->tu.tbl[i], 0xff, LZWBLK * sizeof (struct zentry));
@@ -530,7 +530,7 @@ int32 pagelim;
 intable:
 	getstring (code, lzw);
 	i = (int16) ((lzw->next - ZFLUSH - 1) / LZWBLK);
-	j = (int16) ((lzw->next - ZFLUSH - 1) % LZWBLK);	/*lint !e571 */
+	j = (int16) (int) ((lzw->next - ZFLUSH - 1) % LZWBLK);
 	if (lzw->tu.tbl[i] == (struct zentry *) 0) {
 		lzw->tu.tbl[i] = (struct zentry *) mallocw (LZWBLK * sizeof (struct zentry));
 		memset ((char *) lzw->tu.tbl[i], 0xff, LZWBLK * sizeof (struct zentry));

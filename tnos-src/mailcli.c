@@ -20,8 +20,8 @@
 #include "smtp.h"
 
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: mailcli.c,v 1.12 1996/07/13 17:38:33 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: mailcli.c,v 1.15 1996/09/29 14:20:24 root Exp root $";
 #endif
 
 /* Tracing levels:
@@ -41,16 +41,16 @@ int poplzw = TRUE;
 
 struct mailservers *Mailservers = NULLMAIL;
 
-static int domsquiet __ARGS ((int argc, char *argv[], void *p));
-static int domstrace __ARGS ((int argc, char *argv[], void *p));
-static int doadds __ARGS ((int argc, char *argv[], void *p));
-static int dodrops __ARGS ((int argc, char *argv[], void *p));
-static int dokicks __ARGS ((int argc, char *argv[], void *p));
-static int dolists __ARGS ((int argc, char *argv[], void *p));
+static int domsquiet (int argc, char *argv[], void *p);
+static int domstrace (int argc, char *argv[], void *p);
+static int doadds (int argc, char *argv[], void *p);
+static int dodrops (int argc, char *argv[], void *p);
+static int dokicks (int argc, char *argv[], void *p);
+static int dolists (int argc, char *argv[], void *p);
 #ifdef LZW
-static int dopoplzw __ARGS ((int argc, char *argv[], void *p));
+static int dopoplzw (int argc, char *argv[], void *p);
 #endif
-static void mailtick __ARGS ((void *tp));
+static void mailtick (void *tp);
 
 static char mreaderr[] = "popmail: Missing";
 
@@ -205,6 +205,7 @@ char *fullname;
 		if (strnicmp (np->hostname, fullname, strlen (fullname)) == 0) {
 			stop_timer (&np->timer);
 			free (np->hostname);
+			np->hostname = NULLCHAR;
 			free (np->username);
 			free (np->password);
 			free (np->mailbox);
@@ -214,6 +215,7 @@ char *fullname;
 			else
 				Mailservers = np->next;
 			free ((char *) np);
+			np = (struct mailservers *) 0;
 			free (fullname);
 			return 0;
 		}
@@ -261,13 +263,6 @@ char *fullname;
 	fullname = domainsuffix (argv[1]);
 	for (np = Mailservers; np != NULLMAIL; np = np->next) {
 		if (strnicmp (np->hostname, fullname, strlen (fullname)) == 0) {
-#ifndef UNIX
-			if (availmem () - np->reader->stksize < Memthresh) {
-				tputs ("insufficient memory\n");
-				free (fullname);
-				return 1;
-			}
-#endif
 			/* If the timer is not running, the timeout function
 			 * has already been called, and we don't want to call
 			 * it again.
@@ -294,17 +289,6 @@ struct mailservers *np = tp;
 struct tm *ltm;
 time_t t;
 int now;
-
-#ifndef UNIX
-	if (availmem () - np->reader->stksize < Memthresh) {
-		/* Memory is tight, don't do anything */
-		if (Mailtrace >= 2)
-			log (-1, "%s tick exit -- low memory",
-			     np->reader->name);
-		start_timer (&np->timer);
-		return;
-	}
-#endif
 
 	(void) time (&t);
 	ltm = localtime (&t);

@@ -182,7 +182,7 @@ struct raw_ip {
 	struct raw_ip *next;	/* Linked list pointer */
 
 	struct mbuf *rcvq;	/* receive queue */
-	void (*r_upcall) __ARGS((struct raw_ip *));
+	void (*r_upcall) (struct raw_ip *);
 	int protocol;		/* Protocol */
 	int user;		/* User linkage */
 };
@@ -192,7 +192,7 @@ extern struct raw_ip *Raw_ip;
 /* Transport protocol link table */
 struct iplink {
 	char proto;
-	void (*funct) __ARGS((struct iface *,struct ip *,struct mbuf *,int));
+	void (*funct) (struct iface *,struct ip *,struct mbuf *,int);
 };
 extern struct iplink Iplink[];
 
@@ -209,45 +209,45 @@ extern struct iph *Iph;
 #define MAXIPHEARD 16
 
 /* In ip.c: */
-void ip_garbage __ARGS((int drastic));
-void ip_recv __ARGS((struct iface *iface,struct ip *ip,struct mbuf *bp,
-	int rxbroadcast));
-void ipip_recv __ARGS((struct iface *iface,struct ip *ip,struct mbuf *bp,
-	int rxbroadcast));
-int ip_send __ARGS((uint32 source,uint32 dest,char protocol,char tos,char ttl,
-	struct mbuf *bp,int16 length,int16 id,char df));
-struct raw_ip *raw_ip __ARGS((int protocol,void (*r_upcall) __ARGS((struct raw_ip *)) ));
-void del_ip __ARGS((struct raw_ip *rrp));
+void ip_garbage (int drastic);
+void ip_recv (struct iface *iface,struct ip *ip,struct mbuf *bp,
+	int rxbroadcast);
+void ipip_recv (struct iface *iface,struct ip *ip,struct mbuf *bp,
+	int rxbroadcast);
+int ip_send (uint32 source,uint32 dest,char protocol,char tos,char ttl,
+	struct mbuf *bp,int16 length,int16 id,char df);
+struct raw_ip *raw_ip (int protocol,void (*r_upcall) (struct raw_ip *));
+void del_ip (struct raw_ip *rrp);
 
 /* In iproute.c: */
-void ipinit __ARGS((void));
-int16 ip_mtu __ARGS((uint32 addr));
-int ip_encap __ARGS((struct mbuf *bp,struct iface *iface,uint32 gateway,
-	int prec,int del,int tput,int rel));
-int ip_route __ARGS((struct iface *i_iface,struct mbuf *bp,int rxbroadcast));
-uint32 locaddr __ARGS((uint32 addr));
-void rt_merge __ARGS((int trace));
-struct route *rt_add __ARGS((uint32 target,unsigned int bits,uint32 gateway,
-	struct iface *iface,int32 metric,int32 ttl,char private));
-int rt_drop __ARGS((uint32 target,unsigned int bits));
-struct route *rt_lookup __ARGS((uint32 target));
-struct route *rt_blookup __ARGS((uint32 target,unsigned int bits));
-int ip_check __ARGS((struct rtaccess *accptr,int16 protocol,
-	uint32 src,uint32 dest,int16 port));
-void addaccess __ARGS((int16 protocol,uint32 source,unsigned int sbits,
+void ipinit (void);
+int16 ip_mtu (uint32 addr);
+int ip_encap (struct mbuf *bp,struct iface *iface,uint32 gateway,
+	int prec,int del,int tput,int rel);
+int ip_route (struct iface *i_iface,struct mbuf *bp,int rxbroadcast);
+uint32 locaddr (uint32 addr);
+void rt_merge (int trace);
+struct route *rt_add (uint32 target,unsigned int bits,uint32 gateway,
+	struct iface *iface,int32 metric,int32 ttl,char private);
+int rt_drop (uint32 target,unsigned int bits);
+struct route *rt_lookup (uint32 target);
+struct route *rt_blookup (uint32 target,unsigned int bits);
+int ip_check (struct rtaccess *accptr,int16 protocol,
+	uint32 src,uint32 dest,int16 port);
+void addaccess (int16 protocol,uint32 source,unsigned int sbits,
 	uint32 target,unsigned int tbits,struct iface *ifp,
-	int16 low,int16 high,int16 permit));
+	int16 low,int16 high,int16 permit);
 
 /* In iphdr.c: */
-int16 cksum __ARGS((struct pseudo_header *ph,struct mbuf *m,int16 len));
-int16 eac __ARGS((int32 sum));
-struct mbuf *htonip __ARGS((struct ip *ip,struct mbuf *data,int cflag));
-int ntohip __ARGS((struct ip *ip,struct mbuf **bpp));
+int16 cksum (struct pseudo_header *ph,struct mbuf *m,int16 len);
+int16 eac (int32 sum);
+struct mbuf *htonip (struct ip *ip,struct mbuf *data,int cflag);
+int ntohip (struct ip *ip,struct mbuf **bpp);
 
 /* In either lcsum.c or pcgen.asm: */
-int16 lcsum __ARGS((int16 *wp,int16 len));
+int16 lcsum (int16 *wp,int16 len);
 
 /* In ipcmd.c */
-void log_ipheard __ARGS((uint32 addr, struct iface *iface));
+void log_ipheard (uint32 addr, struct iface *iface);
 
 #endif /* _IP_H */

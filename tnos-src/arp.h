@@ -60,9 +60,9 @@ struct arp_type {
 	int16 rarptype;		/* Hardware type field for RARP */
 	int16 pendtime;		/* # secs to wait pending response */
 	const char *bdcst;	/* Hardware broadcast address */
-	char *(*format) __ARGS((char *,char *));
+	char *(*format) (char *,char *);
 				/* Function that formats addresses */
-	int (*scan) __ARGS((char *,const char *));
+	int (*scan) (char *,const char *);
 				/* Reverse of format */
 };
 extern struct arp_type far Arp_type[];
@@ -118,22 +118,22 @@ struct arp_stat {
 extern struct arp_stat Arp_stat, Rarp_stat;
 
 /* In arp.c: */
-struct arp_tab *arp_add __ARGS((uint32 ipaddr,int16 hardware,char *hw_addr,
-    int pub,struct iface *iface));
-void arp_drop __ARGS((void *p));
-int arp_init __ARGS((unsigned int hwtype,int hwalen,int iptype,int arptype,
-	int pendtime,char *bdcst,char *(*format) __ARGS((char *,char *)),
-	int  (*scan) __ARGS((char *,char *)) ));
-void arp_input __ARGS((struct iface *iface,struct mbuf *bp));
-struct arp_tab *arp_lookup __ARGS((int16 hardware,uint32 ipaddr,struct iface *iface));
-char *res_arp __ARGS((struct iface *iface,int16 hardware,uint32 target,struct mbuf *bp));
+struct arp_tab *arp_add (uint32 ipaddr,int16 hardware,char *hw_addr,
+    int pub,struct iface *iface);
+void arp_drop (void *p);
+int arp_init (unsigned int hwtype,int hwalen,int iptype,int arptype,
+	int pendtime,char *bdcst,char *(*format) (char *,char *),
+	int  (*scan) (char *,char *) );
+void arp_input (struct iface *iface,struct mbuf *bp);
+struct arp_tab *arp_lookup (int16 hardware,uint32 ipaddr,struct iface *iface);
+char *res_arp (struct iface *iface,int16 hardware,uint32 target,struct mbuf *bp);
 
 /* In arphdr.c: */
-struct mbuf *htonarp __ARGS((struct arp *arp));
-int ntoharp __ARGS((struct arp *arp,struct mbuf **bpp));
+struct mbuf *htonarp (struct arp *arp);
+int ntoharp (struct arp *arp,struct mbuf **bpp);
 
 /* In rarp.c: */
-void rarp_input __ARGS((struct iface *iface,struct mbuf *bp));
+void rarp_input (struct iface *iface,struct mbuf *bp);
 
 #ifdef UNIX
 /* should this be being used by non-ethernet-specific code? (arp.c) */

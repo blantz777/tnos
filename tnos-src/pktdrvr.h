@@ -1,6 +1,10 @@
 #ifndef	_PKTDRVR_H
 #define	_PKTDRVR_H
 
+#if defined(MSDOS) && !defined(__dj_include_dpmi_h_)
+#include <dpmi.h>
+#endif
+
 #ifndef	_MBUF_H
 #include "mbuf.h"
 #endif
@@ -30,7 +34,8 @@
 #define CL_SLFP 	15
 #define	CL_NETROM	16
 #define CL_PPP		17
-#define NCLASS		18
+#define	CL_QTSO		18
+#define NCLASS		19
 
 #ifdef	MSDOS
 
@@ -79,8 +84,8 @@
 
 typedef union {
 	struct {
-		unsigned char lo;
-		unsigned char hi;
+		uint8 lo;
+		uint8 hi;
 	} byte;
 	unsigned short word;
 } ureg;
@@ -90,29 +95,24 @@ typedef union {
 struct pktdrvr {
 	int class;	/* Interface class (ether/slip/etc) */
 	int intno;	/* Interrupt vector */
-	short handle1;	/* Driver handle(s) */
-	short handle2;
-	short handle3;
+	short handle;	/* Driver handle */
 	struct mbuf *buffer;	/* Currently allocated rx buffer */
-	struct mbuf *rcvq;	/* Receive queue */
 	struct iface *iface;
+	_go32_dpmi_seginfo rmcb_seginfo;
+	_go32_dpmi_registers rmcb_registers;
+	int32 dosbase;
+	int32 dossize;
+	int32 wptr;	/* write pointer into DOS buffer */
+	int32 rptr;	/* read pointer into DOS buffer */
+	int32 cnt;	/* Count of unread bytes in buffer */
+	int32 overflows;
 };
 
 extern struct pktdrvr Pktdrvr[];
 
 /* In pktdrvr.c: */
-INTERRUPT pkint __ARGS((unsigned short bp, unsigned short di,
-     unsigned short si, unsigned short ds, unsigned short es,
-     unsigned short dx, unsigned short cx, unsigned short bx,
-     unsigned short ax, unsigned short ip, unsigned short cs,
-     unsigned short flags, int dev));
-int pk_send __ARGS((struct mbuf *bp,struct iface *iface,uint32 gateway,
-	int prec,int del,int tput,int rel));
-
-/* In pkvec.asm: */
-INTERRUPT pkvec0 __ARGS((void));
-INTERRUPT pkvec1 __ARGS((void));
-INTERRUPT pkvec2 __ARGS((void));
+void pk_tx(int dev,void *arg1,void *unused);
+int pk_send(struct mbuf *bp,struct iface *iface,uint32 gateway,int prec,int del,int tput,int rel);
 
 #endif	/* MSDOS */
 

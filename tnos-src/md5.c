@@ -46,15 +46,15 @@
  ***********************************************************************
  */
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: md5.c,v 1.9 1996/07/06 14:27:10 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: md5.c,v 1.11 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 /* extern declaration */
 #ifndef	CPU386	/* Fast assembler version exists for 386/486 */
-static void Transform __ARGS((UINT4 *buf,UINT4 const *in));
+static void Transform (UINT4 *buf,UINT4 const *in);
 #else
-static void Transform __ARGS((long *buf,long const *input));
+static void Transform (long *buf,long const *input);
 #endif
 
 static unsigned char PADDING[64] = {

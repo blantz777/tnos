@@ -38,8 +38,8 @@ struct slip {
     struct mbuf *tbp;   /* Transmit mbuf being sent */
     int16 errors;       /* Receiver input errors */
     int type;       /* Protocol of input */
-    int (*send) __ARGS((int,struct mbuf *));    /* send mbufs to device */
-    int (*get) __ARGS((int));   /* fetch input chars from device */
+    int (*send) (int,struct mbuf *);    /* send mbufs to device */
+    int (*get) (int);   /* fetch input chars from device */
     struct slcompress *slcomp;  /* TCP header compression table */
     struct iface *kiss[16];     /* sub nodes  AX25 only */
     int rx;                     /* set if a frame is being received */
@@ -52,11 +52,11 @@ struct slip {
 /* In slip.c: */
 extern struct slip Slip[];
   
-void asy_rx __ARGS((int xdev,void *p1,void *p2));
-void asytxdone __ARGS((int dev));
-int slip_raw __ARGS((struct iface *iface,struct mbuf *data));
-int slip_send __ARGS((struct mbuf *bp,struct iface *iface,uint32 gateway,int prec,
-int del,int tput,int rel));
-void slip_status __ARGS((struct iface *iface));
+void asy_rx (int xdev,void *p1,void *p2);
+void asytxdone (int dev);
+int slip_raw (struct iface *iface,struct mbuf *data);
+int slip_send (struct mbuf *bp,struct iface *iface,uint32 gateway,int prec,
+int del,int tput,int rel);
+void slip_status (struct iface *iface);
   
 #endif  /* _SLIP_H */

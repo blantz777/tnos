@@ -110,19 +110,19 @@ struct pktdrvr {
 extern struct pktdrvr Pktdrvr[];
   
 /* In pktdrvr.c: */
-INTERRUPT pkint __ARGS((unsigned short bp, unsigned short di,
+INTERRUPT pkint (unsigned short bp, unsigned short di,
     unsigned short si, unsigned short ds, unsigned short es,
     unsigned short dx, unsigned short cx, unsigned short bx,
     unsigned short ax, unsigned short ip, unsigned short cs,
-    unsigned short flags, int dev));
-int pk_send __ARGS((struct mbuf *bp,struct iface *iface,uint32 gateway,
-    int prec,int del,int tput,int rel));
-int dopkstat __ARGS((int argc,char *argv[],void *p));
+    unsigned short flags, int dev);
+int pk_send (struct mbuf *bp,struct iface *iface,uint32 gateway,
+    int prec,int del,int tput,int rel);
+int dopkstat (int argc,char *argv[],void *p);
   
 /* In pkvec.asm: */
-INTERRUPT pkvec0 __ARGS((void));
-INTERRUPT pkvec1 __ARGS((void));
-INTERRUPT pkvec2 __ARGS((void));
+INTERRUPT pkvec0 (void);
+INTERRUPT pkvec1 (void);
+INTERRUPT pkvec2 (void);
   
 #endif  /* MSDOS */
   

@@ -31,7 +31,7 @@ struct nntpsv {
 	char		*id;
 
 	FILE		*ihave;
-	int32		 dest;
+	uint32		 dest;
 	int32		 unixtime;
 	long		 ftime;
 	struct date	*datest;
@@ -102,15 +102,10 @@ struct DFREE {
 #define NULLDRV (struct DFREE *)0
 
 
-#ifndef UNIX
-extern struct Servers;		/* for some brain-dead compilers */
-#endif
-
-
 struct Servers {
 	struct		 timer nntpt;
 	char		*name;
-	int32		 dest;
+	uint32		 dest;
 	char		*newsgroups;   	/* list of newsgroups */
 	int		 lowtime;            /* for connect window */
 	int		 hightime;
@@ -120,10 +115,13 @@ struct Servers {
 
 
 #define NNLINELEN 512
+#define NNPATHLEN 255
   
-int nntp1 	__ARGS((int argc, char *argv[], void *p));
-int nntp0 	__ARGS((int argc, char *argv[], void *p));
-int donntp 	__ARGS((int argc, char *argv[], void *p));
-int nnGpost	__ARGS((FILE *data, const char *from, struct list *le));
+#ifndef _COMMANDS_H
+int nntp1 	(int argc, char *argv[], void *p);
+int nntp0 	(int argc, char *argv[], void *p);
+int donntp 	(int argc, char *argv[], void *p);
+#endif
+int nnGpost	(FILE *data, const char *from, struct list *le);
 
 #endif /* _NNTP_H */

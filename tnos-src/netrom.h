@@ -171,37 +171,37 @@ extern struct iface *Nr_iface ;
 /* Functions */
 
 /* In nr3.c: */
-void del_rnr __ARGS((struct raw_nr *rpp));
-char *find_nralias __ARGS((char *));
-struct nrroute_tab *find_nrroute __ARGS((char *));
-void nr_bcnodes __ARGS((struct iface *ifp));
-void nr_bcpoll __ARGS((struct iface *ifp));
-void nr_nodercv __ARGS((struct iface *iface,char *source,struct mbuf *bp));
-int nr_nfadd __ARGS((char *, struct iface *, unsigned));
-int nr_nfdrop __ARGS((char *, struct iface *));
-void nr_route __ARGS((struct mbuf *bp,struct ax25_cb *iaxp));
-int nr_routeadd __ARGS((const char *, char *, struct iface *,
-	unsigned, char *, unsigned, unsigned));
-int nr_routedrop __ARGS((char *, char *, struct iface *));
-int nr_send __ARGS((struct mbuf *bp,struct iface *iface,uint32 gateway,int prec,
-	int del,int tput,int rel));
-void nr_sendraw __ARGS((char *dest,unsigned family,unsigned proto,
-	struct mbuf *data));
-void nr3output __ARGS((char *dest,struct mbuf *data));
-int16 nrhash __ARGS((char *s));
-struct raw_nr *raw_nr __ARGS((char));
-struct nrroute_tab *find_nrboth __ARGS((char *alias,char *call));
+void del_rnr (struct raw_nr *rpp);
+char *find_nralias (char *);
+struct nrroute_tab *find_nrroute (char *);
+void nr_bcnodes (struct iface *ifp);
+void nr_bcpoll (struct iface *ifp);
+void nr_nodercv (struct iface *iface,char *source,struct mbuf *bp);
+int nr_nfadd (char *, struct iface *, unsigned);
+int nr_nfdrop (char *, struct iface *);
+void nr_route (struct mbuf *bp,struct ax25_cb *iaxp);
+int nr_routeadd (const char *, char *, struct iface *,
+	unsigned, char *, unsigned, unsigned);
+int nr_routedrop (char *, char *, struct iface *);
+int nr_send (struct mbuf *bp,struct iface *iface,uint32 gateway,int prec,
+	int del,int tput,int rel);
+void nr_sendraw (char *dest,unsigned family,unsigned proto,
+	struct mbuf *data);
+void nr3output (char *dest,struct mbuf *data);
+int16 nrhash (char *s);
+struct raw_nr *raw_nr (char);
+struct nrroute_tab *find_nrboth (char *alias,char *call);
 
 /* In nrcmd.c: */
-void donrdump __ARGS((struct nr4cb *cb));
-int doroutedump __ARGS((void));
-int dorouteinfo __ARGS((int argc,char *argv[],void *p));
-int putalias __ARGS((char *to, char *from,int complain));
+void donrdump (struct nr4cb *cb);
+int doroutedump (void);
+int dorouteinfo (int argc,char *argv[],void *p);
+int putalias (char *to, char *from,int complain);
 
 /* In nrhdr.c: */
-struct mbuf *htonnr3 __ARGS((struct nr3hdr *));
-struct mbuf *htonnrdest __ARGS((struct nr3dest *));
-int ntohnr3 __ARGS((struct nr3hdr *, struct mbuf **));
-int ntohnrdest __ARGS((struct nr3dest *ds,struct mbuf **bpp));
+struct mbuf *htonnr3 (struct nr3hdr *);
+struct mbuf *htonnrdest (struct nr3dest *);
+int ntohnr3 (struct nr3hdr *, struct mbuf **);
+int ntohnrdest (struct nr3dest *ds,struct mbuf **bpp);
 
 #endif	/* _NETROM_H */

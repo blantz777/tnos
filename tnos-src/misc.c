@@ -5,12 +5,12 @@
 #include "commands.h"
 #include "socket.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: misc.c,v 1.15 1996/07/06 14:27:10 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: misc.c,v 1.17 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-int htob __ARGS ((char c));
-const char *tcp_port_name __ARGS ((int portnum));
+int htob (char c);
+const char *tcp_port_name (int portnum);
 
 char Whitespace[] = " \t\r\n";
 
@@ -306,7 +306,6 @@ char d;
 /* Host-network conversion routines, replaced on the x86 with
  * assembler code in pcgen.asm
  */
-#ifndef	MSDOS
 /* Put a long in host order into a char array in network order */
 unsigned char *
 put32 (cp, x)
@@ -380,4 +379,3 @@ register int n = 16;
 	return n;
 }
 
-#endif

@@ -34,10 +34,10 @@
 #define	DEL	0x7f
 
 #ifndef MSDOS
-static char rcsid[] OPTIONAL = "$Id: osk.c,v 1.7 1996/06/22 18:20:37 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: osk.c,v 1.8 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-static int kbchar __ARGS((void));
+static int kbchar (void);
 extern int Curdisp;
 extern struct proc *Display;
 FILE *Rawterm;

@@ -45,17 +45,17 @@ extern int Refuse_echo;
 extern int Tn_cr_mode;
 
 /* In telnet.c: */
-int tel_connect __ARGS((struct session *sp,char *fsocket,int len));
-void tel_output __ARGS((int unused,void *p1,void *p2));
-void tnrecv __ARGS((struct telnet *tn));
-void doopt __ARGS((struct telnet *tn,int opt));
-void dontopt __ARGS((struct telnet *tn,int opt));
-void willopt __ARGS((struct telnet *tn,int opt));
-void wontopt __ARGS((struct telnet *tn,int opt));
-void answer __ARGS((struct telnet *tn,int r1,int r2));
+int tel_connect (struct session *sp,char *fsocket,int len);
+void tel_output (int unused,void *p1,void *p2);
+void tnrecv (struct telnet *tn);
+void doopt (struct telnet *tn,int opt);
+void dontopt (struct telnet *tn,int opt);
+void willopt (struct telnet *tn,int opt);
+void wontopt (struct telnet *tn,int opt);
+void answer (struct telnet *tn,int r1,int r2);
 
 /* In ttylink.c: */
-void ttylhandle __ARGS((int s,void *unused,void *p));
+void ttylhandle (int s,void *unused,void *p);
 
 #endif	/* _TELNET_H */
 

@@ -35,15 +35,15 @@
 #include "rspf.h"
 #include "pktdrvr.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: arp.c,v 1.11 1996/07/06 14:27:10 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: arp.c,v 1.13 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 extern int Maxarpq;
 extern int ArpExpire;
 
-static void arp_output __ARGS ((struct iface * iface, int16 hardware, uint32 target, char *hw_addr));
-static void arp_timeout __ARGS ((void *p));	/* sm6rpz */
+static void arp_output (struct iface * iface, int16 hardware, uint32 target, char *hw_addr);
+static void arp_timeout (void *p);	/* sm6rpz */
 
 extern char ArpDupcall[AXALEN];
 

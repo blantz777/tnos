@@ -4,7 +4,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: buildcat.c,v 1.8 1996/06/22 18:20:37 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: buildcat.c,v 1.11 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #define DATFILE		"catalog.dat"
@@ -47,14 +47,14 @@ time_t now;
 	}
 
 	/* place the initial information in the header file */
+	(void) time (&now);
 	fprintf (header, "\n#ifndef %s\n#define %s\n\n/*\n"
-		" * Catalog header file for TNOS\n *\n * Do NOT modify this file!\n *\n"
+		" * Catalog header file for TNOS %s\n *\n * Built on %s *\n * Do NOT modify this file!\n *\n"
 		" * Instead, properly modify the '%s' file and execute 'buildcat'\n *\n */\n\n",
-		LABEL, LABEL, DATFILE);
+		LABEL, LABEL, VERSION, ctime (&now), DATFILE);
 
 	/* and place an identification record as the first one in the cat file */
 	memset (buffer, 0, 256);
-	(void) time (&now);
 	sprintf (buffer, "TNOS catalog file, based on TNOS %s\nCatalog built on %s"
 		"\n\n\n\n\n\n\n\n%c", VERSION, ctime (&now), DOSEOF);
 	fwrite (buffer, 1, 256, cat);
@@ -126,8 +126,8 @@ time_t now;
 		theindex++;
 	}
 	/* write trailer to header file */
-	fprintf (header, "\n\nchar * catalog __ARGS((int base, int theindex));"
-		"\nint catalog_check __ARGS((void));"
+	fprintf (header, "\n\nchar * catalog (int base, int theindex);"
+		"\nint catalog_check (void);"
 		"\n\n#endif /* %s */\n\n/* File complete */\n", LABEL);
 
 	/* and close the files */

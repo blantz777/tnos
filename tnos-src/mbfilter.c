@@ -11,16 +11,16 @@
 #include "files.h"
 
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: mbfilter.c,v 1.11 1996/07/23 12:27:37 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: mbfilter.c,v 1.13 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #ifdef MAILFILTER
 
-extern char *mktemp __ARGS((char *));
+extern char *mktemp (char *);
 extern char *reqsvr_filter_subject;
 extern int reqsvr_bypass_permissions;
-static char *makeone __ARGS((char *buf));
+static char *makeone (char *buf);
 
 
 #define LOOKING  0

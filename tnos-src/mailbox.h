@@ -198,49 +198,49 @@ struct gwalarm {
 #define GWTRACE 1
 
 /* In converse.c */
-void mbox_converse __ARGS((int fd,char *name,int channel,struct mbx *mbox));
-extern int ShowConfLinks __ARGS((int s,int full));
-extern int ShowConfUsers __ARGS((int s, char *athost));
+void mbox_converse (int fd,char *name,int channel,struct mbx *mbox);
+extern int ShowConfLinks (int s,int full);
+extern int ShowConfUsers (int s, char *athost);
 
 /* In mailbox.c */
 extern struct mbx **Mbox ;
 extern char Noperm[];
-extern void (*Listusers) __ARGS((int s));
+extern void (*Listusers) (int s);
 extern int ThirdParty;
 extern int Mtrace;
 extern int FBBtrace;
 extern int Xtrace;
 
-int dombescape __ARGS((int argc,char *argv[],void *p));
-int mbxrecvline __ARGS((struct mbx *m));
-int gw_connect __ARGS((struct mbx *m,int s,struct sockaddr *fsocket,int len));
-void mbx_SendSid __ARGS((struct mbx *m));
+int dombescape (int argc,char *argv[],void *p);
+int mbxrecvline (struct mbx *m);
+int gw_connect (struct mbx *m,int s,struct sockaddr *fsocket,int len);
+void mbx_SendSid (struct mbx *m);
 
-void pbbs_incom __ARGS((int s,void *t,void *p));
-int domboxdisplay __ARGS((int argc,char *argv[],void *p));
-struct mbx *newmbx __ARGS((int fwding));
-void exitbbs __ARGS((struct mbx *m));
-int domboxbye __ARGS((int argc,char *argv[],void *p));
-int mbx_parse __ARGS((struct mbx *m));
-void changearea __ARGS((struct mbx *m,char *area,int setit));
-char *rewrite_address __ARGS((const char *addr, int recursionlevel));
-void listusers __ARGS((int s));
-void bbscolorcls __ARGS((struct mbx *m));
-void bbscolorchange __ARGS((struct mbx *m,const unsigned char *str));
-void putprompt __ARGS((struct mbx *m));
-int doxmodem __ARGS((char mode,char *filename,void *p));
-int dombtelnet __ARGS((int argc,char *argv[],void *p));
-int dombports __ARGS((int argc,char *argv[],void *p));
-int iscall __ARGS((char *call));
+void pbbs_incom (int s,void *t,void *p);
+int domboxdisplay (int argc,char *argv[],void *p);
+struct mbx *newmbx (int fwding);
+void exitbbs (struct mbx *m);
+int domboxbye (int argc,char *argv[],void *p);
+int mbx_parse (struct mbx *m);
+void changearea (struct mbx *m,char *area,int setit);
+char *rewrite_address (const char *addr, int recursionlevel);
+void listusers (int s);
+void bbscolorcls (struct mbx *m);
+void bbscolorchange (struct mbx *m,const char *str);
+void putprompt (struct mbx *m);
+int doxmodem (char mode,char *filename,void *p);
+int dombtelnet (int argc,char *argv[],void *p);
+int dombports (int argc,char *argv[],void *p);
+int iscall (char *call);
 
 /* In mailbox2.c */
-int dombupload __ARGS((int argc,char *argv[],void *p));
+int dombupload (int argc,char *argv[],void *p);
 
 /* in pbbscmd.c */
 extern char Mbnrid[];
-int dombuserinfo __ARGS((int argc,char *argv[],void *p));
-time_t loguser __ARGS((struct mbx *m));
-void setmbnrid __ARGS((void));
+int dombuserinfo (int argc,char *argv[],void *p);
+time_t loguser (struct mbx *m);
+void setmbnrid (void);
 void listnewmail(struct mbx *m);
 
 /* In tipmail.c */
@@ -248,7 +248,7 @@ extern unsigned Tiptimeout;
 
 #ifdef TUTOR
 /* In tutor.c */
-void mbscripthook __ARGS((struct mbx *m,const char *hookfile));
+void mbscripthook (struct mbx *m,const char *hookfile);
 #endif
 
 #ifndef _FORWARD_H

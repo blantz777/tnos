@@ -51,7 +51,7 @@ struct udp {
 struct udp_cb {
 	struct udp_cb *next;
 	struct socket socket;	/* Local port accepting datagrams */
-	void (*r_upcall) __ARGS((struct iface *iface,struct udp_cb *,int));
+	void (*r_upcall) (struct iface *iface,struct udp_cb *,int16);
 				/* Function to call when one arrives */
 	struct mbuf *rcvq;	/* Queue of pending datagrams */
 	int rcvcnt;		/* Count of pending datagrams */
@@ -63,29 +63,21 @@ extern struct udp_cb *Udps;	/* Hash table for UDP structures */
 /* UDP primitives */
 
 /* In udp.c: */
-int del_udp __ARGS((struct udp_cb *up));
-struct udp_cb *open_udp __ARGS((struct socket *lsocket,
-	void (*r_upcall) __ARGS((struct iface *iface,struct udp_cb *,int))));
-int recv_udp __ARGS((struct udp_cb *up,struct socket *fsocket,struct mbuf **bp));
-int send_udp __ARGS((struct socket *lsocket,struct socket *fsocket,char tos, char ttl,struct mbuf *data,int16 length,int16 id,char df));
-void udp_input __ARGS((struct iface *iface,struct ip *ip,struct mbuf *bp,
-	int rxbroadcast));
-void udp_garbage __ARGS((int drastic));
-
-#ifdef HOPCHECK
-void udp_icmp __ARGS((int32 icsource, int32 ipsource,int32 ipdest,
-	char ictype,char iccode,struct mbuf **bpp));
-/* In hop.c: */
-void hop_icmp __ARGS((struct udp_cb *ucb, int32 icsource, int32 ipdest,
-	int16 udpdest, char ictype, char iccode));
-#endif
+int del_udp (struct udp_cb *up);
+struct udp_cb *open_udp (struct socket *lsocket,
+	void (*r_upcall) (struct iface *iface,struct udp_cb *,int16));
+int recv_udp (struct udp_cb *up,struct socket *fsocket,struct mbuf **bp);
+int send_udp (struct socket *lsocket,struct socket *fsocket,char tos, char ttl,struct mbuf *data,int16 length,int16 id,char df);
+void udp_input (struct iface *iface,struct ip *ip,struct mbuf *bp,
+	int rxbroadcast);
+void udp_garbage (int drastic);
 
 /* In udpcmd.c: */
-int st_udp __ARGS((struct udp_cb *udp,int n));
+int st_udp (struct udp_cb *udp,int n);
 
 /* In udphdr.c: */
-struct mbuf *htonudp __ARGS((struct udp *udp,struct mbuf *data,struct pseudo_header *ph));
-int ntohudp __ARGS((struct udp *udp,struct mbuf **bpp));
-int16 udpcksum __ARGS((struct mbuf *bp));
+struct mbuf *htonudp (struct udp *udp,struct mbuf *data,struct pseudo_header *ph);
+int ntohudp (struct udp *udp,struct mbuf **bpp);
+int16 udpcksum (struct mbuf *bp);
 
 #endif	/* _UDP_H */

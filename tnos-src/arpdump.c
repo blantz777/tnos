@@ -6,8 +6,8 @@
 #include "arp.h"
 #include "trace.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: arpdump.c,v 1.8 1996/06/22 22:45:24 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: arpdump.c,v 1.10 1996/09/01 17:09:50 root Exp root $";
 #endif
 
 
@@ -40,7 +40,7 @@ char tmp[25];
 	/* Print hardware length only if unknown type, or if it doesn't match
 	 * the length in the known types table
 	 */
-	if(at == NULLATYPE || (int16)arp.hwalen != at->hwalen)	/*lint !e571 */
+	if(at == NULLATYPE || (int16) (int) arp.hwalen != at->hwalen)
 		traceprintf (fp," hwlen %u", arp.hwalen);
 
 	/* Check for most common case -- upper level protocol is IP */

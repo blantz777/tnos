@@ -13,25 +13,26 @@
 /* This was moved from the mailbox.h include file. */
 
 /* In forward.c: */
-int dorevfwd __ARGS((int argc,char *argv[],void *p));
-int dombtimer __ARGS((int argc,char *argv[],void *p));
-int dombkick __ARGS((int argc,char *argv[],void *p));
-char *fwd_bbsname __ARGS((struct mbx *m));
-int fwdinit __ARGS((struct mbx *m, int try));
-void mark_forwarded __ARGS((FILE *fp,long ind, char thetype));
-int makecl __ARGS((struct mbx *m,int msgn,char *dest,char *line,char *subj,char *bid,int *bul));
-void sendmsg __ARGS((struct mbx *m,int msgn,char *thebid));
-int checksubchannel __ARGS((struct mbx *m, int assignit));
-void releasesubchannel __ARGS((struct mbx *m));
+int dorevfwd (int argc,char *argv[],void *p);
+int dombtimer (int argc,char *argv[],void *p);
+int dombkick (int argc,char *argv[],void *p);
+char *fwd_bbsname (struct mbx *m);
+int fwdinit (struct mbx *m, int try);
+void mark_forwarded (FILE *fp,long ind, char thetype);
+int makecl (struct mbx *m,int msgn,char const *dest,char *line,char *subj,char *bid,int *bul);
+void sendmsg (struct mbx *m,int msgn,char *thebid);
+int checksubchannel (struct mbx *m, int assignit);
+void releasesubchannel (struct mbx *m);
+int cutofffwding (struct mbx *m);
 
 /* In fbbfwd.c: */
-int dofbbfwd __ARGS((int argc,char *argv[],void *p));
+int dofbbfwd (int argc,char *argv[],void *p);
 
 /* In xfwd.c: */
-int doxfwd __ARGS((int argc,char *argv[],void *p));
+int doxfwd (int argc,char *argv[],void *p);
 
 /* In smtpserv.c: */
-void statusCtl __ARGS((const char *who, const char *extension,struct let *info,int entry, int readit));
+void statusCtl (const char *who, const char *extension,struct let *info,int entry, int readit);
 
 
 #ifdef FBBFWD
@@ -50,9 +51,7 @@ struct fbbpacket {
      int    number;          /* Message number in mail area.                   */
      int    accept;          /* NotActive = 0 / Reject(-) = 1                  */
                              /* Accept(+) = 2 / Defer(=)  = 3                  */
-#ifdef REJECT
      int    reject;	     /* value returned from reject()		       */
-#endif
      char   fbbcmd[3];       /* FB ( FA when compression is added )            */
      char   type;            /* (B)ulletin, (P)ersonal, (T)raffic/NTS          */
      char   bid[15];         /* Hold makecl() modified bid.                    */

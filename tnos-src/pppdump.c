@@ -17,12 +17,8 @@
 #include "ppp.h"
 #include "trace.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: pppdump.c,v 1.9 1996/06/24 02:54:26 root Exp root $";
-#endif
-
-#ifdef TURBOC_SWITCH_BUG
-#pragma option -G-
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: pppdump.c,v 1.10 1996/08/29 12:11:16 root Exp root $";
 #endif
 
 
@@ -102,9 +98,5 @@ struct mbuf *tbp;
 	}
 }
 
-
-#ifdef TURBOC_SWITCH_BUG
-#pragma option -G
-#endif
 
 #endif /* PPP */

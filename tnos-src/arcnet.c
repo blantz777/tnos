@@ -9,33 +9,29 @@
 #include "ip.h"
 #include "arcnet.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: arcnet.c,v 1.4 1996/06/22 18:20:37 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: arcnet.c,v 1.5 1996/08/29 12:11:16 root Exp root $";
 #endif
 
-char ARC_bdcst[] = { 0 };
+uint8 ARC_bdcst[] = { 0 };
 
 /* Convert ARCnet header in host form to network mbuf */
-struct mbuf *
-htonarc(arc,data)
-struct arc *arc;
-struct mbuf *data;
-{
-	struct mbuf *bp;
-	register char *cp;
+void
+htonarc(
+struct arc *arc,
+struct mbuf **bpp
+){
+	uint8 *cp;
 
-	if((bp = pushdown(data,ARCLEN)) == NULLBUF)
-		return NULLBUF;
+	pushdown(*bpp,ARCLEN);
 
-	cp = bp->data;
+	cp = (*bpp)->data;
 
 	memcpy(cp,arc->source,AADDR_LEN);
 	cp += AADDR_LEN;
 	memcpy(cp,arc->dest,AADDR_LEN);
 	cp += AADDR_LEN;
 	*cp++ = arc->type;
-
-	return bp;
 }
 /* Extract ARCnet header */
 int
@@ -52,79 +48,73 @@ struct mbuf **bpp;
 /* Format an ARCnet address into a printable ascii string */
 char *
 parc(out,addr)
-char *out,*addr;
+char *out;
+uint8 *addr;
 {
-	sprintf(out,"%02x", uchar(addr[0]));
+	sprintf(out,"%02x", addr[0]);
 	return  out;
 }
 
 /* Convert an ARCnet address from Hex/ASCII to binary */
 int
 garc(out,cp)
-register char *out;
-register char *cp;
+uint8 *out;
+char *cp;
 {
 	*out = htoi(cp);
 	return 0;
 }
 /* Send an IP datagram on ARCnet */
 int
-anet_send(bp,iface,gateway,prec,del,tput,rel)
-struct mbuf *bp;	/* Buffer to send */
-struct iface *iface;	/* Pointer to interface control block */
-int32 gateway;		/* IP address of next hop */
-int prec;
-int del;
-int tput;
-int rel;
-{
-	char *agate;
+anet_send(
+struct mbuf **bpp,	/* Buffer to send */
+struct iface *iface,	/* Pointer to interface control block */
+int32 gateway,		/* IP address of next hop */
+uint8 tos
+){
+	uint8 *agate;
 
-	agate = res_arp(iface,ARP_ARCNET,gateway,bp);
-	if(agate != NULLCHAR)
-		return (*iface->output)(iface,agate,iface->hwaddr,ARC_IP,bp);
+	agate = res_arp(iface,ARP_ARCNET,gateway,*bpp);
+	if(agate != NULL)
+		return (*iface->output)(iface,agate,iface->hwaddr,ARC_IP,*bpp);
 	return 0;
 }
 /* Send a packet with ARCnet header */
 int
-anet_output(iface,dest,source,type,data)
-struct iface *iface;	/* Pointer to interface control block */
-char *dest;		/* Destination ARCnet address */
-char *source;		/* Source ARCnet address */
-int16 type;		/* Type field */
-struct mbuf *data;	/* Data field */
-{
+anet_output(
+struct iface *iface,	/* Pointer to interface control block */
+uint8 *dest,		/* Destination ARCnet address */
+uint8 *source,		/* Source ARCnet address */
+uint type,		/* Type field */
+struct mbuf **data	/* Data field */
+){
 	struct arc ap;
-	struct mbuf *bp;
 
 	memcpy(ap.dest,dest,AADDR_LEN);
 	memcpy(ap.source,source,AADDR_LEN);
 	ap.type = type;
-	if((bp = htonarc(&ap,data)) == NULLBUF){
-		free_p(data);
-		return -1;
-	}
-	return (*iface->raw)(iface,bp);
+	htonarc(&ap,data);
+	return (*iface->raw)(iface,*data);
 }
 /* Process incoming ARCnet packets. Shared by all ARCnet drivers. */
 void
-aproc(iface,bp)
-struct iface *iface;
-struct mbuf *bp;
-{
+aproc(
+struct iface *iface,
+struct mbuf **bpp
+){
 	struct arc hdr;
 
 	/* Remove ARCnet header and kick packet upstairs */
-	ntoharc(&hdr,&bp);
-	switch(uchar(hdr.type)){
+	ntoharc(&hdr,bpp);
+	switch(hdr.type){
 	case ARC_ARP:
-		arp_input(iface,bp);
+		arp_input(iface,*bpp);
 		break;
 	case ARC_IP:
-		ip_route(iface,bp,0);
+		ip_route(iface,*bpp,0);
 		break;
 	default:
-		free_p(bp);
+		free_p(*bpp);
 		break;
 	}
 }

@@ -13,8 +13,8 @@
 #include <time.h>
 #include "proc.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: stktrace.c,v 1.5 1996/06/22 18:20:37 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: stktrace.c,v 1.7 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #ifdef STKTRACE
@@ -26,11 +26,11 @@ struct symtab {
 	char *name;
 };
 static struct symtab *Symtab;
-static void rdsymtab __ARGS((int unused,void *name,void *p));
-static void clrsymtab __ARGS((void));
-static struct symtab *findsym __ARGS((void (*)()));
+static void rdsymtab (int unused,void *name,void *p);
+static void clrsymtab (void);
+static struct symtab *findsym (void (*()));
 static int scompare();
-static void paddr __ARGS((void (*pc)(),FILE *fp));
+static void paddr (void (*pc(),FILE *fp));
 
 static unsigned short Codeseg;
 

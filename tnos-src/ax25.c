@@ -17,20 +17,20 @@
 #include "trace.h"
 #include "pktdrvr.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: ax25.c,v 1.18 1996/07/20 19:22:38 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: ax25.c,v 1.20 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-static int axsend __ARGS ((struct iface * iface, const char *dest, char *source,
-			   int cmdrsp, int ctl, struct mbuf * data));
+static int axsend (struct iface * iface, const char *dest, char *source,
+			   int cmdrsp, int ctl, struct mbuf * data);
 
 #ifdef AXIP
-static int axip_stop __ARGS ((struct iface * iface));
-static int axip_raw __ARGS ((struct iface * iface, struct mbuf * bp));
+static int axip_stop (struct iface * iface);
+static int axip_raw (struct iface * iface, struct mbuf * bp);
 #endif
 
 #ifdef AUTOROUTE
-extern int ax25_check_corruption __ARGS ((struct ax25 * header));
+extern int ax25_check_corruption (struct ax25 * header);
 #endif /* AUTOROUTE */
 
 extern int AXSmartRoute;

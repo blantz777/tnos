@@ -15,8 +15,8 @@
 #include "hardware.h"
 #endif
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: ax25mail.c,v 1.14 1996/07/15 03:52:39 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: ax25mail.c,v 1.15 1996/08/29 12:11:16 root Exp root $";
 #endif
 
 extern int Mbjumpstart;

@@ -8,7 +8,15 @@
 
 #ifndef UNIX
 #define tcmdprintf printf
+#ifndef OPTIONAL
 #define OPTIONAL
+#endif
+#endif
+
+#ifdef _lint
+#define IFLINT(x) x
+#else
+#define IFLINT(x)
 #endif
 
 #ifdef __cplusplus
@@ -60,7 +68,11 @@
 /*lint -restore */
 #endif
 #else
-typedef long off_t;
+extern unsigned Nfiles;
+#define far
+#define _FAR
+#define near
+#define _NEAR
 #endif
 
 /*lint -save -e553 */
@@ -87,20 +99,6 @@ extern struct session;
 #define DFAR far
 #else
 #define DFAR
-#endif
-
-#ifndef __ARGS
-#ifdef  ANSIPROTO
-#define __ARGS(x)       x
-#ifdef __GNUC__
-#define __FARGS(x) x
-#else
-#define __FARGS(x) ()
-#endif
-#else
-#define __ARGS(x)       ()
-#define __FARGS(x) ()
-#endif
 #endif
 
 #ifndef __STR
@@ -144,9 +142,14 @@ extern struct session;
  * but it doesn't matter if they're signed or unsigned.
  */
 typedef long int32;		/* 32-bit signed integer */
+#ifdef MSDOS
+typedef unsigned int uint;	/* either 16 or 32-bit unsigned integer */
+#endif
 typedef unsigned long uint32;	/* 32-bit unsigned integer */
+typedef unsigned long long uint64; /* 64-bit unsigned integer */
 typedef unsigned short int16;	/* 16-bit unsigned integer */
 typedef unsigned char byte_t;	/*  8-bit unsigned integer */
+typedef unsigned char uint8;	/*  8-bit unsigned integer */
 #define	uchar(x) ((unsigned char)(x))
 #define	MAXINT16 65535		/* Largest 16-bit integer */
 #ifdef __GNUC__
@@ -194,13 +197,8 @@ typedef unsigned char byte_t;	/*  8-bit unsigned integer */
 #define	NULLCHAR (char *)0	/* Null character pointer */
 #define	NULLCHARP (char **)0	/* Null character pointer pointer */
 #define	NULLINT	(int *)0	/* Null integer pointer */
-#ifdef __GNUC__
 #define NULLFP(x)  (int (*)x)0
 #define NULLVFP(x) (void (*)x)0
-#else
-#define NULLFP(x)  (int (*)())0   /* Null pointer to function returning int */
-#define NULLVFP(x) (void (*)())0  /* Null pointer to function returning void */
-#endif
 #define	NULLVIFP (INTERRUPT (*)())0
 #define	NULLFILE (FILE *)0	/* Null file pointer */
 
@@ -260,7 +258,13 @@ extern double drand48();
 #define RANDOM(n) ((int) (drand48() * (n)))
 #endif
 #else
-#define RANDOM(n) random(n)
+#define RANDOM(n) ((int) (random() * (n)))
+void *j_malloc (unsigned nb);
+#define malloc j_malloc
+void j_free (const void *);
+#define free j_free
+#define strncmpi strnicmp
+#define strcmpi stricmp
 #endif
 
 #ifdef UNIX
@@ -270,6 +274,7 @@ extern double drand48();
 #define strncmpi strncasecmp
 #define strnicmp strncasecmp
 /* and work around a collision which is currently making me drop core... */
+#undef tputs
 #define tputs j_tputs
 /* some older systems lack strtoul(); we'll just have to hope this is okay */
 #ifdef NO_STRTOUL
@@ -281,12 +286,12 @@ extern double drand48();
 #define free j_free
 /*lint -restore */
 #ifdef J_FREE_HACK
-void j_free __ARGS((void *));
+void j_free (void *);
 #else
-void j_free __ARGS((const void *));
+void j_free (const void *);
 #endif
 #endif
-int tputs __ARGS((const char *s));
+int tputs (const char *s);
 
 /* string equality shorthand */
 #define STREQ(x,y) (strcmp(x,y) == 0)
@@ -303,23 +308,24 @@ int tputs __ARGS((const char *s));
 #define	hinibble(x)	(((x) >> 4) & 0xf)
 #define	lonibble(x)	((x) & 0xf)
 
-#ifdef UNIX
 /* Unix doesn't need x86 cruft */
+#ifndef MSDOS
 #define MK_FP(seg,off) ((void *) (seg))
-#define FP_SEG(p) ((unsigned long) (p))
 #endif
+#define FP_SEG(p) ((unsigned long) (p))
+
 
 /* Various low-level and miscellaneous functions */
 #ifdef UNIX
 /* internal functions that must be hidden */
 #define alarm j_alarm
 #define mspause j_pause
-int j_pause __ARGS((int32 ms));
+int j_pause (int32 ms);
 #else
-int mspause __ARGS((int32 ms));
+int mspause (int32 ms);
 #endif
 #if 0
-int tcmdprintf __ARGS((const char *, ...))
+int tcmdprintf (const char *, ...)
 #ifdef __GNUC__
     __attribute__ ((format (printf, 1, 2)))
 #endif
@@ -329,7 +335,7 @@ int tcmdprintf __ARGS((const char *, ...))
     __attribute__ ((format (printf, 2, 3)))
 #endif
     ;
-int tfprintf __ARGS ((FILE *,const char *,...))
+int tfprintf ((FILE *,const char *,...)
 #ifdef __GNUC__
     __attribute__ ((format (printf, 2, 3)))
 #endif
@@ -337,50 +343,47 @@ int tfprintf __ARGS ((FILE *,const char *,...))
 #endif
 #endif
 #ifndef UNIX
-unsigned long availmem __ARGS((void));
+unsigned long availmem (void);
 #endif
-void *callocw __ARGS((unsigned nelem,unsigned size));
-#ifndef UNIX
-int32 clock __ARGS((void));
-#endif
-int dirps __ARGS((void));
+void *callocw (unsigned nelem,unsigned size);
+int dirps (void);
 #ifdef UNIX
 #define getopt j_getopt
 #define	optind j_optind
 #define opterr j_opterr
 /* not sure how NOS will work with the GNU one... */
 #endif
-int getopt __ARGS((int argc,char *argv[],const char *opts));
-int atoip __ARGS((char *));
-int htoi __ARGS((const char *));
-long htol __ARGS((char *));
-char *inbuf __ARGS((int16 port,char *buf,int16 cnt));
-int16 hash_ip __ARGS((uint32 addr));
-int istate __ARGS((void));
-void log __ARGS((int s,const char *fmt, ...));
-int log2 __ARGS((int16 x));
+int getopt (int argc,char *argv[],const char *opts);
+int atoip (char *);
+int htoi (const char *);
+long htol (char *);
+char *inbuf (int16 port,char *buf,int16 cnt);
+int16 hash_ip (uint32 addr);
+int istate (void);
+void log (int s,const char *fmt, ...);
+int log2 (int16 x);
 #ifdef UNIX
 #define ltop(l) ((void *) (l))
 #else
-void *ltop __ARGS((long));
+void *ltop (long);
 #endif
-void *mallocw __ARGS((unsigned nb));
-char *outbuf __ARGS((int16 port,char *buf,int16 cnt));
+void *mallocw (unsigned nb);
+char *outbuf (int16 port,char *buf,int16 cnt);
 #ifdef UNIX
 #define ptol(p) ((long)(p))
 #else
-long ptol __ARGS((void *));
+long ptol (void *);
 #endif
-void restore __ARGS((int));
-void rflush __ARGS((void));
-void rip __ARGS((char *));
-const char *smsg __ARGS((const char *msgs[],unsigned nmsgs,unsigned n));
-int tprintf __ARGS((const char *fmt,...))
+void restore (int);
+void rflush (void);
+void rip (char *);
+const char *smsg (const char *msgs[],unsigned nmsgs,unsigned n);
+int tprintf (const char *fmt,...)
 #ifdef __GNUC__
     __attribute__ ((format (printf, 1, 2)))
 #endif
     ;
-int wildmat __ARGS((const char *s,char *p,char **argv));
+int wildmat (const char *s,char *p,char **argv);
 
 #ifdef TNOS_68K
 #include "osk.h"
@@ -436,8 +439,8 @@ int wildmat __ARGS((const char *s,char *p,char **argv));
 #include <stdio.h>
 #endif
 #define fclose(fp)	amiga_fclose(fp)
-extern int amiga_fclose __ARGS((FILE *));
-extern FILE *tmpfile __ARGS((void));
+extern int amiga_fclose (FILE *);
+extern FILE *tmpfile (void);
 
 extern char *sys_errlist[];
 extern int errno;
@@ -452,6 +455,7 @@ extern char *sys_errlist[];
 
 #define memmove(s,d,l) bcopy((d),(s),(l))
 #define strerror(n) sys_errlist[(n)]
+extern int errno;
 #endif
 
 #ifdef BROKE_SPRINTF
@@ -492,12 +496,12 @@ extern const char Eol[];
 
 #ifdef UNIX
 /* PCs have a few pseudo-"standard" library functions used by NOS */
-extern char *stpcpy __ARGS((char *, const char *));		/*lint !e762 */
-extern char *strlwr __ARGS((char *));
-extern char *strupr __ARGS((char *));
-extern char *itoa __ARGS((int, char *, int));
+extern char *stpcpy (char *, const char *);		/*lint !e762 */
+extern char *strlwr (char *);
+extern char *strupr (char *);
+extern char *itoa (int, char *, int);
 #else
-extern void (*Gcollect[]) __ARGS((int));
+extern void (*Gcollect[]) (int);
 #endif
 
 
@@ -519,7 +523,7 @@ extern const char System[];
 #endif
 
 /* in main.c  */
-void where_outta_here __ARGS((int resetme, char const *where));
+void where_outta_here (int resetme, char const *where);
 
 					     
 #endif	/* _GLOBAL_H */

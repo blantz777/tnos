@@ -7,45 +7,41 @@
 #include "ctype.h"
 #include "commands.h"
 #include <time.h>
+#include "bm.h"
 #ifdef MSDOS
 #include <dos.h>
+#undef FA_DIREC
+#define FA_DIREC 0x10
 #endif
-#include "bm.h"
 #include "ftpserv.h"
-#include "mailutil.h"
 #include "dirutil.h"
-#include "files.h"
-#include "smtp.h"
-#include "socket.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: reqsvr.c,v 1.17 1996/07/20 14:32:03 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: reqsvr.c,v 1.21 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-extern int mailuser __ARGS((FILE *data,const char *from,const char *to,const char *origto));
-extern int groupcommand __ARGS((char *action,char *group,char *user,int local, FILE **out, FILE *in));
-extern char DAEMONSTR[], Version[];
+extern int mailuser (FILE *data,const char *from,const char *to,const char *origto);
+extern int groupcommand (char *action,char *group,char *user,int local, FILE **out, FILE *in);
 extern char *Mbfwdinfo;
 extern char shortversion[], SysMessage[];
 extern char *Callserver;
 extern short SecureTelnet;
 #ifdef RMAIL
-static void rmailit __ARGS((FILE *fp,char *from, char *to, char *subject,long startat));
+static void rmailit (FILE *fp,char *from, char *to, char *subject,long startat);
 #endif
 #if defined(REQSVR) || defined(RMAIL) || defined(DELEGATE)
-static int handleError __ARGS((FILE *fp,char *from, char *str));
+static int handleError (FILE *fp,char *from, char *str);
 #endif
 #if defined(REQSVR) || defined(RMAIL) || defined(DELEGATE) || defined(MAILFILTER)
-static void getfield __ARGS((char *into, char *from, int fieldtype));
+static void getfield (char *into, char *from, int fieldtype);
 #endif
-int dosendmail __ARGS((int argc,char *argv[],void *p));
 
 char *reqsvr_filter_subject = NULLCHAR;
 int reqsvr_bypass_permissions = 0;
 
 static char DAEMONSTR[] = "%sREQSVR@%s (Mail Delivery Subsystem)\n";
 
-int
+void
 rdaemon_str(str, replyto, from, to, msg, msgtype, mode)
 char *str;
 const char *replyto;
@@ -54,14 +50,14 @@ const char *msg, msgtype;
 int mode;
 {
 FILE *fp;
-int retval;
 
 	fp = tmpfile();
-	fputs (str, fp);
-	rewind (fp);
-	retval = rdaemon (fp, replyto, from, to, msg, msgtype, mode);
-	fclose (fp);
-	return retval;
+	if (fp)	{
+		fputs (str, fp);
+		rewind (fp);
+		(void) rdaemon (fp, replyto, from, to, msg, msgtype, mode);
+		fclose (fp);
+	}
 }
 
 
@@ -89,7 +85,7 @@ long mid;
 		free (to);
 		to = newaddr;
 	}
-	time(&t);
+	(void) time(&t);
 	fprintf(tfile,Hdrs[RECEIVED]);
 	fprintf(tfile,"from %s ",Hostname);
 	mid = get_msgid(0);
@@ -166,12 +162,10 @@ char buf[LINELEN];
 			tprintf ("SendMail: Error opening file '%s'!", &data[1]);
 			return 0;
 		}
-		rdaemon (fp, NULLCHAR, from, to, subj, 'P', 0);
+		(void) rdaemon (fp, NULLCHAR, from, to, subj, 'P', 0);
 		fclose (fp);
-	} else {
-		/* string data given */
+	} else 		/* string data given */
 		rdaemon_str (data, NULLCHAR, from, to, subj, 'P', 0);
-	}
 	return 0;
 }
 
@@ -264,9 +258,9 @@ FILE *fp;
 char *from, *str;
 {
 	rewind (fp);
-	rdaemon (fp, NULLCHAR, NULLCHAR, from, str, 'P', 1);
+	(void) rdaemon (fp, NULLCHAR, NULLCHAR, from, str, 'P', 1);
 	rewind (fp);
-	rdaemon (fp, NULLCHAR, NULLCHAR, NULLCHAR, str, 'P', 1);
+	(void) rdaemon (fp, NULLCHAR, NULLCHAR, NULLCHAR, str, 'P', 1);
 	return 0;	/* pass the message back */
 }
 
@@ -296,7 +290,7 @@ char *thisto;
 			continue;
 		pwait (NULL);
 		fseek (fp, startat, SEEK_SET);
-		rdaemon (fp, NULLCHAR, from, thisto, subject, 'P', 0);
+		(void) rdaemon (fp, NULLCHAR, from, thisto, subject, 'P', 0);
 	}
 }
 
@@ -373,7 +367,7 @@ struct mbx *mb;
 	sprintf(buf,"%s/reqsvr.log", LOGdir);
 	if((out = fopen(buf,APPEND_TEXT)) != NULLFILE)	{
 		time_t t;
-		time(&t);
+		(void) time(&t);
 		fprintf (out, "Received from %s (%s) on %s", realfrom, subject, ptime(&t));
 		fclose (out);
 	}
@@ -422,7 +416,7 @@ struct mbx *mb;
 	file = strchr (name, '@');
 	if (file)
 		*file = 0;
-	cmd = tolower (*subject);
+	cmd = (char) tolower (*subject);
 	/* get senders permissions and default path */
 	privs = userlogin (name, NULLCHAR, &cp, 128, &anony);
 	
@@ -455,7 +449,7 @@ struct mbx *mb;
 		case 'g':	/* group commands */
 				ptr = skipnonwhite (&subject[1]);
 				ptr = skipwhite (ptr);
-				cmd = tolower (*ptr);
+				cmd = (char) tolower (*ptr);
 				if (cmd != 's' && cmd != 'u' && cmd != 'l')
 					if (privs == -1 || !(privs & SYSOP_CMD))
 						goto denied;
@@ -513,7 +507,7 @@ struct mbx *mb;
 								sprintf(mb->startmsg,"%s\n", ptr);
 								SecureTelnet = 0;
 								strcpy (mb->name, "reqsvr");
-								dombtelnet(3,newargv,mb);
+								(void) dombtelnet(3,newargv,mb);
 								free (mb);
 							} else
 								goto confuzed;
@@ -533,7 +527,7 @@ struct mbx *mb;
 				}
 				goto ioerror;
 		case 'u':	/* upload a file */
-				mode = STOR_CMD;
+				mode = STOR_CMD;	/*lint !e616 */
 		case 's':	/* subscribe to a file */
 		case 'c':	/* unsubscribe to a file */
 		case 'f':	/* inform of changes to a file */
@@ -557,7 +551,8 @@ denied:					sprintf (buf, "Denied %s", subject);
 							cp = smallbuf;
 						} else	{
 							cp = strrchr (file, '/');
-							*cp++ = 0;
+							if (cp)
+								*cp++ = 0;
 						}
 						sprintf(buf,"%s/reqsvr.dat",file);
 						if (cmd == 's' || cmd == 'f')	{	/* adding functions */
@@ -569,15 +564,19 @@ denied:					sprintf (buf, "Denied %s", subject);
 						} else	{		/* removing functions */
 							if((out = fopen(buf,UPDATE_TEXT)) != NULLFILE)	{
 								while(fgets(buf,128,out) != NULLCHAR)	{
+									char *tmp1;
 									pwait (NULL);
 									rip (buf);
-									if (!strnicmp (buf, cp, strlen (cp)))
-										if (!strnicmp ((strchr (buf, ' ') + 1), realfrom, strlen (realfrom)))
-											if (buf[strlen(buf) - 1] == action)	{
-												fseek (out, (long) (ftell (out) - 3), SEEK_SET);
-												fputc ('N', out);
-												break;
-											}
+									if (cp && !strnicmp (buf, cp, strlen (cp)))	{
+										tmp1 = strchr (buf, ' ');
+										if (tmp1)
+											if (!strnicmp (++tmp1, realfrom, strlen (realfrom)))
+												if (buf[strlen(buf) - 1] == action)	{
+													fseek (out, (long) (ftell (out) - 3), SEEK_SET);
+													fputc ('N', out);
+													break;
+												}
+									}
 								}
 							}
 							goto complete;
@@ -597,29 +596,39 @@ ioerror:						sprintf (buf, "IO Error %s", subject);
 						}
 						fclose (out);
 						cp = strrchr (file, '/');
-						*cp++ = 0;
+						if (cp)
+							*cp++ = 0;
 						sprintf(buf,"%s/reqsvr.dat",file);
 						if((out = fopen(buf,READ_TEXT)) != NULLFILE)	{
 							if((out2 = tmpfile()) != NULLFILE)
 								fprintf (out2, "File changed by %s\n", realfrom);
 							while(fgets(name,128,out) != NULLCHAR)	{
 								pwait (NULL);
+								if (!cp)
+									goto confuzed;
 								if (*name == '/' || !strnicmp (name, cp, strlen (cp)))	{
 									ptr = strrchr (name, ' ');
+									if (!ptr)
+										goto confuzed;
 									*ptr = 0;
 									action = ptr[1];
-									ptr = (strchr (name, ' ') + 1);
+									ptr = strchr (name, ' ');
+									if (!ptr)
+										goto confuzed;
+									ptr++;
 									switch (action)	{
 									 	case 'S':
 									 		sprintf (buf, "Subscribe %s/%s", file, cp);
 									 		fseek (fp, msgdata, SEEK_SET);
-									 		rdaemon (fp, NULLCHAR, NULLCHAR, ptr, buf, 'P', 0);
+									 		(void) rdaemon (fp, NULLCHAR, NULLCHAR, ptr, buf, 'P', 0);
 									 		break;
 									 	case 'I':
 									 		sprintf (buf, "Inform %s/%s", file, cp);
 											if (out2 != NULLFILE)
 												rewind (out2);
-									 		rdaemon (out2, NULLCHAR, NULLCHAR, ptr, buf, 'P', 0);
+									 		(void) rdaemon (out2, NULLCHAR, NULLCHAR, ptr, buf, 'P', 0);
+									 		break;
+									 	default:
 									 		break;
 									}
 								}
@@ -640,13 +649,16 @@ complete:					if (out != NULLFILE)	{
 okay:						sprintf (buf, "Accepted %s", subject);
 						if (out != NULLFILE)
 							rewind (out);
-						rdaemon (out, NULLCHAR, NULLCHAR, realfrom, buf, 'P', 0);
+						(void) rdaemon (out, NULLCHAR, NULLCHAR, realfrom, buf, 'P', 0);
 						if (out != NULLFILE)
 							fclose (out);
+						break;
+					default:
+						break;
 				}
 				break;
 confuzed:
-		default:	sprintf (buf, "Unknown %s", subject);
+		default:	sprintf (buf, "Unknown %s", subject);	/*lint !e616 */
 				goto error;
 	}
 done:	free (file);

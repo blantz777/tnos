@@ -48,9 +48,9 @@ typedef struct {
   unsigned char digest[16];     /* actual digest after MD5Final call */
 } MD5_CTX;
 
-void MD5Init __ARGS((MD5_CTX *mdContext));
-void MD5Update __ARGS((MD5_CTX *mdContext,const unsigned char *inBuf,unsigned int inLen));
-void MD5Final __ARGS((MD5_CTX *mdContext));
+void MD5Init (MD5_CTX *mdContext);
+void MD5Update (MD5_CTX *mdContext,const unsigned char *inBuf,unsigned int inLen);
+void MD5Final (MD5_CTX *mdContext);
 
 /*
  ***********************************************************************

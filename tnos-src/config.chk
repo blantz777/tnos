@@ -69,8 +69,6 @@
 # undef  POP
 #endif
 
-#define TNOS		/* use TNOS extensions */
-
 #ifdef XSPAWN
 # undef  SHELL
 # define SHELL 1
@@ -141,6 +139,7 @@
 # undef  SAMCALLB
 # undef  CALLSERVER
 # undef  UMB
+# undef  USEXMS
 # ifndef SM_CURSES
 #  ifndef SM_DUMB
 #   ifndef SM_RAW
@@ -157,6 +156,7 @@
 # undef  SOUNDS
 # undef  TCPGATE
 # undef  SQL
+# undef  FIFOSERVER
 #endif
 
 
@@ -165,13 +165,10 @@
 # undef  WPAGES
 #endif
 
-#ifdef ASKHOME
+#if defined(ASKHOME) || defined(WPAGES)
+# undef  MBFWD
 # define MBFWD 1
-# define USERLOG 1
-#endif
-
-#ifdef WPAGES
-# define MBFWD 1
+# undef  USERLOG
 # define USERLOG 1
 #endif
 
@@ -187,6 +184,9 @@
 #ifdef MSDOS
 # undef  TCPGATE
 # undef  SETPSINFO
+# ifdef __DJGPP__
+#  undef  USEXMS
+# endif
 #endif
 
 

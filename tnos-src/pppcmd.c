@@ -23,24 +23,24 @@
 #include "socket.h"
 #endif
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: pppcmd.c,v 1.12 1996/07/19 00:46:20 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: pppcmd.c,v 1.14 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 
 #ifdef PPP
 
-static struct iface *ppp_lookup __ARGS ((char *ifname));
-static int doppp_quick __ARGS ((int argc, char *argv[], void *p));
-static int doppp_trace __ARGS ((int argc, char *argv[], void *p));
-static int spot __ARGS ((int16 work, int16 want, int16 will, int16 mask));
-static void genstat __ARGS ((struct ppp_s * ppp_p));
-static void lcpstat __ARGS ((struct fsm_s * fsm_p));
-static void papstat __ARGS ((struct fsm_s * fsm_p));
-static void ipcpstat __ARGS ((struct fsm_s * fsm_p));
-static int dotry_nak __ARGS ((int argc, char *argv[], void *p));
-static int dotry_req __ARGS ((int argc, char *argv[], void *p));
-static int dotry_terminate __ARGS ((int argc, char *argv[], void *p));
+static struct iface *ppp_lookup (char *ifname);
+static int doppp_quick (int argc, char *argv[], void *p);
+static int doppp_trace (int argc, char *argv[], void *p);
+static int spot (int16 work, int16 want, int16 will, int16 mask);
+static void genstat (struct ppp_s * ppp_p);
+static void lcpstat (struct fsm_s * fsm_p);
+static void papstat (struct fsm_s * fsm_p);
+static void ipcpstat (struct fsm_s * fsm_p);
+static int dotry_nak (int argc, char *argv[], void *p);
+static int dotry_req (int argc, char *argv[], void *p);
+static int dotry_terminate (int argc, char *argv[], void *p);
 
 
 
@@ -235,7 +235,7 @@ struct ipcp_s *ipcp_p = ppp_p->fsm[IPcp].pdv;
 
 	lcp_p->local.want.accm = 0L;
 	lcp_p->local.want.negotiate |= LCP_N_ACCM;
-	lcp_p->local.want.magic_number += (long) &lcp_p->local.want.magic_number;
+	lcp_p->local.want.magic_number += (uint32) &lcp_p->local.want.magic_number;
 	lcp_p->local.want.negotiate |= LCP_N_MAGIC;
 	lcp_p->local.want.negotiate |= LCP_N_ACFC;
 	lcp_p->local.want.negotiate |= LCP_N_PFC;

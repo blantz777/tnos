@@ -33,17 +33,17 @@
 #include <errno.h>
 #endif
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: tipmail.c,v 1.15 1996/07/21 23:54:49 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: tipmail.c,v 1.17 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #if defined(TIPMAIL) && defined(ALLSERV)
 
 struct tipcb *Tiplist;
 
-static void tip_in __ARGS ((int dev, void *n1, void *n2));
-static void tipidle __ARGS ((void *t));
-void suspendTipMail __ARGS ((struct mbx * m));
+static void tip_in (int dev, void *n1, void *n2);
+static void tipidle (void *t);
+void suspendTipMail (struct mbx * m);
 
 unsigned Tiptimeout = 180;	/* Default tip inactivity timeout (seconds) */
 
@@ -205,9 +205,11 @@ struct fifo *fp;
 		/* Wait for DCD to be asserted if modem */
 		if (tip->modem) {
 			mspause (1000);
+#ifndef __DJGPP__
 			while (!carrier_detect (tip->asy_dev))
 				pwait (NULL);
 			mspause (1000L);
+#endif
 		}
 		if (socketpair (AF_LOCAL, SOCK_STREAM, 0, s) == -1) {
 			tprintf ("Could not create socket pair, errno %d\n", errno);
@@ -382,7 +384,11 @@ static const char *msg2 = "Disconnecting...\007\r\l";
 
 	tip = (struct tipcb *) t;
 
-	if (tip->modem && !carrier_detect (tip->asy_dev)) {
+	if (tip->modem
+#ifndef __DJGPP__
+	   && !carrier_detect (tip->asy_dev)
+#endif
+	   ) {
 		close_s (tip->s);
 		return;
 	}

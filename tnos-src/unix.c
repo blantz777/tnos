@@ -11,7 +11,10 @@
    GCC 4.6.x that causes code in ding() to DEVOUR CPU time */
 
 
+#ifndef _lint
 #define J_FREE_HACK 1	/* this eliminates a compiler warning */
+#endif
+
 #include "global.h"
 #include "ctype.h"
 #ifdef linux
@@ -29,7 +32,6 @@
 #endif
 #include "timer.h"
 #include "proc.h"
-#include "unixtm.h"
 #include "socket.h"
 #include "session.h"
 
@@ -37,8 +39,8 @@
 #include <sys/timeb.h>
 #endif
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: unix.c,v 1.15 1996/07/06 14:27:10 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: unix.c,v 1.18 1996/09/20 12:27:08 root Exp root $";
 #endif
 
 #ifdef M_UNIX
@@ -48,14 +50,17 @@ static char rcsid[] OPTIONAL = "$Id: unix.c,v 1.15 1996/07/06 14:27:10 root Exp 
 #endif
 #endif
 
-/* avoid collision with libc */
-#define psignal j_psignal
-
 /* and undo a collision avoidance, since we need the real one */
 #undef malloc
 #undef free
-extern void *malloc __ARGS((size_t));
-extern void free __ARGS((void *));
+#if 0	/* shouldn't need - should be in stdlib */
+extern void *malloc (size_t);
+extern void free (void *);
+#endif
+
+#ifdef  _lint
+void _exit (int);
+#endif
 
 /* Don't use this yet... something's still calling malloc() directly */
 #undef LMCHECK			/* TEST memory allocation checker */
@@ -68,7 +73,7 @@ struct io
 };
 
 char Hashtab[256];
-int Tick;
+volatile int Tick;
 int Keyboard;
 int32 Clock;
 extern struct timer *Timers;
@@ -93,7 +98,7 @@ static struct stat sb;
 
 	if (fstat (fd, &sb) == -1)
 		return 0;
-	return sb.st_size;
+	return (unsigned long) sb.st_size;
 }
 
 
@@ -133,7 +138,7 @@ char *s;
 register char *p = s;
 
 	while (*p)
-		*p = toupper (*p), p++;
+		*p = (char) toupper (*p), p++;
 	return s;
 }
 
@@ -145,7 +150,7 @@ char *s;
 register char *p = s;
 
 	while (*p)
-		*p = tolower (*p), p++;
+		*p = (char) tolower (*p), p++;
 	return s;
 }
 
@@ -183,7 +188,7 @@ uint32 ipaddr;
 int h;
 
 	h = ((ipaddr >> 16) & 0xFFFF) ^ (ipaddr & 0xFFFF);
-	return Hashtab[((h >> 8) & 0xFF) ^ (h & 0xFF)];
+	return (int16) (Hashtab[((h >> 8) & 0xFF) ^ (h & 0xFF)]);	/*lint !e702 !e571 */
 }
 
 /*****************************************************************************\
@@ -262,9 +267,9 @@ mallocw(unsigned size)
 void *p;
 int waited = 0;
 
-	while (!(p = malloc(size)))	{
+	while ((p = malloc(size)) == (void *)0)	{
 		mspause (1000);
-		if (++waited > 30)
+		if (++waited > 60)
 			where_outta_here(1, "mallocw");
 	}
 #ifdef LMCHECK
@@ -287,7 +292,7 @@ void *p;
 
 
 void
-j_free(void *p)
+j_free(IFLINT(const) void *p)
 {
 	if (p)	{
 #ifdef LMCHECK
@@ -353,9 +358,9 @@ sigset_t s;
 int ops;
 
 	if (__istate)	{
-		sigemptyset (&s);
-		sigaddset (&s, SIGALRM);
-		sigprocmask (SIG_BLOCK, &s, (sigset_t *) 0);
+		(void) sigemptyset (&s);
+		(void) sigaddset (&s, SIGALRM);
+		(void) sigprocmask (SIG_BLOCK, &s, (sigset_t *) 0);
 	}
 	ops = __istate;
 	__istate = 0;
@@ -370,9 +375,9 @@ int ps;
 sigset_t s;
 
 	if (__istate != ps)	{
-		sigemptyset (&s);
-		sigaddset (&s, SIGALRM);
-		sigprocmask ((ps? SIG_UNBLOCK: SIG_BLOCK), &s, (sigset_t *) 0);
+		(void) sigemptyset (&s);
+		(void) sigaddset (&s, SIGALRM);
+		(void) sigprocmask ((ps? SIG_UNBLOCK: SIG_BLOCK), &s, (sigset_t *) 0);
 	}
 	__istate = ps;
 }
@@ -394,8 +399,8 @@ static struct timeb t;
 static struct timezone tz;
 static struct timeval tv;
 
-	gettimeofday (&tv, &tz);
-	return tv.tv_sec - Starttime.tv_sec - (Starttime.tv_usec > tv.tv_usec);
+	(void) gettimeofday (&tv, &tz);
+	return tv.tv_sec - Starttime.tv_sec - (Starttime.tv_usec > tv.tv_usec);		/*lint !e514 */
 #endif
 }
 
@@ -418,7 +423,7 @@ static struct timeb t;
 static struct timezone tz;
 static struct timeval tv;
 
-	gettimeofday (&tv, &tz);
+	(void) gettimeofday (&tv, &tz);
 	if (tv.tv_usec < Starttime.tv_usec)	{
 		tv.tv_usec += 1000000;
 		tv.tv_sec--;
@@ -441,7 +446,7 @@ struct timeb t;
 #else
 struct timezone tz;
 
-	gettimeofday (&Starttime, &tz);
+	(void) gettimeofday (&Starttime, &tz);
 #endif
 }
 
@@ -461,7 +466,7 @@ static struct timeb tb;
 static struct timeval tv;
 static struct timezone tz;
 
-	gettimeofday (&tv, &tz);
+	(void) gettimeofday (&tv, &tz);
 	tm = localtime ((const time_t *)&tv.tv_sec);
 	tp->ti_hund = tv.tv_usec / 10000;
 #endif
@@ -485,7 +490,7 @@ static struct timeb tb;
 static struct timeval tv;
 static struct timezone tz;
 
-	gettimeofday (&tv, &tz);
+	(void) gettimeofday (&tv, &tz);
 	tm = localtime ((const time_t *)&tv.tv_sec);
 #endif
 	dp->da_year = tm->tm_year + 1900;
@@ -512,7 +517,7 @@ long now;
 	tm.tm_min = tp->ti_min;
 	tm.tm_sec = tp->ti_sec;
 	/* This desperately needs to be fixed.  How? */
-	time (&now);
+	(void) time (&now);
 	tx = localtime (&now);
 	tm.tm_isdst = tx->tm_isdst;
 	return mktime (&tm);
@@ -530,7 +535,7 @@ void *event;
 {
 struct io *evp;
 
-	if (!(evp = mallocw (sizeof *evp)))	{
+	if ((evp = mallocw (sizeof *evp)) == (struct io *)0)	{
 		tputs ("register_io: no memory for event\n");
 		where_outta_here (1, "register_io");
 	}
@@ -593,10 +598,12 @@ static void
 ding(int i)
 {
 static struct timeval tv;
-struct timeval *tvp;
+long oclock;
+struct timeval *tvp;		/*lint -esym(550,tvp) */
+#ifndef _lint
 static fd_set fds;
 struct io *evp;
-long oclock;
+#endif
 
 	/* do pending output */
 	if (!i)		{
@@ -604,9 +611,11 @@ long oclock;
 		rflush();
 	}
 	/* collect input events to wait on */
+#ifndef _lint
 	FD_ZERO(&fds);
 	for (evp = Events; evp; evp = evp->next)
 		FD_SET(evp->fd, &fds);
+#endif
 	/* get time until next timer; if zero, fake a very large one */
 	/* if we have a nonzero argument, we're a timer tick; poll, don't block */
 	if (i)	{
@@ -624,14 +633,16 @@ long oclock;
 		tvp = &tv;
 	}
 	/* check for I/O */
+#ifndef _lint
 	select (FD_SETSIZE, &fds, 0, 0, tvp);
 	/* signal events for pending I/O */
 	for (evp = Events; evp; evp = evp->next)	{
 		if (FD_ISSET(evp->fd, &fds))
-			psignal (evp->event, 1);
+			j_psignal (evp->event, 1);
 	}
+#endif
 	/* run any due timers */
-	psignal (&Tick, 1);
+	j_psignal (&Tick, 1);
 	/* and update the system time */
 	oclock = Clock;
 	Clock = msclock() / MSPTICK;
@@ -647,11 +658,11 @@ struct itimerval it;
 
 	sa.sa_flags = 0;
 	sa.sa_handler = ding;
-	sigaction (SIGALRM, &sa, (struct sigaction *) 0);
+	(void) sigaction (SIGALRM, &sa, (struct sigaction *) 0);
 	it.it_interval.tv_sec = 0;
 	it.it_interval.tv_usec = MSPTICK * 1000;
 	it.it_value = it.it_interval;
-	setitimer (ITIMER_REAL, &it, (struct itimerval *) 0);
+	(void) setitimer (ITIMER_REAL, &it, (struct itimerval *) 0);
 }
 
 
@@ -662,7 +673,7 @@ struct itimerval it;
 
 	it.it_interval.tv_sec = it.it_interval.tv_usec = 0;
 	it.it_value = it.it_interval;
-	setitimer (ITIMER_REAL, &it, (struct itimerval *) 0);
+	(void) setitimer (ITIMER_REAL, &it, (struct itimerval *) 0);
 }
 
 
@@ -689,20 +700,20 @@ struct sigaction sa;
 #ifndef DUMP_CORE
 	sa.sa_handler = ouch;
 	sa.sa_flags = 0;
-	sigaction (SIGSEGV, &sa, (struct sigaction *) 0);
+	(void) sigaction (SIGSEGV, &sa, (struct sigaction *) 0);
 #ifdef SIGBUS
-	sigaction (SIGBUS, &sa, (struct sigaction *) 0);
+	(void) sigaction (SIGBUS, &sa, (struct sigaction *) 0);
 #endif
 #endif /* DUMP_CORE */
 	sa.sa_handler = cleanup;
 	sa.sa_flags = 0;
-	sigaction (SIGTERM, &sa, (struct sigaction *) 0);
+	(void) sigaction (SIGTERM, &sa, (struct sigaction *) 0);
 #if 0
 	sigaction (SIGHUP, &sa, (struct sigaction *) 0);
 #endif
 	sa.sa_handler = SIG_IGN;
 	sa.sa_flags = 0;
-	sigaction (SIGWINCH, &sa, (struct sigaction *) 0);
+	(void) sigaction (SIGWINCH, &sa, (struct sigaction *) 0);
 	if (!no_itimer)
 		init_tick();
 }
@@ -762,14 +773,14 @@ char const *av[4];
 		case 0:
 			close (pi[0]);
 			ac = 1;
-			if (argc > 1 || !(av[0] = getenv ("SHELL")))
+			if (argc > 1 || (av[0] = getenv ("SHELL")) == NULLCHAR)
 				av[0] = "/bin/sh";
 			if (argc > 1)	{
 				av[ac++] = "-c";
 				av[ac++] = argv[1];
 			}
 			av[ac] = 0;
-			execv (av[0], av);
+			(void) execv (av[0], av);
 			_exit(1);
 		default:
 			close (pi[1]);
@@ -777,21 +788,21 @@ char const *av[4];
 			unregister_io (0);
 			register_io (pi[0], &Shell);
 			/* signal handling... */
-			sigemptyset (&sa.sa_mask);
+			(void) sigemptyset (&sa.sa_mask);
 			sa.sa_flags = 0;
 			sa.sa_handler = SIG_IGN;
-			sigaction (SIGINT, &sa, &old_int);
-			sigaction (SIGQUIT, &sa, &old_quit);
+			(void) sigaction (SIGINT, &sa, &old_int);
+			(void) sigaction (SIGQUIT, &sa, &old_quit);
 			pwait (&Shell);
-			sigaction (SIGQUIT, &old_quit, 0);
-			sigaction (SIGINT, &old_int, 0);
+			(void) sigaction (SIGQUIT, &old_quit, 0);
+			(void) sigaction (SIGINT, &old_int, 0);
 			unregister_io (pi[0]);
 			close (pi[0]);
 			register_io (0, &Keyboard);
 			ioresume();
 			ac = 0;
 			/* this SHOULD take care of clearing vombie processes */
-			waitpid (pid, &ac, WNOHANG);
+			(void) waitpid (pid, &ac, WNOHANG);
 			swapscreen(NULLSESSION, Command);
 	}
 	return 0;

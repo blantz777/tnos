@@ -2,6 +2,7 @@
  *   (c) 1993 Brian A. Lantz
  */
 #include "global.h"
+#ifdef GPS
 #include "commands.h"
 #include "mbuf.h"
 #include "proc.h"
@@ -16,9 +17,10 @@
 #include "unixasy.h"
 #endif
 #include "gps.h"
+#include "files.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: gps.c,v 1.11 1996/06/24 02:54:26 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: gps.c,v 1.13 1996/09/29 14:20:24 root Exp root $";
 #endif
 
 #define GPSDIAG 1
@@ -34,14 +36,14 @@ static char *CmdStr, *InitStr, *TermStr;
 static char *TimeStr;
 #endif
 
-void GPSrawsend __ARGS((unsigned char *str, int len));
-char *GPSgetstr __ARGS((void));
-static int dostr __ARGS((int argc,char *argv[],const char *label, const char *description, char **str));
+void GPSrawsend (unsigned char *str, int len);
+char *GPSgetstr (void);
+static int dogpsstr (int argc,char *argv[],const char *label, const char *description, char **str);
 
 extern struct asy Asy[ASY_MAX];
 
 #ifdef GPSDIAG
-void pprintf __ARGS((const char *str, char *arg));
+void pprintf (const char *str, char *arg);
 
 void
 pprintf (str, arg)
@@ -140,7 +142,7 @@ void *p OPTIONAL;
 register struct iface *ifp;
 register struct asy *ap;
 char *response, *cp;
-int (*rawsave)__ARGS((struct iface *,struct mbuf *));
+int (*rawsave)(struct iface *,struct mbuf *);
 
 	if((ifp = if_lookup(argv[1])) == NULLIF){
 		tcmdprintf(Badinterface,argv[1]);
@@ -239,7 +241,7 @@ struct iface *ifp;
 
 
 static int
-dostr(argc,argv,label,description,str)
+dogpsstr(argc,argv,label,description,str)
 int argc;
 char *argv[];
 const char *label, *description;
@@ -268,16 +270,16 @@ char **str;
 	return 0;
 }
 
-static int docmdstring __ARGS((int argc,char *argv[],void *p)); 
-static int doinitstring __ARGS((int argc,char *argv[],void *p)); 
-static int dosendstring __ARGS((int argc,char *argv[],void *p)); 
+static int docmdstring (int argc,char *argv[],void *p); 
+static int doinitstring (int argc,char *argv[],void *p); 
+static int dosendstring (int argc,char *argv[],void *p);
 #ifdef GPSDIAG
-static int dosetstring __ARGS((int argc,char *argv[],void *p)); 
+static int dosetstring (int argc,char *argv[],void *p);
 #endif
-static int dotermstring __ARGS((int argc,char *argv[],void *p));
-static int dotype __ARGS((int argc,char *argv[],void *p));
+static int dotermstring (int argc,char *argv[],void *p);
+static int dotype (int argc,char *argv[],void *p);
 #ifdef notyet
-static int dotimestring __ARGS((int argc,char *argv[],void *p)); 
+static int dotimestring (int argc,char *argv[],void *p);
 #endif
 
 static struct cmds GPScmds[] = {
@@ -321,7 +323,7 @@ int argc;
 char *argv[];
 void *p OPTIONAL;
 {
-	return dostr (argc, argv, "cmdstring", "GPS Position Command String", &CmdStr);
+	return dogpsstr (argc, argv, "cmdstring", "GPS Position Command String", &CmdStr);
 }
 
 static int
@@ -330,7 +332,7 @@ int argc;
 char *argv[];
 void *p OPTIONAL;
 {
-	return dostr (argc, argv, "initstring", "GPS Initialization String", &InitStr);
+	return dogpsstr (argc, argv, "initstring", "GPS Initialization String", &InitStr);
 }
 
 #ifdef GPSDIAG
@@ -340,7 +342,7 @@ int argc;
 char *argv[];
 void *p OPTIONAL;
 {
-	return dostr (argc, argv, "setstring", "Current GPS data string", &CurrentPos);
+	return dogpsstr (argc, argv, "setstring", "Current GPS data string", &CurrentPos);
 }
 #endif
 
@@ -350,7 +352,7 @@ int argc;
 char *argv[];
 void *p OPTIONAL;
 {
-	return dostr (argc, argv, "termstring", "GPS Termination String", &TermStr);
+	return dogpsstr (argc, argv, "termstring", "GPS Termination String", &TermStr);
 }
 
 #ifdef notyet
@@ -360,7 +362,7 @@ int argc;
 char *argv[];
 void *p;
 {
-	return dostr (argc, argv, "timestring", "GPS Time String", &TimeStr);
+	return dogpsstr (argc, argv, "timestring", "GPS Time String", &TimeStr);
 }
 #endif
 
@@ -379,3 +381,4 @@ char *response;
 	return 0;
 }
 
+#endif

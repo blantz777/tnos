@@ -17,7 +17,7 @@ struct mempool	{
 };
 
 
-void *pool_alloc __ARGS((struct mempool *pool));
-void pool_free __ARGS((struct mempool *pool));
+void *pool_alloc (struct mempool *pool);
+void pool_free (struct mempool *pool);
 
 #endif /* __POOL_H__ */

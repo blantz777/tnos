@@ -31,15 +31,12 @@
 #include <strings.h>
 #endif
 
-#ifdef	__TURBOC__
-#include <io.h>		/* added by KA9Q for Turbo-C */
-#endif
 #ifdef	AMIGA
 #include <fcntl.h>
 #endif
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: getopt.c,v 1.8 1996/06/24 02:54:26 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: getopt.c,v 1.10 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 /*LINTLIBRARY*/
@@ -48,7 +45,7 @@ static char rcsid[] OPTIONAL = "$Id: getopt.c,v 1.8 1996/06/24 02:54:26 root Exp
 #endif
 #define EOF	(-1)
 #ifndef MSDOS
-extern int write __ARGS((int,const void*,unsigned));
+extern int write (int,const void*,unsigned);
 #endif
 #define ERR(s, c)	if(opterr){\
 	char errbuf[2];\

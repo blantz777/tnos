@@ -33,44 +33,44 @@ struct mbuf {
  ((*bpp)->cnt--,(unsigned char)*(*bpp)->data++) : pullchar(bpp))
 
 /* In mbuf.c: */
-struct mbuf *alloc_mbuf __ARGS((int16 size));
-struct mbuf *free_mbuf __ARGS((struct mbuf *bp));
+struct mbuf *alloc_mbuf (int16 size);
+struct mbuf *free_mbuf (struct mbuf *bp);
 
-struct mbuf *ambufw __ARGS((int16 size));
-struct mbuf *copy_p __ARGS((struct mbuf *bp,int16 cnt));
-int16 dup_p __ARGS((struct mbuf **hp,struct mbuf *bp,int16 offset,int16 cnt));
-struct mbuf *free_p __ARGS((struct mbuf *bp));
-int16 len_p __ARGS((struct mbuf *bp));
-void trim_mbuf __ARGS((struct mbuf **bpp,int16 length));
-int write_p __ARGS((FILE *fp,struct mbuf *bp));
+struct mbuf *ambufw (int16 size);
+struct mbuf *copy_p (struct mbuf *bp,int16 cnt);
+int16 dup_p (struct mbuf **hp,struct mbuf *bp,int16 offset,int16 cnt);
+struct mbuf *free_p (struct mbuf *bp);
+int16 len_p (struct mbuf *bp);
+void trim_mbuf (struct mbuf **bpp,int16 length);
+int write_p (FILE *fp,struct mbuf *bp);
 
-struct mbuf *dequeue __ARGS((struct mbuf **q));
-void enqueue __ARGS((struct mbuf **q,struct mbuf *bp));
-void free_q __ARGS((struct mbuf **q));
-int16 len_q __ARGS((struct mbuf *bp));
+struct mbuf *dequeue (struct mbuf **q);
+void enqueue (struct mbuf **q,struct mbuf *bp);
+void free_q (struct mbuf **q);
+int16 len_q (struct mbuf *bp);
 
-struct mbuf *qdata __ARGS((const unsigned char *data,int16 cnt));
-int16 dqdata __ARGS((struct mbuf *bp,unsigned char *buf,unsigned cnt));
+struct mbuf *qdata (const unsigned char *data,int16 cnt);
+int16 dqdata (struct mbuf *bp,unsigned char *buf,unsigned cnt);
 
-void append __ARGS((struct mbuf **bph,struct mbuf *bp));
-struct mbuf *pushdown __ARGS((struct mbuf *bp,int16 size));
-int16 pullup __ARGS((struct mbuf **bph,unsigned char *buf,int16 cnt));
+void append (struct mbuf **bph,struct mbuf *bp);
+struct mbuf *pushdown (struct mbuf *bp,int16 size);
+int16 pullup (struct mbuf **bph,unsigned char *buf,int16 cnt);
 
-int pullchar __ARGS((struct mbuf **bpp));       /* returns -1 if nothing */
-int16 pull16 __ARGS((struct mbuf **bpp));	/* returns -1 if nothing */
-uint32 pull32 __ARGS((struct mbuf **bpp));	/* returns  0 if nothing */
+int pullchar (struct mbuf **bpp);       /* returns -1 if nothing */
+int16 pull16 (struct mbuf **bpp);	/* returns -1 if nothing */
+uint32 pull32 (struct mbuf **bpp);	/* returns  0 if nothing */
 
-int16 get16 __ARGS((char *cp));
-uint32 get32 __ARGS((char *cp));
-unsigned char *put16 __ARGS((unsigned char *cp,int16 x));
-unsigned char *put32 __ARGS((unsigned char *cp,uint32 x));
+int16 get16 (char *cp);
+uint32 get32 (char *cp);
+unsigned char *put16 (unsigned char *cp,int16 x);
+unsigned char *put32 (unsigned char *cp,uint32 x);
 
 #ifndef UNIX
-void iqclear __ARGS((void));
-void iqstat __ARGS((void));
-void refiq __ARGS((void));
+void iqclear (void);
+void iqstat (void);
+void refiq (void);
 #endif
-void mbuf_crunch __ARGS((struct mbuf **bpp));
+void mbuf_crunch (struct mbuf **bpp);
 
 #define AUDIT(bp)       audit(bp,__FILE__,__LINE__)
 

@@ -29,19 +29,19 @@
 #include "devparam.h"
 #include <time.h>
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: eagle.c,v 1.8 1996/06/22 18:20:37 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: eagle.c,v 1.10 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-static int32 eg_ctl __ARGS((struct iface *iface,int cmd,int set,int32 val));
-static int eg_raw __ARGS((struct iface *iface,struct mbuf *bp));
-static int eg_stop __ARGS((struct iface *iface));
-static void egchanparam __ARGS((struct egchan *hp));
-static void egexint __ARGS((struct egchan *hp));
-static void egrxint __ARGS((struct egchan *hp));
-static void egtxint __ARGS((struct egchan *hp));
-static void rts __ARGS((struct egchan *hp,int16 x));
-static void waitmsec __ARGS((int n));
+static int32 eg_ctl (struct iface *iface,int cmd,int set,int32 val);
+static int eg_raw (struct iface *iface,struct mbuf *bp);
+static int eg_stop (struct iface *iface);
+static void egchanparam (struct egchan *hp);
+static void egexint (struct egchan *hp);
+static void egrxint (struct egchan *hp);
+static void egtxint (struct egchan *hp);
+static void rts (struct egchan *hp,int16 x);
+static void waitmsec (int n);
 
 static struct EGTAB Eagle[EGMAX];	/* Device table - one entry per card */
 static INTERRUPT (*eghandle[])() = {	/* handler interrupt vector table */

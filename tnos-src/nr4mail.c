@@ -14,8 +14,8 @@
 #include "mailbox.h"
 #include "nr4mail.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: nr4mail.c,v 1.9 1996/07/06 14:27:10 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: nr4mail.c,v 1.10 1996/08/29 12:11:16 root Exp root $";
 #endif
 
 static int Nrsocket = -1;

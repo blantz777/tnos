@@ -41,13 +41,13 @@ struct nrs {
 	long errors;		/* Checksum errors detected */
 	long packets ;		/* Number of packets received successfully */
 	struct iface *iface ;	/* Associated interface structure */
-	int (*send) __ARGS((int,struct mbuf *));/* Routine to send mbufs */
-	int (*get) __ARGS((int));/* Routine to fetch input chars */
+	int (*send) (int,struct mbuf *);/* Routine to send mbufs */
+	int (*get) (int);/* Routine to fetch input chars */
 };
 
 extern struct nrs Nrs[];
 /* In nrs.c: */
-int nrs_raw __ARGS((struct iface *iface,struct mbuf *bp));
-void nrs_recv __ARGS((int dev,void *v1,void *v2));
+int nrs_raw (struct iface *iface,struct mbuf *bp);
+void nrs_recv (int dev,void *v1,void *v2);
 
 #endif	/* _NRS_H */

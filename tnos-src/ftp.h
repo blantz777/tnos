@@ -10,9 +10,9 @@
 #define	LOGICAL_TYPE	2
 
 /* In ftpsubr.c: */
-long sendfile __ARGS((FILE *fp,int s,int mode,int hash));
-long recvfile __ARGS((FILE *fp,int s,int mode,int hash));
-int isbinary __ARGS((FILE *fp));
-unsigned long getsize __ARGS((FILE *fp));
-unsigned long checksum __ARGS((FILE *fp, long n));
+long sendfile (FILE *fp,int s,int mode,int hash);
+long recvfile (FILE *fp,int s,int mode,int hash);
+int isbinary (FILE *fp);
+unsigned long getsize (FILE *fp);
+unsigned long checksum (FILE *fp, long n);
 #endif	/* _FTP_H */

@@ -1,20 +1,18 @@
 #include <stdio.h>
-#include <dirent.h>
 #include <time.h>
 #include <sys/stat.h>
-#define GLOB_INTERNAL
 #include "dirutil.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: glob.c,v 1.6 1996/07/06 14:27:10 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: glob.c,v 1.8 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-extern uid_t geteuid __ARGS((void));
-extern gid_t getegid __ARGS((void));
+extern uid_t geteuid (void);
+extern gid_t getegid (void);
 #ifdef __cplusplus
 }
 #endif

@@ -121,8 +121,8 @@
 #include "kiss.h"
 #include "devparam.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: scc.c,v 1.8 1996/06/22 18:20:37 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: scc.c,v 1.10 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 /* interrupt handlers */
@@ -139,7 +139,7 @@ unsigned char Sccmaxvec = {0};		/* maximum legal vector from SCC */
 ioaddr Sccpolltab[MAXSCC+1][2] = {0};	/* polling table when no vectoring */
 
 #if defined(INLINE)
-static unsigned scc_delay __ARGS((unsigned v));
+static unsigned scc_delay (unsigned v);
 
 static unsigned scc_delay (v)		/* delay for about 5 PCLK cycles */
    unsigned v;				/* pass-through used for input */
@@ -153,33 +153,33 @@ static unsigned scc_delay (v)		/* delay for about 5 PCLK cycles */
 
 unsigned char Random = 0;		/* random number for p-persist */
 
-static int scc_call __ARGS((struct iface *ifp,char *call));
-static int scc_init __ARGS((int nchips,ioaddr iobase,int space,int aoff,
+static int scc_call (struct iface *ifp,char *call);
+static int scc_init (int nchips,ioaddr iobase,int space,int aoff,
  int boff,int doff,ioaddr intack,int ivec,long clk,int pclk,int hwtype,
- int hwparam));
-static int scc_raw __ARGS((struct iface *ifp,struct mbuf *bp));
-static int scc_stop __ARGS((struct iface *ifp));
-static int get_scc __ARGS((int dev));
-static int scc_send __ARGS((int dev,struct mbuf *bp));
-static int scc_async __ARGS((struct sccchan *scc));
+ int hwparam);
+static int scc_raw (struct iface *ifp,struct mbuf *bp);
+static int scc_stop (struct iface *ifp);
+static int get_scc (int dev);
+static int scc_send (int dev,struct mbuf *bp);
+static int scc_async (struct sccchan *scc);
 
-static void scc_sdlc __ARGS((struct sccchan *scc));
-static void scc_tossb __ARGS((struct sccchan *scc));
-static void scc_txon __ARGS((struct sccchan *scc));
-static void scc_txoff __ARGS((struct sccchan *scc));
-static int32 scc_aioctl __ARGS((struct iface *ifp,int cmd,int set,int32 val));
-static int32 scc_sioctl __ARGS((struct iface *ifp,int cmd,int set,int32 val));
-static void scc_sstart __ARGS((struct sccchan *scc));
-static unsigned int scc_speed __ARGS((struct sccchan *scc,
-  unsigned int clkmode,long speed));
-static void scc_asytx __ARGS((struct sccchan *scc));
-static void scc_asyex __ARGS((struct sccchan *scc));
-static void scc_asyrx __ARGS((struct sccchan *scc));
-static void scc_asysp __ARGS((struct sccchan *scc));
-static void scc_sdlctx __ARGS((struct sccchan *scc));
-static void scc_sdlcex __ARGS((struct sccchan *scc));
-static void scc_sdlcrx __ARGS((struct sccchan *scc));
-static void scc_sdlcsp __ARGS((struct sccchan *scc));
+static void scc_sdlc (struct sccchan *scc);
+static void scc_tossb (struct sccchan *scc);
+static void scc_txon (struct sccchan *scc);
+static void scc_txoff (struct sccchan *scc);
+static int32 scc_aioctl (struct iface *ifp,int cmd,int set,int32 val);
+static int32 scc_sioctl (struct iface *ifp,int cmd,int set,int32 val);
+static void scc_sstart (struct sccchan *scc);
+static unsigned int scc_speed (struct sccchan *scc,
+  unsigned int clkmode,long speed);
+static void scc_asytx (struct sccchan *scc);
+static void scc_asyex (struct sccchan *scc);
+static void scc_asyrx (struct sccchan *scc);
+static void scc_asysp (struct sccchan *scc);
+static void scc_sdlctx (struct sccchan *scc);
+static void scc_sdlcex (struct sccchan *scc);
+static void scc_sdlcrx (struct sccchan *scc);
+static void scc_sdlcsp (struct sccchan *scc);
 
 /* Attach an SCC channel to the system, or initialize SCC driver.
  * operation depends on argv[2]:

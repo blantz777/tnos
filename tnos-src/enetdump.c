@@ -2,12 +2,13 @@
  * Copyright 1991 Phil Karn, KA9Q
  */
 #include "global.h"
+#ifdef PACKET
 #include "mbuf.h"
 #include "enet.h"
 #include "trace.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: enetdump.c,v 1.7 1996/06/22 18:20:37 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: enetdump.c,v 1.9 1996/09/29 14:19:47 root Exp root $";
 #endif
 
 void
@@ -55,3 +56,4 @@ struct mbuf *bp;
 		return 1;
 }
 
+#endif

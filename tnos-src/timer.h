@@ -22,7 +22,7 @@ struct timer {
 	struct timer *next;	/* Linked-list pointer */
 	int32 duration;		/* Duration of timer, in ticks */
 	int32 expiration;	/* Clock time at expiration */
-	void (*func) __ARGS((void *));	/* Function to call at expiration */
+	void (*func) (void *);	/* Function to call at expiration */
 	void *arg;		/* Arg to pass function */
 	char state;		/* Timer state */
 #define	TIMER_STOP	0
@@ -40,24 +40,24 @@ struct timer {
 
 extern volatile int Tick;
 #ifndef UNIX
-extern void (*Cfunc[]) __ARGS((void));	/* List of clock tick functions */
+extern void (*Cfunc[]) (void);	/* List of clock tick functions */
 #endif
 
 /* In timer.c: */
-void alarm __ARGS((int32 ms));
+void alarm (int32 ms);
 /* declared in global.h
-	int mspause __ARGS((int32 ms));
+	int mspause (int32 ms);
  */
-int32 read_timer __ARGS((struct timer *t));
-void set_timer __ARGS((struct timer *t,int32 x));
-void start_timer __ARGS((struct timer *t));
-void stop_timer __ARGS((struct timer *timer));
-char *tformat __ARGS((int32 t));
+int32 read_timer (struct timer *t);
+void set_timer (struct timer *t,int32 x);
+void start_timer (struct timer *t);
+void stop_timer (struct timer *timer);
+char *tformat (int32 t);
 
 /* In hardware.c: */
 #ifdef MSDOS
-int32 msclock __ARGS((void));
-int32 secclock __ARGS((void));
+int32 msclock (void);
+int32 secclock (void);
 #endif		/* else, defined in unixtm.h */
 
 #endif	/* _TIMER_H */

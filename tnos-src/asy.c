@@ -20,13 +20,13 @@
 #include "nrs.h"
 #include "ctype.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: asy.c,v 1.12 1996/06/24 02:54:26 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: asy.c,v 1.14 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 int SLIP_MAX = _SLIP_MAX;
 
-static int asy_detach __ARGS ((struct iface * ifp));
+static int asy_detach (struct iface * ifp);
 
 
 /* Attach a serial interface to the system

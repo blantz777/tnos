@@ -3,14 +3,14 @@
 #include "ax25.h"
 #include "cmdparse.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: warnings.c,v 1.3 1996/06/24 02:54:26 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: warnings.c,v 1.5 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 
 int Warnings = 1;
 
-int dowarnings __ARGS((int argc,char *argv[],void *p));
+int dowarnings (int argc,char *argv[],void *p);
 
 static char warnstr[] = "\n*** %s not set ***";
 

@@ -15,19 +15,19 @@
 #include "tcp.h"
 #include "icmp.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: tcpin.c,v 1.14 1996/07/14 20:15:33 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: tcpin.c,v 1.16 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-static void update __ARGS ((struct tcb * tcb, struct tcp * seg, int16 length));
-static void proc_syn __ARGS ((struct tcb * tcb, char tos, struct tcp * seg));
-static void add_reseq __ARGS ((struct tcb * tcb, char tos, struct tcp * seg,
-			       struct mbuf * bp, int16 length));
-static void get_reseq __ARGS ((struct tcb * tcb, char *tos, struct tcp * seq,
-			       struct mbuf ** bp, int16 * length));
-static int trim __ARGS ((struct tcb * tcb, struct tcp * seg, struct mbuf ** bpp,
-			 int16 * length));
-static int in_window __ARGS ((struct tcb * tcb, int32 seq));
+static void update (struct tcb * tcb, struct tcp * seg, int16 length);
+static void proc_syn (struct tcb * tcb, char tos, struct tcp * seg);
+static void add_reseq (struct tcb * tcb, char tos, struct tcp * seg,
+			       struct mbuf * bp, int16 length);
+static void get_reseq (struct tcb * tcb, char *tos, struct tcp * seq,
+			       struct mbuf ** bp, int16 * length);
+static int trim (struct tcb * tcb, struct tcp * seg, struct mbuf ** bpp,
+			 int16 * length);
+static int in_window (struct tcb * tcb, int32 seq);
 
 
 
@@ -88,11 +88,7 @@ int16 length;
 	if ((tcb = lookup_tcb (&conn)) == NULLTCB) {
 		/* If memory low, reject it - WG7J */
 		/* If this segment doesn't carry a SYN, reject it */
-#ifdef UNIX
 		if (!seg.flags.syn) {
-#else
-		if ((availmem () < Memthresh) || !seg.flags.syn) {
-#endif
 			free_p (bp);
 			reset (ip, &seg);
 			return;

@@ -19,8 +19,8 @@
 #include "trace.h"
 #include "usock.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: trace.c,v 1.16 1996/07/21 23:54:49 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: trace.c,v 1.18 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 /* this variable and the patch to traceprintf assumes that no pwaits
@@ -30,12 +30,12 @@ int tracesock;
 
 
 #ifdef TRACE
-static void ascii_dump __ARGS ((FILE * fp, struct mbuf ** bpp));
-static void ctohex __ARGS ((char *buf, int16 c));
-static void fmtline __ARGS ((FILE * fp, int16 addr, char *buf, int16 len));
-static void hex_dump __ARGS ((FILE * fp, struct mbuf ** bpp, int iftype));
-static void showtrace __ARGS ((struct iface * ifp));
-static void plain_dump __ARGS ((FILE * fp, register struct mbuf ** bpp));
+static void ascii_dump (FILE * fp, struct mbuf ** bpp);
+static void ctohex (char *buf, int16 c);
+static void fmtline (FILE * fp, int16 addr, char *buf, int16 len);
+static void hex_dump (FILE * fp, struct mbuf ** bpp, int iftype);
+static void showtrace (struct iface * ifp);
+static void plain_dump (FILE * fp, register struct mbuf ** bpp);
 
 #ifdef MULTITASK
 extern int Nokeys;
@@ -48,7 +48,7 @@ extern struct session *Trace;
 
 #ifdef MONITOR
 int Trace_compact_header = 0;
-static const char *kissname __ARGS ((struct iface * ifp, struct mbuf * bp, unsigned type));
+static const char *kissname (struct iface * ifp, struct mbuf * bp, unsigned type);
 
 
 static const char *
@@ -115,7 +115,7 @@ void
 dump (register struct iface *ifp, int direction, unsigned type, struct mbuf *bp)
 {
 struct mbuf *tbp;
-void (*func) __ARGS ((FILE *, struct mbuf **, int));
+void (*func) (FILE *, struct mbuf **, int);
 int16 size;
 time_t timer;
 char *cp;
@@ -547,7 +547,7 @@ trace_log (struct iface *ifp, const char *fmt,...)
 {
 va_list ap;
 char *cp;
-long t;
+time_t t;
 
 	if (ifp->trfp == NULLFILE)
 		return;

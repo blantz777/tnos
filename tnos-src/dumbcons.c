@@ -13,8 +13,8 @@
 #include "tty.h"
 #include "sessmgr.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: dumbcons.c,v 1.13 1996/07/21 23:54:49 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: dumbcons.c,v 1.16 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #ifdef SM_DUMB
@@ -24,18 +24,18 @@ extern int Numrows, Numcols;
 
 
 static struct termios old_tty, new_tty;
-static int Suspense, ttyed;
+static int Suspense = 0, ttyed;
 
 static int
 dumb_init(const struct sessmgr_sw *sm OPTIONAL)
 {
-    if ((ttyed = (tcgetattr(0, &old_tty) != -1)))
-    {
+    ttyed = (tcgetattr(0, &old_tty) != -1);
+    if (ttyed)	{
 	new_tty = old_tty;
 	new_tty.c_lflag &= ~(ISIG|ICANON|ECHO|ECHOE|ECHOK|ECHONL);
 	new_tty.c_cc[VMIN] = 1;
 	new_tty.c_cc[VTIME] = 0;
-	tcsetattr(0, TCSADRAIN, &new_tty);
+	(void) tcsetattr(0, TCSADRAIN, &new_tty);
     }
     /* suppress flow control */
     Numrows = 0;
@@ -47,7 +47,7 @@ static void
 dumb_end(const struct sessmgr_sw *sm OPTIONAL)
 {
     if (ttyed && !Suspense)
-	tcsetattr(0, TCSADRAIN, &old_tty);
+	(void) tcsetattr(0, TCSADRAIN, &old_tty);
 }
 
 static void
@@ -55,9 +55,9 @@ dumb_suspend(const struct sessmgr_sw *sm OPTIONAL)
 {
     if (!Suspense++)
     {
-	fflush(stdout);
+	(void) fflush(stdout);		/*lint !e740 */
 	if (ttyed)
-	    tcsetattr(0, TCSADRAIN, &old_tty);
+	    (void) tcsetattr(0, TCSADRAIN, &old_tty);
     }
 }
 
@@ -67,7 +67,7 @@ dumb_resume(const struct sessmgr_sw *sm OPTIONAL)
     if (!--Suspense)
     {
 	if (ttyed)
-	    tcsetattr(0, TCSADRAIN, &new_tty);
+	    (void) tcsetattr(0, TCSADRAIN, &new_tty);
 	Numrows = 0;
 	Numcols = 0;
     }
@@ -94,7 +94,7 @@ dumb_swap(const struct sessmgr_sw *sm OPTIONAL, void *old, void *new)
 static void
 dumb_putch(const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL, int c)
 {
-    putchar(c);
+    putchar(c);		/*lint !e740 !e415 !e534 */
 }
 
 static void
@@ -111,7 +111,7 @@ static void
 dumb_flush(const struct sessmgr_sw *sm OPTIONAL, void *dp OPTIONAL)
 {
     if (!Suspense)
-	fflush(stdout);
+	(void) fflush(stdout);		/*lint !e740 */
 }
 
 static void *
@@ -204,9 +204,9 @@ struct sessmgr_sw dumb_sessmgr =
     "dumb",
     SM_STDIO,
     dumb_init,
-    (char *(*)__FARGS((const struct sessmgr_sw *, char *))) 0,
+    (char *(*)(const struct sessmgr_sw *, char *)) 0,
     dumb_create,
-    (char *(*)__FARGS((const struct sessmgr_sw *, void *, const char *))) 0,
+    (char *(*)(const struct sessmgr_sw *, void *, const char *)) 0,
     dumb_swap,
     dumb_putch,
     dumb_clreol,
@@ -226,6 +226,7 @@ struct sessmgr_sw dumb_sessmgr =
     dumb_suspend,
     dumb_resume,
     dumb_end,
+    0
 };
 
 #endif

@@ -7,13 +7,12 @@
 #include "global.h"
 #ifdef MSDOS
 #include <dos.h>		/* TEMP */
-#include <alloc.h>
 #endif
 #include "mbuf.h"
 #include "proc.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: mbuf.c,v 1.8 1996/07/06 14:27:10 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: mbuf.c,v 1.9 1996/08/29 12:11:16 root Exp root $";
 #endif
 
 #if !defined(TNOS_68K) && !defined(UNIX)

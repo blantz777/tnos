@@ -21,14 +21,18 @@
 #define TERMSERVER	1	/* Include Term Server */
 #define HTTP		1	/* Include HTTP Server */
 #define HTTPPBBS	1	/* Include HTTP PBBS Server */
+#define STRICT_HTTPCALL	1	/* Enforce valid calls for HTTP PBBS access */
 #define CRONTAB		1	/* Include Cron Server */
 #define TCPGATE		1	/* Include TCP gateway server */
 #define SQL		1	/* Include SQL server support */
+#define FIFOSERVER	1	/* Include FIFO server support */
 #define TRACESERVER	1	/* Include trace server */
 #define GPS		1	/* Include GPS position support */
 #define CONVERS		1	/* Include enhanced Conference Server */
 #define NNTPS		1	/* Include NNTP Server and client */
+#define NNTPFILTER	1	/* Include NNTP Bad word filtering support */
 #define RLOGINSERV	1	/* Include Rlogin server */
+#define FORTH		1	/* Include FORTH server/interpreter */
 
 /*
  * Do you wish these assorted Servers?

@@ -15,16 +15,15 @@
 #include "slip.h"
 #include "trace.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: slip.c,v 1.12 1996/07/19 21:56:20 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: slip.c,v 1.15 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-static struct mbuf *slip_decode __ARGS ((struct slip * sp, unsigned char c));
-static struct mbuf *slip_encode __ARGS ((struct mbuf * bp, int usecrc));
+static struct mbuf *slip_decode (struct slip * sp, unsigned char c);
+static struct mbuf *slip_encode (struct mbuf * bp, int usecrc);
 
 /* Slip level control structure */
 struct slip Slip[ASY_MAX];
-
 
 /* Send routine for point-to-point slip */
 int
@@ -68,7 +67,7 @@ struct mbuf *bp1;
 struct slip *sp;
 
 	sp = &Slip[iface->xdev];
-	if (sp->usecrc == 0 || sp->tracepoll == 1 || bp->cnt != 2 || *bp->data != 0x0e)
+	if (sp->usecrc == 0 || sp->tracepoll == 1 || bp->cnt != 2 || ((*bp->data & 0x0f) != 0x0e))
 		dump (iface, IF_TRACE_OUT, (unsigned) sp->type, bp);
 	iface->rawsndcnt++;
 	iface->lastsent = secclock ();

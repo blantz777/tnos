@@ -8,8 +8,8 @@
 #include "reject.h"
 #include "files.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char _rcsid[] OPTIONAL = "$Id: reject.c,v 1.7 1996/07/20 14:22:02 root Exp root $";
+#if !defined(_lint)
+static char _rcsid[] OPTIONAL = "$Id: reject.c,v 1.8 1996/08/29 12:11:16 root Exp root $";
 #endif
 
 #ifdef TEST

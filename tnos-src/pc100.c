@@ -15,18 +15,18 @@
 #include "trace.h"
 #include "pc.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: pc100.c,v 1.8 1996/06/22 18:20:37 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: pc100.c,v 1.10 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-static void hspint __ARGS((struct hdlc *hp));
-static void hexint __ARGS((struct hdlc *hp));
-static void hrxint __ARGS((struct hdlc *hp));
-static void htxint __ARGS((register struct hdlc *hp));
-static void rts __ARGS((int16 base,int x));
-static void hdlcparam __ARGS((struct hdlc *hp));
-static int pc_raw __ARGS((struct iface *iface,struct mbuf *bp));
-static int pc_stop __ARGS((struct iface *iface));
+static void hspint (struct hdlc *hp);
+static void hexint (struct hdlc *hp);
+static void hrxint (struct hdlc *hp);
+static void htxint (register struct hdlc *hp);
+static void rts (int16 base,int x);
+static void hdlcparam (struct hdlc *hp);
+static int pc_raw (struct iface *iface,struct mbuf *bp);
+static int pc_stop (struct iface *iface);
 
 static struct pc100 Pc100[NPC];
 static INTERRUPT (*Pchandle[])() = { pc0vec };
@@ -34,7 +34,7 @@ static struct hdlc Hdlc[2*NPC];
 static int16 Npc;
 
 /* Branch table for interrupt handler */
-static void (*Svec[]) __ARGS((struct hdlc *hp)) = {
+static void (*Svec[]) (struct hdlc *hp) = {
 	htxint, hexint, hrxint, hspint
 };
 

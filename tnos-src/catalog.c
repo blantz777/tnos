@@ -1,14 +1,14 @@
 #include "global.h"
 #include "files.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: catalog.c,v 1.8 1996/07/22 05:13:23 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: catalog.c,v 1.10 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #ifdef CATALOG
-char * catalog __ARGS((int base, int theindex));
-int catalog_check __ARGS((void));
-extern unsigned long filelength __ARGS((int));
+char * catalog (int base, int theindex);
+int catalog_check (void);
+extern unsigned long filelength (int);
 
 static FILE *strfp = NULLFILE;
 
@@ -23,8 +23,9 @@ long seekto;
 	if (!strfp)	{
 		if ((strfp = fopen (CATALOGfile, READ_BINARY)) == NULLFILE)	{
 			/*lint -save -e740 */
-			(void) fprintf (stderr, "\n\r\nCan't open catalog file '%s'!\n", CATALOGfile);
+			(void) fprintf (stderr, "\n\r\n\007Can't open catalog file '%s'!\n", CATALOGfile);
 			(void) fflush (stderr);
+			mspause (10000);
 			/*lint -restore */
 			where_outta_here (0, "catalog");
 		}

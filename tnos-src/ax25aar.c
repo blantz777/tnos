@@ -7,16 +7,16 @@
 #include "arp.h"
 #include "rip.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: ax25aar.c,v 1.10 1996/06/24 02:54:26 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: ax25aar.c,v 1.12 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #ifdef AX25
 #ifdef AUTOROUTE
 
-void ax25eavesdrop __ARGS ((struct iface * iface, char *source, char *dest, struct mbuf * bp));
-int ax25_check_corruption __ARGS ((struct ax25 * header));
-int ax25_legal __ARGS ((char *call_ssid));
+void ax25eavesdrop (struct iface * iface, char *source, char *dest, struct mbuf * bp);
+int ax25_check_corruption (struct ax25 * header);
+int ax25_legal (char *call_ssid);
 int Ax25_autoroute = 0;		/*auto-routing on by default*/
 
 #ifdef RSPF

@@ -1,6 +1,13 @@
 #!/bin/sh
 
 ln -s makefile.unx Makefile
-make make.inc
+if ! make make.inc ;
+then
+	if ! gmake make.inc ;
+	then
+		echo "Sorry, but GNU make not found!"
+		echo "You will need to do a 'make make.inc' with GNU make.!"
+	fi
+fi
 echo "Premake complete!"
 

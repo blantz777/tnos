@@ -14,39 +14,39 @@
 #include "domain.h"
 #include "pool.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: ipcmd.c,v 1.14 1996/07/14 02:59:57 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: ipcmd.c,v 1.17 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 uint32 Ip_addr;
 int Route_Sort = 1;
 
 
-static int doadd __ARGS ((int argc, char *argv[], void *p));
+static int doadd (int argc, char *argv[], void *p);
 
 #ifdef ENCAP
-static int doencap __ARGS ((int argc, char *argv[], void *p));
+static int doencap (int argc, char *argv[], void *p);
 int Encapnew = 0;
 #endif
 #ifdef  IPACCESS
-static int doaccess __ARGS ((int argc, char *argv[], void *p));
+static int doaccess (int argc, char *argv[], void *p);
 #endif
 
-static int dodrop __ARGS ((int argc, char *argv[], void *p));
-static int doflush __ARGS ((int argc, char *argv[], void *p));
-static int doipaddr __ARGS ((int argc, char *argv[], void *p));
-static int doipstat __ARGS ((int argc, char *argv[], void *p));
-static int doiplook __ARGS ((int argc, char *argv[], void *p));
-static int dortimer __ARGS ((int argc, char *argv[], void *p));
-static int dottl __ARGS ((int argc, char *argv[], void *p));
-static int doiphport __ARGS ((int argc, char *argv[], void *p));
-static int doiphsize __ARGS ((int argc, char *argv[], void *p));
-void dumproute __ARGS ((struct route * rp, char *p));
-static int doroutesort __ARGS ((int argc, char *argv[], void *p));
+static int dodrop (int argc, char *argv[], void *p);
+static int doflush (int argc, char *argv[], void *p);
+static int doipaddr (int argc, char *argv[], void *p);
+static int doipstat (int argc, char *argv[], void *p);
+static int doiplook (int argc, char *argv[], void *p);
+static int dortimer (int argc, char *argv[], void *p);
+static int dottl (int argc, char *argv[], void *p);
+static int doiphport (int argc, char *argv[], void *p);
+static int doiphsize (int argc, char *argv[], void *p);
+void dumproute (struct route * rp, char *p);
+static int doroutesort (int argc, char *argv[], void *p);
 
 /* IP heard logging - WG7J */
-static struct iph *iph_create __ARGS ((uint32 addr));
-static struct iph *iph_lookup __ARGS ((uint32 addr));
+static struct iph *iph_create (uint32 addr);
+static struct iph *iph_lookup (uint32 addr);
 struct iph *Iph;
 
 static int Maxipheard = MAXIPHEARD;
@@ -109,7 +109,7 @@ const char DFAR RouteHeader[] = "Destination      Len Interface Gateway         
 
 
 #ifdef POOLED
-struct mempool iph_pool = {NULLPOOLBLK, NULLPOOLBLK, 0, sizeof (struct iph), 50};
+static struct mempool iph_pool = {NULLPOOLBLK, NULLPOOLBLK, 0, sizeof (struct iph), 50};
 #endif
 
 
@@ -425,7 +425,7 @@ char *temp, temp2[80];
 					dumproute (rp, &temp[k]);
 
 		if (Route_Sort)
-			qsort (temp, (size_t) j, 80, (int (*)__FARGS ((const void *, const void *))) strcmp);
+			qsort (temp, (size_t) j, 80, (int (*)(const void *, const void *)) strcmp);
 
 		for (i = 0, k = 4; i < j; i++, k += 80) {
 			tputs (&temp[k]);

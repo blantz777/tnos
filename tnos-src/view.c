@@ -12,13 +12,13 @@
 #include <errno.h>
 #endif
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: view.c,v 1.13 1996/07/21 23:54:49 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: view.c,v 1.15 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 
-static long lineseek __ARGS((FILE *fp,long offset,int nlines,int width));
-void view __ARGS((int s, void *p1, void*p2));
+static long lineseek (FILE *fp,long offset,int nlines,int width);
+void view (int s, void *p1, void*p2);
 extern char NoRead[];
 extern char readmeFile[];
 #ifdef UNIX

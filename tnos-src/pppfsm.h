@@ -85,33 +85,33 @@ struct fsm_constant_s {
 	int32 timeout;			/* Time for timeouts (milliseconds)*/
 
 	/* To free structure */
-	void (*free)		__ARGS((struct fsm_s *fsm_p));
+	void (*free)		(struct fsm_s *fsm_p);
 
 	/* Set negotiation to initial values */
-	void (*reset)		__ARGS((struct fsm_s *fsm_p));
+	void (*reset)		(struct fsm_s *fsm_p);
 	/* When leaving Closed or Listen */
-	void (*starting)	__ARGS((struct fsm_s *fsm_p));
+	void (*starting)	(struct fsm_s *fsm_p);
 	/* When entering Opened */
-	void (*opening)		__ARGS((struct fsm_s *fsm_p));
+	void (*opening)		(struct fsm_s *fsm_p);
 	/* When leaving Opened */
-	void (*closing)		__ARGS((struct fsm_s *fsm_p));
+	void (*closing)		(struct fsm_s *fsm_p);
 	/* When entering Closed or Listen (after termination) */
-	void (*stopping)	__ARGS((struct fsm_s *fsm_p));
+	void (*stopping)	(struct fsm_s *fsm_p);
 
-	struct mbuf *(*makereq)	__ARGS((struct fsm_s *fsm_p));
+	struct mbuf *(*makereq)	(struct fsm_s *fsm_p);
 
-	int (*request)		__ARGS((struct fsm_s *fsm_p,
+	int (*request)		(struct fsm_s *fsm_p,
 					struct config_hdr *hdr,
-					struct mbuf *bp));
-	int (*ack)		__ARGS((struct fsm_s *fsm_p,
+					struct mbuf *bp);
+	int (*ack)		(struct fsm_s *fsm_p,
 					struct config_hdr *hdr,
-					struct mbuf *bp));
-	int (*nak)		__ARGS((struct fsm_s *fsm_p,
+					struct mbuf *bp);
+	int (*nak)		(struct fsm_s *fsm_p,
 					struct config_hdr *hdr,
-					struct mbuf *bp));
-	int (*reject)		__ARGS((struct fsm_s *fsm_p,
+					struct mbuf *bp);
+	int (*reject)		(struct fsm_s *fsm_p,
 					struct config_hdr *hdr,
-					struct mbuf *bp));
+					struct mbuf *bp);
 };
 
 /* FSM states */
@@ -200,29 +200,29 @@ struct ppp_s {
 extern const char *fsmStates[];
 extern const char *fsmCodes[];
 
-struct mbuf *htoncnf __ARGS((struct config_hdr *cnf, struct mbuf *data));
-int ntohcnf __ARGS((struct config_hdr *cnf, struct mbuf **bpp));
-int ntohopt __ARGS((struct option_hdr *opt, struct mbuf **bpp));
+struct mbuf *htoncnf (struct config_hdr *cnf, struct mbuf *data);
+int ntohcnf (struct config_hdr *cnf, struct mbuf **bpp);
+int ntohopt (struct option_hdr *opt, struct mbuf **bpp);
 
-void fsm_no_action	__ARGS((struct fsm_s *fsm_p));
-int fsm_no_check	__ARGS((struct fsm_s *fsm_p,
+void fsm_no_action	(struct fsm_s *fsm_p);
+int fsm_no_check	(struct fsm_s *fsm_p,
 				struct config_hdr *hdr,
-				struct mbuf *bp));
+				struct mbuf *bp);
 
-void fsm_log	__ARGS((struct fsm_s *fsm_p, const char *comment));
-void fsm_timer	__ARGS((struct fsm_s *fsm_p));
+void fsm_log	(struct fsm_s *fsm_p, const char *comment);
+void fsm_timer	(struct fsm_s *fsm_p);
 
-int fsm_send	__ARGS((struct fsm_s *fsm_p, byte_t code,
-			byte_t id, struct mbuf *data));
-int fsm_sendreq	__ARGS((struct fsm_s *fsm_p));
+int fsm_send	(struct fsm_s *fsm_p, byte_t code,
+			byte_t id, struct mbuf *data);
+int fsm_sendreq	(struct fsm_s *fsm_p);
 
-void fsm_proc	__ARGS((struct fsm_s *fsm_p, struct mbuf *bp));
+void fsm_proc	(struct fsm_s *fsm_p, struct mbuf *bp);
 
-void fsm_start	__ARGS((struct fsm_s *fsm_p));
-void fsm_down	__ARGS((struct fsm_s *fsm_p));
-void fsm_close	__ARGS((struct fsm_s *fsm_p));
+void fsm_start	(struct fsm_s *fsm_p);
+void fsm_down	(struct fsm_s *fsm_p);
+void fsm_close	(struct fsm_s *fsm_p);
 
-void fsm_init	__ARGS((struct fsm_s *fsm_p));
-void fsm_free	__ARGS((struct fsm_s *fsm_p));
+void fsm_init	(struct fsm_s *fsm_p);
+void fsm_free	(struct fsm_s *fsm_p);
 
 #endif /* _PPPFSM_H */

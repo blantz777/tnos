@@ -1,0 +1,11 @@
+CC=gcc -b i386-go32
+RM=rm -f
+STRIP=/usr/i386-go32/bin/strip
+COFF2EXE=/usr/i386-go32/bin/coff2exe
+COPY=cp
+MKVERS=true
+CONFIG_TARGETS=
+CATALOG_TARGETS=
+DEP=
+OPTIONAL = "-DOPTIONAL=__attribute__ ((unused))"
+

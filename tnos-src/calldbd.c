@@ -8,8 +8,8 @@
 #include "session.h"
 #include "mailbox.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: calldbd.c,v 1.12 1996/06/24 02:54:26 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: calldbd.c,v 1.14 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #if defined(CALLBOOK) || defined(CALLSERVER) || defined(SAMCALLB) || defined(QRZCALLB)
@@ -18,13 +18,13 @@ extern char *Callserver;	/* buckbook.c */
 
 int Scallbook = -1;		/* Prototype socket for service */
 
-static void calldbd __ARGS ((int s, void *unused, void *p));
+static void calldbd (int s, void *unused, void *p);
 
 
 #if defined(SAMCALLB) || defined(QRZCALLB)
-extern int cb_lookup __ARGS ((int s, char *call, FILE * fp));
+extern int cb_lookup (int s, char *call, FILE * fp);
 #else
-extern void cb_lookup __ARGS ((int s, char *call));	/* in buckbook.c  */
+extern void cb_lookup (int s, char *call);	/* in buckbook.c  */
 #endif
 
 

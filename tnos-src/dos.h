@@ -6,7 +6,7 @@
     Copyright (c) 1987, 1991 by Borland International
     All Rights Reserved.
 */
-#ifndef __DOS_H
+#if !defined(__DOS_H) && defined(MSDOS)
 #define __DOS_H
 
 #if !defined( __DEFS_H )

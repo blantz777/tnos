@@ -18,8 +18,8 @@
 #include <sys/time.h>
 #endif
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: rdate.c,v 1.12 1996/06/24 02:54:26 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: rdate.c,v 1.14 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #ifdef __GNUC__
@@ -29,11 +29,11 @@ static char rcsid[] OPTIONAL = "$Id: rdate.c,v 1.12 1996/06/24 02:54:26 root Exp
 #endif
 #define RDATETIMEOUT 30
 
-static void rdate_timeout __ARGS ((void *));
+static void rdate_timeout (void *);
 static int rdate_offset = 0;
 
-static int dordateserver __ARGS ((int argc, char *argv[], void *p));
-static int dordateoff __ARGS ((int argc, char *argv[], void *p));
+static int dordateserver (int argc, char *argv[], void *p);
+static int dordateoff (int argc, char *argv[], void *p);
 
 
 static struct cmds rdatecmds[] =
@@ -120,7 +120,9 @@ struct timeval tv;
 		tv.tv_usec = 0;
 		settimeofday (&tv, NULL);
 #else
+#ifndef __DJGPP__
 		(void) stime (&rtime);
+#endif
 #endif
 		restore (i_state);
 		log (s, "RDATE:Clock set to %s from %s (delta %ld)\n", ctime (&rtime), argv[1], (rtime - ltime));

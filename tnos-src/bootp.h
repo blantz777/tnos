@@ -9,6 +9,8 @@
 /* BOOTP is documented in RFC 951 and RFC 1048   */
 /*************************************************/
 
+#ifndef _BOOTP_H
+#define _BOOTP_H
 #ifndef BOOTREQUEST
 #ifndef	_SOCKET_H
 #include "socket.h"
@@ -69,8 +71,9 @@ extern char bp_ascii[];
 struct ip;			/* forward declaration */
 #endif
 
-void bootp_print_packet __ARGS((struct bootp *bp));
-int bootp_validPacket __ARGS((struct ip *ip,struct mbuf **bpp));
+void bootp_print_packet (struct bootp *bp);
+int bootp_validPacket (struct ip *ip,struct mbuf **bpp);
 
 #endif
 
+#endif

@@ -7,8 +7,8 @@
 #include "timer.h"
 #include "iface.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: ax25user.c,v 1.7 1996/06/24 02:54:26 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: ax25user.c,v 1.9 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 
@@ -21,9 +21,9 @@ char *local;			/* Local address */
 char *theremote;		/* theremote address */
 int mode;			/* active/passive/server */
 int16 window;			/* Window size in bytes */
-void (*r_upcall) __ARGS ((struct ax25_cb *, int));	/* Receiver upcall handler */
-void (*t_upcall) __ARGS ((struct ax25_cb *, int));	/* Transmitter upcall handler */
-void (*s_upcall) __ARGS ((struct ax25_cb *, int, int));	/* State-change upcall handler */
+void (*r_upcall) (struct ax25_cb *, int);	/* Receiver upcall handler */
+void (*t_upcall) (struct ax25_cb *, int);	/* Transmitter upcall handler */
+void (*s_upcall) (struct ax25_cb *, int, int);	/* State-change upcall handler */
 int user;			/* User linkage area */
 {
 struct ax25_cb *axp;
@@ -217,16 +217,16 @@ int
 reset_ax25 (axp)
 struct ax25_cb *axp;
 {
-	void (*upcall) __ARGS ((struct ax25_cb *, int));
+	void (*upcall) (struct ax25_cb *, int);
 
 	if (axp == NULLAX25)
 		return -1;
 	/* Be nice and send a DM - WG7J */
 	(void) disc_ax25 (axp);
-	upcall = (void (*)__ARGS ((struct ax25_cb *, int))) axp->s_upcall;
+	upcall = (void (*)(struct ax25_cb *, int)) axp->s_upcall;
 	lapbstate (axp, LAPB_DISCONNECTED);
 	/* Clean up if the standard upcall isn't in use */
-	if (upcall != (void (*)__ARGS ((struct ax25_cb *, int))) s_ascall)
+	if (upcall != (void (*)(struct ax25_cb *, int)) s_ascall)
 		del_ax25 (axp);
 	return 0;
 }

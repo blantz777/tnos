@@ -6,7 +6,7 @@
 #include "ax25.h"
 #endif
 
-int domftimer __ARGS((int argc,char *argv[],void *p));
+int domftimer (int argc,char *argv[],void *p);
 
 /*List of bbses we forward to, to check the R: lines for */
 #define FWDBBSLEN 9 /* call + optional ssid, eg. "KB7BHF-15" */
@@ -38,7 +38,7 @@ struct mfalert {
 #define NULLMFA (struct mfalert *)0
 extern struct mfalert *mf_alerts;
 
-void alertarea __ARGS((char *area));
+void alertarea (char *area);
 
 #endif
 

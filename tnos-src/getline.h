@@ -1,2 +1,2 @@
-char *  getline __ARGS((FILE *fp));
+char *  getline (FILE *fp);
 

@@ -18,28 +18,27 @@
 #define	AADDR_LEN	1
 /* Format of an ARCnet header */
 struct arc {
-	char source[AADDR_LEN];
-	char dest[AADDR_LEN];
-	char type;
+	uint8 source[AADDR_LEN];
+	uint8 dest[AADDR_LEN];
+	uint8 type;
 };
 #define	ARCLEN	3
 
 /* ARCnet broadcast address */
-extern char ARC_bdcst[];
+extern uint8 ARC_bdcst[];
 
 /* ARCnet type fields */
 #define	ARC_IP		0xf0	/* Type field for IP */
 #define	ARC_ARP		0xf1	/* Type field for ARP */
 
 /* In file arcnet.c: */
-struct mbuf *htonarc __ARGS((struct arc *arc,struct mbuf *data));
-int ntoharc __ARGS((struct arc *arc,struct mbuf **bpp));
-char *parc __ARGS((char *out,char *addr));
-int garc __ARGS((char *out,char *cp));
-int anet_send __ARGS((struct mbuf *bp,struct iface *iface,int32 gateway,int prec,
-	int del,int tput,int rel));
-int anet_output __ARGS((struct iface *iface,char dest[],char source[],int16 type,
-	struct mbuf *data));
-void aproc __ARGS((struct iface *iface,struct mbuf *bp));
+void htonarc(struct arc *arc,struct mbuf **data);
+int ntoharc(struct arc *arc,struct mbuf **bpp);
+char *parc(char *out,uint8 *addr);
+int garc(uint8 *out,char *cp);
+int anet_send(struct mbuf **bp,struct iface *iface,int32 gateway,uint8 tos);
+int anet_output(struct iface *iface,uint8 dest[],uint8 source[],uint type,
+	struct mbuf **data);
+void aproc(struct iface *iface,struct mbuf **bp);
 
 #endif	/* _ARCNET_H */

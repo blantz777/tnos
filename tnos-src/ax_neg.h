@@ -31,8 +31,8 @@ struct ax_neg {
 #define NULLAXNEG ((struct ax_neg)0)
 
 
-void AXNegotiation_request __ARGS((struct ax25_cb *axp, unsigned char *data, int size));
-void AXNegotiation_reply __ARGS((struct ax25_cb *axp, unsigned char *data, int size));
+void AXNegotiation_request (struct ax25_cb *axp, unsigned char *data, int size);
+void AXNegotiation_reply (struct ax25_cb *axp, unsigned char *data, int size);
 
 
 #endif /* !_AXNEG_H && AXNEGOTIATION */

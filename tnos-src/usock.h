@@ -125,7 +125,7 @@ extern const char *Socktypes[];
 extern struct usock *Usock;
 extern int Nusock;
 
-struct usock *itop __ARGS((int s));
-void st_garbage __ARGS((int red));
+struct usock *itop (int s);
+void st_garbage (int red);
 
 #endif /* _USOCK_H */

@@ -8,8 +8,8 @@
 #include "socket.h"
 #endif
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: fwdcmd.c,v 1.13 1996/07/19 00:46:20 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: fwdcmd.c,v 1.16 1996/09/03 22:10:49 root Exp root $";
 #endif
 
 int UtcOffset = 0;
@@ -23,6 +23,7 @@ int chkBidAltered = 1;
 int holdBidAltered = 1;
 #endif
 int MbBID = 0;
+int BIDuknos = 0;
 int MbMID = 1;
 char *BIDsuffix;
 int MbRSTYLE = 0;
@@ -51,69 +52,74 @@ int FWDctlz = 1;
 char FWDCall[AXALEN];
 int FWDmode = 1, FWDpersonal = 1, FWDbulletins = 1, FWDreverse = 1, FWDinreverse = 1;
 int FWDminidle = 30;
+int FWDlimittime = 0;
 int SYSOPprotect = 1;
 static int TAPRspec = 1;
 
 
-extern void updateFwd __ARGS((char *who, char *area,long bid,long size));
-extern int dostr __ARGS((int argc,char *argv[],const char *cmdstr,const char *label, char **str));
-extern int forwardreset __ARGS((int argc,char *argv[],void *p));
-extern void forwardingSummary __ARGS((void));
-extern char *mbxtime __ARGS((char *line));
-extern void fwdproc __ARGS((int, void *, void *));
-extern void checkforALTs __ARGS((void));
+extern void ReadFwdBbs (void);
+extern void updateFwd (char *who, char *area,long bid,long size);
+extern int dostr (int argc,char *argv[],const char *cmdstr,const char *label, char **str);
+extern int forwardreset (int argc,char *argv[],void *p);
+extern void forwardingSummary (void);
+extern char *mbxtime (char *line);
+extern void fwdproc (int, void *, void *);
+extern void checkforALTs (void);
 
 #ifdef ALTERBID
-static int dombalterbid __ARGS((int argc,char *argv[],void *p));
-static int dombalterhold __ARGS((int argc,char *argv[],void *p));
+static int dombalterbid (int argc,char *argv[],void *p);
+static int dombalterhold (int argc,char *argv[],void *p);
 #endif
-static int dombbid __ARGS((int argc,char *argv[],void *p));
-static int dobidsuffix __ARGS((int argc,char *argv[],void *p));
-static int dombutc __ARGS((int argc,char *argv[],void *p));
-static int dombmid __ARGS((int argc,char *argv[],void *p));
-static int dombrsample __ARGS((int argc,char *argv[],void *p));
-static int dombrstyle __ARGS((int argc,char *argv[],void *p));
-static int dombqth __ARGS((int argc,char *argv[],void *p));
-static int dombzipcode __ARGS((int argc,char *argv[],void *p));
-static int dombfwdinfo __ARGS((int argc,char *argv[],void *p));
-static int dombhaddress __ARGS((int argc,char *argv[],void *p));
-static int dombtapr __ARGS((int argc,char *argv[],void *p));
-static int dombtrace __ARGS((int argc,char *argv[],void *p));
+static int dofwdreload (int argc,char *argv[],void *p);
+static int dofwdbid (int argc,char *argv[],void *p);
+static int dobidsuffix (int argc,char *argv[],void *p);
+static int dobiduknos (int argc,char *argv[],void *p);
+static int dombutc (int argc,char *argv[],void *p);
+static int dombmid (int argc,char *argv[],void *p);
+static int dombrsample (int argc,char *argv[],void *p);
+static int dombrstyle (int argc,char *argv[],void *p);
+static int dombqth (int argc,char *argv[],void *p);
+static int dombzipcode (int argc,char *argv[],void *p);
+static int dombfwdinfo (int argc,char *argv[],void *p);
+static int dombhaddress (int argc,char *argv[],void *p);
+static int dombtapr (int argc,char *argv[],void *p);
+static int dombtrace (int argc,char *argv[],void *p);
 #if defined(XFWD) || defined(FBBFWD)
-static int doareatrace __ARGS((int argc,char *argv[],void *p));
+static int doareatrace (int argc,char *argv[],void *p);
 #endif
-static void fwdqueuearea __ARGS((char *bbs, char *area));
-static int dofwdqueue __ARGS((int argc,char *argv[],void *p));
+static void fwdqueuearea (char *bbs, char *area);
+static int dofwdqueue (int argc,char *argv[],void *p);
 #ifdef FBBFWD
-static int dofbbtrace __ARGS((int argc,char *argv[],void *p));
+static int dofbbtrace (int argc,char *argv[],void *p);
 #endif
-static int dombsubchannel __ARGS((int argc,char *argv[],void *p));
-static int dombsysopprotect __ARGS((int argc,char *argv[],void *p));
-static int dombsmtptoo __ARGS((int argc,char *argv[],void *p));
-static int dombrcall __ARGS((int argc,char *argv[],void *p));
-static int domycall __ARGS((int argc,char *argv[],void *p));
-static int domode __ARGS((int argc,char *argv[],void *p));
-static int dopersonal __ARGS((int argc,char *argv[],void *p));
-static int doactive __ARGS((int argc,char *argv[],void *p));
-static int dolaston __ARGS((int argc,char *argv[],void *p));
-static int dominidle __ARGS((int argc,char *argv[],void *p));
-static int dobulletins __ARGS((int argc,char *argv[],void *p));
-static int doreverse __ARGS((int argc,char *argv[],void *p));
-static int doinreverse __ARGS((int argc,char *argv[],void *p));
-static int dosummary __ARGS((int argc,char *argv[],void *p));
-static int dostatus __ARGS((int argc,char *argv[],void *p));
-static int doctlz __ARGS((int argc,char *argv[],void *p));
-int dombkickone __ARGS((int argc,char *argv[],void *p));
-int doforward __ARGS((int argc,char *argv[],void *p));
+static int dombsubchannel (int argc,char *argv[],void *p);
+static int dombsysopprotect (int argc,char *argv[],void *p);
+static int dombsmtptoo (int argc,char *argv[],void *p);
+static int dombrcall (int argc,char *argv[],void *p);
+static int domycall (int argc,char *argv[],void *p);
+static int dofwdmode (int argc,char *argv[],void *p);
+static int dopersonal (int argc,char *argv[],void *p);
+static int doactive (int argc,char *argv[],void *p);
+static int dolaston (int argc,char *argv[],void *p);
+static int dominidle (int argc,char *argv[],void *p);
+static int dolimittime (int argc,char *argv[],void *p);
+static int dobulletins (int argc,char *argv[],void *p);
+static int doreverse (int argc,char *argv[],void *p);
+static int doinreverse (int argc,char *argv[],void *p);
+static int dosummary (int argc,char *argv[],void *p);
+static int dofwdstatus (int argc,char *argv[],void *p);
+static int doctlz (int argc,char *argv[],void *p);
+int dombkickone (int argc,char *argv[],void *p);
+int doforward (int argc,char *argv[],void *p);
 #ifdef FBBFWD
 #ifdef FBBCMP
-static int dofbbcmpstyle __ARGS((int argc,char *argv[],void *p));
+static int dofbbcmpstyle (int argc,char *argv[],void *p);
 #endif
-static int dofbbstyle __ARGS((int argc,char *argv[],void *p));
+static int dofbbstyle (int argc,char *argv[],void *p);
 #endif
 #ifdef XFWD
-static int doxstyle __ARGS((int argc,char *argv[],void *p));
-static int doxtrace __ARGS((int argc,char *argv[],void *p));
+static int doxstyle (int argc,char *argv[],void *p);
+static int doxtrace (int argc,char *argv[],void *p);
 #endif
 
 #ifdef CATALOG
@@ -150,6 +156,8 @@ static int doxtrace __ARGS((int argc,char *argv[],void *p));
 #define validsubchannels __STR(26)
 #define maxonsubchannel	__STR(27)
 #define forwardSMTP	__STR(28)
+#define uknosBID	__STR(29)
+
 
 #else	/* CATALOG */
 static const char DFAR LASTCompleted[] = "\nLast completed forwarding sessions:\n";
@@ -185,7 +193,7 @@ static const char DFAR usagesubchannel[] = "Usage: forward subchannel channel# [
 static const char DFAR validsubchannels[] = "Valid subchannel numbers are 0 through %d\n";
 static const char DFAR maxonsubchannel[] = "Maximum Forwarding Sessions on Subchannel %d";
 static const char DFAR forwardSMTP[] = "Forward to PBBS w/SMTP headers";
-
+static const char DFAR uknosBID[] = "Use UKNOS-compatible PBBS bids (xxx_call@hamradio)";
 #endif /* CATALOG */
 
 static const char DFAR strCR[] = "%s\n";
@@ -202,8 +210,9 @@ static struct cmds DFAR FWDcmds[] = {
 #if defined(XFWD) || defined(FBBFWD)
 	{ "areatrace",	doareatrace,	0,	0,	NULLCHAR },
 #endif
-	{ "bid",	dombbid,	0, 	0,	NULLCHAR },
+	{ "bid",	dofwdbid,	0, 	0,	NULLCHAR },
 	{ "bidsuffix",	dobidsuffix,	0, 	0,	NULLCHAR },
+	{ "biduknos",	dobiduknos,	0, 	0,	NULLCHAR },
 	{ "bulletins",	dobulletins,	0,	0,	NULLCHAR },
 	{ "ctlz",	doctlz,		0,	0,	NULLCHAR },
 #ifdef FBBFWD
@@ -219,21 +228,23 @@ static struct cmds DFAR FWDcmds[] = {
 	{ "kick",	dombkick,	0, 	0,	NULLCHAR },
 	{ "kickone",	dombkickone,	2048, 	2,	"forward kickone <bbs> [poll | export]" },
 	{ "laston",	dolaston,	0,	0,	NULLCHAR },
+	{ "limittime",	dolimittime,	0,	0,	NULLCHAR },
 	{ "mid",	dombmid,	0,	0,	NULLCHAR },
 	{ "minidle",	dominidle,	0,	0,	NULLCHAR },
-	{ "mode",	domode,		0,	0,	NULLCHAR },
+	{ "mode",	dofwdmode,		0,	0,	NULLCHAR },
 	{ "mycall",	domycall,	0,	0,	NULLCHAR },
 	{ "personal",	dopersonal,	0,	0,	NULLCHAR },
 	{ "qth",	dombqth,	0,	0,	NULLCHAR },
 	{ "queue",	dofwdqueue,	0,	3,	"forward queue <bbs> <area | all>"},
 	{ "rcall",	dombrcall,	0,	0,	NULLCHAR },
+	{ "reload",	dofwdreload,	0,	0,	NULLCHAR },
 	{ "reset",	forwardreset,	0,	0,	NULLCHAR },
 	{ "reverse",	doreverse,	0,	0,	NULLCHAR },
 	{ "rsample",	dombrsample,	0,	0,	NULLCHAR },
 	{ "rstyle",	dombrstyle,	0,	0,	NULLCHAR },
 	{ "summary",	dosummary,	0,	0,	NULLCHAR },
 	{ "smtptoo",	dombsmtptoo,	0,	0,	NULLCHAR },
-	{ "status",	dostatus,	0,	0,	NULLCHAR },
+	{ "status",	dofwdstatus,	0,	0,	NULLCHAR },
 	{ "subchannel",	dombsubchannel,	0,	0,	NULLCHAR },
 	{ "sysopprotect",dombsysopprotect,0,	0,	NULLCHAR },
 	{ "tapr",	dombtapr,	0,	0,	NULLCHAR },
@@ -283,7 +294,7 @@ int poll = 0;
 
 
 static int
-domode(argc,argv,p)
+dofwdmode(argc,argv,p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
@@ -298,7 +309,30 @@ int argc;
 char *argv[];
 void *p OPTIONAL;
 {
-	return setint(&FWDminidle, "Minimum idle time (in secs) between fwding to same station", argc, argv);
+	return setint(&FWDminidle, "Default Minimum idle time (in secs) between fwding to same station", argc, argv);
+}
+
+
+static int
+dolimittime(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+	return setint(&FWDlimittime, "Default Maximum time (in minutes) for a fwding session", argc, argv);
+}
+
+
+static int
+dofwdreload(argc,argv,p)
+int argc OPTIONAL;
+char *argv[] OPTIONAL;
+void *p OPTIONAL;
+{
+	Numfwds = 0;		/* force a full reload */
+	ReadFwdBbs ();
+	tprintf ("The list of BBSs in the forward.bbs file has been reloaded\n");
+	return 0;
 }
 
 
@@ -499,12 +533,12 @@ void *p OPTIONAL;
 }
 
 static int
-dostatus(argc,argv,p)
+dofwdstatus(argc,argv,p)
 int argc OPTIONAL;
 char *argv[] OPTIONAL;
 void *p OPTIONAL;
 {
-	(void) domode (0, 0, 0);
+	(void) dofwdmode (0, 0, 0);
 	(void) dombsysopprotect (0, 0, 0);
 	(void) dobulletins (0, 0, 0);
 	(void) dopersonal (0, 0, 0);
@@ -576,13 +610,25 @@ int i;
 
 
 static int
-dombbid(argc,argv,p)
+dofwdbid(argc,argv,p)
 int argc;
 char *argv[];
 void *p OPTIONAL;
 {
     return setbool(&MbBID, originalBID, argc, argv);
 }
+
+
+
+static int
+dobiduknos(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+    return setbool(&BIDuknos, uknosBID, argc, argv);
+}
+
 
 
 static int

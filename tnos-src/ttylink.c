@@ -10,8 +10,8 @@
 #include "mailbox.h"
 #include "x.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: ttylink.c,v 1.13 1996/07/15 03:52:39 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: ttylink.c,v 1.16 1996/09/21 18:38:12 root Exp root $";
 #endif
 
 #ifdef ALLSERV
@@ -21,7 +21,7 @@ static int Screening;           /* default to non-screened mode */
 
 static char Tnbanner[] = "Welcome to TTY-Link at %s - The system is %s.\n";
 static char defaultDeny[] = "Sorry, but the SYSOP is unable to join you at this time...";
-extern char SysopBusy[];
+extern const char SysopBusy[];
 extern char *Motd;
 
 int ScreenedCall;
@@ -76,20 +76,7 @@ time_t nowtime;
 		if ((s = accept (Sttylink, NULLCHAR, (int *)NULL)) == -1)
 			break;	/* Service is shutting down */
 		
-#ifdef UNIX
 		if (!Attended)	{
-#else
-		/* Check for enough mem for new screen - WG7J */
-		if (availmem() < Memthresh + (2 * Numrows * Numcols))	{
-#ifndef TNOS_68K
-			usprintf (s, "System is overloaded; try again later\r\n");
-#else
-			usprintf (s, "System is overloaded; try again later\r\l");
-#endif
-			shutdown (s, 1);
-			close_s (s);
-		} else if (!Attended)	{
-#endif
 busy:			usprintf (s, SysopBusy);
 close:			(void) shutdown (s, 1);
 			close_s (s);
@@ -228,15 +215,15 @@ void *p OPTIONAL;
 }
 
 
-static int doretries __ARGS((int argc,char *argv[],void *p));
-static int doattended __ARGS((int argc,char *argv[],void *p));
-static int doscreening __ARGS((int argc,char *argv[],void *p));
-static int doaccept __ARGS((int argc,char *argv[],void *p));
-static int dodeny __ARGS((int argc,char *argv[],void *p));
-static int dodenystr __ARGS((int argc,char *argv[],void *p));
+static int doretries (int argc,char *argv[],void *p);
+static int doattended (int argc,char *argv[],void *p);
+static int doscreening (int argc,char *argv[],void *p);
+static int doaccept (int argc,char *argv[],void *p);
+static int dodeny (int argc,char *argv[],void *p);
+static int dodenystr (int argc,char *argv[],void *p);
 #ifdef SOUNDS
-static int doscreensound __ARGS((int argc,char *argv[],void *p));
-static int doconnectsound __ARGS((int argc,char *argv[],void *p));
+static int doscreensound (int argc,char *argv[],void *p);
+static int doconnectsound (int argc,char *argv[],void *p);
 #endif
 
 /* chat subcommand table */

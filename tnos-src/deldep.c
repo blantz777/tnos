@@ -2,14 +2,10 @@
 #include "hardware.h"
 
 #ifndef _lint
-static char rcsid[] OPTIONAL = "$Id: deldep.c,v 1.8 1996/06/22 18:20:37 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: deldep.c,v 1.9 1996/08/29 12:11:16 root Exp root $";
 #endif
 
-#ifdef __MSDOS__
-#define OBJ "obj"
-#else
 #define OBJ "o"
-#endif
 
 
 int

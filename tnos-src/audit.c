@@ -5,8 +5,8 @@
 #include "global.h"
 #include "mbuf.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: audit.c,v 1.5 1996/06/22 18:20:37 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: audit.c,v 1.7 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 extern char _Uend;
@@ -17,12 +17,14 @@ union header {
 		union header *ptr;
 		unsigned size;
 	} s;
-	long l;		/*lint !e754 */
+#ifndef _lint
+	long l;
+#endif
 };
 
-void audit __ARGS((struct mbuf *bp,char *file,int line));
-static void audit_mbuf __ARGS((struct mbuf *bp,char *file,int line));
-static void dumpbuf __ARGS((struct mbuf *bp));
+void audit (struct mbuf *bp,char *file,int line);
+static void audit_mbuf (struct mbuf *bp,char *file,int line);
+static void dumpbuf (struct mbuf *bp);
 
 /* Perform sanity checks on mbuf. Print any errors, return 0 if none,
  * nonzero otherwise
@@ -103,7 +105,7 @@ int line;
 	if(errors != 0){
 		dumpbuf(bp);
 		printf("PANIC: buffer audit failure in %s line %d\n",file,line);
-		fflush(stdout);		/*lint !e740 !e534 */
+		(void) fflush(stdout);		/*lint !e740 */
 		for(;;)
 			;
 	}

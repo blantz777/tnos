@@ -3,8 +3,8 @@
 #include "stats.h"
 
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: stats_a.c,v 1.6 1996/06/24 02:54:26 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: stats_a.c,v 1.7 1996/08/29 12:11:16 root Exp root $";
 #endif
 
 struct area_data	{
@@ -52,9 +52,9 @@ static struct area_stats	{
 } areastats;
 
 
-static struct area_data *sanity_check __ARGS((int argc,char *argv[],void *p));
-static struct area_data *find_entry __ARGS((char *name));
-static struct area_data *create_entry __ARGS((char *name));
+static struct area_data *sanity_check (int argc,char *argv[],void *p);
+static struct area_data *find_entry (char *name);
+static struct area_data *create_entry (char *name);
 
 
 static const char DFAR areadailyhdr[] = "%7.7s%-36.36sMSG READ\n\n";
@@ -84,10 +84,7 @@ static struct cmds DFAR STATSareacmds[] = {
 
 
 int
-doSTATarea(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+doSTATarea (int argc, char *argv[], void *p)
 {
 char *temp;
 
@@ -102,8 +99,7 @@ char *temp;
 
 
 static struct area_data *
-find_entry (name)
-char *name;
+find_entry (char *name)
 {
 struct area_data *fd;
 
@@ -118,8 +114,7 @@ struct area_data *fd;
 
 
 static struct area_data *
-create_entry (name)
-char *name;
+create_entry (char *name)
 {
 struct area_data *fd;
 
@@ -136,10 +131,7 @@ struct area_data *fd;
 
 
 static struct area_data *
-sanity_check(argc,argv,p)
-int argc;
-char *argv[];
-void *p OPTIONAL;
+sanity_check (int argc, char *argv[], void *p OPTIONAL)
 {
 struct area_data *fd;
 
@@ -156,10 +148,7 @@ struct area_data *fd;
 
 
 int
-doSTATclear_area(argc,argv,p)
-int argc OPTIONAL;
-char *argv[] OPTIONAL;
-void *p OPTIONAL;
+doSTATclear_area (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 {
 struct area_data *fd, *temp;
 
@@ -184,11 +173,9 @@ struct area_data *fd, *temp;
 }
 
 
+
 int
-STATlist_area(argc,argv,p)
-int argc OPTIONAL;
-char *argv[] OPTIONAL;
-void *p OPTIONAL;
+STATlist_area (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 {
 struct area_data *fd;
 int theindex = 0;
@@ -209,10 +196,7 @@ int theindex = 0;
 
 
 int
-STATgeneral_area(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+STATgeneral_area (int argc, char *argv[], void *p)
 {
 char buf1[45], buf2[26], buf3[36];
 struct area_data *fd;
@@ -262,10 +246,7 @@ struct area_data *fd;
 
 
 int
-STATdaily_area(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+STATdaily_area (int argc, char *argv[], void *p)
 {
 char buf[45];
 struct area_data *fd;
@@ -284,11 +265,9 @@ struct area_data *fd;
 }
 
 
+
 int
-STATweekly_area(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+STATweekly_area (int argc, char *argv[], void *p)
 {
 char buf[45];
 struct area_data *fd;
@@ -308,10 +287,7 @@ struct area_data *fd;
 
 
 int
-STATmonthly_area(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+STATmonthly_area (int argc, char *argv[], void *p)
 {
 char buf[45];
 struct area_data *fd;
@@ -331,10 +307,7 @@ struct area_data *fd;
 
 
 int
-STATyearly_area(argc,argv,p)
-int argc;
-char *argv[];
-void *p;
+STATyearly_area (int argc, char *argv[], void *p)
 {
 char buf[45];
 struct area_data *fd;

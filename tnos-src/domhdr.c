@@ -9,17 +9,17 @@
 #include "mbuf.h"
 #include "domain.h"
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: domhdr.c,v 1.10 1996/07/06 14:27:10 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: domhdr.c,v 1.13 1996/09/04 01:34:13 root Exp root $";
 #endif
 
-static int dn_expand __ARGS ((char *msg, char *eom, char *compressed, char *full, int fullen));
-static char *getq __ARGS ((struct rr ** rrpp, char *msg, char *cp));
-static char *ntohrr __ARGS ((struct rr ** rrpp, char *msg, char *cp));
+static int dn_expand (char *msg, char *eom, char *compressed, char *full, int fullen);
+static char *getq (struct rr ** rrpp, char *msg, char *cp);
+static char *ntohrr (struct rr ** rrpp, char *msg, char *cp);
 
 #ifdef DSERVER
-static char *dn_compress __ARGS ((char *cp, char *name));
-static char *htonrr __ARGS ((struct rr * rr, char *buffer));
+static char *dn_compress (char *cp, char *name);
+static char *htonrr (struct rr * rr, char *buffer);
 #endif
 
 
@@ -331,6 +331,7 @@ char *cp, *name;
 {
 int len, dlen;
 char *cp1;
+char *nametmp;
 
 	if (!name)
 		return cp;
@@ -346,7 +347,8 @@ char *cp1;
 		if (len == 0)
 			return cp;
 		/* Copy component up to (but not including) dot */
-		strncpy (cp, name, (size_t) len);
+		nametmp = name;
+		strncpy (cp, nametmp, (size_t) len);
 		cp += len;
 		if (cp1 == NULLCHAR) {
 			*cp++ = 0;	/* Last one; write null and finish */
@@ -365,10 +367,10 @@ struct rr *rr;
 char *buffer;
 {
 struct rr *rrp;
-char *cp, *p;
+unsigned char *cp, *p;
 int i, len;
 
-	cp = buffer;
+	cp = (unsigned char *) buffer;
 	for (rrp = rr; rrp != NULLRR; rrp = rrp->next) {
 #ifdef notdef
 		i = strlen (rrp->name);
@@ -380,7 +382,7 @@ int i, len;
 			free (p);
 		} else
 #endif
-			cp = dn_compress (cp, rrp->name);
+			cp = (unsigned char *) dn_compress ((char *) cp, rrp->name);
 		cp = put16 (cp, rrp->type);
 		cp = put16 (cp, rrp->class);
 		cp = put32 (cp, (uint32) rrp->ttl);
@@ -396,8 +398,8 @@ int i, len;
 				cp = put32 (cp, rrp->rdata.addr);
 				break;
 			case TYPE_SOA:
-				cp = dn_compress (cp, rrp->rdata.soa.mname);
-				cp = dn_compress (cp, rrp->rdata.soa.rname);
+				cp = (unsigned char *) dn_compress ((char *) cp, rrp->rdata.soa.mname);
+				cp = (unsigned char *) dn_compress ((char *) cp, rrp->rdata.soa.rname);
 				cp = put32 (cp, (uint32) rrp->rdata.soa.serial);
 				cp = put32 (cp, (uint32) rrp->rdata.soa.refresh);
 				cp = put32 (cp, (uint32) rrp->rdata.soa.retry);
@@ -406,17 +408,17 @@ int i, len;
 				break;
 			case TYPE_HINFO:
 				len = (int) strlen (rrp->rdata.hinfo.cpu);
-				*cp++ = (char) len;
-				strncpy (cp, rrp->rdata.hinfo.cpu, (size_t) len);
+				*cp++ = uchar(len);
+				strncpy ((char *) cp, rrp->rdata.hinfo.cpu, (size_t) len);
 				cp += len;
 				len = (int) strlen (rrp->rdata.hinfo.os);
-				*cp++ = (char) len;
-				strncpy (cp, rrp->rdata.hinfo.os, (size_t) len);
+				*cp++ = uchar(len);
+				strncpy ((char *) cp, rrp->rdata.hinfo.os, (size_t) len);
 				cp += len;
 				break;
 			case TYPE_MX:
 				cp = put16 (cp, rrp->rdata.mx.pref);
-				cp = dn_compress (cp, rrp->rdata.mx.exch);
+				cp = (unsigned char *) dn_compress ((char *) cp, rrp->rdata.mx.exch);
 				break;
 			case TYPE_CNAME:
 			case TYPE_MB:
@@ -424,29 +426,29 @@ int i, len;
 			case TYPE_MR:
 			case TYPE_NS:
 			case TYPE_PTR:
-				cp = dn_compress (cp, rrp->rdata.data);
+				cp = (unsigned char *) dn_compress ((char *) cp, rrp->rdata.data);
 				break;
 			case TYPE_MINFO:	/* Unsupported type */
-				cp = dn_compress (cp, rrp->rdata.minfo.rmailbx);
-				cp = dn_compress (cp, rrp->rdata.minfo.emailbx);
+				cp = (unsigned char *) dn_compress ((char *) cp, rrp->rdata.minfo.rmailbx);
+				cp = (unsigned char *) dn_compress ((char *) cp, rrp->rdata.minfo.emailbx);
 			case TYPE_MD:	/*lint !e616 * Unsupported type */
 			case TYPE_MF:	/* Unsupported type */
 			case TYPE_NULL:/* Unsupported type */
 			case TYPE_WKS:	/* Unsupported type */
-				cp = dn_compress (cp, rrp->rdata.data);
+				cp = (unsigned char *) dn_compress ((char *) cp, rrp->rdata.data);
 				break;
 			case TYPE_TXT:
 			default:
 				cp = put16 (cp, rrp->rdlength);
 				for (i = 0; i < rrp->rdlength; i++)
-					*cp++ = rrp->rdata.data[i];
+					*cp++ = uchar(rrp->rdata.data[i]);
 				break;
 		}
 		/* Calculate the lenght of the RR */
 		len = cp - p - 2;
 		(void) put16 (p, (int16) len);	/* and set it */
 	}
-	return cp;
+	return (char *) cp;
 }
 
 
@@ -454,14 +456,15 @@ int
 htondomain (dhdr, buffer, buflen)
 struct dhdr *dhdr;
 char *buffer;			/* Area for query */
-int16 buflen;			/* Length of same */
+int16 buflen OPTIONAL;			/* Length of same */
 {
-char *cp;
+unsigned char *cp;
 struct rr *rrp;
 int16 parameter;
 int i, count;
+int done = 0;
 
-	cp = buffer;
+	cp = (unsigned char *) buffer;
 	cp = put16 (cp, dhdr->id);
 	if (dhdr->qr)
 		parameter = 0x8000;
@@ -485,34 +488,50 @@ int i, count;
 	if ((count = dhdr->qdcount) > 0) {
 		rrp = dhdr->questions;
 		for (i = 0; i < count; i++) {
-			cp = dn_compress (cp, rrp->name);
+			cp = (unsigned char *) dn_compress ((char *) cp, rrp->name);
 			cp = put16 (cp, rrp->type);
 			cp = put16 (cp, rrp->class);
 			rrp = rrp->next;
 		}
 	}
-	if ((count = dhdr->ancount) > 0) {
+
+	if (((char *) cp - buffer) > buflen)
+		done = 1;
+
+	if (!done && (count = dhdr->ancount) > 0) {
 		rrp = dhdr->answers;
 		for (i = 0; i < count; i++) {
-			cp = htonrr (rrp, cp);
+			cp = (unsigned char *) htonrr (rrp, (char *) cp);
+			if (((char *) cp - buffer) > buflen)	{
+				done = 1;
+				break;
+			}
 			rrp = rrp->next;
 		}
 	}
-	if ((count = dhdr->nscount) > 0) {
+	if (!done && (count = dhdr->nscount) > 0) {
 		rrp = dhdr->authority;
 		for (i = 0; i < count; i++) {
-			cp = htonrr (rrp, cp);
+			cp = (unsigned char *) htonrr (rrp, (char *) cp);
+			if (((char *) cp - buffer) > buflen)	{
+				done = 1;
+				break;
+			}
 			rrp = rrp->next;
 		}
 	}
-	if ((count = dhdr->arcount) > 0) {
+	if (!done && (count = dhdr->arcount) > 0) {
 		rrp = dhdr->additional;
 		for (i = 0; i < count; i++) {
-			cp = htonrr (rrp, cp);
+			cp = (unsigned char *) htonrr (rrp, (char *) cp);
+			if (((char *) cp - buffer) > buflen)	{
+				done = 1;
+				break;
+			}
 			rrp = rrp->next;
 		}
 	}
-	return cp - buffer;
+	return ((char *) cp - buffer);
 }
 
 #endif /* DSERVER */

@@ -27,23 +27,23 @@
 #include <errno.h>
 #endif
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: ppppap.c,v 1.11 1996/07/21 23:54:49 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: ppppap.c,v 1.13 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 #ifdef PPP
 
-static int dopap_user __ARGS ((int argc, char *argv[], void *p));
-static void pap_monitor __ARGS ((int mustask, void *v1, void *v2));
-static void pap_pwdlookup __ARGS ((struct pap_s * pap_p));
-static struct mbuf *pap_makereq __ARGS ((struct fsm_s * fsm_p));
-static int pap_verify __ARGS ((char *username, char *password));
-static void pap_shutdown __ARGS ((struct fsm_s * fsm_p));
-static void pap_opening __ARGS ((struct fsm_s * fsm_p, int flag));
-static int pap_request __ARGS ((struct fsm_s * fsm_p, struct config_hdr * hdr, struct mbuf * data));
-static int pap_check __ARGS ((struct fsm_s * fsm_p, struct config_hdr * hdr, struct mbuf * data));
-static void pap_timeout __ARGS ((void *vp));
-static void pap_free __ARGS ((struct fsm_s * fsm_p));
+static int dopap_user (int argc, char *argv[], void *p);
+static void pap_monitor (int mustask, void *v1, void *v2);
+static void pap_pwdlookup (struct pap_s * pap_p);
+static struct mbuf *pap_makereq (struct fsm_s * fsm_p);
+static int pap_verify (char *username, char *password);
+static void pap_shutdown (struct fsm_s * fsm_p);
+static void pap_opening (struct fsm_s * fsm_p, int flag);
+static int pap_request (struct fsm_s * fsm_p, struct config_hdr * hdr, struct mbuf * data);
+static int pap_check (struct fsm_s * fsm_p, struct config_hdr * hdr, struct mbuf * data);
+static void pap_timeout (void *vp);
+static void pap_free (struct fsm_s * fsm_p);
 
 
 static struct fsm_constant_s pap_constants =
@@ -631,7 +631,7 @@ struct timer *t;
 
 	/* Initialize timer */
 	t = &(fsm_p->timer);
-	t->func = (void (*)__ARGS ((void *))) pap_timeout;
+	t->func = (void (*)(void *)) pap_timeout;
 	t->arg = (void *) fsm_p;
 	set_timer (t, fsm_p->pdc->timeout);
 	fsm_timer (fsm_p);

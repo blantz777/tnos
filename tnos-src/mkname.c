@@ -69,8 +69,8 @@ mkname.obj: mkname.c
 #include "global.h"
 #include <io.h>
 
-#if !defined(_lint) && !defined(MSDOS)
-static char rcsid[] OPTIONAL = "$Id: mkname.c,v 1.8 1996/06/22 18:20:37 root Exp root $";
+#if !defined(_lint)
+static char rcsid[] OPTIONAL = "$Id: mkname.c,v 1.10 1996/09/04 01:34:13 root Exp root $";
 #endif
 
 char *getnenv (char *name);	/* In pc.c */
@@ -81,9 +81,9 @@ unsigned int _tmpnum = 0;
   char far * near pascal __MKNAME(char far *, char * prefix, unsigned int);
 #else  /* it's not BCC C++ 3.0, use older form */
 #ifdef __BORLANDC__
-  char far * near pascal __MKNAME __ARGS((char far *tmpname,unsigned int tmpnum));
+  char far * near pascal __MKNAME (char far *tmpname,unsigned int tmpnum);
 #else
-  char *pascal __MKNAME __ARGS((char *tmpname,unsigned int tmpnum));
+  char *pascal __MKNAME (char *tmpname,unsigned int tmpnum);
 #endif
 #endif /* __BORLANDC__ == 0x0400 */
 
