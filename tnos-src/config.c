@@ -44,7 +44,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: config.c,v 1.58 2002/07/14 19:49:45 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: config.c,v 1.1.1.1 2004/02/09 21:49:11 blantz Exp $";
 #endif
 
 #ifndef TRACE
@@ -218,6 +218,10 @@ struct daemon Daemons[] =
 	{ NULLCHAR, 		0,	NULLVFP ((int, void *, void *)) }
 };
 
+#ifdef  TUN
+extern int tun_send (struct mbuf *bp,struct iface *iface,int32 gateway,
+		int prec, int del, int tput, int rel);
+#endif
 
 
 struct iftype Iftypes[] =
@@ -249,6 +253,9 @@ struct iftype Iftypes[] =
 	{ "PPP", ppp_send, ppp_output, NULL, NULL, CL_PPP, 0 },
 #endif
 
+#ifdef  TUN
+    	{ "TUN", tun_send, NULL, NULL, NULL, CL_NONE, 0 },
+#endif
 	{ NULLCHAR, NULL, NULL, NULL, NULL, CL_NONE, 0 }
 };
 
@@ -672,6 +679,9 @@ struct cmds Cmds[] =
 };
 
 
+#ifdef  TUN
+extern int tun_attach (int argc,char *argv[],void *p);
+#endif
 
 /*lint -save -e786 */
 /* List of supported hardware devices */
@@ -746,6 +756,9 @@ struct cmds Attab[] =
 	{ "winsock", winsock_attach, 0, 3, "attach winsock <iface> <devname>" },
 #endif
 
+#ifdef  TUN
+        { "tun", tun_attach, 0, 3, "attach tun <name> <mtu> <devid>" },
+#endif
 	{ NULLCHAR, NULL, 0, 4, NULLCHAR }
 };
 /*lint -restore */
