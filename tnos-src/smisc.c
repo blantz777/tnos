@@ -15,7 +15,7 @@
 #include "stats.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: smisc.c,v 1.31 1997/09/07 21:18:28 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: smisc.c,v 1.31 1997/09/07 21:18:28 root Exp $";
 #endif
 
 char const *Rempass = "";	/* Remote access password */

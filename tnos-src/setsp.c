@@ -1,4 +1,4 @@
-/* @(#) $Id: setsp.c,v 1.5 1997/07/31 00:44:20 root Exp root $ */
+/* @(#) $Id: setsp.c,v 1.5 1997/07/31 00:44:20 root Exp $ */
 
 #ifdef _lint
 void setstack (void)

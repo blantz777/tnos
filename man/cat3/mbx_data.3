@@ -1,0 +1,66 @@
+
+
+
+mbx_data(3)          TNOS Development Manual          mbx_data(3)
+
+
+NNAAMMEE
+       mbx_data  -  This  opens the data file and writes the mail
+       header into it.
+
+SSYYNNOOPPSSIISS
+       iinntt mmbbxx__ddaattaa
+       ((
+            ssttrruucctt mmbbxx **mm,,
+            ssttrruucctt lliisstt **cccclliisstt,,
+            cchhaarr **eexxttrraa,,
+            iinntt rreettuurrnnrreecceeiipptt
+       ));;
+
+PPAARRAAMMEETTEERRSS
+       ssttrruucctt mmbbxx **mm
+              Not Documented.
+
+       ssttrruucctt lliisstt **cccclliisstt
+              List of carbon copy recipients.
+
+       cchhaarr **eexxttrraa
+              Optional extra header lines.
+
+       iinntt rreettuurrnnrreecceeiipptt
+              Not Documented.
+
+DDEESSCCRRIIPPTTIIOONN
+       This opens the data file and writes the mail  header  into
+       it.
+
+RREETTUURRNNSS
+       0 if OK, and -1 if not.
+
+SSEEEE AALLSSOO
+       listusers(3),        pbbs_incom(3),        mbxrecvline(3),
+       changearea(3), gw_connect(3)
+
+
+
+c2man mailbox.c             6 May 2001                          1
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

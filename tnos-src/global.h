@@ -11,11 +11,16 @@
 #define NDEBUG
 #endif
 
+#define _HAVE_STRING_ARCH_strdup
+#define _HAVE_STRING_ARCH_strndup
+#define _HAVE_STRING_ARCH_strcpy
+#define _HAVE_STRING_ARCH_strncpy
+
 #include <assert.h>
 
 #ifndef UNIX
 # ifndef OPTIONAL
-#  define OPTIONAL
+#  define OPTIONAL __attribute__ ((unused))
 # endif
 # define HAVE_UNISTD_H		1
 # define HAVE_TM_ISDST		1
@@ -129,6 +134,7 @@ typedef unsigned char uint8;	/*  8-bit unsigned integer */
 #else
 # define MAXINT32 4294967295L    /* Largest 32-bit integer */
 #endif
+#undef NBBY
 #define	NBBY	8		/* 8 bits/byte */
 
 #define	HASHMOD	7		/* Modulus used by hash_ip() function */
@@ -385,7 +391,7 @@ extern char *optarg;
   /* Threshold setting on available memory */
   extern int32 Memthresh;
 # ifndef OPTIONAL
-#  define OPTIONAL
+#  define OPTIONAL __attribute__ ((unused))
 # endif
 #endif
 

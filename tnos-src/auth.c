@@ -9,7 +9,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: auth.c,v 1.3 1997/08/19 01:19:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: auth.c,v 1.3 1997/08/19 01:19:22 root Exp $";
 #endif
 
 extern char Whitespace[];

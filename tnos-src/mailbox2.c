@@ -54,7 +54,7 @@
 #include "help.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: mailbox2.c,v 1.32 1997/08/19 01:19:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: mailbox2.c,v 1.34 2001/05/06 16:32:57 brian Exp $";
 #endif
 
 #ifdef DELEGATE
@@ -1746,7 +1746,7 @@ int
 isgroup (char *group)
 {
 FILE *old;
-register len, retval = 0;
+register int len, retval = 0;
 char buf[80];
 
 	if (!group)
@@ -2660,7 +2660,7 @@ struct stat stb;
 }
 
 
-int
+static int
 uudecode (FILE *infile, FILE *outfile)
 {
 char line[100];

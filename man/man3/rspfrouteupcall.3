@@ -1,0 +1,37 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "rspfrouteupcall" 3 "9 May 2000" "c2man rspf.c" "TNOS Development Manual"
+.SH "NAME"
+rspfrouteupcall \- Called by "route add" command.
+.SH "SYNOPSIS"
+.ft B
+void rspfrouteupcall
+.br
+(
+.br
+	uint32 addr,
+.br
+	unsigned bits,
+.br
+	uint32 gateway
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "uint32 addr"
+Address added to routing table.
+.TP
+.B "unsigned bits"
+Significant bits in address.
+.TP
+.B "uint32 gateway"
+Address of gateway station.
+.SH "DESCRIPTION"
+Called by "route add" command.
+.SH "SEE ALSO"
+rspf_input(3),
+rspfmain(3),
+rspfarpupcall(3),
+rspfsuspect(3),
+makeownupdate(3)

@@ -1,0 +1,21 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "lapb_output" 3 "14 September 1997" "c2man lapb.c" "TNOS Development Manual"
+.SH "NAME"
+lapb_output \- Start data transmission on link, if possible
+.SH "SYNOPSIS"
+.ft B
+int lapb_output(register struct ax25_cb *axp);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "register struct ax25_cb *axp"
+Not Documented.
+.SH "DESCRIPTION"
+Return number of frames sent.
+.SH "SEE ALSO"
+lapb_input(3),
+est_link(3),
+sendctl(3),
+lapbstate(3),
+segmenter(3)

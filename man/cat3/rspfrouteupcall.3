@@ -1,0 +1,66 @@
+
+
+
+rspfrouteupcall(3)   TNOS Development Manual   rspfrouteupcall(3)
+
+
+NNAAMMEE
+       rspfrouteupcall - Called by "route add" command.
+
+SSYYNNOOPPSSIISS
+       vvooiidd rrssppffrroouutteeuuppccaallll
+       ((
+            uuiinntt3322 aaddddrr,,
+            uunnssiiggnneedd bbiittss,,
+            uuiinntt3322 ggaatteewwaayy
+       ));;
+
+PPAARRAAMMEETTEERRSS
+       uuiinntt3322 aaddddrr
+              Address added to routing table.
+
+       uunnssiiggnneedd bbiittss
+              Significant bits in address.
+
+       uuiinntt3322 ggaatteewwaayy
+              Address of gateway station.
+
+DDEESSCCRRIIPPTTIIOONN
+       Called by "route add" command.
+
+SSEEEE AALLSSOO
+       rspf_input(3),   rspfmain(3),  rspfarpupcall(3),  rspfsus­
+       pect(3), makeownupdate(3)
+
+
+
+c2man rspf.c                9 May 2000                          1
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,16 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "tcp_output" 3 "9 May 2000" "c2man tcpout.c" "TNOS Development Manual"
+.SH "NAME"
+tcp_output \- Send a segment on the specified connection.
+.SH "SYNOPSIS"
+.ft B
+void tcp_output(register struct tcb *tcb);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "register struct tcb *tcb"
+Not Documented.
+.SH "DESCRIPTION"
+One gets sent only
+if there is data to be sent or if "force" is non zero.

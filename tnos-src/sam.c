@@ -11,7 +11,7 @@
 #include "samapi.h"			/* samapi interface spec */
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: sam.c,v 1.10 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: sam.c,v 1.10 1996/12/23 20:37:36 root Exp $";
 #endif
 
 /*

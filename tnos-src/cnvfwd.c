@@ -10,7 +10,7 @@
 
 
 #ifndef _lint
-static char rcsid[] OPTIONAL = "$Id: cnvfwd.c,v 1.5 1996/06/22 18:20:37 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: cnvfwd.c,v 1.5 1996/06/22 18:20:37 root Exp $";
 #endif
 
 #define NULLFILE	((FILE *)0)

@@ -2,7 +2,7 @@
 #include <string.h>
 
 #ifndef _lint
-static char rcsid[] OPTIONAL = "$Id: checkcat.c,v 1.6 1996/06/22 18:20:37 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: checkcat.c,v 1.6 1996/06/22 18:20:37 root Exp $";
 #endif
 
 

@@ -1,0 +1,52 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "s_ascall" 3 "18 August 1997" "c2man socket.c" "TNOS Development Manual"
+.SH "NAME"
+s_ascall \- AX25 state change upcall routine
+.SH "SYNOPSIS"
+.ft B
+void s_ascall
+.br
+(
+.br
+	register struct ax25_cb *axp,
+.br
+	int old,
+.br
+	int new
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "register struct ax25_cb *axp"
+Not Documented.
+.TP
+.B "int old"
+Not Documented.
+.TP
+.B "int new"
+Not Documented.
+.SH "DESCRIPTION"
+AX25 state change upcall routine.
+.SH "SEE ALSO"
+sockinit(3),
+j_socket(3),
+j_bind(3),
+j_listen(3),
+j_connect(3),
+j_accept(3),
+recv_mbuf(3),
+send_mbuf(3),
+j_getsockname(3),
+j_getpeername(3),
+socklen(3),
+sockkick(3),
+sockowner(3),
+j_shutdown(3),
+close_s(3),
+usesock(3),
+freesock(3),
+s_arcall(3),
+s_atcall(3),
+j_socketpair(3)

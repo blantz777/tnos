@@ -6,7 +6,7 @@
 #include "tcp.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: tcphdr.c,v 1.9 1996/09/01 17:09:50 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: tcphdr.c,v 1.9 1996/09/01 17:09:50 root Exp $";
 #endif
 
 

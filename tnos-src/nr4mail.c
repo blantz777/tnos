@@ -17,7 +17,7 @@
 #include "nr4mail.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: nr4mail.c,v 1.13 1997/07/31 00:44:20 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: nr4mail.c,v 1.13 1997/07/31 00:44:20 root Exp $";
 #endif
 
 static int Nrsocket = -1;

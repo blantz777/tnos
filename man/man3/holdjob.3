@@ -1,0 +1,52 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "holdjob" 3 "28 June 2000" "c2man smtpserv.c" "TNOS Development Manual"
+.SH "NAME"
+holdjob \- place a mail job in the hold queue
+.SH "SYNOPSIS"
+.ft B
+int holdjob
+.br
+(
+.br
+	FILE *dfile,
+.br
+	char *host,
+.br
+	struct list *to,
+.br
+	const char *from
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "FILE *dfile"
+Not Documented.
+.TP
+.B "char *host"
+Not Documented.
+.TP
+.B "struct list *to"
+Not Documented.
+.TP
+.B "const char *from"
+Not Documented.
+.SH "DESCRIPTION"
+Place a mail job in the hold queue.
+.SH "SEE ALSO"
+smtp1(3),
+smtp0(3),
+statusCtl(3),
+updateCtl(3),
+updateFwd(3),
+ptime(3),
+validate_address(3),
+queuejob(3),
+addlist(3),
+expandalias(3),
+mailuser(3),
+mdaemon(3),
+relaycheck(3),
+getaddr(3),
+scan_message(3)

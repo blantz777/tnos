@@ -9,7 +9,7 @@
 #include "proc.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: mbuf.c,v 1.13 1997/08/19 01:19:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: mbuf.c,v 1.13 1997/08/19 01:19:22 root Exp $";
 #endif
 
 

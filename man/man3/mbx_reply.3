@@ -1,0 +1,58 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "mbx_reply" 3 "9 May 2000" "c2man bmutil.c" "TNOS Development Manual"
+.SH "NAME"
+mbx_reply \- Set up m->to when replying to a message.
+.SH "SYNOPSIS"
+.ft B
+int mbx_reply
+.br
+(
+.br
+	int argc,
+.br
+	char *argv[],
+.br
+	struct mbx *m,
+.br
+	struct list **cclist,
+.br
+	char **rhdr
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "int argc"
+Not Documented.
+.TP
+.B "char *argv[]"
+Not Documented.
+.TP
+.B "struct mbx *m"
+Not Documented.
+.TP
+.B "struct list **cclist"
+Pointer to buffer for pointers to cc recipients.
+.TP
+.B "char **rhdr"
+Pointer to buffer for extra reply headers.
+.SH "DESCRIPTION"
+The subject is returned in
+m->line.
+.SH "SEE ALSO"
+dolistnotes(3),
+msgtofile(3),
+dodelmsg(3),
+closenotes(3),
+isarea(3),
+issysarea(3),
+doreadnext(3),
+doreadmsg(3),
+getlastread(3),
+setlastread(3),
+isnewprivmail(3),
+fsize(3),
+backEmUp(3),
+tkeywait(3),
+mykeywait(3)

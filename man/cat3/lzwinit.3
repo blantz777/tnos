@@ -1,0 +1,66 @@
+
+
+
+lzwinit(3)           TNOS Development Manual           lzwinit(3)
+
+
+NNAAMMEE
+       lzwinit - Initialize a socket for compression.
+
+SSYYNNOOPPSSIISS
+       vvooiidd llzzwwiinniitt
+       ((
+            iinntt ss,,
+            iinntt bbiittss,,
+            iinntt mmooddee
+       ));;
+
+PPAARRAAMMEETTEERRSS
+       iinntt ss  Socket to operate on.
+
+       iinntt bbiittss
+              Maximum number of bits per codeword.
+
+       iinntt mmooddee
+              Compression mode, LZWCOMPACT or LZWFAST.
+
+DDEESSCCRRIIPPTTIIOONN
+       Bits  specifies  the  maximum number of bits per codeword.
+       The input and output  code  tables  might  grow  to  about
+       (2^bits  *  3)  bytes  each.  The bits parameter does only
+       serve as a recommendation for  the  decoding,  the  actual
+       number  of bits may be larger, but not never more than 16.
+
+SSEEEE AALLSSOO
+       lzwencode(3)
+
+
+
+c2man lzw.c              23 December 1996                       1
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

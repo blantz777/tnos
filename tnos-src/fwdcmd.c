@@ -6,7 +6,7 @@
 #include "cmdparse.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: fwdcmd.c,v 1.20 1997/09/07 00:31:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: fwdcmd.c,v 1.22 2001/05/06 16:32:56 brian Exp $";
 #endif
 
 int UtcOffset = 0;
@@ -50,7 +50,11 @@ int FWDminidle = 30;
 int FWDlimittime = 0;
 int SYSOPprotect = 1;
 static int TAPRspec = 1;
-
+int FWDpmulti = 0;
+#ifdef UKIP
+int FWDtlines = 0;
+int FWDxbid = 0;
+#endif
 
 extern void ReadFwdBbs (void);
 extern void updateFwd (char *who, char *area,long bid,long size);
@@ -115,6 +119,11 @@ static int dofbbstyle (int argc,char *argv[],void *p);
 #ifdef XFWD
 static int doxstyle (int argc,char *argv[],void *p);
 static int doxtrace (int argc,char *argv[],void *p);
+#endif
+static int dofwdpmulti (int argc,char *argv[],void *p);
+#ifdef UKIP
+static int dofwdtlines (int argc,char *argv[],void *p);
+static int dofwdxbid (int argc,char *argv[],void *p);
 #endif
 
 #ifdef CATALOG
@@ -229,6 +238,7 @@ static struct cmds FWDcmds[] = {
 	{ "mode",	dofwdmode,		0,	0,	NULLCHAR },
 	{ "mycall",	domycall,	0,	0,	NULLCHAR },
 	{ "personal",	dopersonal,	0,	0,	NULLCHAR },
+	{ "pmulti", dofwdpmulti,    0,  0,  NULLCHAR },
 	{ "qth",	dombqth,	0,	0,	NULLCHAR },
 	{ "queue",	dofwdqueue,	0,	3,	"forward queue <bbs> <area | all>"},
 	{ "rcall",	dombrcall,	0,	0,	NULLCHAR },
@@ -244,8 +254,14 @@ static struct cmds FWDcmds[] = {
 	{ "sysopprotect",dombsysopprotect,0,	0,	NULLCHAR },
 	{ "tapr",	dombtapr,	0,	0,	NULLCHAR },
 	{ "timer",	dombtimer,	0,	0,	NULLCHAR },
+#ifdef UKIP
+	{ "tlines", dofwdtlines,0,  0,  NULLCHAR },
+#endif
 	{ "trace",	dombtrace,	0,	0,	NULLCHAR },
 	{ "utc",	dombutc,	0,	0,	NULLCHAR },
+#ifdef UKIP
+	{ "x-bid",  dofwdxbid,  0,  0,  NULLCHAR },
+#endif
 #ifdef XFWD
 	{ "x-style",	doxstyle,	0,	0,	NULLCHAR },
 	{ "xtrace",	doxtrace,	0,	0,	NULLCHAR },
@@ -377,7 +393,7 @@ void *p OPTIONAL;
 
 
 #ifdef ALTERBID
-int
+static int
 dombalterbid(argc,argv,p)
 int argc;
 char *argv[];
@@ -388,7 +404,7 @@ void *p OPTIONAL;
 
 
 
-int
+static int
 dombalterhold(argc,argv,p)
 int argc;
 char *argv[];
@@ -420,6 +436,16 @@ void *p OPTIONAL;
 
 #endif
 
+#ifdef UKIP
+static int
+dofwdxbid(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+	return (setbool(&FWDxbid, "Translate X-BID when forwarding", argc, argv));
+}
+#endif
 
 #if defined(XFWD) || defined(FBBFWD)
 static int
@@ -675,7 +701,7 @@ void *p OPTIONAL;
 
 
 
-int
+static int
 dombrsample(argc,argv,p)
 int argc OPTIONAL;
 char *argv[] OPTIONAL;
@@ -718,7 +744,7 @@ char *cp, buf[40], thetime[100];
 }
 
 
-int
+static int
 dombrstyle(argc,argv,p)
 int argc;
 char *argv[];
@@ -1016,6 +1042,25 @@ struct arealist *a;
 	return 0;
 }
 
+static int
+dofwdpmulti(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+	return setbool(&FWDpmulti, "Forward personal messages to more than one BBS", argc, argv);
+}
 
+
+#ifdef UKIP
+static int
+dofwdtlines(argc,argv,p)
+int argc;
+char *argv[];
+void *p OPTIONAL;
+{
+	return setbool(&FWDtlines, "Add T: Lines when forwarding", argc, argv);
+}
+#endif
 
 #endif /* MBFWD */

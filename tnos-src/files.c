@@ -11,7 +11,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: files.c,v 1.31 1997/09/14 14:37:46 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: files.c,v 1.32 2000/05/09 16:48:25 brian Exp $";
 #endif
 
 const char *Alias	  = "etc/alias";		/* the alias file */
@@ -35,6 +35,7 @@ const char *LOGdir	  = "spool/log";		/* log directory */
 const char *Maillog	  = "spool/log/mail.log";	/* mail log */
 const char *Mailqdir	  = "spool/mqueue";		/* Outgoing mail spool */
 const char *Mailqueue	  = "spool/mqueue/*.wrk";	/* Outgoing mail work files */
+const char *Mailrelay     = "etc/mailrelay";    /* Who we relay mail for */
 const char *Mailspool	  = "spool/mail";		/* Incoming mail */
 const char *MANdir	  = "man";			/* Manual pages base directory */
 const char *PBBSHelp	  = "etc/help/pbbs.hlp";	/* PBBS Help file */
@@ -106,6 +107,7 @@ const char *GPSfile	  = "spool/GPSfile";		/* All heard GPS position data */
 #endif
 
 #ifdef HOLDMODS
+const char *Holdqdir  = "spool/hqueue";             /* Held mailqueue  */
 const char *UserHoldFile  = "etc/userhold.dat";		/* file w/user name to hold mail from */
 const char *WordHoldFile  = "etc/wordhold.dat";		/* file w/words to hold mail if found in */
 #endif
@@ -160,6 +162,7 @@ const char *NNTPaccess	  = "spool/nnews/access";
 
 #ifdef NNTPS
 const char *NNTPactive	  = "spool/nnews/active";	/* */
+const char *NNTPdist      = "etc/distmap";          /* nntp <> pbbs distribution mapping*/
 const char *NNTPforward	  = "spool/nnews/forward";	/* */
 const char *NNTPhistory	  = "spool/nnews/history";	/* */
 const char *NEWS2Mail	  = "etc/news2mail";		/* */
@@ -167,6 +170,7 @@ const char *NNTPhelp	  = "spool/nnews/help";		/* */
 const char *NNTPinfo	  = "spool/nnews/info";		/* */
 const char *NNTPpointer	  = "spool/nnews/pointer";	/* */
 const char *NNTPpoll	  = "spool/nnews/poll";		/* */
+const char *UKIPNEWS2Mail = "etc/gateway.txt";      /* UKIP nntp newsgroup <> pbbs */
 #endif
 
 #if (defined(POP) || defined(POP2CLIENT) || defined(POP2SERVER) || defined(POP3CLIENT) || defined(POP3SERVER))
@@ -339,6 +343,9 @@ static struct filenaming Files[] = {
 #ifdef MAILBOX
 	{ "Helpdir",		1,	&Helpdir },
 	{ "Historyfile",	1,	&Historyfile },
+#endif
+#ifdef HOLDMODS
+	{ "Holdqdir",       1,  &Holdqdir },
 #endif
 	{ "Hostfile",		1,	&Hostfile },
 #ifdef HTTP

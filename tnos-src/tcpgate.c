@@ -14,7 +14,7 @@ extern unsigned short getnextport (void);
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: tcpgate.c,v 1.18 1997/05/24 12:45:59 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: tcpgate.c,v 1.18 1997/05/24 12:45:59 root Exp $";
 #endif
 
 

@@ -10,7 +10,7 @@
 #include "domain.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: domhdr.c,v 1.14 1997/08/19 01:19:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: domhdr.c,v 1.14 1997/08/19 01:19:22 root Exp $";
 #endif
 
 static int dn_expand (char *msg, char *eom, char *compressed, char *full, int fullen);

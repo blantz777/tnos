@@ -1,0 +1,37 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "alert" 3 "14 September 1997" "c2man kernel.c" "TNOS Development Manual"
+.SH "NAME"
+alert \- Wakeup waiting process, regardless of event it's waiting for.
+.SH "SYNOPSIS"
+.ft B
+void alert
+.br
+(
+.br
+	struct proc *pp,
+.br
+	int val
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct proc *pp"
+Not Documented.
+.TP
+.B "int val"
+Not Documented.
+.SH "DESCRIPTION"
+The process
+will see a return value of "val" from its kwait() call.
+.SH "SEE ALSO"
+mainproc(3),
+newproc(3),
+killproc(3),
+killself(3),
+killer(3),
+suspend(3),
+resume(3),
+kwait(3),
+chname(3)

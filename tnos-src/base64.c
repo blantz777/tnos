@@ -6,7 +6,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: base64.c,v 1.8 1997/01/18 16:13:20 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: base64.c,v 1.8 1997/01/18 16:13:20 root Exp $";
 #endif
 
 #if defined(HTTP) || defined(BROWSER) || defined(TEST)

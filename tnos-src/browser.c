@@ -26,7 +26,7 @@ void kwait (void *);
 
 
 #if !defined(_lint) && !defined(TEST)
-static char rcsid[] OPTIONAL = "$Id: browser.c,v 1.12 1997/09/07 00:31:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: browser.c,v 1.12 1997/09/07 00:31:16 root Exp $";
 #endif
 
 #ifdef BROWSER

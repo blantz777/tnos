@@ -50,7 +50,7 @@
 #include "devparam.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pi.c,v 1.14 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: pi.c,v 1.14 1996/12/29 02:47:22 root Exp $";
 #endif
 
 #ifndef FP_OFF

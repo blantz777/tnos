@@ -6,7 +6,7 @@
 #include "rspf.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: rspfcmd.c,v 1.15 1997/09/07 21:18:28 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: rspfcmd.c,v 1.15 1997/09/07 21:18:28 root Exp $";
 #endif
 
 #ifdef RSPF

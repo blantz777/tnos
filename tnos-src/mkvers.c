@@ -5,25 +5,26 @@ int doversion (int argc, char *argv[], void *p);
 #include "version.c"
 
 #if !defined(_lint)
-static char _rcsid[] OPTIONAL = "$Id: mkvers.c,v 1.23 1997/07/31 00:44:20 root Exp root $";
+static char _rcsid[] OPTIONAL = "$Id: mkvers.c,v 1.24 2000/05/09 14:18:54 brian Exp $";
 #endif
 
-void
+int
 main (int argc, char *argv[])
 {
 char file[256];
 
-	if (argc < 2)	{
-		printf ("mkvers: syntax error - no TNOS root directory given\n");
-		exit (0);
-	}
-	puts ("--- Creating new TNOS "VERSION" VersionFile\n");
-	(void) fflush (stdout);
+    if (argc < 2)	{
+	printf ("mkvers: syntax error - no TNOS root directory given\n");
+	return (0);
+    }
+    puts ("--- Creating new TNOS "VERSION" VersionFile\n");
+    (void) fflush (stdout);
 
-	sprintf (file, "%s/etc/help/version.hlp", argv[1]);
-	if (freopen (file, "w", stdout) == NULL)	{
-		fprintf (stderr, "mkvers: can't open version file '%s'\n", file);
-		exit (errno);
-	}
-	(void) doversion (0, (char **) 0, (void *) 0);
+    sprintf (file, "%s/etc/help/version.hlp", argv[1]);
+    if (freopen (file, "w", stdout) == NULL)	{
+	fprintf (stderr, "mkvers: can't open version file '%s'\n", file);
+	return (errno);
+    }
+    (void) doversion (0, (char **) 0, (void *) 0);
+    return 0;
 }

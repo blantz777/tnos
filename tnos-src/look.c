@@ -13,7 +13,7 @@
 #include "mailbox.h"
   
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: look.c,v 1.17 1997/09/07 00:31:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: look.c,v 1.18 2001/05/06 16:32:56 brian Exp $";
 #endif
 
 static void look_input (int unused,void *p1,void *p2);
@@ -200,7 +200,7 @@ done:
 /* Task that read the user's input socket (that formerly went to the socket
  * process), and sends it to the look session !
  */
-void
+static void
 look_input(unused,p1,p2)
 int unused OPTIONAL;
 void *p1;

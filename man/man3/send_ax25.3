@@ -1,0 +1,45 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "send_ax25" 3 "9 May 2000" "c2man ax25user.c" "TNOS Development Manual"
+.SH "NAME"
+send_ax25 \- Send data on an AX.
+.SH "SYNOPSIS"
+.ft B
+int send_ax25
+.br
+(
+.br
+	struct ax25_cb *axp,
+.br
+	struct mbuf *bp,
+.br
+	int pid
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct ax25_cb *axp"
+Not Documented.
+.TP
+.B "struct mbuf *bp"
+Not Documented.
+.TP
+.B "int pid"
+Not Documented.
+.SH "DESCRIPTION"
+25 connection. Caller provides optional PID. If
+a PID is provided, then operate in stream mode, i.e., A large packet
+is automatically packetized into a series of paclen-sized data fields.
+
+If pid == -1, it is assumed the packet (which may actually be a queue
+of distinct packets) already has a PID on the front and it is passed
+through directly even if it is very large.
+.SH "SEE ALSO"
+open_ax25(3),
+recv_ax25(3),
+disc_ax25(3),
+ax25val(3),
+kick_ax25(3),
+reset_ax25(3),
+reset_all_ax25(3)

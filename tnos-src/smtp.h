@@ -106,5 +106,10 @@ void del_list (struct list *lp);
 uint32 mailroute (char *dest);
 extern const char *Months[];
 
+/* In mailbox.c: */
+#ifdef HOLDMODS
+int load_badwords (char *badbuf, char *badwords[], int lnbadbuf);
+int scan_message (FILE *data, char *badbuf, char *badwords[]);
+#endif
 #endif	/* _SMTP_H */
 

@@ -47,7 +47,7 @@
 #include "trace.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ppp.c,v 1.12 1996/12/23 22:44:37 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ppp.c,v 1.13 2001/05/06 16:32:58 brian Exp $";
 #endif
 
 #ifdef PPP
@@ -375,7 +375,7 @@ register int c;
 /* Packetize PPP input from device */
 /* (process started by ppp_init) */
 
-void
+static void
 ppp_recv (int dev, void *p1, void *p2 OPTIONAL)
 {
 struct iface *ifp = p1;

@@ -21,7 +21,7 @@
 #include "cmdparse.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pppcmd.c,v 1.15 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: pppcmd.c,v 1.15 1996/12/23 20:37:36 root Exp $";
 #endif
 
 

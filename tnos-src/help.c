@@ -9,7 +9,7 @@
 #include "socket.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: help.c,v 1.17 1997/08/19 01:19:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: help.c,v 1.17 1997/08/19 01:19:22 root Exp $";
 #endif
 
 extern struct cmds Mbcmds[];

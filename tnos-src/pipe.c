@@ -24,7 +24,7 @@ extern int dup (int oldfd);
 #include <sys/time.h>
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pipe.c,v 1.17 1997/07/31 00:44:20 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: pipe.c,v 1.17 1997/07/31 00:44:20 root Exp $";
 #endif
 
 #ifdef SOCK_STREAM

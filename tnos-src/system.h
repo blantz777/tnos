@@ -46,15 +46,23 @@
  */
 
 
+/* System has NCURSES header files */
+#define HAVE_NCURSES_H		1
+
 /* OS-specific flags */
 
 /* System is Little-Endian */
 #define IS_LITTLE_ENDIAN	1
+/* Shouldn't use the setstack function!! Newer GCC... */
+#define TNOS_PC(p) (p->env[0].__jmpbuf[JB_PC])
+#define TNOS_SP(p) (p->env[0].__jmpbuf[JB_SP])
 #define STACKBASE		0xC0000000LU
-#define USE_SETSTACK		1
 
 /* System has the <unistd.h> header file */
 #define HAVE_UNISTD_H		1
+
+/* System has the <sys/statfs.h> header file */
+#define HAVE_SYS_STATFS_H	1
 
 /* System has the <sys/param.h> header file */
 #define HAVE_SYS_PARAM_H	1
@@ -64,6 +72,9 @@
 
 /* System has the <sys/vfs.h> header file */
 #define HAVE_SYS_VFS_H		1
+
+/* System has the <netinet/if_ether.h> header file */
+#define HAVE_NETINET_IF_ETHER_H		1
 
 /* Value of termios RTSCTS constant */
 #define TNOS_CRTSCTS		0x80000000UL

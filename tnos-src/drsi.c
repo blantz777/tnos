@@ -56,7 +56,7 @@
 #include "devparam.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: drsi.c,v 1.12 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: drsi.c,v 1.12 1996/12/29 02:47:22 root Exp $";
 #endif
 
 static int32 dr_ctl (struct iface *iface,int cmd,int set,int32 val);

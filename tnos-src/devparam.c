@@ -3,7 +3,7 @@
 #include "devparam.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: devparam.c,v 1.12 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: devparam.c,v 1.12 1996/12/23 20:37:36 root Exp $";
 #endif
 
 struct param {

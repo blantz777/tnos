@@ -17,7 +17,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: color.c,v 1.17 1997/07/31 00:44:20 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: color.c,v 1.19 2001/05/06 16:32:55 brian Exp $";
 #endif
 
 #ifdef DEMO
@@ -73,7 +73,14 @@ int SYSback = 40, SYSfore = 37;
 static int backs[8] = {0, 4, 2, 0, 1, 5, 3, 7};
 static int fores[8] = {0, 4, 2, 0, 1, 5, 3, 7};
 #else
+
+#ifdef PATCURSES
+int SYSback = COLOR_BLACK, SYSfore = COLOR_WHITE;
+extern int init_pairs(void);
+#else
 int SYSback = COLOR_BLUE, SYSfore = COLOR_WHITE;
+#endif
+
 #endif
 extern int STATLINE;
 
@@ -150,7 +157,7 @@ getkeyword (input, fp)
 unsigned char *input;
 FILE *fp;
 {
-unsigned char c;
+unsigned char c = 0;
 int k;
 
 	do	{
@@ -374,12 +381,18 @@ struct session *sp = NULLSESSION;
 			} else
 #endif
 			{
+#ifndef PATCURSES
 				SYSback = back;
 				SYSfore = fore;
+#endif
 #ifdef MSDOS
 				setscreens (0, 0, 1);
 #else
+#ifdef PATCURSES
+				setscreens (back, fore, 0);
+#else
 				setscreens (0, 0, 0);
+#endif				
 				textrefresh ();
 #endif
 			}
@@ -405,6 +418,14 @@ int resetstatline = 0;
 		resetstatline = 1;
 	}
 
+#ifdef PATCURSES
+	/* reinit colors if back or fore change */
+	if (SYSback != back || SYSfore != fore) {
+		SYSback = back;
+		SYSfore = fore;
+		(void) init_pairs();
+	}
+#endif
 	textbackground (back);
 	textcolor (fore);
 	textattr ((back << 4) | fore);		/*lint !e701 */

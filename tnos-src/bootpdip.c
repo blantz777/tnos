@@ -31,7 +31,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: bootpdip.c,v 1.17 1997/09/07 21:18:28 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: bootpdip.c,v 1.18 2001/05/06 16:32:54 brian Exp $";
 #endif
 
 #define E_NOMEM 3101
@@ -891,7 +891,7 @@ q_init (struct q *queue)
  *      q_enqueue()
  *              Enqueue an element in a simple Q.
  */
-void
+static void
 q_enqueue (struct q *queue, struct q_elt *elem)
 {
         struct q_elt *last;

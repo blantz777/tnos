@@ -1,0 +1,66 @@
+
+
+
+mdaemon(3)           TNOS Development Manual           mdaemon(3)
+
+
+NNAAMMEE
+       mdaemon - Mailer daemon return mail mechanism
+
+SSYYNNOOPPSSIISS
+       iinntt mmddaaeemmoonn
+       ((
+            FFIILLEE **ddaattaa,,
+            ccoonnsstt cchhaarr **ttoo,,
+            ssttrruucctt lliisstt **llpp,,
+            iinntt bboouunnccee
+       ));;
+
+PPAARRAAMMEETTEERRSS
+       FFIILLEE **ddaattaa
+              Pointer to rewound data file.
+
+       ccoonnsstt cchhaarr **ttoo
+              Overridden by Errors-To: line if bounce is true.
+
+       ssttrruucctt lliisstt **llpp
+              Error log for failed mail.
+
+       iinntt bboouunnccee
+              True for failed mail, otherwise return receipt.
+
+DDEESSCCRRIIPPTTIIOONN
+       Mailer daemon return mail mechanism.
+
+SSEEEE AALLSSOO
+       smtp1(3),  smtp0(3),  statusCtl(3),  updateCtl(3), update­
+       Fwd(3), ptime(3), validate_address(3), queuejob(3),  hold­
+       job(3),  addlist(3),  expandalias(3),  mailuser(3), relay­
+       check(3), getaddr(3), scan_message(3)
+
+
+
+c2man smtpserv.c           28 June 2000                         1
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

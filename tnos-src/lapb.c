@@ -11,7 +11,7 @@
 #include "netrom.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: lapb.c,v 1.17 1997/09/14 14:37:46 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: lapb.c,v 1.17 1997/09/14 14:37:46 root Exp $";
 #endif
 
 /* This forces data sent by jumpstarting a mailbox connect to

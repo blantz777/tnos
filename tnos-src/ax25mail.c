@@ -13,7 +13,7 @@
 #include "ax25mail.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ax25mail.c,v 1.18 1997/07/31 00:44:20 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ax25mail.c,v 1.18 1997/07/31 00:44:20 root Exp $";
 #endif
 
 extern int Mbjumpstart;

@@ -31,7 +31,7 @@ extern char *CDROM;		/* buckbook.c: defines CDROM drive letter e.g. "s:"  */
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ftpserv.c,v 1.31 1997/09/14 14:37:46 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ftpserv.c,v 1.31 1997/09/14 14:37:46 root Exp $";
 #endif
 
 #ifdef UNIX

@@ -31,7 +31,7 @@
 #include "devparam.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: tipmail.c,v 1.24 1997/08/19 01:19:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: tipmail.c,v 1.24 1997/08/19 01:19:22 root Exp $";
 #endif
 
 #if defined(TIPMAIL) || defined(ALLSERV)

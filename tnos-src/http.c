@@ -38,7 +38,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: http.c,v 1.35 1997/09/07 00:31:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: http.c,v 1.36 2001/05/06 16:32:56 brian Exp $";
 #endif
 
 #ifdef NO_SETENV
@@ -410,7 +410,7 @@ dohttp (int argc, char *argv[], void *p)
 
 
 
-int
+static int
 dohttpstatus (int argc OPTIONAL, char *argv[], void *p)
 {
 int found = 0, k;

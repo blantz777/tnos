@@ -13,6 +13,9 @@
 #include "socket.h"
 #endif
 
+#ifdef PATCURSES
+# define CTRACE /*  enable color trace */
+#endif
 
 /* Definitions for packet dumping */
 
@@ -90,5 +93,19 @@ void tcp_dump (FILE *fp,struct mbuf **bpp,uint32 source,uint32 dest,int check);
 /* In udpdump.c: */
 void udp_dump (FILE *fp,struct mbuf **bpp,uint32 source,uint32 dest,int check);
 
+#ifdef CTRACE
+/* common ansi-strings used in curses.c - _ve1ttl */
+extern char Aalert[];
+extern char Abold[];
+extern char Aboldoff[];
+extern char Ared[];
+extern char Agreen[];
+extern char Ayellow[];
+extern char Amag[];
+extern char Acyan[];
+extern char Awhite[];
+extern char Ablue[];
+extern int use_ctrace;
+#endif
 
 #endif	/* _TRACE_H */

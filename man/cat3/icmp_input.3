@@ -1,0 +1,66 @@
+
+
+
+icmp_input(3)        TNOS Development Manual        icmp_input(3)
+
+
+NNAAMMEE
+       icmp_input - Process an incoming ICMP packet
+
+SSYYNNOOPPSSIISS
+       vvooiidd iiccmmpp__iinnppuutt
+       ((
+            ssttrruucctt iiffaaccee **iiffaaccee,,
+            ssttrruucctt iipp **iipp,,
+            ssttrruucctt mmbbuuff **bbpp,,
+            iinntt rrxxbbrrooaaddccaasstt
+       ));;
+
+PPAARRAAMMEETTEERRSS
+       ssttrruucctt iiffaaccee **iiffaaccee
+              Incoming interface (ignored).
+
+       ssttrruucctt iipp **iipp
+              Pointer to decoded IP header structure.
+
+       ssttrruucctt mmbbuuff **bbpp
+              Pointer to ICMP message.
+
+       iinntt rrxxbbrrooaaddccaasstt
+              Not Documented.
+
+DDEESSCCRRIIPPTTIIOONN
+       Process an incoming ICMP packet.
+
+SSEEEE AALLSSOO
+       icmp_output(3)
+
+
+
+c2man icmp.c              18 August 1997                        1
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -19,7 +19,7 @@
 #include "icmp.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: hop.c,v 1.20 1997/08/19 01:19:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: hop.c,v 1.20 1997/08/19 01:19:22 root Exp $";
 #endif
 
 #define HOPMAXQUERY	5		/* Max# queries each TTL value */

@@ -12,7 +12,7 @@ const char *dirname = NOSDIR;
 #define NULLFILE (FILE *) 0
 
 #ifndef _lint
-static char rcsid[] OPTIONAL = "$Id: ctlcheck.c,v 1.10 1996/09/01 17:09:50 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ctlcheck.c,v 1.11 2000/05/09 14:18:54 brian Exp $";
 #endif
 
 typedef unsigned short int16;
@@ -26,7 +26,7 @@ struct let {
 };	/*lint !e770 */
 
 
-void main (int argc OPTIONAL, char *argv[])
+int main (int argc OPTIONAL, char *argv[])
 {
 char buf[128];
 struct let ff;
@@ -49,4 +49,5 @@ int k = 1;
 		}
 		fclose (fp);
 	}
+    return 0;
 }

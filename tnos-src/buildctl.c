@@ -21,14 +21,14 @@
 #define	BM_READ		2
 
 #ifndef _lint
-static char rcsid[] OPTIONAL = "$Id: buildctl.c,v 1.16 1997/05/24 13:04:34 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: buildctl.c,v 1.17 2000/05/09 14:18:53 brian Exp $";
 #endif
 
 static char const *dirname = NOSDIR;
 
 typedef unsigned short int16;
 
-void main (int argc, char *argv[]);
+int main (int argc, char *argv[]);
 static int isarea (char *name);
 static void rebuild_one (char *str);
 
@@ -165,7 +165,7 @@ struct let l;
 /*lint -restore */
 
 
-void
+int
 main (int argc, char *argv[])
 {
 int k = 1; 
@@ -191,6 +191,7 @@ int k = 1;
 		}
 	}
 	for ( ; k < argc; k++)		/*lint !e539 */
-		rebuild_one (argv[k]);
+            rebuild_one (argv[k]);
+    return 0;
 }
 

@@ -53,7 +53,7 @@ were, I'd use the code I mentioned above.
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: wildmat.c,v 1.13 1997/08/19 01:19:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: wildmat.c,v 1.13 1997/08/19 01:19:22 root Exp $";
 #endif
 
 static int Star (const char *s, char *p, char **argv, int single);

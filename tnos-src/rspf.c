@@ -17,7 +17,7 @@
 #include "rspf.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: rspf.c,v 1.23 1997/09/07 21:18:28 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: rspf.c,v 1.24 2000/05/09 14:18:55 brian Exp $";
 #endif
 
 #ifdef RSPF
@@ -825,11 +825,12 @@ int broad;
 			} else
 				++broad;	/* send to broadcast IP address instead */
 		}
-	if (broad != 0)
+        if (broad != 0)  {
 		if (dup_p (&wbp, bp, 0, len_p (bp)) != len_p (bp))
-			free_p (wbp);
+                    free_p (wbp);
 		else
-			sendupdate (wbp, nodecnt, riface->iface->broadcast);
+                    sendupdate (wbp, nodecnt, riface->iface->broadcast);
+        }    
 	free_p (bp);
 }
 

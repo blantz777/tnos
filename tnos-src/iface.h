@@ -125,6 +125,7 @@ struct iface {
 #define	IF_TRACE_HEX	0x200	/* Dump packets in hex/ascii */
 #define	IF_TRACE_NOBC	0x1000	/* Suppress broadcasts */
 #define	IF_TRACE_RAW	0x2000	/* Raw dump, if supported */
+#define	IF_TRACE_COLOR	0x4000	/* Color _ve1ttl */
 	char *trfile;		/* Trace file name, if any */
 	FILE *trfp;		/* Stream to trace to */
 	int trsock;		/* Socket to trace to */

@@ -8,7 +8,7 @@
 #include "iface.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: tcpout.c,v 1.7 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: tcpout.c,v 1.8 2000/05/09 16:48:28 brian Exp $";
 #endif
 
 long Tcp_maxwait;
@@ -202,7 +202,7 @@ int32 rto;		/* Retransmit timeout setting */
 				rto = tcb->parms->maxwait;
 			set_timer (&tcb->timer, max (MIN_RTO, rto));
 			if (!run_timer (&tcb->timer))
-				start_timer (&tcb->timer);
+				start_detached_timer (&tcb->timer);
 
 			/* If round trip timer isn't running, start it */
 			if (!tcb->flags.rtt_run) {

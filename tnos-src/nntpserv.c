@@ -24,10 +24,15 @@
  * G4HIP  960209: This is the JNOS 1.10l nntpserv.c transferred to
  *                TNOS.  Includes 'nntp autocreate' option.
  *
- * G4HIP  960720: rline stripper added.  nntp expire added
+ * G4HIP  960720: rline stripper added, nntp expire added.
  * 
- * G4HIP  970826: "MODE READER" and LISTGROUP added
+ * G4HIP  970826: "MODE READER" and LISTGROUP added.
  *
+ * G4HIP  980824: UKIP Distributions and default newsgroup added.
+ *                Enhanced 'ihave'.
+ *
+ * G4HIP  990311: Added K5KNX's mods to help prevent crashes when going
+ *                smtp -> newsgroup.
  */
 #include "global.h"
 #include "ctype.h"
@@ -63,9 +68,10 @@
 #ifdef LZW
 #include "lzw.h"
 #endif
+#include "mailutil.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: nntpserv.c,v 1.31 1997/09/07 21:18:28 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: nntpserv.c,v 1.35 2001/05/08 12:26:45 brian Exp $";
 #endif
 
 static FILE *open_file (const char *name, const char *mode, int s, int t);
@@ -121,8 +127,9 @@ static void make_time_string (char *string, time_t * timep);
 static int look_for_header_line (char *buf, int bufsize, FILE *data, int type);
 static int donnexpire (int argc,char *argv[],void *p);
 static int donnexpart (int argc,char *argv[],void *p);
-static int donnexbids (int argc,char *argv[],void *p);
+int donnexbids (int argc,char *argv[],void *p);
 static int donnexpnow (int argc,char *argv[],void *p);
+static int check_expdate (char *idate, char *wdate);
 static void nndel_article (char *buf, struct nntpsv *mp, FILE *fq);
 extern void updateCtl (const char *who, struct let * info);
 void mail2news (FILE *data, const char *from, const char *to, const char *area);
@@ -144,6 +151,7 @@ static int NNnntp2pbbs = 0;
 static int AutoCreate = 0;
 static int nnRlines = 1;
 static char *NNdefdist = NULLCHAR;
+static char *NNdefgroup = NULLCHAR;
 static const char usedefaultdist[] = "bbs.www";
 
 #ifdef UNIX
@@ -318,10 +326,7 @@ static char readergreet [] = "20%s Hello, you %s post\n";
 static char listex [] = "205 List of extensions follows\n%s";
 
 #endif /* CATALOG */
-
-/* BRIAN: These need to be put into the catalog 'system' */
-
-
+ 
 /*static char nospace[]   = "503 Not enough disk space left\n"; */
 /*static char lowmem[]    = "503 System overloaded\n"; */
 static char artmsg[] = " Article retrieved - ";
@@ -937,7 +942,7 @@ docontrol (FILE *f, struct nntpsv *mp)
 struct head *h;
 
 	if (f == NULLFILE || mp == NULLNNTPSV
-	    || (h = (struct head *) callocw (1, sizeof (struct head))) == NULLHEAD))
+	    || (h = (struct head *) callocw (1, sizeof (struct head))) == NULLHEAD)
 		     return -1;
 
 	rewind (f);
@@ -997,7 +1002,7 @@ FILE *fptr, *history;
 #if 0
 struct tm *stm;
 #endif
-int x = 0;
+int x = 0, got = 0;
 time_t currtime;
 int retval;
 #ifdef CONTROL
@@ -1029,21 +1034,7 @@ int theindex = 0, k;
 	}
 
 #ifdef NNTPFILTER
-	{
-		FILE *fpp;
-
-		if ((fpp = fopen (WordHoldFile, "r")) != NULLFILE) {
-			while (fgets (badbuf, sizeof (badbuf), fpp) != NULLCHAR) {
-				rip (badbuf);
-				(void) strlwr (badbuf);
-				badwords[theindex++] = strdup (badbuf);
-				if (theindex == 99)
-					break;
-			}
-			(void) fclose (fpp);
-		}
-		badwords[theindex] = NULLCHAR;
-	}
+	x = load_badwords (badbuf, badwords, sizeof (badbuf));
 #endif
 	for ( ; ; ) {		/* obtain From: and Newsgroups: fields from article */
 		if (fgets (line, NNLINELEN, f) == NULL)
@@ -1051,24 +1042,30 @@ int theindex = 0, k;
 
 		rip (line);
 
-		if (strnicmp (line, Hdrs[FROM], 6) == 0) {
-			p = strchr (line, ' ');
-			if (!p)
-				continue;
-			from = strdup (++p);
+		if (check_blank (line))  /* End of headers */
+			got = TRUE;
+	   
+		if (!got) {
+
+			if (strnicmp (line, Hdrs[FROM], 6) == 0) {
+				p = strchr (line, ' ');
+				if (!p)
+					continue;
+				from = strdup (++p);
 #if 0
-			if (group != NULLCHAR)
-				break;
+				if (group != NULLCHAR)
+					break;
 #endif
-		} else	if (strnicmp (line, Hdrs[NEWSGROUPS], 12) == 0) {
-			p = strchr (line, ' ');
-			if (!p)
-				continue;
-			group = strdup (++p);
+			} else	if (strnicmp (line, Hdrs[NEWSGROUPS], 12) == 0) {
+				p = strchr (line, ' ');
+				if (!p)
+					continue;
+				group = strdup (++p);
 #if 0
-			if (from != NULLCHAR)
-				break;
+				if (from != NULLCHAR)
+					break;
 #endif
+		        }
 		}
 #ifdef NNTPFILTER
 		if (holdscan (line, badbuf, badwords))	{
@@ -1194,7 +1191,7 @@ struct nntpsv *cb;
 struct tm *ltm;
 FILE *f, *f1, *pf = NULLFILE;
 long t;
-int r, now, ret;
+int r, now, ret, useIhave;
 struct Servers *sp = (struct Servers *) cb1;
 time_t currtime;
 char open_time[20];
@@ -1286,6 +1283,7 @@ char open_time[20];
 	if (Nntpmax <= NntpUsers)	{
 		usprintf (cb->s, "Too many users - try later!\n");
 		log (cb->s, "Too many NNTP users - connection refused!\n");
+	        NntpUsers++;     /* Because we decrement on quit */
 		goto quit;
 	}
 	NntpUsers++;
@@ -1299,16 +1297,33 @@ char open_time[20];
 
 	if (getreply (cb) == -1)/* throw away any hello msg */
 		goto quit;
+   
 
 	if (NNTPTrace)	{
 		rip (cb->buf);
 		tcmdprintf ("NNTP(%s): Greeting - (%s)\n", sp->name, cb->buf);
 	}
+   
+        /* Check whether 'MODE READER' needs to be sent */
+   
+	if (sp->mode_reader) { 
+		usprintf (cb->s, "%s\n", "MODE READER");
+		ret = getreply (cb);
+	
+		if (NNTPTrace)	{
+			rip (cb->buf);
+			tcmdprintf ("NNTP(%s): Mode Reader Reply - (%s)\n", sp->name, cb->buf);
+		}
+	}
 		
 	/* IHAVE preparation */
-
-	if (NnIhave && (cb->ihave = tmpfile ()) != NULLFILE) {
-		sprintf (line, "%s %s", NnIhave == 2 ? "*" : sp->newsgroups, cb->newnews);
+   
+	useIhave = NnIhave;
+	if (sp->ihave == TRUE)
+		useIhave = 2;
+     
+	if ((useIhave == 2) && (cb->ihave = tmpfile ()) != NULLFILE) {
+		sprintf (line, "%s %s", useIhave == 2 ? "*" : sp->newsgroups, cb->newnews);
 
 		if (newnews (line, cb, cb->ihave) < 1) {
 			(void) fclose (cb->ihave);
@@ -1428,9 +1443,9 @@ char open_time[20];
 
 doihave:			/* IHAVE offer */
 
-	if (NNTPTrace && !NnIhave)
+	if (NNTPTrace && !useIhave)
 		tcmdprintf ("NNTP(%s): Skipping IHAVE\n", sp->name);
-	if (NnIhave && cb->ihave != NULLFILE) {
+	if (useIhave && cb->ihave != NULLFILE) {
 		rewind (cb->ihave);
 
 		while ((void) fgets (line, sizeof (line), cb->ihave), !feof (cb->ihave)) {
@@ -2802,6 +2817,8 @@ char *cp, *cp1, name[80], line[80];
 					caccess = 0;
 				if (strchr (cp, 'P'))	/* read and post */
 					caccess = 1;
+				if (strchr (cp, 'I'))	/* permit incoming ihave */
+					caccess = 2;
 				break;
 			}
 		}
@@ -2819,7 +2836,7 @@ struct nntpsv *mp;
 FILE *fp;
 time_t t;
 struct tm *server_time;
-int cnt, postallowed = 1;
+int cnt, postallowed = 1, ihaveallowed = 0;
 const char **cmdp;
 char *arg, *cp, *cmd, buf[NNLINELEN];
 #ifdef LZW
@@ -2833,7 +2850,11 @@ int lbits, lmode;
 	if (Nntpmax <= NntpUsers)	{
 		usprintf (s, "Too many users - try later!\n");
 		log (s, "Too many NNTP users - connection refused!\n");
-		NntpUsers--;
+#if 0
+		NntpUsers--;   /* But we haven't incremented the counter ! */
+#else
+	        close_s (s);   /* Close the connection before returning */
+#endif
 		return;
 	}
 	NntpUsers++;
@@ -2857,6 +2878,11 @@ int lbits, lmode;
 			NntpUsers--;
 			return;
 		}
+   
+        if (postallowed == 2) {
+	       postallowed = 1;
+	       ihaveallowed = 1;
+	}
 
 	if ((mp = (struct nntpsv *) callocw (1, sizeof (struct nntpsv))) == NULLNNTPSV) {
 		usputs (s, Nospace);
@@ -2960,7 +2986,7 @@ loop:
 				break;
 			}
 
-			if (NnIhave == 0 || (check_article (cp) != 0)) {
+			if ((NnIhave == 0 && ihaveallowed == 0) || (check_article (cp) != 0)) {
 				usputs (mp->s, notwanted);
 				break;
 			}
@@ -2988,7 +3014,7 @@ loop:
 			} else {
 				usprintf (mp->s, "\nKA9Q NOS NNTP Server, version %s\n\n", Version);
 				for (cnt = 1; commands[cnt] != NULLCHAR; cnt++)
-					usprintf (mp->s, "%-9s%c", commands[cnt], (cnt % 7) ? ' ' : '\n');
+					usprintf (mp->s, "%-16s%c", commands[cnt], (cnt % 5) ? ' ' : '\n');
 				usputs (mp->s, "\n");
 			}
 
@@ -3173,7 +3199,7 @@ unsigned pathlen = 0;
 			wefoundd ++;
 
 		if ((type == RECEIVED) && (wefoundd == 0)) {
-			cp = strchr (buf, ' ');
+			cp = strpbrk (buf, " \t");
 			if (!cp)
 				continue;
 			while (cp && *cp != '\0') {
@@ -3183,7 +3209,7 @@ unsigned pathlen = 0;
 					if (!cp)
 						continue;
 					cp++;
-					cp1 = strpbrk (cp, ". \0");
+					cp1 = strpbrk (cp, ". ;\n");
 					if (cp1)
 						*cp1 = '\0';
 					pathlen = (strlen (path) + strlen (cp) + 2);
@@ -3335,6 +3361,7 @@ time_t currtime;
 			case RECEIVED:
 			case SUBJECT:
 			case XFORWARD:
+			case SENDER:
 				continue;	/* don't copy this header line */
 			default:
 				/* Check for R: Lines and stop them if needed */
@@ -3497,6 +3524,8 @@ struct Servers *np;
 		np->lowtime = np->hightime = -1;
 		np->nntpt.func = poll;	/* what to call on timeout */
 		np->nntpt.arg = (void *) np;
+		np->ihave = FALSE;
+		np->mode_reader = FALSE;
 	}
 
 	if (argc > 3) {
@@ -3514,7 +3543,24 @@ struct Servers *np;
 				sscanf (argv[i], "%d:%d-%d:%d", &lh, &ll, &hh, &hl);
 				np->lowtime = lh * 100 + ll;
 				np->hightime = hh * 100 + hl;
-			} else if ((strlen (np->newsgroups) + strlen (argv[i]) + 2) >= NNLINELEN)
+				continue;
+			}
+		     
+			/* Check for ihave pusher*/
+		     
+			if (strcmpi ("ihave", argv[i]) == 0) {
+				np->ihave = TRUE;
+				continue;
+			}
+		     
+			/* Check if 'mode reader' is required*/
+		     
+			if (strcmpi ("modereader", argv[i]) == 0) {
+				np->mode_reader = TRUE;
+				continue;
+			}
+		   
+			if ((strlen (np->newsgroups) + strlen (argv[i]) + 2) >= NNLINELEN)
 				tprintf ("To many groups, '%s' ignored\n", argv[i]);
 			else {	/* it's a group, and it fits... add it to list */
 				if (*np->newsgroups != '\0')
@@ -3851,9 +3897,14 @@ char tbuf[80];
 		else
 			tbuf[0] = '\0';
 		tprintf ("%-32s (%lu/%lu%s)\n   Groups: %s\n", np->name,
-			 read_timer (&np->nntpt) / 1000L,
-			 dur_timer (&np->nntpt) / 1000L,
-			 tbuf, np->newsgroups ? np->newsgroups : "");
+				 read_timer (&np->nntpt) / 1000L,
+				 dur_timer (&np->nntpt) / 1000L,
+				 tbuf, np->newsgroups ? np->newsgroups : "");
+		if (np->ihave)
+			tprintf ("IHAVE Pusher Enabled");
+		if (np->mode_reader)
+			tprintf ("Mode Reader sent on connect");
+		tprintf ("\n");
 	}
 	return 0;
 }
@@ -4109,6 +4160,17 @@ donndefdist (int argc, char **argv, void *p OPTIONAL)
 	return 0;
 }
 
+static int
+donndefgroup (int argc, char **argv, void *p OPTIONAL)
+{
+	if (argc < 2)
+		tprintf ("%s\n", (NNdefgroup) ? NNdefgroup : "Not set: Using ampr.bbs.*");
+	else {
+		free (NNdefgroup);
+		NNdefgroup = strdup (argv[1]);
+	}
+	return 0;
+}
 
 
 static int
@@ -4261,11 +4323,12 @@ donnprofile (int argc, char **argv, void *p)
 static struct cmds Nntp[] = {
 	{ "access",	donnaccess,		    0, 0, NULLCHAR },
 	{ "active",	donnactive,		    0, 0, NULLCHAR },
-	{ "add",	donnadds,		    0, 3, "nntp add <nntpserv> <interval> [<groups>]" },
+	{ "add",	donnadds,		    0, 3, "nntp add <nntpserv> <interval> [ihave] [<groups>]" },
 	{ "autocreate",	donnautocr,		    0, 0, NULLCHAR },
 	{ "create",	donncreate,		    0, 2, "nntp create <newsgroup> [y|n]" },
-	{ "defaultdist",donndefdist,		    0, 2, NULLCHAR },
-	{ "drop",	donndrops,		    0, 2, "nntp drop <nntpserv>" },
+	{ "defaultdist",donndefdist,		    0, 0, NULLCHAR },
+	{ "defaultgrp", donndefgroup,		    0, 0, NULLCHAR },
+        { "drop",	donndrops,		    0, 2, "nntp drop <nntpserv>" },
 	{ "dump",	donndump,		    0, 2, "nntp dump <newsgroup> [<mailbox>]" },
 	{ "expire",	donnexpire,		    0, 0, NULLCHAR },
 	{ "firstpoll",	donnfirstpoll,		    0, 0, NULLCHAR },
@@ -4341,10 +4404,10 @@ temp_file (int s, int t)
 FILE *f;
 
 	if ((f = tmpfile ()) == NULLFILE) {
-		if (s)
-			usprintf (s, fatal, "TMP");
 		if (t)
 			tcmdprintf ("Can't open TMP: %s\n", SYS_ERRLIST(errno));
+		if (s)
+			usprintf (s, fatal, "TMP");
 	}
 	return f;
 }
@@ -4383,7 +4446,7 @@ donnmax (int argc, char *argv[], void *p OPTIONAL)
 }
 
 
-int
+static int
 donnexpire (int argc, char *argv[], void *p)
 {
 	return subcmd (Nnexpirecmds, argc, argv, p);
@@ -4391,7 +4454,7 @@ donnexpire (int argc, char *argv[], void *p)
 
 
 
-int
+static int
 donnexpart (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setint(&nnexptime_art, "NNTP article expiry time (days)", argc, argv );
@@ -4407,7 +4470,7 @@ donnexbids (int argc, char *argv[], void *p OPTIONAL)
 
 
 
-int
+static int
 donnexpnow(int argc OPTIONAL, char **argv OPTIONAL, void *p OPTIONAL)
 {
 int x=0;
@@ -4415,7 +4478,7 @@ char buf [NNLINELEN];
 char *cp;
 char nHistory [FILE_PATH_SIZE];
 char nfilepath [FILE_PATH_SIZE];
-char artdate [15], artexpt[15], bidexpt[15];
+char artdate [15], artexpt[15], bidexpt[15], tempexpt[17];
 struct nntpsv *mp;   
 
 FILE *fp;
@@ -4452,9 +4515,11 @@ struct tm *tblock;
 	tarts = now - (nnexptime_art * 86400);
 	tbids = now - (nnexptime_bid * 86400);
 	tblock = localtime (&tarts);
-	(void) strftime (artexpt, 14, "%y%m%d %H%M%S", tblock);
+	(void) strftime (tempexpt, 16, "%Y%m%d %H%M%S", tblock);
+	strncpy (artexpt, &tempexpt[2], 14);
 	tblock = localtime (&tbids);
-	(void) strftime (bidexpt, 14, "%y%m%d %H%M%S", tblock);
+	(void) strftime (tempexpt, 16, "%Y%m%d %H%M%S", tblock);
+	strncpy (bidexpt, &tempexpt[2], 14);
 	artexpt [14] = '\0';
 	bidexpt [14] = '\0';
 
@@ -4484,7 +4549,7 @@ struct tm *tblock;
 		rmlock (NNTPhistory, NULLCHAR);
 		return -1;
 	}
-       
+	
 	/* Start the main loop, pull off the lines from the History file */   
 	for ( ; ; )  {
 		if (fgets (buf, NNLINELEN, fp) == NULL)
@@ -4501,8 +4566,8 @@ struct tm *tblock;
 
 		if (artdate [13] == ' ') {  /* This article hasn't been expired */ 
 			artdate [13] = '\0';
- 
-			if (strcmp (artexpt, artdate) > 0)  { 
+
+			if (check_expdate (artdate, artexpt)) {
 				/* Article to old - gather rest of line and expire */
 				cp += 14;
 				if (!strnicmp (cp, "GMT ", 4))
@@ -4517,9 +4582,9 @@ struct tm *tblock;
 		}
 
 		/* Check BID expiry and zot if needed */
-		if (strcmp (bidexpt, artdate) < 0)
+		if (!check_expdate (artdate, bidexpt))
 			fprintf (fpn, "%s", buf);
-	}
+		}
 	(void) fclose (fpn);
 	(void) fclose (fp);
 	(void) fclose (fq);
@@ -4531,7 +4596,19 @@ struct tm *tblock;
 	return 0;
 }
 
-
+/* Compares two expiry dates */
+static int
+check_expdate (char *idate, char *wdate)
+{
+	if (idate[0] == '0' && wdate[0] == '9')
+		return 0;
+	if (idate[0] == '9' && wdate[0] == '0')
+		return 1;
+	if (strcmp (wdate, idate) > 0)
+		return 1;
+       
+	return 0;
+}
 
 /* Finds and zots articles */
 static void
@@ -4596,15 +4673,15 @@ long int pointer;
 				strncpy (line2, cp1, (unsigned) (cp - cp1));
 				low = (unsigned) atoi (number);
 				low1 = (unsigned) atoi (line2);
+				low ++;
 				if (low > low1) {
-					low++;
 					(void) itoa ((int) low, line2, 10);
 					low = strlen (line2);
 					strncpy ((cp-low), line2, low);
 					fseek (fq, pointer, 0);
 					fputs (line, fq);
 					break;
-				}
+				 }
 			}
 		}
 	}
@@ -4626,8 +4703,6 @@ look_for_header_line (char *buf, int bufsize, FILE *data, int type)
 	return 1;
 }
 
-
-
 void
 mail2news (FILE *data, const char *from, const char *to, const char *area)
 {
@@ -4636,14 +4711,14 @@ char buf[NNLINELEN], *cp = NULLCHAR;
 FILE *f, *fp;
 time_t currtime;
 int gotto = 0;		/* only pass-thru first 'To:' header */
-int eatnext = 0;
+int eatnext = 0, clobberblank = 0;
 char *newsgroup = NULLCHAR, *distribution;
 char *toaddr, *hostaddr = NULLCHAR;
 
 
 	/* first check to see if this just came in from our NNTP. If so,
-	   then, of course, we don't need to send it back */
-	if (look_for_header_line (buf, sizeof(buf), data, XNNTPGATE) == 0)	{
+	 *  then, of course, we don't need to send it back */
+	if (look_for_header_line (buf, sizeof(buf), data, XNNTPGATE) == 0)    {
 		rip (buf);
 		if (stricmp (&buf[13], Hostname))	{
 #if 1
@@ -4690,9 +4765,63 @@ char *toaddr, *hostaddr = NULLCHAR;
 		if ((cp = strpbrk (hostaddr, "@%")) != NULLCHAR)
 			*cp = 0;
 	}
-	
+
+        /* First check for a UKIP gateway.txt file - if present, use that*/
+        if ((fp = fopen (UKIPNEWS2Mail, READ_TEXT)) != NULLFILE) {
+	        if (NNTPTrace)
+				tcmdprintf ("PBBS->NNTP: Using UKIP gateway file\n");
+	        
+			while (fgets (buf, sizeof (buf), fp) != NULLCHAR) {
+				char *mail, *tmp, *news; /* , *dist; */
+				rip (buf);
+				mail = skipwhite (buf);
+				if (*mail == '#' || !*mail)
+					continue;		/* skip comments and blank lines */
+
+				tmp = skipnonwhite (mail);
+				*tmp = 0;
+		   
+				if (!wildmat (to, mail, NULLCHARP))
+					continue;
+		   
+				tmp = skipwhite (++tmp);
+				tmp = skipnonwhite (tmp);
+		     
+				news = skipwhite (tmp);
+				tmp  = skipnonwhite (news);
+		        *tmp = 0;
+				newsgroup = strdup (news);
+#if 0
+				tmp = skipwhite (++tmp);
+				tmp = skipnonwhite (++tmp);
+				tmp = skipwhite (++tmp);
+				tmp = skipnonwhite (tmp);
+				tmp = skipwhite (++tmp); /* OK - Produces Dist G4HIP */		   
+				if (*tmp)	{
+					free (distribution);
+					distribution = NULLCHAR;
+					if (hostaddr == NULLCHAR || *tmp != '-')	{
+						dist = tmp;
+						tmp = skipnonwhite (tmp);
+						*tmp = 0;
+						distribution = strdup (dist);
+					}
+				}
+#endif
+				break;
+			}
+			(void) fclose (fp);
+			if (NNTPTrace)
+				tcmdprintf ("PBBS->NNTP: UKIP gateway returns Newsgroup: %s Distribution: %s\n", newsgroup, distribution);
+		}
+   
+	else
+	   
 	/* check the NEWS2Mail file, regardless of public or personal area */
 	if ((fp = fopen (NEWS2Mail, READ_TEXT)) != NULLFILE)	{
+		if (NNTPTrace)
+			tcmdprintf ("PBBS->NNTP: Using news2mail file\n");
+	   
 		while (fgets (buf, sizeof (buf), fp) != NULLCHAR) {
 			char *news, *mail, *tmp, *dist;
 			rip (buf);
@@ -4722,15 +4851,53 @@ char *toaddr, *hostaddr = NULLCHAR;
 		}
 		(void) fclose (fp);
 	}
+#ifdef UKIP   
+	/* If a T: Line is present, get newsgroup from that */
+	rewind (data);
+	if (look_for_t_line (buf, sizeof (buf), data, "Newsgroups:") ==0) {
+		if (buf [13] == ' ') {
+			cp = (buf + 14);
+			rip (cp);
+			free (newsgroup);
+			newsgroup = strdup (cp);
+		}
+	}
+#endif
 	/* if newsgroup is == NULLCHAR, then we didn't find it in the file */
 	if (newsgroup == NULLCHAR)	{
-		/* now we will make up a default newsgroup, if it is NOT a personal message */
-		if (!isarea((const char *)area))	{
+
+        /* Determine whether this is a personal message or a bulletin */
+	if (look_for_header_line (buf, sizeof (buf), data, BBSTYPE) == 0) {
+		if ( buf[16] != 'B') {
 			free (distribution);
-			return;		/* personal area */
+			if (NNTPTrace)
+				tcmdprintf ("PBBS->NNTP: Message is not a bulletin - rejecting\n");
+			return;        /* Not a bulletin */           
 		}
-		newsgroup = mallocw (strlen (toaddr) + 10);
-		sprintf (newsgroup, "ampr.bbs.%s", toaddr);
+	}
+	   
+		else {
+	      
+			/* Old method - must be in 'areas' file to be a bull. */
+	   
+			/* now we will make up a default newsgroup, if it is NOT a personal message */
+			if (!isarea((const char *)area))	{
+				free (distribution);
+				if (NNTPTrace)
+					tcmdprintf ("PBBS->NNTP: Not for a public message area - rejecting\n");
+
+				return;		/* personal area */
+			}
+		}
+	   
+		if (!NNdefgroup) {
+			newsgroup = mallocw (strlen (toaddr) + 10);
+			sprintf (newsgroup, "ampr.bbs.%s", toaddr);
+		}
+		else {
+			newsgroup = mallocw (strlen (NNdefgroup) + 10);
+		        strcpy (newsgroup, NNdefgroup);
+		}
 
 		if (hostaddr != NULLCHAR)	{
 			free (distribution);
@@ -4744,13 +4911,41 @@ char *toaddr, *hostaddr = NULLCHAR;
 		distribution = strdup ((NNdefdist) ? NNdefdist : usedefaultdist);
 	}
 
-	if (distribution == NULLCHAR)	{
-		if (hostaddr == NULLCHAR)
+#if 0
+        if (distribution == NULLCHAR)	{
+#endif
+	        if (hostaddr == NULLCHAR) {
+		        if (NNTPTrace)
+	                tcmdprintf ("PBBS->NNTP: No 'Hostname' - Rejecting\n");
 			return;
-		distribution = mallocw (strlen (hostaddr) + 5);
-		sprintf (distribution, "bbs.%s", hostaddr);
-	}
+		}
+	/*	distribution = mallocw (strlen (hostaddr) + 5); */
+	/*	sprintf (distribution, "bbs.%s", hostaddr);   */
 
+	/*   If we have a @host can we map this from distribution file ? */
+	/*                  Following based on UKNOS                     */
+	   
+	        if ((fp = fopen (NNTPdist, READ_TEXT)) != NULLFILE) {
+		        while (fgets (buf, sizeof (buf), fp) != NULL) {
+			        rip (buf);
+			        if (*buf == '#')
+			                continue;
+			        if ((cp = strchr (buf, ':')) == NULLCHAR)
+			                continue;
+			        cp++;
+			        if (stricmp (hostaddr, cp) == 0) {
+				         cp--;
+				         *cp = '\0';
+				         if (distribution != NULLCHAR)
+				                 free (distribution);
+				         distribution = mallocw (strlen (buf) +5);
+				         strcpy (distribution, buf);
+				}
+			}
+		} 
+#if 0			   	     
+	}
+#endif
 	free (hostaddr);
 	free (toaddr);
 
@@ -4802,20 +4997,31 @@ char *toaddr, *hostaddr = NULLCHAR;
 		goto quit;
 
 	strncpy (mp->buf, cp, 512);
-	(void) strupr (mp->buf);
+#if 0   
+	(void) strupr (mp->buf); /* Convert message ID to upper case */
+#endif   
 	cp = strchr (mp->buf, '>');
 	if (!cp)		/* also, shouldn't happen */
 		goto quit;
 	*++cp = 0;
 
 	/* convert the message-id, if needed */
-
-	if (!stricmp (&mp->buf[strlen(mp->buf) - 5], ".bbs>"))	{
+        if (!stricmp (&mp->buf[strlen(mp->buf) - 5], ".bbs>"))	{
 		cp = strrchr (mp->buf, '@');
 		if (cp)
 			strcpy (++cp, "hamradio>");
-	}
-
+	        }
+#ifdef UKIP	   
+        /* If a T: Line is present, get message-id from that */
+	rewind (data);
+        if (look_for_t_line (buf, sizeof (buf), data, "Message-ID:") ==0) {
+	        if (buf [13] == ' ') {
+		        cp = (buf + 14);
+		        rip (cp);
+		        strcpy (mp->buf, cp);
+			}
+		}
+#endif
 	if (check_article (mp->buf))
 		goto quit;
 
@@ -4830,9 +5036,14 @@ char *toaddr, *hostaddr = NULLCHAR;
 	fputs ("Comments: Message transferred from TNOS SMTP Gateway\n", f);
 	while ((fgets (buf, sizeof (buf), data)) != 0) {
 		if (eatnext)	{
-			eatnext = 0;
-			continue;		/* eat this line */
-		}
+			eatnext = 0;   /* eat this line */
+			continue;
+		   }
+		if (clobberblank)
+			if (check_blank (buf)) {
+				clobberblank = 0;
+				continue;
+			}
 		switch (htype (buf)) {
 
 			case FROM:
@@ -4840,7 +5051,8 @@ char *toaddr, *hostaddr = NULLCHAR;
 			case SUBJECT:
 			case XBBSHOLD:
 			case XFORWARD:
-				continue;	/* don't copy this header line */
+			case SENDER:
+			    continue;	/* don't copy this header line */
 			case RECEIVED:		/* eat the 'id AA date' line, also */
 				eatnext = 1;
 				continue;
@@ -4849,8 +5061,17 @@ char *toaddr, *hostaddr = NULLCHAR;
 					continue;
 				gotto = 1;	/*lint !e616 * and fall thru */
 			default:
+#if 0
 				if ((nnRlines != 0) || (strnicmp (buf, "R:", 2) != 0))
-					fputs (buf, f);
+#endif
+		                if (nnRlines !=0)
+			                fputs (buf, f);
+		                else {
+			                if ((strncmp (buf, "R:", 2)) == 0)
+				                clobberblank = 1;
+				        else
+					        fputs (buf, f);
+				}
 		}
 	}
 
@@ -4866,11 +5087,12 @@ quit:
 
 
 
-static void 		/* do the NNTP > mail gateway processing */
+/* do the NNTP > mail gateway processing */
+static void
 news2mail (FILE *f, char *group)
 {
 FILE *fp;
-char buf[NNLINELEN],*cp;
+char buf[NNLINELEN], buf1[LINELEN], *cp, *cp1;
 char *distribution = NULLCHAR;
 char *smtp_to = NULLCHAR, *smtp_from = NULLCHAR;
 int foundblank = 0;
@@ -4878,8 +5100,7 @@ long id;
 char *msg_id = NULLCHAR;
 
 
-	/* first check to see if this just came in from our PBBS. If so,
-	   then, of course, we don't need to send it back */
+	/* first check to see if this just came in from our PBBS. If so, then, of course, we don't need to send it back */
 	if (look_for_header_line (buf, sizeof(buf), f, PATH) != 0)
 		return;
 	cp = strstr (buf, "NNTP_GATE@");
@@ -4891,32 +5112,83 @@ char *msg_id = NULLCHAR;
 		return;
 	}
 
-
-	/* check the NEWS2Mail file, regardless of public or personal area */
-	if ((fp = fopen (NEWS2Mail, READ_TEXT)) != NULLFILE)	{
-		while (fgets (buf, sizeof (buf), fp) != NULLCHAR) {
-			char *news, *mail, *tmp;
-			rip (buf);
-			news = skipwhite (buf);
-			if (*news == '#' || !*news)
-				continue;		/* skip comments and blank lines */
-			mail = skipnonwhite (news);
-			*mail = 0;
-			mail = skipwhite (++mail);
-			tmp = skipnonwhite (mail);
-			*tmp++ = 0;
-			if (stricmp (group, news))
-				continue;
-			smtp_to = strdup (mail);
-			break;
+#if 0
+        /* Search for an "X-BBS-To:" line - if present preserve the original to@host */
+	if (look_for_header_line (buf, sizeof(buf), f, XBBSTO) == 0) {
+	        rip (buf);
+ 
+	        cp = strchr (buf, '@');
+                if (cp) {
+		        *cp='\0';
+		        cp++;
+	                distribution = strdup (cp);
+		        cp = strchr (buf, ' ');
+		        cp++;
+		        smtp_to = strdup (cp);
+		        if (NNTPTrace)
+		                tcmdprintf ("NNTP->PBBS: X-BBS-To: %s@%s\n", smtp_to, distribution);
 		}
-		(void) fclose (fp);
 	}
+#endif
+        if (smtp_to == NULLCHAR) {
+	   
+                /* First check for a UKIP gateway.txt file - if present, use that*/
+                if ((fp = fopen (UKIPNEWS2Mail, READ_TEXT)) != NULLFILE) {
+	                if (NNTPTrace)
+	                        tcmdprintf ("NNTP->PBBS: Using UKIP gateway file\n");
 
-	if (smtp_to == NULLCHAR)	{
-		if (strncmp (group, "ampr.bbs.", 9))
-			return;
-		smtp_to = strdup (&group[9]);
+	        while (fgets (buf, sizeof (buf), fp) != NULLCHAR) {
+		        char *tmp, *mail, *news;
+			        rip (buf);
+			        tmp = skipwhite (buf);
+			        if (*tmp == '#' || !*tmp)
+				        continue;		/* skip comments and blank lines */
+			        tmp = skipnonwhite (tmp);
+			        mail = skipwhite (++tmp);
+			        tmp = skipnonwhite (mail);
+			        *tmp = '\0';
+	                        news = skipwhite (++tmp);
+	                        tmp = skipnonwhite (news);
+	                        *tmp ='\0';
+			        if (stricmp (group, news))
+				        continue;
+			        smtp_to = strdup (mail);
+			        break;
+		        }
+		        (void) fclose (fp);
+	        }
+   
+			else   
+
+				/* check the NEWS2Mail file, regardless of public or personal area */
+				if ((fp = fopen (NEWS2Mail, READ_TEXT)) != NULLFILE)	{
+					if (NNTPTrace)
+						tcmdprintf ("NNTP->PBBS: Using news2mail file\n");
+
+					while (fgets (buf, sizeof (buf), fp) != NULLCHAR) {
+						char *news, *mail, *tmp;
+						rip (buf);
+						news = skipwhite (buf);
+						if (*news == '#' || !*news)
+							continue;		/* skip comments and blank lines */
+						mail = skipnonwhite (news);
+						*mail = 0;
+						mail = skipwhite (++mail);
+						tmp = skipnonwhite (mail);
+						*tmp++ = 0;
+						if (stricmp (group, news))
+							continue;
+						smtp_to = strdup (mail);
+						break;
+					}
+					(void) fclose (fp);
+				}
+
+			if (smtp_to == NULLCHAR)	{
+				if (strncmp (group, "ampr.bbs.", 9))
+			        return;
+		        smtp_to = strdup (&group[9]);
+	        }
 	}
 
 
@@ -4937,7 +5209,7 @@ char *msg_id = NULLCHAR;
 				if (!stricmp (&msg_id[strlen(msg_id) - 10], "@hamradio>"))	{
 					cp = strrchr (msg_id, '@');
 					if (cp)
-						strcpy (++cp, "nntp.bbs>");
+						strcpy (++cp, "hamradio>");
 				}
 			}
 		}
@@ -4949,7 +5221,7 @@ char *msg_id = NULLCHAR;
 	}
 
 	/* Make the distribution from reading the Distribution: header */
-	if (look_for_header_line (buf, sizeof(buf), f, DISTRIBUTION) == 0)	{
+	if ((distribution == NULLCHAR) && (look_for_header_line (buf, sizeof(buf), f, DISTRIBUTION) == 0))	{
 		rip (buf);
 		cp = strchr (buf,' ');
 		if (cp)	{
@@ -4960,7 +5232,27 @@ char *msg_id = NULLCHAR;
 					cp = strrchr (cp, '.');
 					if (cp)
 						cp++;
+				}  else {
+
+					/* No . in the distribution lets check distfile */
+				   
+					if ((fp = fopen (NNTPdist, READ_TEXT)) != NULLFILE ) {   
+						while (fgets (buf1, sizeof (buf1), fp) != NULL) {
+							rip (buf1);
+							if  (*buf1 == '#')
+								continue;
+							if ((cp1 = strchr (buf1, ':')) == NULLCHAR)
+								continue;
+							*cp1 = '\0';
+							if (stricmp (cp, buf1) == 0) {
+								cp1 ++;
+								cp = cp1;
+								break;
+							}
+						}
+					}
 				}
+							  
 				distribution = strdup (cp);
 			}
 		}
@@ -5037,8 +5329,12 @@ char *msg_id = NULLCHAR;
 				foundblank = 1;
 				if (NNTPTrace)
 					tcmdprintf ("NNTP->PBBS: %s->'%s@%s'\n", group, smtp_to, distribution);
-				
+#if 1
+				/* All messages gated from NNTP are bulletins */
+				fprintf (fp, "%s%c\n", Hdrs[BBSTYPE], 'B');
+#endif
 				fprintf (fp, "%s%s\n", Hdrs[XNNTPGATE], Hostname);
+				fprintf (fp, "%s%s\n", Hdrs[XNNTPNEWSGROUPS], group);
 				fprintf (fp, "%s%s\n", Hdrs[MSGID], msg_id);
 				fprintf (fp, "%s%s@%s\n\n", Hdrs[TO], smtp_to, distribution);
 				continue;
@@ -5046,6 +5342,12 @@ char *msg_id = NULLCHAR;
 		}
 		if (strncmp (buf, "From ", 5) == 0)
 			fputc ('>', fp);
+	        if (strlen (buf) > LINELEN) {  /* It's greater than the smtp line length */
+				cp = (buf + LINELEN -1);
+		        *cp = '\n';            /* play safe - truncate the line */
+		        cp++;
+		        *cp = '\0';
+			}
 		fputs (buf, fp);
 	}
 	fputc ('\n',fp);

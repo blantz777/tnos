@@ -16,7 +16,7 @@
 #include "ftpserv.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: reqsvr.c,v 1.26 1997/08/19 01:19:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: reqsvr.c,v 1.26 1997/08/19 01:19:22 root Exp $";
 #endif
 
 extern int mailuser (FILE *data,const char *from,const char *to,const char *origto);

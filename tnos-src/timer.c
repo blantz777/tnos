@@ -13,7 +13,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: timer.c,v 1.23 1997/09/14 14:37:46 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: timer.c,v 1.25 2001/05/06 16:32:58 brian Exp $";
 #endif
 
 
@@ -68,7 +68,7 @@ int32 cur_clock;
 		for ( ; ; ) {
 			i_state = (char) disable ();
 			tmp = Tick;
-			if (tmp != 0) {
+			if (tmp > 0) {
 				Tick--;
 				restore (i_state);
 				break;
@@ -371,7 +371,7 @@ int32 rval;
 
 
 
-int
+static int
 valid_timer (struct timer *t, int exitOnErr)
 {
 struct proc *theps;

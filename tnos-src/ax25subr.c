@@ -12,7 +12,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ax25subr.c,v 1.14 1997/09/14 14:37:46 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ax25subr.c,v 1.14 1997/09/14 14:37:46 root Exp $";
 #endif
 
 struct ax25_cb *Ax25_cb;

@@ -13,7 +13,7 @@
 #define READ_TEXT "rt"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: author.c,v 1.8 1996/12/23 22:44:37 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: author.c,v 1.8 1996/12/23 22:44:37 root Exp $";
 #endif
 
 char *Info, *Tutor, *News, *Hostname;

@@ -3,7 +3,7 @@
 #include "pool.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pool.c,v 1.6 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: pool.c,v 1.6 1996/08/29 12:11:16 root Exp $";
 #endif
 
 void *pool_alloc (struct mempool *pool)

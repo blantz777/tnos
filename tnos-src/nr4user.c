@@ -11,7 +11,7 @@
 #include "netrom.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: nr4user.c,v 1.9 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: nr4user.c,v 1.10 2000/05/09 16:48:28 brian Exp $";
 #endif
 
 #undef NR4DEBUG
@@ -189,7 +189,7 @@ struct nr4hdr hdr;
 	set_timer (&cb->tcd, 2 * cb->srtt);
 	cb->tcd.func = nr4cdtimeout;
 	cb->tcd.arg = cb;
-	start_timer (&cb->tcd);
+	start_detached_timer (&cb->tcd);
 
 	/* Send packet */
 

@@ -1,0 +1,23 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "mbxrecvline" 3 "6 May 2001" "c2man mailbox.c" "TNOS Development Manual"
+.SH "NAME"
+mbxrecvline \- This works like recvline(), but telnet options are answered and the
+.SH "SYNOPSIS"
+.ft B
+int mbxrecvline(struct mbx *m);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct mbx *m"
+Not Documented.
+.SH "DESCRIPTION"
+Terminating newline character is not put into the buffer. If the
+incoming character equals the value of escape, any queued input is
+flushed and -2 returned.
+.SH "SEE ALSO"
+listusers(3),
+pbbs_incom(3),
+changearea(3),
+gw_connect(3),
+mbx_data(3)

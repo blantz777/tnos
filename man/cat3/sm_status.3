@@ -1,0 +1,66 @@
+
+
+
+sm_status(3)         TNOS Development Manual         sm_status(3)
+
+
+NNAAMMEE
+       sm_status - The status entry point is different:  any rou­
+       tine may call the status output
+
+SSYYNNOOPPSSIISS
+       vvooiidd ssmm__ssttaattuuss
+       ((
+            iinntt ppooss,,
+            cchhaarr **ssttrr
+       ));;
+
+PPAARRAAMMEETTEERRSS
+       iinntt ppooss
+              Not Documented.
+
+       cchhaarr **ssttrr
+              Not Documented.
+
+DDEESSCCRRIIPPTTIIOONN
+       Routine, which calls the status switch entry for the  Com­
+       mand  screen.   If  that is NULL, we perform direct output
+       without passing information to rflush(); this  avoids  the
+       flow  control  problems  which  have plagued previous ver­
+       sions, although it requires that  we  duplicate  parts  of
+       rflush() here (and it's ugly).
+
+       The  numeric  argument is presently ignored.  Eventually I
+       may use it for a positioning hint.
+
+SSEEEE AALLSSOO
+       sm_lookup(3), sm_usestdio(3), sm_newsession(3), ioinit(3),
+       iosuspend(3), j_newscreen(3), rflush(3)
+
+
+
+c2man sessmgr.c             6 May 2001                          1
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -49,7 +49,7 @@ static long decode (struct mbuf **bpp);
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: slhc.c,v 1.11 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: slhc.c,v 1.11 1996/12/23 20:37:36 root Exp $";
 #endif
 
 /* Initialize compression data structure

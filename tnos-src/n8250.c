@@ -23,7 +23,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: n8250.c,v 1.6 1997/05/24 22:13:02 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: n8250.c,v 1.6 1997/05/24 22:13:02 root Exp $";
 #endif
 
 #if 0 	/* was def TIPMAIL */

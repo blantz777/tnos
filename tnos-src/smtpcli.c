@@ -38,7 +38,7 @@
 #include "mailutil.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: smtpcli.c,v 1.33 1997/09/07 21:18:28 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: smtpcli.c,v 1.35 2001/05/14 12:05:21 brian Exp $";
 #endif
 
 #ifdef HOPPER
@@ -81,6 +81,7 @@ int Smtpmode = 0;
 int Smtpquiet = 0;
 static int UseMX = 0;		/* use MX records in domain lookup */
 int SMTPnotify = 1;
+int SMTPnorelay = 0;
 
 static struct smtpcli *cli_session[MAXSESSIONS];	/* queue of client sessions  */
 
@@ -131,6 +132,7 @@ static int doheaders (int argc, char *argv[], void *p);
 #endif
 
 static int dodtimeout (int argc, char *argv[], void *p);
+static int donorelay (int argc, char *argv[], void *p);
 
 static struct cmds Smtpcmds[] =
 {
@@ -154,6 +156,7 @@ static struct cmds Smtpcmds[] =
 	{ "list",		dosmtplist,	0, 0, NULLCHAR },
 	{ "maxclients",		dosmtpmaxcli,	0, 0, NULLCHAR },
 	{ "mode",		setsmtpmode,	0, 0, NULLCHAR },
+	{ "norelay",		donorelay,	0, 0, NULLCHAR },
 	{ "notify",		donotify,	0, 0, NULLCHAR },
 	{ "quiet",		doquiet,	0, 0, NULLCHAR },
 #ifdef	LZW
@@ -189,7 +192,7 @@ int Sholdscanall = 0;
 static int
 doholdscan (int argc, char *argv[], void *p OPTIONAL)
 {
-	return setbool (&Sholdscanall, "Scan all messages with wordhold/userhold files", argc, argv);
+	return setint (&Sholdscanall, "Scan all messages with wordhold/userhold files", argc, argv);
 }
 #endif
 
@@ -239,6 +242,12 @@ dobidcheck (int argc, char *argv[], void *p OPTIONAL)
 }
 #endif
 
+
+static int
+donorelay (int argc, char *argv[], void *p OPTIONAL)
+{
+	return setbool (&SMTPnorelay, "Restrict SMTP relay", argc, argv);
+}
 
 
 static int

@@ -17,7 +17,7 @@
 #include "pc.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pc100.c,v 1.12 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: pc100.c,v 1.12 1996/12/29 02:47:22 root Exp $";
 #endif
 
 static void hspint (struct hdlc *hp);

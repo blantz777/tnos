@@ -30,14 +30,14 @@
 #include "domain.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: convers.c,v 1.33 1997/08/19 01:19:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: convers.c,v 1.36 2001/05/06 16:32:55 brian Exp $";
 #endif
 
 extern char stars[];
 
 static int conv_rand (void);
 
-#pragma option -zEMYFAR
+/* #pragma option -zEMYFAR */
 
 #define	LINK	1
 #define space
@@ -600,7 +600,7 @@ doconvers (int argc, char *argv[], void *p)
 
 
 
-void setparamptr (struct convection *cp, char *str)
+static void setparamptr (struct convection *cp, char *str)
 {
 	cp->ibufpt = str;
 }
@@ -608,7 +608,7 @@ void setparamptr (struct convection *cp, char *str)
 
 /*---------------------------------------------------------------------------*/
 
-char *
+static char *
 getparamline (struct convection *cp)
 {
 	cp->ibufpt = skipwhite (cp->ibufpt);
@@ -618,7 +618,7 @@ getparamline (struct convection *cp)
 
 /*---------------------------------------------------------------------------*/
 
-char *getparam (struct convection *cp)
+static char *getparam (struct convection *cp)
 {
 char *arg;
 
@@ -1164,7 +1164,7 @@ struct convection *p;
 
 
 
-void
+static void
 connect_permlinks (int a OPTIONAL, void *b OPTIONAL, void *c OPTIONAL)
 {
 int s;
@@ -1421,7 +1421,7 @@ char buff2[INBUFLEN];
 	rip (buff2);
 	for (p = convections; p; p = p->next) {
 		kwait (NULL);
-		if (p->type == CT_USER && (!strcmpi (p->name, toname) || !strcmpi (p->nickname, toname)))
+		if (p->type == CT_USER && (!strcmpi (p->name, toname) || !strcmpi (p->nickname, toname)))	{
 			if (p->via) {
 				if (!p->via->locked) {
 					p->via->xmitted += usprintf (p->via->fd,
@@ -1445,6 +1445,7 @@ char buff2[INBUFLEN];
 					p->locked = 1;
 				}
 			}
+		}
 	}
 }
 
@@ -1474,8 +1475,8 @@ char buff2[INBUFLEN];
 
 	for (p = convections; p; p = p->next) {
 		kwait (NULL);
-		if (p->type == CT_USER && p->channel == channel)
-			if (p->via) {
+		if (p->type == CT_USER && p->channel == channel)	{
+			if (p->via) {	
 				if (!p->via->locked) {
 					if ((p->via->features & FEATURE_NICK) || !strchr (fromname, ':'))
 						p->via->xmitted += usprintf (p->via->fd,
@@ -1504,6 +1505,7 @@ char buff2[INBUFLEN];
 					usflush (p->fd);
 				}
 			}
+		}
 	}
 }
 
@@ -1873,7 +1875,7 @@ ts3 (time_t seconds, char *buffer)
 
 
 
-int 
+static int 
 ShowConfLinks2 (int s, char *user, int full)
 {
 int num = 0;
@@ -2340,7 +2342,7 @@ int xmitted = 0;
 
 
 
-void 
+static void 
 hosts_command (struct convection *cp)
 {
 char *dest;
@@ -2890,7 +2892,7 @@ char buffer[256];
 
 
 
-void 
+static void 
 h_rout_command (struct convection *cp)
 {
 char *dest, *user;
@@ -2916,7 +2918,7 @@ int ttl;
 
 
 
-void 
+static void 
 h_ping_command (struct convection *cp)
 {
 register struct permlink *pp;
@@ -2930,7 +2932,7 @@ register struct permlink *pp;
 
 
 
-void 
+static void 
 h_pong_command (struct convection *cp)
 {
 register struct permlink *l;
@@ -3165,7 +3167,7 @@ register struct convection *p;
 /* this command simply passes on any host requests that we don't understand,
    since our neighbors MIGHT understand them */
 
-void
+static void
 h_unknown_command (struct convection *cp)
 {
 struct convection *p;
@@ -3179,7 +3181,7 @@ struct convection *p;
 
 
 /* Command to take channel topic across a link */
-void
+static void
 h_topi_command (struct convection *cp)
 {
 char *name;
@@ -3844,7 +3846,7 @@ struct group *gp;
 
 
 
-void 
+static void 
 uptime_command (struct convection *cp)
 {
 	time_t currtime;
@@ -4224,7 +4226,7 @@ char buf[40];
 
 
 
-void 
+static void 
 whois_command (struct convection *cp)
 {
 struct convection *p;
@@ -4259,7 +4261,7 @@ int found = 0;
 
 
 
-void 
+static void 
 sysinfo_command (struct convection *cp)
 {
 char host[NAMELEN + 1];
@@ -4277,7 +4279,7 @@ char host[NAMELEN + 1];
 
 
 
-void 
+static void 
 h_sysi_command (struct convection *cp)
 {
 char user[NAMELEN + 1], host[NAMELEN + 1];
@@ -4578,7 +4580,7 @@ int prevblock;
 
 
 /* Incoming convers session */
-void
+static void
 conv_incom (int s, void *t OPTIONAL, void *p OPTIONAL)
 {
 struct convection *cp;

@@ -7,7 +7,7 @@
 #include "usock.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: sockutil.c,v 1.15 1997/08/19 01:19:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: sockutil.c,v 1.15 1997/08/19 01:19:22 root Exp $";
 #endif
 
 /* Convert a socket (address + port) to an ascii string of the form

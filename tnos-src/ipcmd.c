@@ -15,7 +15,7 @@
 #include "pool.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ipcmd.c,v 1.21 1997/09/07 00:31:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ipcmd.c,v 1.22 2001/05/06 16:32:56 brian Exp $";
 #endif
 
 uint32 Ip_addr;
@@ -734,7 +734,7 @@ struct iph *niph;
 
 
 /* Look up an entry in the ip data base */
-struct iph *
+static struct iph *
 iph_lookup (uint32 addr)
 {
 register struct iph *ip;

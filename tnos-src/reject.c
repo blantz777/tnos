@@ -9,7 +9,7 @@
 #include "files.h"
 
 #if !defined(_lint)
-static char _rcsid[] OPTIONAL = "$Id: reject.c,v 1.12 1997/08/19 01:19:22 root Exp root $";
+static char _rcsid[] OPTIONAL = "$Id: reject.c,v 1.12 1997/08/19 01:19:22 root Exp $";
 #endif
 
 #ifdef TEST

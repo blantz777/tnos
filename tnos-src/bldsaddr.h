@@ -1,4 +1,4 @@
-/* @(#) $Header: /home/src/tnos/RCS/bldsaddr.h,v 1.1 1996/05/05 04:49:58 root Exp root $ */
+/* @(#) $Header: /cvs/tnos/bldsaddr.h,v 1.1 1996/05/05 04:49:58 root Exp $ */
 
 #ifndef _BUILDSADDR_H
 #define _BUILDSADDR_H

@@ -16,7 +16,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: import.c,v 1.20 1997/09/07 21:18:28 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: import.c,v 1.22 2001/05/06 16:32:56 brian Exp $";
 #endif
 
 void importcmd (int mode, char *bbsname);
@@ -65,7 +65,8 @@ void
 importcmd (int mode, char *bbsname)
 {
 struct mbx *m;
-char buf[80], tempname[1024];
+char buf[80], tempname[1024], impname[LINELEN];
+char *cp;
 struct ffblk ff;
 int oldoutput;
 int result = 0;
@@ -86,10 +87,28 @@ int result = 0;
 	if (!result)	{
 		do	{
 			kwait(NULL);    /* Let others run */
-			if (mode)
+			if (mode) {
 				sprintf (tempname, "%s/import.txt", Mailspool);
-			else
+#if 1
+				strcpy (impname, "import");
+				if (mlock (Mailspool, impname))     /* Lockfile */
+					break;
+#endif
+			} else {
 				sprintf (tempname, "%s/%s", IMPORTDir, ff.ff_name);
+#if 1
+				strcpy(impname, ff.ff_name);
+				if ((cp = strchr (impname, '.')) != NULLCHAR)
+					*cp = '\0';
+				
+				if (mlock (IMPORTDir, impname)) { /* Lockfile */
+					if ((result = findnext (&ff)) != 0)
+						continue;
+					else
+						break;
+				}
+#endif
+			}
 			if ((m->quickfile = fopen (tempname, READ_TEXT)) != NULLFILE)	{
 				while (!feof(m->quickfile))	{
 					kwait (NULL);
@@ -121,10 +140,18 @@ int result = 0;
 				unlink (tempname);
 #endif
 			}
-		if (!mode)
+		if (!mode) {
+#if 1
+			rmlock (IMPORTDir, impname);  /* Unlockfile */
+#endif			
 			result = findnext(&ff);
-		else
+
+		} else {
 			result = 1;
+#if 1
+			rmlock (Mailspool, impname);   /* Unlockfile */
+#endif
+		}
 			
 		} while (!result);
 	}
@@ -155,7 +182,7 @@ int done, headers, first = 1;
 			else	{
 				retval = fgets (m->line, MBXLINE, savefp);
 				if (feof(savefp) || retval == NULLCHAR)
-					goto done;
+					goto alldone;
 			}
 			rip (m->line);
 			if (!*m->line)	{
@@ -207,7 +234,7 @@ int done, headers, first = 1;
 		while (!feof(savefp))	{
 			retval = fgets (m->line, MBXLINE, savefp);
 			if (feof(savefp) || retval == NULLCHAR)
-				goto done;
+				goto alldone;
 			fputs (m->line, m->quickfile);
 			if (!strnicmp (m->line, "/ex", 3))
 				break;
@@ -219,7 +246,7 @@ int done, headers, first = 1;
 		done = 0;
 		headers = 0;
 	}
-done:
+alldone:
 	m->quickfile = savefp;
 }
 

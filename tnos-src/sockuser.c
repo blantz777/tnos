@@ -16,7 +16,7 @@
 #include "session.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: sockuser.c,v 1.33 1997/09/07 00:31:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: sockuser.c,v 1.34 2000/05/09 14:18:55 brian Exp $";
 #endif
 
 
@@ -589,11 +589,12 @@ register int c;
 		return EOF;
 
 #ifdef	LZW
-	if (up->zin != NULLLZW)
+	if (up->zin != NULLLZW)	{
 		if ((c = lzwdecode (up)) != -1)
 			return c;
 		else
 			return rrecvchar (s);	/* needs replenish */
+	}
 #endif
 	c = PULLCHAR (&up->ibuf);	/* returns -1 if eof */
 

@@ -1,0 +1,37 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "da_serve_net" 3 "6 May 2001" "c2man bootpdip.c" "TNOS Development Manual"
+.SH "NAME"
+da_serve_net \- Begin dynamic address service for a network.
+.SH "SYNOPSIS"
+.ft B
+int da_serve_net
+.br
+(
+.br
+	struct iface *iface,
+.br
+	uint32 rstart,
+.br
+	uint32 rend
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct iface *iface"
+Pointer to lnet record.
+.TP
+.B "uint32 rstart"
+First address in range.
+.TP
+.B "uint32 rend"
+Last address in range.
+.SH "DESCRIPTION"
+Begin dynamic address service for a network.
+.SH "SEE ALSO"
+da_done_net(3),
+da_status(3),
+da_shut(3),
+da_assign(3),
+da_init(3)

@@ -26,7 +26,7 @@
 
   
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ripdump.c,v 1.12 1997/06/28 16:46:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ripdump.c,v 1.13 2000/05/09 16:48:28 brian Exp $";
 #endif
 
 void
@@ -57,13 +57,14 @@ char ipaddmask[25];
   
 	domain = pull16 (bpp);
   
-	if (bpp)
-		len = len_p (*bpp);
-	traceprintf (fp, " vers %u entries %u domain %u:\n", version, len / RIP_ENTRY, domain);
-  
-	i = 0;
 	if (version == RIP_VERSION_98)
 		entrylen = RIP98_ENTRY;
+  
+	if (bpp)
+		len = len_p (*bpp);
+	traceprintf (fp, " vers %u entries %u domain %u:\n", version, len / entrylen, domain);
+  
+	i = 0;
 	while (len >= entrylen)	{
 		/* Pull an entry off the packet */
 	        if (version != RIP_VERSION_98)

@@ -24,7 +24,7 @@
 #include "timer.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: hs.c,v 1.15 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: hs.c,v 1.15 1996/12/29 02:47:22 root Exp $";
 #endif
 
 static void flushrx (int16 data);

@@ -307,7 +307,7 @@ struct mbuf *bp;
 				}
 				return 0;
 			}
-			if (wp->args < 0)	/* this word takes arguments */
+			if (wp->args < 0) {	/* this word takes arguments */
 				if (task->final) {
 					tputs ("MISSING ARGUMENT\n");
 					return -1;
@@ -316,6 +316,7 @@ struct mbuf *bp;
 					task->nextfkn = wp->fkn;
 					return 0;
 				}
+			}
 			return (*wp->fkn) (task);	/* a normal word */
 		}
 		wp++;
@@ -342,11 +343,12 @@ int ret = 0;
 		return push (&task->stack, (int32) (bp->data +
 					     sizeof (struct vocentry) + 1));
 
-	if (ve->type == FORTH_CONSTANT)
+	if (ve->type == FORTH_CONSTANT) {
 		if (*p & FORTH_INDIRECT)
 			return push (&task->stack, **(int32 **) (p + 1));
 		else
 			return push (&task->stack, *(int32 *) (p + 1));
+	}
 	oldword = task->word;
 	task->final = 0;
 	/* now handling FORTH_WORD */
@@ -466,7 +468,7 @@ pop (struct mbuf **stack, int32 *valp)
 struct mbuf *bp;
 
 	bp = *stack;
-	if (bp->cnt == 0)
+	if (bp->cnt == 0)	{
 		if (bp->next == NULLBUF)
 			return -1;
 		else {
@@ -474,6 +476,7 @@ struct mbuf *bp;
 			(void) free_mbuf (bp);
 			bp = *stack;
 		}
+	}
 	*valp = *((int32 *) bp->data + 64 - bp->cnt--);
 	return 0;
 }

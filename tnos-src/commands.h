@@ -12,6 +12,11 @@
 int domem (int argc,char *argv[],void *p);
 #endif
 
+#ifdef	APRSD
+/* In aprssrv.c */
+int doaprs (int argc, char *argv[], void *p);
+#endif
+
 /* In arpcmd.c */
 int doarp (int argc,char *argv[],void *p);
 
@@ -28,6 +33,11 @@ int doat (int argc,char *argv[],void *p);
 
 /* In ax25.c */
 int axip_attach (int argc,char *argv[],void *p);
+
+#ifdef	AXUDP
+/* In axudp.c - 12Mar2001, VE4KLM */
+int axudp_attach (int argc,char *argv[],void *p);
+#endif
 
 /* In ax25aar.c */
 int doax25autoroute (int argc,char *argv[],void *p);

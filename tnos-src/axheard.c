@@ -10,7 +10,7 @@
 #include "pool.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: axheard.c,v 1.13 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: axheard.c,v 1.13 1996/12/23 20:37:36 root Exp $";
 #endif
 
 #define iscallsign(c) ((isupper(c)) || (isdigit(c)) || (c ==' '))

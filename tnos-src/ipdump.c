@@ -9,7 +9,7 @@
 #include "trace.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ipdump.c,v 1.9 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ipdump.c,v 1.10 2000/05/09 16:48:26 brian Exp $";
 #endif
 
 void
@@ -26,10 +26,19 @@ int16 csum;
 	if (bpp == NULLBUFP || *bpp == NULLBUF)
 		return;
 
+#ifdef CTRACE
+	if (use_ctrace)
+		traceprintf (fp, Acyan);
+#endif
 	traceprintf (fp, "IP:");
 	/* Sneak peek at IP header and find length */
 	ip_len = ((*bpp)->data[0] & 0xf) << 2;
 	if (ip_len != IPLEN) {
+#ifdef CTRACE
+		if (use_ctrace)
+			traceprintf (fp, " %sbad header\n%s%s", Aalert, Acyan, Aboldoff);
+		else
+#endif
 		traceprintf (fp, " bad header\n");
 		return;
 	}
@@ -42,6 +51,11 @@ int16 csum;
 
 	/* check IP length */
 	if (ip.length < ip_len) {
+#ifdef CTRACE
+		if (use_ctrace)
+			traceprintf (fp, " %sbad header\n%s%s", Aalert, Acyan, Aboldoff);
+		else
+#endif
 		traceprintf (fp, " bad header\n");
 		return;
 	}
@@ -49,9 +63,19 @@ int16 csum;
 	length = ip.length - ip_len;	/* Length of data portion */
 	trim_mbuf (bpp, length);
 	traceprintf (fp, " len %u", ip.length);
+#ifdef CTRACE
+	if (use_ctrace) {
+		traceprintf (fp, " %s%s%s%s%s", Awhite, Abold, inet_ntoa (ip.source), Acyan, Aboldoff);
+		traceprintf (fp, "->%s%s%s%s%s ihl %u ttl %u", Awhite, Abold,
+			     inet_ntoa (ip.dest), Acyan, Aboldoff, ip_len, uchar (ip.ttl));
+	} else {
+#endif
 	traceprintf (fp, " %s", inet_ntoa (ip.source));
 	traceprintf (fp, "->%s ihl %u ttl %u",
 		     inet_ntoa (ip.dest), ip_len, uchar (ip.ttl));
+#ifdef CTRACE
+	}
+#endif
 	if (ip.tos != 0)
 		traceprintf (fp, " tos %u", uchar (ip.tos));
 	if (ip.offset != 0 || ip.flags.mf)
@@ -64,8 +88,14 @@ int16 csum;
 		traceprintf (fp, " MF");
 		check = 0;	/* Bypass host-level checksum verify */
 	}
-	if (csum != 0)
+	if (csum != 0) {
+#ifdef CTRACE
+		if (use_ctrace)
+			traceprintf (fp, " %sCHECKSUM ERROR (%u)%s%s", Aalert, csum, Acyan, Aboldoff);
+		else
+#endif	
 		traceprintf (fp, " CHECKSUM ERROR (%u)", csum);
+	}
 
 	if (ip.offset != 0) {
 		traceprintf (fp, "\n");

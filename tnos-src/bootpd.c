@@ -27,7 +27,7 @@
 #include "udp.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: bootpd.c,v 1.14 1997/07/31 00:44:20 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: bootpd.c,v 1.14 1997/07/31 00:44:20 root Exp $";
 #endif
 
 void bootpd (struct iface *iface, struct udp_cb *sock, int16 cnt);	/*lint !e15 */

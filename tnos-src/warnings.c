@@ -4,7 +4,7 @@
 #include "cmdparse.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: warnings.c,v 1.5 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: warnings.c,v 1.5 1996/09/04 01:34:13 root Exp $";
 #endif
 
 

@@ -7,7 +7,7 @@
 #include "trace.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: arpdump.c,v 1.10 1996/09/01 17:09:50 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: arpdump.c,v 1.11 2000/05/09 16:48:24 brian Exp $";
 #endif
 
 
@@ -24,8 +24,18 @@ char tmp[25];
 	if (bpp == NULLBUFP || *bpp == NULLBUF)
 		return;
 
+#ifdef CTRACE
+	if (use_ctrace)
+		traceprintf (fp, "%sARP: len %d", Agreen, len_p (*bpp));
+	else
+#endif
 	traceprintf (fp, "ARP: len %d", len_p (*bpp));
 	if (ntoharp (&arp, bpp) == -1)	{
+#ifdef CTRACE
+		if (use_ctrace)
+			traceprintf (fp, " %sbad packet%s%s\n", Aalert, Agreen, Aboldoff);
+		else
+#endif
 		traceprintf (fp, " bad packet\n");
 		return;
 	}
@@ -52,15 +62,35 @@ char tmp[25];
 
 	switch (arp.opcode)	{
 		case ARP_REQUEST:
+#ifdef CTRACE
+			if (use_ctrace)
+				traceprintf (fp, " op %sREQUEST%s", Abold, Aboldoff);
+			else
+#endif
 			traceprintf (fp, " op REQUEST");
 			break;
 		case ARP_REPLY:
+#ifdef CTRACE
+			if (use_ctrace)
+				traceprintf (fp, " op %sREPLY%s", Abold, Aboldoff);
+			else
+#endif
 			traceprintf (fp, " op REPLY");
 			break;
 		case REVARP_REQUEST:
+#ifdef CTRACE
+			if (use_ctrace)
+				traceprintf (fp, " op %sREVERSE REQUEST%s", Abold, Aboldoff);
+			else
+#endif
 			traceprintf (fp, " op REVERSE REQUEST");
 			break;
 		case REVARP_REPLY:
+#ifdef CTRACE
+			if (use_ctrace)
+				traceprintf (fp, " op %sREVERSE REPLY%s", Abold, Aboldoff);
+			else
+#endif
 			traceprintf (fp, " op REVERSE REPLY");
 			break;
 		default:
@@ -68,11 +98,33 @@ char tmp[25];
 			break;
 	}
 	traceprintf (fp, "\nsender");
-	if (is_ip)
+	if (is_ip) {
+#ifdef CTRACE
+		if (use_ctrace)
+			traceprintf (fp, " IPaddr %s%s%s", Abold, inet_ntoa (arp.sprotaddr), Aboldoff);
+		else
+#endif
 		traceprintf (fp, " IPaddr %s", inet_ntoa (arp.sprotaddr));
+	}
+#ifdef CTRACE
+	if (use_ctrace)
+		traceprintf (fp, " hwaddr %s%s%s\ntarget", Abold, (at) ? at->format (tmp, arp.shwaddr) : "??", Aboldoff);
+	else		
+#endif
 	traceprintf (fp, " hwaddr %s\ntarget", (at) ? at->format (tmp, arp.shwaddr) : "??");
-	if (is_ip)
+	if (is_ip) {
+#ifdef CTRACE
+		if (use_ctrace)
+			traceprintf (fp, " IPaddr %s%s%s", Abold, inet_ntoa (arp.tprotaddr), Aboldoff);
+		else
+#endif
 		traceprintf (fp, " IPaddr %s", inet_ntoa (arp.tprotaddr));
+	}
+#ifdef CTRACE
+	if (use_ctrace)
+		traceprintf (fp, " hwaddr %s%s%s\n", Abold, (at) ? at->format (tmp, arp.thwaddr) : "??", Aboldoff);
+	else		
+#endif
 	traceprintf (fp, " hwaddr %s\n", (at) ? at->format (tmp, arp.thwaddr) : "??");
 }
 

@@ -14,7 +14,7 @@
 
 
 #if !defined(_lint)
-static char hashrcsid[] OPTIONAL = "$Id: hasher.c,v 1.11 1997/07/31 00:44:20 root Exp root $";
+static char hashrcsid[] OPTIONAL = "$Id: hasher.c,v 1.11 1997/07/31 00:44:20 root Exp $";
 #endif
 
 char *savedbasename;

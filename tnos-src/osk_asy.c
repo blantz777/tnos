@@ -15,7 +15,7 @@
 #include <modes.h>
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: osk_asy.c,v 1.9 1996/12/23 22:44:37 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: osk_asy.c,v 1.9 1996/12/23 22:44:37 root Exp $";
 #endif
 
 extern int _gs_opt();

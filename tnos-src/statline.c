@@ -10,7 +10,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: statline.c,v 1.8 1997/09/07 21:18:28 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: statline.c,v 1.9 2000/05/09 16:48:28 brian Exp $";
 #endif
 
 
@@ -237,7 +237,10 @@ struct session *tochk;
 	textattr ((offset == 1) ? tr.attribute : attr);
 	textattr ((offset == 1) ? tr.attribute : attr);
 #else
+
+#ifndef PATCURSES
 	highvideo ();
+#endif
 #endif
 	if (!onlymarquee)
 		clreol ();
@@ -407,7 +410,9 @@ marqueeonly:
 #ifdef MSDOS
 	textattr (savedattr);
 #else
+#ifndef PATCURSES
 	normvideo ();
+#endif
 	rflush ();
 #endif
 	INStatline = 0;

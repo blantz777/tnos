@@ -12,7 +12,7 @@
 #include "ip.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: nvram.c,v 1.10 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: nvram.c,v 1.10 1996/09/04 01:34:13 root Exp $";
 #endif
 
 #define old

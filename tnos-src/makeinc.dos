@@ -1,11 +1,13 @@
-CC=gcc -b i386-go32
+CC=gcc-dos
 RM=rm -f
-STRIP=/usr/i386-go32/bin/strip
-COFF2EXE=/usr/i386-go32/bin/coff2exe
+STRIP=strip-dos
+RANLIB=/usr/local/i386-pc-msdosdjgpp/bin/i386-pc-msdosdjgpp-ranlib
+#COFF2EXE=/usr/i386-go32/bin/coff2exe
+COFF2EXE=true
 COPY=cp
 MKVERS=true
 CONFIG_TARGETS=
 CATALOG_TARGETS=
 DEP=
-OPTIONAL = "-DOPTIONAL=__attribute__ ((unused))"
+#OPTIONAL = "-DOPTIONAL=__attribute__ ((unused))"
 

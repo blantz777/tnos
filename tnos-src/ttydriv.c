@@ -13,7 +13,7 @@
 #include "tty.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ttydriv.c,v 1.16 1997/09/14 14:37:46 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ttydriv.c,v 1.18 2000/05/09 16:48:29 brian Exp $";
 #endif
 
 #ifdef TNOS_68K
@@ -87,7 +87,7 @@ unsigned char attr;
 	attr = ((tr.attribute & 0x0f) << 4) + ((tr.attribute & 0x70) >> 4);
 	textattr (attr);
 #endif
-#ifdef UNIX
+#if defined(UNIX) && !defined(PATCURSES)
 	normvideo ();
 #endif
 }
@@ -221,7 +221,11 @@ int cnt;
 #ifdef TNOS_68K
 							if (UseCurses) {
 #endif
+#ifdef PATCURSES
+								cputs("\033[1m"); /* bold on */
+#else
 								highvideo ();
+#endif
 								rp = (char *) bp->data;
 								while (rp < cp)
 #if defined(TNOS_68K) || defined(UNIX)
@@ -230,7 +234,11 @@ int cnt;
 									cprintf ("%c", *rp++);
 #endif
 #ifdef UNIX
+#ifdef PATCURSES
+								cputs("\033[21m"); /* bold off */
+#else						
 								normvideo ();
+#endif /* PATCURSES */
 #else
 								lowvideo ();
 #endif
@@ -365,7 +373,7 @@ int cnt;
 						bp->cnt = (int16) Lastsize - 1;
 					}
 					*(bp->data + bp->cnt) = '\0';	/* make it a string */
-					if (sp->ttystate.echo)
+					if (sp->ttystate.echo)	{
 						if (sp->split) {
 							tochatline (sp, 1);	/* was 0	*/
 #ifdef TNOS_68K
@@ -382,6 +390,7 @@ int cnt;
 #else
 							cputs ((char *) bp->data);
 #endif
+					}
 					break;
 				case CTLW:	/* erase word */
 					if (sp->split)
@@ -393,7 +402,7 @@ int cnt;
 					cnt = 0;	/* we haven't seen a printable char yet */
 					while (bp->cnt != 0) {
 						*(bp->data + bp->cnt--) = '\n';
-						if (sp->ttystate.echo)
+						if (sp->ttystate.echo)	{
 							if (sp->split) {
 								backspace ();
 								space ();
@@ -403,6 +412,7 @@ int cnt;
 								space ();
 								backspace ();
 							}
+						}
 						if (isspace ((int) *(bp->data + bp->cnt))) {
 							if (cnt)
 								break;

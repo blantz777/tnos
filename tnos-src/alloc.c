@@ -21,7 +21,7 @@
 #include <dpmi.h>
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: alloc.c,v 1.20 1997/07/31 00:44:20 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: alloc.c,v 1.20 1997/07/31 00:44:20 root Exp $";
 #endif
 
 static unsigned long Memfail = 0;	/* Count of allocation failures */

@@ -20,7 +20,7 @@
 #include "commands.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: popserv.c,v 1.20 1997/09/07 21:18:28 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: popserv.c,v 1.20 1997/09/07 21:18:28 root Exp $";
 #endif
 
 extern char Nospace[];

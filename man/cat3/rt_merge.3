@@ -1,0 +1,66 @@
+
+
+
+rt_merge(3)          TNOS Development Manual          rt_merge(3)
+
+
+NNAAMMEE
+       rt_merge - Scan the routing table.
+
+SSYYNNOOPPSSIISS
+       vvooiidd rrtt__mmeerrggee((iinntt ttrraaccee));;
+
+PPAARRAAMMEETTEERRSS
+       iinntt ttrraaccee
+              Not Documented.
+
+DDEESSCCRRIIPPTTIIOONN
+       For  each  entry,  see if there's a less-specific one that
+       points to the same interface and gateway.  If  so,  delete
+       the more specific entry, since it is redundant.
+
+SSEEEE AALLSSOO
+       ipinit(3),  ip_route(3), rt_add(3), rt_drop(3), ip_mtu(3),
+       locaddr(3), rt_lookup(3), rt_blookup(3), addaccess(3)
+
+
+
+c2man iproute.c             9 May 2000                          1
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

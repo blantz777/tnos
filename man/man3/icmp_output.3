@@ -1,0 +1,43 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "icmp_output" 3 "18 August 1997" "c2man icmp.c" "TNOS Development Manual"
+.SH "NAME"
+icmp_output \- Return an ICMP response to the sender of a datagram.
+.SH "SYNOPSIS"
+.ft B
+int icmp_output
+.br
+(
+.br
+	struct ip *ip,
+.br
+	struct mbuf *data,
+.br
+	int type,
+.br
+	int code,
+.br
+	union icmp_args *args
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct ip *ip"
+Header of offending datagram.
+.TP
+.B "struct mbuf *data"
+Data portion of datagram.
+.TP
+.B "int type"
+Codes to send.
+.TP
+.B "int code"
+Codes to send.
+.TP
+.B "union icmp_args *args"
+Not Documented.
+.SH "DESCRIPTION"
+Unlike most routines, the callER frees the mbuf.
+.SH "SEE ALSO"
+icmp_input(3)

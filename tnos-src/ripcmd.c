@@ -26,7 +26,7 @@
 #include "rip.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ripcmd.c,v 1.17 1997/08/19 01:19:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ripcmd.c,v 1.18 2001/05/06 16:32:58 brian Exp $";
 #endif
 
 static int doripproxy (int argc, char *argv[], void *p);
@@ -178,7 +178,7 @@ uint32 proxy;
 
 
 /* Add an entry to the RIP refuse list */
-int
+static int
 doaddrefuse (int argc OPTIONAL, char *argv[], void *p OPTIONAL)
 {
 	return riprefadd (resolve (argv[1]));
@@ -395,7 +395,7 @@ doripmerge (int argc, char *argv[], void *p OPTIONAL)
 
 
 
-int
+static int
 doripfilter (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setbool ((int *) &Rip_default_refuse, "RIP default refusal", argc, argv);

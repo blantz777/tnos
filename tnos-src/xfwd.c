@@ -9,11 +9,11 @@
 #include "reject.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: xfwd.c,v 1.22 1997/08/19 01:19:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: xfwd.c,v 1.23 2000/05/09 16:48:29 brian Exp $";
 #endif
 
 extern int MbForwarded, SYSOPprotect;
-extern int FWDpersonal, FWDbulletins;
+extern int FWDpersonal, FWDbulletins, FWDpmulti;
 extern char FWDCall[AXALEN];
 
 extern int indexFwdBbs (char *name);
@@ -68,7 +68,7 @@ static const char receivedSYfrom[] = "XFWD: Received '%s' from %s\n";
 static const char transferfailed[] = "XFWD: Transfer failed with %s......\n";
 static const char errorgettingtemp[] =
 	"XFWD: Error getting tmp file.\n"
-	"XFWD: We're going to pass this file to sendmsg()\n"
+	"XFWD: We're going to pass this file to sendmbmsg()\n"
 	"XFWD: We were trying to open %s and failed.\n";
 static const char errorxdosycode[] = "XFWD: Error opening %s in xdosy() code.\n";
 static const char sendingmessageto[] = "XFWD: Sending message to %s\n";
@@ -251,7 +251,7 @@ eatprompt:
 			fprintf (m->quickfile, "%s%s\n\n", Hdrs[SUBJECT], msglst[i].subject);
 
 			/* Prepare the text of the message. */
-			sendmsg(f->m, msglst[i].number, msglst[i].bid);
+			sendmbmsg(f->m, msglst[i].number, msglst[i].bid);
 			fprintf (m->quickfile, "/EX\n");
 			f->sentThisArea++;
 
@@ -312,7 +312,7 @@ eatprompt:
 #endif
 			}
 
-			if((!isarea (msglst[i].area) || msglst[i].type != 'B') && (stricmp(msglst[i].area, "sysop") || !SYSOPprotect))	{
+			if((!isarea (msglst[i].area) || msglst[i].type != 'B') && (stricmp(msglst[i].area, "sysop") || !SYSOPprotect) && (!FWDpmulti))	{
 				m->mbox[msglst[i].number].status |= BM_DELETE;
 				statusCtl (msglst[i].area, "ctl", &m->mbox[msglst[i].number], msglst[i].number, 0);
 				m->change |= CHG_DELETE;

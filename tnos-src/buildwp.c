@@ -7,7 +7,7 @@
 #include <sys/stat.h>
 
 #ifndef _lint
-static char rcsid[] OPTIONAL = "$Id: buildwp.c,v 1.6 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: buildwp.c,v 1.6 1996/08/29 12:11:16 root Exp $";
 #endif
 
 char *WhitePages = "spool/wpagebbs";

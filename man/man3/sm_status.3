@@ -1,0 +1,41 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "sm_status" 3 "6 May 2001" "c2man sessmgr.c" "TNOS Development Manual"
+.SH "NAME"
+sm_status \- The status entry point is different:  any routine may call the status output
+.SH "SYNOPSIS"
+.ft B
+void sm_status
+.br
+(
+.br
+	int pos,
+.br
+	char *str
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "int pos"
+Not Documented.
+.TP
+.B "char *str"
+Not Documented.
+.SH "DESCRIPTION"
+Routine, which calls the status switch entry for the Command screen.  If
+that is NULL, we perform direct output without passing information to
+rflush(); this avoids the flow control problems which have plagued previous
+versions, although it requires that we duplicate parts of rflush() here
+(and it's ugly).
+
+The numeric argument is presently ignored.  Eventually I may use it for
+a positioning hint.
+.SH "SEE ALSO"
+sm_lookup(3),
+sm_usestdio(3),
+sm_newsession(3),
+ioinit(3),
+iosuspend(3),
+j_newscreen(3),
+rflush(3)

@@ -18,7 +18,7 @@
 #include "trace.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pppfsm.c,v 1.10 1997/01/19 21:13:05 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: pppfsm.c,v 1.10 1997/01/19 21:13:05 root Exp $";
 #endif
 
 #ifdef PPP

@@ -1,0 +1,27 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "rt_merge" 3 "9 May 2000" "c2man iproute.c" "TNOS Development Manual"
+.SH "NAME"
+rt_merge \- Scan the routing table.
+.SH "SYNOPSIS"
+.ft B
+void rt_merge(int trace);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "int trace"
+Not Documented.
+.SH "DESCRIPTION"
+For each entry, see if there's a less-specific
+one that points to the same interface and gateway. If so, delete
+the more specific entry, since it is redundant.
+.SH "SEE ALSO"
+ipinit(3),
+ip_route(3),
+rt_add(3),
+rt_drop(3),
+ip_mtu(3),
+locaddr(3),
+rt_lookup(3),
+rt_blookup(3),
+addaccess(3)

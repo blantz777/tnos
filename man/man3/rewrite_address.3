@@ -1,0 +1,41 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "rewrite_address" 3 "6 May 2001" "c2man mailutil.c" "TNOS Development Manual"
+.SH "NAME"
+rewrite_address \- Read the rewrite file for lines where the first word is a regular
+.SH "SYNOPSIS"
+.ft B
+char *rewrite_address
+.br
+(
+.br
+	register const char *addr,
+.br
+	int recursionlevel
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "register const char *addr"
+Not Documented.
+.TP
+.B "int recursionlevel"
+Not Documented.
+.SH "DESCRIPTION"
+Expression and the second word are rewriting rules. The special
+character '$' followed by a digit denotes the string that matched
+a '*' character. The '*' characters are numbered from 1 to 9.
+Example: the line "*@*.* $2@$1.ampr.org" would rewrite the address
+"foo@bar.xxx" to "bar@foo.ampr.org".
+$H is replaced by our hostname, and $$ is an escaped $ character.
+If the third word on the line has an 'r' character in it, the function
+will recurse with the new address.
+.SH "SEE ALSO"
+recvmail(3),
+copymail(3),
+mlock(3),
+rmlock(3),
+getname(3),
+getaddress(3),
+htype(3)

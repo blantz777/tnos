@@ -9,7 +9,7 @@ extern char *CDROM; /* buckbook.c: defines CDROM drive letter e.g. "s:"  */
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pathname.c,v 1.12 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: pathname.c,v 1.12 1996/09/04 01:34:13 root Exp $";
 #endif
 
 void crunch (char *buf,const char *path);

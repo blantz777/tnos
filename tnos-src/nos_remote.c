@@ -36,7 +36,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: nos_remote.c,v 1.5 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: nos_remote.c,v 1.5 1996/08/29 12:11:16 root Exp $";
 #endif
 
 extern int errno;

@@ -7,7 +7,7 @@
 #include "socket.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: script.c,v 1.14 1997/07/31 00:44:20 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: script.c,v 1.14 1997/07/31 00:44:20 root Exp $";
 #endif
 
 #ifdef SCRIPTING

@@ -3,9 +3,9 @@
 #define CATALOG_H
 
 /*
- * Catalog header file for TNOS 2.30
+ * Catalog header file for TNOS 2.40
  *
- * Built on Sun Sep 14 09:53:51 1997
+ * Built on Mon May 14 13:57:06 2001
  *
  * Do NOT modify this file!
  *

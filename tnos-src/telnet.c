@@ -15,7 +15,7 @@
 #include "usock.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: telnet.c,v 1.23 1997/08/19 01:19:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: telnet.c,v 1.24 2001/05/06 16:32:58 brian Exp $";
 #endif
 
 #if !defined(TNOS_68K) && !defined(UNIX)
@@ -445,7 +445,7 @@ doeol (int argc, char *argv[], void *p OPTIONAL)
 
 
 /* The guts of the actual Telnet protocol: negotiating options */
-void
+static void
 willopt (struct telnet *tn, int opt)
 {
 int ack;
@@ -492,7 +492,7 @@ int ack;
 
 
 
-void
+static void
 wontopt (struct telnet *tn, int opt)
 {
 #ifdef	DEBUG

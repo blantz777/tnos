@@ -148,11 +148,17 @@ then
 	export GCCVERSION
 
 	case $GCCVERSION in
-		2.7.* )
-#			echo GCC 2.7.0 or greater found - Setting OPTIONAL to eliminate warnings
-			echo 'OPTIONAL = "-DOPTIONAL=__attribute__ ((unused))"' >>make.inc ;;
-		2.6.* ) ;;
-		2.5.* ) ;;
+		2.6.* )
+			echo GCC 2.6.x found - Setting OPTIONAL to a blank string
+			echo 'OPTIONAL = "-DOPTIONAL="' >>make.inc ;;
+		2.5.* )
+			echo GCC 2.5.x found - Setting OPTIONAL to a blank string
+			echo 'OPTIONAL = "-DOPTIONAL="' >>make.inc ;;
+		2.7.* ) ;;
+		2.8.* ) ;;
+		2.9.* ) ;;
+		2.9* )  ;;
+		egcs* ) ;;
 		* )
 			echo There may be a problem with GCC as the version returned was "${GCCVERSION}"
 	esac
@@ -346,12 +352,26 @@ EOF
 EOF
 		echo "SETSTACK = setsp.o" >>make.inc ;;
 	Linux )
+		case `cat /proc/version|cur -f 3 -d " "` in
+		2.2.* )
 		cat >>system.h <<EOF
 #define STACKBASE		0xC0000000LU
 #define USE_SETSTACK		1
 
 EOF
-		echo "SETSTACK = setsp.o" >>make.inc ;;
+		echo "SETSTACK = setsp.o" >>make.inc
+		;;
+		* )
+			cat >>system.h <<EOF
+/* Shouldn't use the setstack function!! Newer Linux (or REAL old)... */
+#define TNOS_PC(p) (p->env[0].__jmpbuf[JB_PC])
+#define TNOS_SP(p) (p->env[0].__jmpbuf[JB_SP])
+#define STACKBASE		0xC0000000LU
+
+EOF
+		;;
+		esac
+	;;
 	* ) 
 		echo "*** Don't know how to handle the stack manipulation for ${OSTYPE}!"
 		exit 1
@@ -367,14 +387,10 @@ echo OSTYPE = ${OSTYPE} >>make.inc
 if [ ! -d /usr/local/Minerva/lib ]
 then
 	echo The MSQL package was NOT found, so it is being disabled....
-	echo "*** You will want to say 'NO' when prompted for 'SQL Server support'"
-	echo "*** in the configuration program...."
+	echo "*** The 'SQL Server support' should be disabled already"
+	echo "*** by the configuration program...."
 	echo LSQL = >>make.inc
 	echo ISQL = >>make.inc
-else
-	echo The MSQL package WAS found, so it is being left enabled....
-	echo "*** You can say 'YES' when prompted for 'SQL Server support'"
-	echo "*** in the configuration program (if desired)...."
 fi
 
 
@@ -845,8 +861,6 @@ echo ""
 echo This is the best that can be done, for now, hopefully it is all that
 echo is needed!
 echo ""
-echo You will need to re-execute your make command for these setting to take
-echo "effect. Exiting Makefile (with Error 1) to force you to start again ;-)...."
 
 exit 1
 

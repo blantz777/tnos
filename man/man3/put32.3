@@ -1,0 +1,38 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "put32" 3 "18 August 1997" "c2man misc.c" "TNOS Development Manual"
+.SH "NAME"
+put32 \- Host-network conversion routines, replaced on the x86 with
+.SH "SYNOPSIS"
+.ft B
+unsigned char *put32
+.br
+(
+.br
+	register unsigned char *cp,
+.br
+	uint32 x
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "register unsigned char *cp"
+Not Documented.
+.TP
+.B "uint32 x"
+Not Documented.
+.SH "DESCRIPTION"
+Assembler code in pcgen.asm
+
+Put a long in host order into a char array in network order.
+.SH "SEE ALSO"
+atoip(3),
+smsg(3),
+htoi(3),
+readhex(3),
+rip(3),
+strdup(3),
+put16(3),
+get32(3),
+kmutex_lock(3)

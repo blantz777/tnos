@@ -32,7 +32,7 @@
 #undef  DEBUG2
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: lzhuf.c,v 1.16 1997/07/31 00:44:20 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: lzhuf.c,v 1.17 2001/05/06 16:32:56 brian Exp $";
 #endif
 
 #if defined(CATALOG) && !defined(STANDALONE)
@@ -523,7 +523,7 @@ unsigned first;
 
 
 /* increment frequency of given code by one, and update tree */
-void 
+static void 
 lzhuf_update (struct lzhufstruct *lzhuf, int c)
 {
 int i, j, k, l;

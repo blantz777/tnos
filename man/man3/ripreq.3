@@ -1,0 +1,42 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "ripreq" 3 "6 May 2001" "c2man rip.c" "TNOS Development Manual"
+.SH "NAME"
+ripreq \- Send a RIP request packet to the specified destination
+.SH "SYNOPSIS"
+.ft B
+int ripreq
+.br
+(
+.br
+	uint32 dest,
+.br
+	int16 replyport,
+.br
+	int16 version
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "uint32 dest"
+Not Documented.
+.TP
+.B "int16 replyport"
+Not Documented.
+.TP
+.B "int16 version"
+Not Documented.
+.SH "DESCRIPTION"
+Send a RIP request packet to the specified destination.
+.SH "SEE ALSO"
+rip_shout(3),
+rip_add(3),
+riprefadd(3),
+ripauthadd(3),
+ripauthdrop(3),
+rip_drop(3),
+riprefdrop(3),
+rip_init(3),
+rt_timeout(3),
+pull98entry(3)

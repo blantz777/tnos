@@ -181,6 +181,9 @@ set help(XFWD) \
 "> This is to support the special style of compressed forwarding used by
 > recent versions of the W0RLI BBS as well as others."
 
+set help(UKIP) \
+"> Useful anywhere bulletin gating between AX25 and NNTP or SMTP happens."
+
 set help(BBSIMPORT) \
 "> This allows you to be able to import 'export' files of forwarded messages
 > into your BBS."
@@ -317,6 +320,9 @@ set help(NR4TDISC) \
 
 set help(AXIP) \
 "> This is used to encapsulate AX25 inside IP frames to create 'workholes'."
+
+set help(AXUDP) \
+"> This is used to encapsulate AX25 inside UDP frames to create 'workholes'."
 
 set help(ROUTESERVER) \
 "> This is used allow trusted remote hosts with dynamic IP addresses to use
@@ -557,6 +563,9 @@ set help(USE_TZOFFSET) \
 
 set help(STRICT_CALL) \
 "> Requires ONLY valid callsigns as logins to the PBBS."
+
+set help(STRICT_AX25CALL) \
+"> Requires ONLY valid callsigns in AX25 callsign field to access the PBBS."
 
 set help(POOLED) \
 "> A more efficient way of handling memory tables internally. REALLY needed

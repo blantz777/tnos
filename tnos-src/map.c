@@ -342,8 +342,8 @@ static unsigned char map[] = {
 #endif
 	, 0			/* byte 10 */
 
-#ifdef UNUSED1
-		| UNUSED1_VAL
+#ifdef APRSD
+		| APRSD_VAL
 #endif
 
 #ifdef TTYCALL
@@ -611,7 +611,25 @@ static unsigned char map[] = {
 		| ROUTESERVER_VAL
 #endif
 
+#ifdef STRICT_AX25CALL
+		| STRICT_AX25CALL_VAL
+#endif
 
+#ifdef UKIP
+		| UKIP_VAL
+#endif
+
+#ifdef PATCURSES
+		| PATCURSES_VAL
+#endif
+
+#ifdef AXUDP
+		| AXUDP_VAL
+#endif
+
+#ifdef APRSD
+		| APRSD_VAL
+#endif
 };
 
 

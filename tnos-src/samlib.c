@@ -46,7 +46,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: samlib.c,v 1.7 1997/06/01 22:10:46 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: samlib.c,v 1.7 1997/06/01 22:10:46 root Exp $";
 #endif
 
 int SamMuxid = DEFAULT_SAMMUX;

@@ -24,7 +24,7 @@
 #include "bootp.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: bootp.c,v 1.17 1997/01/19 21:13:05 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: bootp.c,v 1.17 1997/01/19 21:13:05 root Exp $";
 #endif
 
 static int bootp_rx (struct iface *ifp, struct mbuf *bp);

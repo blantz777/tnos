@@ -25,7 +25,7 @@
 #include "main.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ppppap.c,v 1.16 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ppppap.c,v 1.17 2001/05/06 16:32:58 brian Exp $";
 #endif
 
 #ifdef PPP
@@ -97,7 +97,7 @@ register struct ppp_s *ppp_p = ifp->edv;
 
 
 /* Set user/password */
-int
+static int
 dopap_user (int argc, char *argv[], void *p)
 {
 register struct fsm_s *fsm_p = p;

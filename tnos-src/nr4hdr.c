@@ -8,7 +8,7 @@
 #include "nr4.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: nr4hdr.c,v 1.8 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: nr4hdr.c,v 1.8 1996/08/29 12:11:16 root Exp $";
 #endif
 
 /* Convert a net/rom transport header to host format structure.

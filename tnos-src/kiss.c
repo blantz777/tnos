@@ -17,7 +17,7 @@
 #include "kisspoll.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: kiss.c,v 1.17 1997/01/19 21:13:05 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: kiss.c,v 1.17 1997/01/19 21:13:05 root Exp $";
 #endif
 
 static int kiss_stop (struct iface * iface);

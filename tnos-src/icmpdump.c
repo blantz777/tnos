@@ -6,7 +6,7 @@
 #include "trace.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: icmpdump.c,v 1.10 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: icmpdump.c,v 1.11 2000/05/09 16:48:26 brian Exp $";
 #endif
 
 
@@ -27,6 +27,11 @@ int16 csum;
 	csum = cksum (NULLHEADER, *bpp, len_p (*bpp));
 	(void) ntohicmp (&icmp, bpp);
 	
+#ifdef CTRACE	
+	if (use_ctrace)
+		traceprintf (fp, "%sICMP: type %s%s%s", Agreen, Abold, smsg(Icmptypes, ICMP_TYPES, uchar(icmp.type)), Aboldoff);
+	else		
+#endif
 	traceprintf (fp, "ICMP: type %s", smsg(Icmptypes, ICMP_TYPES, uchar(icmp.type)));
 
 	switch (uchar(icmp.type))	{

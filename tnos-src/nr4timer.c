@@ -11,7 +11,7 @@
 #include "netrom.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: nr4timer.c,v 1.8 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: nr4timer.c,v 1.9 2000/05/09 16:48:27 brian Exp $";
 #endif
 
 #undef NR4DEBUG
@@ -160,7 +160,7 @@ struct nr4hdr hdr;
 				/* should have a good idea of the round trip time by now. */
 
 				cb->cdtries++;
-				start_timer (&cb->tcd);
+				start_detached_timer (&cb->tcd);
 
 				/* Send disconnect request packet */
 

@@ -15,7 +15,7 @@
 #define MAXLINE 256
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pushmail.c,v 1.9 1997/07/31 00:44:20 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: pushmail.c,v 1.9 1997/07/31 00:44:20 root Exp $";
 #endif
 
 main(int argc,char *argv[])

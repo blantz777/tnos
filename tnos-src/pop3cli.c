@@ -24,7 +24,7 @@ extern int poplzw;
  
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pop3cli.c,v 1.15 1997/09/07 21:18:28 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: pop3cli.c,v 1.15 1997/09/07 21:18:28 root Exp $";
 #endif
 
 void

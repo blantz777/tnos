@@ -1,0 +1,66 @@
+
+
+
+rspfsuspect(3)       TNOS Development Manual       rspfsuspect(3)
+
+
+NNAAMMEE
+       rspfsuspect  -  When  the  suspect  timer expires, we scan
+       through the routing table for all
+
+SSYYNNOOPPSSIISS
+       vvooiidd rrssppffssuussppeecctt((vvooiidd **tt));;
+
+PPAARRAAMMEETTEERRSS
+       vvooiidd **tt
+              Not Documented.
+
+DDEESSCCRRIIPPTTIIOONN
+       Manual 32 bit specific routes through a gateway  that  are
+       not  an  adjacency, and calls rspfrouteupcall(). A similar
+       thing is done for all manual ARP entries. This  will  make
+       sure that a station that was not reachable when the "route
+       add" or "arp add" command was executed will eventually  be
+       discovered if it joins the network.
+
+SSEEEE AALLSSOO
+       rspf_input(3), rspfmain(3), rspfarpupcall(3), rspfrouteup­
+       call(3), makeownupdate(3)
+
+
+
+c2man rspf.c                9 May 2000                          1
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

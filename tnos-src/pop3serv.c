@@ -46,7 +46,7 @@ static int poplzw = TRUE;	/* no way yet to reset this */
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pop3serv.c,v 1.25 1997/09/07 21:18:28 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: pop3serv.c,v 1.25 1997/09/07 21:18:28 root Exp $";
 #endif
 
 

@@ -20,7 +20,7 @@
 #include "usock.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: trace.c,v 1.23 1997/09/07 21:18:28 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: trace.c,v 1.24 2000/05/09 16:48:29 brian Exp $";
 #endif
 
 /* this variable and the patch to traceprintf assumes that no kwaits
@@ -40,11 +40,50 @@ static void plain_dump (FILE * fp, register struct mbuf ** bpp);
 extern int Tracesession;
 extern struct session *Trace;
 
+#ifdef CTRACE
+extern int SYSfore;
+extern int SYSback;
+int Avar_color (int x);
+int use_ctrace = 0;
+/* ansi string stuff */
+char Avar[10] = "\033[37m;"; /* dynamic */
+char Aalert[] = "\033[31;1m";
+char Abold[] = "\033[1m";
+char Aboldoff[] = "\033[21m";
+char Ablack[] = "\033[30m";
+char Ared[] = "\033[31m";
+char Agreen[] = "\033[32m";
+char Ayellow[] = "\033[33m";
+char Ablue[] = "\033[34m";
+char Amag[] = "\033[35m";
+char Acyan[] = "\033[36m";
+char Awhite[] = "\033[37m";
+#endif /* CTRACE */
+
 #include "slip.h"
 
 #ifdef MONITOR
 static const char *kissname (struct iface * ifp, struct mbuf * bp, unsigned type);
 
+#ifdef CTRACE
+/* feed me ints 0-7: fore ground colors; black, red, green, yellow, blue, mag,
+ * cyan, and white respectively, and I'll fill array Avar with the appropriate
+ * ansi str.
+ */
+int Avar_color (int x)
+{
+int i;
+char cindex[8] = "01234567";
+	if (x < 0 || x > 7)
+		return 1;
+	for (i = 0; i < 10; i++)
+		Avar[i] = (char) NULL;
+	strncpy (Avar, "\033[3", 3);
+	strncat (Avar, cindex + x, 1);
+	strncat (Avar, "m", 1);
+	return 0;
+}
+#endif /* CTRACE */
 
 static const char *
 kissname (struct iface *ifp, struct mbuf *bp, unsigned type)
@@ -99,6 +138,11 @@ static struct tracecmd Tracecmd[] =
 #define IF_TRACE_PLAIN (IF_TRACE_ASCII|IF_TRACE_HEX)
 	{ "monitor",	IF_TRACE_PLAIN,	IF_TRACE_ASCII | IF_TRACE_HEX },
 	{ "-monitor",	IF_TRACE_ASCII,	IF_TRACE_ASCII | IF_TRACE_HEX },
+#endif
+#ifdef CTRACE
+/* add opt color */
+	{ "color",	IF_TRACE_COLOR,	IF_TRACE_COLOR },
+	{ "-color",	0,		IF_TRACE_COLOR },
 #endif
 	{ "off",	0,		0xffff },
 	{ NULLCHAR,	0,		0 }
@@ -165,17 +209,41 @@ char *cp;
 				return;	/* broadcasts are suppressed */
 #ifdef MONITOR
 			if ((ifp->trace & IF_TRACE_PLAIN) == IF_TRACE_PLAIN)
+#ifdef CTRACE
+				if ((use_ctrace = (ifp->trace & IF_TRACE_COLOR)))
+				    traceprintf (ifp->trfp, "%s%s(%s %s%srx%s%s [%ld]) ",
+					 Aboldoff, Acyan, kissname (ifp, bp, type), Agreen, Abold, Aboldoff, Acyan, ifp->rawrecvcnt);
+				else
+#endif /* CTRACE */				
 				traceprintf (ifp->trfp, "(%s) ", kissname (ifp, bp, type));
 			else
 #endif
+#ifdef CTRACE
+				if ((use_ctrace = (ifp->trace & IF_TRACE_COLOR)))
+					traceprintf (ifp->trfp, "\n%s%s%s - %s %s%srecv:\n%s%s",
+					    Aboldoff, Acyan, cp, ifp->name, Abold, Agreen, Aboldoff, Acyan);
+				else
+#endif /* CTRACE */				
 				traceprintf (ifp->trfp, "\n%s - %s recv:\n", cp, ifp->name);
 			break;
 		case IF_TRACE_OUT:
 #ifdef MONITOR
 			if ((ifp->trace & IF_TRACE_PLAIN) == IF_TRACE_PLAIN)
+#ifdef CTRACE
+				if ((use_ctrace = (ifp->trace & IF_TRACE_COLOR)))
+					traceprintf (ifp->trfp, "%s%s(%s %s%stx%s%s [%ld]) ",
+					     Aboldoff, Acyan, kissname (ifp, bp, type), Ared, Abold, Aboldoff, Acyan, ifp->rawsndcnt);
+				else
+#endif /* CTRACE */
 				traceprintf (ifp->trfp, "(%s) ", kissname (ifp, bp, type));
 			else
 #endif
+#ifdef CTRACE
+				if ((use_ctrace = (ifp->trace & IF_TRACE_COLOR)))
+					traceprintf (ifp->trfp, "\n%s%s%s - %s %ssent:\n%s%s",
+						Aboldoff, Acyan, cp, ifp->name, Aalert, Aboldoff, Acyan);
+				else
+#endif /* CTRACE */
 				traceprintf (ifp->trfp, "\n%s - %s sent:\n", cp, ifp->name);
 			break;
 		default:
@@ -246,6 +314,10 @@ int16 n;
 int16 address;
 char buf[16];
 
+#ifdef CTRACE
+	if (use_ctrace)
+	    traceprintf (fp, Awhite);
+#endif
 	if (bpp == NULLBUFP || *bpp == NULLBUF)
 		return;
 
@@ -266,6 +338,10 @@ ascii_dump (FILE * fp, register struct mbuf **bpp)
 int c;
 register int16 tot;
 
+#ifdef CTRACE
+	if (use_ctrace)
+		traceprintf (fp, (SYSback == 7)? Ablue : Awhite);
+#endif
 	if (bpp == NULLBUFP || *bpp == NULLBUF)
 		return;
 
@@ -273,6 +349,11 @@ register int16 tot;
 	while ((c = PULLCHAR (bpp)) != -1) {
 		if ((tot % 64) == 0)
 			traceprintf (fp, "%04x  ", tot);
+#ifdef CTRACE
+		if (use_ctrace)
+			traceprintf (fp, "%c", isprint (uchar (c)) ? c : '_');
+		else
+#endif
 		traceprintf (fp, "%c", isprint (uchar (c)) ? c : '.');
 		if ((++tot % 64) == 0)
 			traceprintf (fp, "\n");
@@ -355,6 +436,11 @@ int c, esc, nl;
 	}
 	esc = 0;
 	nl = 1;
+#ifdef CTRACE
+	if (use_ctrace)
+		traceprintf (fp, "%s%s", (SYSback == 7)? Ablack
+		 : Awhite, (SYSback == 7)? Aboldoff : Abold);
+#endif
 	while ((c = PULLCHAR (bpp)) != -1) {
 		if (c == 0x1B)
 			esc = !esc;
@@ -377,6 +463,10 @@ int c, esc, nl;
 	}
 	if (!nl)
 		traceprintf (fp, "\n");
+#ifdef CTRACE
+	if (use_ctrace)
+		traceprintf (fp, Aboldoff);
+#endif
 }
 
 #endif
@@ -486,6 +576,12 @@ showtrace (register struct iface *ifp)
 		if (ifp->trace & IF_TRACE_RAW)
 			tprintf (" Raw output");
 
+#ifdef CTRACE
+		if ((ifp->trace & IF_TRACE_COLOR) == IF_TRACE_COLOR) {
+			(void) Avar_color(SYSfore);
+			tprintf (" (%sColor%s)", Acyan, Avar);
+		}
+#endif
 		if (ifp->trfile != NULLCHAR)
 			tprintf (" trace file: %s", ifp->trfile);
 		else if (ifp->trsock >= SOCKBASE)

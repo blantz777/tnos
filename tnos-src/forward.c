@@ -17,7 +17,7 @@
 #include "usock.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: forward.c,v 1.49 1997/09/14 14:37:46 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: forward.c,v 1.52 2001/05/08 12:26:44 brian Exp $";
 #endif
 
 #ifdef MBFWD
@@ -45,7 +45,7 @@ extern int MbBID, MbMID;
 static struct timer fwdtimer;
 static int lastSessionSkipped;
 extern int FWDmode, FWDpersonal, FWDbulletins, FWDreverse, FWDinreverse;
-extern int FWDctlz;
+extern int FWDctlz, FWDpmulti;
 extern char FWDCall[AXALEN];
 
 extern char *Mbhaddress;
@@ -66,6 +66,11 @@ extern int Mfbbcmp;
 
 #ifdef STRICT_CALL
 extern int PBBSstrict;
+#endif
+
+#ifdef UKIP
+extern int FWDtlines;
+extern int FWDxbid;
 #endif
 
 static void sendtempfile (FILE * newfile, struct mbx * m, int sendit);
@@ -100,6 +105,9 @@ extern int indexFwdBbs (char *name);
 extern int makeBBSbid (char *bid, int bidlen, char *line);
 extern void bid_add (char *bid, time_t now, int tofile, char *to);
 extern int msgidcheck (char *string);
+#ifdef UKIP
+void makeTlines (struct mbx *m, int msgn);
+#endif
 
 
 #ifdef CATALOG
@@ -283,7 +291,7 @@ sendwithcorrectNL (struct mbx *m, char *str)
  */
 
 void
-sendmsg (struct mbx *m, int msgn, char *thebid)
+sendmbmsg (struct mbx *m, int msgn, char *thebid)
 {
 FILE *oldfile, *newfile;
 char buf[LINELEN], tb[LINELEN], *cp;
@@ -294,7 +302,10 @@ int col, ccnt;
 char c;
 int sendthefile = 0;
 long endofmsg = 0L;
-
+#ifdef UKIP
+int foundt = 0, lastlinewast = 0, blanklines = 0;
+#endif
+	
 	/* point to start and end of this message in file */
 	fseek (m->mfile, m->mbox[msgn].start, 0);
 	if (m->nmsgs > msgn)
@@ -407,6 +418,10 @@ long endofmsg = 0L;
 				case XFORWARD:	/* Do not forward the "X-Forwarded-To:" lines */
 				case STATUS:	/* Don't forward the "Status:" line either */
 				case BBSTYPE:
+				case XBID:
+				case XBBSTO:
+				case XNNTPNEWSGROUPS:
+				case LINECNT:
 				case SUBJECT:
 				case TO:
 				case DATE:
@@ -419,9 +434,14 @@ long endofmsg = 0L;
 					free (cp);
 					/* note fall-through */
 				default:
-					trimrightCR (buf);
+				            /* Don't pass 'X-BBS' headers */
+				    if (strncmp (buf, "X-BBS", 5) == 0)
+					    break;
+				
+				    trimrightCR (buf);
 					sendwithcorrectNL (m, buf);
 					sendthefile = 1;
+				
 			}	/* switch */
 		}		/* Mbsmtptoo */
 	}			/* for */
@@ -438,8 +458,22 @@ long endofmsg = 0L;
 			sendtempfile (newfile, m, sendthefile);
 			return;	/* NO text ??? */
 		}
-		if (strncmp (buf, "R:", 2))	/* No more R: lines! */
-			break;
+		if (strncmp (buf, "R:", 2))	{/* No more R: lines! */
+#ifdef UKIP
+			/* Pass any T: Lines in with the R: Lines     */
+			/* If there are none, make our own if enabled */
+
+			if (strncmp (buf, "T:", 2)) {    /* This is not a T: Line */
+				if ((FWDtlines) && (!foundt))
+					makeTlines (m, msgn);          /* Go make T: lines if none already */
+#endif
+				break;
+#ifdef UKIP
+			}
+			else
+				foundt = 1; /* T: Line in with R: Lines - flag and pass*/
+#endif
+			}
 #ifdef BBSEXPORT
 		if (m->quickfile)
 			sendwithcorrectNL (m, buf);
@@ -516,6 +550,29 @@ long endofmsg = 0L;
 
 		if (!strncmp (buf, "From ", 5))	/* somehow endofmsg didn't work */
 			break;
+#ifdef UKIP
+		/* If we're making our own T: Lines, or if there are T: Lines
+		 * already included in with the R: Lines, kill off any existing
+		 * T: lines near the top of the message that have been separated
+		 * out by another BBS  */
+		
+		if (FWDtlines || foundt) {
+			if (buf[0] == '\n') {
+				blanklines ++;
+				if (lastlinewast) { /* chew any blank line following a T: Line */
+					lastlinewast = 0;
+						continue;
+				}
+			}
+			if ((blanklines < 3) && (strncmp (buf, "T:", 2) == 0)) {  
+				lastlinewast = 1;
+				continue;          /* chew the T: line */
+			}
+			else 
+				lastlinewast = 0;
+		}
+#endif
+				
 #ifdef BBSEXPORT
 		if (m->quickfile)
 			sendwithcorrectNL (m, buf);
@@ -663,12 +720,14 @@ char *bid;			/* Buffer to keep bid */
 int *bul;			/* True if message is in public message area */
 {
 int bulletin = *bul;
-int foundbid = 0;
-int foundmid = 0;
+int foundbid = 0, foundmid = 0, foundto = 0;
 char to[LINELEN], atbbs[LINELEN], from[LINELEN], buf[LINELEN], *cp;
 #ifdef FBBFWD
 char bid2[LINELEN];
 char tmp[40];
+#endif
+#ifdef UKIP
+int xbidlen = 0;
 #endif
 
 	if (m->mfile == NULLFILE)
@@ -690,6 +749,11 @@ char tmp[40];
 			break;	/* envelope finished */
 		switch (htype (buf)) {
 			case TO:
+#ifdef UKIP
+			    if (foundto)
+				    break;
+			case XBBSTO:           /* Use X-BBS-TO in preference to To: */
+#endif
 				trimrightCR (buf);
 				/* The following code tries to parse "To: " lines where the
 				 * address looks like any of the following: "to@atbbs",
@@ -743,18 +807,41 @@ char tmp[40];
 					if ((cp = strchr (atbbs, '.')) != NULLCHAR)
 						*cp = '\0';	/* cut "atbbs" at first dot */
 				}
+			    foundto = 1;
 				break;
 			case MSGID:
 				if (!foundmid)	{
 					foundmid = 1;
 					trimrightCR (buf);
 					bid[0] = '$';
+					
+					
+					/* Is this clobbering the subject line in export ? */
+#if 0
 					foundbid = makeBBSbid (&bid[1], LINELEN - 1, buf);
+#else
+					foundbid = makeBBSbid (&bid[1], LINELEN - 2, buf);
+#endif
 					/* if a bulletin and not in the history file, add it */
 					if (*bul && !msgidcheck (&bid[1]))
 						bid_add (&bid[1], time ((time_t *)0), 1, m->area);
 				}
 				break;
+#ifdef UKIP
+			case XBID:        /* Use BID from X-BID if present */
+			    xbidlen = strlen (buf);
+				if ((xbidlen > 7) && (xbidlen < 21) && FWDxbid) {
+					foundmid = 1;
+					trimrightCR (buf);
+					bid[0] = '$';
+					strcpy (&bid[1], &buf[7]);
+					bid[13] = '\0';
+					cp = (strchr (bid, '\n'));
+					if (cp)
+						*cp = '\0';
+					break;
+				}
+#endif			
 			case SUBJECT:
 				trimrightCR (buf);
 				if (subj != NULLCHAR) {
@@ -910,7 +997,7 @@ char tmp[40];
 			strcat (line, &bid[1]);
 		else
 #endif
-			/*    if((m->sid & MBX_MID) || ((bulletin || foundbid) & (m->sid & MBX_SID))) */
+
 		if ((m->sid & MBX_MID) || (bulletin && (m->sid & MBX_SID)))
 			strcat (line, bid);
 #ifdef FBBFWD
@@ -926,7 +1013,8 @@ char tmp[40];
 
 
 
-static int			/* 0 = ok, -1 = problem so disc */
+/* return 0 = ok, -1 = problem so disc */
+static int
 sendmsgtobbs (m, msgn, dest, bulletin)
 struct mbx *m;
 int msgn;
@@ -974,7 +1062,7 @@ char line[LINELEN], subj[LINELEN], thebid[LINELEN];
 			else
 #endif
 				tprintf ("%s\n", subj);
-			sendmsg (m, msgn, &thebid[1]);	/* send the message */
+			sendmbmsg (m, msgn, &thebid[1]);	/* send the message */
 #ifdef BBSEXPORT
 			if (m->quickfile) {
 				fputs ("/EX\n", m->quickfile);
@@ -993,7 +1081,7 @@ char line[LINELEN], subj[LINELEN], thebid[LINELEN];
 			while (m->quickfile || recvline (m->user, (unsigned char *) m->line, MBXLINE) != -1)
 				if (ISPROMPT (m->line)) {
 					log (m->user, mailsent, line);
-					if (!bulletin && (stricmp (m->area, "sysop") || !SYSOPprotect)) {
+					if (!bulletin && (stricmp (m->area, "sysop") || !SYSOPprotect) && (!FWDpmulti)) {
 						m->mbox[msgn].status |= BM_DELETE;
 						statusCtl (m->area, "ctl", &m->mbox[msgn], msgn, 0);
 						m->change |= CHG_DELETE;
@@ -1728,8 +1816,8 @@ struct tm *t;
 		now = time ((time_t *) 0);
 		now += (((long) m->fwdbbs->clockoffset) * 3600L);
 		t = localtime (&now);
-		usprintf (m->user, "C %02d%02d%02d %02d%02d\n", t->tm_year,
-			  t->tm_mon + 1, t->tm_mday, t->tm_hour, t->tm_min);
+	        usprintf (m->user, "C %02d%02d%02d %02d%02d\n", (t->tm_year % 100),
+					  t->tm_mon + 1, t->tm_mday, t->tm_hour, t->tm_min);
 		usflush (m->user);
 		for (;;) {
 			if (recvline (m->user, (unsigned char *) m->line, MBXLINE) == -1)
@@ -1921,6 +2009,9 @@ int lockedstate;
 #endif
 			(void) dorevfwd (0, NULL, (void *) m);
 		(void) fclose (m->quickfile);
+#if 1
+		rmlock (EXPORTDir, m->name);
+#endif
 		fwdcleanup (m, NULLCHAR);
 		close_s (Curproc->output);
 		return;
@@ -2269,6 +2360,10 @@ char namebuf[512];
 #ifdef BBSEXPORT
 		case 'e':
 			/* open current export file */
+#if 1
+		    if (mlock (EXPORTDir, m->name))
+			    return -1;
+#endif
 			sprintf (namebuf, "%s/%s.exp", EXPORTDir, m->name);
 			m->quickfile = fopen (namebuf, APPEND_TEXT);
 			if (m->quickfile) {
@@ -2399,9 +2494,114 @@ int cur = 0;
 	return retval;
 }
 
+#ifdef UKIP
+void
+makeTlines (struct mbx *m, int msgn)
+{
+fpos_t filepos;
+char buf [LINELEN], Tnewsgpline [LINELEN], Tmsgidline [LINELEN];
+char Tfromline [LINELEN];
+int x, foundt = 0;
+	
+	/* Save the 'input' file position */
+	fgetpos (m->mfile, &filepos);
+	
+	Tnewsgpline [0] = '\0';
+	Tmsgidline  [0] = '\0';
+	Tfromline   [0] = '\0';
+	
+	fseek (m->mfile, m->mbox[msgn].start, 0); /* Rewind to the message start */
+	
+	/* Try and recover any original 'T:' lines */
+	(void) fsetpos (m->mfile, &filepos);
+	if (look_for_t_line (buf, sizeof (buf), m->mfile, Hdrs[NEWSGROUPS]) == 0) {
+		sprintf (Tnewsgpline, "T:%s%s", Hdrs[NEWSGROUPS], buf + 14);
+		foundt = 1;
+	}
+	(void) fsetpos (m->mfile, &filepos);
+	if (look_for_t_line (buf, sizeof (buf), m->mfile, Hdrs[MSGID]) == 0) {
+		sprintf (Tmsgidline, "T:%s%s", Hdrs[MSGID], buf + 14);
+		foundt = 1;
+	}
+	(void) fsetpos (m->mfile, &filepos);
+	if (look_for_t_line (buf, sizeof (buf), m->mfile, Hdrs[FROM]) == 0) {
+		sprintf (Tfromline, "T:%s%s", Hdrs[FROM], buf + 8);
+		foundt = 1;
+	}
+	
+   /* If there were no T: lines in the original - make our own */
+	
+	if (!foundt) {
+		/* reset the file position to the top of the message */
+		fseek (m->mfile, m->mbox[msgn].start, 0);
+		if (Mtrace)
+			tcmdprintf ("FWD: Generating T: Lines from Headers\n");
+	
+		for (;;) {
+			/* read a line */
+			if (fgets (buf, sizeof (buf), m->mfile) == NULLCHAR)
+				break;
+			if (*buf == '\n')	/* last header line */
+				break;
+			
+			kwait (NULL);
+			switch (htype (buf)) {
+				case XNNTPNEWSGROUPS:
+				    trimrightCR (buf);
+				    sprintf (Tnewsgpline, "T:%s", buf + 7);
+				    break;
+				case MSGID:
+				    trimrightCR (buf);
+					sprintf(Tmsgidline, "T:%s", buf);
+				    break;
+				case FROM:
+				    trimrightCR (buf);
+					sprintf(Tfromline, "T:%s", buf);
+				    break;
+
+				default:
+			}
+		}
+	} /* foundt */
+	
+	else if (Mtrace)
+		tcmdprintf ("FWD: Regenerating T: lines from those already found\n");
+#if 0	
+	/* Check we haven't overrun into the next message,
+	 * then write the T: lines to the output */
+	
+	if ((ftell (m->mfile)) > (m->mbox[msgn + 1].start)) { 
+		if (Mtrace)
+			tcmdprintf ("FWD: T: Line generator overshot to next message\n");
+		x = fsetpos (m->mfile, &filepos); /* Reset the file pointer */
+		return;
+	}
+#endif	
+#ifdef BBSEXPORT
+	if (m->quickfile) {
+		if (*Tmsgidline != '\0')
+			sendwithcorrectNL (m, Tmsgidline);
+		if (*Tnewsgpline != '\0')
+			sendwithcorrectNL (m, Tnewsgpline);
+		if (*Tfromline != '\0')
+			sendwithcorrectNL (m, Tfromline);
+
+	}
+				else
+#endif
+		if (*Tmsgidline != '\0')
+			usputs (m->user, Tmsgidline);
+		if (*Tnewsgpline != '\0')
+			usputs (m->user, Tnewsgpline);
+		if (*Tfromline != '\0')
+			usputs (m->user, Tfromline);
+	
+	x = fsetpos (m->mfile, &filepos); /* Reset the file pointer to where it was */
+	return;
+}
+#endif
+
 #endif /*MBFWD*/
-
-
 
 void
 fwdlockit (char *name)
@@ -2410,10 +2610,9 @@ fwdlockit (char *name)
 		kpause (1000L);		/* Wait one second and try again */
 }
 
-
-
 void
 fwdunlockit (char *name)
 {
 	rmlock (Mailspool, name);
 }
+

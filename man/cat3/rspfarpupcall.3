@@ -1,0 +1,66 @@
+
+
+
+rspfarpupcall(3)     TNOS Development Manual     rspfarpupcall(3)
+
+
+NNAAMMEE
+       rspfarpupcall  -  ARP upcalls come in two flavors: When an
+       ARP Reply has been received, we
+
+SSYYNNOOPPSSIISS
+       vvooiidd rrssppffaarrppuuppccaallll
+       ((
+            uuiinntt3322 aaddddrr,,
+            iinntt1166 hhaarrddwwaarree,,
+            ssttrruucctt iiffaaccee **iiffaaccee
+       ));;
+
+PPAARRAAMMEETTEERRSS
+       uuiinntt3322 aaddddrr
+              Address being added to ARP table.
+
+       iinntt1166 hhaarrddwwaarree
+              Hardware type.
+
+       ssttrruucctt iiffaaccee **iiffaaccee
+              Interface used, if known.
+
+DDEESSCCRRIIPPTTIIOONN
+       Know for certain that bidirectional communication is  pos­
+       sible with the particular station. But when an ARP Request
+       is received, or if an ARP entry is added manually, it  has
+       yet to be determined if the link is bidirectional so iface
+       is NULLIF in those cases.
+
+SSEEEE AALLSSOO
+       rspf_input(3), rspfmain(3),  rspfrouteupcall(3),  rspfsus­
+       pect(3), makeownupdate(3)
+
+
+
+c2man rspf.c                9 May 2000                          1
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

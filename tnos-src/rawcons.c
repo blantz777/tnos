@@ -21,7 +21,7 @@
 #undef tputs
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: rawcons.c,v 1.18 1997/08/19 01:19:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: rawcons.c,v 1.18 1997/08/19 01:19:22 root Exp $";
 #endif
 
 #ifdef SM_RAW

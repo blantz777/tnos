@@ -1,0 +1,66 @@
+
+
+
+kwait(3)             TNOS Development Manual             kwait(3)
+
+
+NNAAMMEE
+       kwait  -  Post a wait on a specified event and give up the
+       CPU until it happens.
+
+SSYYNNOOPPSSIISS
+       iinntt kkwwaaiitt((vvoollaattiillee vvooiidd **eevveenntt));;
+
+PPAARRAAMMEETTEERRSS
+       vvoollaattiillee vvooiidd **eevveenntt
+              Not Documented.
+
+DDEESSCCRRIIPPTTIIOONN
+       The null event is special: it means "I don't want to block
+       on  an  event,  but let somebody else run for a while". It
+       can also mean that the present process is terminating;  in
+       this case the wait never returns.
+
+       Kwait()  returns 0 if the event was signaled; otherwise it
+       returns the arg in an alert()  call.  Kwait  must  not  be
+       called from interrupt level.
+
+       Before  waiting  and after giving up the CPU, kwait() pro­
+       cesses the signal queue containing  events  signaled  when
+       interrupts  were off. This means the process queues are no
+       longer modified by interrupt handlers, so it is no  longer
+       necessary  to  run  with  interrupts  disabled  here. This
+       greatly improves interrupt latencies.
+
+SSEEEE AALLSSOO
+       mainproc(3),   newproc(3),    killproc(3),    killself(3),
+       killer(3), suspend(3), resume(3), alert(3), chname(3)
+
+
+
+c2man kernel.c          14 September 1997                       1
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

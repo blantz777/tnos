@@ -5,6 +5,9 @@
 #include "ctype.h"
 #include <sys/stat.h>
 #endif
+#ifdef UNIX
+#include <unistd.h>
+#endif
 #include "timer.h"
 #include "proc.h"
 #include "bm.h"
@@ -12,7 +15,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: bid_wp.c,v 1.25 1997/09/07 21:18:28 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: bid_wp.c,v 1.26 2000/05/09 16:48:24 brian Exp $";
 #endif
 
 extern char *wpageCheck (char *string, int bbs, int updateit, char which);
@@ -897,8 +900,8 @@ char *call;
 				*cp = 0;
 		}
 		fprintf (fp, "On %02d%02d%02d %s/%c @ %s zip ? %s ?\n",
-			 t->tm_year, t->tm_mon + 1, t->tm_mday, call, which,
-			 bbshier, (who && *who) ? who : "?");
+				 (t->tm_year % 100), t->tm_mon + 1, t->tm_mday, call, which,
+				 bbshier, (who && *who) ? who : "?");
 		if (who)
 			free (who);
 		free (bbshier);

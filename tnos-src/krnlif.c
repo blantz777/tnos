@@ -1,4 +1,4 @@
-/* @(#) $Id: krnlif.c,v 1.4 1997/09/14 14:37:46 root Exp root $ */
+/* @(#) $Id: krnlif.c,v 1.6 2000/05/09 16:48:26 brian Exp $ */
 
 #ifdef linux
 
@@ -69,6 +69,7 @@
 #include <sys/ioctl.h>
 #include <errno.h>
 #include <net/if.h>
+#include "system.h"
 #ifdef HAVE_NETINET_IF_ETHER_H
 #include <netinet/if_ether.h>
 #include <net/if_arp.h>
@@ -83,6 +84,9 @@
 #define	_SOCKET_H
 #define _SOCKADDR_H
 #include "global.h"
+
+#if defined(KERNEL_IF)
+
 #include "iface.h"
 /*lint -restore */
 #include "commands.h"
@@ -463,4 +467,5 @@ struct hwencap *hwe = hwencap;
 /*---------------------------------------------------------------------------*/
 
 
+#endif
 #endif

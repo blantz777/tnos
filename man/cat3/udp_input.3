@@ -1,0 +1,66 @@
+
+
+
+udp_input(3)         TNOS Development Manual         udp_input(3)
+
+
+NNAAMMEE
+       udp_input - Process an incoming UDP datagram
+
+SSYYNNOOPPSSIISS
+       vvooiidd uuddpp__iinnppuutt
+       ((
+            ssttrruucctt iiffaaccee **iiffaaccee,,
+            ssttrruucctt iipp **iipp,,
+            ssttrruucctt mmbbuuff **bbpp,,
+            iinntt rrxxbbrrooaaddccaasstt
+       ));;
+
+PPAARRAAMMEETTEERRSS
+       ssttrruucctt iiffaaccee **iiffaaccee
+              Input interface.
+
+       ssttrruucctt iipp **iipp
+              IP header.
+
+       ssttrruucctt mmbbuuff **bbpp
+              UDP header and data.
+
+       iinntt rrxxbbrrooaaddccaasstt
+              The only protocol that accepts 'em.
+
+DDEESSCCRRIIPPTTIIOONN
+       Process an incoming UDP datagram.
+
+SSEEEE AALLSSOO
+       open_udp(3), send_udp(3), recv_udp(3), del_udp(3)
+
+
+
+c2man udp.c                 6 May 2001                          1
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

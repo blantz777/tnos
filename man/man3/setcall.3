@@ -1,0 +1,34 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "setcall" 3 "14 September 1997" "c2man ax25subr.c" "TNOS Development Manual"
+.SH "NAME"
+setcall \- convert callsign plus substation ID of the form
+.SH "SYNOPSIS"
+.ft B
+int setcall
+.br
+(
+.br
+	char *out,
+.br
+	const char *call
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "char *out"
+Not Documented.
+.TP
+.B "const char *call"
+Not Documented.
+.SH "DESCRIPTION"
+"KA9Q-0" to AX.25 (shifted) address format
+Address extension bit is left clear
+Return -1 on error, 0 if OK.
+.SH "SEE ALSO"
+find_ax25(3),
+del_ax25(3),
+cr_ax25(3),
+pax25(3),
+ftype(3)

@@ -4,7 +4,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: stats.c,v 1.16 1997/09/07 00:31:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: stats.c,v 1.16 1997/09/07 00:31:16 root Exp $";
 #endif
 
 static void updatestats (void);

@@ -21,7 +21,7 @@
 #include "proc.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: hapn.c,v 1.11 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: hapn.c,v 1.11 1996/12/29 02:47:22 root Exp $";
 #endif
 
 static void cmd_8273 (int16 base,int cmd,int np,...);

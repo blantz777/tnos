@@ -46,7 +46,7 @@
 #include "hardware.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: nntpcli.c,v 1.21 1997/09/07 21:18:28 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: nntpcli.c,v 1.21 1997/09/07 21:18:28 root Exp $";
 #endif
 
 #define NNTPMAXLEN	512

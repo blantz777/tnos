@@ -1,0 +1,42 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "getdir" 3 "9 May 2000" "c2man dirutil.c" "TNOS Development Manual"
+.SH "NAME"
+getdir \- do a directory list to the stream
+.SH "SYNOPSIS"
+.ft B
+int getdir
+.br
+(
+.br
+	char const *path,
+.br
+	int full,
+.br
+	FILE *file
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "char const *path"
+Not Documented.
+.TP
+.B "int full"
+Not Documented.
+.TP
+.B "FILE *file"
+Not Documented.
+.SH "DESCRIPTION"
+Full = 0 -> short form, 1 is long, 2 is long with "|" down center, and
+.br
+-1 is short with two entries per line.
+.SH "SEE ALSO"
+dir(3),
+filedir(3),
+docd(3),
+defpath(3),
+domkd(3),
+dormd(3),
+undosify(3),
+dir_ok(3)

@@ -1,0 +1,36 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "htonip" 3 "18 August 1997" "c2man iphdr.c" "TNOS Development Manual"
+.SH "NAME"
+htonip \- Convert IP header in host format to network mbuf
+.SH "SYNOPSIS"
+.ft B
+struct mbuf *htonip
+.br
+(
+.br
+	register struct ip *ip,
+.br
+	struct mbuf *data,
+.br
+	int cflag
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "register struct ip *ip"
+Not Documented.
+.TP
+.B "struct mbuf *data"
+Not Documented.
+.TP
+.B "int cflag"
+Not Documented.
+.SH "DESCRIPTION"
+If cflag != 0, take checksum from structure,
+otherwise compute it automatically.
+.SH "SEE ALSO"
+ntohip(3),
+eac(3),
+cksum(3)

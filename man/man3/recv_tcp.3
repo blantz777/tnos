@@ -1,0 +1,40 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "recv_tcp" 3 "23 December 1996" "c2man tcpuser.c" "TNOS Development Manual"
+.SH "NAME"
+recv_tcp \- User receive routine
+.SH "SYNOPSIS"
+.ft B
+int recv_tcp
+.br
+(
+.br
+	register struct tcb *tcb,
+.br
+	struct mbuf **bpp,
+.br
+	int16 cnt
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "register struct tcb *tcb"
+Not Documented.
+.TP
+.B "struct mbuf **bpp"
+Not Documented.
+.TP
+.B "int16 cnt"
+Not Documented.
+.SH "DESCRIPTION"
+User receive routine.
+.SH "SEE ALSO"
+open_tcp(3),
+send_tcp(3),
+close_tcp(3),
+del_tcp(3),
+tcpval(3),
+kick_tcp(3),
+kick(3),
+reset_all(3)

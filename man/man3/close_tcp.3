@@ -1,0 +1,26 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "close_tcp" 3 "23 December 1996" "c2man tcpuser.c" "TNOS Development Manual"
+.SH "NAME"
+close_tcp \- This really means "I have no more data to send".
+.SH "SYNOPSIS"
+.ft B
+int close_tcp(register struct tcb *tcb);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "register struct tcb *tcb"
+Not Documented.
+.SH "DESCRIPTION"
+It only closes the
+connection in one direction, and we can continue to receive data
+indefinitely.
+.SH "SEE ALSO"
+open_tcp(3),
+send_tcp(3),
+recv_tcp(3),
+del_tcp(3),
+tcpval(3),
+kick_tcp(3),
+kick(3),
+reset_all(3)

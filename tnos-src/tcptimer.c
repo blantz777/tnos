@@ -9,7 +9,7 @@
 #include "tcp.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: tcptimer.c,v 1.7 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: tcptimer.c,v 1.7 1996/08/29 12:11:16 root Exp $";
 #endif
 
 int tcptimertype;       /* default backoff to binary exponential */

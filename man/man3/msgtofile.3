@@ -1,0 +1,57 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "msgtofile" 3 "9 May 2000" "c2man bmutil.c" "TNOS Development Manual"
+.SH "NAME"
+msgtofile \- if noheader set don't output the header
+.SH "SYNOPSIS"
+.ft B
+int msgtofile
+.br
+(
+.br
+	struct mbx *m,
+.br
+	int msg,
+.br
+	FILE *tfile,
+.br
+	int noheader,
+.br
+	int numbered
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct mbx *m"
+Not Documented.
+.TP
+.B "int msg"
+Not Documented.
+.TP
+.B "FILE *tfile"
+Already open for write.
+.TP
+.B "int noheader"
+Not Documented.
+.TP
+.B "int numbered"
+Not Documented.
+.SH "DESCRIPTION"
+If noheader set don't output the header.
+.SH "SEE ALSO"
+dolistnotes(3),
+dodelmsg(3),
+closenotes(3),
+isarea(3),
+issysarea(3),
+doreadnext(3),
+doreadmsg(3),
+mbx_reply(3),
+getlastread(3),
+setlastread(3),
+isnewprivmail(3),
+fsize(3),
+backEmUp(3),
+tkeywait(3),
+mykeywait(3)

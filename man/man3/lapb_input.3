@@ -1,0 +1,37 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "lapb_input" 3 "14 September 1997" "c2man lapb.c" "TNOS Development Manual"
+.SH "NAME"
+lapb_input \- Process incoming frames
+.SH "SYNOPSIS"
+.ft B
+int lapb_input
+.br
+(
+.br
+	struct ax25_cb *axp,
+.br
+	int cmdrsp,
+.br
+	struct mbuf *bp
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct ax25_cb *axp"
+Link control structure.
+.TP
+.B "int cmdrsp"
+Command/response flag.
+.TP
+.B "struct mbuf *bp"
+Rest of frame, starting with ctl.
+.SH "DESCRIPTION"
+Process incoming frames.
+.SH "SEE ALSO"
+est_link(3),
+sendctl(3),
+lapb_output(3),
+lapbstate(3),
+segmenter(3)

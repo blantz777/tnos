@@ -12,7 +12,7 @@
 #include "sessmgr.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: dumbcons.c,v 1.20 1997/06/28 16:46:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: dumbcons.c,v 1.20 1997/06/28 16:46:13 root Exp $";
 #endif
 
 

@@ -1,0 +1,20 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "create_tcb" 3 "23 December 1996" "c2man tcpsubr.c" "TNOS Development Manual"
+.SH "NAME"
+create_tcb \- Create a TCB, return pointer.
+.SH "SYNOPSIS"
+.ft B
+struct tcb *create_tcb(struct connection *conn);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct connection *conn"
+Not Documented.
+.SH "DESCRIPTION"
+Return pointer if TCB already exists.
+.SH "SEE ALSO"
+lookup_tcb(3),
+close_self(3),
+seq_within(3),
+rtt_add(3)

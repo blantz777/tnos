@@ -1,0 +1,71 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "addaccess" 3 "9 May 2000" "c2man iproute.c" "TNOS Development Manual"
+.SH "NAME"
+addaccess \- add an entry to the access control list
+.SH "SYNOPSIS"
+.ft B
+void addaccess
+.br
+(
+.br
+	int16 protocol,
+.br
+	uint32 source,
+.br
+	unsigned int sbits,
+.br
+	uint32 target,
+.br
+	unsigned int tbits,
+.br
+	struct iface *ifp,
+.br
+	int16 low,
+.br
+	int16 high,
+.br
+	int16 permit
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "int16 protocol"
+IP protocol.
+.TP
+.B "uint32 source"
+Source & target IP address prefix.
+.TP
+.B "unsigned int sbits"
+Size of address prefix in bits (0-32).
+.TP
+.B "uint32 target"
+Source & target IP address prefix.
+.TP
+.B "unsigned int tbits"
+Size of address prefix in bits (0-32).
+.TP
+.B "struct iface *ifp"
+Interface to which packet may be routed.
+.TP
+.B "int16 low"
+Not Documented.
+.TP
+.B "int16 high"
+Not Documented.
+.TP
+.B "int16 permit"
+Not Documented.
+.SH "DESCRIPTION"
+Not a lot of error checking 8-).
+.SH "SEE ALSO"
+ipinit(3),
+ip_route(3),
+rt_add(3),
+rt_drop(3),
+ip_mtu(3),
+locaddr(3),
+rt_lookup(3),
+rt_blookup(3),
+rt_merge(3)

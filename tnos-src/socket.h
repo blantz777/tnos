@@ -191,7 +191,7 @@ int seteol (int s,const char *seq);
 int sockmode (int s,int mode);
 void tflush (void);
 /* declared in global.h
-	int tprintf (const char *fmt,...);
+ * int tprintf (const char *fmt,...);
  */
 int tputc (unsigned char c);
 int getblock (int s);

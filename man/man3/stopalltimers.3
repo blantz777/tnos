@@ -1,0 +1,26 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "stopalltimers" 3 "6 May 2001" "c2man timer.c" "TNOS Development Manual"
+.SH "NAME"
+stopalltimers \- called from killproc to cleanup pending timers
+.SH "SYNOPSIS"
+.ft B
+void stopalltimers(struct proc *pp);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct proc *pp"
+Not Documented.
+.SH "DESCRIPTION"
+Called from killproc to cleanup pending timers.
+.SH "SEE ALSO"
+timerproc(3),
+start_timer(3),
+start_detached_timer(3),
+stop_timer(3),
+read_timer(3),
+kpause(3),
+kalarm(3),
+tformat(3),
+rdclock(3),
+dotimers(3)

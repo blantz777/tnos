@@ -11,7 +11,7 @@
 #include "trace.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: kissdump.c,v 1.10 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: kissdump.c,v 1.11 2000/05/09 16:48:26 brian Exp $";
 #endif
 
 
@@ -24,19 +24,25 @@ int check;
 int type, t;
 int val;
 
-	traceprintf (fp, "KISS: ");
 	type = PULLCHAR(bpp);
 	t = type & 0x0f;
 	if (t == PARAM_DATA || t == PARAM_CRCREQ)	{
-		traceprintf (fp, "Port %d Data\n", type >> 4);  /*lint !e702 */
+#ifdef CTRACE
+		if (!use_ctrace)
+#endif
+		traceprintf (fp, "KISS: Port %d Data\n", type >> 4);  /*lint !e702 */
 		ax25_dump (fp, bpp, check);
+#ifdef CTRACE
+		if (use_ctrace)
+			traceprintf (fp, Awhite);
+#endif
 		return;
 	}
 	if (type == PARAM_RETURN)	{
 		traceprintf (fp, "RETURN\n");
 		return;
 	} else
-		traceprintf (fp, "Port %d ", type >> 4);	/*lint !e702 */
+		traceprintf (fp, "KISS: Port %d ", type >> 4);	/*lint !e702 */
 
 	val = PULLCHAR(bpp);
 	switch (type & 0x0f)	{

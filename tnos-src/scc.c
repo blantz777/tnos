@@ -120,7 +120,7 @@
 #include "devparam.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: scc.c,v 1.13 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: scc.c,v 1.13 1996/12/29 02:47:22 root Exp $";
 #endif
 
 /* interrupt handlers */

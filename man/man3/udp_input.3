@@ -1,0 +1,41 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "udp_input" 3 "6 May 2001" "c2man udp.c" "TNOS Development Manual"
+.SH "NAME"
+udp_input \- Process an incoming UDP datagram
+.SH "SYNOPSIS"
+.ft B
+void udp_input
+.br
+(
+.br
+	struct iface *iface,
+.br
+	struct ip *ip,
+.br
+	struct mbuf *bp,
+.br
+	int rxbroadcast
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct iface *iface"
+Input interface.
+.TP
+.B "struct ip *ip"
+IP header.
+.TP
+.B "struct mbuf *bp"
+UDP header and data.
+.TP
+.B "int rxbroadcast"
+The only protocol that accepts 'em.
+.SH "DESCRIPTION"
+Process an incoming UDP datagram.
+.SH "SEE ALSO"
+open_udp(3),
+send_udp(3),
+recv_udp(3),
+del_udp(3)

@@ -17,7 +17,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: iproute.c,v 1.20 1997/09/07 21:18:28 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: iproute.c,v 1.21 2000/05/09 16:48:26 brian Exp $";
 #endif
 
 extern int Icmp_timeexceed;
@@ -32,17 +32,18 @@ struct route R_default =
 	RIP_INFINITY,		/* Init metric to infinity */
 	NULLIF, 0,
 	{ 0, NULLTIMER, 0, 0, (void (*) (void *)) 0, NULL, 0, NULL, 0},
-	0, 0
+	0
+#ifdef RIP
+	,0
+#endif
 };
 
 static struct rt_cache Rt_cache;
 
 #ifdef IPACCESS
 struct rtaccess *IPaccess = NULLACCESS;	/* access list */
-#endif
-
 static int ip_check (struct rtaccess *accptr, int16 protocol, uint32 src, uint32 dest, int16 port);
-
+#endif
 
 /* Initialize modulo lookup table used by hash_ip() in pcgen.asm */
 void

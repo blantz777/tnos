@@ -6,7 +6,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: sql.c,v 1.11 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: sql.c,v 1.11 1996/12/29 02:47:22 root Exp $";
 #endif
 
 static char *SQL_HOST;

@@ -4,7 +4,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: register.c,v 1.11 1996/09/04 01:34:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: register.c,v 1.12 2000/05/21 22:55:19 gareth Exp $";
 #endif
 
 static char *registration;
@@ -97,7 +97,11 @@ reg_status ()
 		registration = strdup (REGISTRATION);
 
 	if (!strcmp (registration, "unregistered"))	{
+#if 0
 		tputs ("*** Running an unregistered copy of TNOS "VERSION"\n");
+#else
+		return;
+#endif
 	} else {
 		if (!reg_valid (registration))
 			tputs ("*** Running invalid ");
@@ -121,6 +125,7 @@ void *p OPTIONAL;
 		if (strcmp (registration, "unregistered"))	{
 			tputs ("This ");
 			reg_info ();
+			return 0;
 		}
 	} else 			/* setting registartion info */
 		registration = strdup (argv[1]);
@@ -136,11 +141,14 @@ void *p OPTIONAL;
 {
 	if (!registration)
 		registration = strdup (REGISTRATION);
-	tputs ("This ");
-	if (strcmp (registration, "unregistered"))
+	if (strcmp (registration, "unregistered")) {
+		tputs ("This ");
 		reg_info ();
+	}
+#if 0
 	else
-		tputs ("copy of TNOS is unregistered\n");
+		tputs ("This copy of TNOS is unregistered\n");
+#endif
 	return 0;
 }
 

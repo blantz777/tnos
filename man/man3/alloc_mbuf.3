@@ -1,0 +1,37 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "alloc_mbuf" 3 "18 August 1997" "c2man mbuf.c" "TNOS Development Manual"
+.SH "NAME"
+alloc_mbuf \- Allocate mbuf with associated buffer of 'size' bytes.
+.SH "SYNOPSIS"
+.ft B
+struct mbuf *alloc_mbuf(register int16 size);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "register int16 size"
+Not Documented.
+.SH "DESCRIPTION"
+If interrupts
+are enabled, use the regular heap. If they're off, use the special
+interrupt buffer pool.
+.SH "SEE ALSO"
+ambufw(3),
+free_mbuf(3),
+free_p(3),
+free_q(3),
+len_p(3),
+len_q(3),
+trim_mbuf(3),
+dup_p(3),
+copy_p(3),
+pullup(3),
+append(3),
+pushdown(3),
+enqueue(3),
+dequeue(3),
+qdata(3),
+dqdata(3),
+pull32(3),
+pull16(3),
+pullchar(3)

@@ -20,7 +20,7 @@
 #include "session.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: arpcmd.c,v 1.17 1997/08/19 01:19:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: arpcmd.c,v 1.18 2001/05/06 16:32:54 brian Exp $";
 #endif
 
 static int Arp_Sort = 1;		/* set Initial sort mode */
@@ -390,7 +390,7 @@ char *temp;
 }
 
 
-void
+static void
 make_arp_string (ap, buf)
 register struct arp_tab *ap;
 char *buf;

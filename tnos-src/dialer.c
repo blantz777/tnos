@@ -39,7 +39,7 @@
 #include "trace.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: dialer.c,v 1.22 1997/08/19 01:19:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: dialer.c,v 1.22 1997/08/19 01:19:22 root Exp $";
 #endif
 
 #define MIN_INTERVAL	5L

@@ -6,7 +6,7 @@
  */
 
 /*
- * TNOS configuration for release 2.30
+ * TNOS configuration for release 2.40
  */
 #define ISUNIX		1	/* Compiling on a Unix-based machine */
 
@@ -25,7 +25,7 @@
 #define STRICT_HTTPCALL	1	/* Enforce valid calls for HTTP PBBS access */
 #define CRONTAB		1	/* Include Cron Server */
 #define TCPGATE		1	/* Include TCP gateway server */
-#define SQL		1	/* Include SQL server support */
+#undef  SQL			/* Include SQL server support */
 #define FIFOSERVER	1	/* Include FIFO server support */
 #define TRACESERVER	1	/* Include trace server */
 #define GPS		1	/* Include GPS position support */
@@ -37,6 +37,7 @@
 #define BOOTPCLIENT	1	/* Include BOOTP client */
 #define MESSAGESERVER	1	/* Include the generic MESSAGE server */
 #define TSCRIPTSERVER	1	/* Include the generic TSCRIPT message server */
+#define APRSD		1	/* Include the APRS server */
 
 /*
  * Do you wish these assorted Servers?
@@ -65,6 +66,7 @@
 #define FBBFWD		1	/* Include FBB forwarding support */
 #define FBBCMP		1	/* Include FBB Compressed forwarding support */
 #define XFWD		1	/* Include X-Forwarding support */
+#define UKIP		1	/* UKIP enhancements */
 #define BBSIMPORT	1	/* Include PBBS import file support */
 #define BBSEXPORT	1	/* Include PBBS export file support */
 #define MBXTDISC	1	/* Include BBS timeout-disconnect support */
@@ -120,6 +122,7 @@
  * Routing, tracing and security options
  */
 #define AXIP		1	/* Include AX25 links via IP support */
+#define AXUDP		1	/* Include AX25 links via UDP support */
 #define TRACE		1	/* Include packet tracing support */
 #define MONITOR		1	/* Include user-port monitor trace support */
 #define IPACCESS	1	/* Include IP access control support */
@@ -155,6 +158,7 @@
 #define KISS		1	/* Include KISS TNC support */
 #define POLLEDKISS	1	/* Include G8BPQ Polled Multidrop support */
 #define ASY		1	/* Include Asynch driver support */
+#define KERNEL_IF	1	/* Include Linux kernel interface support */
 
 /*
  * Operating System Specific Options
@@ -163,6 +167,7 @@
 #define SM_DUMB		1	/* Include dumb session manager */
 #undef  SM_RAW			/* Include raw terminfo session manager */
 #define SM_CURSES	1	/* Include curses session manager */
+#undef  PATCURSES		/* Include curses and trace patches */
 #define UNIX_SOCKETS	1	/* Allow using remote TCP port as async dev */
 #undef  PIPECMD			/* Enable PIPE command support (incomplete!) */
 #define SOUNDS		1	/* Include Unix sound support */
@@ -185,6 +190,7 @@
 #undef  LOG_GMT_TZ		/* Use GMT time for logfiles, not localtime */
 #define USE_TZOFFSET	1	/* Use a timezone offset timezone name */
 #define STRICT_CALL	1	/* Enforce valid calls for login & PBBS fwd */
+#undef  STRICT_AX25CALL		/* and AX25 calls connecting to the BBS ? */
 #define POOLED		1	/* Use POOLED memory allocs where possible */
 
 /*

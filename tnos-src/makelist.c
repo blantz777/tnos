@@ -3,7 +3,7 @@
 #undef fopen
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: makelist.c,v 1.6 1997/07/31 00:44:20 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: makelist.c,v 1.6 1997/07/31 00:44:20 root Exp $";
 #endif
 
 static char include[] = "#include";

@@ -9,7 +9,7 @@
 /*lint -save -e717 */
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: gormcb.c,v 1.5 1997/06/28 16:46:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: gormcb.c,v 1.5 1997/06/28 16:46:13 root Exp $";
 #endif
 
 /* This code really can't be nested since the RMCB structure isn't copied,

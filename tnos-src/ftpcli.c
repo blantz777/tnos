@@ -26,7 +26,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ftpcli.c,v 1.28 1997/08/19 01:19:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ftpcli.c,v 1.29 2001/05/06 16:32:56 brian Exp $";
 #endif
 
 #define	FTPDIRBUF	256
@@ -144,7 +144,7 @@ static struct cmds Ftpcmds[] =
 };
 
 
-int
+static int
 doftphelp (int argc, char *argv[], void *p OPTIONAL)
 {
 	dohelper ("FTP commands:\n", &Ftpcmds[1], NULLCHAR, (argv[0][0] == '?' && argc == 1) ? NULLCHAR : FTPHelp, (argc == 2) ? argv[1] : NULLCHAR);
@@ -1820,7 +1820,7 @@ FILE *fp;
 }
 
 
-int
+static int
 dolcd (int argc, char *argv[], void *p)
 {
 register struct ftpcli *ftp;
@@ -1842,7 +1842,7 @@ register struct ftpcli *ftp;
 
 
 #ifdef ALLSESSIONS
-int
+static int
 doldir (int argc, char *argv[], void *p)
 {
 register struct ftpcli *ftp;
@@ -1870,7 +1870,7 @@ char **margv;
 #endif
 
 
-int
+static int
 dolmkdir (int argc OPTIONAL, char *argv[], void *p)
 {
 register struct ftpcli *ftp;
@@ -1892,7 +1892,7 @@ char *buf;
 }
 
 
-int
+static int
 dolrmdir (int argc OPTIONAL, char *argv[], void *p)
 {
 register struct ftpcli *ftp;

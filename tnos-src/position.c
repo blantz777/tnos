@@ -14,7 +14,7 @@
 #include "files.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: position.c,v 1.17 1997/09/07 21:18:28 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: position.c,v 1.18 2001/05/06 16:32:58 brian Exp $";
 #endif
 
 static uint32 PosHost = 0xffffffffU;
@@ -94,7 +94,7 @@ void *p OPTIONAL;
 }
 
 /* Display current position data string */
-int
+static int
 docurrent(argc,argv,p)
 int argc OPTIONAL;
 char *argv[] OPTIONAL;

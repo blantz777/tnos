@@ -19,7 +19,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: nrcmd.c,v 1.22 1997/09/07 21:18:28 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: nrcmd.c,v 1.24 2001/05/06 16:32:58 brian Exp $";
 #endif
 
 /*lint -esym(534,pax25) */
@@ -433,6 +433,7 @@ int justused;
 char tmp[AXBUF];
 char alias[AXALEN];
 char *cp;
+int percentage = 0;
 int quality = 0;
 int obsocnt = 0;
 
@@ -444,7 +445,7 @@ int obsocnt = 0;
 				continue;
 			 */
 			if (printheader) {
-				tputs ("Routes :\n   Neighbour       Port  PQual Obsocnt Dest\n");
+				tputs ("Routes :\n   Neighbour       Port  PQual Obsocnt Dest  Tries  Retries Perc\n");
 				printheader = 0;
 			}
 			/* has this one been used recently ? */
@@ -475,13 +476,18 @@ int obsocnt = 0;
 					quality = obsocnt = 0;
 			} else
 				strcpy (alias, "##temp");
+		        if (np->tries)  /* Filched from JNOS */
+				    percentage = ((np->tries *100L) / (np->tries + np->retries));
+		        else
+				    percentage = 0;
 
 			/* print it all out */
-			tprintf ("%s %6s:%-9s  %-5s %4d     %1d    %3d\n",
+			tprintf ("%s %6s:%-9s  %-5s %4d     %1d    %3d  %-5u  %-5u   %2d %%\n",
 				 (justused) ? ">" : " ",
 				 alias, pax25 (tmp, np->call),
 				 np->iface->name,
-				 quality, obsocnt, np->refcnt);
+				 quality, obsocnt, np->refcnt,
+				 np->tries, np->retries, percentage);
 		}
 	if (!printheader)
 		tputc ('\n');
@@ -1386,7 +1392,7 @@ unsigned val;
 
 
 /* Fixed and now functional, 920317 WG7J */
-int
+static int
 donrload (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 {
 char buff[255];
@@ -1482,7 +1488,7 @@ char destneighbor[AXALEN];
 }
 
 
-int
+static int
 donrsave (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 {
 register struct nrroute_tab *rp;

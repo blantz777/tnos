@@ -1,0 +1,66 @@
+
+
+
+mallocw(3)           TNOS Development Manual           mallocw(3)
+
+
+NNAAMMEE
+       mallocw - We track memory allocation via hash buckets.
+
+SSYYNNOOPPSSIISS
+       vvooiidd **mmaallllooccww((uunnssiiggnneedd ssiizzee));;
+
+PPAARRAAMMEETTEERRSS
+       uunnssiiggnneedd ssiizzee
+              Not Documented.
+
+DDEESSCCRRIIPPTTIIOONN
+       This  is a fixed-size hash table with variable-sized buck­
+       ets:  we hash an address by taking some bits from it,  and
+       store the result in a slot in the bucket.
+
+SSEEEE AALLSSOO
+       tnos_putenv(3), filelength(3), hash_ip(3), istate(3), sec­
+       clock(3), register_io(3)
+
+
+
+c2man unix.c            14 September 1997                       1
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

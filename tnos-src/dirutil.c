@@ -48,7 +48,7 @@
 #include "smtp.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: dirutil.c,v 1.33 1997/09/14 14:37:46 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: dirutil.c,v 1.34 2000/05/09 16:48:25 brian Exp $";
 #endif
 
 
@@ -524,10 +524,11 @@ char *tcbuf;
 			commas (cbuf);
 			sprintf (line_buf + strlen (line_buf), "%9s ", cbuf);
 		}
+              /* Y2K Update by James Fuller N7VMR */
 		sprintf (line_buf + strlen (line_buf), "%2d:%02d %2d/%02d/%02d%s",
 			 sbuf->ff_ftime.tm_hour, sbuf->ff_ftime.tm_min,
 			 sbuf->ff_ftime.tm_mon + 1, sbuf->ff_ftime.tm_mday,
-			 sbuf->ff_ftime.tm_year,
+			 (sbuf->ff_ftime.tm_year % 100),
 			 (full == 2) ? " | \n" : (n & 1) ? "   " : "\n");
 		fputs (line_buf, file);
 	} else if (full == 2) {

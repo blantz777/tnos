@@ -7,9 +7,12 @@
 #ifdef AX25
 #include "mbuf.h"
 #include "ax25.h"
+#ifdef NETROM
+#include "netrom.h"
+#endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: lapbtime.c,v 1.10 1997/09/07 00:31:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: lapbtime.c,v 1.11 2000/05/09 16:48:26 brian Exp $";
 #endif
 
 static void tx_enq (struct ax25_cb * axp);
@@ -31,6 +34,13 @@ long maxwait;
 	/* update the counters for retries out */
 	if (axp && axp->iface)
 		axp->iface->axcnt.retries++;
+#ifdef NETROM
+		{
+			struct nrnbr_tab *np;
+			if ((axp->iface->flags & IS_NR_IFACE) && ((np = find_nrnbr (axp->remote, axp->iface)) !=NULL))
+				np->retries ++;
+		}
+#endif
 
 	if (!axp || !axp->iface || !axp->iface->ax25)
 		return;

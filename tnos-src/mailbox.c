@@ -60,7 +60,7 @@
 #include "reject.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: mailbox.c,v 1.58 1997/09/14 14:37:46 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: mailbox.c,v 1.61 2001/05/06 16:32:56 brian Exp $";
 #endif
 
 #ifdef MAILBOX
@@ -220,7 +220,11 @@ static int dombcallbook (int argc, char *argv[], void *p);
 static void dombconnecthelp (void);
 #endif
 
-
+#ifdef HOLDMODS
+extern int Sholdscanall;
+int holdscan (char *buf, char *badbuf, char *badwords[]);
+int holdjob (FILE *dfile, char *host, struct list *to, const char *from);
+#endif
 
 char stars[] = "*** ";
 char Howtoend[] = "End with /EX or ^Z in first column (^A aborts):\n";
@@ -623,6 +627,12 @@ struct usock *up;
 			/* SMTP wants the name to be in lower case */
 			(void) strlwr (m->name);
 			anony = 1;
+         
+#ifdef STRICT_AX25CALL
+		    if (PBBSstrict && !iscall (m->name))
+			    return -1;
+#endif
+         
 			/* Try to find the privileges of this user from the userfile */
 			if ((m->privs = userlogin (m->name, m->line, &m->path, MBXLINE, &anony)) == -1) {
 				m->privs = 0;
@@ -1021,6 +1031,9 @@ struct usock *up;
 #ifdef MAILCMDS
 char *buf[3];
 #endif
+#ifdef USERLOG 
+char tmp1 [LINELEN];
+#endif
 
 	if ((int)t == (TELNET_LINK + JUMPSTARTED))	{
 		t = (void *) TELNET_LINK;
@@ -1050,12 +1063,22 @@ char *buf[3];
 			}
 			return;
 		}
-	if ((m = newmbx (0)) == NULLMBX) {
-		usprintf (s, toomanymbx, Hostname);
-		usflush (s);
-		kpause (5000);
-		return;
-	}
+
+#ifdef RLOGINSERV
+
+	/* Permit login if using rlogin port */
+	if ((int) t == RLOGIN_LINK)
+		m = newmbx (1);
+	else
+#endif   
+   
+		if ((m = newmbx (0)) == NULLMBX) {
+			usprintf (s, toomanymbx, Hostname);
+			usflush (s);
+			kpause (5000);
+			return;
+		}
+
 	m->user = s;
 	m->escape = 20;		/* default escape character is Ctrl-T */
 	m->type = (int) t;
@@ -1284,7 +1307,16 @@ char *buf[3];
 		
 	/* Finish saying 'hello' only if user is not a bbs */
 	if (!(m->privs & (IS_BBS + IS_EXPERT))) {
-		tprintf (Mbwelcome, m->name);
+#ifdef USERLOG
+		if (strlen (m->realname) > 3) {
+			strcpy (tmp1, m->realname +1);
+			cp = strpbrk(tmp1, ") ");
+			*cp = '\0';
+			tprintf (Mbwelcome, tmp1);
+		}
+		else
+#endif
+			tprintf (Mbwelcome, m->name);
 #ifdef AX25
 		if (m->family == AF_INET)
 #endif
@@ -1926,7 +1958,7 @@ char *newargv[2];
 
 
 
-int
+static int
 mbx_recvchar (struct mbx *m, int s)
 {
 int block;
@@ -2331,6 +2363,12 @@ int bidbad = 0;
 #ifdef notdef
 time_t now;
 #endif
+#ifdef HOLDMODS
+char *badwords[100];
+char badbuf[LINELEN];
+int totalindex;
+int Holdit = 0;
+#endif
 #ifdef RLINE
 struct tm t;
 
@@ -2478,13 +2516,14 @@ char Me[15];
 #ifdef RLINE
 	check_r2 = 1;
 #endif
-	if (m->stype == 'R' && !(m->sid & MBX_SID))
+	if (m->stype == 'R' && !(m->sid & MBX_SID))	{
 		if (mbx_reply (argc, argv, m, &cclist, &rhdr) == -1 || !m->to)
 			return 0;
 #ifdef RLINE
 		else
 			check_r2 = 0;
 #endif
+	}
 #ifdef TUTOR
 	if (!(m->sid & MBX_SID)) {
 		char tmp[MBXLINE + 1];
@@ -2495,12 +2534,13 @@ char Me[15];
 		memcpy (m->line, tmp, MBXLINE + 1);
 	}
 #endif
-	if ((cp = rewrite_address (m->to, 0)) != NULLCHAR)
+	if ((cp = rewrite_address (m->to, 0)) != NULLCHAR)	{
 		if (stricmp (m->to, cp) != 0) {
 			m->origto = m->to;
 			m->to = cp;
 		} else
 			free (cp);
+	}
 
 #ifdef DELEGATE
 	if ((m->sid & MBX_DELEGATE) && !stricmp (m->name, m->to)) {
@@ -2663,6 +2703,11 @@ char Me[15];
 
 	m->state = MBX_SUBJ;
 	kwait (NULL);		/* just to be nice to others */
+#ifdef HOLDMODS
+	/* Naughty word filtering */
+	if (Sholdscanall > 1)
+		totalindex = load_badwords (badbuf, badwords, sizeof(badbuf));
+#endif
 #ifdef FBBCMP
 	if (Mfbbcmp && (m->sid & MBX_FBBCMP)) {
 		/* NOOP - m->subject is set prior to calling dosend() */ ;
@@ -2687,6 +2732,11 @@ char Me[15];
 			tprintf ("Subject: %s\n", m->line);
 
 		m->subject = strdup (m->line);
+#ifdef HOLDMODS
+		if (Sholdscanall > 1 && Holdit == 0)
+			Holdit = holdscan (m->line, badbuf, badwords);
+#endif
+
 #ifdef FBBCMP
 	}
 #endif
@@ -2712,8 +2762,8 @@ char Me[15];
 		wrotedata = 1;
 	}
 #endif
-#endif
 	free (rhdr);
+#endif
 	m->state = MBX_DATA;
 	kwait (NULL);		/* just to be nice to others */
 
@@ -2817,11 +2867,17 @@ char Me[15];
 		if (m->sid & MBX_SID)
 			userlevelending = 0;
 		if (m->line[0] != CTLZ && stricmp (m->line, "/ex") && !userlevelending) {
+#ifdef HOLDMODS
+			if (Sholdscanall > 1 && Holdit == 0)
+				Holdit = holdscan (m->line, badbuf, badwords);
+#endif
 			if (*m->line == '/' && !(m->sid & MBX_SID)) {
 				cp = &m->line[2];
 				cp = skipnonwhite (cp);
 				cp = skipwhite (cp);
 				c = i = 0;
+                         
+				/* Mini Editor */
 				switch (tolower (m->line[1])) {
 					case 'o':
 						i = 1;
@@ -3094,6 +3150,10 @@ char Me[15];
 							}
 						}
 					}
+#ifdef HOLDMODS
+					if (Holdit)
+						fprintf (m->tfile, "%sNaughty word\n", Hdrs[XBBSHOLD]);
+#endif
 					/* Now write the headers,
 					 * possibly adding Xforwarded lines for bulletins,
 					 * or anything that has a BID.
@@ -3249,6 +3309,13 @@ char Me[15];
 		if (cclist != NULLLIST && stricmp (host, Hostname) != 0) {
 			fseek (m->tfile, 0L, 0);	/* reset to beginning */
 			kwait (NULL);	/* just to be nice to others */
+#ifdef HOLDMODS
+			if (Holdit != 0) {
+				fail += holdjob (m->tfile, Hostname, cclist, fullfrom);
+				rewind (m->tfile);
+				(void) rdaemon (m->tfile, NULLCHAR, NULLCHAR, NULLCHAR, "Message with naughty word in hqueue", 'P', 0);
+			} else
+#endif		
 			fail = queuejob (m->tfile, Hostname, cclist, fullfrom);
 			del_list (cclist);
 			cclist = NULLLIST;
@@ -3256,6 +3323,13 @@ char Me[15];
 		(void) addlist (&cclist, m->to, 0, m->to);
 		fseek (m->tfile, 0L, 0);
 		kwait (NULL);	/* just to be nice to others */
+#ifdef HOLDMODS
+		if (Holdit != 0) {
+			fail += holdjob (m->tfile, host, cclist, fullfrom);
+			rewind (m->tfile);
+			(void) rdaemon (m->tfile, NULLCHAR, NULLCHAR, NULLCHAR, "Message with naughty word in hqueue", 'P', 0);
+		} else
+#endif
 		fail += queuejob (m->tfile, host, cclist, fullfrom);
 	}
 	del_list (cclist);
@@ -4497,6 +4571,17 @@ char stype, *cp = NULLCHAR;
 
 	if ((m->sid & MBX_HOLD) || (m->privs & HOLD_MAIL))
 		fprintf (m->tfile, "%sYes\n", Hdrs[XBBSHOLD]);
+
+#ifdef UKIP
+	/* Modifications for UKIP <> AX25 BBS compatibility area */
+	/* If the message is from a BBS add X-BID and X-BBS-TO   */
+	if (m->sid & MBX_SID) { 
+		fprintf (m->tfile, "%s%s\n", Hdrs[XBID], m->tomsgid);
+		if ((stype == 'B') && (m->origto != NULLCHAR))
+			fprintf (m->tfile, "%s%s\n", Hdrs[XBBSTO], m->origto);
+	}
+#endif
+	
 	/* If m->date is set, use this one (comes from bbs-forwarded mail) */
 	if (m->date != NULLCHAR)
 		fprintf (m->tfile, "%s%s", Hdrs[DATE], m->date);

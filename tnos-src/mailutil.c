@@ -12,7 +12,7 @@
 #include "hardware.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: mailutil.c,v 1.23 1997/08/19 01:19:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: mailutil.c,v 1.26 2001/05/06 16:32:57 brian Exp $";
 #endif
 
 extern int Rewritetrace;
@@ -250,11 +250,12 @@ int par = 0;
 		return cp;
 
 	cp = string;
-	if (!cont)
+	if (!cont)	{
 		if ((cp = strchr (string, ':')) == NULLCHAR)	/* Skip the token */
 			return NULLCHAR;
 		else
 			++cp;
+	}
 	cp = skipwhite (cp);
 	for(; *cp != '\0'; ++cp) {
 		if (par && *cp == ')') {
@@ -309,6 +310,8 @@ const char *Hdrs[] = {
 	"Date-Received: ",
 	"X-Message-ID: ",
 	"X-NNTP-Gate: ",
+	"X-BBS-To: ",
+	"X-NNTP-Newsgroups: ",
 	NULLCHAR
 };
 
@@ -416,3 +419,28 @@ register FILE *fp = NULLFILE;
 	return NULLCHAR;
 }
 
+#if (defined (NNTPSERV)) || (defined (UKIP))
+int
+look_for_t_line (char *buf, int bufsize, FILE *data, const char *type)
+{
+int en = 0;
+char *cp;
+	/* Assume there are boxes out there which leave
+	 * a line or two between the R and T lines,         */
+
+	while ((fgets (buf, bufsize, data)) != 0) {
+		if (*buf == '\n')
+			en ++;
+		if (en <= 3) {
+			if (strncmp (buf, "T:", 2) == 0) {
+				cp = buf+2;
+				if (strnicmp (cp, type, strlen(type)) == 0)
+					return 0;
+			}
+		}
+		if (en == 3)
+			return 1;
+	}
+	return 1;
+}
+#endif

@@ -1,0 +1,54 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "sockblock" 3 "9 May 2000" "c2man sockuser.c" "TNOS Development Manual"
+.SH "NAME"
+sockblock \- WG7J.
+.SH "SYNOPSIS"
+.ft B
+int sockblock
+.br
+(
+.br
+	int s,
+.br
+	int value
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "int s"
+Not Documented.
+.TP
+.B "int value"
+Not Documented.
+.SH "DESCRIPTION"
+Primarily used on convers.c to prevent backlog of data and
+usprintf() calls blocking because of it...
+.SH "RETURNS"
+Previous mode.
+.SH "SEE ALSO"
+j_recv(3),
+j_recvfrom(3),
+j_send(3),
+j_sendto(3),
+nb_recvline(3),
+recvline(3),
+usprintf(3),
+tprintf(3),
+traceprintf(3),
+tcmdprintf(3),
+tfprintf(3),
+usvprintf(3),
+usputc(3),
+tputc(3),
+usputs(3),
+j_tputs(3),
+rrecvchar(3),
+recvchar(3),
+usflush(3),
+tflush(3),
+keywait(3),
+seteol(3),
+sockmode(3),
+j_setflush(3)

@@ -1,0 +1,31 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "raw_ip" 3 "7 September 1997" "c2man ip.c" "TNOS Development Manual"
+.SH "NAME"
+raw_ip \- Arrange for receipt of raw IP datagrams
+.SH "SYNOPSIS"
+.ft B
+struct raw_ip *raw_ip
+.br
+(
+.br
+	int protocol,
+.br
+	void (*r_upcall)(struct raw_ip *)
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "int protocol"
+Not Documented.
+.TP
+.B "void (*r_upcall)(struct raw_ip *)"
+Not Documented.
+.SH "DESCRIPTION"
+Arrange for receipt of raw IP datagrams.
+.SH "SEE ALSO"
+ip_send(3),
+ip_recv(3),
+ipip_recv(3),
+del_ip(3)

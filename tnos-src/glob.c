@@ -5,7 +5,7 @@
 #include "dirutil.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: glob.c,v 1.10 1997/08/19 01:19:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: glob.c,v 1.10 1997/08/19 01:19:22 root Exp $";
 #endif
 
 

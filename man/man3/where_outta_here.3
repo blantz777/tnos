@@ -1,0 +1,43 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "where_outta_here" 3 "14 May 2001" "c2man main.c" "TNOS Development Manual"
+.SH "NAME"
+where_outta_here \- this is also called from the remote-server for the 'exit' command - WG7J
+.SH "SYNOPSIS"
+.ft B
+void where_outta_here
+.br
+(
+.br
+	int resetme,
+.br
+	char const *where
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "int resetme"
+Resetme is 0=exit, 1=low memory, 2=reset (if possible), 3=free lockup error, 5=proc loop error.
+.TP
+.B "char const *where"
+Not Documented.
+.SH "DESCRIPTION"
+This is also called from the remote-server for the 'exit' command - WG7J.
+.SH "SEE ALSO"
+keyboard(3),
+dolock(3),
+dounlock(3),
+doprompt(3),
+dodelete(3),
+doattach(3),
+doparam(3),
+domode(3),
+doremote(3),
+donothing(3),
+mail_error(3),
+log(3),
+simple_log(3),
+dothirdparty(3),
+dowriteall(3),
+dorepeat(3)

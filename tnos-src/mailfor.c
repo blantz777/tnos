@@ -21,7 +21,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: mailfor.c,v 1.32 1997/09/07 21:18:28 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: mailfor.c,v 1.33 2001/05/06 16:32:57 brian Exp $";
 #endif
 
 #ifdef MAILFOR
@@ -319,7 +319,7 @@ char fakestr[8];
 }
 
 
-int
+static int
 domfnow (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 {
 	Mftick (NULL);
@@ -327,7 +327,7 @@ domfnow (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 }
 
 
-int
+static int
 domfexclude (int argc, char *argv[], void *p OPTIONAL)
 {
 struct no_mf *nm;
@@ -375,14 +375,14 @@ static struct cmds MFHOLDtab[] =
 };
 
 
-int
+static int
 domfhold (int argc, char *argv[], void *p)
 {
 	return subcmd (MFHOLDtab, argc, argv, p);
 }
 
 
-int
+static int
 domfhclear (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 {
 	HOLDindicator = 0;
@@ -393,14 +393,14 @@ domfhclear (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 }
 
 
-int
+static int
 domfhmode (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setbool (&HOLDmode, "Monitoring for HELD messages", argc, argv);
 }
 
 
-int
+static int
 domfhstatus (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setbool (&HOLDindicator, "HELD messages status", argc, argv);
@@ -408,7 +408,7 @@ domfhstatus (int argc, char *argv[], void *p OPTIONAL)
 
 
 #ifdef SOUNDS
-int
+static int
 domfhsound (int argc, char *argv[], void *p OPTIONAL)
 {
 	return (setsoundstr (argc, argv, &HOLDsound));
@@ -442,14 +442,14 @@ static struct cmds MFALERTtab[] =
 };
 
 
-int
+static int
 domfalert (int argc, char *argv[], void *p)
 {
 	return subcmd (MFALERTtab, argc, argv, p);
 }
 
 
-int
+static int
 domfaclear (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 {
 	ALERTindicator = 0;
@@ -460,21 +460,21 @@ domfaclear (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 }
 
 
-int
+static int
 domfamode (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setbool (&ALERTmode, "Alerting of incoming messages to defined areas", argc, argv);
 }
 
 
-int
+static int
 domfastatus (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setbool (&ALERTindicator, "Incoming message alert", argc, argv);
 }
 
 
-int
+static int
 domfambox (int argc, char *argv[], void *p OPTIONAL)
 {
 struct mfalert *mf;
@@ -503,7 +503,7 @@ int i;
 
 
 #ifdef SOUNDS
-int
+static int
 domfasound (int argc, char *argv[], void *p OPTIONAL)
 {
 	return (setsoundstr (argc, argv, &ALERTsound));

@@ -1,0 +1,37 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "seq_within" 3 "23 December 1996" "c2man tcpsubr.c" "TNOS Development Manual"
+.SH "NAME"
+seq_within \- Sequence number comparisons
+.SH "SYNOPSIS"
+.ft B
+int seq_within
+.br
+(
+.br
+	register int32 x,
+.br
+	register int32 low,
+.br
+	register int32 high
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "register int32 x"
+Not Documented.
+.TP
+.B "register int32 low"
+Not Documented.
+.TP
+.B "register int32 high"
+Not Documented.
+.SH "DESCRIPTION"
+Return true if x is between low and high inclusive,
+false otherwise.
+.SH "SEE ALSO"
+lookup_tcb(3),
+create_tcb(3),
+close_self(3),
+rtt_add(3)

@@ -10,7 +10,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: message.c,v 1.2 1997/05/24 22:13:02 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: message.c,v 1.2 1997/05/24 22:13:02 root Exp $";
 #endif
 
 #define MAXMESSAGEPORTS 10

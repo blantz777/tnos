@@ -37,7 +37,11 @@ if {$HTTP == "y"} {
 bool 0 "Include Cron Server" CRONTAB y
 if {$ISUNIX == "y"} {
   bool 0 "Include TCP gateway server" TCPGATE y
-  bool 0 "Include SQL server support" SQL n
+  if {[file exists /usr/local/Minerva/lib] == "1"} {
+    bool 0 "Include SQL server support" SQL n
+  } else {
+    setbool 0 "Include SQL server support" SQL n
+  }
   bool 0 "Include FIFO server support" FIFOSERVER y
 }
 bool 0 "Include trace server" TRACESERVER y
@@ -57,6 +61,7 @@ bool 0 "Include BOOTP server" BOOTPSERVER n
 bool 0 "Include BOOTP client" BOOTPCLIENT n
 bool 0 "Include the generic MESSAGE server" MESSAGESERVER y
 bool 0 "Include the generic TSCRIPT message server" TSCRIPTSERVER y
+bool 0 "Include the APRS server" APRSD y
 commentstart "Do you wish these assorted Servers?"
 commentmiddle "daytime, discard, echo, quote, time, and ttylink"
 commentend "Undefining this also removes ttylink client code"
@@ -98,6 +103,7 @@ if {$MAILBOX == "y"} {
         bool 4 "Include FBB Compressed forwarding support" FBBCMP y
       }
       bool 3 "Include X-Forwarding support" XFWD y
+	  bool 3 "UKIP enhancements" UKIP y
     }
   } else {
     set FBBFWD n
@@ -179,6 +185,7 @@ if {$NRS == "y"} {
 #
 comment "Routing, tracing and security options"
 bool 0 "Include AX25 links via IP support" AXIP y
+bool 0 "Include AX25 links via UDP support" AXUDP y
 bool 0 "Include packet tracing support" TRACE y
 bool 0 "Include user-port monitor trace support" MONITOR y
 bool 0 "Include IP access control support" IPACCESS y
@@ -227,6 +234,9 @@ if {$KISS == "y"} {
   bool 1 "Include G8BPQ Polled Multidrop support" POLLEDKISS y
 }
 bool 0 "Include Asynch driver support" ASY y
+if {$ISUNIX == "y"} {
+  bool 0 "Include Linux kernel interface support" KERNEL_IF y
+}
 #
 #
 commentstart "Operating System Specific Options"
@@ -252,8 +262,12 @@ if {$ISUNIX == "n"} {
   setbool 0 "Include raw terminfo session manager" SM_RAW n
   if {$SM_DUMB == "n" && $SM_RAW == "n"} {
     setbool 0 "Include curses session manager" SM_CURSES y
+    bool 1 "Include curses and trace patches" PATCURSES n
   } else {
     bool 0 "Include curses session manager" SM_CURSES y
+    if {$SM_CURSES == "y"} {
+    	bool 1 "Include curses and trace patches" PATCURSES n
+    }
   }
   bool 0 "Allow using remote TCP port as async dev" UNIX_SOCKETS y
   bool 0 "Enable PIPE command support (incomplete!)" PIPECMD n
@@ -280,6 +294,9 @@ if {$ISUNIX == "n"} {
 bool 0 "Use GMT time for logfiles, not localtime" LOG_GMT_TZ n
 bool 0 "Use a timezone offset timezone name" USE_TZOFFSET y
 bool 0 "Enforce valid calls for login & PBBS fwd" STRICT_CALL n
+if {$STRICT_CALL == "y"} {
+  bool 1 "and AX25 calls connecting to the BBS ?" STRICT_AX25CALL n
+}
 bool 0 "Use POOLED memory allocs where possible" POOLED y
 #
 #

@@ -1,0 +1,47 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "scan_message" 3 "28 June 2000" "c2man smtpserv.c" "TNOS Development Manual"
+.SH "NAME"
+scan_message \- Scans a message about to be queued by SMTP for 'naughty words'
+.SH "SYNOPSIS"
+.ft B
+int scan_message
+.br
+(
+.br
+	FILE *data,
+.br
+	char *badbuf,
+.br
+	char *badwords[]
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "FILE *data"
+Not Documented.
+.TP
+.B "char *badbuf"
+Not Documented.
+.TP
+.B "char *badwords[]"
+Not Documented.
+.SH "DESCRIPTION"
+Scans a message about to be queued by SMTP for 'naughty words'.
+.SH "SEE ALSO"
+smtp1(3),
+smtp0(3),
+statusCtl(3),
+updateCtl(3),
+updateFwd(3),
+ptime(3),
+validate_address(3),
+queuejob(3),
+holdjob(3),
+addlist(3),
+expandalias(3),
+mailuser(3),
+mdaemon(3),
+relaycheck(3),
+getaddr(3)

@@ -1,0 +1,66 @@
+
+
+
+del_tcp(3)           TNOS Development Manual           del_tcp(3)
+
+
+NNAAMMEE
+       del_tcp - Delete TCB, free resources.
+
+SSYYNNOOPPSSIISS
+       iinntt ddeell__ttccpp((ssttrruucctt ttccbb **ccoonnnn));;
+
+PPAARRAAMMEETTEERRSS
+       ssttrruucctt ttccbb **ccoonnnn
+              Not Documented.
+
+DDEESSCCRRIIPPTTIIOONN
+       The  user  is  not notified, even if the TCB is not in the
+       TCP_CLOSED state. This function should normally be  called
+       by  the  user only in response to a state change upcall to
+       TCP_CLOSED state.
+
+SSEEEE AALLSSOO
+       open_tcp(3), send_tcp(3), recv_tcp(3), close_tcp(3),  tcp­
+       val(3), kick_tcp(3), kick(3), reset_all(3)
+
+
+
+c2man tcpuser.c          23 December 1996                       1
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

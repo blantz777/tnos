@@ -17,7 +17,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: lzw.c,v 1.13 1996/12/23 22:44:37 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: lzw.c,v 1.13 1996/12/23 22:44:37 root Exp $";
 #endif
 
 static void fastencode (struct usock * up, char data);

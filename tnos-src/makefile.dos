@@ -32,7 +32,7 @@
 #######################
 
 VERSION = 2
-RELEASE = 3
+RELEASE = 4
 LEVEL = 0
 
 # This defines whether this is a beta-test version or not. Make it blank
@@ -119,12 +119,13 @@ WARNINGS = $(OPTIONAL)
 
 
 #
-# If you are using a non-GCC compiler, or a GCC compiler prior to 2.7.0, you
-# will want to override this next line in 'make.inc'. You will probably get
-# several warnings about unused parameters to functions, but those are to be
-# expected. If you are using GCC 2.7.0 or later, this line is fine.
+# If you are using a GCC compiler 2.7.0 or greater, you will want to
+# keep this next line as it is. You will not get the warnings about 
+# unused parameters to functions. If you are using a non-GCC compiler
+# (or a version prior to GCC 2.7.0) override this line in 'make.inc' to
+# 'OPTIONAL = "-DOPTIONAL="'
 #
-OPTIONAL = -DOPTIONAL=
+OPTIONAL = "-DOPTIONAL=__attribute__ ((unused))"
 
 
 #######################
@@ -312,6 +313,13 @@ clean:
 	-$(RM) deldep
 	-$(RM) cnvfwd
 	-$(RM) mkvers
+
+mostlyclean: clean
+	-$(RM) depend
+	-$(RM) $(NOS)
+	-$(RM) $(NOS).exe
+	echo "" >depend
+
 
 realclean: clean
 	-$(RM) config.h

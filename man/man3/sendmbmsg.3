@@ -1,0 +1,41 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "sendmbmsg" 3 "8 May 2001" "c2man forward.c" "TNOS Development Manual"
+.SH "NAME"
+sendmbmsg \- sendmsg() modified to send the R: line always.
+.SH "SYNOPSIS"
+.ft B
+void sendmbmsg
+.br
+(
+.br
+	struct mbx *m,
+.br
+	int msgn,
+.br
+	char *thebid
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct mbx *m"
+Not Documented.
+.TP
+.B "int msgn"
+Not Documented.
+.TP
+.B "char *thebid"
+Not Documented.
+.SH "DESCRIPTION"
+Also added some additional strings like qth and zipcode etc. To R: line.
+Original SMTP headers get forwarded optionally.
+920114 - WG7J.
+.SH "SEE ALSO"
+mbxtime(3),
+makecl(3),
+dorevfwd(3),
+checksubchannel(3),
+fwdinit(3),
+fwdproc(3),
+cutofffwding(3)

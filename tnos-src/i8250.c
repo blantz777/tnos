@@ -26,7 +26,7 @@
 #include "commands.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: i8250.c,v 1.15 1997/05/24 13:07:08 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: i8250.c,v 1.15 1997/05/24 13:07:08 root Exp $";
 #endif
 
 #ifdef TIPMAIL

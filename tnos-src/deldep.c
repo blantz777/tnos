@@ -5,7 +5,7 @@
 #undef fclose
 
 #ifndef _lint
-static char rcsid[] OPTIONAL = "$Id: deldep.c,v 1.10 1997/07/31 00:44:20 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: deldep.c,v 1.10 1997/07/31 00:44:20 root Exp $";
 #endif
 
 #define OBJ "o"

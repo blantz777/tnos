@@ -8,7 +8,7 @@ char buffer[256];
 FILE *fp;
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: wpfix.c,v 1.7 1997/07/31 00:44:20 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: wpfix.c,v 1.7 1997/07/31 00:44:20 root Exp $";
 #endif
 
 struct entry	{

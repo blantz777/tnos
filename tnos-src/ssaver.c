@@ -7,7 +7,7 @@
 #include "session.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ssaver.c,v 1.16 1997/07/31 00:44:20 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ssaver.c,v 1.16 1997/07/31 00:44:20 root Exp $";
 #endif
 
 #if defined(TNOS_68K) || defined(UNIX)

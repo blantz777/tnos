@@ -8,7 +8,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: stats_a.c,v 1.12 1997/07/31 00:44:20 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: stats_a.c,v 1.12 1997/07/31 00:44:20 root Exp $";
 #endif
 
 static int STATdaily_area (int argc,char *argv[],void *p);

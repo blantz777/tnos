@@ -51,7 +51,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pbbscmd.c,v 1.28 1997/09/07 00:31:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: pbbscmd.c,v 1.30 2001/05/06 16:32:58 brian Exp $";
 #endif
 
 #ifdef MAILBOX
@@ -654,7 +654,7 @@ dombzap (int argc, char *argv[], void *p OPTIONAL)
 
 
 
-int
+static int
 domaildomain (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setbool (&PBBSmaildomain, maildomain_str, argc, argv);
@@ -663,7 +663,7 @@ domaildomain (int argc, char *argv[], void *p OPTIONAL)
 
 
 #ifdef STRICT_CALL
-int
+static int
 dombstrict (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setbool (&PBBSstrict, "Allow login from callsigns, only", argc, argv);
@@ -672,7 +672,7 @@ dombstrict (int argc, char *argv[], void *p OPTIONAL)
 
 
 
-int
+static int
 domblogging (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setbool (&MbLogging, logging_str, argc, argv);
@@ -680,7 +680,7 @@ domblogging (int argc, char *argv[], void *p OPTIONAL)
 
 
 
-int
+static int
 dombenforce (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setbool (&enforceBhosts, enforce_str, argc, argv);
@@ -688,7 +688,7 @@ dombenforce (int argc, char *argv[], void *p OPTIONAL)
 
 
 
-int
+static int
 dombackfilter (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setbool (&MBackfilter, ackfilter_str, argc, argv);
@@ -697,7 +697,7 @@ dombackfilter (int argc, char *argv[], void *p OPTIONAL)
 
 
 #ifdef MAILCMDS
-int
+static int
 dombholdall (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setbool (&MbHoldall, holdall_str, argc, argv);
@@ -788,7 +788,7 @@ int oldflow = Command->flowmode;
 
 
 #ifdef REJECT
-int
+static int
 dombreject (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setbool (&MbReject, "Process 'reject.dat' file", argc, argv);
@@ -797,7 +797,7 @@ dombreject (int argc, char *argv[], void *p OPTIONAL)
 
 
 
-int
+static int
 dombmaint (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setbool (&MBXMaint, maint_str, argc, argv);
@@ -805,7 +805,7 @@ dombmaint (int argc, char *argv[], void *p OPTIONAL)
 
 
 
-int
+static int
 dombmaintmode (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setbool (&MBXMaintMode, maintmode_str, argc, argv);
@@ -813,7 +813,7 @@ dombmaintmode (int argc, char *argv[], void *p OPTIONAL)
 
 
 
-int
+static int
 dombmaintclear (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setbool (&MBXMaintClear, maintclear_str, argc, argv);
@@ -831,7 +831,7 @@ dopbbs (int argc, char *argv[], void *p)
 
 
 
-int
+static int
 dombnewuser (int argc, char *argv[], void *p)
 {
 	return subcmd (Mbnewtab, argc, argv, p);
@@ -2180,7 +2180,7 @@ char temp[AXBUF], *cp2, *cp3;
 		free (file);
 		return 0;
 	}
-	if (caller->stype == 'L')
+	if (caller->stype == 'L')	{
 #ifdef USERLOG
 		if (argc > 1) {
 			for (i = 0; i < (int) strlen (argv[1]); i++) {
@@ -2191,6 +2191,7 @@ char temp[AXBUF], *cp2, *cp3;
 		} else
 #endif
 			return dombpast (argc, argv, p);
+	}
 
 	tputs ("Users:\n");
 
@@ -2597,7 +2598,7 @@ clearMaintenance ()
 
 
 #ifdef EXPIRY
-int
+static int
 dombprune (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 {
 	if (newproc ("Pruning", 2048, mbpruning, 0, NULL, NULL, 0) == NULLPROC)
@@ -2606,7 +2607,7 @@ dombprune (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 }
 
 
-int
+static int
 dombpruneage (int argc OPTIONAL, char *argv[] OPTIONAL, void *p OPTIONAL)
 {
 	return setint (&PruneAge, pruneage_str, argc, argv);

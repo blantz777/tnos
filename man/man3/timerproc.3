@@ -1,0 +1,43 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "timerproc" 3 "6 May 2001" "c2man timer.c" "TNOS Development Manual"
+.SH "NAME"
+timerproc \- Process that handles clock ticks
+.SH "SYNOPSIS"
+.ft B
+void timerproc
+.br
+(
+.br
+	int i,
+.br
+	void *v1,
+.br
+	void *v2
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "int i"
+Not Documented.
+.TP
+.B "void *v1"
+Not Documented.
+.TP
+.B "void *v2"
+Not Documented.
+.SH "DESCRIPTION"
+Fixed to solve some timing problems when multiple ticks
+get handled at once... From Walt Corey, KZ1F.
+.SH "SEE ALSO"
+start_timer(3),
+start_detached_timer(3),
+stop_timer(3),
+stopalltimers(3),
+read_timer(3),
+kpause(3),
+kalarm(3),
+tformat(3),
+rdclock(3),
+dotimers(3)

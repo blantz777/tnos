@@ -47,9 +47,12 @@
 #ifdef	TRACE
 #include "trace.h"
 #endif
+#ifdef AXUDP
+#include "axudp.h"
+#endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: config.c,v 1.46 1997/09/14 14:37:46 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: config.c,v 1.48 2001/05/06 16:32:55 brian Exp $";
 #endif
 
 #ifndef TRACE
@@ -295,6 +298,9 @@ struct cmds Cmds[] =
 #endif
 #ifdef SCRIPTING
 	{ "alias",	doalias,	0,	0,	NULLCHAR },
+#endif
+#ifdef	APRSD
+	{ "aprs",	doaprs,		0,	0,	NULLCHAR },
 #endif
 #if defined(AX25) || defined(ETHER)
 	{ "arp",	doarp,		0,	0,	NULLCHAR },
@@ -813,6 +819,11 @@ struct cmds Attab[] =
 	{ "axip", axip_attach, 0, 4, "attach axip <name> <mtu> <remote-hostid> [callsign] [rmtcall]" },
 #endif
 
+#ifdef AXUDP
+	/* 12Mar2001, VE4KLM */
+	{ "axudp", axudp_attach, 0, 4, "attach axudp <name> <mtu> <remote-hostid> [callsign] [rmtcall] [UDP src port] [UDP dest port]" },
+#endif
+
 #ifdef	DRSI
 /* DRSI PCPA card in low speed mode */
 	{ "drsi", dr_attach, 0, 8, "attach drsi <address> <vector> ax25 <label> <bufsize> <mtu> <chan a speed> <chan b speed> [ip addr a] [ip addr b]" },
@@ -835,7 +846,7 @@ struct cmds Attab[] =
 	{ "hs", hs_attach, 0, 7, "attach hs <address> <vector> ax25 <label> <buffers> <mtu> <txdelay> <persistence> [ip_addra] [ip_addrb]" },
 #endif
 
-#ifdef linux
+#if defined(linux) && defined(KERNEL_IF)
 	{ "kernel", krnlif_attach, 0, 2, "attach kernel <iface> [nopromisc]" },
 #endif
 
@@ -1025,7 +1036,7 @@ extern int Ax25_autoroute;
 
 
 /* Hooks for passing incoming AX.25 data frames to network protocols */
-void
+static void
 axip (struct iface *iface, struct ax25_cb *axp OPTIONAL, char *src, char *dest, struct mbuf *bp, int mcast)
 {
 #ifdef AUTOROUTE

@@ -2,7 +2,7 @@
 
 set NOSDIR "/nos"
 
-set RELEASE "2.30"
+set RELEASE "2.40"
 set TAB1 16
 set TAB2 8
 set SOUNDS n

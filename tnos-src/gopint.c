@@ -9,7 +9,7 @@
 /*lint -save -e717 */
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: gopint.c,v 1.4 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: gopint.c,v 1.4 1996/12/29 02:47:22 root Exp $";
 #endif
 
 /* We enter with only CS known, and SS on a locked 4K stack which

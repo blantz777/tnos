@@ -31,7 +31,7 @@
 #include <time.h>
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: eagle.c,v 1.12 1996/12/29 02:47:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: eagle.c,v 1.12 1996/12/29 02:47:22 root Exp $";
 #endif
 
 static int32 eg_ctl (struct iface *iface,int cmd,int set,int32 val);

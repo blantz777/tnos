@@ -9,7 +9,7 @@
 #include "trace.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: tcpdump.c,v 1.11 1996/08/29 12:11:16 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: tcpdump.c,v 1.12 2000/05/09 16:48:28 brian Exp $";
 #endif
 
 /* TCP segment header flags */
@@ -49,23 +49,71 @@ int16 dlen;
 
 	(void) ntohtcp (&seg, bpp);
 
+#ifdef CTRACE
+	if (use_ctrace)
+		traceprintf (fp, "%sTCP: %s%u%s->%s%u%s Seq x%lx",
+	    	    Agreen, Abold, seg.source, Aboldoff, Abold, seg.dest, Aboldoff, seg.seq);
+	else
+#endif
 	traceprintf (fp, "TCP: %u->%u Seq x%lx", seg.source, seg.dest, seg.seq);
 	if (seg.flags.ack)
 		traceprintf (fp, " Ack x%lx", seg.ack);
-	if (seg.flags.congest)
+	if (seg.flags.congest) {
+#ifdef CTRACE
+		if (use_ctrace)
+			traceprintf (fp, " %s%s%s", Abold, Tcpflags[6], Aboldoff);
+		else
+#endif
 		traceprintf (fp, " %s", Tcpflags[6]);
-	if (seg.flags.urg)
+	}
+	if (seg.flags.urg) {
+#ifdef CTRACE
+		if (use_ctrace)
+			traceprintf (fp, " %s%s%s", Abold, Tcpflags[5], Aboldoff);
+		else
+#endif
 		traceprintf (fp, " %s", Tcpflags[5]);
-	if (seg.flags.ack)
+	}
+	if (seg.flags.ack) {
+#ifdef CTRACE
+		if (use_ctrace)
+			traceprintf (fp, " %s%s%s", Abold, Tcpflags[4], Aboldoff);
+		else
+#endif
 		traceprintf (fp, " %s", Tcpflags[4]);
-	if (seg.flags.psh)
+	}
+	if (seg.flags.psh) {
+#ifdef CTRACE
+		if (use_ctrace)
+			traceprintf (fp, " %s%s%s", Abold, Tcpflags[3], Aboldoff);
+		else
+#endif
 		traceprintf (fp, " %s", Tcpflags[3]);
-	if (seg.flags.rst)
+	}
+	if (seg.flags.rst) {
+#ifdef CTRACE
+		if (use_ctrace)
+			traceprintf (fp, " %s%s%s", Abold, Tcpflags[2], Aboldoff);
+		else
+#endif
 		traceprintf (fp, " %s", Tcpflags[2]);
-	if (seg.flags.syn)
+	}
+	if (seg.flags.syn) {
+#ifdef CTRACE
+		if (use_ctrace)
+			traceprintf (fp, " %s%s%s", Abold, Tcpflags[1], Aboldoff);
+		else
+#endif
 		traceprintf (fp, " %s", Tcpflags[1]);
-	if (seg.flags.fin)
+	}
+	if (seg.flags.fin) {
+#ifdef CTRACE
+		if (use_ctrace)
+			traceprintf (fp, " %s%s%s", Abold, Tcpflags[0], Aboldoff);
+		else
+#endif
 		traceprintf (fp, " %s", Tcpflags[0]);
+	}
 
 	traceprintf (fp, " Wnd %u", seg.wnd);
 	if (seg.flags.urg)

@@ -2,7 +2,7 @@
 #include <time.h>
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: lscookie.c,v 1.1 1997/02/01 16:56:31 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: lscookie.c,v 1.1 1997/02/01 16:56:31 root Exp $";
 #endif
 
 

@@ -9,7 +9,7 @@
 #include "netuser.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: finger.c,v 1.13 1997/06/28 16:46:13 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: finger.c,v 1.13 1997/06/28 16:46:13 root Exp $";
 #endif
 
 

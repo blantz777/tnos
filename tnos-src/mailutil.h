@@ -36,8 +36,10 @@
 #define REFERENCES      26
 #define DATERXD         27
 #define XMSGID          28
-#define XNNTPGATE	29
-#define UNKNOWN		30
+#define XNNTPGATE	    29
+#define XBBSTO          30
+#define XNNTPNEWSGROUPS 31
+#define UNKNOWN         32
 
 extern const char *Hdrs[];
 
@@ -56,6 +58,10 @@ char *getaddress (char *string,int cont);
 int htype (char *s);
 #ifndef _MAILBOX_H
 char *rewrite_address (const char *addr, int recursionlevel);
+#endif
+
+#if (defined (NNTPSERV)) || (defined (UKIP))
+int look_for_t_line (char *buf, int bufsize, FILE *data, const char *type);
 #endif
 
 #endif  /* _MAILUTIL_H */

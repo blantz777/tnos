@@ -1,0 +1,64 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "recv_mbuf" 3 "18 August 1997" "c2man socket.c" "TNOS Development Manual"
+.SH "NAME"
+recv_mbuf \- Low-level receive routine.
+.SH "SYNOPSIS"
+.ft B
+int recv_mbuf
+.br
+(
+.br
+	int s,
+.br
+	struct mbuf **bpp,
+.br
+	int flags,
+.br
+	char *from,
+.br
+	int *fromlen
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "int s"
+Socket index.
+.TP
+.B "struct mbuf **bpp"
+Place to stash receive buffer.
+.TP
+.B "int flags"
+Unused; will control out-of-band data, etc.
+.TP
+.B "char *from"
+Peer address (only for datagrams).
+.TP
+.B "int *fromlen"
+Length of peer address.
+.SH "DESCRIPTION"
+Passes mbuf back to user; more efficient than
+higher-level functions recv() and recvfrom(). Datagram sockets ignore
+the len parameter.
+.SH "SEE ALSO"
+sockinit(3),
+j_socket(3),
+j_bind(3),
+j_listen(3),
+j_connect(3),
+j_accept(3),
+send_mbuf(3),
+j_getsockname(3),
+j_getpeername(3),
+socklen(3),
+sockkick(3),
+sockowner(3),
+j_shutdown(3),
+close_s(3),
+usesock(3),
+freesock(3),
+s_arcall(3),
+s_atcall(3),
+s_ascall(3),
+j_socketpair(3)

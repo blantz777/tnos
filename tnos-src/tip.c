@@ -21,7 +21,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: tip.c,v 1.15 1996/12/23 20:37:36 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: tip.c,v 1.16 2001/05/06 16:32:58 brian Exp $";
 #endif
 
 static void tip_out (int dev,void *n1,void *n2);
@@ -29,7 +29,7 @@ static int tipcmd (int argc, char *argv[], void *);
 
 
 /* Execute user tip command */
-int
+static int
 tipcmd(argc,argv,p)
 int argc OPTIONAL;
 char *argv[];

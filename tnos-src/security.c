@@ -3,7 +3,7 @@
 #include "netuser.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: security.c,v 1.17 1997/02/01 16:56:31 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: security.c,v 1.17 1997/02/01 16:56:31 root Exp $";
 #endif
 
 #ifdef TIPMAIL

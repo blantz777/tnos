@@ -35,7 +35,7 @@
 #include "pool.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ax25cmd.c,v 1.28 1997/09/14 14:37:46 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ax25cmd.c,v 1.29 2001/05/06 16:32:54 brian Exp $";
 #endif
 
 static int doaxdest (int argc,char *argv[],void *p);
@@ -347,7 +347,7 @@ doax25 (int argc, char *argv[], void *p)
 
 
 
-int
+static int
 dosmartroute (int argc, char *argv[], void *p OPTIONAL)
 {
 	return setbool (&AXSmartRoute, smartroute, argc, argv);
@@ -476,7 +476,7 @@ dobcport (int argc, char *argv[], void *p)
 
 
 /* Set the size of the ax.25 heard list */
-int 
+static int 
 doaxhsize (int argc, char *argv[], void *p)
 {
 	if (argc > 1)		/* if setting new size ... */
@@ -910,7 +910,7 @@ char target[AXALEN];
 
 
 /* Set limit on retransmission backoff */
-int
+static int
 doax25blimit (int argc, char *argv[], void *p)
 {
 	return setlong ((long *) p, blimitstr, argc, argv);
@@ -928,7 +928,7 @@ doblimit (int argc, char *argv[], void *p OPTIONAL)
 
 
 /* Set limit on retransmission in ms */
-int
+static int
 doax25maxwait (int argc, char *argv[], void *p)
 {
 	return setlong ((long *) p, maxwaitstr, argc, argv);
@@ -1010,7 +1010,7 @@ dodigipeat (int argc, char *argv[], void *p)
 
 
 
-int
+static int
 doax25version (int argc, char *argv[], void *p)
 {
 	return setshort ((unsigned short *) p, axversionstr, argc, argv);
@@ -1043,7 +1043,7 @@ doaxirtt (int argc, char *argv[], void *p OPTIONAL)
 
 
 /* Set idle timer */
-int
+static int
 doax25t3 (int argc, char *argv[], void *p)
 {
 	return setlong ((long *) p, polltimerstr, argc, argv);
@@ -1061,7 +1061,7 @@ dot3 (int argc, char *argv[], void *p OPTIONAL)
 
 
 /* Set link redundancy timer */
-int
+static int
 doax25t4 (int argc, char *argv[], void *p)
 {
 	return setlong ((long *) p, redundancystr, argc, argv);
@@ -1079,7 +1079,7 @@ dot4 (int argc, char *argv[], void *p OPTIONAL)
 
 
 /* Set retry limit count */
-int
+static int
 doax25n2 (int argc, char *argv[], void *p)
 {
 	return setshort ((unsigned short *) p, retrylimitstr, argc, argv);
@@ -1114,7 +1114,7 @@ struct ax25_cb *axp;
 
 
 /* Set maximum number of frames that will be allowed in flight */
-int
+static int
 doax25maxframe (int argc, char *argv[], void *p)
 {
 	return setshort ((unsigned short *) p, maxframestr, argc, argv);
@@ -1132,7 +1132,7 @@ domaxframe (int argc, char *argv[], void *p OPTIONAL)
 
 
 /* Set maximum length of I-frame data field */
-int
+static int
 doax25paclen (int argc, char *argv[], void *p)
 {
 	return setshort ((unsigned short *) p, paclenstr, argc, argv);
@@ -1150,7 +1150,7 @@ dopaclen (int argc, char *argv[], void *p OPTIONAL)
 
 
 /* Set size of I-frame above which polls will be sent after a timeout */
-int
+static int
 doax25pthresh (int argc, char *argv[], void *p)
 {
 	return setshort ((unsigned short *) p, pthreshstr, argc, argv);
@@ -1168,7 +1168,7 @@ dopthresh (int argc, char *argv[], void *p OPTIONAL)
 
 
 /* Set high water mark on receive queue that triggers RNR */
-int
+static int
 doax25window (int argc, char *argv[], void *p)
 {
 	return setshort ((unsigned short *) p, windowstr, argc, argv);
@@ -1460,7 +1460,7 @@ const char *typestr;
 
 
 /* ax25 timers type - linear v exponential */
-int
+static int
 doax25timertype (int argc, char *argv[], void *p)
 {
 

@@ -8,7 +8,7 @@
 #include "iface.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ax25user.c,v 1.12 1997/08/19 01:19:22 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ax25user.c,v 1.13 2000/05/09 16:48:24 brian Exp $";
 #endif
 
 void reset_all_ax25 (void);
@@ -172,7 +172,7 @@ struct ax25_cb *axp;
 			axp->retries = 0;
 			(void) sendctl (axp, LAPB_COMMAND, DISC | PF);
 			stop_timer (&axp->t3);
-			start_timer (&axp->t1);
+		    start_detached_timer (&axp->t1);
 			lapbstate (axp, LAPB_DISCPENDING);
 			break;
 		case LAPB_DISCONNECTED:

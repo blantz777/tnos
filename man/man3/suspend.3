@@ -1,0 +1,25 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "suspend" 3 "14 September 1997" "c2man kernel.c" "TNOS Development Manual"
+.SH "NAME"
+suspend \- Inhibit a process from running
+.SH "SYNOPSIS"
+.ft B
+void suspend(struct proc *pp);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct proc *pp"
+Not Documented.
+.SH "DESCRIPTION"
+Inhibit a process from running.
+.SH "SEE ALSO"
+mainproc(3),
+newproc(3),
+killproc(3),
+killself(3),
+killer(3),
+resume(3),
+alert(3),
+kwait(3),
+chname(3)

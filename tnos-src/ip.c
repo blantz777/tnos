@@ -14,7 +14,7 @@
 #include "commands.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ip.c,v 1.18 1997/09/07 21:18:28 root Exp root $";
+static char rcsid[] OPTIONAL = "$Id: ip.c,v 1.18 1997/09/07 21:18:28 root Exp $";
 #endif
 
 static struct mbuf *fraghandle (struct ip * ip, struct mbuf * bp);

@@ -1,0 +1,55 @@
+.\" WARNING! THIS FILE WAS GENERATED AUTOMATICALLY BY c2man!
+.\" DO NOT EDIT! CHANGES MADE TO THIS FILE WILL BE LOST!
+.TH "ppp_send" 3 "6 May 2001" "c2man ppp.c" "TNOS Development Manual"
+.SH "NAME"
+ppp_send \- Send IP datagram with Point-to-Point Protocol
+.SH "SYNOPSIS"
+.ft B
+int ppp_send
+.br
+(
+.br
+	struct mbuf *bp,
+.br
+	struct iface *ifp,
+.br
+	uint32 gateway,
+.br
+	int prec,
+.br
+	int del,
+.br
+	int tput,
+.br
+	int rel
+.br
+);
+.ft R
+.SH "PARAMETERS"
+.TP
+.B "struct mbuf *bp"
+Buffer to send.
+.TP
+.B "struct iface *ifp"
+Pointer to interface control block.
+.TP
+.B "uint32 gateway"
+Ignored (PPP is point-to-point).
+.TP
+.B "int prec"
+Not Documented.
+.TP
+.B "int del"
+Not Documented.
+.TP
+.B "int tput"
+Not Documented.
+.TP
+.B "int rel"
+Not Documented.
+.SH "DESCRIPTION"
+Send IP datagram with Point-to-Point Protocol.
+.SH "SEE ALSO"
+ppp_output(3),
+ppp_proc(3),
+ppp_init(3)

@@ -32,7 +32,7 @@
 #######################
 
 VERSION = 2
-RELEASE = 3
+RELEASE = 4
 LEVEL = 0
 
 # This defines whether this is a beta-test version or not. Make it blank
@@ -55,6 +55,9 @@ VERS = $(BETA) -DVERSION=\"$(VSTR)\"
 ifeq ($(strip $(BETA)),)
 VERS := $(VERS) -DNDEBUG
 endif
+
+LASTVSTR  = 2.30
+LASTDVSTR = 230
 
 
 #######################
@@ -109,13 +112,9 @@ MV		= mv -f
 MKDIR		= mkdir
 RANLIB		= ranlib
 CHMOD		= chmod
-FTPBASE		= ~ftp/tnos
-DIRMODE		= 777
+CHOWN		= chown
+CHGRP		= chgrp
 INSTALL		= install -c
-CO		= co
-CI		= ci
-RCS		= rcs
-COFLAGS		= -q -M
 STRIP		= true
 COFF2EXE	= true
 TCL		= tclsh
@@ -123,9 +122,39 @@ C2MAN		= c2man ${VERS} ${PATCHES} -DOPTIONAL="" -DUNIX -oman/man3 \
 		    -DNOSDIR=\"$(NOSDIR)\" ${ICURSES} ${ISQL} \
 		    "-MTNOS Development Manual"
 C2MAN_AUTO	= ${C2MAN}
+JAVA		= java
+JAVAC		= javac
+SSH		= ssh
+SCP		= scp
 POSTPROCESS	= true
+
+FTPBASE		= ~ftp/tnos
+RMTFTPBASE	= /nos/public/tnos
+FTPHOME		= /nos/ftp
+DOS_STAGING     = /dos/nos.dos
+LINUX_STAGING   = /dos/nos.lnx
+LINUX_FTP	= ${FTPBASE}/unix
+DOS_FTP		= ${FTPBASE}/dos
+MAN_FTP		= ${FTPBASE}/man
+FTPHOST		= gateway
+
+CVS		= cvs
+CVSUSER		= anonymous
+CVSHOME		= lantz.com
+CVSDIR		= /cvs
+CVSROOT		= :pserver:${CVSUSER}@${CVSHOME}:${CVSDIR}
+
+CO		= co
+CI		= ci
+RCS		= rcs
+COFLAGS		= -q -M
+
+DIRMODE		= 777
+DIROWNER	= root
+DIRGROUP	= root
 CATALOGPADDING  = 0
 JOBS		= 1
+LDP_DSL		= /usr/share/sgml/docbook/dsssl-stylesheets-1.59/html/ldp.dsl
 
 
 #######################
@@ -212,23 +241,22 @@ ISQL = -I/usr/local/Minerva/include
 # TNOS/Linux is much cleaner in this area, but there are some portability
 # warnings still (-Wtraditional) and some non-globally-prototyped functions.
 #
-WARNINGS = -W -Wall -Wpointer-arith -Wcast-align -Wtraditional \
-	-Waggregate-return -Wstrict-prototypes -Wmissing-prototypes \
-	-Wnested-externs -Wcomment -Winline -Wid-clash-31 \
-	-Wwrite-strings $(TOUGHWARNINGS) $(OPTIONAL) # -Wconversion
+WARNINGS = -W -Wall -Wcast-align -Waggregate-return -Wstrict-prototypes \
+	-Wmissing-prototypes -Wnested-externs -Wcomment -Winline -Wid-clash-31 \
+	-Wwrite-strings $(TOUGHWARNINGS) $(OPTIONAL)
 
 
-TOUGHWARNINGS = -Wshadow    # -Wredundant-decls -Werror
+TOUGHWARNINGS = -Wshadow    # -Wtraditional -Wredundant-decls -Werror -Wconversion -Wpointer-arith 
 
 
 #
-# If you are using a non-GCC compiler, or a GCC compiler prior to 2.7.0, you
-# will want to keep this next line as it is. You will probably get several
-# warnings about unused parameters to functions, but those are to be expected.
-# If you are using GCC 2.7.0 or later, override this line in 'make.inc' to
-# 'OPTIONAL = "-DOPTIONAL=__attribute__ ((unused))"'
+# If you are using a GCC compiler 2.7.0 or greater, you will want to
+# keep this next line as it is. You will not get the warnings about 
+# unused parameters to functions. If you are using a non-GCC compiler
+# (or a version prior to GCC 2.7.0) override this line in 'make.inc' to
+# 'OPTIONAL = "-DOPTIONAL="'
 #
-OPTIONAL = "-DOPTIONAL="
+OPTIONAL = "-DOPTIONAL=__attribute__ ((unused))"
 
 
 #######################
@@ -330,7 +358,7 @@ endif
 
 
 CDEPFLAGS = $(LTYPE) -DUNIX $(ICURSES) $(ISQL)
-RCSFILELIST= *.[ch] *.dat *.in *.tcl *.chk *.hlp premake* makefile.* README* *make.inc* kbraw.s makeinc.dos makefile.all
+RCSFILELIST= *.[ch] *.dat *.in *.tcl *.chk *.hlp configure* makefile.* README* *make.inc* kbraw.s makeinc.dos makefile.all
 
 
 
@@ -389,6 +417,7 @@ make.inc:
 zapVersion:
 	echo --- Removing Version-specific object files
 	-$(RM) mkvers version.o mailbox.o catalog.o register.o
+	-$(RM) msdos/mkvers msdos/version.o msdos/mailbox.o msdos/catalog.o msdos/register.o
 
 clean:
 	$(RM) *.[oa] setsp.s $(MISCEXE) mkvers
@@ -397,6 +426,9 @@ realclean: clean
 	$(RM) config.h hardware.h .depend
 	$(RM) $(NOS) $(NOS).bak
 
+mostlyclean: clean
+	$(RM) .depend
+	$(RM) $(NOS) $(NOS).bak
 
 depend dep: hardware.h config.h catalog.h
 	echo --- Determining Dependencies
@@ -412,6 +444,8 @@ initial:
 	  	$(MKDIR) $(NOSDIR)/$$d && \
 		$(CHMOD) $(DIRMODE) $(NOSDIR)/$$d ; \
 	done
+	-$(CHOWN) -R $(DIROWNER) $(NOSDIR)
+	-$(CHGRP) -R $(DIRGROUP) $(NOSDIR)
 	
 install:
 	$(INSTALL) $(NOS) $(NOSDIR)
@@ -426,22 +460,22 @@ touch:
 	-touch ctlcheck buildctl deldep mkvers
 
 
-tgz: 
-	-rm -f Tnos-$(VSTR)-src.tar.gz
+tgz: 	ftpdirs
+	-rm -f ${LINUX_FTP}/Tnos-$(VSTR)-src.tar.gz
 	echo --- Adding source files to TAR.GZ file
-	tar czf Tnos-$(VSTR)-src.tar.gz README *.[ch] premake* \
+	tar czf ${LINUX_FTP}/Tnos-$(VSTR)-src.tar.gz README *.[ch] configure* \
 		makefile.[adu]* config.[chi]* catalog.dat *.in \
 		*.tcl build-make.inc make.inc-* makeinc.dos kbraw.s
 
-zip:
-	-rm -f Tnos-$(VSTR)-src.zip
+zip:	ftpdirs
+	-rm -f ${DOS_FTP}/Tnos-$(VSTR)-src.zip
 	echo --- Adding source files to ZIP file
-	zip -lkzq Tnos-$(VSTR)-src.zip README *.[ch] premake* \
+	zip -lkzq ${DOS_FTP}/tnos$(DVSTR)s.zip README *.[ch] configure* \
 		makefile.[adu]* config.[chi]* makeinc.dos\
 		catalog.dat *.in mkconfig.tcl depend kbraw.s -x CONFIG.H \
 		-x CATALOG.H -x TNOS.C -x HARDWARE.H <tnos.zipheader
 	echo --- Adding DOS executable files to ZIP file
-	zip -qk Tnos-$(VSTR)-src.zip tclsh.exe
+	zip -qk ${DOS_FTP}/tnos$(DVSTR)s.zip tclsh.exe
 
 customkt:
 	-rm -f customkt.zip
@@ -451,15 +485,15 @@ customkt:
 	zip -qk customkt.zip tclsh.exe
 	
 
-patch:
+patch:	ftpdirs
 	if [ ! -f patch.kit ] ; \
 	then \
 		touch patch.kit; \
 	fi
-	-diff -C 2 -P -w -X patch.kit old . >../Tnos-$(VSTR)-src-diff
+	-diff -C 2 -P -w -X patch.kit old . >${LINUX_FTP}/Tnos-$(VSTR)-src-diff
 
 patch.gz: patch
-	gzip ../Tnos-$(VSTR)-src-diff
+	gzip ${LINUX_FTP}/Tnos-$(VSTR)-src-diff
 
 applypatch:
 	-patch -p1 -s -l <patchkit*
@@ -468,32 +502,76 @@ applypatch:
 cleanpatch:
 	-rm *.orig
 
-co:
+rcs-co:
 	$(CO) $(COFLAGS) -l RCS/*.[ch],v RCS/*.in,v RCS/*.tcl,v \
 		catalog.dat RCS/README* RCS/kbraw.s,v \
-		RCS/makefile.[adu]*,v RCS/premake*,v RCS/make.inc-*,v \
+		RCS/makefile.[adu]*,v RCS/configure*,v RCS/make.inc-*,v \
 		config.chk make.inc config.hlp build-make.inc makeinc.dos
 	-touch config.h
 
-ci:
+rcs-ci:
 	$(CI) "-mInterim checkin $(VSTR)" $(RCSFILELIST)
 
-update:
+rcs-update:
 	$(CI) -l "-mInterim checkin $(VSTR)" $(RCSFILELIST)
 
-rcsset:
+rcs-set:
 	echo --- Setting all source files to Release$(VERSION)_$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)
 	$(RCS) -q -nRelease$(VERSION)_$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL): RCS/* >/dev/null
 
-rcsclean:
+rcs-clean:
 	rcsclean -u $(RCSFILELIST) Makefile
 
-rcsbase:
+rcs-base:
 	$(CO) $(COFLAGS) config.h mkconfig.tcl config.in config.hlp
 	-touch config.h
 
 unlock:
 	rcs -u *.[ch] *.dat *.in *.tcl *.chk makefile* makeinc.dos
+
+cvs-login:
+	# CVSROOT environment variable must already be set
+	echo --- Logging into CVS at ${CVSHOME} as user ${CVSUSER}
+	${CVS} -d ${CVSROOT} login
+
+cvs-co:
+	# CVSROOT environment variable must already be set
+	# and a cvs-login target (or equivalent) must have preceeded it
+	echo --- Checking out all source files via CVS
+	(cd ..;${CVS} checkout tnos)
+	-touch config.h
+
+cvs-ci: cvs-update
+	# CVSROOT environment variable must already be set
+	# and a cvs-login target (or equivalent) must have preceeded it
+	${CVS} commit
+
+cvs-update:
+	# CVSROOT environment variable must already be set
+	# and a cvs-login target (or equivalent) must have preceeded it
+	${CVS} update
+
+cvs-set:
+	echo --- Setting all source files to Release$(VERSION)_$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL)
+	${CVS} -Q tag -F Release$(VERSION)_$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL); # >/dev/null
+
+cvs-patch:	ftpdirs
+	-cvs -Q diff -C 2 -w -l >Tnos-$(VSTR)-src-diff
+	if [ -n "`grep "Index:" Tnos-$(VSTR)-src-diff`" ]; \
+	then \
+		grep -n "Index:" Tnos-$(VSTR)-src-diff | head -n 1| cut -d ":" -f 1 >tmpcount; \
+		expr `cat tmpcount` - 1 >tmpcount2 ; \
+		rm -f tnospatch?? tmpcount ; \
+		split -l `cat tmpcount2` Tnos-$(VSTR)-src-diff tnospatch ; \
+		rm -f tmpcount2 tnospatchaa ; \
+		cat tnospatch* >Tnos-$(VSTR)-src-diff ; \
+		rm -f tnospatch?? ; \
+	else \
+		echo "" >Tnos-$(VSTR)-src-diff ; \
+	fi
+
+cvs-patch.gz: patch
+	gzip Tnos-$(VSTR)-src-diff
 
 makeman:
 	echo --- Creating MAN pages from the C files
@@ -501,11 +579,33 @@ makeman:
 		${C2MAN} $${fname}; \
 	done
 
-makecat:
-	echo --- Retrieving current MAN page from ftp site
-	cp -f $(FTPBASE)/TDP/man/tnos.man man/man1/tnos.1
-	echo --- Creating CAT pages from the MAN pages
-	nroff -man man/man1/tnos.1 >man/cat1/tnos.1
+tnosman:	ftpdirs
+	# make man page
+	echo "--- Creating  MAN version of MAN page from DocBook source file"
+	rm -f ${MAN_FTP}/*
+	cp tnos.sgml ${MAN_FTP}
+	cd ${MAN_FTP} ; \
+	docbook2man tnos.sgml >/dev/null 2>&1 ; \
+	mv tnos*.1 tnos.1 ; \
+	rm manpage.*
+	# make PS version
+	echo "--- Creating   PS version of MAN page"
+	cd ${MAN_FTP} ; \
+	groff -Tps -mandoc tnos.1 >tnos.ps
+	# make HTML version
+	echo "--- Creating HTML version of MAN page"
+	cd ${MAN_FTP} ; \
+	docbook2man -o . -b html -d ${LDP_DSL}#html tnos.sgml  >/dev/null 2>&1
+	# make TXT version
+	echo "--- Creating  TXT version of MAN page"
+	cd ${MAN_FTP} ; \
+	nroff -man tnos.1 >tnos.txt ; \
+	mv tnos.1 tnos.man
+	cp -f ${MAN_FTP}/tnos.man tnos.1
+
+makecat:	tnosman
+	echo --- Creating CAT versions of the MAN files
+	cp -f ${MAN_FTP}/tnos.txt man/cat1/tnos.1
 	rm -f man/cat3/*
 	( cd man/man3; \
 	for fname in `ls *` ; do \
@@ -515,132 +615,242 @@ makecat:
 
 manfiles: makeman makecat
 
-release: rcsset
-	echo --- Obtaining Current MAIN.C file
-	rm -f main.c main.o
-	$(CO) $(COFLAGS) -lRelease$(VERSION)_$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL) main.c
+release: 
+#	echo --- Obtaining Current MAIN.C file
+#	rm -f main.c main.o
+#	$(CO) $(COFLAGS) -lRelease$(VERSION)_$(RELEASE)$(LEVEL)$(SUBTYPE)$(SUBLEVEL) main.c
+	rm -f main.o
 	$(MAKE) tgz
 	$(MAKE) zip
 
-releasebase:
+releasebase:	ftpdirs
 	echo --- Preparing CONFIG.CFG, NODE/VERSION.HLP for DOS base files archive
-	cp -f config.cfg.dos /dos/nos.dos/etc/config.cfg
-	unix2dos /nos/etc/help/version.hlp /dos/nos.dos/etc/help/version.hlp
-	unix2dos /nos/etc/help/node.hlp /dos/nos.dos/etc/help/node.hlp
+	cp -f config.cfg.dos ${DOS_STAGING}/etc/config.cfg
+	cp /nos/etc/help/version.hlp ${DOS_STAGING}/etc/help/version.hlp
+	(cd ${DOS_STAGING}/etc/help; unix2dos version.hlp) 2>/dev/null
+	cp /nos/etc/help/node.hlp ${DOS_STAGING}/etc/help/node.hlp
+	(cd ${DOS_STAGING}/etc/help/; unix2dos node.hlp) 2>/dev/null
 	echo --- Preparing FEATURES.NEW and NEW2TN$(VSTR) for DOS base files archive
-	unix2dos features.new /dos/nos.dos/features.new
-	unix2dos new2tn$(VSTR) /dos/nos.dos/doc/new2tn$(VSTR)
+	cp features.new ${DOS_STAGING}/features.new
+	(cd ${DOS_STAGING}; unix2dos features.new) 2>/dev/null
+	cp -f ${DOS_STAGING}/features.new ${DOS_FTP}/features.new
+	cp new2tn$(VSTR) ${DOS_STAGING}/doc/new2tn$(VSTR)
+	(cd ${DOS_STAGING}/doc; unix2dos new2tn$(VSTR)) 2>/dev/null
+	cp -f ${DOS_STAGING}/doc/new2tn$(VSTR) ${DOS_FTP}/new2tn$(VSTR)
 	echo --- Preparing SETUP.IN and MKSETUP.TCL for DOS base files archive
-	unix2dos setup.in /dos/nos.dos/setup.in
-	unix2dos mksetup.tcl /dos/nos.dos/mksetup.tcl
+	cp setup.in ${DOS_STAGING}/setup.in
+	(cd ${DOS_STAGING}; unix2dos setup.in) 2>/dev/null
+	cp mksetup.tcl ${DOS_STAGING}/mksetup.tcl
+	(cd ${DOS_STAGING}; unix2dos mksetup.tcl) 2>/dev/null
 	echo --- Preparing DOS executable for DOS base files archive
-	cp -f msdos/tnos.exe /dos/nos.dos/
+	cp -f msdos/tnos ${DOS_STAGING}/tnos.exe
+	cp -f msdos/tnos ${DOS_FTP}/tnos.exe
 	echo --- Creating DOS base files archive
-	cd /dos/nos.dos ; \
-	zip -krqz /home/src/tnos/base.zip * <info.$(VERSION)$(RELEASE)$(LEVEL)
+	cd ${DOS_STAGING} ; \
+	rm -f ${DOS_FTP}/tnos$(DVSTR)b.zip ; \
+	zip -krqz ${DOS_FTP}/tnos$(DVSTR)b.zip * <info.$(VERSION)$(RELEASE)$(LEVEL)
 	echo --- Preparing Linux executable for UNIX base files archive
-	cp -f tnos /dos/nos.lnx/tnos
-	strip /dos/nos.lnx/tnos
-	echo --- Preparing CATALOG.CAT, CONFIG.CFG and NODE/VERSION.HLP for UNIX base files archive
-	cp -f /nos/etc/catalog.cat /dos/nos.lnx/etc/catalog.cat
-	cp -f /nos/etc/config.cfg /dos/nos.lnx/etc/config.cfg
-	cp -f /nos/etc/help/version.hlp /dos/nos.lnx/etc/help/version.hlp
-	cp -f /nos/etc/help/node.hlp /dos/nos.lnx/etc/help/node.hlp
+	cp -f tnos ${LINUX_STAGING}/tnos
+	strip ${LINUX_STAGING}/tnos
+	echo --- Preparing CATALOG.CAT, CONFIG.CFG and NODE/VERSION.HLP for UNIX archive
+	cp -f /nos/etc/catalog.cat ${LINUX_STAGING}/etc/catalog.cat
+	cp -f /nos/etc/config.cfg ${LINUX_STAGING}/etc/config.cfg
+	cp -f /nos/etc/help/version.hlp ${LINUX_STAGING}/etc/help/version.hlp
+	cp -f /nos/etc/help/node.hlp ${LINUX_STAGING}/etc/help/node.hlp
 	echo --- Preparing FEATURES.NEW and NEW2TN$(VSTR) for UNIX base files archive
-	cp -f features.new /dos/nos.lnx/features.new
-	cp -f new2tn$(VSTR) /dos/nos.lnx/doc/new2tn$(VSTR)
+	cp -f features.new ${LINUX_STAGING}/features.new
+	cp -f features.new ${LINUX_FTP}/features.new
+	cp -f new2tn$(VSTR) ${LINUX_STAGING}/doc/new2tn$(VSTR)
+	cp -f new2tn$(VSTR) ${LINUX_FTP}/new2tn$(VSTR)
 	echo --- Creating UNIX base files archive
-	cd /dos/nos.lnx ; tar czf /home/src/tnos/base.tgz *
+	rm -f ${LINUX_FTP}/Tnos-$(VSTR).tar.gz
+	cd ${LINUX_STAGING} ; tar czf ${LINUX_FTP}/Tnos-$(VSTR).tar.gz *
 
-releasedoc:
+releasedoc:	ftpdirs
 	echo --- Creating DOS doc files archive
-	cd /dos/nos.dos/doc ; \
-	zip -krq /home/src/tnos/doc.zip *
+	cd ${DOS_STAGING}/doc ; \
+	rm -f ${DOS_FTP}/tnos${DVSTR}d.zip ; \
+	zip -krq ${DOS_FTP}/tnos${DVSTR}d.zip *
 	echo --- Creating UNIX doc files archive
-	cd /dos/nos.lnx/doc ; tar czf /home/src/tnos/doc.tgz *
+	rm -f ${LINUX_FTP}/Tnos-$(VSTR)-doc.tar.gz
+	cd ${LINUX_STAGING}/doc ; tar czf ${LINUX_FTP}/Tnos-$(VSTR)-doc.tar.gz *
 
-releaseman:
-	#echo --- Creating DOS MAN archive
-	# only the tnos.1 cat file, due to DOS 8.3 naming convention
-	#zip -klq man.zip man/man1
-	#zip -klrq man.zip man/cat1
+releaseman:	ftpdirs
+#	echo --- Creating DOS MAN archive
+#	# only the tnos.1 cat file, due to DOS 8.3 naming convention
+#	rm -rf ${DOS_FTP}/man.zip
+#	zip -klq ${DOS_FTP}/man.zip man/man*
+#	zip -klrq ${DOS_FTP}/man.zip man/cat1
 	echo --- Creating UNIX MAN archive
-	tar czf man.tgz man
+	rm -f ${LINUX_FTP}/Tnos-$(VSTR)-man.tar.gz
+	tar czf ${LINUX_FTP}/Tnos-$(VSTR)-man.tar.gz man
 
-releasenotes:
+new2tn:	rn releasenotes
+	cp -f ${FTPBASE}/TDP/ReleaseNotes/Release$(VSTR)/tn$(VERSION)_$(RELEASE)$(LEVEL).txt new2tn$(VSTR)
+	echo "Welcome to TNOS release $(VSTR)" >features.new
+	cat features.new_header new2tn$(VSTR) >>features.new
+
+clearrn:
+	echo --- Removing previous contents of staging directory
+	rm -f ${FTPBASE}/TDP/ReleaseNotes/Current/*
+
+currentrn:
+	echo --- Copying current Release Notes to staging directory
+	rm -f ${FTPBASE}/TDP/ReleaseNotes/Current/Current.db
+	sed -e "s/DATE GOES HERE/`date "+%d %B %Y"`/" ReleaseNotes.db >${FTPBASE}/TDP/ReleaseNotes/Current/Current.db
+	chmod 644 ${FTPBASE}/TDP/ReleaseNotes/Current/Current.db
+
+#########################################################################
+#                                                                       #
+# Compiling docbook sgml releasenotes requires (in addition to docbook, #
+# jade, etc) the ldp.dsl file from the Linux Documentation Project.     #
+# This can be found at http://www.linuxdoc.org/authors/tools/ldp.dsl    #
+#                                                                       #
+#########################################################################
+convert.class: convert.java
+	echo --- Compiling: convert.java
+	${JAVAC} -d . convert.java
+
+rn:	convert.class clearrn currentrn
+	cd ${FTPBASE}/TDP/ReleaseNotes/Current; \
+	echo --- Creating HTML version of current Release Notes ; \
+	rm -rf *.html *.gif ; \
+	jw -f docbook -b html -o . -d ${LDP_DSL}#html Current.db >/dev/null ; \
+	echo "--- Creating   PS version of current Release Notes" ; \
+	db2ps -o . -d ${LDP_DSL}#print Current.db >/dev/null ; \
+	echo "--- Creating  PDF version of current Release Notes" ; \
+	db2pdf -o . -d ${LDP_DSL}#print Current.db >/dev/null ; \
+	echo "--- Creating  RTF version of current Release Notes" ; \
+	db2rtf -o . -d ${LDP_DSL}#print Current.db >/dev/null ; \
+	echo "--- Creating  DVI version of current Release Notes" ; \
+	db2dvi -o . -d ${LDP_DSL}#print Current.db >/dev/null ; \
+	echo "--- Creating  TXT version of current Release Notes" ; \
+	pdftotext Current.pdf ; \
+	mv Current.txt Current.tmp; \
+	chmod 644 * ; \
+	chmod 654 *.html
+	${JAVA} -cp . convert ${FTPBASE}/TDP/ReleaseNotes/Current/Current.tmp \
+		${FTPBASE}/TDP/ReleaseNotes/Current/Current.txt
+	rm -f ${FTPBASE}/TDP/ReleaseNotes/Current/Current.tmp
+	echo --- Removing current releasenotes from ${FTPHOST} ftp site, if needed
+	${SSH} ${FTPHOST} "rm -rf ${RMTFTPBASE}/TDP/ReleaseNotes/Current/*"
+	echo --- Sending current releasenotes to ${FTPHOST} ftp site
+	${SCP} ${FTPBASE}/TDP/ReleaseNotes/Current/* ${FTPHOST}:${RMTFTPBASE}/TDP/ReleaseNotes/Current
+
+releasenotes: convert.class
 	echo --- Copying current Release Notes for Release $(VSTR)
 	cd $(FTPBASE)/TDP/ReleaseNotes; \
+	rm -rf Release$(VSTR); \
 	mkdir Release$(VSTR); \
 	chmod 755 Release$(VSTR); \
-	cp Current/*.gif Release$(VSTR); \
-	cp Current/*.sgml Release$(VSTR)/tn$(VERSION)_$(RELEASE)$(LEVEL).sgml; \
-	chmod 644 Release$(VSTR)/*; \
-	cd Release$(VSTR); ln -s tn$(VERSION)_$(RELEASE)$(LEVEL).html index.html
+	cd Release$(VSTR); \
+	cp ../Current/Current.db tmp; \
+	sed -e "s/v0.01/v1.00/" -e "s/Next Release/Release $(VSTR)/" tmp >tn$(VERSION)_$(RELEASE)$(LEVEL).db; \
+	rm -f tmp ; \
+	echo --- Creating HTML version of Release Notes for Release $(VSTR) ; \
+	jw -f docbook -b html -o . -d ${LDP_DSL}#html tn$(VERSION)_$(RELEASE)$(LEVEL).db >/dev/null ; \
+	echo "--- Creating   PS version of Release Notes for Release $(VSTR)" ; \
+	db2ps -o . -d ${LDP_DSL}#print tn$(VERSION)_$(RELEASE)$(LEVEL).db >/dev/null; \
+	echo "--- Creating  PDF version of Release Notes for Release $(VSTR)" ; \
+	db2pdf -o . -d ${LDP_DSL}#print tn$(VERSION)_$(RELEASE)$(LEVEL).db >/dev/null ; \
+	echo "--- Creating  RTF version of Release Notes for Release $(VSTR)" ; \
+	db2rtf -o . -d ${LDP_DSL}#print tn$(VERSION)_$(RELEASE)$(LEVEL).db >/dev/null ; \
+	echo "--- Creating  DVI version of Release Notes for Release $(VSTR)" ; \
+	db2dvi -o . -d ${LDP_DSL}#print tn$(VERSION)_$(RELEASE)$(LEVEL).db >/dev/null ; \
+	echo "--- Creating  TXT version of Release Notes for Release $(VSTR)" ; \
+	pdftotext tn$(VERSION)_$(RELEASE)$(LEVEL).pdf ; \
+	mv tn$(VERSION)_$(RELEASE)$(LEVEL).txt tn$(VERSION)_$(RELEASE)$(LEVEL).tmp; \
+	chmod 644 * ; \
+	chmod 654 *.html
+	${JAVA} -cp . convert ${FTPBASE}/TDP/ReleaseNotes/Release$(VSTR)/tn$(VERSION)_$(RELEASE)$(LEVEL).tmp \
+		${FTPBASE}/TDP/ReleaseNotes/Release$(VSTR)/tn$(VERSION)_$(RELEASE)$(LEVEL).txt
+	rm -f ${FTPBASE}/TDP/ReleaseNotes/Release$(VSTR)/tn$(VERSION)_$(RELEASE)$(LEVEL).tmp
+	echo --- Removing new releasenotes from ${FTPHOST} ftp site, if needed
+	${SSH} ${FTPHOST} "rm -rf ${RMTFTPBASE}/TDP/ReleaseNotes/Release$(VSTR);mkdir ${RMTFTPBASE}/TDP/ReleaseNotes/Release$(VSTR)"
+	echo --- Sending new releasenotes to ${FTPHOST} ftp site
+	${SCP} $(FTPBASE)/TDP/ReleaseNotes/Release$(VSTR)/* ${FTPHOST}:${RMTFTPBASE}/TDP/ReleaseNotes/Release$(VSTR)
 
-zapDOS:
-	echo --- Removing Version-specific object files from DOS directory
-	-cd msdos; $(RM) mkvers version.o mailbox.o catalog.o register.o main.o
-	
-releaseall: release zapVersion Version zapDOS tnos.ext releasebase makecat releaseman releasedoc
+releaseall: cvs-set release Version dos new2tn manfiles releasebase releaseman releasedoc rpm
 
-installrelease:
+installrelease: releaseall
 	echo --- Creating new release directory at ftp site
-	-rm -rf $(FTPBASE)/release$(VSTR)
-	-mkdir $(FTPBASE)/release$(VSTR)
-	-mkdir $(FTPBASE)/release$(VSTR)/unix
-	-mkdir $(FTPBASE)/release$(VSTR)/dos
-	cd $(FTPBASE); rm -f new; ln -s release$(VSTR) new; chmod 600 release$(VSTR)
+	# create temp file to pass on to ssh
+	echo "rm -rf $(RMTFTPBASE)/release$(VSTR);" >tmpfile
+	echo "mkdir $(RMTFTPBASE)/release$(VSTR);" >>tmpfile
+	# creates with 600 permissions, initially
+	echo "mkdir $(RMTFTPBASE)/release$(VSTR)/unix;" >>tmpfile
+	echo "mkdir $(RMTFTPBASE)/release$(VSTR)/dos;" >>tmpfile
+	echo "cd $(RMTFTPBASE); ln -s release$(VSTR) new; chmod 600 release$(VSTR);" >>tmpfile
+	echo "sed -e s/${LASTVSTR}/${VSTR}/ release${LASTVSTR}/.message >new/.message;" >>tmpfile
+	echo "chmod 444 new/.message;" >>tmpfile
+	echo "cd new/dos;" >>tmpfile
+	echo "ln -s ../../TDP .;ln -s ../../faq .;" >>tmpfile
+	echo "ln -s TDP/tnosfwd/tnosfwd.txt .;ln -s TDP/tscript/tscript.txt tscript.doc;" >>tmpfile
+	echo "ln -s ../../misc/cnvfwd.exe .;" >>tmpfile
+	echo "cp ${RMTFTPBASE}/current/dos/new2tn* .;" >>tmpfile
+	echo "sed -e s/${LASTVSTR}/$(VSTR)/ -e s/${LASTDVSTR}/$(DVSTR)/ ${RMTFTPBASE}/current/dos/README >README;" >>tmpfile
+	echo "sed -e s/${LASTVSTR}/$(VSTR)/ -e s/${LASTDVSTR}/$(DVSTR)/ ${RMTFTPBASE}/current/dos/tn-read.me >tn-read.me;" >>tmpfile
+	echo "cd ../unix;" >>tmpfile
+	echo "ln -s ../../TDP .;ln -s ../../faq .;" >>tmpfile
+	echo "ln -s TDP/tnosfwd/tnosfwd.txt .;ln -s TDP/tscript/tscript.txt tscript.doc;" >>tmpfile
+	echo "ln -s ../../misc/cnvfwd .;" >>tmpfile
+	echo "cp ${RMTFTPBASE}/current/unix/new2tn* .;" >>tmpfile
+	echo "sed -e s/${LASTVSTR}/$(VSTR)/ -e s/${LASTDVSTR}/$(DVSTR)/ ${RMTFTPBASE}/current/unix/README >README;" >>tmpfile
+	echo "sed -e s/${LASTVSTR}/$(VSTR)/ -e s/${LASTDVSTR}/$(DVSTR)/ ${RMTFTPBASE}/current/unix/tn-read.me >tn-read.me;" >>tmpfile
+	echo "rm -f ${RMTFTPBASE}/TDP/man/*" >>tmpfile
+	${SSH} ${FTPHOST} "`cat tmpfile`"
+	rm -f tmpfile
+	echo "test2"
+	#
+	echo --- Installing current MAN files to ftp site
+	(cd ${MAN_FTP};${SCP} * ${FTPHOST}:${RMTFTPBASE}/TDP/man)
+	#
 	echo --- Installing source archives to ftp site
-	mv Tnos-$(VSTR)-src.tar.gz $(FTPBASE)/new/unix/
-	mv Tnos-$(VSTR)-src.zip	$(FTPBASE)/new/dos/tnos$(DVSTR)s.zip
-	echo --- Installing base archives to ftp site
-	mv base.tgz $(FTPBASE)/new/unix/Tnos-$(VSTR).tar.gz
-	mv base.zip $(FTPBASE)/new/dos/tnos$(DVSTR)b.zip
-	echo --- Installing man archives to ftp site
-	mv man.tgz $(FTPBASE)/new/unix/Tnos-$(VSTR)-man.tar.gz
-	#mv man.zip $(FTPBASE)/new/dos/tnos$(DVSTR)m.zip
-	echo --- Installing doc archives to ftp site
-	mv doc.tgz $(FTPBASE)/new/unix/Tnos-$(VSTR)-doc.tar.gz
-	mv doc.zip $(FTPBASE)/new/dos/tnos$(DVSTR)d.zip
-	#echo --- Installing DOS customkit archive to ftp site
-	#mv customkt.zip $(FTPBASE)/current/dos/
-	echo --- Installing DOS executable to ftp site
-	cp -f msdos/tnos.exe $(FTPBASE)/new/dos/
-	chmod 444 $(FTPBASE)/new/dos/tnos.exe
-	echo --- Fixing permissions on ZIP and GZ files installed
-	chmod 444 $(FTPBASE)/new/dos/*.zip
-	chmod 444 $(FTPBASE)/new/unix/*.gz
-	echo --- Copying the features.new file to ftp site
-	cp -f features.new $(FTPBASE)/new/unix/
-	chmod 444 $(FTPBASE)/new/unix/features.new
-	unix2dos features.new $(FTPBASE)/new/dos/features.new
-	chmod 444 $(FTPBASE)/new/dos/features.new
-	echo --- Copying the old README and tn-read.me files to ftp site
-	cp -f $(FTPBASE)/current/unix/README $(FTPBASE)/new/unix
-	cp -f $(FTPBASE)/current/unix/tn-read.me $(FTPBASE)/new/unix
-	chmod 444 $(FTPBASE)/new/unix/README $(FTPBASE)/new/unix/tn-read.me
-	cp -f $(FTPBASE)/current/dos/README $(FTPBASE)/new/dos
-	cp -f $(FTPBASE)/current/dos/tn-read.me $(FTPBASE)/new/dos
-	chmod 444 $(FTPBASE)/new/dos/README $(FTPBASE)/new/dos/tn-read.me
-	echo "--- Copying the new2tn* files to the ftp site"
-	cp -f $(FTPBASE)/current/unix/new2tn* $(FTPBASE)/new/unix/
-	cp -f new2tn$(VSTR)  $(FTPBASE)/new/unix/
-	chmod 444 $(FTPBASE)/new/unix/new2tn*
-	cp -f $(FTPBASE)/current/dos/new2tn* $(FTPBASE)/new/dos/
-	unix2dos new2tn$(VSTR) $(FTPBASE)/new/dos/new2tn$(VSTR)
-	chmod 444 $(FTPBASE)/new/dos/new2tn*
+	(cd ${DOS_FTP};${SCP} * ${FTPHOST}:${RMTFTPBASE}/new/dos)
+	(cd ${LINUX_FTP};${SCP} * ${FTPHOST}:${RMTFTPBASE}/new/unix)
+	#
+	echo --- Setting permissions on new FTP directories and new current dir	
+	${SSH} ${FTPHOST} "cd ${RMTFTPBASE};chmod 444 new/*/* TDP/man/*;rm current;ln -s release$(VSTR) current; rm new; chmod 755 release$(VSTR)"
+	echo --- You can modify the README and tn-read.me files, if needed
+	echo --- ALSO, change the version info in the makefiles, at this time!
 
-	echo --- Installing symlinks at ftp site
-	cd $(FTPBASE)/new/unix; \
-		ln -s ../../misc/cnvfwd; \
-		ln -s ../../faq; ln -s ../../TDP; \
-		ln -s TDP/tnosfwd/tnosfwd.txt; \
-		ln -s TDP/tscript/tscript.txt tscript.doc
-	cd $(FTPBASE)/new/dos; \
-		ln -s ../../misc/cnvfwd.exe; \
-		ln -s ../../faq; ln -s ../../TDP; \
-		ln -s TDP/tnosfwd/tnosfwd.txt; \
-		ln -s TDP/tscript/tscript.txt tscript.doc
+
+rpm:	rpmbase rpmdoc rpmcore
+
+rpmcore: tgz
+	echo --- Creating RPM core file
+	cp -f ${LINUX_FTP}/Tnos-$(VSTR)-src.tar.gz /usr/src/redhat/SOURCES
+	sed -e "s/RPMV/$(VSTR)/" -e "s/RPMR/release/" -e "s/RPMS//" tnos.spec >/tmp/tnos.spec
+	if [ -d /nos ] ; \
+	then \
+		mv /nos /nos.orig; \
+		mkdir /nos; \
+		mkdir /nos/etc; \
+		cp /nos.orig/etc/config.cfg /nos/etc; \
+	fi
+	rpm --quiet -ba /tmp/tnos.spec
+	rm -rf /nos
+	if [ -d /nos.orig ] ; \
+	then \
+		mv /nos.orig /nos; \
+	fi
+	cp -f /usr/src/redhat/SRPMS/tnos-$(VSTR)-release.src.rpm ${LINUX_FTP}
+	rm /tmp/tnos.spec
+
+rpmdoc:
+	echo --- Creating RPM documentation file
+	sed -e "s/RPMV/$(VSTR)/" -e "s/RPMR/release/" -e "s/RPMS//" tnos-doc.spec >/tmp/tnos-doc.spec
+	rpm --quiet -ba /tmp/tnos-doc.spec
+	cp -f /usr/src/redhat/RPMS/i386/tnos-doc-$(VSTR)-release.i386.rpm ${LINUX_FTP}
+	rm /tmp/tnos-doc.spec
+
+rpmbase:	$(NOS)
+	echo --- Creating RPM base file
+	sed -e "s/RPMV/$(VSTR)/" -e "s/RPMR/release/" -e "s/RPMS//" tnos-base.spec >/tmp/tnos-base.spec
+	cp -f $(NOS) ${LINUX_STAGING}
+	rpm --quiet -ba /tmp/tnos-base.spec
+	cp -f /usr/src/redhat/RPMS/i386/tnos-base-$(VSTR)-release.i386.rpm ${LINUX_FTP}
+	rm /tmp/tnos-base.spec
 
 lintmisc:
 	-flexelint +vm /etc/std.lnt nos -e14 -e15 -e515 -e532 -e533 \
@@ -652,6 +862,15 @@ linttnos:
 
 lint: linttnos lintmisc
 
+ftpdirs:
+	if [ ! -d ${FTPBASE} ];   then mkdir ${FTPBASE};   fi
+	if [ ! -d ${LINUX_FTP} ]; then mkdir ${LINUX_FTP}; fi
+	if [ ! -d ${DOS_FTP} ];   then mkdir ${DOS_FTP};   fi
+	if [ ! -d ${MAN_FTP} ];   then mkdir ${MAN_FTP};   fi
+	if [ ! -d ${FTPBASE}/TDP/ReleaseNotes/Current ] ; \
+	then \
+		mkdir -p ${FTPBASE}/TDP/ReleaseNotes/Current; \
+	fi
 
 #######################################
 #                                     #
@@ -716,7 +935,6 @@ doslint:
 	-cd msdos;flexelint +vm /etc/std.lnt ../go32 ../linted >_lint.out
 
 
-
 ##################
 #                #
 # Explicit rules #
@@ -728,6 +946,7 @@ doslint:
 	echo --- Compiling: $<
 	$(CC) -c $(CPPFLAGS) $(CFLAGS) -o $@ $<
 	${C2MAN_AUTO} $<
+
 
 #
 # and include a dependency file if one exists, which it SHOULD

@@ -60,8 +60,10 @@ struct nrnbr_tab {
 	struct nrnbr_tab *prev ;
     char call[AXALEN] ;         /* call of neighbor + 2 digis max */
     struct iface *iface ;
-    unsigned refcnt ;           /* how many routes for this neighbor? */
+    unsigned refcnt ;           /* how many routes for this neighbor?    */
     int32 lastsent;             /* time when last sent via this neigbour */
+    unsigned tries;             /* Number of tries via this neighbour    */
+    unsigned retries;           /* Number of retries via this neighbour  */
 } ;
 
 #define	NULLNTAB	(struct nrnbr_tab *)0
@@ -157,6 +159,7 @@ void del_rnr (struct raw_nr *rpp);
 char *find_nralias (char *);
 #endif
 struct nrroute_tab *find_nrroute (char *);
+struct nrnbr_tab *find_nrnbr (char *, struct iface *);
 void nr_bcnodes (struct iface *ifp);
 void nr_bcpoll (struct iface *ifp);
 void nr_nodercv (struct iface *iface,char *source,struct mbuf *bp);
