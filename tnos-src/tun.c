@@ -11,14 +11,14 @@
  * code for any other platform then the JNOS 2.0 that I maintain, please
  * do NOT remove this comment section, leave it as is. Thank you.
  *
- * $Author$
+ * $Author: mlangelaar $
  *
- * $Date$
+ * $Date: 2004/12/15 20:29:40 $
  *
  */
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id$";
+static char rcsid[] OPTIONAL = "$Id: tun.c,v 1.1 2004/12/15 20:29:40 mlangelaar Exp $";
 #endif
 
 #include "global.h"
@@ -145,7 +145,11 @@ int tun_raw (struct iface *iface, struct mbuf *bp)
 			(void)pullup (&tbp, iobuf, len);
 
 			write (tunfd, iobuf, len);
+
+			free_p (tbp);
 		}
+
+		free_p (bp);
 	}
 
     return 0;
