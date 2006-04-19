@@ -1,6 +1,19 @@
 #ifndef _FORWARD_H
 #define _FORWARD_H
 
+#ifndef _MAILFOR_H
+#include "mailfor.h"
+#endif
+
+/* A Forwarding BBS */
+struct bbs      {
+        char    name[FWDBBSLEN];
+        char    processed;
+        char    subchannel;
+        time_t  laston;
+        time_t  lastactivity;
+};
+
 #ifndef _MAILBOX_H
 #include "mailbox.h"
 #endif
@@ -94,17 +107,6 @@ struct fwd {
 };
 
 #endif
-
-
-/* A Forwarding BBS */
-struct bbs      {
-        char	name[FWDBBSLEN];
-        char	processed;
-        char	subchannel;
-        time_t	laston;
-        time_t	lastactivity;
-};
-
 
 /* A subchannel structure */
 struct subchan {
