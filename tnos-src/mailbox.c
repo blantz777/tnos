@@ -54,7 +54,7 @@
 #include "reject.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: mailbox.c,v 1.70 2004/01/23 21:24:59 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: mailbox.c,v 1.1.1.1 2004/02/09 21:50:56 blantz Exp $";
 #endif
 
 #ifdef MAILBOX
@@ -606,7 +606,7 @@ struct usock *up;
 			/* NETROM and AX25 socket address structures are "compatible" */
 			/*Save user call, in case she/he wants to use gateway function*/
 			memcpy (m->call, sp.ax->ax25_addr, AXALEN);
-			(unsigned char) m->call[ALEN] &= 0xfc;	/*lint !e63 * Make sure E-bit isn't set !*/
+			m->call[ALEN] &= 0xfc;	/*lint !e63 * Make sure E-bit isn't set !*/
 			(void) pax25 (m->name, sp.ax->ax25_addr);
 			cp = strpbrk (m->name, DIGI_IDS);
 			if (cp != NULLCHAR)	/* get rid of SSID */
