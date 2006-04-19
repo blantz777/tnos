@@ -4,7 +4,10 @@
 #include "proc.h"
 #include "hardware.h"
 #include "session.h"
+#ifdef	T3_ISHELL
+/* 19Apr2006, Maiko (VE4KLM), Make the 'Hit enter to continue' an option */
 extern int keywait (const char *prompt,int flush);
+#endif
 extern int sockblock (int s,int value);
 extern int recvchar (int s);
 extern int recvline (int s,unsigned char *buf,unsigned len);
@@ -18,7 +21,7 @@ extern void displayStatLine (int offset, int phase, int onlymarquee);
 #include <sys/time.h>
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pipe.c,v 1.21 2002/07/13 11:24:11 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: pipe.c,v 1.1.1.1 2004/02/09 21:52:12 blantz Exp $";
 #endif
 
 #ifdef SOCK_STREAM
@@ -193,8 +196,11 @@ int manage_session = (int) p;
 			(void) waitpid (pid, NULL, 0);
 			(void) signal (SIGPIPE, SIG_DFL);
 
-			if (usesession)	{
+			if (usesession)
+			{
+#ifdef	T3_ISHELL
 				(void) keywait(NULLCHAR,1);
+#endif
 				freesession(sp);
 			}
 			return;
@@ -253,8 +259,11 @@ int n;
 
 
 	tputs("\n");
-	if (usesession)	{
+	if (usesession)
+	{
+#ifdef	T3_ISHELL
 		(void) keywait(NULLCHAR,1);
+#endif
 		freesession(sp);
 	}
 }
