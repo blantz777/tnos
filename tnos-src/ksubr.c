@@ -7,7 +7,7 @@
 #include "proc.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ksubr.c,v 1.32 2002/07/12 12:15:57 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: ksubr.c,v 1.1.1.1 2004/02/09 21:50:38 blantz Exp $";
 #endif
 
 void proc_launch (void);
@@ -127,65 +127,35 @@ register int16 *sp;
 	return ((int)i);
 }
 
-
-
-void
-proc_launch (void)
+static void _kicker(func, iarg, parg1, parg2)
+        void (*func) (int, void *, void *);
+        int iarg;
+        void *parg1;
+        void *parg2;
 {
-	(Curproc->func)(Curproc->iarg, Curproc->parg1, Curproc->parg2);
+    (*func)(iarg, parg1, parg2);
 
-	/* Clean up, just in case the function returns. */
-	killself();
-	return;
+    killself();
 }
-
-
 
 /* Machine-dependent initialization of a task */
 void
 psetup (struct proc *pp)	/* Pointer to task structure */
 {
-#ifndef USE_SETSTACK	/* not the UNIX SETSTACK version */
-char *cp;
-
-	(void) setjmp (pp->env);
-
-	cp = (char *)pp->stack;
-	cp += (pp->stksize * sizeof (int16));
-
-	TNOS_SP(pp) = (int) cp;
-	TNOS_PC(pp) = (int) proc_launch;
-#ifdef TNOS_EBP
-	TNOS_EBP(pp) = 0;		/* Anchor stack traces */
-#endif
-#ifdef TNOS_BP
-	TNOS_BP(pp) = cp;
-#endif
-
-#else	/* USE_SETSTACK */
 	/*
-	 * setstack() is a routine borrowed from WAMPES.  It's actually
-	 * an assembly language routine inside setsp.c.  TNOS needs to
-	 * return the proc pointer, so I have to play a little game here.
-	 * I do a setjmp() call, establishing this piece of code as the
-	 * process context.  Note that we won't really be on the new
-	 * process stack when setjmp() returns the first time.  The
-	 * actual switchover doesn't happen until the process gets scheduled
-	 * and the setjmp() returns for the second time.
+	 * The ucontext stuff does just about everything we need except call
+	 * killself().  Since we'd kind of like the JNOS process table to get
+	 * cleaned up, we simulate this by means of a wrapper function.
 	 */
-	if (setjmp (pp->env))	{
-		newstackptr = Curproc->stack + Curproc->stksize;
-		setstack();
-		proc_launch();
+	getcontext(&pp->env);
 
-		/* Clean up, just in case the function returns. */
-		return;
-	}
+	/* 19Sep2006, Maiko, These 2 lines are very important !!! */
+	pp->env.uc_stack.ss_sp = pp->stack;
+	pp->env.uc_stack.ss_size = pp->stksize;
 
-#endif	/* !USE_SETSTACK */
+	makecontext(&pp->env, _kicker, 4, pp->func,
+		pp->iarg, pp->parg1, pp->parg2);
 }
-
-
 
 unsigned
 phash (volatile void *event)

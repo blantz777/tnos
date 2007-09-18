@@ -17,7 +17,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: kernel.c,v 1.34 2002/07/14 19:49:45 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: kernel.c,v 1.1.1.1 2004/02/09 21:50:36 blantz Exp $";
 #endif
 
 struct proc *Curproc;		/* Currently running process */
@@ -424,14 +424,12 @@ int i_state;
 		if(i_state)
 			oldprocptr->i_state = 1;
 	}
-	if(!oldprocptr || setjmp(oldprocptr->env) == 0){
-		/* We're still running in the old task; load new task context.
-		 * The interrupt state is restored here in case longjmp
-		 * doesn't do it (e.g., systems other than Turbo-C).
-		 */
-		restore(Curproc->i_state);
-		longjmp(Curproc->env,1);
-	}
+
+	if (oldprocptr == NULLPROC)
+		setcontext(&Curproc->env);
+	else
+		swapcontext(&oldprocptr->env, &Curproc->env);
+
 	/* At this point, we're running in the newly dispatched task */
 #ifdef	PROCTRACE
 	tcmdprintf ("kwait resumed -> %s\n", Curproc->name);

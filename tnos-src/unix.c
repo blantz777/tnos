@@ -41,7 +41,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: unix.c,v 1.41 2004/01/23 21:25:01 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: unix.c,v 1.1.1.1 2004/02/09 21:53:53 blantz Exp $";
 #endif
 
 /* and undo a collision avoidance, since we need the real one */
@@ -225,10 +225,9 @@ void *p;
 	return p;
 }
 
-
+#ifdef	DONT_COMPILE
 
 static jmp_buf free_trap;
-
 
 static void
 j_free_trap (int sig OPTIONAL)
@@ -236,8 +235,6 @@ j_free_trap (int sig OPTIONAL)
 	++Ksig.kfreesegvs;
 	longjmp (free_trap, 1);
 }
-
-
 
 void
 j_free(IFLINT(const) void *p)
@@ -261,6 +258,14 @@ struct sigaction sa, saold;
 		within_a_free_call = 0;
 	}
 }
+#else
+void
+j_free(IFLINT(const) void *p)
+{
+	if (p) free (p);
+}
+#endif
+
 #endif
 
 

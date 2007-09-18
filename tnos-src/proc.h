@@ -1,8 +1,8 @@
 #ifndef	_PROC_H
 #define	_PROC_H
 
-#ifndef _SETJMP_H
-#include <setjmp.h>
+#ifndef _UCONTEXT_H
+#include <ucontext.h>
 #endif
 
 #ifndef _MBUF_H
@@ -28,7 +28,8 @@ struct proc {
 	struct proc *prev;	/* Process table pointers */
 	struct proc *next;	
 
-	jmp_buf env;		/* Process register state */
+	ucontext_t env;		/* Process register state */
+
 	char i_state;		/* Process interrupt state */
 
 	unsigned short state;
