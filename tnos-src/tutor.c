@@ -21,7 +21,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: tutor.c,v 1.30 2002/07/12 12:16:06 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: tutor.c,v 1.1.1.1 2004/02/09 21:53:49 blantz Exp $";
 #endif
 
 struct world {
@@ -901,7 +901,7 @@ long pos;
 			case 'u':	/* upload a text file */
 				if ((fp = fopen (cp, READ_TEXT)) != NULLFILE) {
 #ifndef STANDALONE
-					(void) sendfile (fp, Curproc->output, ASCII_TYPE, 0);
+					(void) ftpsendfile (fp, Curproc->output, ASCII_TYPE, 0);
 #else
 					(void) sendfile (fp);
 #endif

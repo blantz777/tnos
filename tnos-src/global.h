@@ -30,7 +30,7 @@ extern char * sys_errlist (int x);
 #endif
 
 #ifndef STACKPADSIZE
-#define STACKPADSIZE 3072
+#define STACKPADSIZE 8192
 #endif
 
 #ifdef _lint

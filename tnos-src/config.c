@@ -8,6 +8,10 @@
  */
 /* Mods by PA0GRI */
 
+#ifdef linux
+#define TUN 1
+#endif
+
 #include "global.h"
 #include "commands.h"
 #include "usock.h"
@@ -44,7 +48,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: config.c,v 1.1.1.1 2004/02/09 21:49:11 blantz Exp $";
+static char rcsid[] OPTIONAL = "$Id: config.c,v 1.2 2004/12/15 20:14:27 mlangelaar Exp $";
 #endif
 
 #ifndef TRACE

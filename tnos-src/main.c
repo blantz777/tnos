@@ -53,7 +53,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: main.c,v 1.74 2004/01/23 21:24:59 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: main.c,v 1.1.1.1 2004/02/09 21:51:08 blantz Exp $";
 #endif
 
 
@@ -240,7 +240,7 @@ char const *str;
 		default:
 			str = Prompt;
 	}
-	tprintf ("%s> ", str);
+	tprintf ("\n%s> ", str);
 	usflush (Curproc->output);
 }
 
@@ -497,8 +497,8 @@ int32 cmdcounter = 0;
 		char *rp = mallocw (sizeof (rootdir) + 2 + sizeof (LockName));
 		sprintf (rp, "%s/%s", rootdir, LockName);
 		if (Unixlockfile (rp, 0, LockName, 1) == -1)	{
-			printf ("Cannot start TNOS! Lockfile conflict!\n");
-			(void) fflush (stdout);
+			printf ("Cannot start TNOS! Lockfile conflict!\n\t%s\n", rp);
+                        (void) fflush (stdout);
 			(void) sleep (5);
 			exit (1);
 		}
@@ -2366,7 +2366,7 @@ FILE *fp;
 int size = 0;
 
 	if ((fp = fopen (fname, READ_TEXT)) != (FILE *) 0) {
-		(void) sendfile (fp, thesocket, ASCII_TYPE, 0);
+		(void) ftpsendfile (fp, thesocket, ASCII_TYPE, 0);
 		size = ftell (fp);
 		(void) fclose (fp);
 	}

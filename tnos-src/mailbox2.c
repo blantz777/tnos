@@ -47,7 +47,7 @@
 #include "help.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: mailbox2.c,v 1.40 2004/01/23 21:24:59 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: mailbox2.c,v 1.1.1.1 2004/02/09 21:51:02 blantz Exp $";
 #endif
 
 #ifdef DELEGATE
@@ -391,7 +391,7 @@ int yep;
 			stop_timer (&m->tdisc);
 #endif
 			if (in == NULLFILE)
-				(void) sendfile (fp, m->user, ASCII_TYPE, 0);
+				(void) ftpsendfile (fp, m->user, ASCII_TYPE, 0);
 			else {
 				while (fgets (buf, 50, fp) != NULLCHAR) {
 					yep = 0;
@@ -998,7 +998,7 @@ struct mbx *m;
 		sprintf (buf, "%s/sysinfo.hlp", Helpdir);
 also:
 		if ((fp = fopen (buf, READ_TEXT)) != NULLFILE) {
-			(void) sendfile (fp, Curproc->output, ASCII_TYPE, 0);
+			(void) ftpsendfile (fp, Curproc->output, ASCII_TYPE, 0);
 			(void) fclose (fp);
 		} else {
 			if (argc > 1 && *argv[0] == 'h')
@@ -2368,7 +2368,7 @@ char *file;
 		if (m->stype == 'U') 	/* uuencode ? */
 			(void) uuencode (fp, m->user, file);
 		else
-			(void) sendfile (fp, m->user, ASCII_TYPE, 0);
+			(void) ftpsendfile (fp, m->user, ASCII_TYPE, 0);
 		if (fp != NULLFILE)
 			(void) fclose (fp);
 	}

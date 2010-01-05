@@ -1,4 +1,4 @@
-/* @(#) $Id: krnlif.c,v 1.6 2000/05/09 16:48:26 brian Exp $ */
+/* @(#) $Id: krnlif.c,v 1.1.1.1 2004/02/09 21:50:38 blantz Exp $ */
 
 #ifdef linux
 
@@ -284,7 +284,7 @@ struct mbuf *bp;
 		kwait (&ki->fd);
 		if ((bp = alloc_mbuf(ki->iface->mtu+16)) == 0)
 			return;
-		i = recvfrom(ki->fd, bp->data, bp->size, 0, &from, &from_len);
+		i = recvfrom(ki->fd, bp->data, bp->size, 0, &from, (socklen_t * __restrict__) &from_len);
 		if (i <= 0) {
 			if (i < 0 || errno != EWOULDBLOCK)
 				(void) krnlif_down(ki);

@@ -20,7 +20,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ftpcli.c,v 1.32 2002/07/12 12:15:55 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: ftpcli.c,v 1.1.1.1 2004/02/09 21:50:02 blantz Exp $";
 #endif
 
 #define	FTPDIRBUF	256
@@ -1310,7 +1310,7 @@ char *mfname;
 		if (fp != NULLFILE)
 			fseek (fp, (long) starting, SEEK_SET);
 	}
-	total = (unsigned long) recvfile (fp, ftp->data, ftp->type, (ftp->verbose >= V_HASH) ? ftp->verbose : 0);
+	total = (unsigned long) ftprecvfile (fp, ftp->data, ftp->type, (ftp->verbose >= V_HASH) ? ftp->verbose : 0);
 	/* Immediately close the data connection; some servers (e.g., TOPS-10)
 	 * wait for the data connection to close completely before returning
 	 * the completion message on the control channel
@@ -1615,7 +1615,7 @@ char *mfname;
 			goto failure;
 		}
 	}
-	total = (unsigned long) sendfile (fp, ftp->data, ftp->type, (ftp->verbose >= V_HASH) ? ftp->verbose : 0);
+	total = (unsigned long) ftpsendfile (fp, ftp->data, ftp->type, (ftp->verbose >= V_HASH) ? ftp->verbose : 0);
 	close_s (ftp->data);
 	ftp->data = -1;
 	(void) fclose (fp);

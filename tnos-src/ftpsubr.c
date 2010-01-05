@@ -13,7 +13,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ftpsubr.c,v 1.14 2002/07/12 12:15:55 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: ftpsubr.c,v 1.1.1.1 2004/02/09 21:50:06 blantz Exp $";
 #endif
 
 #define	MD5BLOCK	64	/* Preferred MD5 block size */
@@ -45,7 +45,7 @@ int sent;
  * re-written by KO4KS to (1) reduce code size (2) all binary compression
  */
 long
-sendfile (fp, s, mode, hash)
+ftpsendfile (fp, s, mode, hash)
 register FILE *fp;		/* File to be sent */
 register int s;			/* Socket to be sent on */
 int mode;			/* Transfer mode */
@@ -116,7 +116,7 @@ register struct mbuf *bp;
  * re-written by KO4KS to (1) reduce code size (2) all binary compression
  */
 long
-recvfile (fp, s, mode, hash)
+ftprecvfile (fp, s, mode, hash)
 register FILE *fp;
 register int s;
 int mode;

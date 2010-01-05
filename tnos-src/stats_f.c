@@ -4,7 +4,7 @@
 #include "stats_f.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: stats_f.c,v 1.15 2004/01/23 21:25:01 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: stats_f.c,v 1.1.1.1 2004/02/09 21:53:26 blantz Exp $";
 #endif
 
 static struct fwd_stats fwdstats;
@@ -357,7 +357,7 @@ int count;
 		(void) fwrite (&fwdstats, sizeof (struct fwd_stats) - sizeof(struct fwd_data *), 1, fp);
 		fd = fwdstats.head;
 		for (count = 0; count < fwdstats.count; count++, fd = fd->next)	{
-			fprintf (fp, "%c%s", strlen (fd->name), fd->name);
+			fprintf (fp, "%c%s", (int) strlen (fd->name), fd->name);
 			(void) fwrite (fd->messages, sizeof (struct fwd_data) - (sizeof(char *) + sizeof(struct fwd_data *)), 1, fp);	/*lint !e420 */
 		}
 		(void) fclose (fp);

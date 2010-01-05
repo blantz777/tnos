@@ -16,7 +16,7 @@
 #include "session.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: qrz.c,v 1.16 2002/07/12 12:16:02 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: qrz.c,v 1.1.1.1 2004/02/09 21:52:34 blantz Exp $";
 #endif
 
 int cb_lookup (int s,char *,FILE *);
@@ -170,8 +170,9 @@ char         call[8];
       return 0;
    }
 
-   /* Old Style Index has a '0' at pos 16 and 17. - this is SUPPOSE to be valid !?!? */
-   if((int)idxhdr.dataname[16] != 0) {		/*lint !e415 */
+    /* Old Style Index has a '0' at pos 16 and 17. - this is SUPPOSE to be valid !?!? */
+    /* pos 16 is PAST the dataname array, so I changed this to 15, which SHOULD be correct bal */
+   if((int)idxhdr.dataname[15] != 0) {		/*lint !e415 */
       /* This is a 'new' style index */
       bytesperkey = atoi(idxhdr.bytesperkey);   /* size of data area.   */
       numkeys     = atoi(idxhdr.numkeys);       /* # of keys in file.   */

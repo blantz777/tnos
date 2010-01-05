@@ -24,7 +24,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ftpserv.c,v 1.38 2004/01/23 21:24:59 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: ftpserv.c,v 1.1.1.1 2004/02/09 21:50:05 blantz Exp $";
 #endif
 
 int ftpsecuritycheck (char *filename, int perms, int mode);
@@ -1122,7 +1122,7 @@ int pasv = 0;
 #endif
 
 	/* Do the actual transfer */
-	total = sendfile (ftp->fp, ftp->data, ftp->type, 0);
+	total = ftpsendfile (ftp->fp, ftp->data, ftp->type, 0);
 
 #ifdef FTPTDISC
 	/* And turn it back on now */
@@ -1206,7 +1206,7 @@ int pasv = 0;
 #endif
 
 	/* Do the actual transfer */
-	total = recvfile (ftp->fp, ftp->data, ftp->type, 0);
+	total = ftprecvfile (ftp->fp, ftp->data, ftp->type, 0);
 
 #ifdef FTPTDISC
 	/* And turn it back on now */

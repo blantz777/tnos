@@ -16,7 +16,7 @@
 #include "session.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: sockuser.c,v 1.38 2004/01/23 21:25:00 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: sockuser.c,v 1.1.1.1 2004/02/09 21:53:19 blantz Exp $";
 #endif
 
 
@@ -406,7 +406,7 @@ tputc (unsigned char c)
 	return usputc (Curproc->output, c);
 }
 
-
+#if 1
 
 /* Buffered puts to a socket */
 int
@@ -507,7 +507,18 @@ const char *oldbuf;
 	return 0;
 }
 
+#else
 
+int                                                                                                                     
+usputs(int s, const char *x )                                                                                                             
+{                                                                                                                       
+    while(*x != '\0') {                                                                                                 
+        if(usputc(s,*x++) == EOF)                                                                                       
+            return EOF;                                                                                                 
+    }                                                                                                                   
+    return 0;                                                                                                           
+}                                                                                                                       
+#endif     
 
 
 

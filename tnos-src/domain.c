@@ -32,7 +32,7 @@
 #include "session.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: domain.c,v 1.42 2004/01/23 21:24:58 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: domain.c,v 1.1.1.1 2004/02/09 21:49:37 blantz Exp $";
 #endif
 
 /*lint -esym(534, tfprintf) -esym(652, fprintf, printf) */
@@ -1009,7 +1009,7 @@ char const *name;
 int i;
 
 corrupted:
-	line = getline (fp);
+	line = tnosgetline (fp);
 	if (line == NULLCHAR)	/* eof or error */
 		return NULLRR;
 

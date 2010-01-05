@@ -1,2 +1,2 @@
-char *  getline (FILE *fp);
+char *  tnosgetline (FILE *fp);
 

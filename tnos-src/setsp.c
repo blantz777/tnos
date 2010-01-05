@@ -1,10 +1,12 @@
-/* @(#) $Id: setsp.c,v 1.10 2002/02/04 13:21:11 brian Exp $ */
+/* @(#) $Id: setsp.c,v 1.1.1.1 2004/02/09 21:53:03 blantz Exp $ */
 
 #ifdef _lint
 void setstack (void)
 {
 }
 #else
+
+#include "system.h"
 
 #ifdef __hp9000s300
         text
@@ -87,6 +89,16 @@ _setstack:
 #endif
 
 #ifdef __CYGWIN__
+        .file   "setsp.s"
+        .globl  _setstack
+_setstack:
+        movl    %esp, %ebp
+        movl    _newstackptr, %esp
+        jmp     *(%ebp)
+        .align  4
+#endif
+
+#ifdef __Darwin__
         .file   "setsp.s"
         .globl  _setstack
 _setstack:

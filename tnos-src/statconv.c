@@ -248,7 +248,7 @@ done:
 	fwrite (&areastats, sizeof (struct area_stats) - sizeof(struct area_data *), 1, outfp);
 	fd = areastats.head;
 	for (count = 0; count < areastats.count; count++, fd = fd->next)	{
-		fprintf (outfp, "%c%s", strlen (fd->name), fd->name);
+		fprintf (outfp, "%c%s", (int) strlen (fd->name), fd->name);
 		fwrite (fd->usage, sizeof (struct area_data) - (sizeof(char *) + sizeof(struct area_data *)), 1, outfp);	/*lint !e420 */
 	}
 }
@@ -414,7 +414,7 @@ done:
 	fwrite (&fwdstats, sizeof (struct fwd_stats) - sizeof(struct fwd_data *), 1, outfp);
 	fd = fwdstats.head;
 	for (count = 0; count < fwdstats.count; count++, fd = fd->next)	{
-		fprintf (outfp, "%c%s", strlen (fd->name), fd->name);
+		fprintf (outfp, "%c%s", (int)strlen (fd->name), fd->name);
 		fwrite (fd->messages, sizeof (struct fwd_data) - (sizeof(char *) + sizeof(struct fwd_data *)), 1, outfp);	/*lint !e420 */
 	}
 }

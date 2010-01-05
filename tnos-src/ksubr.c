@@ -7,14 +7,13 @@
 #include "proc.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ksubr.c,v 1.1.1.1 2004/02/09 21:50:38 blantz Exp $";
+static char rcsid[] OPTIONAL = "$Id: ksubr.c,v 1.2 2007/09/18 18:49:31 mlangelaar Exp $";
 #endif
 
 void proc_launch (void);
 extern int valid_proc (struct proc *pp);
 static int stkutil (struct proc *pp);
 static void pproc(struct proc *pp);
-
 
 
 #ifdef USE_SETSTACK

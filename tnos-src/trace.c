@@ -18,7 +18,7 @@
 #include "usock.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: trace.c,v 1.25 2002/07/12 12:16:05 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: trace.c,v 1.1.1.1 2004/02/09 21:53:45 blantz Exp $";
 #endif
 
 /* this variable and the patch to traceprintf assumes that no kwaits
@@ -75,7 +75,7 @@ char cindex[8] = "01234567";
 	if (x < 0 || x > 7)
 		return 1;
 	for (i = 0; i < 10; i++)
-		Avar[i] = (char) NULL;
+		Avar[i] = '0';
 	strncpy (Avar, "\033[3", 3);
 	strncat (Avar, cindex + x, 1);
 	strncat (Avar, "m", 1);

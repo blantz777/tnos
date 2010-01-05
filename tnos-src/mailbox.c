@@ -54,7 +54,7 @@
 #include "reject.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: mailbox.c,v 1.1.1.1 2004/02/09 21:50:56 blantz Exp $";
+static char rcsid[] OPTIONAL = "$Id: mailbox.c,v 1.2 2006/04/19 14:01:18 mlangelaar Exp $";
 #endif
 
 #ifdef MAILBOX
@@ -588,7 +588,7 @@ struct usock *up;
 	/* This is one of the two parts of the mbox code that depends on the
 	 * underlying protocol. We have to figure out the name of the
 	 * calling station. This is only practical when AX.25 or NET/ROM is
-	 * used. Telnet users have to identify themselves by a login procedure.
+	 * used. Telnet users have to identify themsves by a login procedure.
 	 */
 	switch (sp.sa->sa_family) {
 #ifdef	AX25
@@ -824,7 +824,8 @@ int inconf;
 		/* do nothing. */
 	} else
 #endif
-	if (m->sid & MBX_SID)
+        tputs ("\n");    
+        if (m->sid & MBX_SID)
 		tputs (">\n");
 	else {
 #endif
@@ -2807,7 +2808,7 @@ char Me[15];
 							tprintf ("%sOriginal message #%-d\n", stars, m->current);
 							(void) msgtofile (m, m->current, fp, i, i);
 							rewind (fp);
-							(void) sendfile (fp, m->user, ASCII_TYPE, 0);
+							(void) ftpsendfile (fp, m->user, ASCII_TYPE, 0);
 							tprintf ("%s\n", stars);
 							(void) fclose (fp);
 						}
@@ -2893,7 +2894,7 @@ char Me[15];
 					case 'p':
 						here = ftell (m->tfile);
 						fseek (m->tfile, datastart, SEEK_SET);
-						(void) sendfile (m->tfile, m->user, ASCII_TYPE, 0);
+						(void) ftpsendfile (m->tfile, m->user, ASCII_TYPE, 0);
 						fseek (m->tfile, here, SEEK_SET);
 						tprintf ("%s\n", stars);
 						break;
@@ -3613,7 +3614,7 @@ struct ffblk ff;
 		if ((fp = fopen (theone, READ_TEXT)) == NULLFILE)
 			return 0;
 		if (m->stype == 'F') {
-			(void) sendfile (fp, m->user, ASCII_TYPE, 0);
+			(void) ftpsendfile (fp, m->user, ASCII_TYPE, 0);
 			tputc ('\n');
 		} else if (m->stype == 'S' || m->stype == 'N' || m->stype == 'H') {
 			while (fgets (buf, MBXLINE, fp) != NULLCHAR) {

@@ -21,7 +21,7 @@ extern void displayStatLine (int offset, int phase, int onlymarquee);
 #include <sys/time.h>
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: pipe.c,v 1.1.1.1 2004/02/09 21:52:12 blantz Exp $";
+static char rcsid[] OPTIONAL = "$Id: pipe.c,v 1.2 2006/04/19 14:18:26 mlangelaar Exp $";
 #endif
 
 #ifdef SOCK_STREAM
@@ -247,7 +247,7 @@ int n;
 	while (1)	{
 		tputs ("\nTNOS> ");
 		tflush ();
-		n = recvline (Curproc->input, line, 256);
+		n = recvline (Curproc->input, (unsigned char *)line, 256);
 		if (n > 0)	{
 			rip (line);
 			if (!strcmp (line, "exit") || !strncmp (line, "ex", 2))

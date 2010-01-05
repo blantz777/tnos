@@ -34,7 +34,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: http.c,v 1.47 2004/01/23 21:24:59 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: http.c,v 1.1.1.1 2004/02/09 21:50:18 blantz Exp $";
 #endif
 
 #ifdef NO_SETENV
@@ -944,7 +944,7 @@ addFile (const char *fname, int s)
 FILE *fp;
 
 	if ((fp = fopen (fname, READ_BINARY)) != NULLFILE) {
-		(void) sendfile (fp, s, IMAGE_TYPE, 0);
+		(void) ftpsendfile (fp, s, IMAGE_TYPE, 0);
 		(void) fclose (fp);
 		return 1;
 	}
@@ -1690,7 +1690,7 @@ failauthorize:			retval = 401;
 		if (!head)	{
 			if (thetype != HTTPhtml && thetype != HTTPhtm)	{	/* if not html, just send */
 				tprintf ("\n");
-				(void) sendfile (fp, s, IMAGE_TYPE, 0);
+				(void) ftpsendfile (fp, s, IMAGE_TYPE, 0);
 			} else				/* otherwise, scan for server-side includes */
 				sendhtml (fp, 1, rq);
 		}

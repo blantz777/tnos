@@ -3,7 +3,7 @@
 #include "commands.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: getline.c,v 1.8 1996/08/29 12:11:16 root Exp $";
+static char rcsid[] OPTIONAL = "$Id: getline.c,v 1.1.1.1 2004/02/09 21:50:09 blantz Exp $";
 #endif
 
 /*
@@ -13,7 +13,7 @@ static char rcsid[] OPTIONAL = "$Id: getline.c,v 1.8 1996/08/29 12:11:16 root Ex
  *	It skips any connent lines. It follows rfc 1133 , 1134 , 1135 , 1136.
  */
 char *
-getline (FILE * fp)
+tnosgetline (FILE * fp)
 {
 char *line;
 char *contline;

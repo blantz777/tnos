@@ -13,13 +13,15 @@
  *
  * $Author: mlangelaar $
  *
- * $Date: 2004/12/15 20:29:40 $
+ * $Date: 2005/01/18 17:01:30 $
  *
  */
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: tun.c,v 1.1 2004/12/15 20:29:40 mlangelaar Exp $";
+static char rcsid[] OPTIONAL = "$Id: tun.c,v 1.2 2005/01/18 17:01:30 mlangelaar Exp $";
 #endif
+
+#ifdef linux
 
 #include "global.h"
 #include "mbuf.h"
@@ -69,6 +71,7 @@ static char rcsid[] OPTIONAL = "$Id: tun.c,v 1.1 2004/12/15 20:29:40 mlangelaar 
 int tun_raw (struct iface *iface, struct mbuf *bp);
 void tun_rx (int xdev, void *p1, void *p2);
 int tun_attach (int argc, char *argv[], void *p);
+int tun_send (struct mbuf *bp, struct iface *iface, int32 gateway OPTIONAL, int prec OPTIONAL, int del OPTIONAL, int tput OPTIONAL, int rel OPTIONAL);
 /* end of Stuff */
 
 static struct slip Tun;
@@ -78,11 +81,11 @@ static int tunfd = -1;
 int tun_send (bp, iface, gateway, prec, del, tput, rel)
 	struct mbuf *bp;
 	struct iface *iface;
-	int32 gateway;
-	int prec;
-	int del;
-	int tput;
-	int rel;
+	int32 gateway OPTIONAL;
+	int prec OPTIONAL;
+	int del OPTIONAL;
+	int tput OPTIONAL;
+	int rel OPTIONAL;
 {
 	if (iface == NULLIF)
 	{
@@ -142,7 +145,7 @@ int tun_raw (struct iface *iface, struct mbuf *bp)
 
 		else
 		{
-			(void)pullup (&tbp, iobuf, len);
+			(void)pullup (&tbp, (unsigned char *)iobuf, len);
 
 			write (tunfd, iobuf, len);
 
@@ -155,12 +158,12 @@ int tun_raw (struct iface *iface, struct mbuf *bp)
     return 0;
 }
 
-void tun_rx (int xdev, void *p1, void *p2)
+void tun_rx (int xdev OPTIONAL, void *p1, void *p2 OPTIONAL)
 {
 	/* NOTE : should really malloc the rcv buffer based on mtu of iface */
 	static char buf[1600];
 	struct mbuf *bp;
-	fd_set fds;
+//	fd_set fds;
 	int len;
 
 	/* we pass the interface parameters into here */
@@ -206,7 +209,7 @@ void tun_rx (int xdev, void *p1, void *p2)
 			log (-1, "tun_rx data -%s", logbuf);
 		}
 #endif
-		bp = qdata (buf, len);
+		bp = qdata ((unsigned char *)buf, len);
 
     	dump (ifp, IF_TRACE_IN, CL_NONE, bp);
 
@@ -233,7 +236,7 @@ static void tun_status (struct iface *iface)
     tprintf("  OUT:\t%lu pkts\n", iface->rawsndcnt);
 }
 
-static int tun_detach (struct iface *ifp)
+static int tun_detach (struct iface *ifp OPTIONAL)
 {
     // tun_stop (ifp);
   
@@ -242,7 +245,7 @@ static int tun_detach (struct iface *ifp)
     return 0;
 }
 
-int tun_attach (int argc, char *argv[], void *p)
+int tun_attach (int argc OPTIONAL, char *argv[], void *p OPTIONAL)
 {
 	struct iface *ifp;
   
@@ -277,7 +280,7 @@ int tun_attach (int argc, char *argv[], void *p)
 	/* Now physically open TUN device to get things going */
 
 	{
-		struct sigaction sa;
+//		struct sigaction sa;
 
   		struct ifreq ifr;
  
@@ -323,3 +326,4 @@ int tun_attach (int argc, char *argv[], void *p)
     return 0;
 }
 
+#endif /* linux */

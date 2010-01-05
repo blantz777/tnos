@@ -78,7 +78,7 @@ main (int argc, char **argv)
 #ifdef	APRS_MIC_E
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: aprsmice.c,v 1.11 2002/07/12 12:15:50 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: aprsmice.c,v 1.1.1.1 2004/02/09 21:47:57 blantz Exp $";
 #endif
 
 static const char *messages[] = {
@@ -260,7 +260,7 @@ int aprs_mice (unsigned char *dest, unsigned char *udata, unsigned char *out)
 	speed = (int)speedInfo[0] * 10 + (int)speedInfo[1] / 10;
 	if (speed >= 800) speed -= 800;
 
-	course = (int)speedInfo[1] % 10 + (int)speedInfo[3];
+	course = (int)speedInfo[1] % 10 + (int)speedInfo[2];
 	if (course >= 400) course -= 400;
 
 	/* get the symbol and table data */
@@ -281,7 +281,7 @@ int aprs_mice (unsigned char *dest, unsigned char *udata, unsigned char *out)
 	 * Now let's put together an output string to send to an APRS server
 	 */
 
-	out += sprintf (out, "%c%d%d%d%d.%d%d", dti, latInfo[0], latInfo[1],
+	out += sprintf ((char *)out, "%c%d%d%d%d.%d%d", dti, latInfo[0], latInfo[1],
 		latInfo[2], latInfo[3], latInfo[4], latInfo[5]);
 
 	if (LatBit)
@@ -289,7 +289,7 @@ int aprs_mice (unsigned char *dest, unsigned char *udata, unsigned char *out)
 	else
 		*out++ = 'S';
 
-	out += sprintf (out, "%c%03d%02d.%02d", table,
+	out += sprintf ((char *)out, "%c%03d%02d.%02d", table,
 		longInfo[0], longInfo[1], longInfo[2]);
 
 	if (LongBit)
@@ -297,7 +297,7 @@ int aprs_mice (unsigned char *dest, unsigned char *udata, unsigned char *out)
 	else
 		*out++ = 'E';
 
-	out += sprintf (out, "%c%03d/%03d/Mic-E/M%d/%s",
+	out += sprintf ((char *)out, "%c%03d/%03d/Mic-E/M%d/%s",
 		symtab, course, speed, msg, messages[msg]);
 
 	return mice;

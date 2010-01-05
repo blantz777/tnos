@@ -5,7 +5,7 @@
 
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: stats_a.c,v 1.16 2004/01/23 21:25:01 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: stats_a.c,v 1.1.1.1 2004/02/09 21:53:25 blantz Exp $";
 #endif
 
 static struct area_stats areastats;
@@ -361,7 +361,7 @@ int count;
 		fwrite (&areastats, sizeof (struct area_stats) - sizeof(struct area_data *), 1, fp);
 		fd = areastats.head;
 		for (count = 0; count < areastats.count; count++, fd = fd->next)	{
-			fprintf (fp, "%c%s", strlen (fd->name), fd->name);
+			fprintf (fp, "%c%s", (int) strlen (fd->name), fd->name);
 			fwrite (fd->usage, sizeof (struct area_data) - (sizeof(char *) + sizeof(struct area_data *)), 1, fp);	/*lint !e420 */
 		}
 		(void) fclose (fp);

@@ -83,7 +83,7 @@ USEELF =
 # Linking type - default is static linking - For dynamic linking, redefine
 # this in 'make.inc' as 'LTYPE ='
 #
-LTYPE = -static
+LTYPE = # -static
 
 
 #######################
@@ -139,7 +139,7 @@ FTPHOST		= gateway
 CVS		= cvs
 CVSCOMPRESS	= 5
 CVSUSER		= anonymous
-CVSHOME		= cvs.sourceforge.net
+CVSHOME		= tnos.cvs.sourceforge.net
 CVSDIR		= /cvsroot/tnos
 CVSAUTH		= pserver
 CVSROOT		= :${CVSAUTH}:${CVSUSER}@${CVSHOME}:${CVSDIR}
@@ -488,7 +488,7 @@ tgz: 	ftpdirs
 	-rm -f ${LINUX_FTP}/Tnos-$(VSTR)-src.tar.gz
 	echo --- Adding source files to TAR.GZ file
 	tar czf ${LINUX_FTP}/Tnos-$(VSTR)-src.tar.gz README* *.[ch] configure* \
-		makefile.[adu]* config.[chi]* catalog.dat *.in \
+		makefile.[adu]* Makefile config.[chi]* catalog.dat *.in \
 		*.tcl build-make.inc kbraw.s
 
 patch:	ftpdirs

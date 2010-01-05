@@ -159,7 +159,7 @@ int doforward (int argc, char *argv[], void *p);
 #endif
 
 /* In getline.c */
-char * getline (FILE *fp);
+char * tnosgetline (FILE *fp);
 
 /* In help.c */
 void dohelper (const char *title,register struct cmds *cmdp,const char *stopstr,const char *filename,const char *search);

@@ -67,7 +67,7 @@
 #include "mailutil.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: nntpserv.c,v 1.39 2004/01/23 21:24:59 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: nntpserv.c,v 1.1.1.1 2004/02/09 21:51:37 blantz Exp $";
 #endif
 
 static FILE *open_file (const char *name, const char *mode, int s, int t);
@@ -1844,7 +1844,7 @@ int ret;
 		default:		/* new news available, send news file */
 			rewind (f);
 			usputs (mp->s, newnews_t);
-			(void) sendfile (f, mp->s, ASCII_TYPE, 0);
+			(void) ftpsendfile (f, mp->s, ASCII_TYPE, 0);
 			usputs (mp->s, NEol);
 			ret = 1;
 			break;
@@ -2160,7 +2160,7 @@ int ret, hold_i = 0, hold = 0;
 
 	if (retcode)
 		usprintf (mp->s, retrieve, mp->pointer, mp->buf, artmsg);
-	(void) sendfile (f, mp->s, ASCII_TYPE, 0);
+	(void) ftpsendfile (f, mp->s, ASCII_TYPE, 0);
 	usputs (mp->s, NEol);
 
 	if (hold) {
@@ -2957,7 +2957,7 @@ loop:
 			usprintf (mp->s, "100 %s - help follows:\n", Host);
 
 			if ((fp = open_file (NNTPhelp, READ_TEXT, 0, 0)) != NULLFILE) {
-				(void) sendfile (fp, mp->s, ASCII_TYPE, 0);
+				(void) ftpsendfile (fp, mp->s, ASCII_TYPE, 0);
 				(void) fclose (fp);
 			} else {
 				usprintf (mp->s, "\nKA9Q NOS NNTP Server, version %s\n\n", Version);
@@ -2972,7 +2972,7 @@ loop:
 		case XINFO_CMD:
 			if ((fp = open_file (NNTPinfo, READ_TEXT, 0, 0)) != NULLFILE) {
 				usprintf (mp->s, "100 %s - xinfo follows:\n", Host);
-				(void) sendfile (fp, mp->s, ASCII_TYPE, 0);
+				(void) ftpsendfile (fp, mp->s, ASCII_TYPE, 0);
 				(void) fclose (fp);
 			} else
 				usputs (mp->s, xinfo);
@@ -2986,7 +2986,7 @@ loop:
 		case LIST_CMD:
 			if ((fp = open_file (NNTPactive, READ_TEXT, mp->s, 0)) != NULLFILE) {
 				usputs (mp->s, listgroups);
-				(void) sendfile (fp, mp->s, ASCII_TYPE, 0);
+				(void) ftpsendfile (fp, mp->s, ASCII_TYPE, 0);
 				(void) fclose (fp);
 				usputs (mp->s, NEol);
 			}

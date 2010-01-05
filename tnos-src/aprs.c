@@ -31,7 +31,7 @@
 #include "aprs.h"	/* 16May2001, VE4KLM, Added prototypes */
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: aprs.c,v 1.16 2002/07/12 12:15:50 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: aprs.c,v 1.1.1.1 2004/02/09 21:47:55 blantz Exp $";
 #endif
 
 static char data_APZxxx[300];	/* make sure we have 'lots' of room */
@@ -212,7 +212,7 @@ int aprs_processing (struct ax25 *hdr, struct iface *iface, struct mbuf *bp)
 	 * function, aprs_mice, to decode the destination call
 	 * and user data, to see if it is indeed MIC-E info.
 	 */
-	if (aprs_mice (hdr->dest, bp->data, miceout))
+	if (aprs_mice ((unsigned char *)hdr->dest, bp->data, (unsigned char *)miceout))
 	{
 		/* don't forget to update the heard table */
 		/* 18Jun2001, VE4KLM, don't forget to skip control and pid characters */
@@ -274,7 +274,7 @@ int aprs_processing (struct ax25 *hdr, struct iface *iface, struct mbuf *bp)
 	{
 		/* If we get in here, then we have a possible APRS frame */
 
-		ptr2 = bp->data + 2;	/* skip ax25 ctl and pid fields */
+		ptr2 = (char *) bp->data + 2;	/* skip ax25 ctl and pid fields */
 
 		len = bp->cnt - 2;
 

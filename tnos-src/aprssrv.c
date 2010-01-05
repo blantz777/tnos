@@ -49,7 +49,7 @@
 #include "aprs.h"	/* 16May2001, VE4KLM, Added prototypes finally */
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: aprssrv.c,v 1.31 2004/01/23 21:24:58 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: aprssrv.c,v 1.1.1.1 2004/02/09 21:48:03 blantz Exp $";
 #endif
 
 #define	ALLOC_BODY	/* This is so that malloc is used to allocate memory
@@ -1153,7 +1153,7 @@ static int convert_3rd_party (unsigned char *buffer)
 {
     unsigned char orgmsg[300], *orgptr = orgmsg;
 
-    strcpy (orgmsg, buffer);
+    strcpy ((char *)orgmsg, (char *)buffer);
 
     *buffer++ = '}';    /* 3rd Party Data Type Identifier */
 
@@ -1196,10 +1196,10 @@ static int convert_3rd_party (unsigned char *buffer)
      * don't forget to prepend the comma, and put '*' at end of 3rd
      * party header, oh yes, and the final ':' character.
      */
-    buffer += sprintf (buffer, ",TCPIP,%s*:", logon_callsign);
+    buffer += sprintf ((char *)buffer, ",TCPIP,%s*:", logon_callsign);
 
     /* Finally put in the original APRS message, and we're done */
-    strcat (buffer, orgptr);
+    strcat ((char *)buffer, (char *)orgptr);
 
 	return 0;
 }
@@ -1332,7 +1332,7 @@ static void aprs_net (int unused OPTIONAL, void *sp, void *p OPTIONAL)
 			aprslog (Asocket, "Got RF, %s", bp->data);
 
 		/* 10Jul2001, VE4KLM, Now handle messages from RF side */
-		if (!message_handler (bp->data, MSG_VIA_RF))
+		if (!message_handler ((char *)bp->data, MSG_VIA_RF))
 		{
 			if (aprs_debug)
 				aprslog (Asocket, "sending to internet");
@@ -1347,7 +1347,7 @@ static void aprs_net (int unused OPTIONAL, void *sp, void *p OPTIONAL)
 			}
 
 			/* send Packet off to the internet APRS server */
-			if (send (Hsocket, bp->data, bp->cnt, 0) < 0)
+			if (send (Hsocket, (char *)bp->data, bp->cnt, 0) < 0)
 			{
 				aprslog (-1, "send internet failed");
 				continue;
@@ -1521,15 +1521,15 @@ static void aprsx (int unused OPTIONAL, void *u OPTIONAL, void *p OPTIONAL)
 
 			/* 16Apr2001, VE4KLM, experimental message handler */
 			/* 10Jul2001, VE4KLM, Added flag for RF or IGATE */
-			if (message_handler (buffer, MSG_VIA_IGATE))
+			if (message_handler ((char *)buffer, MSG_VIA_IGATE))
 			{
             	/* 01May2001, VE4KLM, convert message for bc to rf */
             	if (convert_3rd_party (buffer) != -1)
 				{
-					len = strlen (buffer);	/* MUST recalculate buffer length */
+					len = strlen ((const char *)buffer);	/* MUST recalculate buffer length */
 
 					/* 19Jul2001, VE4KLM, Don't go sending the NULL out RF */
-					if (sendrf (buffer, len) == -1)
+					if (sendrf ((char *)buffer, len) == -1)
 						aprslog (-1, "sendrf failed");
 				}
 			}
@@ -1670,7 +1670,7 @@ static void serv44825 (int s, void *unused OPTIONAL, void *p OPTIONAL)
 
 	while (1)
 	{
-		if ((len = recvline (s,outdata, sizeof(outdata) - 2)) == -1)
+		if ((len = recvline (s,(unsigned char *)outdata, sizeof(outdata) - 2)) == -1)
 			break;
 
 		if (aprs_debug)
@@ -2792,7 +2792,7 @@ void aprsd_torf (iface, bp, ip)
 	 * out who the destination is (recipient or aprsdest call).
 	 */
 
-	ptr = bp->data;
+	ptr = (char *) bp->data;
 
 	/* 17May2001, VE4KLM, I want to use the sendrf function for more
 	 * than just 3rd party messaging now. I want to broadcast a status
@@ -3181,7 +3181,7 @@ int dombaprs (int argc OPTIONAL, char *argv[] OPTIONAL, void *p)
 			if (recv_mbuf (Command->input, &bp, 0, NULLCHAR, 0) < 0)
 				break;
 
-			cp = bp->data;
+			cp = (char *) bp->data;
 
 			rip (cp);	/* need to do this or we get trailing junk */
 		}

@@ -15,7 +15,7 @@
 #include "usock.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: forward.c,v 1.58 2004/01/23 21:24:58 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: forward.c,v 1.1.1.1 2004/02/09 21:49:58 blantz Exp $";
 #endif
 
 #ifdef MBFWD
@@ -595,7 +595,7 @@ int c;
 				fputc (c, m->quickfile);
 		} else
 #endif
-			(void) sendfile (newfile, m->user, ASCII_TYPE, 0);
+			(void) ftpsendfile (newfile, m->user, ASCII_TYPE, 0);
 	}
 	(void) fclose (newfile);
 }

@@ -337,6 +337,20 @@ EOF
 EOF
 		echo "SETSTACK = setsp.o" >>make.inc
 		OSTYPE=BSDI ;;
+	Darwin )
+		# Now, modify the PATCHES and SETSTACK to use the needed flags
+		cat >>system.h <<EOF
+#define USE_SETSTACK		1
+#define HAVE_BINARY_LOCKFILES	1
+#define STACKBASE		0x80000000LU
+#define BSD_RANDOM		1
+#define BSD			1
+#define OPERATING_SYSTEM        "BSD"
+#define __Darwin__		1
+
+EOF
+		echo "SETSTACK = setsp.o" >>make.inc
+		OSTYPE=BSDI ;;
 	SunOS )
 		cat >>system.h <<EOF
 #define HAVE_BINARY_LOCKFILES	1

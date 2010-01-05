@@ -22,7 +22,7 @@
 #include "sessmgr.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: sessmgr.c,v 1.22 2002/07/12 12:16:03 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: sessmgr.c,v 1.1.1.1 2004/02/09 21:53:01 blantz Exp $";
 #endif
 
 static int dosmstatus (int, char **, void *);
@@ -753,14 +753,14 @@ swapscreen (struct session *old, struct session *new)
  */
 
 static int
-LOCKSCR (register struct screen *sc, int wait)
+LOCKSCR (register struct screen *sc, int waitfor)
 {
 sigset_t s, t;
 
 	(void) sigfillset (&s);
 	(void) sigprocmask (SIG_BLOCK, &s, &t);
 	while (sc->flags & SM_LOCK) {
-		if (!wait)
+		if (!waitfor)
 			return 0;
 		kwait (&sc->flags);
 	}

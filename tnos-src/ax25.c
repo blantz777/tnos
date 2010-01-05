@@ -21,7 +21,7 @@
 #endif
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: ax25.c,v 1.30 2001/11/02 20:50:57 ve4klm Exp $";
+static char rcsid[] OPTIONAL = "$Id: ax25.c,v 1.1.1.1 2004/02/09 21:48:16 blantz Exp $";
 #endif
 
 static int axsend (struct iface * iface, const char *dest, char *source,
@@ -1048,7 +1048,7 @@ struct iface *ifp;
 
 	/* Check for too long iface names - WG7J */
 	if (strlen (argv[1]) >= ILEN) {
-		tprintf ("interface max %d chars\n", ILEN - 1);
+		tprintf ("interface max %d chars\n", (int)ILEN - 1);
 		return -1;
 	}
 	if (if_lookup (argv[1]) != NULLIF) {

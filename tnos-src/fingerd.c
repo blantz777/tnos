@@ -9,7 +9,7 @@
 #include "mailbox.h"
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: fingerd.c,v 1.25 2004/01/23 21:24:58 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: fingerd.c,v 1.1.1.1 2004/02/09 21:49:49 blantz Exp $";
 #endif
 
 static int Sfinger = -1;    /* Prototype socket for service */
@@ -390,7 +390,7 @@ struct finger_cmds *cmd;
 			free(file);
 		}
 		if(fp != NULLFILE){
-			(void) sendfile(fp,s,ASCII_TYPE,0);
+			(void) ftpsendfile(fp,s,ASCII_TYPE,0);
 			(void) fclose(fp);
 		}
 	}

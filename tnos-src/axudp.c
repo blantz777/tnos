@@ -28,7 +28,7 @@
 #include "axudp.h"	/* Note, this is a new header file for AXUDP */
 
 #if !defined(_lint)
-static char rcsid[] OPTIONAL = "$Id: axudp.c,v 1.2 2001/05/07 10:28:20 brian Exp $";
+static char rcsid[] OPTIONAL = "$Id: axudp.c,v 1.1.1.1 2004/02/09 21:48:25 blantz Exp $";
 #endif
 
 static int axudp_stop (struct iface * iface);
@@ -175,7 +175,7 @@ int axudp_attach (int argc, char *argv[], void *p OPTIONAL)
 	/* Check for too long iface names - WG7J */
 	if (strlen (argv[1]) >= ILEN)
 	{
-		tprintf ("interface max %d chars\n", ILEN - 1);
+		tprintf ("interface max %d chars\n", (int) ILEN - 1);
 		return -1;
 	}
 	if (if_lookup (argv[1]) != NULLIF)
