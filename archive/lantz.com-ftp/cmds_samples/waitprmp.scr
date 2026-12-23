@@ -1,0 +1,79 @@
+~ In calling getproxy.scr, the following variables are passed.....
+~         ~7 areaname
+~         ~8 password
+~         ~9 username
+~ Stream 1 is set to the BBS connection stream
+~
+~ if ax25, skip to BBS prompt
+~ Set to BBS stream
+~ ~g bbsprompt
+~
+~
+~ wait for a BBS login prompt
+~a 2 login:
+~l loop1
+~# 1
+~n exit
+~ get a string from stream 1 into string variable 1
+~v 1
+~ do we have the prompt on this line? if so, give the login...
+~h 1 2 1 givename
+~ change to user's I/O stream
+~ ~# 0
+~ output the line received
+~ < ~1
+~g loop1
+~
+~l givename
+~# 0
+Login request found....
+~# 1
+~n exit
+~9
+~
+~
+~ wait for a BBS password prompt
+~a 2 assword:
+~l loop2
+~# 1
+~n exit
+~ get a string from stream 1 into string variable 1
+~v 1
+~ change to user's I/O stream
+~# 0
+~ do we have the prompt on this line? if so, give the password...
+~h 1 2 1 givepwd
+~ output the line received
+~ < ~1
+~g loop2
+~
+~
+~l givepwd
+~# 0
+Password request found....
+~# 1
+~n exit
+~8
+~
+~
+~l bbsprompt
+~ set up a prompt comparision string equal to ">"
+~a 2 >
+~ wait for a BBS prompt character
+~l loop3
+~# 1
+~n exit
+~ get a string from stream 1 into string variable 1
+~v 1
+~ change to user's I/O stream
+~# 0
+~ output the line received
+< ~1
+~ do we have the prompt character in this line? if so, goto exit
+~h 1 2 1 exit
+~ else, loop back
+~g loop3
+~
+~
+~l exit
+~# 0

@@ -1,0 +1,40 @@
+~ In calling getproxy.scr, the following variables are passed.....
+~         ~7 areaname
+~         ~8 password
+~         ~9 username
+~ Stream 1 is set to the BBS connection stream
+~
+~ set up a prompt comparision string equal to message indicator
+~a 2 Current msg#
+~o scripts/proxy.tmp
+~se
+~# 1
+~7
+~w ~n--------------------------------------------------~n
+~w Proxy command: '~7'~n~n
+~l loop
+~# 1
+~n exit
+~ get a string from stream 1 into string variable 1
+~v 1
+~ change to user's I/O stream
+~# 0
+~ do we have the indicator string in this line? if so, exitcheck
+~h 1 2 1 exitcheck
+~ else, add it to the file
+~w ~1~n
+~ output the line received
+< ~1
+~g loop
+~
+~
+~l exitcheck
+~ Check to see if BBS prompt is on this line
+~a 2 >
+~h 1 2 1 exit
+~ else, eat another line
+~# 1
+~v 1
+~l exit
+~w ~n
+~# 0

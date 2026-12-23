@@ -1,0 +1,9 @@
+     The syntax for making a connection is:
+
+           C port call digi1 digi2
+
+     Note, there is no "via" after the callsign, and that the port name
+     'port' comes before the callsign. The 'port' is one of the names on
+     the left side of the display (wh1, wh2, etc.). The callsign of the
+     distant gateway is on the right side of the display.
+

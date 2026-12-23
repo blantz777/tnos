@@ -1,0 +1,48 @@
+~ Denied access
+
+Sorry, ~c, but access is denied :-(
+
+~p 1 0 7 20
+~a 2 converse
+~c 1 2
+~n test2
+The Conference Bridge is not available to non-ampr telnet sessions.
+~g common
+
+
+~l test2
+~a 2 telnet
+~c 1 2
+~n test3
+Only telnets to ampr.org stations are permitted, and those are denied to
+non-ampr telnet sessions.
+~g common
+
+
+~l test3
+~a 2 ax25
+~c 1 2
+~n test4
+AX25 connects are not allowed from non-ampr telnet sessions.
+~g common
+
+
+~l test4
+~a 2 netrom
+~c 1 2
+~n test5
+NETROM connects are not allowed from non-ampr telnet sessions.
+~g common
+
+
+~l test5
+The BBS is secured against any RF access from all anonymous users.
+~g common
+
+
+~l common
+
+For help in determining what you are permitted to do on ko4ks.ampr.org,
+check out the first two messages in the 'HELP' area. To do that, type
+'a help' then type '1' to read message #1, and '2' to read message #2.
+

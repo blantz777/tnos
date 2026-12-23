@@ -1,0 +1,7 @@
+This is the install/setup program for JNOS written by David ZL3AI. Uploaded 
+by Rod VK5ZTV.
+Runs under MS-DOS. Creates directory tree and essential config files for 
+JNOS/DOS version 1.10.
+
+rsbaker@dove.mtx.net.au
+

@@ -1,0 +1,87 @@
+<HTML>
+<HEAD>
+<TITLE>TNOS Release Notes - Release 2.21: To-Do List</TITLE>
+</HEAD>
+<BODY>
+<A HREF="tn2_21-4.html"><IMG SRC="prev.gif" ALT="Previous"></A>
+<IMG SRC="next.gif" ALT="Next">
+<A HREF="tn2_21.html#toc5"><IMG SRC="toc.gif" ALT="Contents"></A>
+<HR>
+<H2><A NAME="s5">5. To-Do List</A></H2>
+
+<P>The following are things on the author's 'to-do' list that
+are being considered for this or a future release of TNOS. These
+<EM>may eventually</EM>
+be done, but not necessarily by the next release.
+<OL>
+<LI><B> Complete the spec and coding of the non-IP HTTP PBBS interface</B>
+</LI>
+<LI><B> Add to the browser support for the 'select' and 'textarea' tags</B>
+</LI>
+<LI><B> Add to the browser better rendering of tables within tables</B>
+</LI>
+<LI><B> Export a complete set of CGI environment variables when 'exec cmd' used</B><BR>
+Currently you can execute a program and pass in explicit parameters (which
+CAN be dynamically assigned using server-side includes), but it is NOT
+a CGI-compatible interface. I will consider adding this at a later time.
+</LI>
+<LI><B> Investigate incorporating into TNOS a userfs extension</B><BR>
+This would allow *any* Linux (and possibly other Unix) program to open a
+file and access certain TNOS features. For instance a terminal program like
+minicom could open a device:
+<PRE>
+        /tnos/connect/lan/k0zxf/ko4ks-1/813044
+</PRE>
+<P>and do the equivalent to 'connect lan k0zxf ko4ks-1 813044'.</P>
+<P>You could incorporate a copy of your current usage stats into a email
+message in Pine, by simply inserting a file named /tnos/stats/usage/general.</P>
+
+</LI>
+<LI><B> Add capability to allow use of OS commands</B><BR>
+This includes finishing the <EM>incomplete</EM> 'pipe' command in
+the Unix release.
+Due to the obvious restrictions of MS-DOS (memory, etc.), this WILL
+be considered for Unix version only.
+</LI>
+<LI><B> Add better support for PBBS&lt;-&gt;Internet mail address translation</B><BR>
+The 'translate' file and improved handling of aliases is a START, but more
+work needs to be done here. Maybe a 'translate.out' file...
+</LI>
+<LI><B> Support (optimization) for ncurses 1.9.x for performance</B><BR>
+At this time, ncurses 1.8.5. is STILL the only supported ncurses
+release.
+</LI>
+<LI><B> Color support output to Unix console</B><BR>
+The various color commands <EM>don't work with Unix</EM> and curses.
+Annoying, but just possible unexpected output. No crashes.
+</LI>
+<LI><B> Consider adding a 'R x - x' syntax to the BBS read command</B>
+</LI>
+<LI><B> Consider adding IP MASQ support</B>
+</LI>
+<LI><B> Add code to allow a TIP socket type, for use with LL Modems</B>
+</LI>
+<LI><B> Tweek the WPages code a bit</B><BR>
+Need to improve the code that insures
+that the wpagebbs entries are correct, of the proper length, and actually
+look like hier addresses. Also, make the expiring of WPages files less
+fragile if the file has become corrupted.
+</LI>
+<LI><B> Check into duplicate entries in the WP files</B><BR>
+While not harmful, the WPages routines SHOULD be overwritting existing
+entries, NOT creating new ones.
+</LI>
+<LI><B> Consider adding intelligence to convers links</B><BR>
+The idea being that if there are no incoming links, and no local users,
+that the remote outgoing link would be brought down until this changed.
+</LI>
+<LI><B> Consider added auto7+ detection/support</B></LI>
+</OL>
+</P>
+
+<HR>
+<A HREF="tn2_21-4.html"><IMG SRC="prev.gif" ALT="Previous"></A>
+<IMG SRC="next.gif" ALT="Next">
+<A HREF="tn2_21.html#toc5"><IMG SRC="toc.gif" ALT="Contents"></A>
+</BODY>
+</HTML>
