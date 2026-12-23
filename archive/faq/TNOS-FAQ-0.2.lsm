@@ -1,0 +1,30 @@
+Begin3
+Title:		TNOS Frequently Asked Questions.	
+Version:	0.2	
+Entered-date:	14th November, 1995
+Description:	This is the third release of the TNOS FAQ. 
+	 	It is now no longer a BETA release, it seems to be
+		providing a useful reference.	
+		You should find 3 versions of the FAQ. PostScript (.ps) 
+		HTML (.html) and ascii text (.txt).
+		Note, the FAQ is written in HTML and translated to txt and ps
+                using Netscape 1.1. Later releases may possibly be written
+		in SGML.
+Keywords:	TNOS FAQ tnos faq frequently asked questions	
+Author:		mike@lurpac.lancs.ac.uk (Mike Dent)
+Maintained-by:	mike@lurpac.lancs.ac.uk (Mike Dent)	
+Primary-site:	ftp://ftp.lantz.com/tnos/faq/	
+		FAQ-0.2.html.gz	29600
+		FAQ-0.2.ps.gz	40206
+		FAQ-0.2.txt.gz	28376
+		FAQ-0.2.lsm	1143
+Alternate-site: ftp://sunsite.unc.edu/pub/Linux/apps/ham/
+		TNOS-FAQ-0.2.html.gz 29600
+                TNOS-FAQ-0.2.ps.gz   40206
+                TNOS-FAQ-0.2.txt.gz  28376
+                TNOS-FAQ-0.2.lsm     1143
+Platform:	Anything  you can view .txt, .html or .ps	
+Copying-policy: Free for Amateur Radio and educational use, as long as the
+                FAQ remains intact. additions/corrections to the author.
+		(c) Mike Dent 1995.
+End

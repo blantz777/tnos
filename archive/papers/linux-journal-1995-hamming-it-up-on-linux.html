@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html  lang="en" dir="ltr" prefix="content: http://purl.org/rss/1.0/modules/content/  dc: http://purl.org/dc/terms/  foaf: http://xmlns.com/foaf/0.1/  og: http://ogp.me/ns#  rdfs: http://www.w3.org/2000/01/rdf-schema#  schema: http://schema.org/  sioc: http://rdfs.org/sioc/ns#  sioct: http://rdfs.org/sioc/types#  skos: http://www.w3.org/2004/02/skos/core#  xsd: http://www.w3.org/2001/XMLSchema# " class="no-js wf-loading">
+  <head>
+    <meta charset="utf-8" />
+<meta name="Generator" content="Drupal 9 (https://www.drupal.org)" />
+<meta name="MobileOptimized" content="width" />
+<meta name="HandheldFriendly" content="true" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="/themes/linuxjournal/favicon.ico" type="image/vnd.microsoft.icon" />
+<link rel="canonical" href="https://www.linuxjournal.com/article/1071" />
+<link rel="shortlink" href="https://www.linuxjournal.com/node/1071" />
+
+    <title>Hamming It Up On Linux | Linux Journal</title>
+    <link rel="stylesheet" media="all" href="/core/modules/system/css/components/align.module.css?tnkuoz" />
+<link rel="stylesheet" media="all" href="/core/modules/system/css/components/fieldgroup.module.css?tnkuoz" />
+<link rel="stylesheet" media="all" href="/core/modules/system/css/components/container-inline.module.css?tnkuoz" />
+<link rel="stylesheet" media="all" href="/core/modules/system/css/components/clearfix.module.css?tnkuoz" />
+<link rel="stylesheet" media="all" href="/core/modules/system/css/components/details.module.css?tnkuoz" />
+<link rel="stylesheet" media="all" href="/core/modules/system/css/components/hidden.module.css?tnkuoz" />
+<link rel="stylesheet" media="all" href="/core/modules/system/css/components/item-list.module.css?tnkuoz" />
+<link rel="stylesheet" media="all" href="/core/modules/system/css/components/js.module.css?tnkuoz" />
+<link rel="stylesheet" media="all" href="/core/modules/system/css/components/nowrap.module.css?tnkuoz" />
+<link rel="stylesheet" media="all" href="/core/modules/system/css/components/position-container.module.css?tnkuoz" />
+<link rel="stylesheet" media="all" href="/core/modules/system/css/components/progress.module.css?tnkuoz" />
+<link rel="stylesheet" media="all" href="/core/modules/system/css/components/reset-appearance.module.css?tnkuoz" />
+<link rel="stylesheet" media="all" href="/core/modules/system/css/components/resize.module.css?tnkuoz" />
+<link rel="stylesheet" media="all" href="/core/modules/system/css/components/sticky-header.module.css?tnkuoz" />
+<link rel="stylesheet" media="all" href="/core/modules/system/css/components/system-status-counter.css?tnkuoz" />
+<link rel="stylesheet" media="all" href="/core/modules/system/css/components/system-status-report-counters.css?tnkuoz" />
+<link rel="stylesheet" media="all" href="/core/modules/system/css/components/system-status-report-general-info.css?tnkuoz" />
+<link rel="stylesheet" media="all" href="/core/modules/system/css/components/tablesort.module.css?tnkuoz" />
+<link rel="stylesheet" media="all" href="/core/modules/system/css/components/tree-child.module.css?tnkuoz" />
+<link rel="stylesheet" media="all" href="/modules/contrib/poll/css/poll.base.css?tnkuoz" />
+<link rel="stylesheet" media="all" href="/modules/contrib/poll/css/poll.theme.css?tnkuoz" />
+<link rel="stylesheet" media="all" href="/core/modules/views/css/views.module.css?tnkuoz" />
+<link rel="stylesheet" media="all" href="/modules/contrib/webform/modules/webform_bootstrap/css/webform_bootstrap.css?tnkuoz" />
+<link rel="stylesheet" media="all" href="/libraries/shariff/shariff.complete.css?tnkuoz" />
+<link rel="stylesheet" media="all" href="/themes/linuxjournal/css/style.css?tnkuoz" />
+<link rel="stylesheet" media="all" href="/themes/linuxjournal/css/fonts.css?tnkuoz" />
+
+      <!--   <script defer src="https://use.fontawesome.com/releases/v5.0.9/js/all.js" integrity="sha384-8iPTk2s/jMVj81dnzb/iFR2sdA7u06vHJyyLlAd4snFpCl/SnyUjRrbdJsw1pGIl" crossorigin="anonymous"></script>-->
+
+    <script>
+      // Non-blocking webfonts.
+      (function iife() {
+        'use strict';
+
+        // JS is able to start executing.
+        document.documentElement.classList.remove('no-js');
+
+        // Optimization for Repeat Views
+        // Stop early for repeat views that have already cached fonts.
+        if (sessionStorage.fontsLoadedLateef && sessionStorage.fontsLoadedOpensans /* && sessionStorage.fontsLoadedNEWFONT */) {
+          document.documentElement.classList.remove('wf-loading');
+          document.documentElement.classList.add('wf-opensans');
+          document.documentElement.classList.add('wf-lateef');
+          // document.documentElement.classList.add('wf-NEWFONT');
+          return;
+        }
+
+        // Inlined Font Face Observer script + Promise polyfill.
+        /*! Font Face Observer v2.0.13 - © Bram Stein. License: BSD-3-Clause */
+        (function(){'use strict';var f,g=[];function l(a){g.push(a);1==g.length&&f()}function m(){for(;g.length;)g[0](),g.shift()}f=function(){setTimeout(m)};function n(a){this.a=p;this.b=void 0;this.f=[];var b=this;try{a(function(a){q(b,a)},function(a){r(b,a)})}catch(c){r(b,c)}}var p=2;function t(a){return new n(function(b,c){c(a)})}function u(a){return new n(function(b){b(a)})}function q(a,b){if(a.a==p){if(b==a)throw new TypeError;var c=!1;try{var d=b&&b.then;if(null!=b&&"object"==typeof b&&"function"==typeof d){d.call(b,function(b){c||q(a,b);c=!0},function(b){c||r(a,b);c=!0});return}}catch(e){c||r(a,e);return}a.a=0;a.b=b;v(a)}}
+        function r(a,b){if(a.a==p){if(b==a)throw new TypeError;a.a=1;a.b=b;v(a)}}function v(a){l(function(){if(a.a!=p)for(;a.f.length;){var b=a.f.shift(),c=b[0],d=b[1],e=b[2],b=b[3];try{0==a.a?"function"==typeof c?e(c.call(void 0,a.b)):e(a.b):1==a.a&&("function"==typeof d?e(d.call(void 0,a.b)):b(a.b))}catch(h){b(h)}}})}n.prototype.g=function(a){return this.c(void 0,a)};n.prototype.c=function(a,b){var c=this;return new n(function(d,e){c.f.push([a,b,d,e]);v(c)})};
+        function w(a){return new n(function(b,c){function d(c){return function(d){h[c]=d;e+=1;e==a.length&&b(h)}}var e=0,h=[];0==a.length&&b(h);for(var k=0;k<a.length;k+=1)u(a[k]).c(d(k),c)})}function x(a){return new n(function(b,c){for(var d=0;d<a.length;d+=1)u(a[d]).c(b,c)})};window.Promise||(window.Promise=n,window.Promise.resolve=u,window.Promise.reject=t,window.Promise.race=x,window.Promise.all=w,window.Promise.prototype.then=n.prototype.c,window.Promise.prototype["catch"]=n.prototype.g);}());
+
+        (function(){function l(a,b){document.addEventListener?a.addEventListener("scroll",b,!1):a.attachEvent("scroll",b)}function m(a){document.body?a():document.addEventListener?document.addEventListener("DOMContentLoaded",function c(){document.removeEventListener("DOMContentLoaded",c);a()}):document.attachEvent("onreadystatechange",function k(){if("interactive"==document.readyState||"complete"==document.readyState)document.detachEvent("onreadystatechange",k),a()})};function r(a){this.a=document.createElement("div");this.a.setAttribute("aria-hidden","true");this.a.appendChild(document.createTextNode(a));this.b=document.createElement("span");this.c=document.createElement("span");this.h=document.createElement("span");this.f=document.createElement("span");this.g=-1;this.b.style.cssText="max-width:none;display:inline-block;position:absolute;height:100%;width:100%;overflow:scroll;font-size:16px;";this.c.style.cssText="max-width:none;display:inline-block;position:absolute;height:100%;width:100%;overflow:scroll;font-size:16px;";
+        this.f.style.cssText="max-width:none;display:inline-block;position:absolute;height:100%;width:100%;overflow:scroll;font-size:16px;";this.h.style.cssText="display:inline-block;width:200%;height:200%;font-size:16px;max-width:none;";this.b.appendChild(this.h);this.c.appendChild(this.f);this.a.appendChild(this.b);this.a.appendChild(this.c)}
+        function t(a,b){a.a.style.cssText="max-width:none;min-width:20px;min-height:20px;display:inline-block;overflow:hidden;position:absolute;width:auto;margin:0;padding:0;top:-999px;white-space:nowrap;font-synthesis:none;font:"+b+";"}function y(a){var b=a.a.offsetWidth,c=b+100;a.f.style.width=c+"px";a.c.scrollLeft=c;a.b.scrollLeft=a.b.scrollWidth+100;return a.g!==b?(a.g=b,!0):!1}function z(a,b){function c(){var a=k;y(a)&&a.a.parentNode&&b(a.g)}var k=a;l(a.b,c);l(a.c,c);y(a)};function A(a,b){var c=b||{};this.family=a;this.style=c.style||"normal";this.weight=c.weight||"normal";this.stretch=c.stretch||"normal"}var B=null,C=null,E=null,F=null;function G(){if(null===C)if(J()&&/Apple/.test(window.navigator.vendor)){var a=/AppleWebKit\/([0-9]+)(?:\.([0-9]+))(?:\.([0-9]+))/.exec(window.navigator.userAgent);C=!!a&&603>parseInt(a[1],10)}else C=!1;return C}function J(){null===F&&(F=!!document.fonts);return F}
+        function K(){if(null===E){var a=document.createElement("div");try{a.style.font="condensed 100px sans-serif"}catch(b){}E=""!==a.style.font}return E}function L(a,b){return[a.style,a.weight,K()?a.stretch:"","100px",b].join(" ")}
+        A.prototype.load=function(a,b){var c=this,k=a||"BESbswy",q=0,D=b||3E3,H=(new Date).getTime();return new Promise(function(a,b){if(J()&&!G()){var M=new Promise(function(a,b){function e(){(new Date).getTime()-H>=D?b():document.fonts.load(L(c,'"'+c.family+'"'),k).then(function(c){1<=c.length?a():setTimeout(e,25)},function(){b()})}e()}),N=new Promise(function(a,c){q=setTimeout(c,D)});Promise.race([N,M]).then(function(){clearTimeout(q);a(c)},function(){b(c)})}else m(function(){function u(){var b;if(b=-1!=
+        f&&-1!=g||-1!=f&&-1!=h||-1!=g&&-1!=h)(b=f!=g&&f!=h&&g!=h)||(null===B&&(b=/AppleWebKit\/([0-9]+)(?:\.([0-9]+))/.exec(window.navigator.userAgent),B=!!b&&(536>parseInt(b[1],10)||536===parseInt(b[1],10)&&11>=parseInt(b[2],10))),b=B&&(f==v&&g==v&&h==v||f==w&&g==w&&h==w||f==x&&g==x&&h==x)),b=!b;b&&(d.parentNode&&d.parentNode.removeChild(d),clearTimeout(q),a(c))}function I(){if((new Date).getTime()-H>=D)d.parentNode&&d.parentNode.removeChild(d),b(c);else{var a=document.hidden;if(!0===a||void 0===a)f=e.a.offsetWidth,
+        g=n.a.offsetWidth,h=p.a.offsetWidth,u();q=setTimeout(I,50)}}var e=new r(k),n=new r(k),p=new r(k),f=-1,g=-1,h=-1,v=-1,w=-1,x=-1,d=document.createElement("div");d.dir="ltr";t(e,L(c,"sans-serif"));t(n,L(c,"serif"));t(p,L(c,"monospace"));d.appendChild(e.a);d.appendChild(n.a);d.appendChild(p.a);document.body.appendChild(d);v=e.a.offsetWidth;w=n.a.offsetWidth;x=p.a.offsetWidth;I();z(e,function(a){f=a;u()});t(e,L(c,'"'+c.family+'",sans-serif'));z(n,function(a){g=a;u()});t(n,L(c,'"'+c.family+'",serif'));
+        z(p,function(a){h=a;u()});t(p,L(c,'"'+c.family+'",monospace'))})})};"object"===typeof module?module.exports=A:(window.FontFaceObserver=A,window.FontFaceObserver.prototype.load=A.prototype.load);}());
+
+        // Load and observe Lateef
+        var Lateef = new FontFaceObserver('Lateef', {weight: 400});
+        Promise.all([Lateef.load()]).then(function() {
+          document.documentElement.classList.remove('wf-loading');
+          document.documentElement.classList.add('wf-lateef');
+
+          // Optimization for Repeat Views
+          // Set a flag in localstorage so repeat views can skip processing FFO.
+          sessionStorage.fontsLoadedLateef = true;
+        });
+
+        // Load and observe Open Sans
+        var os300 = new FontFaceObserver('Open Sans', {weight: 300});
+        var os400 = new FontFaceObserver('Open Sans', {weight: 400});
+        Promise.all([os300.load(), os400.load()]).then(function() {
+          document.documentElement.classList.remove('wf-loading');
+          document.documentElement.classList.add('wf-opensans');
+
+          // Optimization for Repeat Views
+          // Set a flag in localstorage so repeat views can skip processing FFO.
+          sessionStorage.fontsLoadedOpensans = true;
+        });
+
+        // Load and observe NEWFONT
+        /*
+        var NEWFONT = new FontFaceObserver('NEWFONT', {weight: 400});
+        Promise.all([NEWFONT.load()]).then(function() {
+          document.documentElement.classList.remove('wf-loading');
+          document.documentElement.classList.add('wf-NEWFONT');
+
+          // Optimization for Repeat Views
+          // Set a flag in localstorage so repeat views can skip processing FFO.
+          sessionStorage.fontsLoadedNEWFONT = true;
+        });
+        */
+      })();
+    </script>
+    
+    <script src=https://slashdot.org/country.js></script>
+    <script src="/themes/linuxjournal/js/ada.js"></script>
+    <script src="/themes/linuxjournal/js/accessibility.js"></script>
+    <script>window.addEventListener('load', function() { new Accessibility(); });</script>
+    <script src="//a.fsdn.com/con/js/sftheme/cmp2.js"></script>
+    <link rel="stylesheet" href="//a.fsdn.com/con/css/sftheme/sandiego/cmp.css" type="text/css">
+    <link rel="stylesheet" href="/themes/linuxjournal/css/ccpa.css" type="text/css">
+    <script>window.bizx.cmp.init({ geo: window });</script>
+    <script>
+    function bm_trace() {
+        (function (w,d,t) {
+          _ml = w._ml || {};
+          _ml.eid = '771';
+          var s, cd, tag; s = d.getElementsByTagName(t)[0]; cd = new Date();
+          tag = d.createElement(t); tag.async = 1;
+          tag.src = 'https://ml314.com/tag.aspx?' + cd.getDate() + cd.getMonth();
+          s.parentNode.insertBefore(tag, s);
+        })(window,document,'script');
+    }
+    bizx.cmp.ifConsent('', ['all', 'bombora'],bm_trace);
+    </script>
+
+  </head>
+  <body class="path-node page-node-type-xmlnode has-glyphicons">
+    <a href="#main-content" class="visually-hidden focusable skip-link">
+      Skip to main content
+    </a>
+    
+      <div class="dialog-off-canvas-main-canvas" data-off-canvas-main-canvas>
+    <div id="wrap">
+<div class="leader-wrapper" id="leader-wrapper">
+</div>
+
+<div class="brand-wrapper" id="brand-wrapper">
+  <div class="brand container">
+    <div class="region region-brand">
+          <a class="logo navbar-btn" href="/" title="Home" rel="home">
+      <h1><img src="/themes/linuxjournal/images/ljlogo.png" alt="Linux Journal" /></h1>
+    </a>
+      <section id="block-topbannernearlogo" class="block block-block-content block-block-contenta8e75a3d-967c-416d-8944-4015d1f90a84 clearfix">
+  
+    
+
+      
+  </section>
+
+
+  </div>
+
+  </div>
+
+          <div class="header-wrapper">
+    <header class="navbar navbar-default container" id="navbar" role="banner">
+                                            <button type="button" class="navbar-toggle" data-toggle="collapse" data-target="#navbar-collapse">
+            <span class="sr-only">Toggle navigation</span>
+            <span class="icon-bar"></span>
+            <span class="icon-bar"></span>
+            <span class="icon-bar"></span>
+          </button>
+                <div id="navbar-collapse" class="navbar-collapse collapse">
+            <div class="region region-navigation-collapsible">
+    <section id="block-linuxjournal-main-menu" class="block block-system block-system-menu-blockmain clearfix navbar__menu col-xs-12 col-sm-8">
+  
+    
+
+      
+      <ul class="menu menu--main nav navbar-nav">
+                      <li class="expanded dropdown first">
+                                                                    <a href="/" class="dropdown-toggle" data-toggle="dropdown" data-drupal-link-system-path="&lt;front&gt;">Topics+ <span class="caret"></span></a>
+                        <ul class="dropdown-menu">
+                      <li class="first">
+                                        <a href="/tag/cloud">Cloud</a>
+              </li>
+                      <li>
+                                        <a href="/tag/containers" data-drupal-link-system-path="taxonomy/term/978">Containers</a>
+              </li>
+                      <li>
+                                        <a href="/tag/desktop">Desktop</a>
+              </li>
+                      <li>
+                                        <a href="/tag/kernel" data-drupal-link-system-path="taxonomy/term/662">Kernel</a>
+              </li>
+                      <li>
+                                        <a href="/tag/mobile">Mobile</a>
+              </li>
+                      <li>
+                                        <a href="/tag/networking">Networking</a>
+              </li>
+                      <li>
+                                        <a href="/tag/privacy">Privacy</a>
+              </li>
+                      <li>
+                                        <a href="/tag/programming">Programming</a>
+              </li>
+                      <li>
+                                        <a href="/tag/security" data-drupal-link-system-path="taxonomy/term/31">Security</a>
+              </li>
+                      <li>
+                                        <a href="/tag/servers">Servers</a>
+              </li>
+                      <li class="last">
+                                        <a href="/tag/sysadmin" data-drupal-link-system-path="taxonomy/term/21">SysAdmin</a>
+              </li>
+        </ul>
+  
+              </li>
+                      <li>
+                                        <a href="/news" data-drupal-link-system-path="news">News</a>
+              </li>
+                      <li class="last">
+                                        <a href="/books" data-drupal-link-system-path="books">eBooks</a>
+              </li>
+        </ul>
+  
+
+  </section>
+
+<section class="search-block-form block block-search block-search-form-block clearfix navbar__search col-xs-12 col-sm-4 col-md-4 col-md-offset-0" data-drupal-selector="search-block-form" id="block-linuxjournal-search" role="search">
+  
+      <h2 class="block-title sr-only">Search</h2>
+    
+
+      <form action="/search/node" method="get" id="search-block-form" accept-charset="UTF-8">
+  <div class="form-item js-form-item form-type-search js-form-type-search form-item-keys js-form-item-keys form-no-label form-group">
+      <label for="edit-keys" class="control-label sr-only">Search</label>
+  
+  
+  <div class="input-group"><input title="Enter the terms you wish to search for." data-drupal-selector="edit-keys" class="form-search form-control" placeholder="Search" type="search" id="edit-keys" name="keys" value="" size="15" maxlength="128" /><span class="input-group-btn"><button type="submit" value="Search" class="button js-form-submit form-submit btn-primary btn icon-only" name=""><span class="sr-only">Search</span><span class="icon glyphicon glyphicon-search" aria-hidden="true"></span></button></span></div>
+
+  
+  
+      <div id="edit-keys--description" class="description help-block">
+      Enter the terms you wish to search for.
+    </div>
+  </div>
+<div class="form-actions form-group js-form-wrapper form-wrapper" data-drupal-selector="edit-actions" id="edit-actions"></div>
+
+</form>
+
+  </section>
+
+
+  </div>
+
+        </div>
+            <div class="navbar-header">
+          <div class="region region-navigation">
+    <section id="block-mobilenavigation" class="block block-system block-system-menu-blockmenu-mobile-navbar clearfix col-xs-12 col-md-8 col-md-offset-2 col-lg-8 col-lg-offset-0 navbar__menu navbar__mobilenavigation">
+  
+    
+
+      
+      <ul class="menu menu--menu-mobile-navbar nav">
+                      <li class="first">
+                                        <a href="/news" data-drupal-link-system-path="news">News</a>
+              </li>
+                      <li>
+                                        <a href="/popular" data-drupal-link-system-path="popular">Popular</a>
+              </li>
+                      <li class="last">
+                                        <a href="/recent" data-drupal-link-system-path="recent">Recent</a>
+              </li>
+        </ul>
+  
+
+  </section>
+
+  </div>
+
+      </div>
+          </header>
+    </div>
+  
+</div>
+  <div role="main" class="main-container container js-quickedit-main-content" id="main">
+    <div class="row">
+
+            
+            
+                  <section class="col-sm-12">
+
+                                      <div class="highlighted">  <div class="region region-highlighted">
+    <div data-drupal-messages-fallback class="hidden"></div>
+<section id="block-contentsectionad" class="block block-block-content block-block-content23002994-ad54-4b02-9817-f4cee4ea308a clearfix">
+  
+    
+
+      
+            <div class="field field--name-body field--type-text-with-summary field--label-hidden field--item"><div id="sitewide-top-banner-placeholder" style="height:100px;width:100%;padding-top:10px;"> </div>
+<script data-source="linuxjournal" src="https://a.fsdn.com/con/js/sandiego/floating-unit.js?2026-03-23"></script><style type="text/css">
+<!--/*--><![CDATA[/* ><!--*/
+.header-wrapper{ margin-bottom:0;}
+#sitewide-top-banner-placeholder{
+margin-bottom: 25px;
+height:100px;
+width:100%
+}
+
+/*--><!]]>*/
+</style></div>
+      
+  </section>
+
+
+  </div>
+</div>
+                  
+                
+                
+                
+                          <a id="main-content"></a>
+            <div class="region region-content">
+        <h1 class="page-header">
+<span>Hamming It Up On Linux</span>
+</h1>
+
+  <div data-history-node-id="1071" class="row bs-2col-stacked node node--type-xmlnode node--view-mode-full">
+  
+
+    <div class="col-sm-12 bs-region bs-region--top">
+    
+      <div class="field field--name-field-tags field--type-entity-reference field--label-hidden field--items">
+              <div class="field--item"><div about="/taxonomy/term/26" typeof="schema:Thing">
+  
+      <h2><a href="/taxonomy/term/26">
+            <div property="schema:name" class="field field--name-name field--type-string field--label-hidden field--item">Miscellaneous</div>
+      </a></h2>
+      <span property="schema:name" content="Miscellaneous" class="hidden"></span>
+
+  
+</div>
+</div>
+          </div>
+  
+            <div class="field field--name-node-author field--type-ds field--label-hidden field--item">by Brian A. Lantz</div>
+      
+            <div class="field field--name-node-post-date field--type-ds field--label-hidden field--item">on May 1, 1995</div>
+      
+  </div>
+  
+    <div class="col-sm-9 bs-region bs-region--left">
+    
+            <div class="field field--name-body field--type-text-with-summary field--label-hidden field--item"><div lang="en" xml:lang="en"><div lang="en" xml:lang="en"><div><a></a></div><p>The first house has something very
+different about it, seen even without the binoculars. You can see a
+50-foot tower looming high into the sky. On the structure are
+scores of antennas in every size and shape imaginable. As you
+“peer” into the den of the house, you see more electronic equipment
+than you would expect to find at the local radio station. There are
+dials, lights, LEDs, and meters of every kind. There are the sounds
+of Morse code, static, and eerie-sounding human (human?) voices.
+The man at the equipment has a microphone in front of him, and in
+his right hand there is a telegraph operator's key.
+</p><p>Now, moving to the second house, we see a typical home, like
+you'd expect in Anytown, USA. Nothing unusual as we approach it. So
+get out the binoculars! (Come on, get into the shadows. Someone
+will see us!)</p><p>In the den of this home, we find an ordinary-looking man
+sitting at his personal computer. His eyes seem a bit bleary, but
+he seems to be enjoying whatever it is that he is doing. Looking
+closer, you can see that the operating system is obviously Linux,
+as he swaps virtual consoles at the speed of light. But then he
+stops on one VC which seems to be an IRC-type chat group, but
+instead of “handles”, each VC is identified by a cryptic series of
+letters and numbers...</p><p>Okay, put the binoculars down. What do these two men have in
+common? They are <span class="emphasis"><em>both</em></span> amateur radio operators.
+And amateurs have been migrating to Linux in remarkable numbers. In
+this article, I'll try to give the non-amateur a feel for why this
+is occurring, from an insider's viewpoint (yes, I'm one of them:
+KO4KS is my amateur radio callsign).</p></div><div lang="en" xml:lang="en"><div><a></a>What is the Amateur Radio Service?</div><p>Without getting into the nitty-gritty details of it, the
+countries of the world cooperate together to provide radio spectrum
+for use by licensed operators for experimentation, public service,
+and just plain fun!</p><p>Amateurs have a wide variety of radio-related ways to enjoy
+their hobby. There is the traditional Morse code, shortwave, as
+well as local voice communications. In addition, among others,
+there are satellite communications, participation with the space
+program, and something called packet radio.</p></div><div lang="en" xml:lang="en"><div><a></a>What is Amateur Packet Radio?</div><p>Most of you have probably seen e-mail addresses in the
+“ampr.org” domain. These are addresses of amateur radio operators,
+using packet radio. But how did they get on the Internet? Don't get
+ahead of me....</p><p>Packet radio is described by some as Ethernet over radio
+(though Ethernet used to be described as packet radio over wire).
+Anything you can do over Ethernet can be done over packet. Packet
+operators and programmers have been highly involved in many
+Internet RFCs as they have found ways around the problems
+encountered in using radio in this manner.</p><p>Packet radio uses a variation of the X.25 protocol called
+AX.25 (Amateur X.25). Their radios are connected to their computers
+with a little packet modem.</p><p>Initially, the “killer app” of packet radio was the Packet
+BBS (PBBS). PBBSs are pretty crude by today's BBS standards, but
+they pass messages internationally by means of thousands of
+individually owned radio sites that relay the mail, hop by hop
+along the way. Some packet PBBSs have HF (“High Frequency”--which,
+paradoxically, is at the very low end of the frequencies used for
+packet radio) ports for passing the mail over longer hops, but most
+hops are only a few miles each.</p><p>Then, several years ago, Phil Karn/KA9Q wrote a program
+called NET, to incorporate AX25 and TCP/IP together on computers
+running MS-DOS. As time progressed, NET became NOS (Network
+Operating System), which was now a multi-threaded application
+allowing multiple incoming and outgoing sessions. I am told that
+some commercial manufacturers have licensed the KA9Q code as a base
+for their development, and many of the new and modified protocols
+have made their way into commercial wireless TCP/IP
+networks.</p><p>Phil made his code available freely to amateurs and for
+educational purposes and even has allowed variations to spring up.
+There are many “xNOSs”, such as WNOS, JNOS, PMNOS, etc. and others
+that I'm sure I missed. I'm a little partial to Tampa NOS (TNOS),
+since I am the one who has developed this variation.</p><p>This interest in TCP/IP leads very naturally to Linux, but
+even more so when you consider the limitations of a program like
+xNOS under MSDOS. Good ol' DOS doesn't have a linear memory map,
+TCP/IP or multitasking built in. And it <span class="emphasis"><em>does</em></span>
+have the 640K conventional memory barrier. It also requires
+dedicating a computer to xNOS under DOS.</p><p>Packet Radio Meets Linux</p><p>Linux is a good move for xNOS, since the DOS-related
+restrictions are gone. A couple of xNOSs have already been ported
+to Linux, including TNOS. Those interested can find it at
+ftp.lantz.com:/tnos/current/linux. For Web slingers, try
+<a href="http://www.lantz.com">www.lantz.com</a>.</p><p>NOS under Linux is still a large program, with all of the
+same features as the DOS version, including its own TCP/IP stack.
+You can connect TNOS to the Linux TCP/IP stack by means of a ptty
+SLIP or PPP link.</p><p>Amateur Radio TCP/IP is passed over the
+<span class="emphasis"><em>real</em></span> Internet by Amateur gateways. These
+gateways exist both on the Internet and on the local packet
+network. Other non-gateway Amateur packet stations can pass packets
+through the gateway to Amateur stations on the other side of
+distant gateways. This is done by encapsulating the 44.xx.xx.xx
+addresses (addresses assigned to the ampr.org domain) into “real”
+Internet addresses for passing through the backbones.</p></div>
+
+<div lang="en" xml:lang="en"><div><a></a>An Amateur TCP/IP Gateway Tour</div><p>In visiting a TNOS system, you will find many things that are
+familiar. Various core Internet protocols are supported, such as
+FTP, SMTP, POP, ICMP. Many familiar applications, like
+<span class="bold"><b>finger</b></span>, can also be found.</p><p>You will find things that are new, too. A telnet connection,
+rather than a login to a shell program, will find you placed in a
+Packet Bulletin Board System. You will find specialized information
+servers and other goodies.</p><p>And then there are conference bridge applications. These are
+the amateur radio equivalant of IRC. You could be “chatting” with
+amateurs around the world.</p><p>I said “could” because most Amateur Radio gateways are
+secured very heavily: partly for the same reasons that
+<span class="emphasis"><em>you</em></span> would secure your system on the Internet,
+and also because Amateur Radio operators have certain laws to which
+they are held accountable regarding the content of the information
+transmitted over their radios.</p></div><div lang="en" xml:lang="en"><div><a></a>What Next?</div><p>AX.25 support has been added to the Linux kernel, and it is
+maturing quite well, thanks to the efforts of Alan Cox and several
+others. As this becomes more and more usable, the large xNOS
+applications will probably become history, with their unique
+functions becoming stand-alone daemon programs which will run in
+the background. Several TNOS-specific features have already been
+made into stand-alone programs. Additional Internet services will
+become readily available via Amateur Radio, e.g. Gopher, World Wide
+Web, NNTP, etc.</p><p>So, expect to see increasing numbers of Amateur Radio
+operators coming to Linux. You can take this as a welcome addition,
+as they are some of the most innovative and technologically sound
+individuals to be found. Now, when you read magazine articles that
+say that both the Internet and wireless technologies are on the
+increase, maybe you will have a better understanding as to
+why.</p></div></div>
+<div><p>
+      <span class="bold"><b>Brian A. Lantz</b></span>
+      has been a software developer in
+      embedded and multi-user systems for the last 15 years, specializing
+      in device drivers, communications and networking. Aside from being
+      employed by Utility Partners, Inc., in Tampa, FL, he spends most of
+      his idle time hacking on Linux, helping with the local Amateur
+      Radio network and running an amateur radio gateway to the Internet.
+      Sleeping is attended to occasionally. He welcomes your comments,
+      sent to
+      <a href="mailto:brian@lantz.com">brian@lantz.com</a>.</p></div></div>
+      
+    <section class="section--disqus">
+    <a id="comments-link" class="btn btn-default" href="https://www.linuxjournal.com/article/1071#disqus_thread">Load Disqus comments</a>
+
+    <div id="disqus_thread"></div>
+  <noscript>Our discussions are <a href="https://disqus.com/?ref_noscript" rel="nofollow">powered by Disqus</a>, which require JavaScript.</noscript>
+
+    
+</section>
+  </div>
+  
+    <div class="col-sm-3 bs-region bs-region--right">
+    
+            <div class="field field--name-dynamic-block-fieldnode-sidebar-image field--type-ds field--label-hidden field--item"><div class="views-element-container form-group"><div class="view view-sidebar-image view-id-sidebar_image view-display-id-block_1 js-view-dom-id-6e695fc38962e1d9f28e77b7796106b3370dae0ddf1584134e10c746eeddb00c">
+  
+    
+      
+  
+          </div>
+</div>
+</div>
+      
+            <div class="field field--name-dynamic-block-fieldnode-related-articles field--type-ds field--label-hidden field--item"><div class="views-element-container form-group"><div class="view view-related-content view-id-related_content view-display-id-block_1 js-view-dom-id-71f9f5f83c87bbe031edaaa9e9c5ee6c0ec23aae1f2332cbca39b2f852efb75d">
+  
+    
+      
+  
+          </div>
+</div>
+</div>
+      
+            <div class="field field--name-dynamic-block-fieldnode-sponsors field--type-ds field--label-hidden field--item"><div class="views-element-container form-group"><div class="view view-latest-sponsor-block view-id-latest_sponsor_block view-display-id-block_1 js-view-dom-id-a7c736ade1405b5345ad746d2cefcae90cff25ce8667bd4ad146f48da638bba6">
+  
+    
+      <div class="view-header">
+      
+    </div>
+      
+      <div class="view-content">
+          <div class="views-row">
+            <div class="field field--name-body field--type-text-with-summary field--label-hidden field--item">
+</div>
+      </div>
+
+    </div>
+  
+          </div>
+</div>
+</div>
+      
+  </div>
+  
+  
+</div>
+
+
+
+  </div>
+
+              </section>
+
+                </div>
+  </div>
+
+      <footer class="footer container" role="contentinfo">
+        <div class="region region-footer">
+    <section class="views-element-container block block-views block-views-blocknewsletter-promo-block-block-1 clearfix" id="block-views-block-newsletter-promo-block-block-1">
+  
+    
+
+      <div class="form-group"><div class="view view-newsletter-promo-block view-id-newsletter_promo_block view-display-id-block_1 js-view-dom-id-a5c72ba58156d2e0791a0bc50e2092cbec175149761afa2d2bf4fa6a4a8f02fe">
+  
+    
+      
+      <div class="view-content">
+          <div class="views-row">
+            <div class="field field--name-body field--type-text-with-summary field--label-hidden field--item"><div class="newsletter-bottom">
+<div class="col-md-9 col-sm-12 signup-form">
+<!--<h3>Linux Journal Week in Review</h3>
+<p>Sign up to get all the good stuff delivered to your inbox every week.</p>
+
+
+<form id="subForm" class="js-cm-form" action="https://www.createsend.com/t/subscribeerror?description=" method="post" data-id="A61C50BEC994754B1D79C5819EC1255CDBC34DDF3E170B13E2BAC2D68C42BF424F853383C84F5BAE38EAB4CFA5C73907CAC074FF8192503AF80F3699F7FE5CE1">	
+<div class="flexform">-->
+    <!--<label for="fieldEmail">Email</label>
+    <br />-->
+    <!--<input id="fieldEmail" name="cm-gjjtdh-gjjtdh" type="email" class="js-cm-email-input" placeholder="Enter your email. Get the newsletter." 
+    required />
+
+    <button class="js-cm-submit-button" type="submit">Sign Up</button>
+</div>
+<div>
+    <input id="cm-privacy-consent" name="cm-privacy-consent" required type="checkbox"
+    />
+    <label for="cm-privacy-consent">I give my consent to be emailed</label>
+    <input id="cm-privacy-consent-hidden"
+    name="cm-privacy-consent-hidden" type="hidden" value="true" />
+</div>
+
+</form>
+<script type="text/javascript" src="https://js.createsend1.com/javascript/copypastesubscribeformlogic.js"></script>
+</div>-->
+<!--<div class="col-md-3 col-sm-12 subs-callout">
+<img src="/sites/default/files/styles/large/public/2019-01/LJ294-Jan2019-Cover_0.jpg" width="100px" />
+
+<h3>The Value of Open Source Journalism</h3>
+<p>
+Subscribe and support our coverage for technology's biggest thinkers – with up to 52% savings.
+</p>
+<strong><a href="https://www.linuxjournal.com/subscribe">Subscribe <i class="fa fa-angle-double-right" aria-hidden="true"></i></a> 
+</strong>
+
+
+
+</div>-->
+</div>
+
+</div>
+      </div>
+
+    </div>
+  
+          </div>
+</div>
+
+  </section>
+
+
+  </div>
+
+      		<div class="footer-blocks col-sm-12">
+                <div class="col-md-6 col-sm-12 footer-left">
+                        <div class="region region-footer-left">
+    <section id="block-connectwithusfooter" class="block block-block-content block-block-content5e722bd4-5e08-454b-8507-956089bfa661 clearfix">
+  
+    
+
+      
+            <div class="field field--name-body field--type-text-with-summary field--label-hidden field--item"><div class="footer-heading">Connect With Us <span class="social-media sm-a-no-underline"><a href="https://youtube.com/linuxjournalonline"  alt="Linux Journal on YouTube" aria-label="YouTube"><i class="fa fa-youtube fa-2x"></i></a><a href="https://www.facebook.com/linuxjournal/" alt="Linux Journal on Facebook" aria-label="Facebook"><i class="fa fa-facebook-f fa-2x"></i><a href="https://twitter.com/linuxjournal" alt="Linux Journal on Twitter" aria-label="Twitter"><i class="fa fa-twitter fa-2x"></i></a></span></div>
+
+<p>Linux Journal, representing 25+ years of publication, is the original magazine of the global Open Source community.</p></div>
+      
+  </section>
+
+<section id="block-linuxjournal-block-9" class="block block-block-content block-block-content8669793b-e217-4426-a79e-eb3c21ede127 clearfix">
+  
+    
+
+      
+            <div class="field field--name-body field--type-text-with-summary field--label-hidden field--item"><div id="copyright">© 2026 Slashdot Media, LLC. All rights reserved.</div>
+</div>
+      
+  </section>
+
+<section id="block-privacyterms" class="block block-block-content block-block-contenta203b8bd-80ef-4982-bf6e-784dd7b44120 clearfix">
+  
+    
+
+      
+            <div class="field field--name-body field--type-text-with-summary field--label-hidden field--item"><ul class="menu menu--footer-submenu nav" id="terms-nav">
+	<li><a href="https://slashdotmedia.com/privacy-statement/" rel="nofollow" target="_blank">PRIVACY POLICY</a></li>
+	<li><a href="https://slashdotmedia.com/terms-of-use/" rel="nofollow" target="_blank">TERMS OF SERVICE</a></li>
+	<li><a href="/sponsors">ADVERTISE</a></li>
+</ul></div>
+      
+  </section>
+
+
+  </div>
+
+                  </div>
+        
+        		<div class="col-md-4 col-sm-8 footer-middle">
+                        <div class="region region-footer-middle">
+    <nav role="navigation" aria-labelledby="block-footermenucolumn2-menu" id="block-footermenucolumn2">
+            
+  <h2 class="visually-hidden" id="block-footermenucolumn2-menu">Footer Menu Column 2</h2>
+  
+
+        
+      <ul class="menu menu--footer-menu-column-2 nav">
+                      <li class="first">
+                                        <a href="/content/masthead" data-drupal-link-system-path="node/1007727">Masthead</a>
+              </li>
+                      <li>
+                                        <a href="/author" data-drupal-link-system-path="node/1009249">Authors</a>
+              </li>
+                      <li class="last">
+                                        <a href="/form/contact" data-drupal-link-system-path="webform/contact">Contact Us</a>
+              </li>
+        </ul>
+  
+
+  </nav>
+<nav role="navigation" aria-labelledby="block-footermenucolumn3-menu" id="block-footermenucolumn3">
+            
+  <h2 class="visually-hidden" id="block-footermenucolumn3-menu">Footer Menu Column 3</h2>
+  
+
+        
+      <ul class="menu menu--footer-menu-column-3 nav">
+                      <li class="first">
+                                        <a href="/rss_feeds" data-drupal-link-system-path="node/1000457">RSS Feeds</a>
+              </li>
+                      <li class="last">
+                                        <a href="/aboutus" data-drupal-link-system-path="node/1000267">About Us</a>
+              </li>
+        </ul>
+  
+
+  </nav>
+
+  </div>
+
+                  </div>
+        
+                </div>
+    </footer>
+  
+</div> 
+  </div>
+
+    
+    <script type="application/json" data-drupal-selector="drupal-settings-json">{"path":{"baseUrl":"\/","scriptPath":null,"pathPrefix":"","currentPath":"node\/1071","currentPathIsAdmin":false,"isFront":false,"currentLanguage":"en"},"pluralDelimiter":"\u0003","suppressDeprecationErrors":true,"bootstrap":{"forms_has_error_value_toggle":1,"popover_enabled":1,"popover_animation":1,"popover_auto_close":1,"popover_container":"body","popover_content":"","popover_delay":"0","popover_html":0,"popover_placement":"right","popover_selector":"","popover_title":"","popover_trigger":"click"},"linuxjournal":{"googleAnalytics":{"account":"UA-1117794-1"},"disqus":{"origin":"https:\/\/www.linuxjournal.com","prettyUrl":"\/article\/1071","fullUrl":"https:\/\/www.linuxjournal.com\/article\/1071","embedUrl":"https:\/\/linuxjournal.disqus.com\/embed.js","shortname":"linuxjournal"}},"statistics":{"data":{"nid":"1071"},"url":"\/core\/modules\/statistics\/statistics.php"},"ajaxTrustedUrl":{"\/search\/node":true},"user":{"uid":0,"permissionsHash":"a7b3a803411eb9cbd5d7d374ffb326721ee8274ab5a665df8f38311e3aad858c"}}</script>
+<script src="/core/assets/vendor/jquery/jquery.min.js?v=3.6.3"></script>
+<script src="/core/assets/vendor/underscore/underscore-min.js?v=1.13.6"></script>
+<script src="/core/misc/polyfills/element.matches.js?v=9.5.11"></script>
+<script src="/core/misc/polyfills/object.assign.js?v=9.5.11"></script>
+<script src="/core/assets/vendor/once/once.min.js?v=1.0.1"></script>
+<script src="/core/assets/vendor/jquery-once/jquery.once.min.js?v=9.5.11"></script>
+<script src="/core/misc/drupalSettingsLoader.js?v=9.5.11"></script>
+<script src="/core/misc/drupal.js?v=9.5.11"></script>
+<script src="/core/misc/drupal.init.js?v=9.5.11"></script>
+<script src="/themes/contrib/bootstrap/js/drupal.bootstrap.js?tnkuoz"></script>
+<script src="/themes/contrib/bootstrap/js/attributes.js?tnkuoz"></script>
+<script src="/themes/contrib/bootstrap/js/theme.js?tnkuoz"></script>
+<script src="/themes/linuxjournal/bootstrap/assets/javascripts/bootstrap/affix.js?tnkuoz"></script>
+<script src="/themes/linuxjournal/bootstrap/assets/javascripts/bootstrap/alert.js?tnkuoz"></script>
+<script src="/themes/linuxjournal/bootstrap/assets/javascripts/bootstrap/button.js?tnkuoz"></script>
+<script src="/themes/linuxjournal/bootstrap/assets/javascripts/bootstrap/carousel.js?tnkuoz"></script>
+<script src="/themes/linuxjournal/bootstrap/assets/javascripts/bootstrap/collapse.js?tnkuoz"></script>
+<script src="/themes/linuxjournal/bootstrap/assets/javascripts/bootstrap/dropdown.js?tnkuoz"></script>
+<script src="/themes/linuxjournal/bootstrap/assets/javascripts/bootstrap/modal.js?tnkuoz"></script>
+<script src="/themes/linuxjournal/bootstrap/assets/javascripts/bootstrap/tooltip.js?tnkuoz"></script>
+<script src="/themes/linuxjournal/bootstrap/assets/javascripts/bootstrap/popover.js?tnkuoz"></script>
+<script src="/themes/linuxjournal/bootstrap/assets/javascripts/bootstrap/scrollspy.js?tnkuoz"></script>
+<script src="/themes/linuxjournal/bootstrap/assets/javascripts/bootstrap/tab.js?tnkuoz"></script>
+<script src="/themes/linuxjournal/bootstrap/assets/javascripts/bootstrap/transition.js?tnkuoz"></script>
+<script src="/themes/linuxjournal/js/lj-consentmanager.js?tnkuoz"></script>
+<script src="/modules/contrib/webform/js/webform.behaviors.js?v=9.5.11"></script>
+<script src="/core/misc/jquery.once.bc.js?v=9.5.11"></script>
+<script src="/core/misc/states.js?v=9.5.11"></script>
+<script src="/themes/contrib/bootstrap/js/misc/states.js?tnkuoz"></script>
+<script src="/modules/contrib/webform/js/webform.states.js?v=9.5.11"></script>
+<script src="/modules/contrib/webform/modules/webform_bootstrap/js/webform_bootstrap.states.js?v=9.5.11"></script>
+<script src="/themes/contrib/bootstrap/js/popover.js?tnkuoz"></script>
+<script src="/core/modules/statistics/statistics.js?v=9.5.11"></script>
+<script src="/themes/linuxjournal/js/lj-disqus.js?tnkuoz"></script>
+
+    <!-- START EMBED -->
+    <noscript><img src="https://api.b2c.com/api/noscript-448i7exgpyqpr9c144q.gif"></noscript>
+<!-- END EMBED -->
+<!-- Matomo -->
+<script type="text/javascript">
+var _paq = _paq || [];
+function initPiwik() {
+  _paq.push(['trackPageView']);
+  _paq.push(['enableLinkTracking']);
+  (function() {
+    var u="https://analytics.slashdotmedia.com/";
+    _paq.push(['setTrackerUrl', u+'piwik.php']);
+    _paq.push(['setSiteId', '50']);
+    var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];
+    g.type='text/javascript'; g.async=true; g.defer=true; g.src=u+'piwik.js'; s.parentNode.insertBefore(g,s);
+  })();
+}
+</script>
+<noscript><p><img src="https://analytics.slashdotmedia.com/piwik.php?idsite=50&amp;rec=1" style="border:0;" alt="" /></p></noscript>
+<!-- End Matomo Code -->
+<div class="modal-custom overlay-custom" id="ccpa-modal" style="margin-left: 0; display: none; max-width: 100%; width: 100%">
+    <div id="modal-content" class="modal-content">
+        <div class="modal-header" id="ccpa-modal-content-destination"></div>
+        <span class="close" id="modal-close">&times;</span>
+    </div>
+</div>
+  </body>
+</html>
